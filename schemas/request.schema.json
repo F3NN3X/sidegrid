@@ -16,11 +16,12 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 500,
-          "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$"
+          "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$",
+          "description": "Where it goes: a path under the address of the connection. Fields and names in braces are filled in."
         },
-        "optional": {
+        "required": {
           "type": "boolean",
-          "description": "Fine when it's not there. The answer is then null."
+          "description": "false: fine when it isn't there, and the answer is then null. Left out: true, and the whole ask fails without it."
         },
         "as": {
           "type": "string",

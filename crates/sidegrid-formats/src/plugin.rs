@@ -623,19 +623,19 @@ fn ask(
             }
         }
     }
-    if let Some(needs) = ask.get("needs").and_then(Value::as_str) {
-        match asks.and_then(|a| a.get(needs)) {
+    if let Some(before) = ask.get("after").and_then(Value::as_str) {
+        match asks.and_then(|a| a.get(before)) {
             None => sink.error(
                 Rule::Names,
-                &join(&at, "needs"),
-                format!("\"{needs}\" is not one of the asks"),
-                ask_fix(needs, asks),
+                &join(&at, "after"),
+                format!("\"{before}\" is not one of the asks"),
+                ask_fix(before, asks),
             ),
             Some(_) if circle(name, asks) => sink.error(
                 Rule::Meaning,
-                &join(&at, "needs"),
-                format!("\"{name}\" needs itself, through the asks it needs"),
-                "an ask can only need one that comes before it",
+                &join(&at, "after"),
+                format!("\"{name}\" comes after itself, through the asks it comes after"),
+                "an ask can only come after one that does not wait for it",
             ),
             Some(_) => {}
         }
@@ -680,13 +680,13 @@ fn watches_fit(ask: &Value, values: Option<&Map<String, Value>>, at: &str, sink:
     }
 }
 
-/// Whether following `needs` from an ask leads back to it.
+/// Whether following `after` from an ask leads back to it.
 fn circle(start: &str, asks: Option<&Map<String, Value>>) -> bool {
     let mut at = start;
     for _ in 0..=asks.map_or(0, Map::len) {
         let Some(next) = asks
             .and_then(|a| a.get(at))
-            .and_then(|a| a.get("needs"))
+            .and_then(|a| a.get("after"))
             .and_then(Value::as_str)
         else {
             return false;
@@ -716,14 +716,14 @@ fn command(
 ) {
     let at = join("commands", name);
     let connection = kinds.pick(command.get("connection").and_then(Value::as_str), &at, sink);
-    if let Some(then) = command.get("then").and_then(Value::as_str)
-        && !asks.is_some_and(|a| a.contains_key(then))
+    if let Some(again) = command.get("refresh").and_then(Value::as_str)
+        && !asks.is_some_and(|a| a.contains_key(again))
     {
         sink.error(
             Rule::Names,
-            &join(&at, "then"),
-            format!("\"{then}\" is not one of the asks"),
-            ask_fix(then, asks),
+            &join(&at, "refresh"),
+            format!("\"{again}\" is not one of the asks"),
+            ask_fix(again, asks),
         );
     }
     let (Some(connection), Some(send)) = (connection, command.get("send")) else {

@@ -5,10 +5,12 @@
   "type": "object",
   "properties": {
     "type": {
-      "const": "words"
+      "const": "words",
+      "description": "Which kind of field."
     },
     "id": {
-      "$ref": "../id.schema.json"
+      "$ref": "../id.schema.json",
+      "description": "What braces and the plugin call it. Never change it once it is shared."
     },
     "title": {
       "type": "string",
@@ -27,7 +29,8 @@
       "items": {
         "type": "string",
         "maxLength": 60
-      }
+      },
+      "description": "Which words are there until somebody changes them."
     },
     "max": {
       "type": "integer",

@@ -61,11 +61,11 @@
     { "type": "switch", "id": "news", "title": "News", "if": { "value": "set.look", "is": "all" }, "default": true }
   ],
   "presets": [
-    { "id": "poster", "title": "Poster", "set": { "look": "poster" } },
-    { "id": "logo", "title": "Logo", "set": { "look": "logo" } },
-    { "id": "line", "title": "One line", "set": { "look": "line" } },
-    { "id": "music", "title": "With music", "set": { "look": "music" } },
-    { "id": "all", "title": "Everything", "set": { "look": "all" } }
+    { "id": "poster", "title": "Poster", "settings": { "look": "poster" } },
+    { "id": "logo", "title": "Logo", "settings": { "look": "logo" } },
+    { "id": "line", "title": "One line", "settings": { "look": "line" } },
+    { "id": "music", "title": "With music", "settings": { "look": "music" } },
+    { "id": "all", "title": "Everything", "settings": { "look": "all" } }
   ],
   "pick": [
     { "if": { "value": "set.look", "is": "poster" }, "use": "poster" },

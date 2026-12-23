@@ -90,21 +90,21 @@
     {
       "id": "tiles",
       "title": "Tiles",
-      "set": {
+      "settings": {
         "view": "tiles"
       }
     },
     {
       "id": "big",
       "title": "One large number",
-      "set": {
+      "settings": {
         "view": "big"
       }
     },
     {
       "id": "line",
       "title": "One line",
-      "set": {
+      "settings": {
         "view": "line"
       }
     }

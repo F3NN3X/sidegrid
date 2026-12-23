@@ -95,8 +95,9 @@ pub struct Cleaner<'a> {
 fn instead(way: &Way, key: &str) -> Option<Value> {
     match key {
         "title" if way.is("Page") => Some("Page".into()),
+        // Only a key of a rail has a plate.
+        "title" if way.at("plate").1 => Some("Key".into()),
         "title" => Some("Untitled".into()),
-        "key" if way.at("tap").1 => Some("Key".into()),
         _ => None,
     }
 }
@@ -207,7 +208,7 @@ impl<'a> Cleaner<'a> {
                 .and_then(|w| w.get("title")?.as_str().map(str::to_string));
             self.place.push(name.unwrap_or_else(|| widget.clone()));
         } else if at == "rail" {
-            self.place.extend(text(map, "key"));
+            self.place.extend(text(map, "title"));
         } else if at == "rules" || way.is("Alert") {
             // Rules of the pages have none.
             self.place.extend(text(map, "title"));
@@ -277,7 +278,7 @@ impl<'a> Cleaner<'a> {
                     self.chosen(widget.unwrap_or_default(), settings);
                     !settings.is_empty()
                 }
-                ("set", Value::Object(set)) if at == "presets" => {
+                ("settings", Value::Object(set)) if at == "presets" => {
                     let declared = std::mem::take(&mut self.settings);
                     self.settings(&declared, true, set);
                     self.settings = declared;

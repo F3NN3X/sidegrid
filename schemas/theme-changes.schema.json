@@ -80,7 +80,8 @@
         }
       },
       "additionalProperties": false,
-      "title": "EffectChanges"
+      "title": "EffectChanges",
+      "description": "What is changed about its effects."
     },
     "hide": {
       "type": "array",

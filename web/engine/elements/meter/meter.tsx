@@ -101,8 +101,8 @@ export function MeterElement({ spec, scope }: { spec: Meter; scope: Scope }) {
     }));
     const numbers = node.querySelector(".numbers");
     const [read, scaled] = [scope.raw(spec.meter), scaling(spec, scope)];
-    const [response, hold] = [wordOf(scope, spec.response, WORDS), numberOf(scope, spec.hold, 0, 10)];
-    const isScaled = switchOf(scope, spec.scale);
+    const [response, hold] = [wordOf(scope, spec.response, WORDS), numberOf(scope, spec.peak, 0, 10)];
+    const isScaled = switchOf(scope, spec.axis);
     let scale: Scale = { low: QUIETEST, high: LOUDEST };
     let ends: number[] = [];
     let moves: Moves = { ...RESPONSES.instant, hold: 0 };
@@ -222,7 +222,7 @@ export function MeterElement({ spec, scope }: { spec: Meter; scope: Scope }) {
             </div>
           ))
         : fill()}
-      {spec.hold !== undefined && <i className="held" data-none="" />}
+      {spec.peak !== undefined && <i className="held" data-none="" />}
     </div>
   );
   return (
@@ -234,7 +234,7 @@ export function MeterElement({ spec, scope }: { spec: Meter; scope: Scope }) {
     >
       {side()}
       {side()}
-      {spec.scale !== undefined && <div className="numbers" data-part="label" />}
+      {spec.axis !== undefined && <div className="numbers" data-part="label" />}
     </div>
   );
 }

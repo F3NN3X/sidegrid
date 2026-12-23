@@ -28,7 +28,7 @@ export interface Frame {
 export interface Sweep {
   widget: string;
   theme: ThemeChoice;
-  presets: { title: string; set: Record<string, unknown> }[];
+  presets: { title: string; settings: Record<string, unknown> }[];
   widths: number[];
   heights: number[];
   /** The size the widget usually has. */

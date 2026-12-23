@@ -79,7 +79,7 @@ impl Run<'_> {
         one_of(self.sink, "widget", "rail");
         one_of(self.sink, "edge", "at");
         if has("at") && !has("edge") {
-            for key in ["size", "inset", "swipe"] {
+            for key in ["size", "inset", "drawer"] {
                 if has(key) {
                     self.sink.error(
                         Rule::Meaning,
@@ -98,12 +98,12 @@ impl Run<'_> {
                 "add \"size\": its width or height in px",
             );
         }
-        if has("swipe") && text(item, "mode") != "float" {
+        if has("drawer") && text(item, "mode") != "float" {
             self.sink.error(
                 Rule::Meaning,
-                &join(at, "swipe"),
-                "\"swipe\" is only for \"mode\": \"float\"",
-                "add \"mode\": \"float\", or remove \"swipe\"",
+                &join(at, "drawer"),
+                "\"drawer\" is only for \"mode\": \"float\"",
+                "add \"mode\": \"float\", or remove \"drawer\"",
             );
         }
     }
@@ -120,7 +120,7 @@ impl Run<'_> {
             if item.get("widget").is_some() {
                 self.card(item, &here);
                 self.colors(item, self.doc.get("theme"), &here);
-            } else if item.get("key").is_some() {
+            } else if item.get("tap").is_some() {
                 if let Some(badge) = item.get("badge") {
                     widget::condition(
                         badge,

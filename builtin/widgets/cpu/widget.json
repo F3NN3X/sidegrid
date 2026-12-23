@@ -55,8 +55,8 @@
     }
   ],
   "presets": [
-    { "id": "field", "title": "Cores as a field", "set": { "cores": "field" } },
-    { "id": "plain", "title": "Without cores", "set": { "cores": "off" } }
+    { "id": "field", "title": "Cores as a field", "settings": { "cores": "field" } },
+    { "id": "plain", "title": "Without cores", "settings": { "cores": "off" } }
   ],
   "view": {
     "col": [

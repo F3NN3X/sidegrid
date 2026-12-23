@@ -29,7 +29,8 @@
               "pattern": "\\S"
             },
             "uniqueItems": true,
-            "maxItems": 30
+            "maxItems": 30,
+            "description": "Words to find it by."
           }
         },
         "required": [
@@ -38,7 +39,8 @@
         ],
         "additionalProperties": false
       },
-      "maxItems": 20000
+      "maxItems": 20000,
+      "description": "Every file that has tags."
     }
   },
   "required": [

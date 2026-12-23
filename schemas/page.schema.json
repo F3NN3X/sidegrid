@@ -16,14 +16,16 @@
       "pattern": "\\S"
     },
     "icon": {
-      "$ref": "any-icon.schema.json"
+      "$ref": "any-icon.schema.json",
+      "description": "Its icon in the rail."
     },
     "theme": {
       "$ref": "theme-choice.schema.json",
       "description": "Another theme for this page. It also dresses the rail and the island."
     },
     "background": {
-      "$ref": "background.schema.json"
+      "$ref": "background.schema.json",
+      "description": "What lies behind the cards of this page."
     },
     "rail": {
       "type": "boolean",

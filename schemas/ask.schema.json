@@ -16,10 +16,10 @@
       "minimum": 1,
       "maximum": 604800
     },
-    "needs": {
+    "after": {
       "type": "string",
       "pattern": "^[a-z][A-Za-z0-9]{0,47}$",
-      "description": "Another ask that has to come first."
+      "description": "The ask that has to be done before this one, by its name."
     },
     "connection": {
       "$ref": "id.schema.json",

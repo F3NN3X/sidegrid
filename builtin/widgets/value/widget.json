@@ -58,11 +58,11 @@
     }
   ],
   "presets": [
-    { "id": "gauge", "title": "Gauge", "set": { "style": "gauge" } },
-    { "id": "bar", "title": "Bar", "set": { "style": "bar" } },
-    { "id": "graph", "title": "Graph", "set": { "style": "graph" } },
-    { "id": "line", "title": "Line", "set": { "style": "line" } },
-    { "id": "over", "title": "Line over a thin bar", "set": { "style": "line", "place": "over" } }
+    { "id": "gauge", "title": "Gauge", "settings": { "style": "gauge" } },
+    { "id": "bar", "title": "Bar", "settings": { "style": "bar" } },
+    { "id": "graph", "title": "Graph", "settings": { "style": "graph" } },
+    { "id": "line", "title": "Line", "settings": { "style": "line" } },
+    { "id": "over", "title": "Line over a thin bar", "settings": { "style": "line", "place": "over" } }
   ],
   "pick": [
     { "below": { "width": 180, "height": 130 }, "use": "small" },

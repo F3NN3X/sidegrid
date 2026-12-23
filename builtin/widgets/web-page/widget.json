@@ -51,7 +51,7 @@
   "hint": "Type one in the studio",
   "view": {
     "web": "{set.url}",
-    "every": "set.every",
+    "minutes": "set.every",
     "grow": 1
   }
 }

@@ -20,7 +20,7 @@ fn private_touch() -> Value {
 
 fn every_part() -> Value {
     let is_here = json!({ "value": "pc.name", "is": "TOWER-PC" });
-    let key = |id: &str, tap: Value| json!({ "id": id, "key": "Go", "icon": "play", "tap": tap });
+    let key = |id: &str, tap: Value| json!({ "id": id, "title": "Go", "icon": "play", "tap": tap });
     let page_keys = json!([
         { "page": "oslo", "title": "One", "icon": "home" }, { "page": "two", "title": "Two" }
     ]);

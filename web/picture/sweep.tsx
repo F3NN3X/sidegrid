@@ -42,12 +42,12 @@ export async function sweep(asked: Sweep, draw: Draw, isReady: typeof ready): Pr
   const sizes: Size[] = heights.flatMap((height) => widths.map((width) => ({ width, height })));
   const [width, height] = usual;
   if (!sizes.some((one) => one.width === width && one.height === height)) sizes.push({ width, height });
-  const all = presets.flatMap(({ set }, preset) => sizes.map((size) => ({ preset, size, set })));
+  const all = presets.flatMap(({ settings }, preset) => sizes.map((size) => ({ preset, size, settings })));
   const cells: Cell[][] = presets.map(() => []);
   for (let i = 0; i < all.length; i += AT_ONCE) {
     const part = all.slice(i, i + AT_ONCE);
     at(`${presets[part[0].preset].title} ${sizeOf(part[0].size)}`);
-    const made = part.map(({ size, set }) => draw(widget, size, theme, set));
+    const made = part.map(({ size, settings }) => draw(widget, size, theme, settings));
     root.render(
       <div key={i} className="sweep">
         {made.map(({ size, source, drawn, worn }, n) => (

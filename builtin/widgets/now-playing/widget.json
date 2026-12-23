@@ -160,9 +160,9 @@
     }
   ],
   "presets": [
-    { "id": "record", "title": "Record", "set": { "look": "record" } },
-    { "id": "cover", "title": "Over the cover", "set": { "look": "cover" } },
-    { "id": "sound", "title": "Sound", "set": { "look": "sound" } }
+    { "id": "record", "title": "Record", "settings": { "look": "record" } },
+    { "id": "cover", "title": "Over the cover", "settings": { "look": "cover" } },
+    { "id": "sound", "title": "Sound", "settings": { "look": "sound" } }
   ],
   "pick": [
     { "below": { "height": 200 }, "if": { "value": "set.look", "is": "cover" }, "use": "low-cover" },
@@ -226,7 +226,7 @@
             "fall": "set.fall",
             "boost": "set.boost",
             "gain": "set.gain",
-            "hold": 1,
+            "peak": 1,
             "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "set.marks"] }
           },
           {
@@ -240,7 +240,7 @@
             "fall": "set.fall",
             "boost": "set.boost",
             "gain": "set.gain",
-            "hold": 0,
+            "peak": 0,
             "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "!set.marks"] }
           },
           {
@@ -266,7 +266,7 @@
                   "fall": "set.fall",
                   "boost": "set.boost",
                   "gain": "set.gain",
-                  "hold": 1,
+                  "peak": 1,
                   "if": "set.marks"
                 },
                 {
@@ -280,7 +280,7 @@
                   "fall": "set.fall",
                   "boost": "set.boost",
                   "gain": "set.gain",
-                  "hold": 0,
+                  "peak": 0,
                   "if": "!set.marks"
                 }
               ],
@@ -372,7 +372,7 @@
               "fall": "set.fall",
               "boost": "set.boost",
               "gain": "set.gain",
-              "hold": 1,
+              "peak": 1,
               "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "set.marks"] }
             },
             {
@@ -386,7 +386,7 @@
               "fall": "set.fall",
               "boost": "set.boost",
               "gain": "set.gain",
-              "hold": 0,
+              "peak": 0,
               "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "!set.marks"] }
             },
             {
@@ -412,7 +412,7 @@
                     "fall": "set.fall",
                     "boost": "set.boost",
                     "gain": "set.gain",
-                    "hold": 1,
+                    "peak": 1,
                     "if": "set.marks"
                   },
                   {
@@ -426,7 +426,7 @@
                     "fall": "set.fall",
                     "boost": "set.boost",
                     "gain": "set.gain",
-                    "hold": 0,
+                    "peak": 0,
                     "if": "!set.marks"
                   }
                 ],
@@ -516,7 +516,7 @@
           "fall": "set.fall",
           "boost": "set.boost",
           "gain": "set.gain",
-          "hold": 1,
+          "peak": 1,
           "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "set.marks"] }
         },
         {
@@ -530,7 +530,7 @@
           "fall": "set.fall",
           "boost": "set.boost",
           "gain": "set.gain",
-          "hold": 0,
+          "peak": 0,
           "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "!set.marks"] }
         },
         {
@@ -556,7 +556,7 @@
                 "fall": "set.fall",
                 "boost": "set.boost",
                 "gain": "set.gain",
-                "hold": 1,
+                "peak": 1,
                 "if": "set.marks"
               },
               {
@@ -570,7 +570,7 @@
                 "fall": "set.fall",
                 "boost": "set.boost",
                 "gain": "set.gain",
-                "hold": 0,
+                "peak": 0,
                 "if": "!set.marks"
               }
             ],
@@ -649,7 +649,7 @@
               "fall": "set.fall",
               "boost": "set.boost",
               "gain": "set.gain",
-              "hold": 1,
+              "peak": 1,
               "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "set.marks"] }
             },
             {
@@ -663,7 +663,7 @@
               "fall": "set.fall",
               "boost": "set.boost",
               "gain": "set.gain",
-              "hold": 0,
+              "peak": 0,
               "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "!set.marks"] }
             },
             {
@@ -689,7 +689,7 @@
                     "fall": "set.fall",
                     "boost": "set.boost",
                     "gain": "set.gain",
-                    "hold": 1,
+                    "peak": 1,
                     "if": "set.marks"
                   },
                   {
@@ -703,7 +703,7 @@
                     "fall": "set.fall",
                     "boost": "set.boost",
                     "gain": "set.gain",
-                    "hold": 0,
+                    "peak": 0,
                     "if": "!set.marks"
                   }
                 ],
@@ -806,7 +806,7 @@
               "fall": "set.fall",
               "boost": "set.boost",
               "gain": "set.gain",
-              "hold": 1,
+              "peak": 1,
               "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "set.marks"] }
             },
             {
@@ -820,7 +820,7 @@
               "fall": "set.fall",
               "boost": "set.boost",
               "gain": "set.gain",
-              "hold": 0,
+              "peak": 0,
               "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "!set.marks"] }
             },
             {
@@ -846,7 +846,7 @@
                     "fall": "set.fall",
                     "boost": "set.boost",
                     "gain": "set.gain",
-                    "hold": 1,
+                    "peak": 1,
                     "if": "set.marks"
                   },
                   {
@@ -860,7 +860,7 @@
                     "fall": "set.fall",
                     "boost": "set.boost",
                     "gain": "set.gain",
-                    "hold": 0,
+                    "peak": 0,
                     "if": "!set.marks"
                   }
                 ],
@@ -951,7 +951,7 @@
           "fall": "set.fall",
           "boost": "set.boost",
           "gain": "set.gain",
-          "hold": 1,
+          "peak": 1,
           "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "set.marks"] }
         },
         {
@@ -965,7 +965,7 @@
           "fall": "set.fall",
           "boost": "set.boost",
           "gain": "set.gain",
-          "hold": 0,
+          "peak": 0,
           "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "!set.marks"] }
         },
         {
@@ -991,7 +991,7 @@
                 "fall": "set.fall",
                 "boost": "set.boost",
                 "gain": "set.gain",
-                "hold": 1,
+                "peak": 1,
                 "if": "set.marks"
               },
               {
@@ -1005,7 +1005,7 @@
                 "fall": "set.fall",
                 "boost": "set.boost",
                 "gain": "set.gain",
-                "hold": 0,
+                "peak": 0,
                 "if": "!set.marks"
               }
             ],
@@ -1091,7 +1091,7 @@
               "fall": "set.fall",
               "boost": "set.boost",
               "gain": "set.gain",
-              "hold": 1,
+              "peak": 1,
               "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "set.marks"] }
             },
             {
@@ -1105,7 +1105,7 @@
               "fall": "set.fall",
               "boost": "set.boost",
               "gain": "set.gain",
-              "hold": 0,
+              "peak": 0,
               "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "!set.marks"] }
             },
             {
@@ -1131,7 +1131,7 @@
                     "fall": "set.fall",
                     "boost": "set.boost",
                     "gain": "set.gain",
-                    "hold": 1,
+                    "peak": 1,
                     "if": "set.marks"
                   },
                   {
@@ -1145,7 +1145,7 @@
                     "fall": "set.fall",
                     "boost": "set.boost",
                     "gain": "set.gain",
-                    "hold": 0,
+                    "peak": 0,
                     "if": "!set.marks"
                   }
                 ],
@@ -1241,7 +1241,7 @@
           "fall": "set.fall",
           "boost": "set.boost",
           "gain": "set.gain",
-          "hold": 1,
+          "peak": 1,
           "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "set.marks"] }
         },
         {
@@ -1255,7 +1255,7 @@
           "fall": "set.fall",
           "boost": "set.boost",
           "gain": "set.gain",
-          "hold": 0,
+          "peak": 0,
           "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "!set.marks"] }
         },
         {
@@ -1281,7 +1281,7 @@
                 "fall": "set.fall",
                 "boost": "set.boost",
                 "gain": "set.gain",
-                "hold": 1,
+                "peak": 1,
                 "if": "set.marks"
               },
               {
@@ -1295,7 +1295,7 @@
                 "fall": "set.fall",
                 "boost": "set.boost",
                 "gain": "set.gain",
-                "hold": 0,
+                "peak": 0,
                 "if": "!set.marks"
               }
             ],
@@ -1380,7 +1380,7 @@
           "fall": "set.fall",
           "boost": "set.boost",
           "gain": "set.gain",
-          "hold": 1,
+          "peak": 1,
           "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "set.marks"] }
         },
         {
@@ -1394,7 +1394,7 @@
           "fall": "set.fall",
           "boost": "set.boost",
           "gain": "set.gain",
-          "hold": 0,
+          "peak": 0,
           "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "!set.marks"] }
         },
         {
@@ -1420,7 +1420,7 @@
                 "fall": "set.fall",
                 "boost": "set.boost",
                 "gain": "set.gain",
-                "hold": 1,
+                "peak": 1,
                 "if": "set.marks"
               },
               {
@@ -1434,7 +1434,7 @@
                 "fall": "set.fall",
                 "boost": "set.boost",
                 "gain": "set.gain",
-                "hold": 0,
+                "peak": 0,
                 "if": "!set.marks"
               }
             ],
@@ -1528,7 +1528,7 @@
           "fall": "set.fall",
           "boost": "set.boost",
           "gain": "set.gain",
-          "hold": 1,
+          "peak": 1,
           "if": { "all": ["!set.devices", "set.marks"] }
         },
         {
@@ -1542,7 +1542,7 @@
           "fall": "set.fall",
           "boost": "set.boost",
           "gain": "set.gain",
-          "hold": 0,
+          "peak": 0,
           "if": { "all": ["!set.devices", "!set.marks"] }
         },
         {
@@ -1568,7 +1568,7 @@
                 "fall": "set.fall",
                 "boost": "set.boost",
                 "gain": "set.gain",
-                "hold": 1,
+                "peak": 1,
                 "if": "set.marks"
               },
               {
@@ -1582,7 +1582,7 @@
                 "fall": "set.fall",
                 "boost": "set.boost",
                 "gain": "set.gain",
-                "hold": 0,
+                "peak": 0,
                 "if": "!set.marks"
               }
             ],
@@ -1653,7 +1653,7 @@
           "fall": "set.fall",
           "boost": "set.boost",
           "gain": "set.gain",
-          "hold": 1,
+          "peak": 1,
           "if": { "all": ["!set.devices", "set.marks"] }
         },
         {
@@ -1667,7 +1667,7 @@
           "fall": "set.fall",
           "boost": "set.boost",
           "gain": "set.gain",
-          "hold": 0,
+          "peak": 0,
           "if": { "all": ["!set.devices", "!set.marks"] }
         },
         {
@@ -1693,7 +1693,7 @@
                 "fall": "set.fall",
                 "boost": "set.boost",
                 "gain": "set.gain",
-                "hold": 1,
+                "peak": 1,
                 "if": "set.marks"
               },
               {
@@ -1707,7 +1707,7 @@
                 "fall": "set.fall",
                 "boost": "set.boost",
                 "gain": "set.gain",
-                "hold": 0,
+                "peak": 0,
                 "if": "!set.marks"
               }
             ],

@@ -366,7 +366,7 @@ fn what_a_widget_reaches_is_found_however_it_is_written() {
             &mut doc,
             "/presets",
             Some(
-                json!([{ "id": "p", "title": "P", "set": { "addr": "https://preset.example/x" } }]),
+                json!([{ "id": "p", "title": "P", "settings": { "addr": "https://preset.example/x" } }]),
             ),
         );
         let dir = package(601, Widget, &doc.to_string());
@@ -1018,8 +1018,8 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
         ),
         mistake(
             Everything,
-            vec![("/presets/0/set/rows", Some(json!(99)))],
-            "presets[0].set.rows",
+            vec![("/presets/0/settings/rows", Some(json!(99)))],
+            "presets[0].settings.rows",
             "above the highest",
         ),
         mistake(
@@ -1422,20 +1422,20 @@ fn a_plugin_that_does_not_fit_itself_is_told_so() {
         ),
         slip(
             "plugin/plugin.json",
-            vec![("/asks/slow/needs", Some(json!("stats")))],
-            "asks.slow.needs",
+            vec![("/asks/slow/after", Some(json!("stats")))],
+            "asks.slow.after",
             "did you mean \"status\"",
         ),
         slip(
             "plugin/plugin.json",
-            vec![("/asks/status/needs", Some(json!("slow")))],
-            "asks.status.needs",
-            "needs itself",
+            vec![("/asks/status/after", Some(json!("slow")))],
+            "asks.status.after",
+            "comes after itself",
         ),
         slip(
             "plugin/plugin.json",
-            vec![("/commands/restart/then", Some(json!("satus")))],
-            "commands.restart.then",
+            vec![("/commands/restart/refresh", Some(json!("satus")))],
+            "commands.restart.refresh",
             "did you mean \"status\"",
         ),
         slip(
@@ -1803,7 +1803,7 @@ fn long_chains_and_long_words_finish_quickly() {
     });
     // Past the schema's size caps, so the walk itself is what is being tried.
     let mut sink = Sink::new("theme.json");
-    sidegrid_formats::theme::check(&doc, Path::new("."), None, &[], &mut sink);
+    sidegrid_formats::theme::check(&doc, Path::new("."), None, &mut sink);
     assert!(sink.findings.len() <= 201);
     assert!(
         sink.findings

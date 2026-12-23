@@ -13,14 +13,16 @@
   ],
   "properties": {
     "stat": {
-      "$ref": "../value-name.schema.json"
+      "$ref": "../value-name.schema.json",
+      "description": "The value."
     },
     "label": {
       "$ref": "../template.schema.json",
       "description": "Left out, the value's own name."
     },
     "icon": {
-      "$ref": "../icon.schema.json"
+      "$ref": "../icon.schema.json",
+      "description": "An icon in front of the name."
     },
     "zone": {
       "$ref": "../template.schema.json",

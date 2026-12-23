@@ -78,7 +78,7 @@ function notTo<T>(of: T, page: string): T | undefined {
   const [only] = all.length === 1 ? all : [];
   if (only?.[0] === "page" && only[1] === page) return undefined;
   // What a command is given, and what is remembered, only has names of its own.
-  const inside = (key: string, one: unknown) => (key === "with" || key === "set" ? one : notTo(one, page));
+  const inside = (key: string, one: unknown) => (key === "with" || key === "remember" ? one : notTo(one, page));
   const left = all.map(([key, one]) => [key, inside(key, one)] as const).filter(([, one]) => one !== undefined);
   // A key with nothing to do is none, and so are no more keys.
   const isLost = ["tap", "keys"].some((key) => key in of && !left.some(([name]) => name === key));
@@ -105,7 +105,7 @@ const itemWithout = (item: Pinned, page: string): Pinned => {
   const next = without(item, page);
   if (!next.rail) return next;
   // A key with nothing to do is none.
-  const rail = next.rail.map((one) => without(one, page)).filter((one) => !("key" in one) || one.tap !== undefined);
+  const rail = next.rail.map((one) => without(one, page)).filter((one) => !("title" in one) || one.tap !== undefined);
   return same(rail, next.rail)
     ? next
     : put(next, "rail", rail.length > 0 ? (rail as Pinned["rail"]) : [{ pages: true }]);

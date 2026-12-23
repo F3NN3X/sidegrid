@@ -13,7 +13,8 @@
   ],
   "properties": {
     "blocks": {
-      "$ref": "../value-name.schema.json"
+      "$ref": "../value-name.schema.json",
+      "description": "The value whose past is shown."
     },
     "minutes": {
       "$ref": "../minutes.schema.json",

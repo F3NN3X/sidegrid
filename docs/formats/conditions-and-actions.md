@@ -65,7 +65,7 @@ What a value is, held against something. More than one of these: all of them.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `value` | [ValueName](README.md#valuename) | The name of a value: this.cpu, cpu.load, item.name, set.hot, my.open. | yes |
+| `value` | [ValueName](README.md#valuename) | The value that is looked at. | yes |
 | `is` | text, number or `true` or `false` or list of text, number or `true` or `false` | It is this, or one of these. A setting with several choices stands for all of them: "{set.devices}". | no |
 | `not` | text, number or `true` or `false` or list of text, number or `true` or `false` | It is none of these. | no |
 | `above` | number, `auto` or [ValueName](README.md#valuename) | More than this. | no |
@@ -98,7 +98,7 @@ What happens on a touch, or when a rule says so.
 | --- | --- | --- |
 | `page` | [OpenPage](#openpage) | Opens a page of the screen. |
 | `screen` | [ShowScreen](#showscreen) | Shows another screen. |
-| `set` | [Remember](#remember) | Changes what the widget remembers. |
+| `remember` | [Remember](#remember) | Changes what the widget remembers. |
 | `do` | [Action Command](#action-command) | Sends a command. |
 | `keys` | [MoreKeys](#morekeys) | Shows more keys to choose from. |
 
@@ -124,7 +124,7 @@ Changes what the widget remembers.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `set` | object of text, number or `true` or `false`, by name | Changes the widget's own memory (my). | yes |
+| `remember` | object of text, number or `true` or `false`, by name | Changes the widget's own memory (my). | yes |
 
 ## Action Command
 
@@ -148,8 +148,8 @@ Shows more keys to choose from.
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `title` | [Template](README.md#template) | The text on the key. | no |
-| `icon` | [IconName](README.md#iconname) or text | An icon's name, or "{item.kind}" for one that follows a value. | no |
-| `tap` | [Actions](#actions) | One action, several that follow each other, or the name of a setting or field that holds them. | yes |
+| `icon` | [IconName](README.md#iconname) or text | The icon on the key. | no |
+| `tap` | [Actions](#actions) | What the key does. | yes |
 
 ## Actions
 

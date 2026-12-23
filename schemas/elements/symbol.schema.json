@@ -10,7 +10,8 @@
   ],
   "properties": {
     "symbol": {
-      "$ref": "../icon.schema.json"
+      "$ref": "../icon.schema.json",
+      "description": "The icon, or a value with the name of one: \"{item.kind}\". A name that no icon has draws nothing."
     },
     "fill": {
       "$ref": "../value-name.schema.json",

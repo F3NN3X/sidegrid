@@ -81,7 +81,7 @@ It takes number (1 to 43200) or [ValueName](#valuename).
 
 Everything a theme can style.
 
-The words: `screen`, `card`, `heading`, `index`, `title`, `rule`, `note`, `icon`, `number`, `decimals`, `unit`, `digit`, `ghost`, `cue`, `lamp`, `avatar`, `spectrum`, `label`, `text`, `chip`, `list`, `row`, `row-head`, `time`, `cell`, `bar`, `bar-fill`, `button`, `toggle`, `fader`, `tab`, `divider`, `cover`, `art`, `tile`, `block`, `now`, `heat`, `trend`, `alert`, `island`.
+The words: `screen`, `card`, `heading`, `index`, `title`, `rule`, `note`, `icon`, `number`, `decimals`, `unit`, `lamp`, `avatar`, `spectrum`, `label`, `text`, `chip`, `list`, `row`, `row-head`, `bar`, `bar-fill`, `button`, `toggle`, `fader`, `tab`, `divider`, `cover`, `art`, `tile`, `block`, `now`, `heat`, `trend`, `alert`, `island`.
 
 ### PartName
 

@@ -119,7 +119,7 @@ export interface IslandSize {
 
 /** `all` is what the screen takes of the display, and `px` how large a px of the screen is there. */
 export function islandSize(
-  { size = "M", scale = 1, edge = "top", shape, offset = OFFSET }: Island,
+  { size = "M", scale = 1, edge = "top", shape, inset = OFFSET }: Island,
   all: Size,
   px: number,
 ): IslandSize {
@@ -133,7 +133,7 @@ export function islandSize(
   return {
     edge,
     thick: (edge === "left" || edge === "right" ? WIDE : HIGH)[own] * scale,
-    offset: shape === "notch" ? 0 : offset,
+    offset: shape === "notch" ? 0 : inset,
     open: { width, height },
     lines: Math.max(lines, 2),
     wide: all.width,
@@ -158,7 +158,7 @@ export function place(screen: Screen, page: Page, size: Size, { display, widgets
   const px = scaleOn(screen, all);
   const pinned = page.pinned === false || display?.pinned === false ? [] : (screen.pinned ?? []);
   const shown = pinned.filter(
-    (p) => !p.off && (!p.swipe || p.edge === open) && (p.pages === undefined || p.pages.includes(page.id)),
+    (p) => !p.off && (!p.drawer || p.edge === open) && (p.pages === undefined || p.pages.includes(page.id)),
   );
   const island = islandOn(screen, page, display);
   const room = island?.reserve ? islandSize(island, all, px) : undefined;

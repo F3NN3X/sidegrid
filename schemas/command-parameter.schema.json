@@ -20,11 +20,12 @@
             "text",
             "number",
             "bool"
-          ]
+          ],
+          "description": "What it takes."
         },
-        "optional": {
+        "required": {
           "type": "boolean",
-          "description": "Fine without."
+          "description": "false: the command does without it. Left out: true."
         },
         "about": {
           "type": "string",

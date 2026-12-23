@@ -36,7 +36,7 @@
     {
       "type": "object",
       "properties": {
-        "set": {
+        "remember": {
           "type": "object",
           "minProperties": 1,
           "propertyNames": {
@@ -53,7 +53,7 @@
         }
       },
       "required": [
-        "set"
+        "remember"
       ],
       "additionalProperties": false,
       "title": "Remember",
@@ -98,10 +98,12 @@
                 "description": "The text on the key."
               },
               "icon": {
-                "$ref": "icon.schema.json"
+                "$ref": "icon.schema.json",
+                "description": "The icon on the key."
               },
               "tap": {
-                "$ref": "actions.schema.json"
+                "$ref": "actions.schema.json",
+                "description": "What the key does."
               }
             },
             "required": [

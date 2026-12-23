@@ -94,10 +94,8 @@ impl Check<'_> {
                 }
             }
         }
-        for key in ["minutes", "every"] {
-            if let Some(Value::String(name)) = object.get(key) {
-                self.number_name(name, &join(at, key));
-            }
+        if let Some(Value::String(name)) = object.get("minutes") {
+            self.number_name(name, &join(at, "minutes"));
         }
         let lines = object.get("lines").and_then(Value::as_array);
         for (i, line) in lines.into_iter().flatten().enumerate() {
@@ -114,8 +112,7 @@ impl Check<'_> {
         if !LISTS.contains(&kind) {
             self.state(object, at);
         }
-        // On these, "hold" is about the loudest and not about a finger.
-        if kind != "table" && !is_sound {
+        if kind != "table" {
             for key in ["tap", "hold"] {
                 if let Some(action) = object.get(key) {
                     self.action(action, &join(at, key));
@@ -242,7 +239,7 @@ impl Check<'_> {
     /// How a meter or a spectrum follows the sound: numbers, a switch and a word, each of which can be a setting too.
     fn sound(&mut self, kind: &str, object: &Object, at: &str) {
         for key in [
-            "min", "max", "bands", "tilt", "rise", "fall", "hold", "gain",
+            "min", "max", "bands", "tilt", "rise", "fall", "peak", "gain",
         ] {
             if let Some(name) = object.get(key).and_then(Value::as_str) {
                 self.number_name(name, &join(at, key));
@@ -255,7 +252,7 @@ impl Check<'_> {
             }
         }
         let bool = [Kind::Bool];
-        for key in ["scale", "boost"] {
+        for key in ["axis", "boost"] {
             self.of_kind(object, key, &bool, "switches true or false", kind, at);
         }
         let of_words = [
@@ -477,8 +474,7 @@ impl Check<'_> {
                 field(self, "icons", None);
                 field(self, "shade", Some(&[Kind::Bool]));
             }
-            "heat" => field(self, "of", Some(&NUMBERS)),
-            "share" => field(self, "by", Some(&NUMBERS)),
+            "heat" | "share" => field(self, "of", Some(&NUMBERS)),
             "timeline" => {
                 field(self, "at", Some(&TIMES));
                 field(self, "to", Some(&TIMES));

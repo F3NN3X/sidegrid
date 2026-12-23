@@ -101,9 +101,9 @@ test("every preset of a widget is drawn, and every layout has one", async ({ pag
     const { presets = [], layouts = {} } = JSON.parse(readFileSync(`builtin/widgets/${name}/widget.json`, "utf8"));
     if (presets.length === 0 && Object.keys(layouts).length === 0) continue;
     const seen = new Set();
-    for (const { id, set } of [{ id: "", set: {} }, ...presets]) {
-      const settings = encodeURIComponent(JSON.stringify(set));
-      const said = await wrong(page, `${name}-${id || "usual"}`, `widget=sidegrid/${name}&settings=${settings}`);
+    for (const { id, settings } of [{ id: "", settings: {} }, ...presets]) {
+      const chosen = encodeURIComponent(JSON.stringify(settings));
+      const said = await wrong(page, `${name}-${id || "usual"}`, `widget=sidegrid/${name}&settings=${chosen}`);
       // As it is it was looked at above.
       if (id) for (const { size, what, sample } of said) found.add(`${name} ${id} ${size} ${what}: ${sample}`);
       for (const layout of await page.evaluate(() => window.layouts)) seen.add(layout);
@@ -172,7 +172,7 @@ test("a bar leaves out whole items for want of room, and a wider one never shows
   const { presets } = JSON.parse(readFileSync("builtin/widgets/strip/widget.json", "utf8"));
   const widths = Array.from({ length: 24 }, (_, i) => 300 + i * 40);
   for (const id of ["usual", "game", "islands"]) {
-    const settings = encodeURIComponent(JSON.stringify(presets.find((one) => one.id === id)?.set ?? {}));
+    const settings = encodeURIComponent(JSON.stringify(presets.find((one) => one.id === id)?.settings ?? {}));
     for (const height of [48, 84]) {
       const sizes = widths.map((width) => `${width}x${height}`).join(",");
       const said = await drawn(

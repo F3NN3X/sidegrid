@@ -74,7 +74,7 @@
     {
       "id": "newest",
       "title": "Only the newest",
-      "set": {
+      "settings": {
         "view": "newest"
       }
     }

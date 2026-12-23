@@ -159,11 +159,6 @@
         "weight": 600
       }
     },
-    "cell": {
-      "text": {
-        "fill": "label"
-      }
-    },
     "chip": {
       "box": {
         "corners": 10,
@@ -285,47 +280,6 @@
           16,
           16
         ]
-      }
-    },
-    "digit:warning": {
-      "text": {
-        "fill": "warning"
-      }
-    },
-    "digit:danger": {
-      "text": {
-        "fill": "danger"
-      }
-    },
-    "digit:up": {
-      "text": {
-        "fill": "ok",
-        "glow": null
-      }
-    },
-    "digit:down": {
-      "text": {
-        "fill": "danger",
-        "glow": null
-      }
-    },
-    "digit:missing": {
-      "text": {
-        "fill": "dim"
-      }
-    },
-    "digit": {
-      "box": {
-        "fill": "track",
-        "corners": 3
-      },
-      "text": {
-        "fill": "lit"
-      }
-    },
-    "ghost": {
-      "text": {
-        "fill": "text/8"
       }
     },
     "rule": {
@@ -514,15 +468,6 @@
       "style": "area",
       "width": 2
     },
-    "fader": {
-      "style": "plain"
-    },
-    "toggle": {
-      "style": "switch"
-    },
-    "number": {
-      "cells": false
-    },
     "lamp": {
       "pulse": [
         "danger"
@@ -537,12 +482,7 @@
   },
   "motion": {
     "arrival": {
-      "style": "rise",
-      "ms": 420,
       "stagger": 50
-    },
-    "value": {
-      "style": "pop"
     },
     "page": {
       "style": "fade"

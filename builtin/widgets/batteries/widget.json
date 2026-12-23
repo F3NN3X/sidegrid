@@ -212,35 +212,35 @@
     {
       "id": "ring",
       "title": "Ring",
-      "set": {
+      "settings": {
         "view": "ring"
       }
     },
     {
       "id": "icon",
       "title": "Filled icon",
-      "set": {
+      "settings": {
         "view": "icon"
       }
     },
     {
       "id": "blocks",
       "title": "Blocks",
-      "set": {
+      "settings": {
         "view": "blocks"
       }
     },
     {
       "id": "pills",
       "title": "Pills",
-      "set": {
+      "settings": {
         "view": "pills"
       }
     },
     {
       "id": "single",
       "title": "Single device",
-      "set": {
+      "settings": {
         "view": "single"
       }
     }

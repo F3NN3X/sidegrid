@@ -59,7 +59,7 @@
       "with": {
         "minutes": {
           "type": "number",
-          "optional": true
+          "required": false
         }
       }
     }

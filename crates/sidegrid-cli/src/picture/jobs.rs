@@ -429,7 +429,7 @@ impl<'a> Package<'a> {
     fn choices(&self, name: &str) -> Vec<(String, Value)> {
         let presets = self.known.widgets[name]["presets"].as_array();
         let chosen = presets.into_iter().flatten();
-        let chosen = chosen.map(|one| (text(one, "title").to_string(), one["set"].clone()));
+        let chosen = chosen.map(|one| (text(one, "title").to_string(), one["settings"].clone()));
         [(String::new(), json!({}))]
             .into_iter()
             .chain(chosen)
@@ -447,7 +447,7 @@ impl<'a> Package<'a> {
         };
         let named = |(title, set): &(String, Value)| {
             let title = if title.is_empty() { "as it is" } else { title };
-            json!({ "title": title, "set": set })
+            json!({ "title": title, "settings": set })
         };
         let part = |presets: &[(String, Value)]| {
             let mut job = self.job(Kind::Widget, name, Vec::new());

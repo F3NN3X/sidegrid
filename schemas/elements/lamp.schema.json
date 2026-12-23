@@ -10,7 +10,8 @@
   ],
   "properties": {
     "lamp": {
-      "$ref": "../value-name.schema.json"
+      "$ref": "../value-name.schema.json",
+      "description": "The value with the state."
     }
   },
   "required": [

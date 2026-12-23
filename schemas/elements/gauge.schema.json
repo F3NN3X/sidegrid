@@ -13,7 +13,8 @@
   ],
   "properties": {
     "gauge": {
-      "$ref": "../value-name.schema.json"
+      "$ref": "../value-name.schema.json",
+      "description": "The value it shows."
     },
     "label": {
       "$ref": "../template.schema.json",

@@ -127,10 +127,10 @@
     }
   ],
   "presets": [
-    { "id": "both", "title": "Fader and mute key", "set": { "view": "both" } },
-    { "id": "mute", "title": "Mute key", "set": { "view": "key" } },
-    { "id": "solo", "title": "Only this one", "set": { "view": "key", "does": "solo" } },
-    { "id": "outputs", "title": "Choose the output", "set": { "view": "key", "does": "use" } }
+    { "id": "both", "title": "Fader and mute key", "settings": { "view": "both" } },
+    { "id": "mute", "title": "Mute key", "settings": { "view": "key" } },
+    { "id": "solo", "title": "Only this one", "settings": { "view": "key", "does": "solo" } },
+    { "id": "outputs", "title": "Choose the output", "settings": { "view": "key", "does": "use" } }
   ],
   "pick": [
     {

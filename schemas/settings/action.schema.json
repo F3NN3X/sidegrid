@@ -5,10 +5,12 @@
   "type": "object",
   "properties": {
     "type": {
-      "const": "action"
+      "const": "action",
+      "description": "Which kind of setting."
     },
     "id": {
-      "$ref": "../id.schema.json"
+      "$ref": "../id.schema.json",
+      "description": "What stands after set. where it is read. Never change it once it is shared."
     },
     "title": {
       "type": "string",
@@ -27,7 +29,8 @@
       "description": "Only shown while this holds."
     },
     "default": {
-      "$ref": "../actions.schema.json"
+      "$ref": "../actions.schema.json",
+      "description": "What it does until somebody changes it."
     }
   },
   "required": [

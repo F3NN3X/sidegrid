@@ -417,28 +417,28 @@
     {
       "id": "hands",
       "title": "Hands",
-      "set": {
+      "settings": {
         "face": "hands"
       }
     },
     {
       "id": "line",
       "title": "One line",
-      "set": {
+      "settings": {
         "face": "line"
       }
     },
     {
       "id": "date",
       "title": "Date first",
-      "set": {
+      "settings": {
         "face": "date"
       }
     },
     {
       "id": "narrow",
       "title": "Narrow",
-      "set": {
+      "settings": {
         "face": "narrow"
       }
     }

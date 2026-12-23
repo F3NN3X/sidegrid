@@ -75,7 +75,6 @@
     "row": { "box": { "corners": 0, "line": { "color": "line/30", "style": "dotted", "sides": ["bottom"] } } },
     "row:current": { "box": { "corners": "round 10", "fill": "accent", "line": { "color": "line", "width": 2 } }, "text": { "fill": "ink", "weight": 800 } },
     "row:danger": { "box": { "fill": "danger/15" } },
-    "cell": { "text": { "weight": 700 } },
     "chip": { "box": { "corners": "round 50%", "fill": "track", "line": { "color": "line", "width": 2 } }, "text": { "case": "upper", "spacing": 0.06, "weight": 800 } },
     "chip:ok": { "box": { "fill": ["ok/18", "card"] }, "text": { "fill": "ok" } },
     "chip:warning": { "box": { "fill": "warning" }, "text": { "fill": "ink" } },
@@ -103,7 +102,7 @@
     "lamp": { "pulse": ["danger"], "seconds": 1.6 },
     "spectrum": { "style": "bars", "width": 14, "gap": 5, "peak": true, "off": "accent/14" }
   },
-  "motion": { "arrival": { "style": "stamp", "ms": 420, "stagger": 70 }, "rows": { "style": "fade" }, "value": { "style": "pop" }, "page": { "style": "slide" } },
+  "motion": { "arrival": { "stagger": 70 }, "page": { "style": "slide" } },
   "effects": {
     "own": [
       { "name": "Petals", "file": "petals.js", "layer": "behind", "calm": false },

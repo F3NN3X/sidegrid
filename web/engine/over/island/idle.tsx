@@ -85,7 +85,7 @@ export const Time = ({ spec, scope }: { spec: Spec; scope: Scope }) => <Told wha
 
 /** With a turn the time stays, and the others take turns beside it. */
 export const Idle = memo(function Idle({ spec, scope }: { spec: Spec; scope: Scope }) {
-  const { idle = ["time"], values = [], turn = 0 } = spec;
+  const { idle = ["time"], values = [], every: turn = 0 } = spec;
   if (idle === "line") return <span className="line" />;
   if (idle === "hidden") return null;
   const isTurning = turn > 0;

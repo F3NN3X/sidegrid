@@ -12,7 +12,7 @@ export const SERIES = 6;
 /** How a whole is shared out: one bar, a part for each item in its colour. */
 export function ShareElement({ spec, scope }: { spec: Share; scope: Scope }) {
   const start = (node: HTMLDivElement) => {
-    const [read, readList] = [scope.field(spec.share, spec.by), scope.raw(spec.share)];
+    const [read, readList] = [scope.field(spec.share, spec.of), scope.raw(spec.share)];
     return (look: Look) => {
       mark(node, "data-old", readList(look).isOld ? "" : undefined);
       const all = read(look).slice(0, MOST);

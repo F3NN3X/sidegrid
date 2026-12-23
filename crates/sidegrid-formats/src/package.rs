@@ -567,7 +567,6 @@ impl Run<'_> {
         if kind != Root::Builtin {
             packages.push(embedded_known());
         }
-        let widgets = packages.clone();
         let others = self
             .given
             .iter()
@@ -605,7 +604,7 @@ impl Run<'_> {
                 .pointer("/effects/own")
                 .and_then(Value::as_array)
                 .is_some_and(|own| !own.is_empty());
-            theme::check(doc, dir, credited, &widgets, sink)
+            theme::check(doc, dir, credited, sink)
         });
         for (theme, doc) in themes.iter().take_while(|_| !limit::is_over()) {
             let dir = self.root.join("themes").join(theme);

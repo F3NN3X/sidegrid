@@ -33,7 +33,7 @@
       "options": [{ "value": "", "title": "Who is playing first" }, { "value": "item.name", "title": "By name" }]
     }
   ],
-  "presets": [{ "id": "table", "title": "Table", "set": { "view": "table" } }],
+  "presets": [{ "id": "table", "title": "Table", "settings": { "view": "table" } }],
   "pick": [{ "if": { "value": "set.view", "is": "table" }, "use": "table" }],
   "view": {
     "col": [

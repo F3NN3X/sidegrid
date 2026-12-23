@@ -21,10 +21,8 @@ import { behind, filling } from "./paint";
 import { isFineText } from "./text";
 
 export const PARTS = new Set(
-  `screen card heading index title rule note icon number decimals unit digit ghost cue lamp avatar spectrum label text chip list row
-  row-head time cell bar bar-fill button toggle fader tab divider cover art tile block now heat trend alert island`.split(
-    /\s+/,
-  ),
+  `screen card heading index title rule note icon number decimals unit lamp avatar spectrum label text chip list row
+  row-head bar bar-fill button toggle fader tab divider cover art tile block now heat trend alert island`.split(/\s+/),
 );
 /** In this order one wins over those before it. */
 export const STATES = "normal big dial icon odd up down ok info off on current missing warning danger pressed".split(
@@ -35,7 +33,7 @@ export const QUIET = new Set(["normal", "big", "dial", "icon", "odd"]);
 
 /** Something a theme has that is drawn in a plain way, or not at all. */
 export interface Odd {
-  /** The style, such as card or row:current; or the element, or motion or effects. */
+  /** The style, such as card or row:current. */
   of: string;
   what: string;
 }
@@ -235,29 +233,6 @@ function matt(all: Map<string, Style>) {
   }
 }
 
-/** Elements a theme can say something of, and that aren't drawn yet, or not as it says. */
-const LATER = ["avatar"];
-/** What a theme says that isn't drawn yet. */
-function* later(
-  { elements, layouts = {}, motion = {}, effects = {} }: Partial<Theme>,
-  drawings: WireTheme["drawings"],
-): Generator<Odd> {
-  const { cells, ghost } = elements?.number ?? {};
-  for (const of of LATER) {
-    if (Object.hasOwn(elements ?? {}, of)) yield { of, what: "look" };
-    if (Object.hasOwn(drawings, of)) yield { of, what: "drawing" };
-  }
-  const all = Object.values(drawings);
-  if (all.some((text) => text.includes('data-slot="unit"'))) yield { of: "gauge", what: "unit" };
-  if (cells) yield { of: "number", what: "cells" };
-  if (ghost) yield { of: "number", what: "ghost" };
-  for (const what of Object.keys(layouts)) yield { of: "layouts", what };
-  for (const [what, how] of Object.entries(motion))
-    if (what !== "page" && how !== "none" && (typeof how !== "object" || how?.style !== "none"))
-      yield { of: "motion", what };
-  for (const what of Object.keys(effects)) yield { of: "effects", what };
-}
-
 /** What makes a text wider or narrower. A value never changes a size, so what it means changes none of these: they are left out. */
 export const WIDENS = new Set(["font", "weight", "case", "spacing", "slant", "scale"]);
 /** How bold a part is as long as nothing is the matter. */
@@ -310,8 +285,6 @@ export function wholeOf(given: Given): Whole {
   // An icon is a drawing itself, and nothing can be drawn under it.
   for (const [of, { box }] of styles) if (/^icon\b/.test(of) && box && isDressed(box)) odd.push({ of, what: "box" });
   const elements = elementsOf(classic.elements, theme?.theme.elements, changes?.elements);
-  const says = { ...theme?.theme, elements: elementsOf(theme?.theme.elements, changes?.elements) };
-  odd.push(...later(says, theme?.drawings ?? {}));
   const { fill = "screen", drawing = [] } = theme?.theme.background ?? classic.background ?? {};
   const back = filling(fill, "own", palette);
   if (!back) say("The background isn't known, so it is the screen's colour.");

@@ -71,7 +71,7 @@
       "more": true
     }
   ],
-  "presets": [{ "id": "rings", "title": "Rings", "set": { "view": "rings" } }],
+  "presets": [{ "id": "rings", "title": "Rings", "settings": { "view": "rings" } }],
   "my": { "outer": 1, "inner": 2 },
   "pick": [
     { "below": { "width": 300, "height": 180 }, "use": "small" },

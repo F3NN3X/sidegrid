@@ -12,8 +12,5 @@
       "off": false
     },
     { "id": "weather", "title": "Weather", "for": "weather" }
-  ],
-  "values": {
-    "cpu.load": { "label": "Processor", "hidden": false, "levels": { "lit": 10, "warning": 80, "danger": 95 }, "unit": "%", "type": "number" }
-  }
+  ]
 }

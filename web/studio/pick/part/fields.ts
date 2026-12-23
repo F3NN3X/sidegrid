@@ -246,7 +246,7 @@ const OF: Readonly<Record<string, Kind>> = {
   web: {
     shows: [
       need("web", "Address", TEXT),
-      byCard(f("every", "Loads again after minutes", { is: "number", min: 0, max: 1440 })),
+      byCard(f("minutes", "Loads again after minutes", { is: "number", min: 0, max: 1440 })),
     ],
   },
   button: {

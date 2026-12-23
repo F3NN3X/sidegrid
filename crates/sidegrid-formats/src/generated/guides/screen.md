@@ -84,15 +84,15 @@ screen.json: a set of pages made for one shape of display.
 - `size` (ScreenSize, needed): The display it was made for.
 - `grid` (Grid, needed): What the cards are laid out on: columns and rows of the same size.
 - `fit` (`fill` or `keep`): On a display of another shape: fill stretches the cells, keep leaves empty edges. fill when left out.
-- `theme` (ThemeChoice, needed): A theme, with the palette and options chosen for it.
-- `background` (ScreenBackground): What lies behind the cards, over the theme's own background.
+- `theme` (ThemeChoice, needed): How the whole screen looks.
+- `background` (ScreenBackground): What lies behind the cards of every page.
 - `cards` (AllCards): What holds for every card of the screen, unless the card says otherwise.
 - `font` (text): A font of your own for all text: a name from your library.
 - `template` (`true` or `false`): Offered as a start for new screens.
 - `pages` (list of Page, needed): The pages, in order.
 - `rules` (list of Rule): Which page is shown by itself, and when. The first that holds wins.
 - `pinned` (list of Pinned): What stays while the pages change.
-- `island` (Island): The Dynamic Island of a screen: a small sign that opens when something happens.
+- `island` (Island): The sign for alerts and the time. Left out: there is none.
 - `alerts` (list of Alert): Only in a package: alerts that go with the screen. Whoever uses it is asked, and then they are among their own. One for this screen alone names it in screens.
 
 ## ScreenSize
@@ -129,7 +129,7 @@ A theme, with the palette and options chosen for it. Changes to a theme are kept
 What lies behind the cards, over the theme's own background.
 
 - `color` (FreeColor): One colour.
-- `gradient` (BackgroundGradient): —
+- `gradient` (BackgroundGradient): Two colours that go over into each other.
 - `picture` (Picture): A picture or a video. A video plays over and over, without sound, while somebody can see it.
 - `fit` (`cover` or `contain`): cover fills the display, contain shows all of it.
 - `middle` (list of number (0 to 100)): The point of the picture that stays in view when it is cut off, in per cent from its left and from its top. [50, 50] when left out.
@@ -137,17 +137,21 @@ What lies behind the cards, over the theme's own background.
 - `speed` (number (0.1 to 2)): Of a video. 1 is as it was made.
 - `dim` (number (0 to 100)): How much darker, in per cent.
 - `blur` (number (0 to 60)): In px.
-- `tint` (Tint): —
+- `tint` (Tint): A colour over the picture.
 
 ## BackgroundGradient
 
-- `from` (FreeColor, needed): A colour the user picks: a role of the theme, or #rrggbb.
-- `to` (FreeColor, needed): A colour the user picks: a role of the theme, or #rrggbb.
+Two colours that go over into each other.
+
+- `from` (FreeColor, needed): The first colour.
+- `to` (FreeColor, needed): The last colour.
 - `angle` (number (0 to 360)): In degrees. 180 is downwards.
 
 ## Tint
 
-- `color` (FreeColor, needed): A colour the user picks: a role of the theme, or #rrggbb.
+A colour over the picture.
+
+- `color` (FreeColor, needed): Which colour.
 - `by` (number (0 to 100), needed): How strong, in per cent.
 
 ## AllCards
@@ -162,9 +166,9 @@ One page of a screen.
 
 - `id` (Id, needed): What rules, keys and the rail call it.
 - `title` (text, needed): The name people see.
-- `icon` (AnyIcon): An icon by name, a picture, or a few letters.
+- `icon` (AnyIcon): Its icon in the rail.
 - `theme` (ThemeChoice): Another theme for this page. It also dresses the rail and the island.
-- `background` (ScreenBackground): What lies behind the cards, over the theme's own background.
+- `background` (ScreenBackground): What lies behind the cards of this page.
 - `rail` (`true` or `false`): false: no item in the rail. A swipe, and next and back, still come to it.
 - `badge` (Condition): A mark on its item in the rail while this holds.
 - `pinned` (`true` or `false`): false: the pinned layer isn't shown on this page.
@@ -181,7 +185,7 @@ An icon by name, a picture, or a few letters.
 
 ## Letters
 
-- `letters` (text, needed): —
+- `letters` (text, needed): One to three letters.
 
 ## Condition
 
@@ -196,7 +200,7 @@ Something that is true or not. A name alone: there is one, and it isn't empty, o
 
 What a value is, held against something. More than one of these: all of them.
 
-- `value` (ValueName, needed): The name of a value: this.cpu, cpu.load, item.name, set.hot, my.open.
+- `value` (ValueName, needed): The value that is looked at.
 - `is` (text, number or `true` or `false` or list of text, number or `true` or `false`): It is this, or one of these. A setting with several choices stands for all of them: "{set.devices}".
 - `not` (text, number or `true` or `false` or list of text, number or `true` or `false`): It is none of these.
 - `above` (number, `auto` or ValueName): More than this.
@@ -229,7 +233,7 @@ A widget on a page: where it lies, and what was chosen for it.
 - `settings` (object): The widget's settings, where they differ from its defaults.
 - `layout` (Id): One of the widget's arrangements, instead of the one it would pick.
 - `title` (text): Another title. Empty for none.
-- `icon` (AnyIcon): An icon by name, a picture, or a few letters.
+- `icon` (AnyIcon): Another icon.
 - `colors` (object of FreeColor, by name): Colours for this card, by role.
 - `surface` (`theme`, `plain` or `none`): theme as the theme draws it, plain without its lines and ornaments, none without a surface.
 - `opacity` (number (0 to 100)): How solid the card is, in per cent, within what the theme allows.
@@ -250,7 +254,7 @@ A widget on a page: where it lies, and what was chosen for it.
 
 The picture behind the card. Without picture it is about the widget's own.
 
-- `picture` (Picture): A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value, with a file's ending after it if you like: {media.cover}.png.
+- `picture` (Picture): A picture of your own, in place of the widget's.
 - `dim` (number (0 to 100)): How much of the picture the card covers, in per cent. 80 when left out.
 - `blur` (number (0 to 60)): In px.
 - `middle` (list of number (0 to 100)): The point of the picture that stays in view when it is cut off, in per cent from its left and from its top. [50, 50] when left out.
@@ -262,10 +266,10 @@ How one value is shown on one card, when it differs from what the value says its
 - `label` (text): Another name.
 - `unit` (text): Another unit, as text.
 - `times` (number): Multiplied by this first.
-- `decimals` (whole number (0 to 4)): —
-- `min` (number): —
-- `max` (number): —
-- `levels` (Levels): When a number is worth a colour.
+- `decimals` (whole number (0 to 4)): How many digits stand after the point.
+- `min` (number): Where its scale begins.
+- `max` (number): Where its scale ends.
+- `levels` (Levels): When it is worth a colour.
 
 ## Levels
 
@@ -297,7 +301,7 @@ What happens on a touch, or when a rule says so.
 
 - `page`: OpenPage. Opens a page of the screen.
 - `screen`: ShowScreen. Shows another screen.
-- `set`: Remember. Changes what the widget remembers.
+- `remember`: Remember. Changes what the widget remembers.
 - `do`: Action Command. Sends a command.
 - `keys`: MoreKeys. Shows more keys to choose from.
 
@@ -317,7 +321,7 @@ Shows another screen.
 
 Changes what the widget remembers.
 
-- `set` (object of text, number or `true` or `false`, by name, needed): Changes the widget's own memory (my).
+- `remember` (object of text, number or `true` or `false`, by name, needed): Changes the widget's own memory (my).
 
 ## Action Command
 
@@ -335,8 +339,8 @@ Shows more keys to choose from.
 ## Key
 
 - `title` (Template): The text on the key.
-- `icon` (IconName or text): An icon's name, or "{item.kind}" for one that follows a value.
-- `tap` (Actions, needed): One action, several that follow each other, or the name of a setting or field that holds them.
+- `icon` (IconName or text): The icon on the key.
+- `tap` (Actions, needed): What the key does.
 
 ## Swipe
 
@@ -350,8 +354,8 @@ What a finger does that swipes across. One that begins here never turns the disp
 
 When a page is shown by itself. The first rule in the list that holds wins.
 
-- `id` (Id, needed): A name: small letters, digits and dashes, at most 48, not starting with a dash.
-- `when` (Condition, needed): Something that is true or not.
+- `id` (Id, needed): What the log and the studio call it.
+- `when` (Condition, needed): What has to hold.
 - `page` (Id, needed): The page to show.
 - `for` (number (0 to 3600)): Seconds it has to hold first. 3 when left out.
 - `off` (`true` or `false`): Kept, but not used.
@@ -367,7 +371,7 @@ Something that stays while the pages change: on an edge, or in place on the grid
 - `settings` (object): The widget's settings, where they differ from its defaults.
 - `layout` (Id): One of the widget's arrangements, instead of the one it would pick.
 - `title` (text): Another title. Empty for none.
-- `icon` (AnyIcon): An icon by name, a picture, or a few letters.
+- `icon` (AnyIcon): Another icon.
 - `colors` (object of FreeColor, by name): Colours for this card, by role.
 - `surface` (`theme`, `plain` or `none`): theme as the theme draws it, plain without its lines and ornaments, none without a surface.
 - `opacity` (number (0 to 100)): How solid the card is, in per cent, within what the theme allows.
@@ -388,7 +392,7 @@ Something that stays while the pages change: on an edge, or in place on the grid
 - `mode` (`room` or `float`): room (when left out) takes its place off the page, float lies over it.
 - `size` (number (16 to 800)): Across the edge, in px.
 - `inset` (number (0 to 96)): The space to the edge, in px.
-- `swipe` (`true` or `false`): With float: hidden until it's swiped in from its edge.
+- `drawer` (`true` or `false`): With float: hidden until it's swiped in from its edge.
 - `at` (list of whole number (0 to 96)): Instead of an edge: a place on the grid, which it keeps on its pages.
 - `pages` (list of Id): Only on these pages. Left out: on all.
 
@@ -398,7 +402,7 @@ One thing in the rail.
 
 - `pages`: RailPages. An object with `pages`.
 - `space`: RailSpace. An object with `space`.
-- `id`: RailKey. An object with `id`, `key`, `icon` and `tap`.
+- `id`: RailKey. An object with `id`, `title`, `icon` and `tap`.
 - `id`: RailWidget. An object with `id` and `widget`.
 
 ## RailPages
@@ -414,13 +418,13 @@ One thing in the rail.
 
 ## RailKey
 
-- `id` (Id, needed): A name: small letters, digits and dashes, at most 48, not starting with a dash.
-- `key` (text, needed): The name of the key.
-- `icon` (AnyIcon, needed): An icon by name, a picture, or a few letters.
+- `id` (Id, needed): What the studio calls it.
+- `title` (text, needed): The text on the key.
+- `icon` (AnyIcon, needed): The icon on it.
 - `labels` (`true` or `false`): Shows its name.
 - `tint` (`true` or `false`): Drawn in the theme's colour.
-- `tap` (Actions, needed): One action, several that follow each other, or the name of a setting or field that holds them.
-- `hold` (Actions): One action, several that follow each other, or the name of a setting or field that holds them.
+- `tap` (Actions, needed): What a touch does.
+- `hold` (Actions): What holding a finger on it does.
 - `badge` (Condition): A mark on it while this holds.
 - `shape` (`as-is`, `rounded` or `circle`): Of the icon.
 - `plate` (`none`, `card` or `contrast`): What lies behind the icon.
@@ -446,10 +450,10 @@ The Dynamic Island of a screen: a small sign that opens when something happens. 
 - `off` (`true` or `false`): Whether it is off. Left out: false.
 - `idle` (`line` or `hidden` or list of `time`, `date`, `values` or `next`): What it shows when nothing happens: line (a line), hidden (nothing at all until something happens), or a list of what to show. Left out: [time].
 - `values` (list of IslandValue): With values: which. Left out: none.
-- `turn` (number (0 to 60)): Seconds each of them is shown. 0 or left out: side by side.
+- `every` (number (0 to 60)): With values: seconds until the next of them is shown. 0 or left out: all side by side.
 - `edge` (`top`, `bottom`, `left` or `right`): Which edge it sits on. Left out: top.
 - `shape` (`pill` or `notch`): notch sits on the edge, pill floats. Left out: pill.
-- `offset` (number (0 to 64)): From the edge, in px, for a pill. Left out: 8.
+- `inset` (number (0 to 64)): The space to the edge, in px, for a pill. Left out: 8.
 - `size` (`S`, `M` or `L`): How big it is. Left out: M.
 - `scale` (number (0.8 to 1.5)): Finer than size. Left out: 1.
 - `reserve` (`true` or `false`): Makes room for it, so nothing lies under it. Left out: false.
@@ -468,21 +472,21 @@ The Dynamic Island of a screen: a small sign that opens when something happens. 
 
 ## IslandValue
 
-- `value` (ValueName, needed): The name of a value: this.cpu, cpu.load, item.name, set.hot, my.open.
+- `value` (ValueName, needed): Which value.
 - `label` (text): Left out: the value's own name.
 - `icon` (AnyIcon): Left out: the value's own.
 - `levels` (Levels): Left out: the value's own.
 
 ## IslandColors
 
-- `back` (FreeColor, needed): A colour the user picks: a role of the theme, or #rrggbb.
-- `text` (FreeColor, needed): A colour the user picks: a role of the theme, or #rrggbb.
+- `back` (FreeColor, needed): What it is filled with.
+- `text` (FreeColor, needed): What is written on it.
 
 ## IslandRule
 
-- `id` (Id, needed): A name: small letters, digits and dashes, at most 48, not starting with a dash.
-- `title` (text, needed): —
-- `when` (Condition, needed): Something that is true or not.
+- `id` (Id, needed): What the log and the studio call it.
+- `title` (text, needed): The name people see.
+- `when` (Condition, needed): What has to hold.
 - `for` (number (0 to 3600)): Seconds it has to hold first. Left out: 0.
 - `seconds` (number (1 to 600)): How long it shows, then it's gone, also when it still holds. Needed with "changes", which is true for a moment only.
 - `show` (Template, needed): What it says.
@@ -496,9 +500,9 @@ The Dynamic Island of a screen: a small sign that opens when something happens. 
 
 Something that calls for attention when it happens.
 
-- `id` (Id, needed): A name: small letters, digits and dashes, at most 48, not starting with a dash.
+- `id` (Id, needed): What the history and the studio call it. Never change it.
 - `title` (text, needed): Its name, and what it says when there's no text.
-- `severity` (`info`, `warning` or `danger`, needed): How serious it is.
+- `severity` (`info`, `warning` or `danger`, needed): How serious it is. It gives the alert its colour, and quiet hours go by it.
 - `when` (Condition): What has to hold.
 - `notice` (NoticeFilter): Instead of when: a Windows notification.
 - `for` (number (0 to 86400)): Seconds it has to hold first. Left out: 0, it comes at once.

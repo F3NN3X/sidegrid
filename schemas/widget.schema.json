@@ -21,10 +21,12 @@
       "maxLength": 300
     },
     "icon": {
-      "$ref": "icon-name.schema.json"
+      "$ref": "icon-name.schema.json",
+      "description": "Its icon in the studio and in front of the title."
     },
     "size": {
-      "$ref": "widget-size.schema.json"
+      "$ref": "widget-size.schema.json",
+      "description": "How large a card with it is."
     },
     "needs": {
       "$ref": "condition.schema.json",
@@ -48,7 +50,8 @@
       "description": "The card can show several connections at once. Lists are joined."
     },
     "backdrop": {
-      "$ref": "backdrop.schema.json"
+      "$ref": "backdrop.schema.json",
+      "description": "A picture from the data, behind the whole widget."
     },
     "settings": {
       "type": "array",
@@ -64,7 +67,8 @@
         "type": "object",
         "properties": {
           "id": {
-            "$ref": "id.schema.json"
+            "$ref": "id.schema.json",
+            "description": "What the studio calls it. Never change it once it is shared."
           },
           "title": {
             "type": "string",
@@ -73,7 +77,7 @@
             "description": "The name people see.",
             "pattern": "\\S"
           },
-          "set": {
+          "settings": {
             "type": "object",
             "description": "Settings and their values."
           }
@@ -81,7 +85,7 @@
         "required": [
           "id",
           "title",
-          "set"
+          "settings"
         ],
         "additionalProperties": false,
         "title": "Preset",
@@ -124,7 +128,7 @@
         "$ref": "element.schema.json"
       },
       "maxProperties": 12,
-      "description": "Other arrangements, by name. pick or a theme chooses them."
+      "description": "Other arrangements, by name. pick chooses them, or the card."
     },
     "pick": {
       "type": "array",
@@ -195,7 +199,8 @@
             "type": "object",
             "properties": {
               "id": {
-                "$ref": "id.schema.json"
+                "$ref": "id.schema.json",
+                "description": "What a card calls it, to switch it off."
               },
               "title": {
                 "type": "string",
@@ -208,9 +213,9 @@
                 "$ref": "condition.schema.json",
                 "description": "Opens each item this starts to hold for."
               },
-              "for": {
+              "seconds": {
                 "type": "number",
-                "description": "Seconds it stays open. 20 when left out.",
+                "description": "How many seconds it stays open. 20 when left out.",
                 "minimum": 5,
                 "maximum": 120
               }

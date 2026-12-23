@@ -29,7 +29,8 @@
         "upper",
         "lower",
         "normal"
-      ]
+      ],
+      "description": "All in capitals, all in small letters, or as it is written."
     },
     "spacing": {
       "anyOf": [
@@ -64,7 +65,8 @@
       "description": "Its size against the other texts, 0.4 to 1.3. Under 0.8 only for decimals and units."
     },
     "fill": {
-      "$ref": "fill.schema.json"
+      "$ref": "fill.schema.json",
+      "description": "The colour of the letters, a gradient too."
     },
     "outline": {
       "type": "object",
@@ -80,10 +82,12 @@
               "type": "string",
               "pattern": "^\\{[a-z0-9-]+\\}$"
             }
-          ]
+          ],
+          "description": "How thick it is, in px."
         },
         "color": {
-          "$ref": "color.schema.json"
+          "$ref": "color.schema.json",
+          "description": "Its colour."
         }
       },
       "required": [
@@ -91,16 +95,20 @@
         "color"
       ],
       "additionalProperties": false,
-      "title": "Outline"
+      "title": "Outline",
+      "description": "A line round each letter."
     },
     "shadow": {
-      "$ref": "shadows.schema.json"
+      "$ref": "shadows.schema.json",
+      "description": "Its shadow, or several."
     },
     "glow": {
-      "$ref": "glow.schema.json"
+      "$ref": "glow.schema.json",
+      "description": "Light round the letters."
     },
     "underline": {
-      "$ref": "underline.schema.json"
+      "$ref": "underline.schema.json",
+      "description": "A line under the text."
     }
   },
   "additionalProperties": false

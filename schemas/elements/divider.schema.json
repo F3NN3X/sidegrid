@@ -10,7 +10,8 @@
   ],
   "properties": {
     "divider": {
-      "const": true
+      "const": true,
+      "description": "Always true."
     }
   },
   "required": [

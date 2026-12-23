@@ -10,7 +10,8 @@
   ],
   "properties": {
     "text": {
-      "$ref": "../template.schema.json"
+      "$ref": "../template.schema.json",
+      "description": "The text."
     },
     "style": {
       "type": "string",

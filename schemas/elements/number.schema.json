@@ -13,7 +13,8 @@
   ],
   "properties": {
     "number": {
-      "$ref": "../value-name.schema.json"
+      "$ref": "../value-name.schema.json",
+      "description": "The value."
     },
     "bare": {
       "type": "boolean",

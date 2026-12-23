@@ -125,7 +125,7 @@ fn check(root: &Path, place: Place<'_>, doc: &Value) -> Vec<Finding> {
             };
             widget::check(doc, dir, &scope, false, &mut used, &mut sink);
         }
-        Place::Theme(_) => theme::check(doc, dir, None, &packages, &mut sink),
+        Place::Theme(_) => theme::check(doc, dir, None, &mut sink),
         _ => {
             let installed = Known::installed(root);
             packages.extend(&installed);

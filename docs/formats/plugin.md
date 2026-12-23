@@ -69,14 +69,14 @@ Something the user adds: a server, an account or a place. The plugin runs once f
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `id` | [Id](README.md#id) | A name: small letters, digits and dashes, at most 48, not starting with a dash. | yes |
+| `id` | [Id](README.md#id) | What asks, commands and saved connections call this kind. Never change it once it is shared. | yes |
 | `title` | text | What it is, such as Proxmox server. | yes |
 | `about` | text | A sentence more. | no |
 | `address` | `yours` or text | yours: the user types where it is, on their own network. Or a fixed https address. | yes |
 | `example` | text | With yours: what an address looks like. | no |
 | `auth` | [Auth](#auth) | How it signs in. Left out: not at all. | no |
 | `fields` | list of [ConnectionField](#connectionfield) | What else the user fills in. Secrets are only used for signing in. | no |
-| `limit` | [RequestLimit](#requestlimit) | How much the service allows. The app holds the rest back. | no |
+| `rate` | [RequestLimit](#requestlimit) | How many requests the service allows in what time. The app holds the rest back. | no |
 | `setup` | list of text | How to get the key or turn it on, step by step. | no |
 | `help` | a web address starting with `https://` | A page that explains more. | no |
 
@@ -135,7 +135,7 @@ Signs in with a name and a password, and goes on with what the server gives for 
 | `at` | text | In place of cookie: where the session stands in the JSON that comes back, such as data.sid. It is sent as headers or query say. | no |
 | `headers` | object of text, by name | With at: headers that hold it, as {session}. | no |
 | `query` | object of text, by name | With at: words in the address that hold it, as {session}. | no |
-| `over` | [SessionOver](#sessionover) | For a server that says so in an answer of 200. An answer of 401 or 403, or one that sends the app on to another page, always means it. | no |
+| `ended` | [SessionOver](#sessionover) | For a server that says so in an answer of 200. An answer of 401 or 403, or one that sends the app on to another page, always means it. | no |
 
 ## Form
 
@@ -171,7 +171,7 @@ Every one of them also has:
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `id` | [Id](README.md#id) | A name: small letters, digits and dashes, at most 48, not starting with a dash. | yes |
+| `id` | [Id](README.md#id) | What braces and the plugin call it. Never change it once it is shared. | yes |
 | `title` | text | The name people see. | yes |
 | `hint` | text | A sentence more. | no |
 
@@ -181,8 +181,8 @@ Text.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `type` | `text` | Always `text`. | yes |
-| `default` | text | — | no |
+| `type` | `text` | Which kind of field. | yes |
+| `default` | text | What it is until somebody changes it. | no |
 | `required` | `true` or `false` | Has to be filled in. | no |
 
 It also has the fields every form of [ConnectionField](#connectionfield) has.
@@ -193,7 +193,7 @@ A key or a password. Kept sealed on this PC, and never given to the plugin's cod
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `type` | `secret` | Always `secret`. | yes |
+| `type` | `secret` | Which kind of field. | yes |
 | `required` | `true` or `false` | Has to be filled in. | no |
 
 It also has the fields every form of [ConnectionField](#connectionfield) has.
@@ -204,11 +204,11 @@ A number.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `type` | `number` | Always `number`. | yes |
-| `default` | number | — | no |
-| `min` | number | — | no |
-| `max` | number | — | no |
-| `unit` | [Unit](README.md#unit) | The base unit of a number. | no |
+| `type` | `number` | Which kind of field. | yes |
+| `default` | number | What it is until somebody changes it. | no |
+| `min` | number | The lowest it can be. | no |
+| `max` | number | The highest it can be. | no |
+| `unit` | [Unit](README.md#unit) | Shown after the number. | no |
 
 It also has the fields every form of [ConnectionField](#connectionfield) has.
 
@@ -218,8 +218,8 @@ On or off.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `type` | `switch` | Always `switch`. | yes |
-| `default` | `true` or `false` | — | yes |
+| `type` | `switch` | Which kind of field. | yes |
+| `default` | `true` or `false` | Whether it is on until somebody changes it. | yes |
 
 It also has the fields every form of [ConnectionField](#connectionfield) has.
 
@@ -229,9 +229,9 @@ One of several.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `type` | `choice` | Always `choice`. | yes |
-| `default` | text | — | yes |
-| `options` | list of [FieldOption](#fieldoption) | — | yes |
+| `type` | `choice` | Which kind of field. | yes |
+| `default` | text | The value that is chosen until somebody changes it. | yes |
+| `options` | list of [FieldOption](#fieldoption) | What there is to choose from. | yes |
 
 It also has the fields every form of [ConnectionField](#connectionfield) has.
 
@@ -239,8 +239,8 @@ It also has the fields every form of [ConnectionField](#connectionfield) has.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `value` | text | — | yes |
-| `title` | text | — | yes |
+| `value` | text | What the plugin gets. | yes |
+| `title` | text | The name people see. | yes |
 
 ## WordsField
 
@@ -248,20 +248,20 @@ Several words, such as the symbols of a watchlist.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `type` | `words` | Always `words`. | yes |
-| `default` | list of text | — | no |
+| `type` | `words` | Which kind of field. | yes |
+| `default` | list of text | Which words are there until somebody changes them. | no |
 | `max` | whole number (1 to 100) | At most this many. | no |
 
 It also has the fields every form of [ConnectionField](#connectionfield) has.
 
 ## RequestLimit
 
-How much the service allows. The app holds the rest back.
+How many requests the service allows in what time. The app holds the rest back.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `requests` | whole number (1 to 10000) | — | yes |
-| `seconds` | number (1 to 86400) | — | yes |
+| `requests` | whole number (1 to 10000) | At most this many requests. | yes |
+| `seconds` | number (1 to 86400) | In so many seconds. | yes |
 
 ## Ask
 
@@ -271,7 +271,7 @@ What is asked together, and how often. plugin.js has a function with the same na
 | --- | --- | --- | --- |
 | `every` | number (1 to 86400) | Seconds between. | yes |
 | `keep` | number (1 to 604800) | Seconds until the last reading is too old to show. Ten times every when left out. | no |
-| `needs` | text | Another ask that has to come first. | no |
+| `after` | text | The ask that has to be done before this one, by its name. | no |
 | `connection` | [Id](README.md#id) | Which kind of connection this is for, when there are several kinds. | no |
 | `get` | object of [Request](#request), by name | What to ask, by the name the answer gets. | no |
 | `then` | object of text, by name | What the function may ask afterwards, such as once for each server: nodes/{node}/status. | no |
@@ -290,8 +290,8 @@ It is one of:
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `path` | text | — | yes |
-| `optional` | `true` or `false` | Fine when it's not there. The answer is then null. | no |
+| `path` | text | Where it goes: a path under the address of the connection. Fields and names in braces are filled in. | yes |
+| `required` | `true` or `false` | false: fine when it isn't there, and the answer is then null. Left out: true, and the whole ask fails without it. | no |
 | `as` | `json` or `text` | How the answer is read. json when left out. | no |
 | `method` | `POST` | Only for a question that has to be sent and changes nothing on the server. Whoever installs the plugin is told of it. Left out: GET. | no |
 | `body` | object | With POST: sent as JSON. Fields in braces are filled in. | no |
@@ -309,7 +309,7 @@ Something the plugin can do. The app sends it, so what it does can be read here.
 | `confirm` | `hold` or `twice` | Has to be held, or touched twice. A widget can't leave that out. | no |
 | `send` | [SendRequest](#sendrequest) | What is sent to the connection. | yes |
 | `connection` | [Id](README.md#id) | Which kind of connection this is for, when there are several kinds. | no |
-| `then` | text | An ask to do again right after, so the change is seen at once. | no |
+| `refresh` | text | The ask that is done again right after, by its name, so the change is seen at once. | no |
 | `done` | [CommandDone](#commanddone) | For a server that answers with 200 also when it refuses. Without it, every such answer means that it was done. | no |
 
 ## CommandParameter
@@ -325,8 +325,8 @@ It is one of:
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `type` | `text`, `number` or `bool` | — | yes |
-| `optional` | `true` or `false` | Fine without. | no |
+| `type` | `text`, `number` or `bool` | What it takes. | yes |
+| `required` | `true` or `false` | false: the command does without it. Left out: true. | no |
 | `about` | text | What it is. | no |
 
 ## SendRequest
@@ -335,8 +335,8 @@ What is sent to the connection.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `method` | `POST`, `PUT`, `PATCH` or `DELETE` | — | yes |
-| `path` | text | — | yes |
+| `method` | `POST`, `PUT`, `PATCH` or `DELETE` | How it is sent. | yes |
+| `path` | text | Where it goes: a path under the address of the connection. Names in braces are filled in. | yes |
 | `body` | object | Sent as JSON. Names in braces are filled in. | no |
 | `form` | [Form](#form) | Sent as a form, in place of body. Only with POST. | no |
 

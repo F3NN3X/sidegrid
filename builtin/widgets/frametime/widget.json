@@ -260,5 +260,5 @@
       "justify": "center"
     }
   },
-  "presets": [{ "id": "frames", "title": "Every frame", "set": { "detail": "frames" } }]
+  "presets": [{ "id": "frames", "title": "Every frame", "settings": { "detail": "frames" } }]
 }

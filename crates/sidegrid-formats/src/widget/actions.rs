@@ -99,7 +99,7 @@ impl<'a> Check<'a> {
             }
         }
         for (id, value) in parts
-            .get("set")
+            .get("remember")
             .and_then(Value::as_object)
             .into_iter()
             .flatten()
@@ -108,13 +108,13 @@ impl<'a> Check<'a> {
                 let known: Vec<&str> = self.my.keys().map(String::as_str).collect();
                 self.sink.error(
                     Rule::Names,
-                    &join(&join(at, "set"), id),
+                    &join(&join(at, "remember"), id),
                     format!("the widget remembers nothing called \"{id}\""),
                     Self::fix_for(id, &known),
                 );
             }
             if let Some(text) = value.as_str().filter(|t| t.contains('{')) {
-                self.template(text, &join(&join(at, "set"), id));
+                self.template(text, &join(&join(at, "remember"), id));
             }
             // What it remembers keeps its type. A text that is one whole name brings that value's own.
             let whole = value.as_str().is_some_and(|t| {
@@ -129,7 +129,7 @@ impl<'a> Check<'a> {
                 if given != kept {
                     self.sink.error(
                         Rule::Meaning,
-                        &join(&join(at, "set"), id),
+                        &join(&join(at, "remember"), id),
                         format!(
                             "\"my.{id}\" holds {}, and this sets it to {}",
                             kept.word(),
@@ -354,8 +354,8 @@ impl<'a> Check<'a> {
         for key in known {
             let optional = needs
                 .and_then(|n| n.get(key))
-                .and_then(|p| p.get("optional"))
-                == Some(&Value::Bool(true));
+                .and_then(|p| p.get("required"))
+                == Some(&Value::Bool(false));
             let added = (adds_value && key == "value") || optional;
             if !added && !given.contains(&key) {
                 self.sink.error(

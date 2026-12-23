@@ -18,10 +18,10 @@ const inOrder = (cards: readonly Card[]) => cards.toSorted((a, b) => a.at[1] - b
 function kindOf(card: Card, edit: Editing): string {
   const kind = isRail(card) ? "Page rail" : widgetOf(card, edit);
   if (!edit.isLayer) return kind;
-  const { pages, swipe } = edit.screen.pinned?.find(({ id }) => id === card.id) ?? {};
+  const { pages, drawer } = edit.screen.pinned?.find(({ id }) => id === card.id) ?? {};
   const on = pages?.map((id) => edit.screen.pages.find((page) => page.id === id)?.title ?? id).join(", ");
   const edge = edgeOf(card) ?? "in place";
-  const words = [edge, kind !== titleOf(card, edit) && kind, swipe && "swiped in", on && `only on ${on}`]
+  const words = [edge, kind !== titleOf(card, edit) && kind, drawer && "swiped in", on && `only on ${on}`]
     .filter(Boolean)
     .join(", ");
   return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;

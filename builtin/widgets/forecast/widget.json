@@ -85,42 +85,42 @@
     {
       "id": "now",
       "title": "Now",
-      "set": {
+      "settings": {
         "view": "now"
       }
     },
     {
       "id": "forecast",
       "title": "Forecast",
-      "set": {
+      "settings": {
         "view": "forecast"
       }
     },
     {
       "id": "minimal",
       "title": "Temperature only",
-      "set": {
+      "settings": {
         "view": "minimal"
       }
     },
     {
       "id": "glance",
       "title": "At a glance",
-      "set": {
+      "settings": {
         "view": "glance"
       }
     },
     {
       "id": "week",
       "title": "Week",
-      "set": {
+      "settings": {
         "view": "week"
       }
     },
     {
       "id": "hours",
       "title": "Hours",
-      "set": {
+      "settings": {
         "view": "hours"
       }
     }

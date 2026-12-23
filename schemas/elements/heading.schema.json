@@ -10,10 +10,12 @@
   ],
   "properties": {
     "heading": {
-      "$ref": "../template.schema.json"
+      "$ref": "../template.schema.json",
+      "description": "The title."
     },
     "icon": {
-      "$ref": "../icon.schema.json"
+      "$ref": "../icon.schema.json",
+      "description": "The icon in front of it."
     },
     "note": {
       "$ref": "../template.schema.json",

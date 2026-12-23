@@ -41,7 +41,7 @@ const EDGES: Edge[] = ["left", "right", "top", "bottom"];
 
 it("has some of each kind", () => {
   const all = items.map(([, id, text]) => (JSON.parse(text) as Screen).pinned?.find((one) => one.id === id) as Pinned);
-  for (const is of ["rail", "widget", "edge", "at", "swipe", "off", "pages", "locked", "inset"] as const)
+  for (const is of ["rail", "widget", "edge", "at", "drawer", "off", "pages", "locked", "inset"] as const)
     expect(all.some((one) => one[is] !== undefined)).toBe(true);
 });
 
@@ -50,13 +50,13 @@ it.each(items)("%s: %s is the same file after its editor", (_, id, text) => {
   const item = screen.pinned?.find((one) => one.id === id) as Pinned;
   layerCards(screen);
   // Each control, left at what it says.
-  const { edge, size = 0, inset, name, swipe, pages, mode, at } = item;
+  const { edge, size = 0, inset, name, drawer, pages, mode, at } = item;
   const nothing: Change<Screen>[] = [
     setFloats(id, floats(item)),
     setPages(id, pages),
     onItem(id, (now) => setField(now, "name", name)),
     onItem(id, (now) => setField(now, "inset", inset)),
-    onItem(id, (now) => setField(now, "swipe", swipe)),
+    onItem(id, (now) => setField(now, "drawer", drawer)),
     onCard(id, (card) => card),
     onCards([id], (card) => card),
     edge ? moveTo(id, { edge, size }) : moveTo(id, { at: at as Card["at"] }),
@@ -188,7 +188,7 @@ it("pins on another screen only what works there", () => {
         id: "rail",
         edge: "left",
         size: 80,
-        rail: [{ pages: true }, { id: "key", key: "Go", icon: "home", tap: { page: "page-1" } }],
+        rail: [{ pages: true }, { id: "key", title: "Go", icon: "home", tap: { page: "page-1" } }],
       },
       { id: "only", widget: "sidegrid/value", edge: "top", size: 60, pages: ["page-1"] },
       { id: "taken", widget: "sidegrid/value", at: [0, 0, 1, 1] },

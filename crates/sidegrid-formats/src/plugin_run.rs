@@ -384,7 +384,7 @@ impl Trial<'_> {
                 chain.push(current);
                 at = asks
                     .get(current)
-                    .and_then(|a| a.get("needs"))
+                    .and_then(|a| a.get("after"))
                     .and_then(Value::as_str)
                     .filter(|n| asks.contains_key(*n));
             }

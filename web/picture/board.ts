@@ -106,7 +106,7 @@ const VIEWS: Record<string, [At, Element]> = {
     [4, 6, 2, 3],
     {
       col: [
-        { share: "steam.recent", by: "two" },
+        { share: "steam.recent", of: "two" },
         {
           repeat: "steam.recent",
           grow: 1,

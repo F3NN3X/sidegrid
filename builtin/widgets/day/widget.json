@@ -64,7 +64,7 @@
     {
       "id": "across",
       "title": "Across, 6 hours",
-      "set": {
+      "settings": {
         "way": "across",
         "hours": 6
       }

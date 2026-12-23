@@ -57,7 +57,7 @@
     {
       "id": "week",
       "title": "Week and seconds",
-      "set": {
+      "settings": {
         "span": "week",
         "third": "clock.minute"
       }

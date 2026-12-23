@@ -57,8 +57,8 @@
     }
   ],
   "presets": [
-    { "id": "gauge", "title": "Gauge", "set": { "view": "gauge" } },
-    { "id": "gauge-graph", "title": "Gauge with a graph", "set": { "view": "gauge", "graph": true } }
+    { "id": "gauge", "title": "Gauge", "settings": { "view": "gauge" } },
+    { "id": "gauge-graph", "title": "Gauge with a graph", "settings": { "view": "gauge", "graph": true } }
   ],
   "pick": [
     { "below": { "width": 260, "height": 160 }, "use": "small" },

@@ -23,9 +23,9 @@ export interface Ready {
   item: RailItem;
 }
 
-const key = (id: string, name: string, icon: RailKey["icon"], tap: Actions, badge?: RailKey["badge"]): RailKey => ({
+const key = (id: string, title: string, icon: RailKey["icon"], tap: Actions, badge?: RailKey["badge"]): RailKey => ({
   id,
-  key: name,
+  title,
   icon,
   tap,
   ...(badge !== undefined && { badge }),

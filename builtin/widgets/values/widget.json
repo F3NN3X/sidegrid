@@ -62,9 +62,9 @@
     }
   ],
   "presets": [
-    { "id": "tiles", "title": "Tiles", "set": { "view": "tiles" } },
-    { "id": "rows", "title": "Rows", "set": { "view": "rows" } },
-    { "id": "graphs", "title": "Tiles with a graph", "set": { "view": "graphs" } }
+    { "id": "tiles", "title": "Tiles", "settings": { "view": "tiles" } },
+    { "id": "rows", "title": "Rows", "settings": { "view": "rows" } },
+    { "id": "graphs", "title": "Tiles with a graph", "settings": { "view": "graphs" } }
   ],
   "pick": [
     {

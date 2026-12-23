@@ -10,7 +10,8 @@
   ],
   "properties": {
     "video": {
-      "$ref": "../value-name.schema.json"
+      "$ref": "../value-name.schema.json",
+      "description": "The value with the video."
     },
     "still": {
       "$ref": "../value-name.schema.json",

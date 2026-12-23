@@ -39,7 +39,7 @@ state/alerts.json: every alert, and how they are shown.
 | `off` | `true` or `false` | No alerts at all. Left out: false. | no |
 | `look` | [AlertLook](#alertlook) | The usual look. Left out: auto, at t, behind nothing, size M, 8 seconds. | no |
 | `quiet` | [QuietHours](#quiethours) | Hours when alerts keep quiet. Left out: there are none. | no |
-| `alerts` | list of [Alert](#alert) | — | yes |
+| `alerts` | list of [Alert](#alert) | Every alert. | yes |
 
 ## AlertLook
 
@@ -69,9 +69,9 @@ Something that calls for attention when it happens.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `id` | [Id](README.md#id) | A name: small letters, digits and dashes, at most 48, not starting with a dash. | yes |
+| `id` | [Id](README.md#id) | What the history and the studio call it. Never change it. | yes |
 | `title` | text | Its name, and what it says when there's no text. | yes |
-| `severity` | `info`, `warning` or `danger` | How serious it is. | yes |
+| `severity` | `info`, `warning` or `danger` | How serious it is. It gives the alert its colour, and quiet hours go by it. | yes |
 | `when` | [Condition](conditions-and-actions.md#condition) | What has to hold. | no |
 | `notice` | [NoticeFilter](screen.md#noticefilter) | Instead of when: a Windows notification. | no |
 | `for` | number (0 to 86400) | Seconds it has to hold first. Left out: 0, it comes at once. | no |

@@ -16,7 +16,7 @@
       "default": false
     }
   ],
-  "presets": [{ "id": "private", "title": "Without addresses", "set": { "hide": true } }],
+  "presets": [{ "id": "private", "title": "Without addresses", "settings": { "hide": true } }],
   "pick": [{ "if": "set.hide", "use": "private" }],
   "view": {
     "col": [

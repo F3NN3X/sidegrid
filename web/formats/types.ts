@@ -566,9 +566,6 @@ export type Part =
   | "number"
   | "decimals"
   | "unit"
-  | "digit"
-  | "ghost"
-  | "cue"
   | "lamp"
   | "avatar"
   | "spectrum"
@@ -578,8 +575,6 @@ export type Part =
   | "list"
   | "row"
   | "row-head"
-  | "time"
-  | "cell"
   | "bar"
   | "bar-fill"
   | "button"
@@ -684,7 +679,7 @@ export interface Remember {
   /**
    * Changes the widget's own memory (my).
    */
-  set: {
+  remember: {
     [k: string]: string | number | boolean;
   };
 }
@@ -724,6 +719,9 @@ export interface Key {
  * via the `definition` "ActionSetting".
  */
 export interface ActionSetting {
+  /**
+   * Which kind of setting.
+   */
   type: "action";
   id: Id;
   /**
@@ -901,6 +899,8 @@ export interface Alerts {
   look?: AlertLook;
   quiet?: QuietHours;
   /**
+   * Every alert.
+   *
    * @maxItems 300
    */
   alerts: Alert[];
@@ -946,6 +946,9 @@ export interface Answer {
   };
 }
 export interface Letters {
+  /**
+   * One to three letters.
+   */
   letters: string;
 }
 /**
@@ -1000,9 +1003,9 @@ export interface Ask {
    */
   keep?: number;
   /**
-   * Another ask that has to come first.
+   * The ask that has to be done before this one, by its name.
    */
-  needs?: string;
+  after?: string;
   connection?: Id;
   /**
    * What to ask, by the name the answer gets.
@@ -1033,11 +1036,14 @@ export interface Ask {
     | [string, string, string, string, string, string, string, string];
 }
 export interface RequestOptions {
+  /**
+   * Where it goes: a path under the address of the connection. Fields and names in braces are filled in.
+   */
   path: string;
   /**
-   * Fine when it's not there. The answer is then null.
+   * false: fine when it isn't there, and the answer is then null. Left out: true, and the whole ask fails without it.
    */
-  optional?: boolean;
+  required?: boolean;
   /**
    * How the answer is read. json when left out.
    */
@@ -1128,7 +1134,7 @@ export interface SessionLogin {
   query?: {
     [k: string]: string;
   };
-  over?: SessionOver;
+  ended?: SessionOver;
 }
 /**
  * For a server that says so in an answer of 200. An answer of 401 or 403, or one that sends the app on to another page, always means it.
@@ -1706,6 +1712,8 @@ export interface Gradient {
   radial?: string;
 }
 /**
+ * One colour of a gradient, with its place.
+ *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "GradientStop".
  */
@@ -1717,9 +1725,18 @@ export interface GradientStop {
   at: number | string;
 }
 export interface Pattern {
+  /**
+   * Which pattern.
+   */
   pattern: "hatch" | "lines" | "columns" | "dots" | "grid" | "checks";
   color: Color;
+  /**
+   * From one line, dot or square to the next, in px. 8 when left out.
+   */
   size?: number | string;
+  /**
+   * How thick a line is, or how far a dot reaches from its middle, in px. 1 when left out. checks has none.
+   */
   width?: number | string;
 }
 export interface ImageFill {
@@ -1760,9 +1777,17 @@ export interface DrawingFill {
 }
 export interface LineStyle {
   color: LineColor;
+  /**
+   * How thick it is, in px. 1 when left out.
+   */
   width?: number | string;
+  /**
+   * What kind of line. solid when left out.
+   */
   style?: "solid" | "dashed" | "dotted" | "double";
   /**
+   * Only on these sides. Left out: on all.
+   *
    * @minItems 1
    * @maxItems 4
    */
@@ -1944,9 +1969,21 @@ export interface LineGradient {
  * via the `definition` "Shadow".
  */
 export interface Shadow {
+  /**
+   * How far to the right, in px. Below 0: to the left.
+   */
   x?: number | string;
+  /**
+   * How far down, in px. Below 0: up.
+   */
   y?: number | string;
+  /**
+   * How soft its edge is, in px.
+   */
   blur?: number | string;
+  /**
+   * How much larger than the box, in px. Below 0: smaller.
+   */
   spread?: number | string;
   color: Color;
   /**
@@ -1955,6 +1992,9 @@ export interface Shadow {
   inside?: boolean;
 }
 export interface GlowStyle {
+  /**
+   * How far it reaches, in px.
+   */
   size: number | string;
   color: Color;
 }
@@ -1971,11 +2011,11 @@ export interface Ornament {
    */
   at: "tl" | "t" | "tr" | "l" | "c" | "r" | "bl" | "b" | "br";
   /**
-   * Inwards from that place.
+   * Inwards from that place, in px.
    */
   x?: number | string;
   /**
-   * Inwards from that place.
+   * Inwards from that place, in px.
    */
   y?: number | string;
   /**
@@ -2206,8 +2246,17 @@ export interface ValueChange {
    * Multiplied by this first.
    */
   times?: number;
+  /**
+   * How many digits stand after the point.
+   */
   decimals?: number;
+  /**
+   * Where its scale begins.
+   */
   min?: number;
+  /**
+   * Where its scale ends.
+   */
   max?: number;
   levels?: Levels;
 }
@@ -2315,6 +2364,9 @@ export interface Chart {
  * via the `definition` "ChoiceField".
  */
 export interface ChoiceField {
+  /**
+   * Which kind of field.
+   */
   type: "choice";
   id: Id;
   /**
@@ -2325,15 +2377,26 @@ export interface ChoiceField {
    * A sentence more.
    */
   hint?: string;
+  /**
+   * The value that is chosen until somebody changes it.
+   */
   default: string;
   /**
+   * What there is to choose from.
+   *
    * @minItems 2
    * @maxItems 60
    */
   options: [FieldOption, FieldOption, ...FieldOption[]];
 }
 export interface FieldOption {
+  /**
+   * What the plugin gets.
+   */
   value: string;
+  /**
+   * The name people see.
+   */
   title: string;
 }
 /**
@@ -2343,6 +2406,9 @@ export interface FieldOption {
  * via the `definition` "ChoiceSetting".
  */
 export interface ChoiceSetting {
+  /**
+   * Which kind of setting.
+   */
   type: "choice";
   id: Id;
   /**
@@ -2376,7 +2442,13 @@ export interface ChoiceSetting {
   many?: boolean;
 }
 export interface SettingOption {
+  /**
+   * What the setting is when this is chosen.
+   */
   value: string | number;
+  /**
+   * The name people see.
+   */
   title: string;
 }
 /**
@@ -3029,8 +3101,8 @@ export interface Meter {
   /**
    * How many seconds a line stays where it was loudest, before it falls. 0 or left out: no line.
    */
-  hold?: number | ValueName;
-  scale?: SwitchOrName;
+  peak?: number | ValueName;
+  axis?: SwitchOrName;
 }
 /**
  * From how many dB on it is amber, and red.
@@ -3107,7 +3179,7 @@ export interface Spectrum {
   /**
    * How many seconds a mark stays where a bar was highest, before it falls. 0: no marks. Left out, the theme decides.
    */
-  hold?: number | ValueName;
+  peak?: number | ValueName;
   boost?: SwitchOrName;
   /**
    * Makes every bar so many times as high, after boost. 1 when left out.
@@ -3309,7 +3381,7 @@ export interface Share {
         [k: string]: Condition;
       };
   share: ValueName;
-  by: Id;
+  of: Id;
 }
 /**
  * A dot in the colour share uses for an item, or in a colour from the data.
@@ -3749,9 +3821,9 @@ export interface Web {
       };
   web: Template;
   /**
-   * Loads it again after so many minutes. 0, or left out: never.
+   * Loads the page again after so many minutes: a number or a setting. 0 or left out: never.
    */
-  every?: number | ValueName;
+  minutes?: number | ValueName;
 }
 /**
  * A slider that sends a command.
@@ -3880,6 +3952,9 @@ export interface Divider {
     | {
         [k: string]: Condition;
       };
+  /**
+   * Always true.
+   */
   divider: true;
 }
 /**
@@ -3968,11 +4043,14 @@ export interface Command1 {
   confirm?: "hold" | "twice";
 }
 export interface Parameter {
+  /**
+   * What it takes.
+   */
   type: "text" | "number" | "bool";
   /**
-   * Fine without.
+   * false: the command does without it. Left out: true.
    */
-  optional?: boolean;
+  required?: boolean;
   /**
    * What it is.
    */
@@ -4233,7 +4311,7 @@ export interface Connection {
         ConnectionField,
         ConnectionField
       ];
-  limit?: RequestLimit;
+  rate?: RequestLimit;
   /**
    * How to get the key or turn it on, step by step.
    *
@@ -4265,6 +4343,9 @@ export interface Connection {
  * via the `definition` "TextField".
  */
 export interface TextField {
+  /**
+   * Which kind of field.
+   */
   type: "text";
   id: Id;
   /**
@@ -4275,6 +4356,9 @@ export interface TextField {
    * A sentence more.
    */
   hint?: string;
+  /**
+   * What it is until somebody changes it.
+   */
   default?: string;
   /**
    * Has to be filled in.
@@ -4288,6 +4372,9 @@ export interface TextField {
  * via the `definition` "SecretField".
  */
 export interface SecretField {
+  /**
+   * Which kind of field.
+   */
   type: "secret";
   id: Id;
   /**
@@ -4310,6 +4397,9 @@ export interface SecretField {
  * via the `definition` "NumberField".
  */
 export interface NumberField {
+  /**
+   * Which kind of field.
+   */
   type: "number";
   id: Id;
   /**
@@ -4320,8 +4410,17 @@ export interface NumberField {
    * A sentence more.
    */
   hint?: string;
+  /**
+   * What it is until somebody changes it.
+   */
   default?: number;
+  /**
+   * The lowest it can be.
+   */
   min?: number;
+  /**
+   * The highest it can be.
+   */
   max?: number;
   unit?: Unit;
 }
@@ -4332,6 +4431,9 @@ export interface NumberField {
  * via the `definition` "SwitchField".
  */
 export interface SwitchField {
+  /**
+   * Which kind of field.
+   */
   type: "switch";
   id: Id;
   /**
@@ -4342,6 +4444,9 @@ export interface SwitchField {
    * A sentence more.
    */
   hint?: string;
+  /**
+   * Whether it is on until somebody changes it.
+   */
   default: boolean;
 }
 /**
@@ -4351,6 +4456,9 @@ export interface SwitchField {
  * via the `definition` "WordsField".
  */
 export interface WordsField {
+  /**
+   * Which kind of field.
+   */
   type: "words";
   id: Id;
   /**
@@ -4361,6 +4469,9 @@ export interface WordsField {
    * A sentence more.
    */
   hint?: string;
+  /**
+   * Which words are there until somebody changes them.
+   */
   default?: string[];
   /**
    * At most this many.
@@ -4368,10 +4479,16 @@ export interface WordsField {
   max?: number;
 }
 /**
- * How much the service allows. The app holds the rest back.
+ * How many requests the service allows in what time. The app holds the rest back.
  */
 export interface RequestLimit {
+  /**
+   * At most this many requests.
+   */
   requests: number;
+  /**
+   * In so many seconds.
+   */
   seconds: number;
 }
 /**
@@ -4386,15 +4503,11 @@ export interface Connections {
    */
   format: 1;
   /**
+   * Every connection.
+   *
    * @maxItems 300
    */
   connections: SavedConnection[];
-  /**
-   * What the user changed about a value everywhere: its name, its limits.
-   */
-  values?: {
-    [k: string]: ValueNote;
-  };
 }
 /**
  * A connection the user has made. Secrets are kept elsewhere, sealed.
@@ -4412,6 +4525,9 @@ export interface SavedConnection {
    * What it belongs to: a source of Sidegrid's own, or a package and its kind of connection.
    */
   for: string;
+  /**
+   * Where it is.
+   */
   address?: string;
   /**
    * What was filled in, without secrets.
@@ -4430,13 +4546,6 @@ export interface SavedConnection {
    */
   off?: boolean;
 }
-export interface ValueNote {
-  label?: string;
-  hidden?: boolean;
-  levels?: Levels;
-  unit?: Unit;
-  type?: "number" | "text" | "word" | "bool" | "time";
-}
 /**
  * One place that shows a screen: a monitor, a tablet, a small panel or a web page in another program.
  *
@@ -4445,6 +4554,9 @@ export interface ValueNote {
  */
 export interface Display {
   id: Id;
+  /**
+   * The name people see.
+   */
   title: string;
   /**
    * window: Sidegrid's own full-screen window on a monitor. page: a web page anywhere.
@@ -4536,7 +4648,13 @@ export interface Display {
  * Dims when nobody has touched it. Left out: it does not dim.
  */
 export interface IdleDim {
+  /**
+   * Minutes without a touch until it dims.
+   */
   minutes: number;
+  /**
+   * How bright it is then, in per cent. 0 is dark.
+   */
   brightness: number;
 }
 /**
@@ -4645,6 +4763,8 @@ export interface Displays {
    */
   format: 1;
   /**
+   * Every display.
+   *
    * @maxItems 100
    */
   displays: Display[];
@@ -4775,13 +4895,12 @@ export interface ElementStyles {
   gauge?: GaugeStyle;
   bar?: BarStyle;
   trend?: TrendStyle;
-  fader?: FaderStyle;
-  toggle?: ToggleStyle;
-  number?: NumberStyle;
   lamp?: LampStyle;
-  avatar?: AvatarStyle;
   spectrum?: SpectrumStyle;
 }
+/**
+ * The title line of a card.
+ */
 export interface HeadingStyle {
   /**
    * 01, 02 … in front of each title.
@@ -4791,12 +4910,21 @@ export interface HeadingStyle {
    * A line after the title.
    */
   rule?: boolean;
+  /**
+   * false: no icon in front of the titles. Left out: true.
+   */
   icon?: boolean;
 }
+/**
+ * Every gauge.
+ */
 export interface GaugeStyle {
+  /**
+   * The form of a gauge that the theme has no drawing for: arc is open at the foot, ring is closed, hex has six sides.
+   */
   style?: "arc" | "ring" | "hex";
   /**
-   * Several of your drawings, dealt out.
+   * Two to six of your drawings, dealt out gauge by gauge. One that all gauges have needs no word here: it is the file drawings/gauge.svg.
    *
    * @minItems 2
    * @maxItems 6
@@ -4808,7 +4936,13 @@ export interface GaugeStyle {
     | [string, string, string, string, string]
     | [string, string, string, string, string, string];
 }
+/**
+ * Every bar.
+ */
 export interface BarStyle {
+  /**
+   * solid is one piece, cells is many small blocks.
+   */
   style?: "solid" | "cells";
   /**
    * How thick it is against the usual: 0.5 is half as thick.
@@ -4819,56 +4953,70 @@ export interface BarStyle {
    */
   reveal?: boolean;
 }
+/**
+ * Every graph over time, and the charts of lists.
+ */
 export interface TrendStyle {
+  /**
+   * How the values are drawn: a line, with or without what is under it (area, line), in steps, as columns (bars), as dots, as if drawn by hand, or as columns of short pieces (segments).
+   */
   style?: "area" | "line" | "steps" | "bars" | "dots" | "hand" | "segments";
+  /**
+   * How thick the line is, in px.
+   */
   width?: number;
   /**
-   * How strong, 0 to 100.
+   * How strong the colour under the line is, in per cent.
    */
   fill?: number;
+  /**
+   * Three thin lines behind it.
+   */
   grid?: "none" | "lines" | "dashed";
+  /**
+   * A mark at the last value.
+   */
   lead?: "none" | "dot" | "square";
   color?: LineColor;
   /**
-   * For segments: px a step.
+   * With segments: from one piece to the next, in px.
    */
   pitch?: number;
 }
-export interface FaderStyle {
-  style?: "plain";
-}
-export interface ToggleStyle {
-  style?: "switch";
-}
-export interface NumberStyle {
-  /**
-   * Every digit in a box of its own, that turns over.
-   */
-  cells?: boolean;
-  /**
-   * Unlit digits behind it, as on an LCD.
-   */
-  ghost?: boolean;
-}
+/**
+ * Every lamp.
+ */
 export interface LampStyle {
   /**
-   * When it pulses.
+   * In which states it pulses.
    */
   pulse?: ("ok" | "on" | "warning" | "danger")[];
+  /**
+   * How many seconds one pulse takes. 1.8 when left out.
+   */
   seconds?: number;
 }
-export interface AvatarStyle {
-  /**
-   * Width over height.
-   */
-  ratio?: number;
-}
+/**
+ * Every spectrum of sound.
+ */
 export interface SpectrumStyle {
+  /**
+   * How it is drawn. mirror has the bars up and down from the middle.
+   */
   style?: "bars" | "segments" | "dots" | "line" | "mirror";
+  /**
+   * How wide a bar is, in px. 14 when left out.
+   */
   width?: number;
+  /**
+   * Between two bars, in px. 3 when left out.
+   */
   gap?: number;
   color?: LineColor;
   off?: Color;
+  /**
+   * A mark where a bar was highest, when the widget doesn't say.
+   */
   peak?: boolean;
 }
 /**
@@ -4888,6 +5036,9 @@ export interface ElementTouch {
  * via the `definition` "IconSetting".
  */
 export interface IconSetting {
+  /**
+   * Which kind of setting.
+   */
   type: "icon";
   id: Id;
   /**
@@ -4899,6 +5050,9 @@ export interface IconSetting {
    */
   hint?: string;
   if?: Condition;
+  /**
+   * The icon until somebody changes it. "" is none.
+   */
   default: IconName | "";
 }
 /**
@@ -4933,9 +5087,9 @@ export interface Island {
    */
   values?: [] | [IslandValue] | [IslandValue, IslandValue] | [IslandValue, IslandValue, IslandValue];
   /**
-   * Seconds each of them is shown. 0 or left out: side by side.
+   * With values: seconds until the next of them is shown. 0 or left out: all side by side.
    */
-  turn?: number;
+  every?: number;
   /**
    * Which edge it sits on. Left out: top.
    */
@@ -4945,9 +5099,9 @@ export interface Island {
    */
   shape?: "pill" | "notch";
   /**
-   * From the edge, in px, for a pill. Left out: 8.
+   * The space to the edge, in px, for a pill. Left out: 8.
    */
-  offset?: number;
+  inset?: number;
   /**
    * How big it is. Left out: M.
    */
@@ -5026,6 +5180,9 @@ export interface IslandColors {
 }
 export interface IslandRule {
   id: Id;
+  /**
+   * The name people see.
+   */
   title: string;
   when: Condition;
   /**
@@ -5058,6 +5215,8 @@ export interface Library {
    */
   format: 1;
   /**
+   * Every file that has tags.
+   *
    * @maxItems 20000
    */
   files: LibraryFile[];
@@ -5068,6 +5227,8 @@ export interface LibraryFile {
    */
   id: string;
   /**
+   * Words to find it by.
+   *
    * @maxItems 30
    */
   tags: string[];
@@ -5079,6 +5240,9 @@ export interface LibraryFile {
  * via the `definition` "SwitchSetting".
  */
 export interface SwitchSetting {
+  /**
+   * Which kind of setting.
+   */
   type: "switch";
   id: Id;
   /**
@@ -5090,6 +5254,9 @@ export interface SwitchSetting {
    */
   hint?: string;
   if?: Condition;
+  /**
+   * Whether it is on until somebody changes it.
+   */
   default: boolean;
 }
 /**
@@ -5099,6 +5266,9 @@ export interface SwitchSetting {
  * via the `definition` "NumberSetting".
  */
 export interface NumberSetting {
+  /**
+   * Which kind of setting.
+   */
   type: "number";
   id: Id;
   /**
@@ -5139,6 +5309,9 @@ export interface NumberSetting {
  * via the `definition` "TextSetting".
  */
 export interface TextSetting {
+  /**
+   * Which kind of setting.
+   */
   type: "text";
   id: Id;
   /**
@@ -5150,6 +5323,9 @@ export interface TextSetting {
    */
   hint?: string;
   if?: Condition;
+  /**
+   * What it says until somebody changes it.
+   */
   default: string;
   /**
    * At most this many letters.
@@ -5163,6 +5339,9 @@ export interface TextSetting {
  * via the `definition` "TimeSetting".
  */
 export interface TimeSetting {
+  /**
+   * Which kind of setting.
+   */
   type: "time";
   id: Id;
   /**
@@ -5186,6 +5365,9 @@ export interface TimeSetting {
  * via the `definition` "ValueSetting".
  */
 export interface ValueSetting {
+  /**
+   * Which kind of setting.
+   */
   type: "value";
   id: Id;
   /**
@@ -5218,6 +5400,9 @@ export interface ValueSetting {
  * via the `definition` "ValuesSetting".
  */
 export interface ValuesSetting {
+  /**
+   * Which kind of setting.
+   */
   type: "values";
   id: Id;
   /**
@@ -5230,6 +5415,8 @@ export interface ValuesSetting {
   hint?: string;
   if?: Condition;
   /**
+   * Which values are there until somebody changes them.
+   *
    * @maxItems 60
    */
   default: ValueName[];
@@ -5245,6 +5432,9 @@ export interface ValuesSetting {
  * via the `definition` "PictureSetting".
  */
 export interface PictureSetting {
+  /**
+   * Which kind of setting.
+   */
   type: "picture";
   id: Id;
   /**
@@ -5264,6 +5454,9 @@ export interface PictureSetting {
  * via the `definition` "ListSetting".
  */
 export interface ListSetting {
+  /**
+   * Which kind of setting.
+   */
   type: "list";
   id: Id;
   /**
@@ -5325,6 +5518,8 @@ export interface ListSetting {
   max?: number;
   key?: Id;
   /**
+   * The items until somebody changes them.
+   *
    * @maxItems 100
    */
   default: {}[];
@@ -5361,10 +5556,6 @@ export interface Package {
    */
   license: string;
   /**
-   * Where to read more.
-   */
-  homepage?: string;
-  /**
    * Fonts and pictures made by others, each with its licence.
    */
   credits?: string[];
@@ -5385,6 +5576,9 @@ export interface Package {
     | [Id, Id, Id, Id, Id, Id, Id, Id]
     | [Id, Id, Id, Id, Id, Id, Id, Id, Id]
     | [Id, Id, Id, Id, Id, Id, Id, Id, Id, Id];
+  /**
+   * What has to be there for it to work.
+   */
   needs?: {
     /**
      * The oldest version of Sidegrid it works in.
@@ -5482,6 +5676,9 @@ export interface ScreenBackground {
   blur?: number;
   tint?: Tint;
 }
+/**
+ * Two colours that go over into each other.
+ */
 export interface BackgroundGradient {
   from: FreeColor;
   to: FreeColor;
@@ -5490,6 +5687,9 @@ export interface BackgroundGradient {
    */
   angle?: number;
 }
+/**
+ * A colour over the picture.
+ */
 export interface Tint {
   color: FreeColor;
   /**
@@ -5607,7 +5807,7 @@ export interface Pinned {
   /**
    * With float: hidden until it's swiped in from its edge.
    */
-  swipe?: boolean;
+  drawer?: boolean;
   /**
    * Instead of an edge: a place on the grid, which it keeps on its pages.
    *
@@ -5670,9 +5870,9 @@ export interface RailSpace {
 export interface RailKey {
   id: Id;
   /**
-   * The name of the key.
+   * The text on the key.
    */
-  key: string;
+  title: string;
   icon: AnyIcon;
   /**
    * Shows its name.
@@ -6131,16 +6331,22 @@ export interface PluginCommand {
   send: SendRequest;
   connection?: Id;
   /**
-   * An ask to do again right after, so the change is seen at once.
+   * The ask that is done again right after, by its name, so the change is seen at once.
    */
-  then?: string;
+  refresh?: string;
   done?: CommandDone;
 }
 /**
  * What is sent to the connection.
  */
 export interface SendRequest {
+  /**
+   * How it is sent.
+   */
   method: "POST" | "PUT" | "PATCH" | "DELETE";
+  /**
+   * Where it goes: a path under the address of the connection. Names in braces are filled in.
+   */
   path: string;
   /**
    * Sent as JSON. Names in braces are filled in.
@@ -6562,6 +6768,9 @@ export interface Settings {
    */
   screen?: "fit" | PartName;
 }
+/**
+ * What happens when Windows and the app start.
+ */
 export interface StartSettings {
   /**
    * Starts with Windows, in the tray. Left out: false.
@@ -6588,6 +6797,9 @@ export interface StartSettings {
    */
   studio?: "window" | "edge" | "browser";
 }
+/**
+ * How Sidegrid's own windows look.
+ */
 export interface LookSettings {
   /**
    * How Sidegrid's own windows look: dark, light, or as Windows has it. A display looks like its theme. Left out: dark.
@@ -6614,13 +6826,16 @@ export interface LookSettings {
    */
   refresh?: "idle" | "night" | "never";
 }
+/**
+ * How values are written.
+ */
 export interface UnitSettings {
   /**
-   * Left out: C.
+   * Celsius or Fahrenheit. Left out: C.
    */
   temperature?: "C" | "F";
   /**
-   * Left out: m/s.
+   * The unit of wind. Left out: m/s.
    */
   wind?: "m/s" | "km/h" | "mph" | "kn";
   /**
@@ -6640,6 +6855,9 @@ export interface UnitSettings {
    */
   week?: "monday" | "sunday" | "saturday" | "windows";
 }
+/**
+ * Who may connect, and where readings come from.
+ */
 export interface NetworkSettings {
   /**
    * Other devices on the network may connect. Left out: false.
@@ -6939,15 +7157,21 @@ export interface NetworkSettings {
  * Where the readings come from. Left out: the first source that is found.
  */
 export interface DataApi {
+  /**
+   * Where the program with the readings answers.
+   */
   address: string;
   /**
    * What it is. Left out: Sidegrid finds out by asking it.
    */
   source?: "rust-panel" | "infopanel" | "other";
 }
+/**
+ * New versions of the app and of packages.
+ */
 export interface UpdateSettings {
   /**
-   * Left out: stable.
+   * stable has what is tried, beta what comes next. Left out: stable.
    */
   channel?: "stable" | "beta";
   /**
@@ -6963,13 +7187,16 @@ export interface UpdateSettings {
    */
   packages?: boolean;
 }
+/**
+ * What a display and a package may do.
+ */
 export interface SafetySettings {
   /**
    * Keys may start programs you have approved. Left out: false.
    */
   commands?: boolean;
   /**
-   * Left out: none.
+   * The programs a key may start. Left out: none.
    *
    * @maxItems 200
    */
@@ -6993,6 +7220,9 @@ export interface SafetySettings {
 }
 export interface Program {
   id: Id;
+  /**
+   * The name people see.
+   */
   title: string;
   /**
    * The program.
@@ -7037,6 +7267,9 @@ export interface PcSettings {
    */
   adapter?: string;
 }
+/**
+ * What counts as soon in the calendar.
+ */
 export interface CalendarSettings {
   /**
    * Minutes before an appointment from which it counts as near. Left out: 15.
@@ -7497,6 +7730,9 @@ export interface TextStyle {
    * 100 to 900.
    */
   weight?: number | string;
+  /**
+   * All in capitals, all in small letters, or as it is written.
+   */
   case?: "upper" | "lower" | "normal";
   /**
    * Between the letters, in em.
@@ -7516,13 +7752,25 @@ export interface TextStyle {
   glow?: Glow;
   underline?: Underline;
 }
+/**
+ * A line round each letter.
+ */
 export interface Outline {
+  /**
+   * How thick it is, in px.
+   */
   width: number | string;
   color: Color;
 }
 export interface UnderlineStyle {
   color?: Color;
+  /**
+   * How thick it is, in px.
+   */
   width?: number | string;
+  /**
+   * What kind of line. solid when left out.
+   */
   style?: "solid" | "double" | "wavy" | "dotted";
 }
 /**
@@ -7587,12 +7835,6 @@ export interface Theme {
   icons?: IconStyle;
   cards?: ThemeCards;
   elements?: ElementStyles;
-  /**
-   * Picks an arrangement a widget offers.
-   */
-  layouts?: {
-    [k: string]: Id;
-  };
   motion?: Motion;
   effects?: Effects;
   /**
@@ -7654,6 +7896,9 @@ export interface Theme {
 }
 export interface Palette {
   id: Id;
+  /**
+   * The name people see.
+   */
   title: string;
   colors?: Colors;
   /**
@@ -7678,13 +7923,22 @@ export interface Font {
    */
   slant?: boolean;
 }
+/**
+ * What lies behind the cards.
+ */
 export interface Background {
   fill?: Fill;
+  /**
+   * One of your drawings over the whole page, or several with the first at the back.
+   */
   drawing?: string | [string] | [string, string] | [string, string, string] | [string, string, string, string];
 }
+/**
+ * How icons are drawn.
+ */
 export interface IconStyle {
   /**
-   * The width of the lines.
+   * The width of their lines, for icons of 24 by 24. 2 when left out.
    */
   width?: number;
 }
@@ -7697,30 +7951,34 @@ export interface ThemeCards {
    */
   least?: number;
 }
+/**
+ * What moves when a page changes.
+ */
 export interface Motion {
   arrival?: Arrival;
-  titles?: "decode" | "none";
-  rows?: RowMotion;
-  value?: ValueMotion;
   page?: PageMotion;
 }
+/**
+ * How the cards of a page come, for the effects of your own that are told of it.
+ */
 export interface Arrival {
-  style?: "fade" | "rise" | "drop" | "scan" | "unfold" | "stamp" | "float" | "none";
-  ms?: number;
   /**
-   * Between one card and the next.
+   * Between one card and the next, in ms.
    */
   stagger?: number;
 }
-export interface RowMotion {
-  style?: "slide" | "fade" | "none";
-}
-export interface ValueMotion {
-  style?: "none" | "pop" | "roll" | "glitch" | "float";
-}
+/**
+ * How another page comes in.
+ */
 export interface PageMotion {
+  /**
+   * fade and float come in softly, slide from the side, wipe from edge to edge, turn like a leaf, none at once. It takes a third of a second.
+   */
   style?: "fade" | "slide" | "wipe" | "turn" | "float" | "none";
 }
+/**
+ * What lies over the page, or happens to a card now and then.
+ */
 export interface Effects {
   scanlines?: ScanlinesEffect;
   vignette?: VignetteEffect;
@@ -7743,60 +8001,74 @@ export interface Effects {
     | [OwnEffect, OwnEffect, OwnEffect, OwnEffect, OwnEffect, OwnEffect, OwnEffect]
     | [OwnEffect, OwnEffect, OwnEffect, OwnEffect, OwnEffect, OwnEffect, OwnEffect, OwnEffect];
 }
+/**
+ * Thin dark lines over the page.
+ */
 export interface ScanlinesEffect {
   /**
    * 0 to 1.
    */
   strength?: number | string;
   /**
-   * Seconds between.
+   * From one line to the next, in px, 2 to 100. 3 when left out.
    */
-  every?: number | string;
+  pitch?: number | string;
+  /**
+   * How thick a line is, in px, 0.5 to 50. 1 when left out.
+   */
   size?: number | string;
 }
+/**
+ * The page is darker at its edges.
+ */
 export interface VignetteEffect {
   /**
    * 0 to 1.
    */
   strength?: number | string;
   /**
-   * Seconds between.
+   * How far it reaches in from the edge, in per cent of the way to the middle. 45 when left out.
    */
-  every?: number | string;
   size?: number | string;
 }
+/**
+ * Fine noise over the page.
+ */
 export interface GrainEffect {
   /**
    * 0 to 1.
    */
   strength?: number | string;
   /**
-   * Seconds between.
+   * How large a grain is, in px, 0.5 to 10. 1 when left out.
    */
-  every?: number | string;
   size?: number | string;
 }
+/**
+ * One card breaks up for a moment.
+ */
 export interface GlitchEffect {
   /**
    * 0 to 1.
    */
   strength?: number | string;
   /**
-   * Seconds between.
+   * Seconds between two of them. 20 when left out.
    */
   every?: number | string;
-  size?: number | string;
 }
+/**
+ * One card goes darker for a moment.
+ */
 export interface FlickerEffect {
   /**
    * 0 to 1.
    */
   strength?: number | string;
   /**
-   * Seconds between.
+   * Seconds between two of them. 20 when left out.
    */
   every?: number | string;
-  size?: number | string;
 }
 export interface OwnEffect {
   /**
@@ -7818,9 +8090,17 @@ export interface OwnEffect {
 }
 export interface Option {
   id: Id;
+  /**
+   * The name people see.
+   */
   title: string;
+  /**
+   * What it is until somebody chooses.
+   */
   default: string | number;
   /**
+   * What there is to choose from. Left out: a number is typed in.
+   *
    * @minItems 2
    * @maxItems 12
    */
@@ -7842,7 +8122,13 @@ export interface Option {
   hidden?: boolean;
 }
 export interface Choice {
+  /**
+   * What stands where the option is used.
+   */
   value: string | number;
+  /**
+   * The name people see.
+   */
   title: string;
 }
 /**
@@ -7894,6 +8180,9 @@ export interface ThemeChanges {
    */
   hide?: string[];
 }
+/**
+ * What is changed about its effects.
+ */
 export interface EffectChanges {
   /**
    * Effects that are switched off, by name.
@@ -8090,7 +8379,7 @@ export interface Widget {
   rest?: number;
   view?: Element;
   /**
-   * Other arrangements, by name. pick or a theme chooses them.
+   * Other arrangements, by name. pick chooses them, or the card.
    */
   layouts?: {
     [k: string]: Element;
@@ -8169,7 +8458,7 @@ export interface Preset {
   /**
    * Settings and their values.
    */
-  set: {};
+  settings: {};
 }
 export interface Pick {
   below?: CardSize;
@@ -8224,9 +8513,9 @@ export interface Opening {
   title: string;
   when: Condition;
   /**
-   * Seconds it stays open. 20 when left out.
+   * How many seconds it stays open. 20 when left out.
    */
-  for?: number;
+  seconds?: number;
 }
 /**
  * The answer to POST /api/connections.

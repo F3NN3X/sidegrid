@@ -172,14 +172,14 @@ plugin.json: what a plugin asks for and which values it brings. Readable without
 
 Something the user adds: a server, an account or a place. The plugin runs once for each.
 
-- `id` (Id, needed): A name: small letters, digits and dashes, at most 48, not starting with a dash.
+- `id` (Id, needed): What asks, commands and saved connections call this kind. Never change it once it is shared.
 - `title` (text, needed): What it is, such as Proxmox server.
 - `about` (text): A sentence more.
 - `address` (`yours` or text, needed): yours: the user types where it is, on their own network. Or a fixed https address.
 - `example` (text): With yours: what an address looks like.
 - `auth` (Auth): How it signs in. Left out: not at all.
 - `fields` (list of ConnectionField): What else the user fills in. Secrets are only used for signing in.
-- `limit` (RequestLimit): How much the service allows. The app holds the rest back.
+- `rate` (RequestLimit): How many requests the service allows in what time. The app holds the rest back.
 - `setup` (list of text): How to get the key or turn it on, step by step.
 - `help` (a web address starting with `https://`): A page that explains more.
 
@@ -224,7 +224,7 @@ Signs in with a name and a password, and goes on with what the server gives for 
 - `at` (text): In place of cookie: where the session stands in the JSON that comes back, such as data.sid. It is sent as headers or query say.
 - `headers` (object of text, by name): With at: headers that hold it, as {session}.
 - `query` (object of text, by name): With at: words in the address that hold it, as {session}.
-- `over` (SessionOver): For a server that says so in an answer of 200. An answer of 401 or 403, or one that sends the app on to another page, always means it.
+- `ended` (SessionOver): For a server that says so in an answer of 200. An answer of 401 or 403, or one that sends the app on to another page, always means it.
 
 ## Form
 
@@ -254,7 +254,7 @@ Something the user fills in for a connection.
 
 Every one of them also has:
 
-- `id` (Id, needed): A name: small letters, digits and dashes, at most 48, not starting with a dash.
+- `id` (Id, needed): What braces and the plugin call it. Never change it once it is shared.
 - `title` (text, needed): The name people see.
 - `hint` (text): A sentence more.
 
@@ -262,8 +262,8 @@ Every one of them also has:
 
 Text.
 
-- `type` (`text`, needed): Always `text`.
-- `default` (text): —
+- `type` (`text`, needed): Which kind of field.
+- `default` (text): What it is until somebody changes it.
 - `required` (`true` or `false`): Has to be filled in.
 
 It also has the fields every form of ConnectionField has.
@@ -272,7 +272,7 @@ It also has the fields every form of ConnectionField has.
 
 A key or a password. Kept sealed on this PC, and never given to the plugin's code.
 
-- `type` (`secret`, needed): Always `secret`.
+- `type` (`secret`, needed): Which kind of field.
 - `required` (`true` or `false`): Has to be filled in.
 
 It also has the fields every form of ConnectionField has.
@@ -281,11 +281,11 @@ It also has the fields every form of ConnectionField has.
 
 A number.
 
-- `type` (`number`, needed): Always `number`.
-- `default` (number): —
-- `min` (number): —
-- `max` (number): —
-- `unit` (Unit): The base unit of a number.
+- `type` (`number`, needed): Which kind of field.
+- `default` (number): What it is until somebody changes it.
+- `min` (number): The lowest it can be.
+- `max` (number): The highest it can be.
+- `unit` (Unit): Shown after the number.
 
 It also has the fields every form of ConnectionField has.
 
@@ -293,8 +293,8 @@ It also has the fields every form of ConnectionField has.
 
 On or off.
 
-- `type` (`switch`, needed): Always `switch`.
-- `default` (`true` or `false`, needed): —
+- `type` (`switch`, needed): Which kind of field.
+- `default` (`true` or `false`, needed): Whether it is on until somebody changes it.
 
 It also has the fields every form of ConnectionField has.
 
@@ -302,33 +302,33 @@ It also has the fields every form of ConnectionField has.
 
 One of several.
 
-- `type` (`choice`, needed): Always `choice`.
-- `default` (text, needed): —
-- `options` (list of FieldOption, needed): —
+- `type` (`choice`, needed): Which kind of field.
+- `default` (text, needed): The value that is chosen until somebody changes it.
+- `options` (list of FieldOption, needed): What there is to choose from.
 
 It also has the fields every form of ConnectionField has.
 
 ## FieldOption
 
-- `value` (text, needed): —
-- `title` (text, needed): —
+- `value` (text, needed): What the plugin gets.
+- `title` (text, needed): The name people see.
 
 ## WordsField
 
 Several words, such as the symbols of a watchlist.
 
-- `type` (`words`, needed): Always `words`.
-- `default` (list of text): —
+- `type` (`words`, needed): Which kind of field.
+- `default` (list of text): Which words are there until somebody changes them.
 - `max` (whole number (1 to 100)): At most this many.
 
 It also has the fields every form of ConnectionField has.
 
 ## RequestLimit
 
-How much the service allows. The app holds the rest back.
+How many requests the service allows in what time. The app holds the rest back.
 
-- `requests` (whole number (1 to 10000), needed): —
-- `seconds` (number (1 to 86400), needed): —
+- `requests` (whole number (1 to 10000), needed): At most this many requests.
+- `seconds` (number (1 to 86400), needed): In so many seconds.
 
 ## Ask
 
@@ -336,7 +336,7 @@ What is asked together, and how often. plugin.js has a function with the same na
 
 - `every` (number (1 to 86400), needed): Seconds between.
 - `keep` (number (1 to 604800)): Seconds until the last reading is too old to show. Ten times every when left out.
-- `needs` (text): Another ask that has to come first.
+- `after` (text): The ask that has to be done before this one, by its name.
 - `connection` (Id): Which kind of connection this is for, when there are several kinds.
 - `get` (object of Request, by name): What to ask, by the name the answer gets.
 - `then` (object of text, by name): What the function may ask afterwards, such as once for each server: nodes/{node}/status.
@@ -353,8 +353,8 @@ It is one of:
 
 ## RequestOptions
 
-- `path` (text, needed): —
-- `optional` (`true` or `false`): Fine when it's not there. The answer is then null.
+- `path` (text, needed): Where it goes: a path under the address of the connection. Fields and names in braces are filled in.
+- `required` (`true` or `false`): false: fine when it isn't there, and the answer is then null. Left out: true, and the whole ask fails without it.
 - `as` (`json` or `text`): How the answer is read. json when left out.
 - `method` (`POST`): Only for a question that has to be sent and changes nothing on the server. Whoever installs the plugin is told of it. Left out: GET.
 - `body` (object): With POST: sent as JSON. Fields in braces are filled in.
@@ -366,11 +366,11 @@ What is known about a value before it has been read: its type, unit, scale and n
 
 - `label` (text): The name people see when they choose a value.
 - `type` (`number`, `text`, `word`, `bool`, `time`, `list`, `series`, `picture`, `video`, `color`, `meter` or `id`): Left out, it's a number. time is milliseconds since 1970. Default: `number`.
-- `unit` (Unit): The base unit of a number.
+- `unit` (Unit): What the number is in.
 - `min` (number, `auto` or ValueName): The lowest it can be.
 - `max` (number, `auto` or ValueName): The highest it can be. A gauge or a bar needs one.
-- `levels` (Levels): When a number is worth a colour.
-- `format` (ValueFormat): How a value is written.
+- `levels` (Levels): When it is worth a colour.
+- `format` (ValueFormat): How it is written.
 - `states` (object of StateWord, by name): What each word means.
 - `map` (object of text, by name): What people read for each word.
 - `history` (`true` or `false`): Keeps its readings, for graphs and for @min, @mean and @max. On a field of a list it keeps them for each item, by the item's key, such as gpus.\<key>.load.
@@ -403,7 +403,7 @@ Something the plugin can do. The app sends it, so what it does can be read here.
 - `confirm` (`hold` or `twice`): Has to be held, or touched twice. A widget can't leave that out.
 - `send` (SendRequest, needed): What is sent to the connection.
 - `connection` (Id): Which kind of connection this is for, when there are several kinds.
-- `then` (text): An ask to do again right after, so the change is seen at once.
+- `refresh` (text): The ask that is done again right after, by its name, so the change is seen at once.
 - `done` (CommandDone): For a server that answers with 200 also when it refuses. Without it, every such answer means that it was done.
 
 ## CommandParameter
@@ -417,16 +417,16 @@ It is one of:
 
 ## Parameter
 
-- `type` (`text`, `number` or `bool`, needed): —
-- `optional` (`true` or `false`): Fine without.
+- `type` (`text`, `number` or `bool`, needed): What it takes.
+- `required` (`true` or `false`): false: the command does without it. Left out: true.
 - `about` (text): What it is.
 
 ## SendRequest
 
 What is sent to the connection.
 
-- `method` (`POST`, `PUT`, `PATCH` or `DELETE`, needed): —
-- `path` (text, needed): —
+- `method` (`POST`, `PUT`, `PATCH` or `DELETE`, needed): How it is sent.
+- `path` (text, needed): Where it goes: a path under the address of the connection. Names in braces are filled in.
 - `body` (object): Sent as JSON. Names in braces are filled in.
 - `form` (Form): Sent as a form, in place of body. Only with POST.
 

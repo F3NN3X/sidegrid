@@ -41,7 +41,8 @@
         "type": "object",
         "properties": {
           "value": {
-            "$ref": "value-name.schema.json"
+            "$ref": "value-name.schema.json",
+            "description": "Which value."
           },
           "label": {
             "type": "string",
@@ -66,9 +67,9 @@
       "description": "With values: which. Left out: none.",
       "maxItems": 3
     },
-    "turn": {
+    "every": {
       "type": "number",
-      "description": "Seconds each of them is shown. 0 or left out: side by side.",
+      "description": "With values: seconds until the next of them is shown. 0 or left out: all side by side.",
       "minimum": 0,
       "maximum": 60
     },
@@ -90,9 +91,9 @@
       ],
       "description": "notch sits on the edge, pill floats. Left out: pill."
     },
-    "offset": {
+    "inset": {
       "type": "number",
-      "description": "From the edge, in px, for a pill. Left out: 8.",
+      "description": "The space to the edge, in px, for a pill. Left out: 8.",
       "minimum": 0,
       "maximum": 64
     },
@@ -128,10 +129,12 @@
           "type": "object",
           "properties": {
             "back": {
-              "$ref": "free-color.schema.json"
+              "$ref": "free-color.schema.json",
+              "description": "What it is filled with."
             },
             "text": {
-              "$ref": "free-color.schema.json"
+              "$ref": "free-color.schema.json",
+              "description": "What is written on it."
             }
           },
           "required": [
@@ -211,16 +214,19 @@
         "type": "object",
         "properties": {
           "id": {
-            "$ref": "id.schema.json"
+            "$ref": "id.schema.json",
+            "description": "What the log and the studio call it."
           },
           "title": {
             "type": "string",
             "minLength": 1,
             "maxLength": 60,
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "description": "The name people see."
           },
           "when": {
-            "$ref": "condition.schema.json"
+            "$ref": "condition.schema.json",
+            "description": "What has to hold."
           },
           "for": {
             "type": "number",

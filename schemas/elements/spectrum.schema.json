@@ -10,7 +10,8 @@
   ],
   "properties": {
     "spectrum": {
-      "$ref": "../value-name.schema.json"
+      "$ref": "../value-name.schema.json",
+      "description": "The value with the sound, of the type meter."
     },
     "bands": {
       "anyOf": [
@@ -90,7 +91,7 @@
       ],
       "description": "How many seconds a bar takes for most of its way down. 0 when left out: at once."
     },
-    "hold": {
+    "peak": {
       "anyOf": [
         {
           "type": "number",

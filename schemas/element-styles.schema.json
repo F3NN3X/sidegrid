@@ -16,11 +16,13 @@
           "description": "A line after the title."
         },
         "icon": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "false: no icon in front of the titles. Left out: true."
         }
       },
       "additionalProperties": false,
-      "title": "HeadingStyle"
+      "title": "HeadingStyle",
+      "description": "The title line of a card."
     },
     "gauge": {
       "type": "object",
@@ -31,7 +33,8 @@
             "arc",
             "ring",
             "hex"
-          ]
+          ],
+          "description": "The form of a gauge that the theme has no drawing for: arc is open at the foot, ring is closed, hex has six sides."
         },
         "vary": {
           "type": "array",
@@ -39,13 +42,14 @@
             "type": "string",
             "pattern": "^[A-Za-z0-9_{}-]{1,48}$"
           },
-          "description": "Several of your drawings, dealt out.",
+          "description": "Two to six of your drawings, dealt out gauge by gauge. One that all gauges have needs no word here: it is the file drawings/gauge.svg.",
           "minItems": 2,
           "maxItems": 6
         }
       },
       "additionalProperties": false,
-      "title": "GaugeStyle"
+      "title": "GaugeStyle",
+      "description": "Every gauge."
     },
     "bar": {
       "type": "object",
@@ -55,7 +59,8 @@
           "enum": [
             "solid",
             "cells"
-          ]
+          ],
+          "description": "solid is one piece, cells is many small blocks."
         },
         "thick": {
           "type": "number",
@@ -69,7 +74,8 @@
         }
       },
       "additionalProperties": false,
-      "title": "BarStyle"
+      "title": "BarStyle",
+      "description": "Every bar."
     },
     "trend": {
       "type": "object",
@@ -84,16 +90,18 @@
             "dots",
             "hand",
             "segments"
-          ]
+          ],
+          "description": "How the values are drawn: a line, with or without what is under it (area, line), in steps, as columns (bars), as dots, as if drawn by hand, or as columns of short pieces (segments)."
         },
         "width": {
           "type": "number",
           "minimum": 0.5,
-          "maximum": 8
+          "maximum": 8,
+          "description": "How thick the line is, in px."
         },
         "fill": {
           "type": "number",
-          "description": "How strong, 0 to 100.",
+          "description": "How strong the colour under the line is, in per cent.",
           "minimum": 0,
           "maximum": 100
         },
@@ -103,7 +111,8 @@
             "none",
             "lines",
             "dashed"
-          ]
+          ],
+          "description": "Three thin lines behind it."
         },
         "lead": {
           "type": "string",
@@ -111,7 +120,8 @@
             "none",
             "dot",
             "square"
-          ]
+          ],
+          "description": "A mark at the last value."
         },
         "color": {
           "$ref": "line-color.schema.json",
@@ -119,54 +129,14 @@
         },
         "pitch": {
           "type": "number",
-          "description": "For segments: px a step.",
+          "description": "With segments: from one piece to the next, in px.",
           "minimum": 2,
           "maximum": 40
         }
       },
       "additionalProperties": false,
-      "title": "TrendStyle"
-    },
-    "fader": {
-      "type": "object",
-      "properties": {
-        "style": {
-          "type": "string",
-          "enum": [
-            "plain"
-          ]
-        }
-      },
-      "additionalProperties": false,
-      "title": "FaderStyle"
-    },
-    "toggle": {
-      "type": "object",
-      "properties": {
-        "style": {
-          "type": "string",
-          "enum": [
-            "switch"
-          ]
-        }
-      },
-      "additionalProperties": false,
-      "title": "ToggleStyle"
-    },
-    "number": {
-      "type": "object",
-      "properties": {
-        "cells": {
-          "type": "boolean",
-          "description": "Every digit in a box of its own, that turns over."
-        },
-        "ghost": {
-          "type": "boolean",
-          "description": "Unlit digits behind it, as on an LCD."
-        }
-      },
-      "additionalProperties": false,
-      "title": "NumberStyle"
+      "title": "TrendStyle",
+      "description": "Every graph over time, and the charts of lists."
     },
     "lamp": {
       "type": "object",
@@ -182,30 +152,19 @@
               "danger"
             ]
           },
-          "description": "When it pulses.",
+          "description": "In which states it pulses.",
           "uniqueItems": true
         },
         "seconds": {
           "type": "number",
           "minimum": 1,
-          "maximum": 10
+          "maximum": 10,
+          "description": "How many seconds one pulse takes. 1.8 when left out."
         }
       },
       "additionalProperties": false,
-      "title": "LampStyle"
-    },
-    "avatar": {
-      "type": "object",
-      "properties": {
-        "ratio": {
-          "type": "number",
-          "description": "Width over height.",
-          "minimum": 0.5,
-          "maximum": 2
-        }
-      },
-      "additionalProperties": false,
-      "title": "AvatarStyle"
+      "title": "LampStyle",
+      "description": "Every lamp."
     },
     "spectrum": {
       "type": "object",
@@ -218,30 +177,37 @@
             "dots",
             "line",
             "mirror"
-          ]
+          ],
+          "description": "How it is drawn. mirror has the bars up and down from the middle."
         },
         "width": {
           "type": "number",
           "minimum": 1,
-          "maximum": 60
+          "maximum": 60,
+          "description": "How wide a bar is, in px. 14 when left out."
         },
         "gap": {
           "type": "number",
           "minimum": 0,
-          "maximum": 30
+          "maximum": 30,
+          "description": "Between two bars, in px. 3 when left out."
         },
         "color": {
-          "$ref": "line-color.schema.json"
+          "$ref": "line-color.schema.json",
+          "description": "The colour of the bars."
         },
         "off": {
-          "$ref": "color.schema.json"
+          "$ref": "color.schema.json",
+          "description": "The colour of what is not lit. Left out: it is not drawn."
         },
         "peak": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "A mark where a bar was highest, when the widget doesn't say."
         }
       },
       "additionalProperties": false,
-      "title": "SpectrumStyle"
+      "title": "SpectrumStyle",
+      "description": "Every spectrum of sound."
     }
   },
   "additionalProperties": false

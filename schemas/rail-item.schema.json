@@ -57,16 +57,18 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "id.schema.json"
+          "$ref": "id.schema.json",
+          "description": "What the studio calls it."
         },
-        "key": {
+        "title": {
           "type": "string",
-          "description": "The name of the key.",
+          "description": "The text on the key.",
           "minLength": 1,
           "maxLength": 40
         },
         "icon": {
-          "$ref": "any-icon.schema.json"
+          "$ref": "any-icon.schema.json",
+          "description": "The icon on it."
         },
         "labels": {
           "type": "boolean",
@@ -77,10 +79,12 @@
           "description": "Drawn in the theme's colour."
         },
         "tap": {
-          "$ref": "actions.schema.json"
+          "$ref": "actions.schema.json",
+          "description": "What a touch does."
         },
         "hold": {
-          "$ref": "actions.schema.json"
+          "$ref": "actions.schema.json",
+          "description": "What holding a finger on it does."
         },
         "badge": {
           "$ref": "condition.schema.json",
@@ -107,7 +111,7 @@
       },
       "required": [
         "id",
-        "key",
+        "title",
         "icon",
         "tap"
       ],

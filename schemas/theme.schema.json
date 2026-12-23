@@ -34,13 +34,15 @@
         "type": "object",
         "properties": {
           "id": {
-            "$ref": "id.schema.json"
+            "$ref": "id.schema.json",
+            "description": "What a screen calls it. Never change it once it is shared."
           },
           "title": {
             "type": "string",
             "minLength": 1,
             "maxLength": 40,
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "description": "The name people see."
           },
           "colors": {
             "$ref": "colors.schema.json",
@@ -74,7 +76,8 @@
         "type": "object",
         "properties": {
           "name": {
-            "$ref": "id.schema.json"
+            "$ref": "id.schema.json",
+            "description": "What font calls it."
           },
           "file": {
             "type": "string",
@@ -124,7 +127,8 @@
       "type": "object",
       "properties": {
         "fill": {
-          "$ref": "fill.schema.json"
+          "$ref": "fill.schema.json",
+          "description": "What the page is filled with. Left out: the colour screen."
         },
         "drawing": {
           "anyOf": [
@@ -141,24 +145,27 @@
               "minItems": 1,
               "maxItems": 4
             }
-          ]
+          ],
+          "description": "One of your drawings over the whole page, or several with the first at the back."
         }
       },
       "additionalProperties": false,
-      "title": "Background"
+      "title": "Background",
+      "description": "What lies behind the cards."
     },
     "icons": {
       "type": "object",
       "properties": {
         "width": {
           "type": "number",
-          "description": "The width of the lines.",
+          "description": "The width of their lines, for icons of 24 by 24. 2 when left out.",
           "minimum": 0.5,
           "maximum": 4
         }
       },
       "additionalProperties": false,
-      "title": "IconStyle"
+      "title": "IconStyle",
+      "description": "How icons are drawn."
     },
     "cards": {
       "type": "object",
@@ -175,17 +182,8 @@
       "description": "What the user may choose for the cards."
     },
     "elements": {
-      "$ref": "element-styles.schema.json"
-    },
-    "layouts": {
-      "type": "object",
-      "propertyNames": {
-        "$ref": "id.schema.json"
-      },
-      "additionalProperties": {
-        "$ref": "id.schema.json"
-      },
-      "description": "Picks an arrangement a widget offers."
+      "$ref": "element-styles.schema.json",
+      "description": "Ready-made choices for the elements you don't draw yourself."
     },
     "motion": {
       "type": "object",
@@ -193,72 +191,16 @@
         "arrival": {
           "type": "object",
           "properties": {
-            "style": {
-              "type": "string",
-              "enum": [
-                "fade",
-                "rise",
-                "drop",
-                "scan",
-                "unfold",
-                "stamp",
-                "float",
-                "none"
-              ]
-            },
-            "ms": {
-              "type": "number",
-              "minimum": 0,
-              "maximum": 2000
-            },
             "stagger": {
               "type": "number",
-              "description": "Between one card and the next.",
+              "description": "Between one card and the next, in ms.",
               "minimum": 0,
               "maximum": 400
             }
           },
           "additionalProperties": false,
-          "title": "Arrival"
-        },
-        "titles": {
-          "type": "string",
-          "enum": [
-            "decode",
-            "none"
-          ]
-        },
-        "rows": {
-          "type": "object",
-          "properties": {
-            "style": {
-              "type": "string",
-              "enum": [
-                "slide",
-                "fade",
-                "none"
-              ]
-            }
-          },
-          "additionalProperties": false,
-          "title": "RowMotion"
-        },
-        "value": {
-          "type": "object",
-          "properties": {
-            "style": {
-              "type": "string",
-              "enum": [
-                "none",
-                "pop",
-                "roll",
-                "glitch",
-                "float"
-              ]
-            }
-          },
-          "additionalProperties": false,
-          "title": "ValueMotion"
+          "title": "Arrival",
+          "description": "How the cards of a page come, for the effects of your own that are told of it."
         },
         "page": {
           "type": "object",
@@ -272,15 +214,18 @@
                 "turn",
                 "float",
                 "none"
-              ]
+              ],
+              "description": "fade and float come in softly, slide from the side, wipe from edge to edge, turn like a leaf, none at once. It takes a third of a second."
             }
           },
           "additionalProperties": false,
-          "title": "PageMotion"
+          "title": "PageMotion",
+          "description": "How another page comes in."
         }
       },
       "additionalProperties": false,
-      "title": "Motion"
+      "title": "Motion",
+      "description": "What moves when a page changes."
     },
     "effects": {
       "type": "object",
@@ -302,7 +247,7 @@
               ],
               "description": "0 to 1."
             },
-            "every": {
+            "pitch": {
               "anyOf": [
                 {
                   "type": "number",
@@ -314,7 +259,7 @@
                   "pattern": "^\\{[a-z0-9-]+\\}$"
                 }
               ],
-              "description": "Seconds between."
+              "description": "From one line to the next, in px, 2 to 100. 3 when left out."
             },
             "size": {
               "anyOf": [
@@ -327,11 +272,13 @@
                   "type": "string",
                   "pattern": "^\\{[a-z0-9-]+\\}$"
                 }
-              ]
+              ],
+              "description": "How thick a line is, in px, 0.5 to 50. 1 when left out."
             }
           },
           "additionalProperties": false,
-          "title": "ScanlinesEffect"
+          "title": "ScanlinesEffect",
+          "description": "Thin dark lines over the page."
         },
         "vignette": {
           "type": "object",
@@ -350,20 +297,6 @@
               ],
               "description": "0 to 1."
             },
-            "every": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "minimum": 0,
-                  "maximum": 600
-                },
-                {
-                  "type": "string",
-                  "pattern": "^\\{[a-z0-9-]+\\}$"
-                }
-              ],
-              "description": "Seconds between."
-            },
             "size": {
               "anyOf": [
                 {
@@ -375,11 +308,13 @@
                   "type": "string",
                   "pattern": "^\\{[a-z0-9-]+\\}$"
                 }
-              ]
+              ],
+              "description": "How far it reaches in from the edge, in per cent of the way to the middle. 45 when left out."
             }
           },
           "additionalProperties": false,
-          "title": "VignetteEffect"
+          "title": "VignetteEffect",
+          "description": "The page is darker at its edges."
         },
         "grain": {
           "type": "object",
@@ -398,20 +333,6 @@
               ],
               "description": "0 to 1."
             },
-            "every": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "minimum": 0,
-                  "maximum": 600
-                },
-                {
-                  "type": "string",
-                  "pattern": "^\\{[a-z0-9-]+\\}$"
-                }
-              ],
-              "description": "Seconds between."
-            },
             "size": {
               "anyOf": [
                 {
@@ -423,11 +344,13 @@
                   "type": "string",
                   "pattern": "^\\{[a-z0-9-]+\\}$"
                 }
-              ]
+              ],
+              "description": "How large a grain is, in px, 0.5 to 10. 1 when left out."
             }
           },
           "additionalProperties": false,
-          "title": "GrainEffect"
+          "title": "GrainEffect",
+          "description": "Fine noise over the page."
         },
         "glitch": {
           "type": "object",
@@ -458,24 +381,12 @@
                   "pattern": "^\\{[a-z0-9-]+\\}$"
                 }
               ],
-              "description": "Seconds between."
-            },
-            "size": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "minimum": 0,
-                  "maximum": 100
-                },
-                {
-                  "type": "string",
-                  "pattern": "^\\{[a-z0-9-]+\\}$"
-                }
-              ]
+              "description": "Seconds between two of them. 20 when left out."
             }
           },
           "additionalProperties": false,
-          "title": "GlitchEffect"
+          "title": "GlitchEffect",
+          "description": "One card breaks up for a moment."
         },
         "flicker": {
           "type": "object",
@@ -506,24 +417,12 @@
                   "pattern": "^\\{[a-z0-9-]+\\}$"
                 }
               ],
-              "description": "Seconds between."
-            },
-            "size": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "minimum": 0,
-                  "maximum": 100
-                },
-                {
-                  "type": "string",
-                  "pattern": "^\\{[a-z0-9-]+\\}$"
-                }
-              ]
+              "description": "Seconds between two of them. 20 when left out."
             }
           },
           "additionalProperties": false,
-          "title": "FlickerEffect"
+          "title": "FlickerEffect",
+          "description": "One card goes darker for a moment."
         },
         "own": {
           "type": "array",
@@ -568,7 +467,8 @@
         }
       },
       "additionalProperties": false,
-      "title": "Effects"
+      "title": "Effects",
+      "description": "What lies over the page, or happens to a card now and then."
     },
     "options": {
       "type": "array",
@@ -576,20 +476,23 @@
         "type": "object",
         "properties": {
           "id": {
-            "$ref": "id.schema.json"
+            "$ref": "id.schema.json",
+            "description": "What stands in braces where it is used."
           },
           "title": {
             "type": "string",
             "minLength": 1,
             "maxLength": 60,
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "description": "The name people see."
           },
           "default": {
             "type": [
               "string",
               "number"
             ],
-            "maxLength": 80
+            "maxLength": 80,
+            "description": "What it is until somebody chooses."
           },
           "choices": {
             "type": "array",
@@ -601,13 +504,15 @@
                     "string",
                     "number"
                   ],
-                  "maxLength": 80
+                  "maxLength": 80,
+                  "description": "What stands where the option is used."
                 },
                 "title": {
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 40,
-                  "pattern": "\\S"
+                  "pattern": "\\S",
+                  "description": "The name people see."
                 }
               },
               "required": [
@@ -618,7 +523,8 @@
               "title": "Choice"
             },
             "minItems": 2,
-            "maxItems": 12
+            "maxItems": 12,
+            "description": "What there is to choose from. Left out: a number is typed in."
           },
           "hidden": {
             "type": "boolean",

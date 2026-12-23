@@ -292,7 +292,7 @@ fn a_widget_hides_nothing_in_its_memory_or_in_a_scale() {
     let widget = json!({
         "format": 1, "title": "Memory", "icon": "cpu", "my": { "shown": "cpu.load" },
         "view": { "col": [
-            { "number": "{my.shown}" }, { "button": "x", "tap": { "set": { "shown": "calendar.next" } } }
+            { "number": "{my.shown}" }, { "button": "x", "tap": { "remember": { "shown": "calendar.next" } } }
         ] }
     });
     let own = folder.join("widgets/own/widget.json");

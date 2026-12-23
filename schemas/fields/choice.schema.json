@@ -5,10 +5,12 @@
   "type": "object",
   "properties": {
     "type": {
-      "const": "choice"
+      "const": "choice",
+      "description": "Which kind of field."
     },
     "id": {
-      "$ref": "../id.schema.json"
+      "$ref": "../id.schema.json",
+      "description": "What braces and the plugin call it. Never change it once it is shared."
     },
     "title": {
       "type": "string",
@@ -23,7 +25,8 @@
       "maxLength": 200
     },
     "default": {
-      "type": "string"
+      "type": "string",
+      "description": "The value that is chosen until somebody changes it."
     },
     "options": {
       "type": "array",
@@ -31,13 +34,15 @@
         "type": "object",
         "properties": {
           "value": {
-            "type": "string"
+            "type": "string",
+            "description": "What the plugin gets."
           },
           "title": {
             "type": "string",
             "minLength": 1,
             "maxLength": 60,
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "description": "The name people see."
           }
         },
         "required": [
@@ -48,7 +53,8 @@
         "title": "FieldOption"
       },
       "minItems": 2,
-      "maxItems": 60
+      "maxItems": 60,
+      "description": "What there is to choose from."
     }
   },
   "required": [

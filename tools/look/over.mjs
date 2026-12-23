@@ -163,7 +163,7 @@ const STATES = {
   time: { island: {} },
   values: { island: full },
   black: { island: { ...full, colors: "black", line: "thin", shadow: false } },
-  turn: { island: { ...full, turn: 1 } },
+  turn: { island: { ...full, every: 1 } },
   rule: { island: { rules }, ...rule("timer", "12:41") },
   "rule-long": { island: { rules }, ...rule("music", `${NAME} · ${NAME}`) },
   open: { island: { rules }, ...rule("music", NAME), act: touch },

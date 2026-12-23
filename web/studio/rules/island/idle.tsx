@@ -59,10 +59,10 @@ export function IdlePart({ island, onIsland }: Fields) {
   const words = wordsOf(island);
   /** The list there was before somebody looked at a line: its values aren't in the file then. */
   const before = useRef<Pick<Island, "idle" | "values">>(undefined);
-  const { values = [], turn = FIRST.turn, seconds, clock } = island;
+  const { values = [], every = FIRST.every, seconds, clock } = island;
   const nameOf = useNameOf();
   const hasClock = words?.includes("time") === true || (island.rules?.length ?? 0) > 0;
-  const turns = (next: number) => onIsland(setOne("turn", next), { as: "turn" });
+  const turns = (next: number) => onIsland(setOne("every", next), { as: "every" });
   return (
     <>
       <div className={styles.fields}>
@@ -128,15 +128,15 @@ export function IdlePart({ island, onIsland }: Fields) {
         <Fold
           id="island.idle"
           title="Taking turns, and the clock"
-          changed={(["turn", "seconds", "clock"] as const).filter((key) => !isUsual(island, key)).length}
+          changed={(["every", "seconds", "clock"] as const).filter((key) => !isUsual(island, key)).length}
         >
           {words && (
             <Line
               label="Each in turn beside the time, for"
               hint="0: side by side."
-              onReset={turn === 0 ? undefined : () => turns(0)}
+              onReset={every === 0 ? undefined : () => turns(0)}
             >
-              <Slider value={turn} max={60} unit="s" onDrag={turns} onValue={turns} />
+              <Slider value={every} max={60} unit="s" onDrag={turns} onValue={turns} />
             </Line>
           )}
           <Line isWide label="Seconds in the clock">

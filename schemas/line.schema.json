@@ -13,7 +13,8 @@
       "type": "object",
       "properties": {
         "color": {
-          "$ref": "line-color.schema.json"
+          "$ref": "line-color.schema.json",
+          "description": "One colour, or a gradient."
         },
         "width": {
           "anyOf": [
@@ -26,7 +27,8 @@
               "type": "string",
               "pattern": "^\\{[a-z0-9-]+\\}$"
             }
-          ]
+          ],
+          "description": "How thick it is, in px. 1 when left out."
         },
         "style": {
           "type": "string",
@@ -35,7 +37,8 @@
             "dashed",
             "dotted",
             "double"
-          ]
+          ],
+          "description": "What kind of line. solid when left out."
         },
         "sides": {
           "type": "array",
@@ -49,7 +52,8 @@
             ]
           },
           "minItems": 1,
-          "maxItems": 4
+          "maxItems": 4,
+          "description": "Only on these sides. Left out: on all."
         }
       },
       "required": [

@@ -23,7 +23,6 @@ f3nn3x.proxmox/
   "version": "1.0.0-test.1",
   "author": "F3NN3X",
   "license": "MIT",
-  "homepage": "https://example.com/everything",
   "credits": ["Stand-in font and picture, public domain"],
   "tags": ["test", "everything"],
   "needs": { "sidegrid": "2.0.0", "packages": { "f3nn3x.other": "1.2.3" } }
@@ -78,9 +77,8 @@ sidegrid.json: who made it and what it needs. What's inside is what lies in the 
 | `version` | text | Three numbers, such as 1.2.0. Higher is newer. | yes |
 | `author` | text | Who made it. | yes |
 | `license` | text | An SPDX name, such as MIT, or "All rights reserved". | yes |
-| `homepage` | a web address starting with `https://` | Where to read more. | no |
 | `credits` | list of text | Fonts and pictures made by others, each with its licence. | no |
 | `tags` | list of [Id](README.md#id) | Words to find it by. | no |
-| `needs` | object | — | no |
+| `needs` | object | What has to be there for it to work. | no |
 | `needs.sidegrid` | text | The oldest version of Sidegrid it works in. | no |
 | `needs.packages` | object of text, by name | Other packages it uses, each with the oldest version that works. | no |

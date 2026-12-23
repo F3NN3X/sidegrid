@@ -70,7 +70,7 @@
     {
       "id": "obs",
       "title": "OBS",
-      "set": {
+      "settings": {
         "buttons": [
           { "title": "Scene", "icon": "scene", "obs": "scene", "do": { "do": "obs.scene", "with": { "scene": "" } } },
           { "title": "Stream", "icon": "video", "obs": "stream", "do": { "do": "obs.stream" } },

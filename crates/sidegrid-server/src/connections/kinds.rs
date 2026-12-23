@@ -220,7 +220,7 @@ impl Kind {
         }
         if self.plugin {
             // How it signs in is the server's to know.
-            for key in ["id", "auth", "limit"] {
+            for key in ["id", "auth", "rate"] {
                 told.remove(key);
             }
         }

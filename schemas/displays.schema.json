@@ -13,7 +13,8 @@
       "items": {
         "$ref": "display.schema.json"
       },
-      "maxItems": 100
+      "maxItems": 100,
+      "description": "Every display."
     }
   },
   "required": [

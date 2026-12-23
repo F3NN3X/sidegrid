@@ -136,13 +136,12 @@ theme.json: how everything looks. Only four colours are needed: screen, card, te
 | `fonts` | list of [Font](#font) | body is used for everything you don't give another font. | no |
 | `boxes` | object of [Box](#box), by name | Boxes used in several places, by name. | no |
 | `styles` | object of [Style](#style), by name | By part, or part:state, or part:state:state. A state only says what differs. | no |
-| `background` | [Background](#background) | — | no |
-| `icons` | [IconStyle](#iconstyle) | — | no |
+| `background` | [Background](#background) | What lies behind the cards. | no |
+| `icons` | [IconStyle](#iconstyle) | How icons are drawn. | no |
 | `cards` | [ThemeCards](#themecards) | What the user may choose for the cards. | no |
-| `elements` | [ElementStyles](#elementstyles) | Ready-made choices for the elements a theme doesn't draw itself. | no |
-| `layouts` | object of [Id](README.md#id), by name | Picks an arrangement a widget offers. | no |
-| `motion` | [Motion](#motion) | — | no |
-| `effects` | [Effects](#effects) | — | no |
+| `elements` | [ElementStyles](#elementstyles) | Ready-made choices for the elements you don't draw yourself. | no |
+| `motion` | [Motion](#motion) | What moves when a page changes. | no |
+| `effects` | [Effects](#effects) | What lies over the page, or happens to a card now and then. | no |
 | `options` | list of [Option](#option) | Settings the theme offers. Use one as "{depth}" anywhere. | no |
 
 ## Colors
@@ -174,8 +173,8 @@ It is one of:
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `id` | [Id](README.md#id) | A name: small letters, digits and dashes, at most 48, not starting with a dash. | yes |
-| `title` | text | — | yes |
+| `id` | [Id](README.md#id) | What a screen calls it. Never change it once it is shared. | yes |
+| `title` | text | The name people see. | yes |
 | `colors` | [Colors](#colors) | Only what changes. | no |
 | `values` | object of text or number, by name | Values for options, so a palette can change a drawing too. | no |
 
@@ -183,7 +182,7 @@ It is one of:
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `name` | [Id](README.md#id) | A name: small letters, digits and dashes, at most 48, not starting with a dash. | yes |
+| `name` | [Id](README.md#id) | What font calls it. | yes |
 | `file` | text | A woff2 in fonts/. | yes |
 | `weight` | text | 400, or 100 900 for one with every weight. | no |
 | `slant` | `true` or `false` | The leaning version. | no |
@@ -195,10 +194,10 @@ How a surface looks.
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `use` | [Id](README.md#id) | Starts from one of your boxes. What's written beside it is added. | no |
-| `fill` | [Fill](#fill) | What a surface is filled with. | no |
-| `line` | [Line](#line) | The edge of a box. | no |
+| `fill` | [Fill](#fill) | What it is filled with. | no |
+| `line` | [Line](#line) | The line at its edge. | no |
 | `corners` | [Corner](README.md#corner) or list of [Corner](README.md#corner) | One for all, or four from the top left, clockwise. | no |
-| `shadow` | [Shadows](#shadows) | One, or several with the top one first. | no |
+| `shadow` | [Shadows](#shadows) | Its shadow, or several. | no |
 | `glow` | [Glow](#glow) | Light round it. | no |
 | `pad` | number (0 to 200), `{option}` or list of number (0 to 200) or `{option}` | The space inside: one number, or top, right, bottom and left. | no |
 | `hand` | number (0 to 3) or `{option}` | How unsteadily it's drawn: 0 is steady, up to 3. | no |
@@ -238,19 +237,21 @@ One layer of a fill.
 
 ## GradientStop
 
+One colour of a gradient, with its place.
+
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `color` | [Color](README.md#color) | A role, one of your own names (my-brass), or either at a share: accent/40. | yes |
+| `color` | [Color](README.md#color) | The colour there. | yes |
 | `at` | number (0 to 100) or `{option}` | Where, in per cent. | yes |
 
 ## Pattern
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `pattern` | `hatch`, `lines`, `columns`, `dots`, `grid` or `checks` | — | yes |
-| `color` | [Color](README.md#color) | A role, one of your own names (my-brass), or either at a share: accent/40. | yes |
-| `size` | number (1 to 400) or `{option}` | — | no |
-| `width` | number (0 to 100) or `{option}` | — | no |
+| `pattern` | `hatch`, `lines`, `columns`, `dots`, `grid` or `checks` | Which pattern. | yes |
+| `color` | [Color](README.md#color) | The colour of its lines, dots or squares. | yes |
+| `size` | number (1 to 400) or `{option}` | From one line, dot or square to the next, in px. 8 when left out. | no |
+| `width` | number (0 to 100) or `{option}` | How thick a line is, or how far a dot reaches from its middle, in px. 1 when left out. checks has none. | no |
 
 ## ImageFill
 
@@ -284,10 +285,10 @@ It is one of:
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `color` | [LineColor](#linecolor) | What a line is drawn in: one colour, or a gradient. | yes |
-| `width` | number (0 to 40) or `{option}` | — | no |
-| `style` | `solid`, `dashed`, `dotted` or `double` | — | no |
-| `sides` | list of `top`, `right`, `bottom` or `left` | — | no |
+| `color` | [LineColor](#linecolor) | One colour, or a gradient. | yes |
+| `width` | number (0 to 40) or `{option}` | How thick it is, in px. 1 when left out. | no |
+| `style` | `solid`, `dashed`, `dotted` or `double` | What kind of line. solid when left out. | no |
+| `sides` | list of `top`, `right`, `bottom` or `left` | Only on these sides. Left out: on all. | no |
 
 ## LineColor
 
@@ -321,11 +322,11 @@ A shadow outside the box, or inside it.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `x` | number (-200 to 200) or `{option}` | — | no |
-| `y` | number (-200 to 200) or `{option}` | — | no |
-| `blur` | number (0 to 200) or `{option}` | — | no |
-| `spread` | number (-100 to 100) or `{option}` | — | no |
-| `color` | [Color](README.md#color) | A role, one of your own names (my-brass), or either at a share: accent/40. | yes |
+| `x` | number (-200 to 200) or `{option}` | How far to the right, in px. Below 0: to the left. | no |
+| `y` | number (-200 to 200) or `{option}` | How far down, in px. Below 0: up. | no |
+| `blur` | number (0 to 200) or `{option}` | How soft its edge is, in px. | no |
+| `spread` | number (-100 to 100) or `{option}` | How much larger than the box, in px. Below 0: smaller. | no |
+| `color` | [Color](README.md#color) | Its colour. A share makes it lighter, such as shadow/40. | yes |
 | `inside` | `true` or `false` | Falls inward, for a sunken surface or a light upper edge. | no |
 
 ## Glow
@@ -341,8 +342,8 @@ It is one of:
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `size` | number (0 to 100) or `{option}` | — | yes |
-| `color` | [Color](README.md#color) | A role, one of your own names (my-brass), or either at a share: accent/40. | yes |
+| `size` | number (0 to 100) or `{option}` | How far it reaches, in px. | yes |
+| `color` | [Color](README.md#color) | Its colour. | yes |
 
 ## Ornament
 
@@ -352,19 +353,19 @@ Something small on a box.
 | --- | --- | --- | --- |
 | `name` | [Id](README.md#id) | Then the user can hide it, and that survives your updates. | no |
 | `at` | `tl`, `t`, `tr`, `l`, `c`, `r`, `bl`, `b` or `br` | Which place of the box it starts from. | yes |
-| `x` | number (-2000 to 2000) or `{option}` | Inwards from that place. | no |
-| `y` | number (-2000 to 2000) or `{option}` | Inwards from that place. | no |
+| `x` | number (-2000 to 2000) or `{option}` | Inwards from that place, in px. | no |
+| `y` | number (-2000 to 2000) or `{option}` | Inwards from that place, in px. | no |
 | `w` | number or text | In px, or 50%, or 100%-20. | no |
 | `h` | number or text | In px, or 50%, or 100%-20. | no |
-| `fill` | [Fill](#fill) | What a surface is filled with. | no |
-| `line` | [Line](#line) | The edge of a box. | no |
+| `fill` | [Fill](#fill) | What it is filled with. | no |
+| `line` | [Line](#line) | The line at its edge. | no |
 | `corners` | [Corner](README.md#corner) or list of [Corner](README.md#corner) | As for a box. | no |
 | `box` | [Box](#box) | A whole box of its own. Needs w and h. | no |
 | `drawing` | text | One of your drawings. | no |
 | `text` | text | A few words. {widget} is the card's name. | no |
 | `font` | text | A name from fonts, or mono. | no |
 | `size` | number (4 to 200) or `{option}` | Of the text, in px. | no |
-| `color` | [Color](README.md#color) | A role, one of your own names (my-brass), or either at a share: accent/40. | no |
+| `color` | [Color](README.md#color) | Of the text. Left out: the text of the box. | no |
 | `spacing` | number (-0.2 to 2) or `{option}` | Between the letters, in em. | no |
 | `turn` | number (-360 to 360) or `{option}` | In degrees. | no |
 | `alpha` | number (0 to 1) or `{option}` | 0 to 1. | no |
@@ -378,8 +379,8 @@ How a part looks.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `box` | [Box](#box) | How a surface looks. | no |
-| `text` | [TextStyle](#textstyle) | How text looks. | no |
+| `box` | [Box](#box) | The surface. | no |
+| `text` | [TextStyle](#textstyle) | The letters. | no |
 | `vary` | list of [Box](#box) | For card: variants dealt out card by card, each added to box. | no |
 
 ## TextStyle
@@ -390,22 +391,24 @@ How text looks. The app decides how large it is.
 | --- | --- | --- | --- |
 | `font` | text | A name from fonts, or mono. What you change in a theme can also name a font of your library, as mine/ and its name there. | no |
 | `weight` | number (100 to 900) or `{option}` | 100 to 900. | no |
-| `case` | `upper`, `lower` or `normal` | — | no |
+| `case` | `upper`, `lower` or `normal` | All in capitals, all in small letters, or as it is written. | no |
 | `spacing` | number (-0.2 to 2) or `{option}` | Between the letters, in em. | no |
 | `slant` | `true` or `false` | Leaning. | no |
 | `scale` | number (0.4 to 1.3) or `{option}` | Its size against the other texts, 0.4 to 1.3. Under 0.8 only for decimals and units. | no |
-| `fill` | [Fill](#fill) | What a surface is filled with. | no |
-| `outline` | [Outline](#outline) | — | no |
-| `shadow` | [Shadows](#shadows) | One, or several with the top one first. | no |
-| `glow` | [Glow](#glow) | Light round it. | no |
+| `fill` | [Fill](#fill) | The colour of the letters, a gradient too. | no |
+| `outline` | [Outline](#outline) | A line round each letter. | no |
+| `shadow` | [Shadows](#shadows) | Its shadow, or several. | no |
+| `glow` | [Glow](#glow) | Light round the letters. | no |
 | `underline` | [Underline](#underline) | A line under the text. | no |
 
 ## Outline
 
+A line round each letter.
+
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `width` | number (0 to 10) or `{option}` | — | yes |
-| `color` | [Color](README.md#color) | A role, one of your own names (my-brass), or either at a share: accent/40. | yes |
+| `width` | number (0 to 10) or `{option}` | How thick it is, in px. | yes |
+| `color` | [Color](README.md#color) | Its colour. | yes |
 
 ## Underline
 
@@ -420,22 +423,26 @@ It is one of:
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `color` | [Color](README.md#color) | A role, one of your own names (my-brass), or either at a share: accent/40. | no |
-| `width` | number (0 to 20) or `{option}` | — | no |
-| `style` | `solid`, `double`, `wavy` or `dotted` | — | no |
+| `color` | [Color](README.md#color) | Its colour. Left out: the text's own. | no |
+| `width` | number (0 to 20) or `{option}` | How thick it is, in px. | no |
+| `style` | `solid`, `double`, `wavy` or `dotted` | What kind of line. solid when left out. | no |
 
 ## Background
 
+What lies behind the cards.
+
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `fill` | [Fill](#fill) | What a surface is filled with. | no |
-| `drawing` | text or list of text | — | no |
+| `fill` | [Fill](#fill) | What the page is filled with. Left out: the colour screen. | no |
+| `drawing` | text or list of text | One of your drawings over the whole page, or several with the first at the back. | no |
 
 ## IconStyle
 
+How icons are drawn.
+
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `width` | number (0.5 to 4) | The width of the lines. | no |
+| `width` | number (0.5 to 4) | The width of their lines, for icons of 24 by 24. 2 when left out. | no |
 
 ## ThemeCards
 
@@ -451,181 +458,161 @@ Ready-made choices for the elements a theme doesn't draw itself.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `heading` | [HeadingStyle](#headingstyle) | — | no |
-| `gauge` | [GaugeStyle](#gaugestyle) | — | no |
-| `bar` | [BarStyle](#barstyle) | — | no |
-| `trend` | [TrendStyle](#trendstyle) | — | no |
-| `fader` | [FaderStyle](#faderstyle) | — | no |
-| `toggle` | [ToggleStyle](#togglestyle) | — | no |
-| `number` | [NumberStyle](#numberstyle) | — | no |
-| `lamp` | [LampStyle](#lampstyle) | — | no |
-| `avatar` | [AvatarStyle](#avatarstyle) | — | no |
-| `spectrum` | [SpectrumStyle](#spectrumstyle) | — | no |
+| `heading` | [HeadingStyle](#headingstyle) | The title line of a card. | no |
+| `gauge` | [GaugeStyle](#gaugestyle) | Every gauge. | no |
+| `bar` | [BarStyle](#barstyle) | Every bar. | no |
+| `trend` | [TrendStyle](#trendstyle) | Every graph over time, and the charts of lists. | no |
+| `lamp` | [LampStyle](#lampstyle) | Every lamp. | no |
+| `spectrum` | [SpectrumStyle](#spectrumstyle) | Every spectrum of sound. | no |
 
 ## HeadingStyle
+
+The title line of a card.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `number` | `true` or `false` | 01, 02 … in front of each title. | no |
 | `rule` | `true` or `false` | A line after the title. | no |
-| `icon` | `true` or `false` | — | no |
+| `icon` | `true` or `false` | false: no icon in front of the titles. Left out: true. | no |
 
 ## GaugeStyle
 
+Every gauge.
+
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `style` | `arc`, `ring` or `hex` | — | no |
-| `vary` | list of text | Several of your drawings, dealt out. | no |
+| `style` | `arc`, `ring` or `hex` | The form of a gauge that the theme has no drawing for: arc is open at the foot, ring is closed, hex has six sides. | no |
+| `vary` | list of text | Two to six of your drawings, dealt out gauge by gauge. One that all gauges have needs no word here: it is the file drawings/gauge.svg. | no |
 
 ## BarStyle
 
+Every bar.
+
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `style` | `solid` or `cells` | — | no |
+| `style` | `solid` or `cells` | solid is one piece, cells is many small blocks. | no |
 | `thick` | number (0.3 to 2) | How thick it is against the usual: 0.5 is half as thick. | no |
 | `reveal` | `true` or `false` | The fill lies still over the whole bar, and the value reveals it from its start: half full shows the first half of a gradient. Left out, the fill moves along with the value, so its end is always seen. | no |
 
 ## TrendStyle
 
+Every graph over time, and the charts of lists.
+
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `style` | `area`, `line`, `steps`, `bars`, `dots`, `hand` or `segments` | — | no |
-| `width` | number (0.5 to 8) | — | no |
-| `fill` | number (0 to 100) | How strong, 0 to 100. | no |
-| `grid` | `none`, `lines` or `dashed` | — | no |
-| `lead` | `none`, `dot` or `square` | — | no |
+| `style` | `area`, `line`, `steps`, `bars`, `dots`, `hand` or `segments` | How the values are drawn: a line, with or without what is under it (area, line), in steps, as columns (bars), as dots, as if drawn by hand, or as columns of short pieces (segments). | no |
+| `width` | number (0.5 to 8) | How thick the line is, in px. | no |
+| `fill` | number (0 to 100) | How strong the colour under the line is, in per cent. | no |
+| `grid` | `none`, `lines` or `dashed` | Three thin lines behind it. | no |
+| `lead` | `none`, `dot` or `square` | A mark at the last value. | no |
 | `color` | [LineColor](#linecolor) | While nothing is wrong. Also for what is under the line, and for the first line of a chart. | no |
-| `pitch` | number (2 to 40) | For segments: px a step. | no |
-
-## FaderStyle
-
-| Field | Takes | What it does | Needed |
-| --- | --- | --- | --- |
-| `style` | `plain` | — | no |
-
-## ToggleStyle
-
-| Field | Takes | What it does | Needed |
-| --- | --- | --- | --- |
-| `style` | `switch` | — | no |
-
-## NumberStyle
-
-| Field | Takes | What it does | Needed |
-| --- | --- | --- | --- |
-| `cells` | `true` or `false` | Every digit in a box of its own, that turns over. | no |
-| `ghost` | `true` or `false` | Unlit digits behind it, as on an LCD. | no |
+| `pitch` | number (2 to 40) | With segments: from one piece to the next, in px. | no |
 
 ## LampStyle
 
-| Field | Takes | What it does | Needed |
-| --- | --- | --- | --- |
-| `pulse` | list of `ok`, `on`, `warning` or `danger` | When it pulses. | no |
-| `seconds` | number (1 to 10) | — | no |
-
-## AvatarStyle
+Every lamp.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `ratio` | number (0.5 to 2) | Width over height. | no |
+| `pulse` | list of `ok`, `on`, `warning` or `danger` | In which states it pulses. | no |
+| `seconds` | number (1 to 10) | How many seconds one pulse takes. 1.8 when left out. | no |
 
 ## SpectrumStyle
 
+Every spectrum of sound.
+
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `style` | `bars`, `segments`, `dots`, `line` or `mirror` | — | no |
-| `width` | number (1 to 60) | — | no |
-| `gap` | number (0 to 30) | — | no |
-| `color` | [LineColor](#linecolor) | What a line is drawn in: one colour, or a gradient. | no |
-| `off` | [Color](README.md#color) | A role, one of your own names (my-brass), or either at a share: accent/40. | no |
-| `peak` | `true` or `false` | — | no |
+| `style` | `bars`, `segments`, `dots`, `line` or `mirror` | How it is drawn. mirror has the bars up and down from the middle. | no |
+| `width` | number (1 to 60) | How wide a bar is, in px. 14 when left out. | no |
+| `gap` | number (0 to 30) | Between two bars, in px. 3 when left out. | no |
+| `color` | [LineColor](#linecolor) | The colour of the bars. | no |
+| `off` | [Color](README.md#color) | The colour of what is not lit. Left out: it is not drawn. | no |
+| `peak` | `true` or `false` | A mark where a bar was highest, when the widget doesn't say. | no |
 
 ## Motion
 
+What moves when a page changes.
+
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `arrival` | [Arrival](#arrival) | — | no |
-| `titles` | `decode` or `none` | — | no |
-| `rows` | [RowMotion](#rowmotion) | — | no |
-| `value` | [ValueMotion](#valuemotion) | — | no |
-| `page` | [PageMotion](#pagemotion) | — | no |
+| `arrival` | [Arrival](#arrival) | How the cards of a page come, for the effects of your own that are told of it. | no |
+| `page` | [PageMotion](#pagemotion) | How another page comes in. | no |
 
 ## Arrival
 
-| Field | Takes | What it does | Needed |
-| --- | --- | --- | --- |
-| `style` | `fade`, `rise`, `drop`, `scan`, `unfold`, `stamp`, `float` or `none` | — | no |
-| `ms` | number (0 to 2000) | — | no |
-| `stagger` | number (0 to 400) | Between one card and the next. | no |
-
-## RowMotion
+How the cards of a page come, for the effects of your own that are told of it.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `style` | `slide`, `fade` or `none` | — | no |
-
-## ValueMotion
-
-| Field | Takes | What it does | Needed |
-| --- | --- | --- | --- |
-| `style` | `none`, `pop`, `roll`, `glitch` or `float` | — | no |
+| `stagger` | number (0 to 400) | Between one card and the next, in ms. | no |
 
 ## PageMotion
 
+How another page comes in.
+
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `style` | `fade`, `slide`, `wipe`, `turn`, `float` or `none` | — | no |
+| `style` | `fade`, `slide`, `wipe`, `turn`, `float` or `none` | fade and float come in softly, slide from the side, wipe from edge to edge, turn like a leaf, none at once. It takes a third of a second. | no |
 
 ## Effects
 
+What lies over the page, or happens to a card now and then.
+
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `scanlines` | [ScanlinesEffect](#scanlineseffect) | — | no |
-| `vignette` | [VignetteEffect](#vignetteeffect) | — | no |
-| `grain` | [GrainEffect](#graineffect) | — | no |
-| `glitch` | [GlitchEffect](#glitcheffect) | — | no |
-| `flicker` | [FlickerEffect](#flickereffect) | — | no |
+| `scanlines` | [ScanlinesEffect](#scanlineseffect) | Thin dark lines over the page. | no |
+| `vignette` | [VignetteEffect](#vignetteeffect) | The page is darker at its edges. | no |
+| `grain` | [GrainEffect](#graineffect) | Fine noise over the page. | no |
+| `glitch` | [GlitchEffect](#glitcheffect) | One card breaks up for a moment. | no |
+| `flicker` | [FlickerEffect](#flickereffect) | One card goes darker for a moment. | no |
 | `own` | list of [OwnEffect](#owneffect) | Your own, as scripts. | no |
 
 ## ScanlinesEffect
 
+Thin dark lines over the page.
+
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `strength` | number (0 to 1) or `{option}` | 0 to 1. | no |
-| `every` | number (0 to 600) or `{option}` | Seconds between. | no |
-| `size` | number (0 to 100) or `{option}` | — | no |
+| `pitch` | number (0 to 600) or `{option}` | From one line to the next, in px, 2 to 100. 3 when left out. | no |
+| `size` | number (0 to 100) or `{option}` | How thick a line is, in px, 0.5 to 50. 1 when left out. | no |
 
 ## VignetteEffect
 
+The page is darker at its edges.
+
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `strength` | number (0 to 1) or `{option}` | 0 to 1. | no |
-| `every` | number (0 to 600) or `{option}` | Seconds between. | no |
-| `size` | number (0 to 100) or `{option}` | — | no |
+| `size` | number (0 to 100) or `{option}` | How far it reaches in from the edge, in per cent of the way to the middle. 45 when left out. | no |
 
 ## GrainEffect
 
+Fine noise over the page.
+
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `strength` | number (0 to 1) or `{option}` | 0 to 1. | no |
-| `every` | number (0 to 600) or `{option}` | Seconds between. | no |
-| `size` | number (0 to 100) or `{option}` | — | no |
+| `size` | number (0 to 100) or `{option}` | How large a grain is, in px, 0.5 to 10. 1 when left out. | no |
 
 ## GlitchEffect
 
+One card breaks up for a moment.
+
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `strength` | number (0 to 1) or `{option}` | 0 to 1. | no |
-| `every` | number (0 to 600) or `{option}` | Seconds between. | no |
-| `size` | number (0 to 100) or `{option}` | — | no |
+| `every` | number (0 to 600) or `{option}` | Seconds between two of them. 20 when left out. | no |
 
 ## FlickerEffect
 
+One card goes darker for a moment.
+
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `strength` | number (0 to 1) or `{option}` | 0 to 1. | no |
-| `every` | number (0 to 600) or `{option}` | Seconds between. | no |
-| `size` | number (0 to 100) or `{option}` | — | no |
+| `every` | number (0 to 600) or `{option}` | Seconds between two of them. 20 when left out. | no |
 
 ## OwnEffect
 
@@ -640,15 +627,15 @@ Ready-made choices for the elements a theme doesn't draw itself.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `id` | [Id](README.md#id) | A name: small letters, digits and dashes, at most 48, not starting with a dash. | yes |
-| `title` | text | — | yes |
-| `default` | text or number | — | yes |
-| `choices` | list of [Choice](#choice) | — | no |
+| `id` | [Id](README.md#id) | What stands in braces where it is used. | yes |
+| `title` | text | The name people see. | yes |
+| `default` | text or number | What it is until somebody chooses. | yes |
+| `choices` | list of [Choice](#choice) | What there is to choose from. Left out: a number is typed in. | no |
 | `hidden` | `true` or `false` | The user doesn't see it: only palettes set it, with values. | no |
 
 ## Choice
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `value` | text or number | — | yes |
-| `title` | text | — | yes |
+| `value` | text or number | What stands where the option is used. | yes |
+| `title` | text | The name people see. | yes |

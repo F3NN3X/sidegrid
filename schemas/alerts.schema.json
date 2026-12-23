@@ -47,7 +47,8 @@
       "items": {
         "$ref": "alert.schema.json"
       },
-      "maxItems": 300
+      "maxItems": 300,
+      "description": "Every alert."
     }
   },
   "required": [

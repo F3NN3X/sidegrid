@@ -34,15 +34,15 @@ export function PlacePart({ island, onIsland }: Fields) {
     shape = FIRST.shape,
     size = FIRST.size,
     scale = FIRST.scale,
-    offset = FIRST.offset,
+    inset = FIRST.inset,
   } = island;
   const set = <K extends keyof Island>(key: K, value: Island[K] | undefined, as?: string) =>
     onIsland(setOne(key, value), as === undefined ? undefined : { as });
   const reset = (key: keyof Island) => (isUsual(island, key) ? undefined : () => set(key, undefined));
   const percent = (next: number) => set("scale", next / 100, "scale");
-  const px = (next: number) => set("offset", next, "offset");
+  const px = (next: number) => set("inset", next, "inset");
   const isFloating = shape === "pill";
-  const own = [!isUsual(island, "scale"), isFloating && !isUsual(island, "offset")].filter(Boolean).length;
+  const own = [!isUsual(island, "scale"), isFloating && !isUsual(island, "inset")].filter(Boolean).length;
   return (
     <>
       <div className={styles.fields}>
@@ -82,8 +82,8 @@ export function PlacePart({ island, onIsland }: Fields) {
           />
         </Line>
         {isFloating && (
-          <Line label="Away from the edge" onReset={reset("offset")}>
-            <Slider value={offset} max={64} unit="px" onDrag={px} onValue={px} />
+          <Line label="Away from the edge" onReset={reset("inset")}>
+            <Slider value={inset} max={64} unit="px" onDrag={px} onValue={px} />
           </Line>
         )}
       </Fold>

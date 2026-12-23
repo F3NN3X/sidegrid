@@ -169,10 +169,11 @@ export function wear(
 ): Chosen | undefined {
   let next = chosen;
   for (const setting of settings) {
-    if (!presets.some(({ set }) => Object.hasOwn(set, setting.id))) continue;
-    const wanted = own(preset?.set as Chosen | undefined, setting.id);
+    if (!presets.some(({ settings: says }) => Object.hasOwn(says, setting.id))) continue;
+    const wanted = own(preset?.settings as Chosen | undefined, setting.id);
     const now = own(chosen, setting.id);
-    const isTheirs = !isLook(setting) && !presets.some(({ set }) => same(own(set as Chosen, setting.id), now));
+    const isTheirs =
+      !isLook(setting) && !presets.some(({ settings: says }) => same(own(says as Chosen, setting.id), now));
     if (wanted !== undefined) next = put(next, setting, wanted);
     else if (!isTheirs) next = put(next, setting, undefined);
   }
@@ -185,12 +186,12 @@ export function wornOf(
   presets: readonly Preset[],
   chosen: Chosen | undefined,
 ): Preset | undefined {
-  const holds = ({ set }: Preset) =>
-    Object.entries(set).every(([id, wanted]) => {
+  const holds = ({ settings: says }: Preset) =>
+    Object.entries(says).every(([id, wanted]) => {
       const setting = settings.find((one) => one.id === id);
       return setting && same(nowOf(setting, chosen), wanted);
     });
-  const size = ({ set }: Preset) => Object.keys(set).length;
+  const size = ({ settings: says }: Preset) => Object.keys(says).length;
   return presets.filter(holds).reduce<Preset | undefined>((a, b) => (a && size(a) >= size(b) ? a : b), undefined);
 }
 
@@ -198,7 +199,7 @@ export function wornOf(
 export function isDrawn(setting: Setting, presets: readonly Preset[], chosen: Chosen | undefined): boolean {
   if (setting.type !== "choice" || !setting.options || setting.many) return false;
   const { id, options } = setting as ChoiceSetting & { options: { value: string | number }[] };
-  const has = (value: unknown) => presets.some(({ set }) => same(set, { [id]: value }));
+  const has = (value: unknown) => presets.some(({ settings }) => same(settings, { [id]: value }));
   const isThere = options.some(({ value }) => value === nowOf(setting, chosen));
   return isThere && options.every(({ value }) => value === setting.default || has(value));
 }

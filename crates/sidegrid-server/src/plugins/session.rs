@@ -149,7 +149,7 @@ impl Session {
 
     /// Whether an answer of 200 says that the session is over.
     pub fn is_over(&self, body: &[u8]) -> bool {
-        let over = self.says.get("over");
+        let over = self.says.get("ended");
         over.is_some_and(|over| {
             serde_json::from_slice(body).is_ok_and(|answer| holds(over, &answer))
         })

@@ -26,7 +26,7 @@
         },
         { "type": "words", "id": "watch", "title": "Watch these", "default": ["a"], "max": 10 }
       ],
-      "limit": { "requests": 20, "seconds": 10 },
+      "rate": { "requests": 20, "seconds": 10 },
       "setup": ["Open the box's settings.", "Make a token and copy it once."],
       "help": "https://example.com/box"
     },
@@ -67,7 +67,7 @@
           "at": "data.sid",
           "query": { "_sid": "{session}" },
           "headers": { "X-Session": "{session}" },
-          "over": { "at": "error.code", "is": [106, 119] }
+          "ended": { "at": "error.code", "is": [106, 119] }
         }
       },
       "fields": [
@@ -85,13 +85,13 @@
       "connection": "box",
       "get": {
         "overview": "api/overview",
-        "extra": { "path": "api/{folder}/extra", "optional": true, "as": "text" }
+        "extra": { "path": "api/{folder}/extra", "required": false, "as": "text" }
       },
       "then": { "node": "api/nodes/{node}/status" }
     },
     "slow": {
       "every": 60,
-      "needs": "status",
+      "after": "status",
       "connection": "box",
       "get": { "disks": "api/disks" }
     },
@@ -106,7 +106,7 @@
       "get": {
         "items": "api/items",
         "top": { "path": "api/report", "method": "POST", "body": { "query": "SELECT title FROM plays LIMIT 3" } },
-        "found": { "path": "api/search", "method": "POST", "form": { "for": "{user}" }, "optional": true }
+        "found": { "path": "api/search", "method": "POST", "form": { "for": "{user}" }, "required": false }
       }
     },
     "parts": {
@@ -200,8 +200,8 @@
       "connection": "box",
       "with": {
         "node": "text",
-        "count": { "type": "number", "optional": true, "about": "How many times." },
-        "force": { "type": "bool", "optional": true }
+        "count": { "type": "number", "required": false, "about": "How many times." },
+        "force": { "type": "bool", "required": false }
       },
       "confirm": "hold",
       "send": {
@@ -209,7 +209,7 @@
         "path": "api/nodes/{node}/restart",
         "body": { "count": "{count}", "force": "{force}", "folder": "{folder}", "list": ["{node}"] }
       },
-      "then": "status"
+      "refresh": "status"
     },
     "refresh": {
       "title": "Refresh the account",
@@ -220,10 +220,10 @@
     "pause": {
       "title": "Pause an item",
       "connection": "vault",
-      "with": { "item": "text", "reason": { "type": "text", "optional": true } },
+      "with": { "item": "text", "reason": { "type": "text", "required": false } },
       "send": { "method": "POST", "path": "api/pause", "form": { "ids": "{item}", "reason": "{reason}" } },
       "done": { "at": "status", "is": true, "why": "error" },
-      "then": "vault"
+      "refresh": "vault"
     }
   }
 }

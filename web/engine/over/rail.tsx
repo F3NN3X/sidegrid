@@ -72,9 +72,9 @@ function KeyOf({ spot, page, scope, box }: { spot: Spot; page?: string; scope: S
       <Key {...{ icon, badge, box, scope }} tap={opens} name={title} look={item as RailPages} isCurrent={id === page} />
     );
   }
-  if (!("key" in item)) return null;
-  const { key, icon, badge } = item;
-  return <Key {...{ icon, badge, box, scope }} name={key} look={item} tap={item.tap} hold={item.hold} />;
+  if (!("title" in item)) return null;
+  const { title, icon, badge } = item;
+  return <Key {...{ icon, badge, box, scope }} name={title} look={item} tap={item.tap} hold={item.hold} />;
 }
 
 interface Given extends Reads {

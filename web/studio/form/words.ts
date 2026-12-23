@@ -35,12 +35,18 @@ function doneBy(action: One, { pages, screens, can, names, programs }: FormAroun
     const title = commandOf(can, names.command(action.do) ?? action.do)?.command.title;
     return title === undefined ? `does “${action.do}”, which nobody can do now` : `does “${title}”`;
   }
-  return `changes what the widget remembers: ${Object.keys(action.set).map(inWords).join(", ")}`;
+  return `changes what the widget remembers: ${Object.keys(action.remember).map(inWords).join(", ")}`;
 }
 
 const sentence = (words: string) => `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 
-const KINDS: Record<string, string> = { page: "string", screen: "string", do: "string", keys: "object", set: "object" };
+const KINDS: Record<string, string> = {
+  page: "string",
+  screen: "string",
+  do: "string",
+  keys: "object",
+  remember: "object",
+};
 /** Whether there are words for it: a newer version can have made it. */
 const isKnown = (step: unknown): step is One =>
   typeof step === "object" &&

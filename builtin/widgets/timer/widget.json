@@ -77,7 +77,7 @@
     {
       "id": "focus",
       "title": "Focus rounds",
-      "set": {
+      "settings": {
         "focus": true
       }
     }

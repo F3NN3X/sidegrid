@@ -11,7 +11,7 @@ const tiles = (c) =>
   mine(
     {
       col: [
-        { col: [{ text: "Four" }], tap: { set: { c: 4 } } },
+        { col: [{ text: "Four" }], tap: { remember: { c: 4 } } },
         { repeat: "made.rows", across: "my.c", fill: true, gap: 4, grow: 1, as: tile },
       ],
     },

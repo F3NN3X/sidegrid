@@ -93,7 +93,7 @@ function Rules({ spec, scope }: Given) {
       queueMicrotask(() => scope.remember(id, first.key));
       timer = setTimeout(
         () => scope.now(scope.raw(`my.${id}`)).value === first.key && scope.remember(id, ""),
-        (first.rule.for ?? STAYS) * 1000,
+        (first.rule.seconds ?? STAYS) * 1000,
       );
     });
     // Whoever touches it reads it, and closes it when they are through.

@@ -29,10 +29,10 @@
     "off": false,
     "idle": ["time", "date", "values", "next"],
     "values": [{ "value": "cpu.load", "label": "CPU", "icon": "cpu" }],
-    "turn": 5,
+    "every": 5,
     "edge": "top",
     "shape": "pill",
-    "offset": 8,
+    "inset": 8,
     "size": "M",
     "scale": 1.1,
     "reserve": false,
@@ -174,7 +174,7 @@
         { "space": true },
         {
           "id": "home-key",
-          "key": "home",
+          "title": "home",
           "icon": "home",
           "labels": true,
           "tint": true,
@@ -200,7 +200,7 @@
       "mode": "float",
       "size": 48,
       "inset": 8,
-      "swipe": true,
+      "drawer": true,
       "pages": ["main"]
     },
     {

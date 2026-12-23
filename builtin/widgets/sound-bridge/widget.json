@@ -95,8 +95,8 @@
     }
   ],
   "presets": [
-    { "id": "rows", "title": "Below each other", "set": { "view": "rows" } },
-    { "id": "one", "title": "One device", "set": { "view": "one" } }
+    { "id": "rows", "title": "Below each other", "settings": { "view": "rows" } },
+    { "id": "one", "title": "One device", "settings": { "view": "one" } }
   ],
   "pick": [
     { "if": { "value": "set.view", "is": "one" }, "use": "one" },
@@ -146,8 +146,8 @@
               "min": "set.floor",
               "levels": { "warning": -20, "danger": -9 },
               "response": "set.response",
-              "hold": "set.hold",
-              "scale": "set.scale"
+              "peak": "set.hold",
+              "axis": "set.scale"
             },
             {
               "number": "item.peak",
@@ -268,8 +268,8 @@
                 "min": "set.floor",
                 "levels": { "warning": -20, "danger": -9 },
                 "response": "set.response",
-                "hold": "set.hold",
-                "scale": "set.scale"
+                "peak": "set.hold",
+                "axis": "set.scale"
               }
             ],
             "gap": 4
@@ -320,8 +320,8 @@
           "min": "set.floor",
           "levels": { "warning": -20, "danger": -9 },
           "response": "set.response",
-          "hold": "set.hold",
-          "scale": "set.scale"
+          "peak": "set.hold",
+          "axis": "set.scale"
         },
         {
           "row": [

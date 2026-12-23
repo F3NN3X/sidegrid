@@ -28,8 +28,8 @@
     }
   ],
   "presets": [
-    { "id": "graph", "title": "With a graph", "set": { "graph": true } },
-    { "id": "apart", "title": "Two graphs", "set": { "graph": true, "chart": "apart" } }
+    { "id": "graph", "title": "With a graph", "settings": { "graph": true } },
+    { "id": "apart", "title": "Two graphs", "settings": { "graph": true, "chart": "apart" } }
   ],
   "view": {
     "col": [

@@ -209,7 +209,7 @@
     {
       "id": "heatmap",
       "title": "Everything, with a heatmap",
-      "set": {
+      "settings": {
         "style": "rings",
         "days": "heatmap"
       }
@@ -217,21 +217,21 @@
     {
       "id": "summary",
       "title": "Summary",
-      "set": {
+      "settings": {
         "view": "summary"
       }
     },
     {
       "id": "limits",
       "title": "Limits",
-      "set": {
+      "settings": {
         "view": "limits"
       }
     },
     {
       "id": "rings",
       "title": "Limits as rings",
-      "set": {
+      "settings": {
         "view": "limits",
         "style": "rings"
       }
@@ -239,7 +239,7 @@
     {
       "id": "figures",
       "title": "Limits as figures",
-      "set": {
+      "settings": {
         "view": "limits",
         "style": "figures"
       }
@@ -247,7 +247,7 @@
     {
       "id": "sessions",
       "title": "Sessions",
-      "set": {
+      "settings": {
         "view": "sessions"
       }
     }
@@ -916,7 +916,7 @@
                       },
                       {
                         "share": "agents.claude.models",
-                        "by": "share",
+                        "of": "share",
                         "size": "S",
                         "if": "agents.claude.models"
                       },
@@ -1002,7 +1002,7 @@
                       },
                       {
                         "share": "agents.codex.models",
-                        "by": "share",
+                        "of": "share",
                         "size": "S",
                         "if": "agents.codex.models"
                       },
@@ -1705,7 +1705,7 @@
                 },
                 {
                   "share": "agents.claude.models",
-                  "by": "share",
+                  "of": "share",
                   "size": "S",
                   "if": "agents.claude.models"
                 },
@@ -1791,7 +1791,7 @@
                 },
                 {
                   "share": "agents.codex.models",
-                  "by": "share",
+                  "of": "share",
                   "size": "S",
                   "if": "agents.codex.models"
                 },

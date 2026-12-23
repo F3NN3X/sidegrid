@@ -303,7 +303,7 @@ fn what_a_widget_lets_somebody_choose_is_looked_at_as_what_it_is() {
               "default": [{ "g": "Oslo" }] },
             { "type": "values", "id": "h", "title": "H", "default": ["cpu.load", "batteries.my-phone.level", "drives.c.free"] }
         ],
-        "presets": [{ "id": "p", "title": "Oslo", "set": { "a": "Oslo", "c": "oslo", "d": "Scene seven", "h": ["cpu.load"] } }],
+        "presets": [{ "id": "p", "title": "Oslo", "settings": { "a": "Oslo", "c": "oslo", "d": "Scene seven", "h": ["cpu.load"] } }],
         "view": { "col": [
             { "number": "{cpu.load}" },
             { "text": "x", "if": { "value": "pc.name", "is": "TOWER-PC" } },
