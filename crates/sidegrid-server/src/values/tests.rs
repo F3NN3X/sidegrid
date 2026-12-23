@@ -582,7 +582,7 @@ fn what_was_private_when_it_was_read_never_reaches_a_remote() {
     let (values, root) = server("opened");
     let brings = |is_private: bool| {
         let def = json!({ "type": "text", "private": is_private });
-        let plugin = json!({ "values": { "diary": def, "later": def } });
+        let plugin = json!({ "values": { "diary": def, "later": def, "mail.*": def } });
         let own = sidegrid_formats::installed::Brought {
             folder: is_private.to_string(),
             plugin,
@@ -603,17 +603,29 @@ fn what_was_private_when_it_was_read_never_reaches_a_remote() {
         Some(json!({ "values": { (names[0].clone()): first, (names[1].clone()): second } }))
     };
 
+    let listed = |name: &str| {
+        let list = values.list_for_remotes();
+        let all = list["values"].as_array().expect("a list");
+        let name = format!("{SOURCE}.{name}");
+        all.iter().any(|value| value["name"] == *name)
+    };
+
     brings(true);
     values.come(SOURCE, "Home");
     says("diary", "old");
+    says("mail.dr-smith", "old");
     assert_eq!(hears(), told(Value::Null, Value::Null));
     brings(false);
     says("diary", "older still");
     says("later", "old");
     assert_eq!(hears(), None);
     values.go(SOURCE);
+    assert!(!listed("mail.dr-smith"));
     values.come(SOURCE, "Home");
     assert_eq!(hears(), None);
+    assert!(!listed("mail.dr-smith"), "a name can be private too");
+    says("mail.team", "new");
+    assert!(listed("mail.team") && !listed("mail.dr-smith"));
     says("diary", "new");
     says("later", "new");
     assert_eq!(hears(), told("new".into(), "new".into()));

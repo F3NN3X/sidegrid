@@ -280,7 +280,8 @@ impl Held {
                 self.sources[at] = new;
                 for slot in self.slots.iter_mut().filter(|s| s.source == at) {
                     slot.traits = self.about.traits(&slot.name);
-                    slot.for_remotes = self.about.was_for_remotes(&slot.name, brought.as_deref());
+                    // A name from the time it was private can say something itself, so it waits until it is read anew.
+                    slot.for_remotes &= self.about.was_for_remotes(&slot.name, brought.as_deref());
                 }
             }
             None => self.sources.push(new),
@@ -390,6 +391,11 @@ impl Held {
             slot.source = source;
             slot.traits.keep = keep.or(slot.traits.keep);
             let mut new = slot.read_again(now, version) || first;
+            if !slot.for_remotes {
+                let brought = self.sources[source].brought.as_deref();
+                slot.for_remotes = self.about.was_for_remotes(&slot.name, brought);
+                new |= slot.for_remotes;
+            }
             if slot.traits.history {
                 told.keep
                     .push((Arc::clone(&slot.name), number(&reading.value)));

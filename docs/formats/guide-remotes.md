@@ -211,7 +211,7 @@ curl http://127.0.0.1:3922/api/control/values -H "Authorization: Bearer 9a41…"
 }
 ```
 
-`title` is what people call it, and `from` is what they call the source it comes from, such as the name you gave a connection: two values of the same title differ in that. `type` is one of those in [Values](values.md#value), and `unit` is left out when there is none. Private values, such as appointments, aren't in the list, and neither are pictures.
+`title` is what people call it, and `from` is what they call the source it comes from, such as the name you gave a connection. Two values can have the same title and the same `from`; `name` is what tells them apart. `type` is one of those in [Values](values.md#value), and `unit` is left out when there is none. Private values, such as appointments, aren't in the list, and neither are pictures. A value with more names than Sidegrid can know beforehand, such as `ping.nas.ms`, can be read by its name without being in the list.
 
 **As they change.** Say on the live connection which ones you want, with the `connection` that its `open` event gave:
 
