@@ -21,6 +21,22 @@ fn a_debug_build_opens_a_real_one_only_when_it_is_told_to() {
     }
 }
 
+#[test]
+fn a_part_with_a_changed_driver_is_told_from_one_that_came_with_it() {
+    let part = |id: &str, driver: &str| (id.to_string(), driver.to_string());
+    let touch = r"USB\VID_222A&PID_0001&MI_00\6&1";
+    let other = r"USB\VID_222A&PID_0001&mi_0a\6&2";
+    let is = |parts: &[(String, String)]| parts::has_changed(parts, &[0, 10]);
+    assert!(is(&[part(other, "HidUsb"), part(touch, "WINUSB")]));
+    assert!(is(&[part(other, "WinUSB")]));
+    assert!(!is(&[part(touch, "HidUsb"), part(other, "")]));
+    assert!(!parts::has_changed(&[part(other, "WinUSB")], &[0]));
+    assert!(!is(&[
+        part(r"USB\VID_222A&PID_0001\5&1", "WinUSB"),
+        part("&MI_", "WinUSB")
+    ]));
+}
+
 struct Played {
     folder: PathBuf,
     reader: Reader,
@@ -326,7 +342,25 @@ fn what_is_no_touchscreen_is_let_go() {
         points: Some([line; 4]),
         ..Mapping::default()
     };
+    // Two of them are one place, though all four together are no line.
+    let near = [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.895, 0.895]];
+    let near = Mapping {
+        points: Some(near.map(|touch| Point { touch, at: touch })),
+        ..Mapping::default()
+    };
+    // It says of no report how many fingers are in it, and there is room for 65.
+    let finger = "0922a10209421500250175019501810295078103050109300931268000750895028102050dc0";
+    let crowd = format!("050d0904a101{}c0", finger.repeat(65));
+    assert!(descriptor::is_small(
+        &(0..crowd.len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(&crowd[i..i + 2], 16).expect("hex"))
+            .collect::<Vec<_>>()
+    ));
+    let crowd = format!("{{\"descriptor\":\"{crowd}\"}}\n");
     for (name, text, mapping) in [
+        ("crowd", crowd, Mapping::default()),
+        ("near", tap.clone(), near),
         ("mouse", mouse, Mapping::default()),
         (
             "nothing",

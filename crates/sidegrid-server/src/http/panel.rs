@@ -3,6 +3,7 @@
 use super::answer::{Answer, Wrong, json};
 use super::live::{goes_on, too_many};
 use super::patient::Writing;
+use super::setup::Setups;
 use super::{Shared, table};
 use crate::displays::Caller;
 use crate::log;
@@ -35,16 +36,22 @@ const STAYS: Duration = Duration::from_secs(3);
 
 /// A display's `panel`.
 #[derive(Clone, PartialEq)]
-struct Panel {
-    port: String,
+pub(super) struct Panel {
+    pub port: String,
     mapping: Mapping,
     size: [Option<f64>; 2],
 }
 
-/// None when there is none, or none that can be read: then nothing is opened.
+/// None when there is none, or none that can be read: then nothing is opened. While its touch is set up that says which.
 fn panel_of(shared: &Shared, display: &str) -> Option<Panel> {
+    if let Some(panel) = shared.panels.setups.panel(display) {
+        return panel;
+    }
     let all = shared.displays.all();
-    let panel = &all.iter().find(|one| one["id"] == display)?["panel"];
+    panel_from(&all.iter().find(|one| one["id"] == display)?["panel"])
+}
+
+pub(super) fn panel_from(panel: &Value) -> Option<Panel> {
     serde_json::from_value::<TouchPanel>(panel.clone()).ok()?;
     let share = |of: &Value, i: usize| of[i].as_f64().unwrap_or_default() as f32;
     let point = |i: usize| {
@@ -201,6 +208,7 @@ struct Running {
 pub struct Panels {
     screens: Arc<dyn Touchscreens>,
     running: Mutex<HashMap<String, Running>>,
+    pub(super) setups: Setups,
 }
 
 impl Panels {
@@ -208,6 +216,7 @@ impl Panels {
         Arc::new(Self {
             screens,
             running: Mutex::default(),
+            setups: Setups::default(),
         })
     }
 
@@ -286,6 +295,25 @@ impl Panels {
         Ok(())
     }
 
+    /// Lets the touchscreen of this display go. It is free when this comes back.
+    pub(super) fn free(&self, display: &str) {
+        let one = lock(&self.running).remove(display);
+        if let Some(one) = one {
+            one.reader.end();
+        }
+    }
+
+    fn has(&self, display: &str, page: &Arc<Page>) -> bool {
+        let running = lock(&self.running);
+        let is_its = |one: &Running| {
+            lock(&one.line.now)
+                .pages
+                .iter()
+                .any(|p| Arc::ptr_eq(p, page))
+        };
+        running.get(display).is_some_and(is_its)
+    }
+
     /// Lets a touchscreen go that nobody hears.
     fn tidy(&self, display: &str) {
         let mut running = lock(&self.running);
@@ -322,6 +350,13 @@ impl Panels {
             }
             Err(_) => own.tidy(&display),
         }
+    }
+
+    /// How the touchscreen at this port is that is read for this display. None when that isn't known yet, or another one is read.
+    pub(super) fn how(&self, display: &str, port: &str) -> Option<Value> {
+        let running = lock(&self.running);
+        let one = running.get(display).filter(|one| one.panel.port == port)?;
+        lock(&one.line.now).state.as_ref().map(state)
     }
 
     fn states(&self) -> Vec<Value> {
@@ -372,6 +407,10 @@ impl Hears {
                 self.looked = Instant::now();
                 let panel = panel_of(&self.shared, &self.display)?;
                 self.shared.panels.set(&self.display, &panel).ok()?;
+                // It was let go meanwhile, and is another one's now: the page asks again.
+                if !self.shared.panels.has(&self.display, &self.page) {
+                    return None;
+                }
             }
             let mut said = String::new();
             for told in self.page.take() {
@@ -447,6 +486,9 @@ pub async fn all(State(shared): App) -> Answer {
     })?;
     let one = |found: sidegrid_touch::Found| {
         let mut one = value!({ "port": found.port, "usb": found.usb, "ready": found.is_ready });
+        if found.is_part {
+            one["part"] = true.into();
+        }
         for (key, text) in [("title", found.title), ("driver", found.driver)] {
             if let Some(text) = text {
                 one[key] = text.into();

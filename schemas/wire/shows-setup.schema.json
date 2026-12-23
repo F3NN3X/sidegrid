@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireShowsSetup",
+  "description": "What a display shows over its page while its touch is set up in the studio.",
+  "type": "object",
+  "properties": {
+    "step": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "Which question this is. A touch is told with it, so one that was meant for the question before counts for nothing."
+    },
+    "say": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "about": {
+      "type": "string",
+      "maxLength": 400
+    },
+    "at": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "Where the circle is, from the left and from the top, as shares of the page. Left out: there is none."
+    },
+    "button": {
+      "type": "boolean",
+      "description": "There is a button in place of the circle."
+    },
+    "reads": {
+      "type": "boolean",
+      "description": "A touchscreen is read over USB for it: the page asks for its fingers, also when the display has none in its settings."
+    }
+  },
+  "required": [
+    "step",
+    "say"
+  ],
+  "additionalProperties": false
+}

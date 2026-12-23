@@ -66,6 +66,8 @@ Both say so in words when they first come, and are small after that. They are ne
 - Two fingers that swipe turn it on every display.
 - A tap with three fingers shows at the bottom how touches are read, and hides it again.
 
+When a finger on it does nothing at all, see [Touch on a display](touch.md).
+
 ## More
 
 What few displays need is under **More**:

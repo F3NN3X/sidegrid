@@ -24,6 +24,11 @@ description = "Shows on each monitor of this PC for a moment which one it is."
 commands.allow = ["number_monitors"]
 
 [[permission]]
+identifier = "give-back"
+description = "Gives a touchscreen back to Windows, by its USB numbers. Windows asks first."
+commands.allow = ["give_back_touchscreen"]
+
+[[permission]]
 identifier = "closing"
 description = "Says how far a page is with saving, when its own window is to close."
 commands.allow = ["closing"]

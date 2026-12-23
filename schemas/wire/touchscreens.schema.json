@@ -29,6 +29,10 @@
           "ready": {
             "type": "boolean",
             "description": "It has the driver that lets Sidegrid read it. Otherwise Windows handles it."
+          },
+          "part": {
+            "type": "boolean",
+            "description": "Only a part of it has that driver. Sidegrid can't read it that way, and it can be given back to Windows."
           }
         },
         "required": [

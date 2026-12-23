@@ -23,6 +23,7 @@ export type DisplayEvent =
   | "alert"
   | "island"
   | "power"
+  | "setup"
   | "pair"
   | "reload"
   | "asks"

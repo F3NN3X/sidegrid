@@ -13266,7 +13266,7 @@
     },
     "WireLive": {
       "title": "WireLive",
-      "description": "What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, asks, pair, reload) come at once, and all but the last two when it connects. The files event is for the app and the studio alone.",
+      "description": "What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, setup, asks, pair, reload) come at once, and all but the last two when it connects. The files event is for the app and the studio alone.",
       "type": "object",
       "properties": {
         "open": {
@@ -13298,6 +13298,9 @@
         },
         "power": {
           "$ref": "#/$defs/WireLivePower"
+        },
+        "setup": {
+          "$ref": "#/$defs/WireLiveSetup"
         },
         "pair": {
           "$ref": "#/$defs/WireLivePair"
@@ -13793,6 +13796,16 @@
       ],
       "additionalProperties": false,
       "description": "The screen a display shows, or something it is drawn with, is another one."
+    },
+    "WireLiveSetup": {
+      "type": "object",
+      "description": "What the display shows over its page while its touch is set up. Without show it isn't.",
+      "properties": {
+        "show": {
+          "$ref": "#/$defs/WireShowsSetup"
+        }
+      },
+      "additionalProperties": false
     },
     "WireLiveSources": {
       "type": "object",
@@ -15523,6 +15536,94 @@
       ],
       "additionalProperties": false
     },
+    "WireSetupSaid": {
+      "title": "WireSetupSaid",
+      "description": "The body of POST /api/setup: a touch on a display's page while its touch is set up, told once all fingers are gone.",
+      "type": "object",
+      "properties": {
+        "step": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "What the display showed."
+        },
+        "at": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "Where the first finger came down, as shares of the page."
+        },
+        "fingers": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64,
+          "description": "How many were there at once."
+        },
+        "usb": {
+          "type": "boolean",
+          "description": "It came over USB, and not from Windows."
+        },
+        "pressed": {
+          "type": "boolean",
+          "description": "It pressed the button."
+        }
+      },
+      "required": [
+        "step",
+        "at"
+      ],
+      "additionalProperties": false
+    },
+    "WireShowsSetup": {
+      "title": "WireShowsSetup",
+      "description": "What a display shows over its page while its touch is set up in the studio.",
+      "type": "object",
+      "properties": {
+        "step": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Which question this is. A touch is told with it, so one that was meant for the question before counts for nothing."
+        },
+        "say": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "about": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "at": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "Where the circle is, from the left and from the top, as shares of the page. Left out: there is none."
+        },
+        "button": {
+          "type": "boolean",
+          "description": "There is a button in place of the circle."
+        },
+        "reads": {
+          "type": "boolean",
+          "description": "A touchscreen is read over USB for it: the page asks for its fingers, also when the display has none in its settings."
+        }
+      },
+      "required": [
+        "step",
+        "say"
+      ],
+      "additionalProperties": false
+    },
     "WireSignIn": {
       "title": "WireSignIn",
       "description": "The answer to POST /api/connections/{id}/sign-in, and to GET while that is on: what the user has to do now. GET /api/connections says when it is done.",
@@ -15923,6 +16024,72 @@
       },
       "additionalProperties": false
     },
+    "WireTouchSetup": {
+      "title": "WireTouchSetup",
+      "description": "The body of PUT /api/displays/{id}/setup: the studio sets up the touch of a display. It holds for some seconds, so the studio says it again and again, and hears each time what was touched since (WireTouchSetupNow). DELETE ends it, with ?by= as here. Nothing of it is saved.",
+      "type": "object",
+      "properties": {
+        "show": {
+          "$ref": "#/$defs/WireShowsSetup"
+        },
+        "by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Which page of the studio this is, by a name it made up. While another one does it, the answer is a 409 with the code elsewhere."
+        },
+        "takes": {
+          "type": "boolean",
+          "description": "It does it from now on, also when another one does."
+        },
+        "panel": {
+          "type": "object",
+          "description": "As the panel of a display: this one is read meanwhile, whatever its settings say. Left out: none is, and what was open is free when the answer comes."
+        }
+      },
+      "required": [
+        "show",
+        "by"
+      ],
+      "additionalProperties": false
+    },
+    "WireTouchSetupNow": {
+      "title": "WireTouchSetupNow",
+      "description": "The answer to PUT /api/displays/{id}/setup.",
+      "type": "object",
+      "properties": {
+        "pages": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many pages of this display are open. Only the one that was opened last hears a touchscreen over USB."
+        },
+        "touches": {
+          "type": "array",
+          "description": "What was touched since the answer before this one, at the step that is shown.",
+          "items": {
+            "$ref": "#/$defs/WireSetupSaid"
+          }
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "connected",
+            "missing",
+            "wrong"
+          ],
+          "description": "How the touchscreen is that is read for it, as the server has it. Left out: it isn't known yet, or none is."
+        },
+        "why": {
+          "type": "string",
+          "description": "With wrong: a sentence for the user."
+        }
+      },
+      "required": [
+        "pages",
+        "touches"
+      ],
+      "additionalProperties": false
+    },
     "WireTouchscreens": {
       "title": "WireTouchscreens",
       "description": "GET /api/touchscreens: the touchscreens that are plugged in to this PC over USB, and how those are that displays have.",
@@ -15953,6 +16120,10 @@
               "ready": {
                 "type": "boolean",
                 "description": "It has the driver that lets Sidegrid read it. Otherwise Windows handles it."
+              },
+              "part": {
+                "type": "boolean",
+                "description": "Only a part of it has that driver. Sidegrid can't read it that way, and it can be given back to Windows."
               }
             },
             "required": [

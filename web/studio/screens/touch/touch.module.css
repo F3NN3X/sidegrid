@@ -1,0 +1,88 @@
+.lead {
+  color: var(--dim);
+}
+
+.say {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+  gap: 4px;
+}
+
+.say > b {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--dim);
+}
+
+.bar > i {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--on);
+}
+
+.bar > i[data-on] {
+  background: var(--pick);
+}
+
+.steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.steps code,
+.note code {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--on);
+  font-size: 1em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.note {
+  display: grid;
+  gap: 6px;
+}
+
+.list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.list > label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--key);
+}
+
+.list > label[data-on] {
+  border-color: var(--pick);
+}
+
+.list small {
+  grid-column: 2;
+  color: var(--dim);
+}
+
+.list b {
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}

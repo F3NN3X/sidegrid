@@ -45,6 +45,8 @@ const WAITING: usize = 64;
 const PATIENCE: Duration = Duration::from_secs(10);
 /// It looks at least this often: the hours when alerts are quiet go by the PC's clock, and that can be set.
 const LONGEST: Duration = Duration::from_secs(60);
+/// How long what a display shows while its touch is set up is there without being said again.
+pub const SETUP_LASTS: Duration = Duration::from_secs(5);
 
 type Done = oneshot::Sender<Result<(), No>>;
 

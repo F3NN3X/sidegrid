@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireTouchSetup",
+  "description": "The body of PUT /api/displays/{id}/setup: the studio sets up the touch of a display. It holds for some seconds, so the studio says it again and again, and hears each time what was touched since (WireTouchSetupNow). DELETE ends it, with ?by= as here. Nothing of it is saved.",
+  "type": "object",
+  "properties": {
+    "show": {
+      "$ref": "shows-setup.schema.json"
+    },
+    "by": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "description": "Which page of the studio this is, by a name it made up. While another one does it, the answer is a 409 with the code elsewhere."
+    },
+    "takes": {
+      "type": "boolean",
+      "description": "It does it from now on, also when another one does."
+    },
+    "panel": {
+      "type": "object",
+      "description": "As the panel of a display: this one is read meanwhile, whatever its settings say. Left out: none is, and what was open is free when the answer comes."
+    }
+  },
+  "required": [
+    "show",
+    "by"
+  ],
+  "additionalProperties": false
+}

@@ -1,5 +1,6 @@
 //! One display as the logic knows it: the screen it shows, its page, its alerts, its island and how bright it is. It decides nothing
 //! itself: the machines do, and this gives them what they ask for.
+use super::SETUP_LASTS;
 use super::brain::{Act, No};
 use super::files::{Found, Screen};
 use super::locks::Pages as Locked;
@@ -42,6 +43,8 @@ pub struct Desk {
     pub pages: Pages,
     /// A page that is only tried out. It lies over all that decides, and changes nothing of it.
     pub(super) tried: Option<Tried>,
+    /// What it shows while its touch is set up, and until when.
+    pub(super) setup: Option<(Value, u64)>,
     pub stage: Stage,
     pub(super) island: island::Machine,
     /// Its screen has an island on the page that is shown.
@@ -88,6 +91,7 @@ impl Desk {
             screen: None,
             pages: Pages::new(Setup::new(Vec::new(), Vec::new())),
             tried: None,
+            setup: None,
             stage: Stage::new("", false),
             island: island::Machine::new(no_island()),
             has_island: false,
@@ -293,6 +297,12 @@ impl Desk {
         if self.tried.is_none() {
             self.pages.touch(now);
         }
+    }
+
+    /// One that is dim because nobody was there is lit for it.
+    pub fn set_up(&mut self, show: Option<Value>, now: u64) {
+        self.touched = now;
+        self.setup = show.map(|show| (show, now + SETUP_LASTS.as_millis() as u64));
     }
 
     pub fn at(&self) -> At {

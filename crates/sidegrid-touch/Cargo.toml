@@ -12,6 +12,8 @@ name = "sidegrid_touch"
 touch-core = { git = "https://github.com/F3NN3X/touch-kit", tag = "v1.2.1" }
 # To ask a device what it says of itself before that library makes anything of it. The same one that it uses.
 nusb = "0.2.9"
+# To look which driver each part of a device has.
+windows-sys = { version = "0.61", features = ["Win32_Devices_DeviceAndDriverInstallation"] }
 
 [lints]
 workspace = true

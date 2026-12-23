@@ -14,6 +14,7 @@ import { Name } from "../form/name.tsx";
 import { remove, set } from "./changes.ts";
 import { wordsOf } from "./display-card.tsx";
 import { More, Turn } from "./display-more.tsx";
+import { Touch } from "./touch/touch.tsx";
 import { Where } from "./window/where.tsx";
 
 /** What they are when nothing is said: see schemas/display.schema.json. */
@@ -98,6 +99,7 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
         )}
       </Group>
       <Where own={own} isPaired={isPaired} file={file} />
+      <Touch own={own} file={file} />
       <Group title="What it shows">
         <Field label="Screen">
           <Choice

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireTouchSetupNow",
+  "description": "The answer to PUT /api/displays/{id}/setup.",
+  "type": "object",
+  "properties": {
+    "pages": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many pages of this display are open. Only the one that was opened last hears a touchscreen over USB."
+    },
+    "touches": {
+      "type": "array",
+      "description": "What was touched since the answer before this one, at the step that is shown.",
+      "items": {
+        "$ref": "setup-said.schema.json"
+      }
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "connected",
+        "missing",
+        "wrong"
+      ],
+      "description": "How the touchscreen is that is read for it, as the server has it. Left out: it isn't known yet, or none is."
+    },
+    "why": {
+      "type": "string",
+      "description": "With wrong: a sentence for the user."
+    }
+  },
+  "required": [
+    "pages",
+    "touches"
+  ],
+  "additionalProperties": false
+}

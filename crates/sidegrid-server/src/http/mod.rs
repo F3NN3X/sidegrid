@@ -41,6 +41,7 @@ mod reset;
 mod rounds;
 mod rules;
 mod sensors;
+mod setup;
 mod starts;
 mod status;
 pub mod table;

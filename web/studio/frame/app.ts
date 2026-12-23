@@ -66,5 +66,8 @@ export const setTerminal = (on: boolean) => call("set_terminal", { on });
 export const openFolder = (which: "logs" | "data") => call("open_folder", { which });
 /** Shows the folder of one of the user's own widgets in Windows. */
 export const openWidget = (id: string) => call("open_widget", { id });
+/** Gives a touchscreen back to Windows, by its USB numbers. Windows asks first. How it went, or it throws a sentence. */
+export const giveBackTouchscreen = (usb: string) =>
+  call("give_back_touchscreen", { usb }) as Promise<"done" | "restart" | "left" | "goes-on" | "none" | "no">;
 /** How far this window is with closing, when the app asked. */
 export const closing = (how: "asks" | "saves" | "done" | "unsaved" | "saved") => call("closing", { how });

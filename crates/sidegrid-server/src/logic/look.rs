@@ -107,6 +107,7 @@ impl Desk {
             }
         };
         self.tried = self.tried.take().filter(|tried| tried.until > now);
+        self.setup = self.setup.take().filter(|(_, until)| *until > now);
         self.stand();
         self.note_lock();
         let stage = self.stage.update(now, showing, open);
@@ -122,7 +123,8 @@ impl Desk {
         self.note_island(island.show.as_ref());
         let (brightness, idle, dims) = self.power(now);
         let tried = self.tried.as_ref().map(|tried| tried.until);
-        let mut next = [pages.next, stage.next, island.next, dims, tried]
+        let ends = self.setup.as_ref().map(|(_, until)| *until);
+        let mut next = [pages.next, stage.next, island.next, dims, tried, ends]
             .into_iter()
             .flatten()
             .min();
@@ -187,6 +189,8 @@ impl Desk {
                 told::many(&mut says["show"], alert, stage.island.len() - 1);
             }
         }
+        let setup = self.setup.as_ref();
+        let setup = setup.map_or_else(|| json!({}), |(show, _)| json!({ "show": show }));
         let state = pages.state;
         let (by, rule) = why(&state.why);
         let mut page = json!({ "page": state.page, "why": by, "locked": state.locked });
@@ -230,6 +234,7 @@ impl Desk {
                 ("screen", is_screen),
                 ("page", page),
                 ("power", json!({ "brightness": brightness, "idle": idle })),
+                ("setup", setup),
                 ("alert", alert),
                 ("island", says),
             ],
