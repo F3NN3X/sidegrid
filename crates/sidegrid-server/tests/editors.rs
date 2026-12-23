@@ -544,8 +544,10 @@ fn addresses_come_from_this_pc(server: &Server, editor: &Editor) {
     editor.may_not_say("screens/out", &ruled("https://ours.example/?a"));
     // In a setting it is only what is typed. In the island it would be filled in.
     editor.may_not_say("screens/out", &island(ours));
-    put(server, "screens/out", &island(told));
-    editor.may_say("screens/out", &island(told));
+    let theirs = "https://theirs.example/";
+    editor.may_not_say("screens/out", &island(theirs));
+    put(server, "screens/out", &island(theirs));
+    editor.may_say("screens/out", &island(theirs));
 
     // Nothing else it writes brings one in either.
     let titled = json!({ "from": "sidegrid/starter", "title": "https://evil.example" });
