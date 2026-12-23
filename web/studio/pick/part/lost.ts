@@ -1,11 +1,11 @@
 // What the user chose on a card and its widget hasn't got any more. The server saves no screen with such a card, so nothing goes from a widget
 // before that is said, and then it is taken off the card. Pure.
-import type { Card, Screen, Setting, Widget } from "../../formats/types.ts";
-import type { Around } from "../draw/around.ts";
-import { orNone, put } from "../files/fields.ts";
-import { MINE } from "../files/names.ts";
-import { same } from "../files/parts.ts";
-import { fits, type Item, isItem } from "../form/settings.ts";
+import type { Card, Screen, Setting, Widget } from "../../../formats/types.ts";
+import type { Around } from "../../draw/around.ts";
+import { orNone, put } from "../../files/fields.ts";
+import { MINE } from "../../files/names.ts";
+import { same } from "../../files/parts.ts";
+import { fits, type Item, isItem } from "../../form/settings.ts";
 
 /** Any place on a screen that shows a widget. */
 type Placed = Pick<Card, "settings" | "layout" | "hide" | "opens"> & { widget?: string };

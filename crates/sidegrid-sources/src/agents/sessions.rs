@@ -1,5 +1,6 @@
 //! What each session does now, from what the program told and what Claude Code writes of its own sessions.
 use super::live::Live;
+use crate::just::Just;
 use crate::reading::finite;
 use serde_json::{Value, json};
 use sidegrid_agent::Agent;
@@ -34,6 +35,8 @@ struct Session {
 pub struct Sessions {
     all: HashMap<String, Session>,
     over: HashMap<String, u64>,
+    /// The one that is just done: its id, and its project or else its agent.
+    pub done: Just<(String, String)>,
 }
 
 impl Session {
@@ -90,6 +93,14 @@ impl Sessions {
         // One that the agent started itself goes on after it is done, and that is no news of the session.
         let counts = !event.below || event.now == Now::Waiting || session.now == Now::Waiting;
         if counts {
+            if event.now == Now::Done && session.now != Now::Done {
+                let name = session.project.as_deref();
+                let name = name.unwrap_or(session.agent.title()).to_string();
+                self.done.add((event.session.clone(), name));
+            } else if matches!(event.now, Now::Working | Now::Waiting) {
+                // It goes on, so that is no news any more.
+                self.done.forget(|(id, _)| *id == event.session);
+            }
             session.turn(event.now, event.at);
             session.tool = event.tool.filter(|_| session.is_at_work());
         }

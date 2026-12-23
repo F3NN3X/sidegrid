@@ -1,12 +1,12 @@
 // How many of each a widget can have and how long its words can be. Each number is the one that schemas/ has, and with it the checker.
-import rings from "../../../schemas/elements/rings.schema.json";
-import trend from "../../../schemas/elements/trend.schema.json";
-import choice from "../../../schemas/settings/choice.schema.json";
-import list from "../../../schemas/settings/list.schema.json";
-import text from "../../../schemas/settings/text.schema.json";
-import values from "../../../schemas/settings/values.schema.json";
-import template from "../../../schemas/template.schema.json";
-import widget from "../../../schemas/widget.schema.json";
+import rings from "../../../../schemas/elements/rings.schema.json";
+import trend from "../../../../schemas/elements/trend.schema.json";
+import choice from "../../../../schemas/settings/choice.schema.json";
+import list from "../../../../schemas/settings/list.schema.json";
+import text from "../../../../schemas/settings/text.schema.json";
+import values from "../../../../schemas/settings/values.schema.json";
+import template from "../../../../schemas/template.schema.json";
+import widget from "../../../../schemas/widget.schema.json";
 
 const { about, settings, presets, layouts, pick } = widget.properties;
 const { options } = choice.properties;

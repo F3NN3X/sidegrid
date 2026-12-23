@@ -4,7 +4,7 @@ import named from "../../../../builtin/levels.json";
 import { own } from "../../../engine/own.ts";
 import { endsOf, type Info, manner, SHARES } from "../../../engine/values/reading.ts";
 import type { Levels, ValueChange } from "../../../formats/types.ts";
-import { put } from "./changes.ts";
+import { put } from "../../files/fields.ts";
 
 export type Bounds = Exclude<Levels, string>;
 const STARTS = ["lit", "warning", "danger"] as const;

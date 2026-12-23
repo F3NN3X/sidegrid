@@ -9,8 +9,8 @@ import { Switch } from "../../../ui/switch.tsx";
 import type { How } from "../../files/document.ts";
 import { useFormAround, useRead } from "../../form/around.tsx";
 import { Line } from "../../form/line.tsx";
+import { type Bounds, hasAny, levelsOf, setLevel } from "../../pick/value/levels.ts";
 import { put } from "./changes.ts";
-import { type Bounds, hasAny, levelsOf, setLevel } from "./levels.ts";
 import styles from "./shown.module.css";
 import type { Shown } from "./values.ts";
 

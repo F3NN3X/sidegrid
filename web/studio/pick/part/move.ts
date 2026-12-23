@@ -1,6 +1,6 @@
 // Parts that come, go and move: rows and columns only. Each gives a new widget, in which every other part is the same object. Pure.
-import type { Widget } from "../../formats/types.ts";
-import { nextId } from "../files/names.ts";
+import type { Widget } from "../../../formats/types.ts";
+import { nextId } from "../../files/names.ts";
 import { kindOf, lineOf, nameOf, partAt, partsOf, type Spec } from "./parts.ts";
 
 /** Beside a part along the way it lies in, or at one of its sides, or in it as the last. */

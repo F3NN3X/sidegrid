@@ -17,9 +17,8 @@ import { Line } from "../form/line.tsx";
 import { Ordered } from "../form/ordered.tsx";
 import { type Chosen, defaultOf, GONE, type ListChange, wear } from "../form/settings.ts";
 import { ConditionChooser } from "../pick/condition/condition.tsx";
-import { LEAST, LONGEST, MOST } from "./limits.ts";
-import { isNot } from "./move.ts";
-import styles from "./panel.module.css";
+import { LEAST, LONGEST, MOST } from "../pick/part/limits.ts";
+import { isNot } from "../pick/part/move.ts";
 import {
   changeSetting,
   KINDS,
@@ -32,7 +31,8 @@ import {
   withoutSetting,
   withPresets,
   withSettings,
-} from "./settings.ts";
+} from "../pick/part/settings.ts";
+import styles from "./panel.module.css";
 import type { More, Work } from "./work.ts";
 
 type SetSetting = (to: (now: Setting) => Setting, how?: How) => void;

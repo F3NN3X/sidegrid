@@ -1,13 +1,19 @@
 import { type KeyboardEvent, type PointerEvent, useEffect, useMemo, useRef } from "react";
-import type { Widget } from "../../formats/types.ts";
-import { isPlain } from "../frame/keys/list.ts";
-import type { Seen } from "./canvas.tsx";
-import styles from "./list.module.css";
+import type { Widget } from "../../../formats/types.ts";
+import { isPlain } from "../../frame/keys/list.ts";
 import { FROM_SCRIPT, KINDS, nameOf, partsOf } from "./parts.ts";
+import styles from "./tree.module.css";
 import { useSaid } from "./words.ts";
+
+/** A part that is drawn from a script stands nowhere in the file. */
+export interface Seen {
+  at: string;
+  depth: number;
+}
 
 interface Props {
   widget: Widget;
+  label?: string;
   chosen: string | undefined;
   seen: readonly Seen[];
   onChoose: (at: string) => void;
@@ -18,7 +24,7 @@ interface Props {
 }
 
 /** Every part of the widget, also those that show nothing now. The keys go through them. */
-export function Tree({ widget, chosen, seen, onChoose, onEnter, onHold }: Props) {
+export function Tree({ widget, label = "Parts of the widget", chosen, seen, onChoose, onEnter, onHold }: Props) {
   const own = useRef<HTMLDivElement>(null);
   const said = useSaid(widget);
   const parts = partsOf(widget);
@@ -68,14 +74,7 @@ export function Tree({ widget, chosen, seen, onChoose, onEnter, onHold }: Props)
       </ul>
     );
   return (
-    <div
-      ref={own}
-      className={styles.tree}
-      role="tree"
-      aria-label="Parts of the widget"
-      tabIndex={-1}
-      onKeyDown={onKeyDown}
-    >
+    <div ref={own} className={styles.tree} role="tree" aria-label={label} tabIndex={-1} onKeyDown={onKeyDown}>
       {lines.map(({ at, depth, of, title, says }) => (
         <button
           key={at}

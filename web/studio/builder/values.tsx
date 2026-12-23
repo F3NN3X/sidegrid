@@ -4,13 +4,13 @@ import { same } from "../files/parts.ts";
 import { useFormAround } from "../form/around.tsx";
 import { follow } from "../frame/follow.ts";
 import { say } from "../frame/messages.tsx";
+import { nameOf, type Part, partAt } from "../pick/part/parts.ts";
+import { type InfoOf, putInto, typesFor, writtenAs } from "../pick/part/put.ts";
 import { type Found, find } from "../pick/value/found.ts";
 import { ValueList } from "../pick/value/list.tsx";
 import { useValues } from "../pick/value/now.ts";
 import { partUnder } from "./canvas.tsx";
 import styles from "./list.module.css";
-import { nameOf, type Part, partAt } from "./parts.ts";
-import { type InfoOf, putInto, typesFor, writtenAs } from "./put.ts";
 import { changePart, type Work } from "./work.ts";
 
 interface Props {

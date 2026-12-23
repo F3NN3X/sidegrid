@@ -12,15 +12,15 @@ import { Name } from "../form/name.tsx";
 import { type Chosen, defaultOf, GONE } from "../form/settings.ts";
 import { inWords } from "../form/words.ts";
 import { IconChoice } from "../pick/icon/icon.tsx";
+import { FieldLine, type SetSpec } from "../pick/part/controls.tsx";
+import { fieldsOf, othersIn, type Field as PartField } from "../pick/part/fields.ts";
+import { LONGEST, MOST } from "../pick/part/limits.ts";
+import { kindOf, lineOf, nameOf, type Part, settingsIn } from "../pick/part/parts.ts";
+import { sourceFor } from "../pick/part/put.ts";
+import type { Fields } from "../pick/part/words.ts";
 import { originOf } from "../pick/widget/kinds.ts";
 import { send, whyNot } from "../server.ts";
-import { FieldLine, type SetSpec } from "./controls.tsx";
-import { fieldsOf, othersIn, type Field as PartField } from "./fields.ts";
-import { LONGEST, MOST } from "./limits.ts";
 import styles from "./panel.module.css";
-import { kindOf, lineOf, nameOf, type Part, settingsIn } from "./parts.ts";
-import { sourceFor } from "./put.ts";
-import type { Fields } from "./words.ts";
 import { changePart, type Work } from "./work.ts";
 
 interface SettingsProps {

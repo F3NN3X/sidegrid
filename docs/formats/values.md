@@ -163,6 +163,7 @@ Claude and Codex: sessions, limits and tokens.
 | `agents.codex.models` | Codex tokens by model | list of items with name, tokens, share |
 | `agents.codex.projects` | Codex tokens by project | list of items with name, tokens, share |
 | `agents.waiting` | Agents waiting for an answer | number |
+| `agents.done` | Coding agent that is just done | text |
 
 ### Alerts
 

@@ -2,9 +2,21 @@
 import { expect, it } from "vitest";
 import type { Screen, Widget } from "../../formats/types.ts";
 import { back, diff, put } from "../files/parts.ts";
-import { fitted, losing, onCards } from "./lost.ts";
-import { add, copy, type Goal, goalOf, isBox, isNot, move, type Placed, remove, type Side, whyNot } from "./move.ts";
-import { partAt, partsOf, type Spec } from "./parts.ts";
+import { fitted, losing, onCards } from "../pick/part/lost.ts";
+import {
+  add,
+  copy,
+  type Goal,
+  goalOf,
+  isBox,
+  isNot,
+  move,
+  type Placed,
+  remove,
+  type Side,
+  whyNot,
+} from "../pick/part/move.ts";
+import { partAt, partsOf, type Spec } from "../pick/part/parts.ts";
 
 const FILES = import.meta.glob<string>("../../../builtin/widgets/*/widget.json", {
   eager: true,

@@ -3,11 +3,11 @@ import { expect, it } from "vitest";
 import type { Widget } from "../../formats/types.ts";
 import { put as setField } from "../files/fields.ts";
 import { back, diff, put, same } from "../files/parts.ts";
+import { COLOURS, type Control, fieldsOf, othersIn, ROLES } from "../pick/part/fields.ts";
+import { kindOf, onPart, partAt, partsOf, pressed, type Spec } from "../pick/part/parts.ts";
+import { putInto, withValue, writtenAs } from "../pick/part/put.ts";
+import { onSeen, placeNow } from "../pick/part/still.ts";
 import { Draft } from "./draft.ts";
-import { COLOURS, type Control, fieldsOf, othersIn, ROLES } from "./fields.ts";
-import { kindOf, onPart, partAt, partsOf, pressed, type Spec } from "./parts.ts";
-import { putInto, withValue, writtenAs } from "./put.ts";
-import { onSeen, placeNow } from "./still.ts";
 
 const FILES = import.meta.glob<string>(
   ["../../../builtin/widgets/*/widget.json", "../../../crates/*/tests/fixtures/packages/*/widgets/*/widget.json"],

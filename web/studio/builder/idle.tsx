@@ -4,8 +4,8 @@ import { put } from "../files/fields.ts";
 import { Line } from "../form/line.tsx";
 import { GONE } from "../form/settings.ts";
 import { ConditionChooser } from "../pick/condition/condition.tsx";
+import { LONGEST } from "../pick/part/limits.ts";
 import { Template } from "../pick/template.tsx";
-import { LONGEST } from "./limits.ts";
 import styles from "./panel.module.css";
 import type { Work } from "./work.ts";
 

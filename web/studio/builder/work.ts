@@ -5,9 +5,9 @@ import { idOf } from "../files/own.ts";
 import { useFile } from "../files/use.ts";
 import { say } from "../frame/messages.tsx";
 import { useUnsaved } from "../frame/unsaved.tsx";
+import type { Spec } from "../pick/part/parts.ts";
+import { onSeen, placeNow } from "../pick/part/still.ts";
 import { Draft } from "./draft.ts";
-import type { Spec } from "./parts.ts";
-import { onSeen, placeNow } from "./still.ts";
 
 /** What is said and asked before a change, and what comes after it. */
 export interface More {

@@ -1,7 +1,7 @@
 // A value that is put into a part: where it goes, and what that is then. Pure.
-import type { Info } from "../../engine/values/reading.ts";
-import type { Widget } from "../../formats/types.ts";
-import type { Found, Only } from "../pick/value/found.ts";
+import type { Info } from "../../../engine/values/reading.ts";
+import type { Widget } from "../../../formats/types.ts";
+import type { Found, Only } from "../value/found.ts";
 import { fieldsOf } from "./fields.ts";
 import { MOST } from "./limits.ts";
 import { kindOf, type Spec } from "./parts.ts";
