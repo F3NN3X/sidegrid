@@ -8,7 +8,7 @@ import { useOnItsWay } from "../files/on-its-way.ts";
 import { files } from "../files/use.ts";
 import { MINE } from "../files/whole.ts";
 import { say } from "../frame/messages.tsx";
-import { type Loses, losersInWords, losing } from "./lost.ts";
+import { type Loses, losersInWords, losing } from "../pick/part/lost.ts";
 import { mistakesIn } from "./panel.tsx";
 import { type Asked as All, together } from "./together.ts";
 import type { More, Work } from "./work.ts";

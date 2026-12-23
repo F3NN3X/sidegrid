@@ -4,7 +4,7 @@ import type { Doc, Made, State } from "../files/document.ts";
 import type { Files } from "../files/files.ts";
 import { MINE } from "../files/names.ts";
 import { settled } from "../files/settled.ts";
-import { fitted, type Loses, losing, onCards } from "./lost.ts";
+import { fitted, type Loses, losing, onCards } from "../pick/part/lost.ts";
 
 export interface Asked {
   files: Pick<Files, "open">;

@@ -1,6 +1,6 @@
 // What a widget from nothing begins as. Each is right at once: with values that are there, in the smallest size as in a large one. Pure.
 import type { Element, IconName, Widget, WirePartCommand, WireValue } from "../../formats/types.ts";
-import { fresh } from "./fresh.ts";
+import { fresh } from "../pick/part/fresh.ts";
 
 export const STARTS = [
   {

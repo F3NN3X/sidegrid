@@ -1,10 +1,10 @@
 // The parts of a widget: what is in what, where each stands in the file, and a change to one of them that leaves the others as they are.
-import { marks } from "../../engine/elements/common.ts";
-import { own } from "../../engine/own.ts";
-import type { Info } from "../../engine/values/reading.ts";
-import type { Element, Widget } from "../../formats/types.ts";
-import type { Change } from "../files/document.ts";
-import { inWords } from "../form/words.ts";
+import { marks } from "../../../engine/elements/common.ts";
+import { own } from "../../../engine/own.ts";
+import type { Info } from "../../../engine/values/reading.ts";
+import type { Element, Widget } from "../../../formats/types.ts";
+import type { Change } from "../../files/document.ts";
+import { inWords } from "../../form/words.ts";
 
 /** An element as its file has it, with whatever is in it. */
 export type Spec = Element & Record<string, unknown>;

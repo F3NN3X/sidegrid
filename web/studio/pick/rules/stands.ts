@@ -13,7 +13,7 @@ const APART = 400;
 /** The server looks at a value that changed after so long. */
 const LATER = 150;
 
-const namesOf = (rules: readonly Rule[]): string[] => {
+const namesOf = (rules: readonly Pick<Rule, "when">[]): string[] => {
   const all = rules.flatMap(({ when }) => {
     try {
       return namesIn(when);
@@ -29,7 +29,11 @@ const namesOf = (rules: readonly Rule[]): string[] => {
  * What the server says of the rules of this screen, for as long as somebody looks at some of them. Their values are listened to, so the
  * sources read them, and it is asked again when one changes. `is`: how the document stands, as what was just saved is news too.
  */
-export function useStands(screen: string, rules: readonly Rule[], is: string): [WireRules | undefined, () => void] {
+export function useStands(
+  screen: string,
+  rules: readonly Pick<Rule, "when">[],
+  is: string,
+): [WireRules | undefined, () => void] {
   const [stands, setStands] = useState<WireRules>();
   const now = useRef(() => {});
   const names = namesOf(rules).sort().join("\n");

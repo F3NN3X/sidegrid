@@ -28,6 +28,7 @@ What Sidegrid is and how it works. In the studio, `F1` opens the article about w
 ## Do more with it
 
 - [Alerts](alerts.md)
+- [The island](island.md)
 - [Programs you can control](programs.md)
 - [Coding agents](coding-agents.md)
 

@@ -1,0 +1,319 @@
+.middle,
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+
+.middle {
+  max-width: 860px;
+}
+
+.fields {
+  gap: 12px;
+}
+
+.place {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 12px 20px;
+}
+
+.space {
+  flex: 1;
+}
+
+.screens,
+.sub {
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.sub {
+  margin: 4px 0 -4px;
+}
+
+.screens {
+  padding: 14px 8px 4px;
+}
+
+.dim,
+.head p {
+  color: var(--dim);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 10px 20px;
+}
+
+.head > div:first-child {
+  display: grid;
+  flex: 1 1 260px;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.off {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.on {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+}
+
+/* It stays while what is under it is changed: that is what it is for. */
+.preview {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px 0;
+  background: var(--desk);
+  /* As high as the space over it once it stays: nothing is seen going by there. */
+  box-shadow: 0 -24px 0 var(--desk);
+}
+
+/* In a low window it would leave no room for what is changed. "Show it" goes back to it. */
+@media (max-height: 760px) {
+  .preview {
+    position: static;
+    box-shadow: none;
+  }
+}
+
+.choose {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+
+.which {
+  flex: 0 1 200px;
+  min-width: 120px;
+}
+
+.frame {
+  position: relative;
+  height: min(var(--high), 300px, 36vh);
+  overflow: clip;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--desk);
+}
+
+/* What doesn't fit is cut off at the edge the island isn't on. */
+.page {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+}
+
+.page[data-edge="bottom"] {
+  top: auto;
+  bottom: 0;
+}
+
+.page[data-edge="left"],
+.page[data-edge="right"] {
+  top: 50%;
+  left: 0;
+  translate: 0 -50%;
+}
+
+.page[data-edge="right"] {
+  right: 0;
+  left: auto;
+}
+
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--tray);
+}
+
+.rules,
+.ready,
+.alerts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rule {
+  min-width: 0;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  background: var(--bar);
+}
+
+.rule[data-shown] {
+  border-color: var(--good);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 6px 12px 6px 14px;
+}
+
+.number {
+  flex: none;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.words {
+  display: grid;
+  flex: 1 1 220px;
+  gap: 3px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--dim);
+  cursor: default;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.tools > b {
+  margin-right: auto;
+}
+
+.words > b {
+  color: var(--text);
+}
+
+.rule[data-idle] .words > b {
+  color: var(--dim);
+}
+
+.words > small {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.ready > li > span {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.words > small > span > span {
+  display: block;
+}
+
+.does {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.inside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px;
+  border-top: 1px solid var(--hair);
+}
+
+.tools,
+.new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.new > small,
+.ready small,
+.alerts small {
+  color: var(--dim);
+}
+
+.ready {
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+}
+
+.ready > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+}
+
+.alerts {
+  gap: 2px;
+}
+
+.alerts button {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: default;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.alerts button:hover {
+  background: var(--key-up);
+}
+
+.parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  align-items: start;
+  gap: 14px 20px;
+}
+
+.tree {
+  display: flex;
+  max-height: 360px;
+  padding: 6px;
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  background: var(--tray);
+}

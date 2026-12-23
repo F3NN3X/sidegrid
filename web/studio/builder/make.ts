@@ -7,7 +7,7 @@ import { settled } from "../files/settled.ts";
 import { troubleOf } from "../files/trouble.ts";
 import { files } from "../files/use.ts";
 import { MINE } from "../files/whole.ts";
-import { fitted } from "./lost.ts";
+import { fitted } from "../pick/part/lost.ts";
 
 /** The card that the user came from. */
 export interface From {

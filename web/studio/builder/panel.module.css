@@ -1,57 +1,5 @@
-.control {
-  display: grid;
-  flex: 1;
-  gap: 6px;
-  min-width: 0;
-  justify-items: stretch;
-}
-
-.led {
-  justify-self: start;
-  min-height: 24px;
-  max-width: 100%;
-  margin-left: -8px;
-  padding: 0 8px;
-  color: var(--dim);
-  font-size: 12px;
-  text-align: left;
-}
-
-.stands {
-  color: var(--dim);
-  overflow-wrap: anywhere;
-}
-
 .number {
   width: 76px;
-}
-
-.adds {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-}
-
-.adds > span {
-  flex: 0 1 130px;
-}
-
-.several,
-.words {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-
-.several > div {
-  display: flex;
-  align-items: start;
-  gap: 4px;
-}
-
-.several > div[class] {
-  display: block;
 }
 
 .about {

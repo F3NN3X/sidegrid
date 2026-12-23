@@ -1,12 +1,12 @@
 // The widget's own settings and presets: what each kind needs, where one is used, a part's field that follows one, and what becomes of it all
 // when one goes. Pure.
-import { type Get, holds, namesIn } from "../../engine/logic/condition.ts";
-import { safe } from "../../engine/values/names.ts";
-import type { Condition, Preset, Setting, Widget } from "../../formats/types.ts";
-import { put as putField } from "../files/fields.ts";
-import { idFor, nextId } from "../files/names.ts";
-import { same } from "../files/parts.ts";
-import type { Chosen, Item } from "../form/settings.ts";
+import { type Get, holds, namesIn } from "../../../engine/logic/condition.ts";
+import { safe } from "../../../engine/values/names.ts";
+import type { Condition, Preset, Setting, Widget } from "../../../formats/types.ts";
+import { put as putField } from "../../files/fields.ts";
+import { idFor, nextId } from "../../files/names.ts";
+import { same } from "../../files/parts.ts";
+import type { Chosen, Item } from "../../form/settings.ts";
 import type { Field } from "./fields.ts";
 import { LONGEST, MOST } from "./limits.ts";
 import { fitting } from "./lost.ts";

@@ -3,13 +3,21 @@ import { expect, it } from "vitest";
 import schema from "../../../schemas/widget.schema.json";
 import type { Setting, Widget, WireValue } from "../../formats/types.ts";
 import { back, diff, put } from "../files/parts.ts";
-import { fieldsOf } from "./fields.ts";
-import { ABOUT, fresh } from "./fresh.ts";
+import { fieldsOf } from "../pick/part/fields.ts";
+import { ABOUT, fresh } from "../pick/part/fresh.ts";
+import { isNot } from "../pick/part/move.ts";
+import { fieldsIn, kindOf, partsOf } from "../pick/part/parts.ts";
+import {
+  changeSetting,
+  newPreset,
+  newSetting,
+  settingOf,
+  tie,
+  usesOfField,
+  withoutSetting,
+} from "../pick/part/settings.ts";
+import { onSeen } from "../pick/part/still.ts";
 import { addArrangement, removeArrangement, whyFull } from "./layouts.ts";
-import { isNot } from "./move.ts";
-import { fieldsIn, kindOf, partsOf } from "./parts.ts";
-import { changeSetting, newPreset, newSetting, settingOf, tie, usesOfField, withoutSetting } from "./settings.ts";
-import { onSeen } from "./still.ts";
 
 const FILES = import.meta.glob<string>("../../../builtin/widgets/*/widget.json", {
   eager: true,

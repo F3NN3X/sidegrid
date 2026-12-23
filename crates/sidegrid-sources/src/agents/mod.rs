@@ -68,7 +68,13 @@ fn name(agent: Agent, value: &str) -> String {
 fn nothing() -> Vec<Reading> {
     let each = ["limits", "today", "week", "days", "models", "projects"];
     let of = |agent| each.map(|value| Reading::empty(name(agent, value)));
-    let all = ["agents.sessions", "agents.limits", "agents.waiting"].map(Reading::empty);
+    let all = [
+        "agents.sessions",
+        "agents.limits",
+        "agents.waiting",
+        "agents.done",
+    ]
+    .map(Reading::empty);
     let own = Agent::ALL.into_iter().flat_map(of);
     all.into_iter().chain(own).collect()
 }
@@ -123,7 +129,10 @@ impl Known {
 
     fn readings(&mut self, now: u64) -> Vec<Reading> {
         self.sessions.sweep(now);
+        // Empty, and not unknown, as long as nobody is just done: the agents are switched on.
+        let done = self.sessions.done.now().map_or("", |(_, name)| name);
         let mut all = vec![
+            Reading::new("agents.done", done),
             Reading::new("agents.sessions", self.sessions.rows()),
             Reading::new("agents.waiting", self.sessions.waiting()),
             Reading::new("agents.limits", self.limits.all(now)),
@@ -281,6 +290,14 @@ impl<'a> Direct<'a> {
     }
 }
 
+/// Waits until then. For ever, when there is no such time.
+async fn until(at: Option<Instant>) {
+    match at {
+        Some(at) => sleep_until(at).await,
+        None => std::future::pending().await,
+    }
+}
+
 async fn read(context: &Context, home: &Path, turn: &mut direct::Turn) {
     let mut direct = Direct::new(context, home, turn);
     let mut changes = context.changes();
@@ -289,12 +306,6 @@ async fn read(context: &Context, home: &Path, turn: &mut direct::Turn) {
     let (calls, folder) = (Calls::default(), Arc::new(PathBuf::from(home)));
     let mut show = Some(Instant::now());
     loop {
-        let shown = async {
-            match show {
-                Some(at) => sleep_until(at).await,
-                None => std::future::pending().await,
-            }
-        };
         tokio::select! {
             said = context.command() => match said {
                 Some(said) if said.name == SAID => {
@@ -329,10 +340,98 @@ async fn read(context: &Context, home: &Path, turn: &mut direct::Turn) {
                 context.publish(counted(&usage, usage::today()));
                 show = show.or(Some(Instant::now()));
             }
-            () = shown => {
+            // At once, or it would not be seen that it was empty between two.
+            () = until(known.sessions.done.next()) => {
+                if known.sessions.done.look() {
+                    context.publish(known.readings(now()));
+                }
+            }
+            () = until(show) => {
                 context.publish(known.readings(now()));
                 show = None;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Command, Host, start};
+    use sidegrid_agent::event::{Event, Now};
+
+    /// Keeps what was said of who is just done. The user's folder it has isn't there, so nothing is read.
+    #[derive(Default)]
+    struct Hears(Mutex<Vec<Value>>);
+
+    impl Host for Hears {
+        fn publish(&self, _: &str, readings: Vec<Reading>) {
+            let mut all = self.0.lock().unwrap();
+            for one in readings {
+                if one.name == "agents.done" && all.last() != Some(&one.value) {
+                    all.push(one.value);
+                }
+            }
+        }
+        fn fresh(&self, _: &str) {}
+        fn describe(&self, _: &str, _: Vec<crate::reading::Described>) {}
+        fn state(&self, _: &str, _: State) {}
+        fn setting(&self, _: &str) -> Option<Value> {
+            None
+        }
+        fn log(&self, _: &str, _: &str) {}
+        fn agents(&self) -> Option<PathBuf> {
+            Some(std::env::temp_dir().join("sidegrid-nobody-has-this-folder"))
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn each_that_is_done_is_told_also_while_another_one_sits_done() {
+        let host = Arc::new(Hears::default());
+        let running = start(Arc::new(CodingAgents), host.clone());
+        let say = |session: &str, project: Option<&str>, state: Now| {
+            let event = Event {
+                agent: Agent::Codex,
+                session: session.into(),
+                now: state,
+                at: now(),
+                below: false,
+                project: project.map(Into::into),
+                tool: None,
+                model: None,
+            };
+            let with = serde_json::to_value(Said::Event(event)).unwrap();
+            assert!(running.command(Command {
+                name: SAID.into(),
+                with,
+            }));
+        };
+        let seconds = |n| tokio::time::sleep(Duration::from_secs(n));
+        seconds(1).await;
+        say("a", Some("garden"), Now::Done);
+        seconds(12).await;
+        // Two of one project, right after each other, and one of which no project is known.
+        for id in ["b", "c"] {
+            say(id, Some("kitchen"), Now::Working);
+            say(id, Some("kitchen"), Now::Done);
+        }
+        seconds(5).await;
+        say("d", None, Now::Done);
+        // It is said again, and that is no news.
+        say("a", Some("garden"), Now::Done);
+        seconds(40).await;
+        // One that goes on isn't done any more.
+        say("a", Some("garden"), Now::Working);
+        say("a", Some("garden"), Now::Done);
+        seconds(2).await;
+        say("a", Some("garden"), Now::Working);
+        seconds(2).await;
+        let all = host.0.lock().unwrap().clone();
+        let told = [
+            "", "garden", "", "kitchen", "", "kitchen", "", "Codex", "", "garden", "",
+        ];
+        assert_eq!(all[0], Value::Null, "not known before it was read");
+        assert_eq!(all[1..], told.map(Value::from));
+        running.stop().await;
     }
 }

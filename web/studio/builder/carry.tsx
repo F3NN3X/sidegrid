@@ -2,11 +2,11 @@
 import { type PointerEvent, useEffect, useState } from "react";
 import type { Widget } from "../../formats/types.ts";
 import { follow, giveUp } from "../frame/follow.ts";
+import { type Goal, inWords, isBox, listAt, type Side, whyNot } from "../pick/part/move.ts";
+import { lineOf, nameOf, partAt } from "../pick/part/parts.ts";
+import { placeNow } from "../pick/part/still.ts";
 import { isSeen, under } from "./canvas.tsx";
 import styles from "./list.module.css";
-import { type Goal, inWords, isBox, listAt, type Side, whyNot } from "./move.ts";
-import { lineOf, nameOf, partAt } from "./parts.ts";
-import { placeNow } from "./still.ts";
 
 type Box = Pick<DOMRect, "left" | "top" | "width" | "height">;
 interface Landing {

@@ -19,9 +19,10 @@ import { type AsDisplay, useDrawn } from "../draw/drawn.ts";
 import { oneCard } from "../draw/one.ts";
 import { grown, largeOf, STEPS, sizesOf } from "../draw/sizes.ts";
 import { useFormAround } from "../form/around.tsx";
+import { FROM_SCRIPT, KINDS, nameOf, type Part, partAt } from "../pick/part/parts.ts";
+import type { Seen } from "../pick/part/tree.tsx";
 import styles from "./canvas.module.css";
 import { calledOf } from "./layouts.ts";
-import { FROM_SCRIPT, KINDS, nameOf, type Part, partAt } from "./parts.ts";
 import type { Seat } from "./seat.ts";
 
 /** What the engine tells of each card when it has found its size: see engine/fit/card.ts. */
@@ -46,12 +47,6 @@ export interface Arranged {
   now?: string;
 }
 type Place = { left: number; top: number; width: number; height: number };
-
-/** A part that is drawn from a script stands nowhere in the file. */
-export interface Seen {
-  at: string;
-  depth: number;
-}
 
 export const isSeen = (node: Element) => node.checkVisibility({ opacityProperty: true, visibilityProperty: true });
 const rootIn = (frame: Element | null) => frame?.querySelector(".host")?.shadowRoot ?? undefined;

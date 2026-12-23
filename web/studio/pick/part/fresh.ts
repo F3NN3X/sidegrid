@@ -1,6 +1,6 @@
 // New parts: each kind with a value that is there, so it looks right at once and can be saved. Pure.
-import type { Info } from "../../engine/values/reading.ts";
-import type { IconName, WirePartCommand, WireValue } from "../../formats/types.ts";
+import type { Info } from "../../../engine/values/reading.ts";
+import type { IconName, WirePartCommand, WireValue } from "../../../formats/types.ts";
 import { fieldsIn, type Spec } from "./parts.ts";
 import type { Fields } from "./words.ts";
 

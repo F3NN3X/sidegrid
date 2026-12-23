@@ -1,5 +1,5 @@
 // What can be said of each kind of part, in the words of docs/formats/elements.md. What a part has and isn't here is shown as it stands.
-import type { Only } from "../pick/value/found.ts";
+import type { Only } from "../value/found.ts";
 import { MOST } from "./limits.ts";
 
 export type Control =

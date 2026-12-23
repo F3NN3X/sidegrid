@@ -27,32 +27,44 @@ import { say } from "../frame/messages.tsx";
 import { useOffers } from "../frame/search/offers.ts";
 import { InTop } from "../frame/top.tsx";
 import { useUnsaved } from "../frame/unsaved.tsx";
+import { AddDialog } from "../pick/part/add.tsx";
+import type { Field } from "../pick/part/fields.ts";
+import {
+  add,
+  copy,
+  type Goal,
+  goalOf,
+  isNot,
+  listAt,
+  move,
+  type Not,
+  type Placed,
+  remove,
+  type Step,
+} from "../pick/part/move.ts";
+import { FROM_SCRIPT, lineOf, listOf, nameOf, type Part, partAt, pressed, register } from "../pick/part/parts.ts";
+import { sourceFor, writtenAs } from "../pick/part/put.ts";
+import { tie } from "../pick/part/settings.ts";
+import { onSeen, placeNow } from "../pick/part/still.ts";
+import { type Seen, Tree } from "../pick/part/tree.tsx";
+import { useCalled, useFields } from "../pick/part/words.ts";
 import { CalledHere } from "../pick/value/now.ts";
-import { AddDialog } from "./add.tsx";
 import { Arrangements } from "./arrangements.tsx";
 import canvas from "./canvas.module.css";
-import { type Arranged, Canvas, type Seen, Trail } from "./canvas.tsx";
+import { type Arranged, Canvas, Trail } from "./canvas.tsx";
 import { Carried, carry } from "./carry.tsx";
-import type { Field } from "./fields.ts";
 import file from "./file.module.css";
 import { FilePane, isTypedIn, keysOfFile, type Steps } from "./file.tsx";
 import { useGate } from "./gate.tsx";
 import { Nothing } from "./idle.tsx";
 import { arrangementOf, arrangementsOf, calledOf, placeOf, VIEW } from "./layouts.ts";
 import styles from "./list.module.css";
-import { add, copy, type Goal, goalOf, isNot, listAt, move, type Not, type Placed, remove, type Step } from "./move.ts";
 import { OwnSettings, Presets } from "./own-settings.tsx";
 import panel from "./panel.module.css";
 import { PartPanel, useWrong, WholePanel } from "./panel.tsx";
-import { FROM_SCRIPT, lineOf, listOf, nameOf, type Part, partAt, pressed, register } from "./parts.ts";
-import { sourceFor, writtenAs } from "./put.ts";
 import { seatOf } from "./seat.ts";
-import { tie } from "./settings.ts";
-import { onSeen, placeNow } from "./still.ts";
-import { Tree } from "./tree.tsx";
 import { useTyped } from "./typed.ts";
 import { Values } from "./values.tsx";
-import { useCalled, useFields } from "./words.ts";
 import { IS_GONE, type Work } from "./work.ts";
 
 /** The part that is chosen. */

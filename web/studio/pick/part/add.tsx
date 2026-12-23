@@ -1,22 +1,21 @@
 import { type KeyboardEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { Element, IconName, Widget } from "../../formats/types.ts";
-import { Dialog } from "../../ui/dialog.tsx";
-import { Segments } from "../../ui/segments.tsx";
-import type { Around } from "../draw/around.ts";
-import { oneCard } from "../draw/one.ts";
-import { Small } from "../draw/small.tsx";
+import type { Element, IconName, Screen, Widget } from "../../../formats/types.ts";
+import { Dialog } from "../../../ui/dialog.tsx";
+import { Segments } from "../../../ui/segments.tsx";
+import type { Around } from "../../draw/around.ts";
+import { oneCard } from "../../draw/one.ts";
+import { Small } from "../../draw/small.tsx";
 import styles from "./add.module.css";
 import { ABOUT, fresh } from "./fresh.ts";
 import { type Goal, inWords, isBox, listAt } from "./move.ts";
 import { KINDS, listOf, type Part, partAt, type Spec } from "./parts.ts";
-import type { Seat } from "./seat.ts";
 import { useFields } from "./words.ts";
 
 interface Props {
   widget: Widget;
   around: Around;
   /** What the pictures wear. */
-  worn: Seat["worn"];
+  worn: Pick<Screen, "theme" | "cards" | "font">;
   on: string;
   /** It goes beside this one, or into it. Undefined: into the arrangement that stands at `root`. */
   chosen: Part | undefined;

@@ -8,10 +8,10 @@ import { IS_AWAY, useOnItsWay } from "../files/on-its-way.ts";
 import { LONGEST, MINE } from "../files/whole.ts";
 import { say } from "../frame/messages.tsx";
 import { useUnsaved } from "../frame/unsaved.tsx";
+import { fitted } from "../pick/part/lost.ts";
+import { sourceFor } from "../pick/part/put.ts";
 import type { Draft } from "./draft.ts";
-import { fitted } from "./lost.ts";
 import { type From, make } from "./make.ts";
-import { sourceFor } from "./put.ts";
 import type { Work } from "./work.ts";
 
 interface Props {

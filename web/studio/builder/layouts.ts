@@ -3,8 +3,8 @@ import type { Pick, Widget } from "../../formats/types.ts";
 import { put } from "../files/fields.ts";
 import { idFor } from "../files/names.ts";
 import { inWords } from "../form/words.ts";
+import { MOST } from "../pick/part/limits.ts";
 import type { Found } from "../pick/value/found.ts";
-import { MOST } from "./limits.ts";
 
 export const VIEW = "view";
 export const calledOf = (id: string) => (id === VIEW ? "The usual one" : inWords(id));

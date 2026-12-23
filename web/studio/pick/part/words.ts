@@ -1,11 +1,11 @@
 // What the names in a widget's file are called, where they stand: its settings, the fields of the list it goes through, and values.
 import { useCallback, useMemo } from "react";
-import { own } from "../../engine/own.ts";
-import type { Names } from "../../engine/values/names.ts";
-import type { Info } from "../../engine/values/reading.ts";
-import type { Setting, Widget } from "../../formats/types.ts";
-import { useFormAround, useRead } from "../form/around.tsx";
-import { inWords } from "../form/words.ts";
+import { own } from "../../../engine/own.ts";
+import type { Names } from "../../../engine/values/names.ts";
+import type { Info } from "../../../engine/values/reading.ts";
+import type { Setting, Widget } from "../../../formats/types.ts";
+import { useFormAround, useRead } from "../../form/around.tsx";
+import { inWords } from "../../form/words.ts";
 import { FORMATS } from "./fields.ts";
 import { fieldsIn, kindOf, type Spec } from "./parts.ts";
 

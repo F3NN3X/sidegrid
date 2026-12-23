@@ -297,6 +297,11 @@
       "label": "Agents waiting for an answer",
       "format": "int",
       "private": true
+    },
+    "agents.done": {
+      "label": "Coding agent that is just done",
+      "type": "text",
+      "private": true
     }
   }
 }

@@ -56,6 +56,15 @@ impl<T> Just<T> {
         self.empty(is_old);
     }
 
+    /// When there is something to look at again. None: nothing is there, and nothing waits.
+    pub fn next(&self) -> Option<Instant> {
+        match &self.now {
+            Some((_, until)) => Some(*until),
+            None if self.rest.is_empty() => None,
+            None => Some(self.free.unwrap_or_else(Instant::now)),
+        }
+    }
+
     /// Goes on when it is time to. Whether it is another one now.
     pub fn look(&mut self) -> bool {
         match &self.now {
