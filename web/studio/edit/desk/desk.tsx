@@ -1,4 +1,12 @@
-import { type CSSProperties, type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type PointerEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { flushSync } from "react-dom";
 import { Button } from "../../../ui/button.tsx";
 import { Drawing } from "../../draw/drawing.tsx";
@@ -76,16 +84,30 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
   };
   // The picker has its place while it is open.
   const hasList = isListed && !picker.isOpen && !shape;
-  const own = hasList ? listSide : picker.isOpen && picker.isPinned && !shape ? picker.side : undefined;
+  /** A press on the page closed the picker, and the page stays where it was pressed until it is fitted again. */
+  const [isHeld, setHeld] = useState(false);
+  const hold = useCallback(() => setHeld(true), []);
+  const own = hasList ? listSide : (picker.isOpen || isHeld) && !shape ? picker.side : undefined;
   const wide = own ? own.width + RIM : 0;
-  const { view, labels, beside, isFitted, zoom, step, move, fit } = useView(
+  const { view, labels, beside, isFitted, zoom, step, move, see, ...inside } = useView(
     box,
     { width, height },
     wide,
     linesOf(looked) * LINE,
   );
+  const { fit: fitInside } = inside;
+  const fit = useCallback(() => {
+    setHeld(false);
+    fitInside();
+  }, [fitInside]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: another size begins as large as there is room for.
   useLayoutEffect(fit, [width, height]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another page has nothing under the pointer.
+  useLayoutEffect(() => setHeld(false), [page.id]);
+  useLayoutEffect(() => {
+    // Opened again it has its place anyway, and a view of the user's own stays where it is by itself.
+    if (picker.isOpen || !isFitted) setHeld(false);
+  }, [picker.isOpen, isFitted]);
   useLayoutEffect(() => {
     // What floats in the middle of the canvas goes to the middle of what is left of it.
     document.documentElement.style.setProperty("--beside", `${beside}px`);
@@ -104,6 +126,16 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
     flushSync(picker.open);
     focusSearch();
   };
+  /** The card that has just come. */
+  const [added, setAdded] = useState<{ card: string }>();
+  const onAdded = useCallback((card: string) => setAdded({ card }), []);
+  const come = useRef(() => {});
+  come.current = () => {
+    const box = added && desk.boxes.get(added.card);
+    if (box) see(box);
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once for each that comes, with the picker as it is after that.
+  useLayoutEffect(() => come.current(), [added]);
   const ground = useGroundMenu(edit, { add, list: () => list(true) });
   const marquee = useMarquee(edit, desk);
   const openGround = useRef(ground.open);
@@ -240,7 +272,14 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
       )}
       {hasList && <CardList edit={edit} side={listSide} onClose={() => list(false)} />}
       {ground.menu}
-      {picker.isOpen && !shape && <PickerPanel {...{ edit, desk, picker }} isBeside={beside > 0} />}
+      {picker.isOpen && !shape && (
+        <PickerPanel
+          {...{ edit, desk, picker, onAdded }}
+          onLeave={hold}
+          isBeside={picker.isPinned && beside > 0}
+          hasMoved={!picker.isPinned && beside > 0}
+        />
+      )}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: a press on the bar leaves the focus where it was, so the keys go on with that. */}
       <div className={`${styles.bar} ${styles.view}`} onMouseDown={(event) => event.preventDefault()}>
         <Button kind="bare" icon="pointer" tip="Choose" aria-pressed={tool === "one"} onClick={() => setTool("one")} />
@@ -264,7 +303,7 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
           kind="bare"
           className={styles.zoom}
           tip={`As large as there is room for (${keysOf("fit")})`}
-          aria-pressed={isFitted}
+          aria-pressed={isFitted && !isHeld}
           onClick={fit}
         >
           {`${Math.round((view?.k ?? 1) * 100)} %`}

@@ -1,11 +1,13 @@
 import { useCallback, useMemo } from "react";
+import { arrange, headingOf } from "../../../engine/arrange.ts";
 import { place } from "../../../engine/grid/place.ts";
+import type { Look } from "../../../engine/values/readers.ts";
 import type { Card, Setting, Widget } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Details, Group } from "../../../ui/details.tsx";
 import { Note } from "../../../ui/note.tsx";
 import type { How, Made } from "../../files/document.ts";
-import { FormProvider } from "../../form/around.tsx";
+import { FormProvider, useFormAround, useRead } from "../../form/around.tsx";
 import { Draft } from "../../form/draft.tsx";
 import { Fold } from "../../form/fold.tsx";
 import { Form } from "../../form/form.tsx";
@@ -133,7 +135,7 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
           {hasConnections && <Connection {...common} />}
         </Form>
         <Group>
-          <Heading {...common} />
+          <Heading {...common} box={box} />
           {widget && (
             <Button icon="edit" onClick={() => go("builder", ...card.widget.split("/"), edit.id, id)}>
               Change this widget
@@ -179,7 +181,31 @@ function Unknown({ ids, setCard }: { ids: string[]; setCard: SetCard }) {
   );
 }
 
-function Heading({ card, widget, setCard }: { card: Card; widget: Widget | undefined; setCard: SetCard }) {
+interface HeadingProps {
+  card: Card;
+  widget: Widget | undefined;
+  setCard: SetCard;
+  box: { width: number; height: number };
+}
+
+/** What stands in its title line when the card says nothing itself. Undefined: it has no such line until the card gives it one. */
+function useOwnTitle({ card, widget, box: { width, height } }: Omit<HeadingProps, "setCard">): string | undefined {
+  const { names } = useFormAround();
+  const read = useCallback(
+    (look: Look) => {
+      // What a script shows is only known on the card itself.
+      if (!widget || widget.script) return widget?.title;
+      const own = arrange(widget, card, { width, height }, names, look);
+      const heading = own && headingOf(own.spec);
+      return heading && (names.whole(heading.heading)(look) || widget.title);
+    },
+    [card, widget, width, height, names],
+  );
+  return useRead(read);
+}
+
+function Heading({ card, widget, setCard, box }: HeadingProps) {
+  const usual = useOwnTitle({ card, widget, box });
   const { title, icon } = card;
   const back = (key: "title" | "icon") => () => setCard((now) => put(now, key, undefined));
   return (
@@ -187,7 +213,7 @@ function Heading({ card, widget, setCard }: { card: Card; widget: Widget | undef
       <Line isWide label="Title" onReset={title === undefined ? undefined : back("title")}>
         <Draft
           value={title ?? ""}
-          placeholder={title === "" ? "None" : widget?.title}
+          placeholder={title === "" ? "None" : (usual ?? "None")}
           maxLength={LONGEST}
           wrong={(typed) => (typed === "" || typed.trim() ? undefined : "A title has more than spaces. Empty is none.")}
           // The last letter gone, it has none. The way back is behind the label.

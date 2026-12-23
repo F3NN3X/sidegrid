@@ -170,7 +170,7 @@
       {
         "col": [
           { "text": "No processor readings", "size": "M", "lines": 2, "align": "center" },
-          { "text": "Needs Rust Panel or InfoPanel", "style": "label", "lines": 3, "align": "center" }
+          { "text": "Needs a program that reads the sensors: Rust Panel or InfoPanel", "style": "label", "lines": 3, "align": "center" }
         ],
         "gap": 4,
         "justify": "center",
@@ -197,7 +197,7 @@
         {
         "col": [
           { "text": "No processor readings", "size": "M", "lines": 2, "align": "center" },
-          { "text": "Needs Rust Panel or InfoPanel", "style": "label", "lines": 3, "align": "center" }
+          { "text": "Needs a program that reads the sensors: Rust Panel or InfoPanel", "style": "label", "lines": 3, "align": "center" }
         ],
         "gap": 4,
         "justify": "center",

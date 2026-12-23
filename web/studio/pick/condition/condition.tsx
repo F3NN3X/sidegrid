@@ -35,6 +35,7 @@ import {
   inWords,
   type Now,
   nowOf,
+  overNow,
   type Sort,
   sortOf,
   type Tell,
@@ -90,6 +91,8 @@ const typeOf = (names: Names, value: string) => {
   return type ?? (unit && "number");
 };
 
+const firstOf = (value: string, tell: Tell) => first(value, tell.sort(value), tell.over(value));
+
 /** What is known of each value a condition can be about. */
 export function useTell(): Tell {
   const { names, readers } = useFormAround();
@@ -101,6 +104,7 @@ export function useTell(): Tell {
       name: nameOf,
       // What nobody describes, such as a setting, is of the type that it is now.
       sort: (value) => sortOf(typeOf(names, value), now(value)),
+      over: (value) => overNow(names.info(value).unit, now(value)),
       word(value, word) {
         if (typeof word === "string" && word.includes("{")) return `what ${word.replace(/[{}]/g, "")} says`;
         const option = names.option(value, word);
@@ -340,7 +344,8 @@ function Sentence({ condition, tell, isMoment, onChange }: PartProps) {
         <ValueButton
           chosen={value}
           onChoose={(next) =>
-            next !== value && onChange((now) => (now === undefined ? GONE : about(now, next, sort, tell.sort(next))))
+            next !== value &&
+            onChange((now) => (now === undefined ? GONE : about(now, next, sort, tell.sort(next), tell.over(next))))
           }
         />
       </span>
@@ -350,7 +355,7 @@ function Sentence({ condition, tell, isMoment, onChange }: PartProps) {
         options={all.map((one) => ({ value: one, title: wordsOf(one, sort) }))}
         value={own}
         onChange={({ target }) =>
-          onChange((now) => (now === undefined ? GONE : ask(value, target.value as Ask, sort, now)))
+          onChange((now) => (now === undefined ? GONE : ask(value, target.value as Ask, sort, now, tell.over(value))))
         }
       />
       {above !== undefined && <End of={value} bound={above} tell={tell} onValue={put("above")} />}
@@ -494,13 +499,13 @@ function Several({ condition, tell, isMoment, depth, onLast, onChange }: DeepPro
         <ValueButton
           label={depth > 0 ? "Another one here" : "Another one"}
           chosen=""
-          onChoose={(value) => add(first(value, tell.sort(value)))}
+          onChoose={(value) => add(firstOf(value, tell))}
         />
         {depth < DEEPEST && (
           <ValueButton
             label={other === "any" ? "One of several" : "Several together"}
             chosen=""
-            onChoose={(value) => add(grouped(other, [first(value, tell.sort(value))]))}
+            onChoose={(value) => add(grouped(other, [firstOf(value, tell)]))}
           />
         )}
       </div>
@@ -554,7 +559,7 @@ function Whole(props: Props & { box: RefObject<HTMLDivElement | null> }) {
             chosen=""
             onChoose={(next) => {
               focusAdded(0);
-              onChange(() => first(next, tell.sort(next)));
+              onChange(() => firstOf(next, tell));
             }}
           />
         </div>
@@ -588,7 +593,7 @@ function Whole(props: Props & { box: RefObject<HTMLDivElement | null> }) {
             chosen=""
             onChoose={(next) => {
               focusAdded(0);
-              onChange((now) => (now === undefined ? GONE : grouped("all", [now, first(next, tell.sort(next))])));
+              onChange((now) => (now === undefined ? GONE : grouped("all", [now, firstOf(next, tell)])));
             }}
           />
         </div>

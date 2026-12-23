@@ -231,10 +231,8 @@ export function Bench(props: BenchProps) {
   const onTie = (field: Field) => {
     if (!part) return;
     const { at, spec } = part;
-    const called =
-      field.control.is === "condition"
-        ? `Show ${nameOf(spec).toLowerCase()}`
-        : `${nameOf(spec)}: ${field.title.toLowerCase()}`;
+    const called = field.control.is === "condition" ? `Show ${nameOf(spec).toLowerCase()}` : field.title;
+    const title = tie(widget, spec, field, called)?.settings.at(-1)?.title ?? called;
     work.change(
       (now) => {
         const place = placeNow(widget, at, now);
@@ -245,7 +243,7 @@ export function Bench(props: BenchProps) {
       },
       { isWhole: true },
     );
-    say(`Each card can choose “${called}” now.`);
+    say(`Each card can choose “${title}” now.`);
   };
   // A drag goes on while the widget changes: it asks here, each time, for how it is by then.
   const now = useRef({ widget, choose, put });

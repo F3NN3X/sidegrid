@@ -203,14 +203,14 @@ test("a small gauge with a setting of its own is built part by part, and a card 
   await details.getByRole("button", { name: "Let each card choose this: Value" }).click();
   await expect
     .poll(async () => (await own()).settings?.[0])
-    .toMatchObject({ type: "value", title: "Gauge: value", default: "cpu.load" });
+    .toMatchObject({ type: "value", title: "Value", default: "cpu.load" });
   await expect(shown).toContainText("42");
 
   // On the page it is one of the card's settings.
   await studio.goto(pc.server.studio("edit/shelf"));
   await giveToken(studio, token);
   await studio.locator('button[data-card="own"]').click();
-  await details.getByLabel("Gauge: value").click();
+  await details.getByRole("button", { name: "Value", exact: true }).click();
   await studio.keyboard.type("gpu.load");
   await studio.getByRole("option").first().click();
   await expect(shown).toContainText("71");
@@ -218,7 +218,7 @@ test("a small gauge with a setting of its own is built part by part, and a card 
   // What the card chose is said before the setting goes, and goes with it.
   await studio.goto(pc.server.studio("builder/mine/my-gauge/shelf/own"));
   await giveToken(studio, token);
-  await details.getByRole("button", { name: "Remove Gauge: value" }).click();
+  await details.getByRole("button", { name: "Remove Value" }).click();
   await expect(studio.getByRole("dialog")).toContainText("Shelf (First)");
   await studio.getByRole("dialog").getByRole("button", { name: "Delete it" }).click();
   await expect(shown).toContainText("42");
@@ -261,7 +261,7 @@ test("a gauge is made from nothing, put on a page, and its card chooses what it 
   const details = studio.getByRole("complementary", { name: "Details" });
   await studio.getByRole("treeitem", { name: /^Gauge/ }).click();
   await details.getByRole("button", { name: "Let each card choose this: Value" }).click();
-  await expect.poll(async () => (await own()).settings?.[0]?.title).toBe("Gauge: value");
+  await expect.poll(async () => (await own()).settings?.[0]?.title).toBe("Value");
 
   // On a page, and there the card chooses it.
   await studio.goto(pc.server.studio("widgets/open/mine%2Fengine-room"));
@@ -273,7 +273,7 @@ test("a gauge is made from nothing, put on a page, and its card chooses what it 
   await expect(shown).toContainText("Engine room");
   await expect(shown).toContainText("42");
   await studio.locator("button[data-card]").first().click();
-  await details.getByLabel("Gauge: value").click();
+  await details.getByRole("button", { name: "Value", exact: true }).click();
   await studio.keyboard.type("gpu.load");
   await studio.getByRole("option").first().click();
   await expect(shown).toContainText("71");

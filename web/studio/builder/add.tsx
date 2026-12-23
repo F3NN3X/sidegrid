@@ -57,7 +57,9 @@ export function AddDialog({ widget, around, worn, on, chosen, root, onAdd, onClo
       Object.entries(ABOUT).map(([kind, about]) => {
         // What says something of one in a list has nothing to say in a picture.
         const made = fresh(kind, { known, can, icon, fields: {} });
-        const view = made && STANDS[kind] ? { symbol: STANDS[kind], size: "XXL", grow: 1 } : made;
+        // A name has no room in a gauge this small.
+        const own = kind === "gauge" && made ? { ...made, label: "" } : made;
+        const view = made && STANDS[kind] ? { symbol: STANDS[kind], size: "XXL", grow: 1 } : own;
         const sample = { format: 1, title: "Part", icon, view: view as Element } as Widget;
         const screen = oneCard(worn, { id: "one", widget: SAMPLE, at: [0, 0, 1, 1] }, WIDE, HIGH);
         return { kind, about, title: KINDS[kind] ?? kind, sample: view && { screen, widgets: { [SAMPLE]: sample } } };

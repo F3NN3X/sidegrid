@@ -72,7 +72,11 @@ export function FieldLine(props: Props) {
       isTall={isTall}
       isWide={!isTall && control.is !== "switch" && control.is !== "number"}
       onReset={value === undefined || isNeeded || hasOwnWay ? undefined : back}
-      more={canTie ? { icon: "tag", tip: "Let each card choose this", onPress: () => onTie(field) } : undefined}
+      more={
+        canTie
+          ? { icon: "tag", tip: "Let each card choose this", isWritten: isTall, onPress: () => onTie(field) }
+          : undefined
+      }
     >
       <div className={styles.control}>
         <Inside {...props} value={value} />

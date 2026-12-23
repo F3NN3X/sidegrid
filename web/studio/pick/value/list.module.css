@@ -75,3 +75,8 @@
   padding: 4px 9px;
   color: var(--dim);
 }
+
+.none + button {
+  align-self: start;
+  margin: 0 9px;
+}

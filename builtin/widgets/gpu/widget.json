@@ -6,7 +6,7 @@
   "size": { "min": { "width": 220, "height": 130 }, "usual": { "width": 440, "height": 300 } },
   "needs": { "all": ["gpus", "gpu.id"] },
   "idle": "No graphics card readings",
-  "hint": "Needs Rust Panel or InfoPanel",
+  "hint": "Needs a program that reads the sensors: Rust Panel or InfoPanel",
   "settings": [
     {
       "type": "choice",

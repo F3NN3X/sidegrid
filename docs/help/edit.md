@@ -26,7 +26,7 @@ Choose it, and look on the right.
 
 - **Presets** are ready-made ways to show it. Choose one first, and change the rest after.
 - **Settings** are what this widget asks. They are listed for each in [Widgets](widgets.md).
-- **Title** and **Icon** are at the top of the card. Take all letters of the title away, and the card has none.
+- **Title** and **Icon** are at the top of the card. What is grey in **Title** stands there by itself, and with **None** the widget has no such line until you type one. Take all letters of the title away, and the card has none.
 - **Look of the card** has its colours and its edge, only for this one.
 - **Units, limits and names of values** says when a value counts as too high, and what it is called here.
 

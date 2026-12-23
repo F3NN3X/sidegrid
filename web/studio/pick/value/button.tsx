@@ -67,6 +67,8 @@ export function ValueButton({ label, ...list }: Props) {
         aria-haspopup="listbox"
         aria-expanded={by !== undefined}
         data-tip={label ? undefined : chosen || undefined}
+        // What is filled in next stands under it.
+        data-tip-side="top"
         onClick={(event) => setBy(event.currentTarget)}
       >
         {label && <Icon name="plus" />}
