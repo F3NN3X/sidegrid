@@ -48,9 +48,10 @@ export interface State<T> {
   /**
    * What the user can be told, a new one each time. `changed`: somebody else changed it, and that is shown now. `left`: something
    * wasn't undone or put back, because somebody else changed it. `dropped`: a change is gone, with the place it was for.
-   * `moved`: what was undone or put back lies elsewhere, because its place was taken.
+   * `moved`: what was undone or put back lies elsewhere, because its place was taken. `kept`: some unsaved work couldn't be put back,
+   * and stays where it was kept.
    */
-  said?: { about: "changed" | "left" | "dropped" | "moved" | "old" | "copy"; text: string };
+  said?: { about: "changed" | "left" | "dropped" | "moved" | "old" | "kept" | "copy"; text: string };
   /** There is unsaved work of a closed window, of a deleted file with this name, or from before a backup was put back, and it can't be told whether it is still wanted: `takeOld` or `dropOld`. */
   hasOld: boolean;
   canUndo: boolean;
@@ -66,6 +67,7 @@ const SAY: Record<About, string> = {
   moved: "The place of what came back was taken, so it lies where there is room, or over the page.",
   dropped: "What you changed was taken away somewhere else, so your change to it is gone.",
   old: "There is unsaved work on this from before. It is not put back by itself, because it can be out of date.",
+  kept: "Not all of it could be put back: part of this was changed since, by somebody else or by an update of Sidegrid. The unsaved work is kept until you drop it.",
   copy: "The file was changed by hand while it was saved. That text is kept beside it.",
 };
 
@@ -274,13 +276,17 @@ export class Doc<T extends object> {
     void this.#run();
   }
 
-  /** Puts on what was left, as far as nobody changed it since. Each is a step to undo. What another window took or dropped is gone. */
+  /**
+   * Puts on what was left, as far as nobody changed it since. Each is a step to undo. What another window took or dropped is gone. One of
+   * which something was left out is still kept: it is nowhere else.
+   */
   takeOld() {
     if (!this.#now) return;
     const old = this.#old.splice(0).filter(({ isThere }) => isThere());
-    for (const copy of old) this.#putOn(copy);
+    this.#old = old.filter((copy) => !this.#putOn(copy));
+    if (this.#old.length > 0) this.#say("kept");
     this.#go();
-    for (const { forget } of old) forget();
+    for (const copy of old) if (!this.#old.includes(copy)) copy.forget();
   }
 
   dropOld() {
@@ -288,9 +294,12 @@ export class Doc<T extends object> {
     this.#tell();
   }
 
-  #putOn({ parts, isWhole }: Copy) {
+  /** Whether all of it is in the document then. */
+  #putOn({ parts, isWhole }: Copy): boolean {
+    const { hasOthers, hasGone } = put(parts, this.#now, true, isWhole);
     this.#group += 1;
     this.#do((doc) => this.#put(parts, doc, true, isWhole), this.#done, isWhole);
+    return !hasOthers && !hasGone;
   }
 
   /** Saves what waits, without waiting for more. Whether everything is saved then. */

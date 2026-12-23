@@ -374,7 +374,7 @@ it("takes what a closed window left only once, whichever window does it", async 
   expect(cards(server.doc)).toEqual(["cpu", "gpu"]);
 });
 
-it("leaves what was changed since a window with unsaved work was closed", async () => {
+it("leaves what was changed since a window with unsaved work was closed, and keeps that work until it is dropped", async () => {
   const doc = await opened();
   server.isGone = true;
   doc.change(named("one", "Mine"));
@@ -387,8 +387,34 @@ it("leaves what was changed since a window with unsaved work was closed", async 
   again.takeOld();
   await stands(again, "saved");
   expect(titles(server.doc)).toEqual(["Theirs", "Mine"]);
-  expect(again.state().said?.about).toBe("left");
+  expect(again.state()).toMatchObject({ hasOld: true, said: { about: "kept" } });
+  // It is there for the next window too, and what is in the document already isn't put on twice.
+  const next = await opened();
+  expect(next.state().hasOld).toBe(true);
+  next.takeOld();
+  expect(next.state()).toMatchObject({ is: "saved", hasOld: true, canUndo: false, said: { about: "kept" } });
+  next.dropOld();
+  expect(next.state().hasOld).toBe(false);
   expect(Object.keys(storage)).toEqual([]);
+});
+
+it("keeps unsaved work on a field that has another name by now", async () => {
+  const pinned = (fields: object) => (now: Screen) =>
+    ({ ...now, pinned: [{ id: "side", edge: "left", ...fields }] }) as Screen;
+  server.put(pinned({ swipe: true }));
+  const doc = await opened();
+  server.isGone = true;
+  doc.change(pinned({ swipe: false }));
+  doc.change(named("one", "Mine"));
+  await stands(doc, "gone");
+  server.isGone = false;
+  server.put(pinned({ drawer: true }));
+  const next = await opened();
+  next.takeOld();
+  await stands(next, "saved");
+  expect(server.doc).toMatchObject({ pinned: [{ drawer: true }], pages: [{ title: "Mine" }, {}] });
+  expect(next.state()).toMatchObject({ hasOld: true, said: { about: "kept" } });
+  expect(Object.keys(storage)).toHaveLength(1);
 });
 
 it("adds nothing twice when the save arrived without an answer, and was changed since", async () => {

@@ -4062,7 +4062,7 @@ export interface Parameter {
    */
   type: "text" | "number" | "bool";
   /**
-   * true: the command isn't sent without it. Left out: it does without.
+   * true: the command isn't sent without it. false: it does without. Left out: the same as false, and the checker asks about it when send uses it.
    */
   required?: boolean;
   /**
