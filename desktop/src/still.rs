@@ -8,9 +8,10 @@ use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance};
 use windows::Win32::UI::Shell::{ITaskbarList2, TaskbarList};
 use windows_sys::Win32::Foundation::{HWND, RECT};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GWL_EXSTYLE, GWL_STYLE, GetWindowLongPtrW, GetWindowRect, HWND_BOTTOM, HWND_NOTOPMOST,
-    HWND_TOPMOST, SW_HIDE, SWP_NOACTIVATE, SWP_SHOWWINDOW, SetWindowLongPtrW, SetWindowPos,
-    ShowWindow, WS_EX_APPWINDOW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_OVERLAPPEDWINDOW, WS_POPUP,
+    GWL_EXSTYLE, GWL_STYLE, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect, HWND_BOTTOM,
+    HWND_NOTOPMOST, HWND_TOPMOST, SW_HIDE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW,
+    SetWindowLongPtrW, SetWindowPos, ShowWindow, WS_EX_APPWINDOW, WS_EX_NOACTIVATE,
+    WS_EX_TOOLWINDOW, WS_OVERLAPPEDWINDOW, WS_POPUP,
 };
 
 /// Left, top, width and height, in the monitors' own pixels.
@@ -62,13 +63,46 @@ pub fn put(window: &WebviewWindow, (x, y, width, height): Rect, below: bool) -> 
     )
 }
 
-pub fn is_at(window: &WebviewWindow, rect: Rect) -> bool {
+/// Where it is now.
+fn rect(window: &WebviewWindow) -> Option<Rect> {
     let mut now = RECT::default();
     // SAFETY: see above, and the four numbers outlive the call.
-    let is_known = handle(window).is_some_and(|own| unsafe { GetWindowRect(own, &mut now) } != 0);
+    let is_known = unsafe { GetWindowRect(handle(window)?, &mut now) } != 0;
     let size = (now.right - now.left, now.bottom - now.top);
     let size = (size.0.cast_unsigned(), size.1.cast_unsigned());
-    is_known && (now.left, now.top, size.0, size.1) == rect
+    is_known.then_some((now.left, now.top, size.0, size.1))
+}
+
+pub fn is_at(window: &WebviewWindow, at: Rect) -> bool {
+    rect(window) == Some(at)
+}
+
+/// Whether the two have a part in common.
+fn meets(one: Rect, other: Rect) -> bool {
+    let along = |a: i32, long: u32, b: i32, wide: u32| {
+        i64::from(a) < i64::from(b) + i64::from(wide)
+            && i64::from(b) < i64::from(a) + i64::from(long)
+    };
+    along(one.0, one.2, other.0, other.2) && along(one.1, one.3, other.1, other.3)
+}
+
+/// Puts this one over what was just put there, when somebody is working in it and that would hide some of it. Where it is and what has
+/// the focus stay as they are.
+pub fn stays_over(window: &WebviewWindow, at: Rect) {
+    let Some(own) = handle(window) else {
+        return;
+    };
+    // SAFETY: see above.
+    unsafe {
+        let is_in_front = GetForegroundWindow() == own;
+        if !is_in_front || !rect(window).is_some_and(|own| meets(own, at)) {
+            return;
+        }
+        for after in [HWND_TOPMOST, HWND_NOTOPMOST] {
+            let how = SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE;
+            SetWindowPos(own, after, 0, 0, 0, 0, how);
+        }
+    }
 }
 
 pub fn hide(window: &WebviewWindow) {
@@ -98,4 +132,13 @@ pub fn fills(window: &WebviewWindow) {
             sidegrid_server::log::say(&format!("the taskbar can't be asked to go under: {e}"));
         }
     });
+}
+
+#[test]
+fn windows_that_only_touch_have_no_part_in_common() {
+    let monitor = (1920, 0, 1920, 550);
+    assert!(meets((1800, 100, 1440, 900), monitor));
+    assert!(meets(monitor, monitor));
+    assert!(!meets((480, 0, 1440, 900), monitor), "beside it");
+    assert!(!meets((1920, 550, 1440, 900), monitor), "under it");
 }

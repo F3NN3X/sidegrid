@@ -15,7 +15,7 @@ The window is back after a restart, and when the monitor was off or unplugged. W
 - **The cable is in another socket.** For Windows that is another monitor. Press the display, then **Another monitor**, and choose it again.
 - **Windows shows the same picture on two monitors.** The window would cover both, so it stays away. Choose **Extend these displays** in Windows.
 
-With only one monitor the window can lie over the studio when it has just opened. Press the Windows key and start Sidegrid again: that brings the studio to the front.
+On the monitor that the studio is on, the window opens behind the studio. When the window covers the studio all the same, press the Windows key and start Sidegrid again: that brings the studio to the front.
 
 ## In InfoPanel or Rust Panel
 

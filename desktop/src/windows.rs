@@ -90,6 +90,11 @@ fn hand_over(origin: &str, run: &Run) -> String {
     )
 }
 
+/// The studio's window, when it has one.
+pub fn studio(app: &AppHandle) -> Option<WebviewWindow> {
+    app.get_webview_window(STUDIO.label)
+}
+
 /// Shows the studio, or remembers to when the server isn't there yet. With a section it goes there, else it stays where it is.
 pub fn open_studio(app: &AppHandle, section: Option<&'static str>) {
     match app.state::<Keeper>().run_or_want(Wanted::Studio(section)) {

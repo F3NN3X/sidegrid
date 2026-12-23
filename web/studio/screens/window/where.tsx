@@ -5,9 +5,9 @@ import { Group } from "../../../ui/details.tsx";
 import { Note } from "../../../ui/note.tsx";
 import type { Doc } from "../../files/document.ts";
 import { look } from "../../frame/displays.ts";
+import { holderOf, monitorOf, useMonitorsNow, whyNone } from "../../pick/display/window.ts";
 import { InProgram } from "./address.tsx";
 import { OnMonitor } from "./monitor.tsx";
-import { holderOf, monitorOf, useMonitorsNow, whyNone } from "./server.ts";
 import styles from "./window.module.css";
 
 /** Where a display is: a window of the app on one of the monitors, or a page. */

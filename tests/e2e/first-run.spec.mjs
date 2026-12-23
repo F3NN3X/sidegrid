@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { giveToken, ownServer } from "./server.mjs";
@@ -91,4 +91,62 @@ test("an empty folder leads to a screen that lives on a display, once", async ({
   await open();
   await expect(page.getByRole("button", { name: "Example bar, settings" })).toBeVisible();
   await expect(page).not.toHaveURL(/first-run/);
+});
+
+test.describe(() => {
+  let own;
+  // Cargo builds in it, and that can take longer than a test may.
+  test.beforeAll(() => {
+    test.setTimeout(600_000);
+    own = ownServer("clock");
+  });
+  test.afterAll(() => own?.remove());
+
+  test("in the app the chosen monitor gets one window display", async ({ page }) => {
+    const token = await own.start();
+    const seen = monitors.map((one, i) => ({ ...one, path: `made-up-${i}`, main: i === 0, shared: false }));
+    await page.route("**/api/monitors", (route) => route.fulfill({ json: { monitors: seen } }));
+    await page.addInitScript("window.__TAURI_INTERNALS__ = { invoke: async () => {} }");
+    await page.goto(own.studio("first-run"));
+    await giveToken(page, token);
+    const press = (name) => page.getByRole("button", { name, exact: true }).click();
+    const kept = () => JSON.parse(readFileSync(join(own.folder, "state/displays.json"), "utf8")).displays;
+
+    await press("Begin");
+    await press("Next");
+    await press("Open it there");
+    const shown = page.getByRole("table", { name: "The display" });
+    await expect(shown).toContainText("Its window is opening.");
+    // Another monitor before the screen is made: the same window goes there.
+    await page.getByRole("radio", { name: "Example bar" }).check();
+    await press("Open it there");
+    await expect(shown).toContainText("Its window is opening.");
+    await press("Next");
+    await press("Make it");
+    await expect(page.getByRole("heading", { name: /of 5: Ready$/ })).toBeFocused();
+
+    await expect
+      .poll(() => kept().map(({ title, kind, path, screen }) => [title, kind, path, screen]))
+      .toEqual([["Example bar", "window", "made-up-1", "mine/quiet-clock"]]);
+
+    // Once more: what a display shows by now is somebody's own, and stays until they say otherwise.
+    await page.goto(own.studio("screens"));
+    await page.goto(own.studio("first-run"));
+    await page.reload();
+    await giveToken(page, token);
+    await press("Begin");
+    await press("Next");
+    await page.getByRole("radio", { name: "Example bar" }).check();
+    await press("Put it there");
+    await expect(shown).toContainText("so the new screen goes on it");
+    // It was meant for that monitor only.
+    await page.getByRole("radio", { name: "Example 27" }).check();
+    await expect(page.getByRole("button", { name: "Open it there" })).toBeVisible();
+    await page.getByRole("radio", { name: "Example bar" }).check();
+    await expect(page.getByRole("button", { name: "Put it there" })).toBeVisible();
+    await press("Next");
+    await press("Make it");
+    await expect(page.getByRole("heading", { name: /of 5: Ready$/ })).toBeFocused();
+    expect(kept().map(({ title, screen }) => [title, screen])).toEqual([["Example bar", "mine/quiet-clock"]]);
+  });
 });

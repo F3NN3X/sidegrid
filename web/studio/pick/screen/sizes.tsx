@@ -1,6 +1,6 @@
 // What size a screen is made in: that of a monitor of this PC, a usual one, or any other.
 import { useEffect, useState } from "react";
-import type { WireMonitors } from "../../../formats/types.ts";
+import type { WireMonitor, WireMonitors } from "../../../formats/types.ts";
 import { Field } from "../../../ui/field.tsx";
 import { NumberField } from "../../../ui/number.tsx";
 import { ask, onServer } from "../../server.ts";
@@ -24,8 +24,8 @@ const [LEAST, MOST] = [100, 16_384];
 const SHAPE = 26;
 
 /** Undefined until it is known: the page can be there before it may ask, and the server can be away. */
-export function useMonitors(): Size[] | undefined {
-  const [monitors, setMonitors] = useState<Size[]>();
+export function useMonitors(): WireMonitor[] | undefined {
+  const [monitors, setMonitors] = useState<WireMonitor[]>();
   useEffect(() => {
     let isOver = false;
     const stop = onServer(async () => {
@@ -53,7 +53,7 @@ export interface Sized extends Size {
   id: string;
 }
 
-export const monitorsOf = (monitors: Size[] = []): Sized[] =>
+export const monitorsOf = <T extends Size>(monitors: T[] = []): (T & Sized)[] =>
   monitors.map((one, i) => ({ ...one, id: `monitor ${i}` }));
 
 /** The usual ones, but for those that a monitor has. */

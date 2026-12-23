@@ -1,16 +1,18 @@
 import { useState } from "react";
-import type { WireDisplay } from "../../formats/types.ts";
+import type { Displays, Display as Kept, WireDisplay } from "../../formats/types.ts";
 import { Button } from "../../ui/button.tsx";
 import { Choice } from "../../ui/choice.tsx";
 import { Field } from "../../ui/field.tsx";
 import { Note } from "../../ui/note.tsx";
 import { Row, Rows } from "../../ui/rows.tsx";
 import { Segments } from "../../ui/segments.tsx";
+import type { Doc } from "../files/document.ts";
 import { MINE } from "../files/whole.ts";
-import { openSettings } from "../frame/app.ts";
+import { inApp, openSettings } from "../frame/app.ts";
 import { look } from "../frame/displays.ts";
 import { LetIn } from "../pick/display/let-in.tsx";
-import { type Size, Sizes } from "../pick/screen/sizes.tsx";
+import { holderOf, type Monitor, monitorOf, ON_MAIN, save, whyNone, windowOn } from "../pick/display/window.ts";
+import { type Sized, Sizes } from "../pick/screen/sizes.tsx";
 import { type Chosen, sizeOf, sizesFor, THIS_PC, type Where } from "./chosen.ts";
 import styles from "./first-run.module.css";
 import { openHere } from "./open-here.ts";
@@ -24,7 +26,12 @@ const WHERE = [
 interface Props {
   chosen: Chosen;
   put: (more: Partial<Chosen>) => void;
-  monitors: Size[];
+  monitors: (Monitor & Sized)[];
+  /** In the app, the chosen monitor when Sidegrid can open a window on it. */
+  target: (Monitor & Sized) | undefined;
+  /** Somebody's own display that has its window there. It is left alone until they say otherwise. */
+  holder: Kept | undefined;
+  file: Doc<Displays>;
   displays: readonly WireDisplay[];
   /** The one that shows the screen. */
   display: WireDisplay | undefined;
@@ -36,7 +43,8 @@ interface Props {
   made: string | undefined;
 }
 
-export function Display({ chosen, put, monitors, displays, display, isOurs, others, made }: Props) {
+export function Display(props: Props) {
+  const { chosen, put, monitors, target, holder, file, displays, display, isOurs, others, made } = props;
   const [isLetting, setLetting] = useState(false);
   const [isBusy, setBusy] = useState(false);
   const [said, setSaid] = useState<string>();
@@ -44,6 +52,14 @@ export function Display({ chosen, put, monitors, displays, display, isOurs, othe
   const size = sizeOf(chosen, monitors);
   const isMonitor = where === "here" && monitors.length > 0;
   const isOn = display !== undefined && display.connections > 0;
+  const all = file.state().doc?.displays ?? [];
+  const kept = all.find(({ id }) => id === display?.id);
+  const isWindow = kept?.kind === "window";
+  const monitor = where === "here" ? monitors.find(({ id }) => id === size.id) : undefined;
+  const none = inApp && monitor ? whyNone(monitor) : undefined;
+  /** Its window is to come to the chosen monitor: a new one, or one made here that is elsewhere. */
+  const isToCome =
+    target !== undefined && (!display || (isOurs && !!kept && !holderOf(target, all, monitors) && (isWindow || !isOn)));
 
   const come = (id: string, more?: Partial<Chosen>) => {
     put({ display: id, ...more });
@@ -61,16 +77,61 @@ export function Display({ chosen, put, monitors, displays, display, isOurs, othe
     );
     setBusy(false);
   };
-  const button = (words: string) => (
-    <Button kind={display ? "plain" : "main"} disabled={isBusy} onClick={open}>
+  const openThere = async () => {
+    if (!target) return;
+    setBusy(true);
+    setSaid(undefined);
+    // One that couldn't be saved is still to come: it isn't made again.
+    const waiting = all.find((one) => one.kind === "window" && ours.includes(one.id))?.id;
+    const id = display && isOurs ? display.id : waiting;
+    const screen = made && { screen: MINE + made };
+    const done = await save(file, id, { ...windowOn(target), title: target.title, ...screen });
+    if ("id" in done) come(done.id, { ours: [...ours, done.id] });
+    else {
+      put({ ours: [...ours, done.waits] });
+      setSaid(done.why);
+    }
+    setBusy(false);
+  };
+  const button = (words: string, press = open) => (
+    <Button kind={display ? "plain" : "main"} disabled={isBusy} onClick={press}>
       {isBusy ? "One moment" : words}
     </Button>
   );
   const about = () => {
+    if (isWindow) return "Its window isn't open.";
     if (where === "other") return "Waiting for its page.";
     return isOurs ? "Waiting for its page. If your browser shows none, open it again." : "Not connected.";
   };
   const row = () => {
+    if (holder && holder.id !== display?.id && (!display || isOurs))
+      return (
+        <Row
+          title={holder.title}
+          about="It is on this monitor already. The new screen can take the place of the one it shows."
+          actions={<Button onClick={() => come(holder.id)}>Put it there</Button>}
+        />
+      );
+    if (isToCome)
+      return (
+        <Row
+          state={display ? (isOn ? "ok" : "none") : undefined}
+          title={display?.title ?? size.title}
+          about="Sidegrid opens a window that fills the monitor."
+          actions={button("Open it there", openThere)}
+        />
+      );
+    if (target && display && isWindow) {
+      const isTaken = !isOurs && monitorOf(kept, monitors) === target;
+      const state = isOn ? "It is on." : "Its window is opening.";
+      return (
+        <Row
+          state={isOn ? "ok" : "none"}
+          title={display.title}
+          about={isTaken ? "It is on this monitor already, so the new screen goes on it." : state}
+        />
+      );
+    }
     if (isOn) return <Row state="ok" title={display.title} about="It is on." />;
     if (display)
       return (
@@ -78,7 +139,7 @@ export function Display({ chosen, put, monitors, displays, display, isOurs, othe
           state="none"
           title={display.title}
           about={about()}
-          actions={where === "here" && isOurs && button("Open it again")}
+          actions={where === "here" && isOurs && !isWindow && button("Open it again")}
         />
       );
     if (where === "here")
@@ -111,7 +172,8 @@ export function Display({ chosen, put, monitors, displays, display, isOurs, othe
           legend={isMonitor ? "Which monitor" : "How large it is"}
           sizes={sizesFor(where, monitors)}
           value={size.id}
-          onValue={(id) => put({ size: id })}
+          // A window of somebody's own stays on its monitor, so for another one it is no longer meant.
+          onValue={(id) => put({ size: id, ...(inApp && isWindow && !isOurs && { display: "" }) })}
           own={isMonitor ? undefined : own}
           onOwn={(change) => put({ own: change(own) })}
         />
@@ -147,7 +209,9 @@ export function Display({ chosen, put, monitors, displays, display, isOurs, othe
           <Rows label="The display">{row()}</Rows>
         </div>
       )}
-      {where === "here" && display && isOurs && (
+      {target?.main && <Note>{ON_MAIN}</Note>}
+      {none && <Note>{none}</Note>}
+      {where === "here" && !target && display && isOurs && !isWindow && (
         <ol className={styles.steps}>
           {monitors.length > 1 && <li>Drag the browser's window onto {size.title}.</li>}
           <li>Press F11 there: the page fills the monitor. F11 brings the window back.</li>

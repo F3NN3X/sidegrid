@@ -431,6 +431,11 @@ fn place(displays: &Displays, id: &str, window: &WebviewWindow, at: Rect, how: W
             is.is_hidden = false;
         }
         still::fills(window);
+        // It was chosen in the studio. With one monitor that would be gone from sight, in the middle of the first start.
+        let studio = windows::studio(window.app_handle()).filter(|_| how == Where::Over);
+        if let Some(studio) = studio {
+            still::stays_over(&studio, at);
+        }
     } else {
         still::hide(window);
     }

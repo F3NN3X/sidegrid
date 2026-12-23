@@ -6,7 +6,7 @@ import { Field, Text } from "../../../ui/field.tsx";
 import { Note } from "../../../ui/note.tsx";
 import type { Doc } from "../../files/document.ts";
 import { say } from "../../frame/messages.tsx";
-import { newAddress, save } from "./server.ts";
+import { newAddress, save } from "../../pick/display/window.ts";
 import styles from "./window.module.css";
 
 interface Props {
