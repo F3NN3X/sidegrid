@@ -205,10 +205,11 @@ fn what_was_played_is_kept_and_goes_with_its_connection() {
     let id = studio.add(&steam);
     let file = studio.server.root.join("state/source-steam.json");
     let kept = || std::fs::read_to_string(&file).unwrap_or_default();
+    // Steam is read only while something uses it.
+    let _page = Page::open(&studio.server, "steam.*");
     studio.wait("it is on the disk", || {
         kept().contains("Dota 2").then_some(())
     });
-    let _page = Page::open(&studio.server, "steam.*");
     studio.value("steam.game", &|v| v == "Dota 2");
 
     // A restore doesn't stop for it: a backup says that nothing was left out but the key.

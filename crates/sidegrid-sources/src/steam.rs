@@ -1,5 +1,5 @@
-//! Steam: the user's profile, friends, games and what they play now, with their own key. What a page shows is asked as often as in 1.x, and
-//! the rest not at all, but for what is played now: that is asked each half minute, because the sessions are worked out from it.
+//! Steam: the user's profile, friends, games and what they play now, with their own key. What a page, a rule or an alert uses is asked as
+//! often as in 1.x, and the rest not at all. So the sessions are what was seen while something of Steam was used.
 mod api;
 mod groups;
 mod health;
@@ -13,6 +13,7 @@ use crate::connection::Connection;
 use crate::host::{Context, Run, Source};
 use crate::just::Just;
 use crate::reading::{State, Stop};
+use crate::twitch::until_shown;
 use api::{No, Steam as Api};
 use groups::{GROUPS, Group};
 use health::Health;
@@ -41,7 +42,6 @@ impl Source for Steam {
 const SECOND: Duration = Duration::from_secs(1);
 const MINUTE: Duration = Duration::from_secs(60);
 /// How often it is asked what is played now while no page shows Steam.
-const UNSEEN: Duration = Duration::from_secs(30);
 /// The wait after the key or the account isn't taken. Saved again it is asked at once.
 const STAYS: Duration = Duration::from_secs(900);
 /// How long nobody shows it before it is asked again whether it does.
@@ -153,6 +153,7 @@ async fn run(context: &Context, saved: Option<&Connection>, sessions: &mut Optio
         is_doubted: false,
     };
     loop {
+        until_shown(context, &saved.id, &["steam.*"]).await;
         if sessions.is_none()
             && let Ok(kept) = context.kept().await
         {
@@ -191,15 +192,9 @@ async fn run(context: &Context, saved: Option<&Connection>, sessions: &mut Optio
 impl Reader<'_> {
     /// Asks what is due, one thing at a time. None: something was asked. Otherwise how long there is nothing to do.
     async fn step(&mut self, sessions: &mut Option<Sessions>) -> Result<Option<Duration>, No> {
-        let is_shown = Group::Player.is_shown(self.context);
         let now = Instant::now();
-        let player = &mut self.due[Group::Player as usize];
-        if is_shown {
-            // Somebody looks again, so it isn't waited for as long as when nobody does.
-            *player = (*player).min(now + Group::Player.every());
-        }
         let all = GROUPS.into_iter();
-        let all = all.filter(|g| *g == Group::Player || g.is_shown(self.context));
+        let all = all.filter(|g| g.is_shown(self.context));
         let group = if std::mem::take(&mut self.is_doubted) {
             self.due[Group::Player as usize] = now;
             Some(Group::Player)
@@ -218,11 +213,7 @@ impl Reader<'_> {
             }
             return Ok(Some((due - now).min(SECOND)));
         }
-        let every = if group == Group::Player && !is_shown {
-            UNSEEN
-        } else {
-            group.every()
-        };
+        let every = group.every();
         self.due[group as usize] = now + every;
         let id = match &self.account {
             Some(id) => id.clone(),
