@@ -1155,9 +1155,9 @@ A widget reads these by name.
 - **Programs**: . Commands: `programs.start`.
 - **Sensors**: `sensors.*.*`.
 - **Services**: `services`, `services.ok`.
-- **Steam**: `steam.name`, `steam.picture`, `steam.level`, `steam.state`, `steam.friends`, `steam.online`, `steam.total`, `steam.playing`, `steam.game`, `steam.status`, `steam.session`, `steam.played`, `steam.average`, `steam.banner`, `steam.logo`, `steam.poster`, `steam.icon`, `steam.unlocked`, `steam.all`, `steam.achievements`, `steam.latest`, `steam.latest.picture`, `steam.today`, `steam.most`, `steam.news`, `steam.recent`, `steam.recent.time`, `steam.recent.sessions`, `steam.games`, `steam.lifetime`.
+- **Steam**: `steam.name`, `steam.picture`, `steam.level`, `steam.state`, `steam.friends`, `steam.online`, `steam.total`, `steam.playing`, `steam.friend`, `steam.friend.game`, `steam.game`, `steam.status`, `steam.session`, `steam.played`, `steam.average`, `steam.banner`, `steam.logo`, `steam.poster`, `steam.icon`, `steam.unlocked`, `steam.all`, `steam.achievements`, `steam.latest`, `steam.latest.picture`, `steam.today`, `steam.most`, `steam.news`, `steam.recent`, `steam.recent.time`, `steam.recent.sessions`, `steam.games`, `steam.lifetime`.
 - **Timer**: `timer.length`, `timer.left`, `timer.state`, `timer.round`, `timer.round.kind`. Commands: `timer.start`, `timer.focus`, `timer.pause`, `timer.stop`.
 - **Twitch**: `twitch.channel`, `twitch.live`, `twitch.viewers`.
-- **Wave Link**: `wavelink.connected`, `wavelink.channels`, `wavelink.mixes`. Commands: `wavelink.level`, `wavelink.mute`.
+- **Wave Link**: `wavelink.connected`, `wavelink.channels`, `wavelink.mixes`, `wavelink.muted`. Commands: `wavelink.level`, `wavelink.mute`.
 - **Weather**: `weather.place`, `weather.text`, `weather.kind`, `weather.temp`, `weather.feels`, `weather.wind`, `weather.gust`, `weather.humidity`, `weather.pressure`, `weather.rain`, `weather.low`, `weather.high`, `weather.uv`, `weather.uv-high`, `weather.sun`, `weather.sunrise`, `weather.sunset`, `weather.zone`, `weather.temps`, `weather.days`, `weather.hours`.
 - **YouTube**: `youtube.channel`, `youtube.live`, `youtube.viewers`.

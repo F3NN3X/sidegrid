@@ -94,6 +94,14 @@
       "label": "Friends in a game",
       "format": "int"
     },
+    "steam.friend": {
+      "label": "Friend who just came online or began a game",
+      "type": "text"
+    },
+    "steam.friend.game": {
+      "label": "Game a friend just began",
+      "type": "text"
+    },
     "steam.game": {
       "label": "Current game",
       "type": "text"

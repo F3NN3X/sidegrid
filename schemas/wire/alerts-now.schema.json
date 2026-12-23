@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "WireAlertsNow",
-  "description": "GET /api/alerts: what is wrong now, and the last 200 there were, the newest first.",
+  "description": "GET /api/alerts: what is wrong now, the last 200 there were, the newest first, and how each alert stands.",
   "type": "object",
   "properties": {
     "open": {
@@ -50,11 +50,83 @@
       "items": {
         "$ref": "#/$defs/row"
       }
+    },
+    "alerts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "WireAlertStands",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "holds": {
+            "type": "boolean",
+            "description": "What it waits for is true now, also while the alert is off. Never of a notification, or of what is only true for a moment."
+          },
+          "never": {
+            "type": "string",
+            "enum": [
+              "page",
+              "unread"
+            ],
+            "description": "Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true."
+          },
+          "lacks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The values it asks for that nobody knows now. Left out: it is never true, or asks for none."
+          },
+          "since": {
+            "type": "integer",
+            "description": "Since when it holds, or did when it came, in milliseconds since 1970. Left out: it doesn't and isn't on."
+          },
+          "waits": {
+            "type": "integer",
+            "description": "It holds and comes then, in milliseconds since 1970: it hasn't held for long enough, or came not long ago."
+          },
+          "on": {
+            "type": "boolean",
+            "description": "It came and isn't over. When it isn't in open, it came quietly or somebody has seen it."
+          },
+          "seen": {
+            "type": "boolean",
+            "description": "It is on, and somebody has seen it."
+          },
+          "quiet": {
+            "type": "string",
+            "enum": [
+              "hours",
+              "muted"
+            ],
+            "description": "Why no display would show it if it came now. Left out: one would."
+          },
+          "last": {
+            "type": "integer",
+            "description": "When it came last, in milliseconds since 1970, without tests. Left out: it isn't in the history."
+          }
+        },
+        "required": [
+          "id",
+          "holds",
+          "on",
+          "seen"
+        ],
+        "additionalProperties": false
+      },
+      "description": "In the order of the file. Empty when the file can't be read."
+    },
+    "muted": {
+      "type": "integer",
+      "description": "All are muted until then, in milliseconds since 1970. Left out: they aren't."
     }
   },
   "required": [
     "open",
-    "history"
+    "history",
+    "alerts"
   ],
   "additionalProperties": false,
   "$defs": {

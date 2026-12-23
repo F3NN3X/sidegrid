@@ -269,6 +269,18 @@ impl History {
         points::read(name, (from, now), each, keep, &steps)
     }
 
+    /// Every reading of a value that is still in memory, in the order of time. None where it became empty.
+    pub fn readings(&self, name: &str) -> Vec<(u64, Option<f64>)> {
+        let recent = lock(&self.recent);
+        let all = recent.track(name).map(|track| track.readings.iter());
+        // 80.1 is kept as the nearest there is in half the room: its shortest text gives it back.
+        let whole = |n: f32| n.to_string().parse().ok().filter(|n: &f64| !n.is_nan());
+        all.into_iter()
+            .flatten()
+            .map(|(at, n)| (at, whole(n)))
+            .collect()
+    }
+
     /// Takes everything away, in memory and on the disk.
     pub fn clear(&self) -> Result<(), String> {
         self.take_away(Db::clear, Recent::clear)

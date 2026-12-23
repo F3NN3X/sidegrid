@@ -11489,9 +11489,77 @@
       ],
       "additionalProperties": false
     },
+    "WireAlertPast": {
+      "title": "WireAlertPast",
+      "description": "What POST /api/alerts/past answers: whether the alert is true now, and when it would have come in the last five minutes. Quiet hours and a mute don't count, nor that it is off.",
+      "type": "object",
+      "properties": {
+        "holds": {
+          "type": "boolean",
+          "description": "What it waits for is true now, also while the alert is off. Never of a notification, or of what is only true for a moment."
+        },
+        "never": {
+          "type": "string",
+          "enum": [
+            "page",
+            "unread"
+          ],
+          "description": "Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true."
+        },
+        "lacks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The values it asks for that nobody knows now. Left out: it is never true, or asks for none."
+        },
+        "from": {
+          "type": "integer",
+          "description": "Since when all it asks for is known, five minutes ago at most, in milliseconds since 1970."
+        },
+        "to": {
+          "type": "integer",
+          "description": "Now, in milliseconds since 1970."
+        },
+        "times": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Each time it would have come, the oldest first, in milliseconds since 1970. Left out: nobody can tell, because it is a notification, is never true, or asks for a value without a history."
+        },
+        "without": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The values it asks for that have no history. Left out: all have one."
+        }
+      },
+      "required": [
+        "holds",
+        "from",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "WireAlertToLookBack": {
+      "title": "WireAlertToLookBack",
+      "description": "POST /api/alerts/past: an alert that needn't be saved.",
+      "type": "object",
+      "properties": {
+        "alert": {
+          "$ref": "#/$defs/Alert"
+        }
+      },
+      "required": [
+        "alert"
+      ],
+      "additionalProperties": false
+    },
     "WireAlertsNow": {
       "title": "WireAlertsNow",
-      "description": "GET /api/alerts: what is wrong now, and the last 200 there were, the newest first.",
+      "description": "GET /api/alerts: what is wrong now, the last 200 there were, the newest first, and how each alert stands.",
       "type": "object",
       "properties": {
         "open": {
@@ -11540,11 +11608,83 @@
           "items": {
             "$ref": "#/$defs/WireAlertsNowRow"
           }
+        },
+        "alerts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireAlertStands",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "holds": {
+                "type": "boolean",
+                "description": "What it waits for is true now, also while the alert is off. Never of a notification, or of what is only true for a moment."
+              },
+              "never": {
+                "type": "string",
+                "enum": [
+                  "page",
+                  "unread"
+                ],
+                "description": "Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true."
+              },
+              "lacks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The values it asks for that nobody knows now. Left out: it is never true, or asks for none."
+              },
+              "since": {
+                "type": "integer",
+                "description": "Since when it holds, or did when it came, in milliseconds since 1970. Left out: it doesn't and isn't on."
+              },
+              "waits": {
+                "type": "integer",
+                "description": "It holds and comes then, in milliseconds since 1970: it hasn't held for long enough, or came not long ago."
+              },
+              "on": {
+                "type": "boolean",
+                "description": "It came and isn't over. When it isn't in open, it came quietly or somebody has seen it."
+              },
+              "seen": {
+                "type": "boolean",
+                "description": "It is on, and somebody has seen it."
+              },
+              "quiet": {
+                "type": "string",
+                "enum": [
+                  "hours",
+                  "muted"
+                ],
+                "description": "Why no display would show it if it came now. Left out: one would."
+              },
+              "last": {
+                "type": "integer",
+                "description": "When it came last, in milliseconds since 1970, without tests. Left out: it isn't in the history."
+              }
+            },
+            "required": [
+              "id",
+              "holds",
+              "on",
+              "seen"
+            ],
+            "additionalProperties": false
+          },
+          "description": "In the order of the file. Empty when the file can't be read."
+        },
+        "muted": {
+          "type": "integer",
+          "description": "All are muted until then, in milliseconds since 1970. Left out: they aren't."
         }
       },
       "required": [
         "open",
-        "history"
+        "history",
+        "alerts"
       ],
       "additionalProperties": false
     },
@@ -12946,6 +13086,16 @@
             "test": {
               "type": "boolean",
               "description": "Somebody tries it out."
+            },
+            "waiting": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "So many more alerts wait behind this one. Left out: none."
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 2,
+              "description": "It is the newest of so many of its kind that came while the one before was still there: of the same alert, and of the same program when it is a notification. Left out: the only one."
             }
           },
           "required": [
@@ -13148,6 +13298,16 @@
             "since": {
               "type": "integer",
               "description": "Since when it is shown, in milliseconds since 1970."
+            },
+            "waiting": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "With an alert: so many more wait behind it for the island. Left out: none."
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 2,
+              "description": "With an alert: as in the event alert. Left out: the only one."
             }
           },
           "required": [
@@ -14563,7 +14723,7 @@
     },
     "WireRules": {
       "title": "WireRules",
-      "description": "GET /api/rules: how the rules of one of the user's screens stand now, and what decides on each display that shows it.",
+      "description": "GET /api/rules: how the rules of one of the user's screens stand now, those for its pages and those of its island, and what decides on each display that shows it.",
       "type": "object",
       "properties": {
         "rules": {
@@ -14694,6 +14854,84 @@
                   "until"
                 ],
                 "additionalProperties": false
+              },
+              "island": {
+                "type": "object",
+                "title": "WireIslandStands",
+                "description": "How its island stands.",
+                "properties": {
+                  "on": {
+                    "type": "boolean",
+                    "description": "There is one on the page that is shown now."
+                  },
+                  "hidden": {
+                    "type": "boolean",
+                    "description": "Somebody has hidden it."
+                  },
+                  "shows": {
+                    "type": "object",
+                    "title": "WireIslandShows",
+                    "properties": {
+                      "from": {
+                        "type": "string",
+                        "enum": [
+                          "alert",
+                          "rule"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "description": "Of the alert (as in open of GET /api/alerts) or of the rule."
+                      }
+                    },
+                    "required": [
+                      "from",
+                      "id"
+                    ],
+                    "additionalProperties": false,
+                    "description": "What it says now. Left out: nothing happens, or there is none."
+                  },
+                  "rules": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "title": "WireIslandHolding",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "since": {
+                          "type": "integer",
+                          "description": "Since when it holds, in milliseconds since 1970. Left out: it doesn't, or is only true for a moment."
+                        },
+                        "at": {
+                          "type": "integer",
+                          "description": "When it has held long enough, in milliseconds since 1970."
+                        },
+                        "done": {
+                          "type": "boolean",
+                          "description": "It still holds, but was shown for its seconds."
+                        },
+                        "last": {
+                          "type": "integer",
+                          "description": "When it was last put on this display, in milliseconds since 1970. Left out: not since the server started or the screen came."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "done"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "The rules that hold, and those that were shown."
+                  }
+                },
+                "required": [
+                  "on",
+                  "hidden",
+                  "rules"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
@@ -14706,16 +14944,57 @@
               "fixed",
               "off",
               "starts",
-              "alert"
+              "alert",
+              "island"
             ],
             "additionalProperties": false
           },
           "description": "Each display that shows the screen now."
+        },
+        "island": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireIslandRule",
+            "properties": {
+              "rule": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "As the file has it. One of another version can have more in it, or something else."
+              },
+              "holds": {
+                "type": "boolean",
+                "description": "It is true now."
+              },
+              "never": {
+                "type": "string",
+                "enum": [
+                  "page",
+                  "unread"
+                ],
+                "description": "Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true."
+              },
+              "lacks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The values it asks for that nobody knows now. Left out: it is never true."
+              }
+            },
+            "required": [
+              "rule",
+              "holds"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The rules of its island, in the order of the file."
         }
       },
       "required": [
         "rules",
-        "displays"
+        "displays",
+        "island"
       ],
       "additionalProperties": false
     },

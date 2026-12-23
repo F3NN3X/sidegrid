@@ -124,6 +124,7 @@ const PACKAGE_LIST: &str = "/api/package-list";
 const OFFER: &str = "/api/package-offers/{name}";
 const PACKAGE_USES: &str = "/api/packages/{id}/uses";
 const ALERT_TEST: &str = "/api/alerts/{id}/test";
+const ALERT_PAST: &str = "/api/alerts/past";
 const SCREEN_FILE: &str = "/api/screen/files/{name}";
 const PART_FILE: &str = "/api/screens/{package}/{id}/{*file}";
 const LIBRARY: &str = "/api/library";
@@ -242,6 +243,7 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, "/api/export/{name}", ThisPc, export::fetch),
         route(Method::GET, "/api/alerts", ThisPc, alerts::all),
         route(Method::POST, ALERT_TEST, ThisPc, alerts::test),
+        route(Method::POST, ALERT_PAST, ThisPc, alerts::past),
         route(Method::GET, "/api/agents", ThisPc, agents::all),
         route(Method::PUT, "/api/agents", ThisPc, agents::switch),
         route(Method::PUT, AGENT_LIMITS, ThisPc, agents::switch_limits),

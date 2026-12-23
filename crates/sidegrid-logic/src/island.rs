@@ -38,6 +38,16 @@ pub struct Out {
     pub next: Option<u64>,
 }
 
+/// How a rule that holds stands now.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Stand {
+    pub rule: String,
+    /// Since when it holds, and when that is long enough. None for one with `changes`, which has still to be shown.
+    pub since: Option<(u64, u64)>,
+    /// It was shown for its seconds.
+    pub done: bool,
+}
+
 #[derive(Debug, Default)]
 struct Run {
     /// The condition the times below are for: an edited `when` starts over.
@@ -116,6 +126,20 @@ impl Machine {
             }
         }
         names
+    }
+
+    /// The rules that hold, or have still to be shown, in their order.
+    pub fn stands(&self) -> Vec<Stand> {
+        let one = |rule: &IslandRule| {
+            let run = self.runs.get(rule.id.as_str())?;
+            let long = ms(rule.for_.unwrap_or(0.0));
+            (run.since.is_some() || run.fired).then(|| Stand {
+                rule: rule.id.to_string(),
+                since: run.since.map(|since| (since, since + long)),
+                done: run.spent,
+            })
+        };
+        self.rules().filter_map(one).collect()
     }
 
     /// One look. `alerts` are the alerts that are open now: those whose look is the island (or `auto`, which takes it where there is

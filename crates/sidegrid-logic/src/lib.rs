@@ -6,6 +6,7 @@ pub mod alerts;
 pub mod condition;
 pub mod island;
 pub mod pages;
+pub mod past;
 pub mod stage;
 pub mod text;
 pub mod values;

@@ -2,6 +2,7 @@
 use super::api::{Game, Player, Reached};
 use super::pictures::{self, Pictures};
 use super::sessions::Played;
+use crate::just::Just;
 use crate::reading::{Reading, finite};
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
@@ -13,6 +14,8 @@ pub(super) struct Known {
     pub player: Option<Player>,
     pub level: Option<u64>,
     pub friends: Option<Vec<Player>>,
+    /// The friend who just came online, or began a game: the name of that then.
+    pub news: Just<(String, Option<String>)>,
     pub owned: Option<Vec<Game>>,
     pub recent: Option<Vec<Game>>,
     /// Of which game, and None in it when that has nothing to reach.
@@ -20,11 +23,30 @@ pub(super) struct Known {
     /// The picture of the last one that was reached, by how the game calls it.
     pub latest: Option<(String, String)>,
     /// The game, the title and when, the newest first.
-    pub news: Option<Vec<(String, String, i64)>>,
+    pub papers: Option<Vec<(String, String, i64)>>,
     pub played: Option<Played>,
 }
 
 impl Known {
+    /// Who was there before and isn't in a new game has no news. The first time nobody has.
+    pub fn meet(&mut self, all: Vec<Player>) {
+        for friend in &all {
+            let mut before = self.friends.iter().flatten();
+            let before = before.find(|known| known.id == friend.id);
+            let (Some(before), Some(name)) = (before, &friend.name) else {
+                continue;
+            };
+            let app = |p: &Player| p.game.as_ref().map(|(app, _)| *app);
+            let game = friend.game.as_ref();
+            let game = game.filter(|_| app(friend) != app(before));
+            if game.is_some() || (friend.is_there() && !before.is_there()) {
+                let game = game.map(|(_, name)| name.as_deref().unwrap_or("A game").to_string());
+                self.news.add((name.clone(), game));
+            }
+        }
+        self.friends = Some(all);
+    }
+
     /// The game that is shown: what is played now, or what was played last. True: it is played now.
     pub fn game(&self) -> Option<(u32, Option<String>, bool)> {
         let now = self.player.as_ref().and_then(|p| p.game.clone());
@@ -163,6 +185,12 @@ pub(super) fn readings(known: &Known, pictures: &Pictures, now: i64) -> Vec<Read
     put("steam.online", json!(count(Player::is_there)));
     put("steam.playing", json!(count(|f| f.game.is_some())));
     put("steam.total", json!(friends_.map(Vec::len)));
+    let just = known.news.now();
+    put("steam.friend", json!(just.map(|(name, _)| name)));
+    put(
+        "steam.friend.game",
+        json!(just.and_then(|(_, game)| game.as_ref())),
+    );
 
     let played = known.played.as_ref();
     let session = played.and_then(|p| p.session).map(clock);
@@ -198,7 +226,7 @@ pub(super) fn readings(known: &Known, pictures: &Pictures, now: i64) -> Vec<Read
     put("steam.most", json!(most.map(|game| &game.name)));
     put(
         "steam.news",
-        json!(known.news.as_ref().map(|all| news(all))),
+        json!(known.papers.as_ref().map(|all| news(all))),
     );
 
     let now = known.pictures();
@@ -220,6 +248,40 @@ pub(super) fn readings(known: &Known, pictures: &Pictures, now: i64) -> Vec<Read
 mod tests {
     use super::*;
     use crate::declared::Declared;
+    use std::time::Duration;
+
+    /// One after the other, each for its time, and nobody who was there already.
+    #[tokio::test(start_paused = true)]
+    async fn a_friend_who_comes_or_begins_a_game_is_told_once() {
+        let friend = |id: &str, state, game: Option<u32>| Player {
+            id: id.into(),
+            name: Some(id.to_uppercase()),
+            state: Some(state),
+            game: game.map(|app| (app, Some(format!("Game {app}")))),
+            ..Player::default()
+        };
+        let mut known = Known::default();
+        let mut told = Vec::new();
+        for all in [
+            [
+                friend("a", "Offline", None),
+                friend("b", "In game", Some(1)),
+            ],
+            [friend("a", "Online", None), friend("b", "In game", Some(2))],
+            [friend("a", "Away", None), friend("b", "Online", None)],
+        ] {
+            known.meet(all.into());
+            for _ in 0..15 {
+                if known.news.look() {
+                    told.push(known.news.now().cloned());
+                }
+                tokio::time::sleep(Duration::from_secs(1)).await;
+            }
+        }
+        let b = ("B".into(), Some("Game 2".into()));
+        // Empty in between: a condition that waits for a friend hears of the second one too.
+        assert_eq!(told, [Some(("A".into(), None)), None, Some(b), None]);
+    }
 
     #[test]
     fn every_value_is_told_and_two_of_one_name_are_two_rows() {

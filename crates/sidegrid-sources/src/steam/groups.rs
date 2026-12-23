@@ -51,6 +51,8 @@ impl Group {
                 "steam.online",
                 "steam.total",
                 "steam.playing",
+                "steam.friend",
+                "steam.friend.game",
             ],
             // Also what says whether the profile shows what is played, and with that whether the sessions are all there is.
             Self::Library => &[

@@ -283,6 +283,8 @@ fn the_rules_say_which_one_decides_and_a_page_is_tried_on_one_display() {
         rule("late", json!({ "page": "one" })),
     ]);
     desk["rules"] = rules.clone();
+    let day = json!({ "id": "day", "title": "Day", "when": { "value": "clock.day", "above": -1 }, "show": "A day" });
+    desk["island"] = json!({ "rules": [day] });
     put(&server, "/api/files/screens/desk", &desk);
     let keys = ["left", "right"].map(|title| {
         let (typed, secret) = server.wait();
@@ -295,6 +297,12 @@ fn the_rules_say_which_one_decides_and_a_page_is_tried_on_one_display() {
     assert!(page.until("\"page\":\"two\"").is_some(), "the rule holds");
     let now = || told(&server.as_app("GET", "/api/rules?screen=mine/desk", &[], b""));
     let said = now();
+    let _: types::WireRules = serde_json::from_value(said.clone()).expect("as the schema has it");
+    assert_eq!(said["island"][0]["rule"], day, "as the file has it");
+    let island = &said["displays"][0]["island"];
+    let shows = json!({ "from": "rule", "id": "day" });
+    assert_eq!((&island["on"], &island["shows"]), (&json!(true), &shows));
+    assert!(island["rules"][0]["last"].is_number() && island["rules"][0]["since"].is_number());
     let each = said["rules"].as_array().expect("rules");
     let as_written: Vec<_> = each.iter().map(|one| one["rule"].clone()).collect();
     assert_eq!(json!(as_written), rules, "as the file has them");
@@ -591,4 +599,77 @@ fn no_display_hears_the_address_of_the_sensors() {
         assert!(!heard.contains(secret), "{secret}: {heard}");
         assert!(!log.contains(secret), "{secret}: {log}");
     }
+}
+
+/// What the studio asks about alerts, saved or not, and that a page stays locked when the server is ended at once.
+#[test]
+fn a_lock_outlives_the_server_and_each_alert_says_how_it_stands() {
+    let mut server = Server::start("stands");
+    put(&server, "/api/files/screens/desk", &screen("clock.day"));
+    let key = server.pair("displays");
+    let one = |id: &str, more: Value| {
+        let mut alert = json!({ "id": id, "title": id, "severity": "danger", "when": { "value": "clock.day", "above": -1 }, "look": { "style": "card", "seconds": 0 } });
+        for (key, value) in more.as_object().into_iter().flatten() {
+            alert[key] = value.clone();
+        }
+        alert
+    };
+    let all = json!([
+        one("first", json!({})),
+        one("second", json!({})),
+        one("soon", json!({ "for": 3600 })),
+        one("off", json!({ "off": true })),
+    ]);
+    put(
+        &server,
+        "/api/files/alerts",
+        &json!({ "format": 1, "alerts": all }),
+    );
+    let token = format!("Bearer {key}");
+    let mut page = Page::with(&server, &token, "names=");
+    assert!(page.until("\"waiting\":1").is_some(), "one waits behind");
+    let now = told(&server.as_app("GET", "/api/alerts", &[], b""));
+    let _: types::WireAlertsNow =
+        serde_json::from_value(now.clone()).expect("as the schema has it");
+    let each = now["alerts"].as_array().expect("alerts");
+    let of = |key: &str| each.iter().map(|one| one[key].clone()).collect::<Vec<_>>();
+    assert_eq!(json!(of("holds")), json!([true, true, true, true]));
+    assert_eq!(json!(of("on")), json!([true, true, false, false]));
+    let has = |key: &str| of(key).iter().map(|v| !v.is_null()).collect::<Vec<_>>();
+    assert_eq!(has("last"), [true, true, false, false]);
+    assert_eq!(has("waits"), [false, false, true, false]);
+
+    let past = |alert: Value| {
+        let body = json!({ "alert": alert }).to_string();
+        let said = server.as_app("POST", "/api/alerts/past", &[], body.as_bytes());
+        let said = told(&said);
+        let _: types::WireAlertPast =
+            serde_json::from_value(said.clone()).expect("as the schema has it");
+        said
+    };
+    assert_eq!(past(one("new", json!({})))["holds"], true);
+    let locked = one("page", json!({ "when": "screen.locked" }));
+    assert_eq!(past(locked)["never"], "page");
+    let note = json!({ "id": "note", "title": "Note", "severity": "info", "notice": {} });
+    assert!(past(note)["times"].is_null());
+
+    let lock = json!({ "do": "screen.lock" });
+    let displays = told(&server.as_app("GET", "/api/displays", &[], b""));
+    let id = displays["displays"][0]["id"].as_str().expect("an id");
+    let path = format!("/api/do?display={id}");
+    let done = server.as_app("POST", &path, &[], lock.to_string().as_bytes());
+    assert_eq!(done.status, 202);
+    assert!(page.until("\"locked\":true").is_some());
+    let file = server.root.join("state/locks.json");
+    let began = std::time::Instant::now();
+    while !fs::read_to_string(&file).is_ok_and(|text| text.contains("mine/desk")) {
+        assert!(began.elapsed() < support::PATIENCE, "it is written at once");
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    server.child.kill().expect("ended");
+    server.child.wait().expect("ended");
+    let again = Server::at(server.root.clone(), server.port);
+    let mut page = Page::with(&again, &token, "names=");
+    let said = page.until("\"locked\":").expect("a page");
+    assert!(said.contains("\"locked\":true"), "{said}");
 }

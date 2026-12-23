@@ -469,6 +469,8 @@ Your Steam profile, friends, current game, achievements and library.
 | `steam.online` | Friends online | number |
 | `steam.total` | Friends in all | number |
 | `steam.playing` | Friends in a game | number |
+| `steam.friend` | Friend who just came online or began a game | text |
+| `steam.friend.game` | Game a friend just began | text |
 | `steam.game` | Current game | text |
 | `steam.status` | What Steam says about the game | text |
 | `steam.session` | Time in this session | text |
@@ -530,6 +532,7 @@ The channels and mixes of Elgato Wave Link.
 | `wavelink.connected` | Wave Link is running | bool |
 | `wavelink.channels` | Wave Link channels | list of items with id, name, level, db, muted, meter, apps |
 | `wavelink.mixes` | Wave Link mixes | list of items with id, name, level, db, muted, meter, apps |
+| `wavelink.muted` | Just muted in Wave Link | text |
 
 | Command | What it does | Needs |
 | --- | --- | --- |

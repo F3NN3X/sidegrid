@@ -8,7 +8,7 @@ use crate::values::pattern::Pattern;
 use serde_json::{Value, json};
 use sidegrid_logic::Values;
 use sidegrid_logic::alerts::{Highlight, Shown};
-use sidegrid_logic::island;
+use sidegrid_logic::island::{self, Source};
 use sidegrid_logic::pages::{self, Why};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -108,6 +108,7 @@ impl Desk {
         };
         self.tried = self.tried.take().filter(|tried| tried.until > now);
         self.stand();
+        self.note_lock();
         let stage = self.stage.update(now, showing, open);
         let island = if decides {
             self.island.look(now, &view, &stage.island)
@@ -118,6 +119,7 @@ impl Desk {
                 next: None,
             }
         };
+        self.note_island(island.show.as_ref());
         let (brightness, idle, dims) = self.power(now);
         let tried = self.tried.as_ref().map(|tried| tried.until);
         let mut next = [pages.next, stage.next, island.next, dims, tried]
@@ -163,10 +165,14 @@ impl Desk {
             .collect();
         let mut alert = json!({ "lit": lit });
         if let Some(staged) = card {
-            alert["show"] = told::shown(&staged.alert, time.wall(staged.alert.started));
+            alert["show"] = told::shown(
+                &staged.alert,
+                time.wall(staged.alert.started),
+                staged.waiting,
+            );
         }
         if let Some((note, _)) = &note {
-            alert["show"] = told::shown(note, time.wall(note.started));
+            alert["show"] = told::shown(note, time.wall(note.started), 0);
         }
         let mut says = json!({ "hidden": self.hidden });
         if let Some(show) = &island.show {
@@ -175,6 +181,10 @@ impl Desk {
             });
             if let Some(severity) = show.severity {
                 says["show"]["severity"] = json!(severity);
+            }
+            let alert = stage.island.first();
+            if let Some(alert) = alert.filter(|a| show.from == Source::Alert && a.id == show.id) {
+                told::many(&mut says["show"], alert, stage.island.len() - 1);
             }
         }
         let state = pages.state;

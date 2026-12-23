@@ -34,7 +34,7 @@ pub const STATE: [&str; 5] = [
 ];
 const CONNECTIONS: &str = STATE[2];
 /// What the app writes in `state/` for itself: nobody misses it in a backup. So is what a source keeps, which goes with its connection.
-const OWN: [&str; 18] = [
+const OWN: [&str; 19] = [
     "run.json",
     // The first start is still to come.
     "first-start",
@@ -45,6 +45,8 @@ const OWN: [&str; 18] = [
     // A key belongs to this PC, and what an alert said can be private.
     "remotes.json",
     "alert-history.json",
+    // Which pages are locked on this PC's displays.
+    "locks.json",
     // What was written into the settings of this PC's coding agents, their key, and what they were answered.
     "agents.json",
     "agents.key",

@@ -1,14 +1,14 @@
 //! `/api/rules`: how the rules of a screen stand now, and trying a page out on one display.
 use super::answer::{Answer, Wrong, json};
 use super::{Shared, asked, said};
-use crate::logic::{Act, judged};
+use crate::logic::{Act, judged, when_of};
 use crate::store::{Doc, Kind};
 use axum::body::Bytes;
 use axum::extract::State;
 use axum::http::{StatusCode, Uri};
 use axum::response::IntoResponse;
 use serde_json::{Value, json as value};
-use sidegrid_formats::types::{WirePageToTry, WireTryPage};
+use sidegrid_formats::types::{IslandRule, Rule, WirePageToTry, WireTryPage};
 use std::sync::Arc;
 
 type App = State<Arc<Shared>>;
@@ -21,14 +21,27 @@ pub async fn all(State(shared): App, uri: Uri) -> Answer {
     let doc = Doc::new(Kind::Screens, Some(id))?;
     let read = Arc::clone(&shared).files(move |store| store.read(&doc));
     let doc: Value = serde_json::from_slice(&read.await?.json).map_err(|_| Wrong::failed())?;
-    let rules = doc["rules"].as_array().map_or(&[][..], Vec::as_slice);
     let mut displays = shared.logic.rules(&screen).await?;
     for display in &mut displays {
         let id = display["id"].as_str().unwrap_or_default();
         display["connections"] = shared.values.connections.of(id).into();
     }
-    let told = value!({ "rules": judged(rules, &shared.values), "displays": displays });
+    let told = value!({
+        "rules": with_rule(&doc["rules"], |all| judged(all, &shared.values, when_of::<Rule>)),
+        "island": with_rule(&doc["island"]["rules"], |all| judged(all, &shared.values, when_of::<IslandRule>)),
+        "displays": displays,
+    });
     Ok(json(StatusCode::OK, &told))
+}
+
+/// Each of these rules as the file has it, with what is said of it.
+fn with_rule(rules: &Value, judge: impl Fn(&[Value]) -> Vec<Value>) -> Vec<Value> {
+    let rules = rules.as_array().map_or(&[][..], Vec::as_slice);
+    let mut all = judge(rules);
+    for (one, rule) in all.iter_mut().zip(rules) {
+        one["rule"] = rule.clone();
+    }
+    all
 }
 
 pub async fn try_out(State(shared): App, body: Bytes) -> Answer {

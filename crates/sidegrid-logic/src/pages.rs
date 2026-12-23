@@ -413,6 +413,20 @@ impl Pages {
         }
     }
 
+    /// The page that is locked: under an alert's, when one has the page.
+    pub fn locked(&self) -> Option<&str> {
+        let own = self.under.as_ref().map_or(&self.state.page, |(p, _)| p);
+        self.state.locked.then_some(own)
+    }
+
+    /// Locked as it was before: on this page, when there is one.
+    pub fn lock_again(&mut self, page: &str) {
+        if self.setup.fixed.is_none() && self.has(page) {
+            self.state.page = page.to_string();
+        }
+        self.state.locked = true;
+    }
+
     /// The page stays as it is, over the rules and over a finger, until it is undone. Only an alert's `go` is stronger.
     pub fn lock(&mut self, now: u64, on: bool) -> Out {
         let before = self.state.clone();

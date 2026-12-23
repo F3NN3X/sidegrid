@@ -364,6 +364,16 @@
             "test": {
               "type": "boolean",
               "description": "Somebody tries it out."
+            },
+            "waiting": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "So many more alerts wait behind this one. Left out: none."
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 2,
+              "description": "It is the newest of so many of its kind that came while the one before was still there: of the same alert, and of the same program when it is a notification. Left out: the only one."
             }
           },
           "required": [
@@ -449,6 +459,16 @@
             "since": {
               "type": "integer",
               "description": "Since when it is shown, in milliseconds since 1970."
+            },
+            "waiting": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "With an alert: so many more wait behind it for the island. Left out: none."
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 2,
+              "description": "With an alert: as in the event alert. Left out: the only one."
             }
           },
           "required": [

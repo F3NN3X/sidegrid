@@ -312,6 +312,11 @@ impl Values {
         self.about.has_history(name)
     }
 
+    /// Whether it is true or false, and not a number.
+    pub fn is_bool(&self, name: &str) -> bool {
+        self.about.is_bool(name)
+    }
+
     /// The list, for a field of one of its rows that has a history.
     pub fn list_of<'a>(&self, name: &'a str) -> Option<&'a str> {
         self.about.list_of(name)

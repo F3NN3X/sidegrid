@@ -32,7 +32,7 @@ impl<'a> Desk<'a> {
         let time = clock.time_at(began, WALL, 720);
         let mut desk = Self {
             world,
-            brain: Brain::new(files.found.clone(), time),
+            brain: Brain::new(files.found.clone(), Default::default(), time),
             files,
             known: Known::default(),
             clock,
@@ -459,4 +459,68 @@ async fn the_next_look_at_the_files_counts_from_the_end_of_the_last() {
     assert!(!reading.is_free());
     assert!(reading.done().await.is_some() && reading.is_free());
     assert!(reading.ended.duration_since(began) >= Duration::from_millis(200));
+}
+
+/// Each screen of a display has a lock of its own, and another one starts without.
+#[test]
+fn a_lock_waits_for_its_screen() {
+    let world = World::new("locks", &timer());
+    for id in ["own", "other"] {
+        world.screen(id, id, &json!([]));
+    }
+    world.display(&json!({ "screen": "mine/own" }));
+    let mut desk = Desk::new(&world);
+    let second = Duration::from_secs(1);
+    let two = Act::Page {
+        page: "two".into(),
+        key: true,
+    };
+    let to = |name: &str| Act::Screen(Some(name.into()));
+    let is_locked = |told: &Told| event(told, "page")["locked"] == true;
+    assert_eq!(desk.act(two.clone()), Ok(()));
+    assert_eq!(desk.act(Act::Lock), Ok(()));
+    desk.files
+        .look(&BTreeSet::from(["mine/other".into()]), true);
+    let (time, found) = (desk.time(second, 720), desk.files.found.clone());
+    desk.brain.set(found, &desk.known, time);
+    assert_eq!(desk.act(to("mine/other")), Ok(()));
+    assert!(!is_locked(&desk.at(second * 2, 720)));
+    assert_eq!(desk.act(Act::Next), Ok(()));
+    assert_eq!(desk.act(to("mine/own")), Ok(()));
+    let told = desk.at(second * 3, 720);
+    assert_eq!((page(&told), is_locked(&told)), ("two", true));
+    let kept = json!({ "desk": { "mine/own": "two" } });
+    assert_eq!(json!(desk.brain.locks()), kept);
+    assert_eq!(desk.act(two), Err(No::Locked));
+    assert_eq!(desk.act(Act::Lock), Ok(()));
+    assert!(desk.brain.locks().is_empty());
+}
+
+/// A processor that was at 95 degrees twice in the last five minutes, for 20 seconds, and once for only three.
+#[test]
+fn an_alert_that_is_not_saved_says_when_it_would_have_come() {
+    let world = World::new("past", &timer());
+    let end = crate::clock::millis() / 1000 * 1000;
+    let hot = |ago: u64| matches!(ago, 220..240 | 150..153 | 40..60);
+    for ago in (0..=400).rev() {
+        let temp = if hot(ago) { 95.0 } else { 60.0 };
+        let reading = ("cpu.temp".into(), Some(temp));
+        world.readings.record(end - ago * 1000, &[reading]);
+    }
+    let look = |when: Value| {
+        let alert =
+            json!({ "id": "hot", "title": "Hot", "severity": "danger", "for": 10, "when": when });
+        let alert = serde_json::from_value(alert).expect("an alert");
+        past(alert, &Value::Null, &world.parts.values, &world.readings)
+    };
+    let said = look(json!({ "value": "cpu.temp", "above": 85 }));
+    // 10 seconds after each began.
+    assert_eq!(said["times"], json!([end - 229_000, end - 49_000]));
+    let from = said["to"].as_u64().map(|to| to - 300_000);
+    assert_eq!(said["from"].as_u64(), from);
+    let said = look(json!({ "value": "timer.state", "is": "running" }));
+    assert_eq!(
+        (&said["times"], &said["without"]),
+        (&Value::Null, &json!(["timer.state"]))
+    );
 }

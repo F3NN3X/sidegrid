@@ -3,11 +3,12 @@
 use super::carried::{Carried, Was};
 use super::desk::Desk;
 use super::files::Found;
+use super::locks::Locks;
 use super::time::Time;
 use super::told::{self, Told};
 use crate::values::known::Known;
 use serde_json::{Map, Value, json};
-use sidegrid_logic::alerts::{Clock, Event, Machine, Notice, Out, Shown};
+use sidegrid_logic::alerts::{Clock, Event, Machine, Notice, Out, Shown, Stand};
 use sidegrid_logic::pages::{Pages, Setup, Why};
 use sidegrid_logic::{Values, island, text};
 use std::collections::BTreeSet;
@@ -104,6 +105,8 @@ pub struct Brain {
     /// Whether the values are there to decide by. Until then every display shows its first page, and nothing else happens.
     pub decides: bool,
     pub carried: Carried,
+    /// Of displays that aren't there: the file with them may be one that can't be read now.
+    locks: Locks,
 }
 
 /// Every name that a rule, an alert or an island in these files reads or says. Also of the screens that no display shows now: one that
@@ -131,7 +134,7 @@ pub fn names_of(found: &Found) -> Vec<String> {
 }
 
 impl Brain {
-    pub fn new(found: Found, time: Time) -> Self {
+    pub fn new(found: Found, locks: Locks, time: Time) -> Self {
         let mut brain = Self {
             alerts: Machine::new((*found.alerts).clone()),
             desks: Vec::new(),
@@ -139,6 +142,7 @@ impl Brain {
             muted: None,
             decides: true,
             carried: Carried::default(),
+            locks,
         };
         brain.found.alerts = Arc::clone(&found.alerts);
         brain.set(found, &Known::default(), time);
@@ -165,7 +169,10 @@ impl Brain {
             let id = display["id"].as_str().unwrap_or_default();
             let at = desks.iter().position(|desk| desk.id == id);
             let desk = at.map(|at| desks.swap_remove(at));
-            let mut desk = desk.unwrap_or_else(|| Desk::new(id, time.now));
+            let mut desk = desk.unwrap_or_else(|| {
+                let locks = self.locks.remove(id).unwrap_or_default();
+                Desk::new(id, locks, time.now)
+            });
             desk.set(display, &self.found, time.now);
             self.desks.push(desk);
         }
@@ -316,6 +323,31 @@ impl Brain {
     pub fn rules(&self, screen: &str, time: Time) -> Vec<Value> {
         let its = self.desks.iter().filter(|desk| desk.name() == screen);
         its.map(|desk| desk.stands(self.decides, time)).collect()
+    }
+
+    /// How each alert stands, as `WireAlertStands` without what only its values say.
+    pub fn stands(&self, time: Time) -> Vec<Value> {
+        let one = |stand: Stand| {
+            let mut told = json!({ "id": stand.alert, "on": stand.on, "seen": stand.seen });
+            for (key, at) in [("since", stand.since), ("waits", stand.waits)] {
+                if let Some(at) = at {
+                    told[key] = time.wall(at).into();
+                }
+            }
+            if let Some(quiet) = stand.quiet {
+                told["quiet"] = json!(quiet);
+            }
+            told
+        };
+        let stands = self.alerts.stands(clock(time));
+        stands.into_iter().map(one).collect()
+    }
+
+    /// The pages that are locked now.
+    pub fn locks(&self) -> Locks {
+        let own = self.desks.iter().filter(|desk| !desk.locks.is_empty());
+        let own = own.map(|desk| (desk.id.clone(), desk.locks.clone()));
+        self.locks.clone().into_iter().chain(own).collect()
     }
 
     /// A Windows notification came.

@@ -7503,7 +7503,52 @@ export interface WireAgentAnswer {
   answer: "allow" | "deny" | "none" | "gone";
 }
 /**
- * GET /api/alerts: what is wrong now, and the last 200 there were, the newest first.
+ * What POST /api/alerts/past answers: whether the alert is true now, and when it would have come in the last five minutes. Quiet hours and a mute don't count, nor that it is off.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireAlertPast".
+ */
+export interface WireAlertPast {
+  /**
+   * What it waits for is true now, also while the alert is off. Never of a notification, or of what is only true for a moment.
+   */
+  holds: boolean;
+  /**
+   * Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true.
+   */
+  never?: "page" | "unread";
+  /**
+   * The values it asks for that nobody knows now. Left out: it is never true, or asks for none.
+   */
+  lacks?: string[];
+  /**
+   * Since when all it asks for is known, five minutes ago at most, in milliseconds since 1970.
+   */
+  from: number;
+  /**
+   * Now, in milliseconds since 1970.
+   */
+  to: number;
+  /**
+   * Each time it would have come, the oldest first, in milliseconds since 1970. Left out: nobody can tell, because it is a notification, is never true, or asks for a value without a history.
+   */
+  times?: number[];
+  /**
+   * The values it asks for that have no history. Left out: all have one.
+   */
+  without?: string[];
+}
+/**
+ * POST /api/alerts/past: an alert that needn't be saved.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireAlertToLookBack".
+ */
+export interface WireAlertToLookBack {
+  alert: Alert;
+}
+/**
+ * GET /api/alerts: what is wrong now, the last 200 there were, the newest first, and how each alert stands.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireAlertsNow".
@@ -7511,6 +7556,14 @@ export interface WireAgentAnswer {
 export interface WireAlertsNow {
   open: WireOpenAlert[];
   history: WireAlertsNowRow[];
+  /**
+   * In the order of the file. Empty when the file can't be read.
+   */
+  alerts: WireAlertStands[];
+  /**
+   * All are muted until then, in milliseconds since 1970. Left out: they aren't.
+   */
+  muted?: number;
 }
 export interface WireOpenAlert {
   /**
@@ -7574,6 +7627,45 @@ export interface WireAlertsNowRow {
    */
   quiet: boolean;
   test: boolean;
+}
+export interface WireAlertStands {
+  id: string;
+  /**
+   * What it waits for is true now, also while the alert is off. Never of a notification, or of what is only true for a moment.
+   */
+  holds: boolean;
+  /**
+   * Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true.
+   */
+  never?: "page" | "unread";
+  /**
+   * The values it asks for that nobody knows now. Left out: it is never true, or asks for none.
+   */
+  lacks?: string[];
+  /**
+   * Since when it holds, or did when it came, in milliseconds since 1970. Left out: it doesn't and isn't on.
+   */
+  since?: number;
+  /**
+   * It holds and comes then, in milliseconds since 1970: it hasn't held for long enough, or came not long ago.
+   */
+  waits?: number;
+  /**
+   * It came and isn't over. When it isn't in open, it came quietly or somebody has seen it.
+   */
+  on: boolean;
+  /**
+   * It is on, and somebody has seen it.
+   */
+  seen: boolean;
+  /**
+   * Why no display would show it if it came now. Left out: one would.
+   */
+  quiet?: "hours" | "muted";
+  /**
+   * When it came last, in milliseconds since 1970, without tests. Left out: it isn't in the history.
+   */
+  last?: number;
 }
 /**
  * The body of POST /api/answer: what somebody says to a request of an agent. Only a display can, and only one that may.
@@ -8624,6 +8716,14 @@ export interface WireAlert {
    * Somebody tries it out.
    */
   test: boolean;
+  /**
+   * So many more alerts wait behind this one. Left out: none.
+   */
+  waiting?: number;
+  /**
+   * It is the newest of so many of its kind that came while the one before was still there: of the same alert, and of the same program when it is a notification. Left out: the only one.
+   */
+  count?: number;
 }
 /**
  * As the alerts file has it, with what is left out filled in.
@@ -8677,6 +8777,14 @@ export interface WireIslandShow {
    * Since when it is shown, in milliseconds since 1970.
    */
   since: number;
+  /**
+   * With an alert: so many more wait behind it for the island. Left out: none.
+   */
+  waiting?: number;
+  /**
+   * With an alert: as in the event alert. Left out: the only one.
+   */
+  count?: number;
 }
 /**
  * How bright a display is.
@@ -9458,7 +9566,7 @@ export interface WireRestored {
   backup: string;
 }
 /**
- * GET /api/rules: how the rules of one of the user's screens stand now, and what decides on each display that shows it.
+ * GET /api/rules: how the rules of one of the user's screens stand now, those for its pages and those of its island, and what decides on each display that shows it.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireRules".
@@ -9472,6 +9580,10 @@ export interface WireRules {
    * Each display that shows the screen now.
    */
   displays: WireRulesDisplay[];
+  /**
+   * The rules of its island, in the order of the file.
+   */
+  island: WireIslandRule[];
 }
 export interface WireRule {
   /**
@@ -9537,6 +9649,7 @@ export interface WireRulesDisplay {
    */
   waits?: number;
   tried?: WireTriedPage;
+  island: WireIslandStands;
 }
 export interface WireHolding {
   id: string;
@@ -9554,6 +9667,73 @@ export interface WireTriedPage {
    * When it goes back by itself, in milliseconds since 1970.
    */
   until: number;
+}
+/**
+ * How its island stands.
+ */
+export interface WireIslandStands {
+  /**
+   * There is one on the page that is shown now.
+   */
+  on: boolean;
+  /**
+   * Somebody has hidden it.
+   */
+  hidden: boolean;
+  shows?: WireIslandShows;
+  /**
+   * The rules that hold, and those that were shown.
+   */
+  rules: WireIslandHolding[];
+}
+/**
+ * What it says now. Left out: nothing happens, or there is none.
+ */
+export interface WireIslandShows {
+  from: "alert" | "rule";
+  /**
+   * Of the alert (as in open of GET /api/alerts) or of the rule.
+   */
+  id: string;
+}
+export interface WireIslandHolding {
+  id: string;
+  /**
+   * Since when it holds, in milliseconds since 1970. Left out: it doesn't, or is only true for a moment.
+   */
+  since?: number;
+  /**
+   * When it has held long enough, in milliseconds since 1970.
+   */
+  at?: number;
+  /**
+   * It still holds, but was shown for its seconds.
+   */
+  done: boolean;
+  /**
+   * When it was last put on this display, in milliseconds since 1970. Left out: not since the server started or the screen came.
+   */
+  last?: number;
+}
+export interface WireIslandRule {
+  /**
+   * As the file has it. One of another version can have more in it, or something else.
+   */
+  rule: {
+    [k: string]: unknown;
+  };
+  /**
+   * It is true now.
+   */
+  holds: boolean;
+  /**
+   * Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true.
+   */
+  never?: "page" | "unread";
+  /**
+   * The values it asks for that nobody knows now. Left out: it is never true.
+   */
+  lacks?: string[];
 }
 /**
  * The answer to a write that was done.

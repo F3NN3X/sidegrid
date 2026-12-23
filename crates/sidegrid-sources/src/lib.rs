@@ -19,6 +19,7 @@ mod connection;
 pub mod deck;
 mod declared;
 mod host;
+mod just;
 mod machine;
 mod media;
 mod net;
