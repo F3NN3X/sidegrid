@@ -33,7 +33,7 @@ A setting is saved and used at once, and `Ctrl+Z` takes it back. Two wait for a 
 
 - **The server.** Your displays get everything from it. When it starts again they wait a few seconds and go on by themselves.
 - **Start the server again when it stops by itself.** Your displays come back without you then. Off: they wait until you open Sidegrid from the tray.
-- **Let other devices connect.** A tablet or a phone in your network can be a display then. Whoever isn't in your own network gets no answer. Off: only this PC.
+- **Let other devices connect.** A tablet or a phone in your network can be a display then. Devices in your network get an answer, and in a VPN such as Tailscale. The internet doesn't. Off: only this PC.
 - **Other PCs may edit.** A PC that you let in by its code, under Screens, can change your screens, widgets, themes and library in its browser. Off: only this PC, and whoever is connected is out at once.
 - **Port.** Another one is only needed when a program on this PC has this one.
 - **Other names of this PC.** Sidegrid answers only to names it knows. Add one that your router or your own name server gives this PC.

@@ -36,7 +36,7 @@ use tokio::sync::{Notify, Semaphore};
 pub use trying::Tried;
 use trying::Trying;
 use updates::Updates;
-pub use updates::{AGAIN, EVERY, FIRST};
+pub use updates::{AGAIN, waits};
 
 const KEYS: (What, &str, &str) = (What::Keys, "/api/v1/keys", "x-key-list-sequence");
 const CATALOG: (What, &str, &str) = (What::Catalog, "/api/v2/catalog", "x-catalog-sequence");

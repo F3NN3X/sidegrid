@@ -76,7 +76,7 @@ When the screen brings alerts, tick **Add its alerts to mine too** if you want t
 
 ## A newer one
 
-Packages from Themely update by themselves. Sidegrid looks two minutes after it starts, and then every six hours. A newer version goes in when it does nothing more than the one you have, and your displays show the old one until the new one is there. **What was updated** under [Installed](studio:marketplace/installed) lists them.
+Packages from Themely update by themselves. While one is installed, Sidegrid looks two minutes after it starts, and then every six hours. Without one it asks Themely only when you use the Marketplace or open a package's file. A newer version goes in when it does nothing more than the one you have, and your displays show the old one until the new one is there. **What was updated** under [Installed](studio:marketplace/installed) lists them.
 
 A version that does more waits for you, and [Marketplace](studio:marketplace) has a number on its icon. Press **Update to** beside the package, read what is new, and press **Replace**.
 

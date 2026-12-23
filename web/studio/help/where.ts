@@ -37,7 +37,7 @@ export const OF_SETTINGS: Readonly<Record<string, string>> = {
   backups: "files-and-backups/make-a-backup",
   safety: "settings/safety",
   trouble: "troubleshooting/the-log-and-the-report",
-  about: "settings/about",
+  about: "new-in-2",
 };
 
 /** Which of the app's windows this is. The studio has none of these names. */
