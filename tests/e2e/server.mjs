@@ -32,8 +32,10 @@ export async function freePort() {
 export function ownServer(sources, more = {}) {
   // Not the scripts' helper too: the Rust tests run beside this, and use one that is built with more in it.
   execFileSync("cargo", ["build", "--quiet", "--locked", "-p", "sidegrid-server"], { stdio: "inherit" });
-  const folder = mkdtempSync(join(tmpdir(), "sidegrid-e2e-"));
-  mkdirSync(join(folder, "state"));
+  const scratch = mkdtempSync(join(tmpdir(), "sidegrid-e2e-"));
+  const [folder, temp] = [join(scratch, "data"), join(scratch, "temp")];
+  mkdirSync(join(folder, "state"), { recursive: true });
+  mkdirSync(temp);
   let server;
   let port = 0;
 
@@ -46,6 +48,9 @@ export function ownServer(sources, more = {}) {
         SIDEGRID_DATA_DIR: folder,
         SIDEGRID_PORT: String(port),
         SIDEGRID_SOURCES: sources,
+        // It is ended in the middle of its work, so what it puts there has to go with the rest.
+        TEMP: temp,
+        TMP: temp,
       },
       stdio: ["ignore", "pipe", "ignore"],
     });
@@ -82,7 +87,7 @@ export function ownServer(sources, more = {}) {
     studio: (section = "") => `http://studio.localhost:${port}/studio/#${section}`,
     async remove() {
       await kill();
-      rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
+      rmSync(scratch, { recursive: true, force: true, maxRetries: 5 });
     },
   };
 }

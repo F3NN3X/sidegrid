@@ -4,7 +4,7 @@ use serde_json::Value;
 use sidegrid_server::client::{Reply, ask};
 use sidegrid_server::run_file;
 use std::io::{BufRead, BufReader};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::Duration;
 
@@ -52,6 +52,9 @@ impl Server {
 
     /// Started this way. What comes before the line that says it is ready is another program's.
     pub fn by(root: PathBuf, mut command: Command) -> Self {
+        let temp = temp(&root);
+        std::fs::create_dir_all(&temp).expect("made");
+        command.env("TEMP", &temp).env("TMP", &temp);
         let mut child = command.spawn().expect("started");
         let mut out = BufReader::new(child.stdout.take().expect("its output"));
         let mut line = String::new();
@@ -120,11 +123,34 @@ pub fn told(reply: &Reply) -> Value {
     serde_json::from_slice(&reply.body).expect("JSON")
 }
 
+/// A server's own folder for what only lasts a moment, beside its data: one that is ended at once doesn't tidy up.
+fn temp(root: &Path) -> PathBuf {
+    let mut temp = root.as_os_str().to_owned();
+    temp.push("-temp");
+    temp.into()
+}
+
 impl Drop for Server {
     fn drop(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
+        // What Windows keeps for the scripts of its packages, and of no others: another check may run beside this one.
+        let packages = sidegrid_formats::installed::all(&self.root).unwrap_or_default();
+        let names = packages.keys();
+        let mut names: Vec<_> = names
+            .map(|id| sidegrid_server::plugins::container(&self.root, id))
+            .collect();
         let _ = std::fs::remove_dir_all(&self.root);
+        // The helpers end a moment after the server, and stand in this until then.
+        let temp = temp(&self.root);
+        for _ in 0..50 {
+            names.retain(|name| sidegrid_scripts::remove_container(name).is_err());
+            let _ = std::fs::remove_dir_all(&temp);
+            if names.is_empty() && !temp.exists() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
     }
 }
 

@@ -2,7 +2,7 @@
 #![allow(unsafe_code)]
 // Each call is made on a handle opened here and closed once, or on this process.
 
-pub use super::container::kept_for;
+pub use super::container::{kept_for, remove_all_of};
 use super::rights::{Sid, user};
 use super::windows::{own, wide};
 use std::ffi::c_void;

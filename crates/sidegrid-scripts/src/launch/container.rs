@@ -29,12 +29,14 @@ use windows_sys::Win32::System::Registry::{
 };
 use windows_sys::Win32::System::Threading::{CreateMutexW, ReleaseMutex, WaitForSingleObject};
 
-/// What the name of every AppContainer of ours begins with. A test build has another, so that removing all of them leaves the
-/// app's alone.
+/// What the name of every AppContainer of ours begins with. A build for tests has another, and so has every debug build, so that
+/// removing theirs leaves the app's alone.
 const PREFIX: &str = if cfg!(feature = "probe") {
     "sidegrid.scripts.test."
 } else if cfg!(feature = "trial") {
     "sidegrid.scripts.trial."
+} else if cfg!(debug_assertions) {
+    "sidegrid.scripts.test."
 } else {
     "sidegrid.scripts."
 };
@@ -58,8 +60,13 @@ fn moniker(name: &str) -> String {
 }
 
 fn is_ours(moniker: &str) -> bool {
+    begins_with(PREFIX, moniker)
+}
+
+/// Whether it is one of the build that has this prefix. The app's is the beginning of the others, but a hash has no dot in it.
+fn begins_with(prefix: &str, moniker: &str) -> bool {
     moniker
-        .strip_prefix(PREFIX)
+        .strip_prefix(prefix)
         .is_some_and(|rest| rest.len() == HASH && rest.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
@@ -207,6 +214,17 @@ fn remove(moniker: &str) -> io::Result<()> {
 /// Removes every AppContainer this user has for helpers, for when the app is uninstalled. One that cannot be removed does not keep
 /// the others: the first error is given back at the end.
 pub fn remove_all_containers() -> io::Result<()> {
+    remove_each(is_ours)
+}
+
+/// The same with only these to be found, for a test: another run of it on this PC may be using its own.
+#[cfg(feature = "probe")]
+pub fn remove_all_of(names: &[&str]) -> io::Result<()> {
+    let own: Vec<String> = names.iter().map(|name| moniker(name)).collect();
+    remove_each(|found| is_ours(found) && own.iter().any(|name| name == found))
+}
+
+fn remove_each(is_one: impl Fn(&str) -> bool) -> io::Result<()> {
     let mut found = with_a_key()?;
     // One whose making or removing was cut off may have only its folder left.
     if let Some(local) = std::env::var_os("LOCALAPPDATA")
@@ -219,7 +237,7 @@ pub fn remove_all_containers() -> io::Result<()> {
         );
     }
     let mut result = Ok(());
-    for moniker in found.iter().filter(|name| is_ours(name)) {
+    for moniker in found.iter().filter(|name| is_one(name)) {
         result = result.and(remove(moniker));
     }
     result
@@ -310,6 +328,16 @@ mod tests {
             "microsoft.photos",
         ] {
             assert!(!is_ours(other), "{other}");
+        }
+        // Neither the app nor a build for tests takes the other's for its own.
+        let all = ["", "test.", "trial."].map(|kind| format!("sidegrid.scripts.{kind}"));
+        assert!(PREFIX != all[0] && all.iter().any(|prefix| prefix == PREFIX));
+        for prefix in &all {
+            let name = format!("{prefix}{}", &one[PREFIX.len()..]);
+            assert!(name.len() <= 64, "Windows takes no longer one: {name}");
+            for other in &all {
+                assert_eq!(begins_with(other, &name), other == prefix, "{other} {name}");
+            }
         }
     }
 }
