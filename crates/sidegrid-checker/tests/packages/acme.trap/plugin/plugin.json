@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "connections": [
+    {
+      "id": "main",
+      "title": "My service",
+      "address": "yours",
+      "example": "https://service.example",
+      "auth": { "bearer": "key" },
+      "fields": [{ "type": "secret", "id": "key", "title": "Token" }]
+    }
+  ],
+  "asks": { "status": { "every": 30, "connection": "main", "get": { "status": "api/status" } } },
+  "values": { "online": { "label": "Online", "type": "bool" } }
+}

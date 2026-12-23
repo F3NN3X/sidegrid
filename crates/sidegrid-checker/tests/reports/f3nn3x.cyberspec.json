@@ -1,0 +1,26 @@
+{
+  "checksVersion": 1,
+  "id": "f3nn3x.cyberspec",
+  "title": "Cyberspec",
+  "version": "2.0.0",
+  "needs": {
+    "sidegrid": null,
+    "packages": {}
+  },
+  "kinds": [
+    "themes"
+  ],
+  "moves": true,
+  "may": [
+    {
+      "id": "script",
+      "title": "Its own script",
+      "detail": "Draws with its own script, shut in."
+    }
+  ],
+  "digest": "f23525864faa49290c144f504aa44b911a5a0a84c8d12b0c319e1dacce96409b",
+  "notRun": [
+    "themes/cyberspec/effects/hud.js"
+  ],
+  "findings": []
+}

@@ -22,6 +22,8 @@ const LOCK: &str = ".lock";
 const LONGEST_LIST: u32 = 32 * 1024 * 1024;
 /// A folder with no lock in it is one that is just being made, until it is this old.
 const YOUNG: Duration = Duration::from_secs(3600);
+/// A lock is held by then, where making it and holding it are two steps.
+const LOCKED: Duration = Duration::from_secs(60);
 
 /// A folder made new for one unpacking. It holds a lock that only the program that made it can hold, so a later program can tell
 /// a folder that is in use from one that was left behind. It is removed when it is dropped, whatever happened in between.
@@ -43,18 +45,23 @@ fn exclusive(options: &mut fs::OpenOptions) -> &mut fs::OpenOptions {
 
 /// Whether the program that made this folder may still be using it.
 fn in_use(dir: &Path) -> bool {
-    let lock = dir.join(LOCK);
-    if lock.is_file() {
-        // Nobody else can open it while its owner holds it.
-        return exclusive(fs::OpenOptions::new().read(true))
-            .open(&lock)
-            .is_err();
-    }
-    fs::metadata(dir)
+    let age = fs::metadata(dir)
         .and_then(|m| m.modified())
         .ok()
-        .and_then(|t| t.elapsed().ok())
-        .is_none_or(|age| age < YOUNG)
+        .and_then(|t| t.elapsed().ok());
+    let lock = dir.join(LOCK);
+    if lock.is_file() {
+        // Elsewhere than on Windows it is locked a moment after it is made.
+        if !cfg!(windows) && age.is_none_or(|age| age < LOCKED) {
+            return true;
+        }
+        // Nobody else can open it while its owner holds it, or lock it.
+        let is_free = exclusive(fs::OpenOptions::new().read(true))
+            .open(&lock)
+            .is_ok_and(|lock| cfg!(windows) || lock.try_lock().is_ok());
+        return !is_free;
+    }
+    age.is_none_or(|age| age < YOUNG)
 }
 
 /// Whether the name is exactly one this program gives: `sidegrid-unpack-<pid>-<nanos>-<n>`, and nothing else.
@@ -71,9 +78,6 @@ fn ours(name: &str) -> bool {
 /// Removes the folders that earlier runs left behind in `parent`: those whose program is gone. A link is never followed or removed.
 /// Every unpacking does this first.
 pub fn clear_unpacked(parent: &Path) {
-    if !cfg!(windows) {
-        return;
-    }
     let Ok(all) = fs::read_dir(parent) else {
         return;
     };
@@ -113,6 +117,11 @@ impl Scratch {
             let lock = exclusive(fs::OpenOptions::new().write(true).create_new(true))
                 .open(path.join(LOCK))
                 .ok();
+            if !cfg!(windows)
+                && let Some(lock) = &lock
+            {
+                let _ = lock.try_lock();
+            }
             return Ok(Self { path, lock });
         }
         Err("cannot make a folder to unpack into".to_string())
@@ -198,13 +207,71 @@ fn why(problem: impl Into<String>, fix: impl Into<String>) -> Why {
     (problem.into(), fix.into())
 }
 
+/// Why there is no unpacked package.
+pub(crate) enum Stopped {
+    /// The archive is not one to unpack.
+    Refused(Vec<Why>),
+    /// This PC couldn't: a full drive, a folder that isn't there. It says nothing of the archive.
+    Machine(Why),
+}
+
+impl From<Vec<Why>> for Stopped {
+    fn from(all: Vec<Why>) -> Self {
+        Self::Refused(all)
+    }
+}
+
+impl Stopped {
+    fn machine(problem: impl Into<String>) -> Self {
+        Self::Machine(why(problem, ""))
+    }
+
+    /// For who tells a person, who can see which of the two it is.
+    fn all(self) -> Vec<Why> {
+        match self {
+            Self::Refused(all) => all,
+            Self::Machine(one) => vec![one],
+        }
+    }
+}
+
 /// Everything wrong with the package in this file, found by unpacking it into a folder of its own that is removed afterwards.
 /// The archive is not checked further when it cannot be unpacked.
 pub fn check_file(file: &Path, given: &[Known], setup: &Setup) -> Report {
-    let name = file.file_name().map(|n| n.to_string_lossy().to_string());
-    let unpack = |into: &Path| unpack(file, into, &PACKAGE);
-    let unpacked = unpacked(name.unwrap_or_default(), Scratch::new, unpack);
-    unpacked.map_or_else(|report| report, |package| package.check(given, setup))
+    let name = named(file);
+    let unpack = |into: &Path| {
+        let (file, size) = opened(file, &PACKAGE)?;
+        unpack_from(file, size, into, &PACKAGE)
+    };
+    match unpacked(name.clone(), Scratch::new, unpack) {
+        Ok(package) => package.check(given, setup),
+        Err(stopped) => refused(&name, stopped.all()),
+    }
+}
+
+fn named(file: &Path) -> String {
+    file.file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_default()
+}
+
+/// The package in this file, unpacked into a folder of its own. When there is none, the report says what is wrong with the file. When
+/// it is this PC that couldn't, there is no report but what went wrong.
+pub(crate) fn unpack_file(file: &Path) -> Result<Unpacked, Result<Report, String>> {
+    let name = named(file);
+    let unpack = |into: &Path| {
+        let (file, size) = opened(file, &PACKAGE)?;
+        // Read whole first: what can't be read after that is the archive's own fault. No more of it than is opened, if it grows.
+        let mut bytes = Vec::new();
+        file.take(size)
+            .read_to_end(&mut bytes)
+            .map_err(|e| Stopped::machine(format!("the file cannot be read: {e}")))?;
+        unpack_bytes(&bytes, into)
+    };
+    unpacked(name.clone(), Scratch::new, unpack).map_err(|stopped| match stopped {
+        Stopped::Refused(all) => Ok(refused(&name, all)),
+        Stopped::Machine((problem, _)) => Err(problem),
+    })
 }
 
 /// The package in these bytes, unpacked in a folder of the caller's, which is on the drive it is going to: so that `move_to` is a
@@ -212,31 +279,33 @@ pub fn check_file(file: &Path, given: &[Known], setup: &Setup) -> Report {
 pub fn unpack_in(bytes: &[u8], folder: &Path) -> Result<Unpacked, Report> {
     let unpack = |into: &Path| unpack_bytes(bytes, into);
     let scratch = || Scratch::in_folder(folder);
-    unpacked(format!("package.{EXTENSION}"), scratch, unpack)
+    let name = format!("package.{EXTENSION}");
+    unpacked(name.clone(), scratch, unpack).map_err(|stopped| refused(&name, stopped.all()))
+}
+
+fn refused(name: &str, problems: Vec<Why>) -> Report {
+    let mut sink = Sink::new(name);
+    for (problem, fix) in problems {
+        sink.error(Rule::Inside, "", problem, fix);
+    }
+    let package = name.strip_suffix(".sidegrid").unwrap_or(name);
+    Report {
+        package: package.to_string(),
+        findings: sink.findings,
+        access: Vec::new(),
+        moves: false,
+    }
 }
 
 fn unpacked(
     name: String,
     scratch: impl FnOnce() -> Result<Scratch, String>,
-    unpack: impl FnOnce(&Path) -> Result<PathBuf, Vec<Why>>,
-) -> Result<Unpacked, Report> {
-    let refused = |problems: Vec<Why>| {
-        let mut sink = Sink::new(&name);
-        for (problem, fix) in problems {
-            sink.error(Rule::Inside, "", problem, fix);
-        }
-        let package = name.strip_suffix(".sidegrid").unwrap_or(&name);
-        Report {
-            package: package.to_string(),
-            findings: sink.findings,
-            access: Vec::new(),
-            moves: false,
-        }
-    };
-    let scratch = scratch().map_err(|why| refused(vec![(why, String::new())]))?;
-    let root = unpack(&scratch.path).map_err(refused)?;
+    unpack: impl FnOnce(&Path) -> Result<PathBuf, Stopped>,
+) -> Result<Unpacked, Stopped> {
+    let scratch = scratch().map_err(Stopped::machine)?;
+    let root = unpack(&scratch.path)?;
     // Before it is checked: what is changed while that goes on is seen when it is moved.
-    let digest = digest(&root).map_err(|e| refused(vec![(e.why, String::new())]))?;
+    let digest = digest(&root).map_err(|e| Stopped::machine(e.why))?;
     Ok(Unpacked {
         name,
         root,
@@ -248,24 +317,24 @@ fn unpacked(
 /// The one folder of the archive, unpacked under `into`. When it cannot be, or should not be, each reason comes with what to do
 /// about it, and what was unpacked so far is still there.
 pub fn unpack(file: &Path, into: &Path, limits: &Limits) -> Result<PathBuf, Vec<Why>> {
-    let (file, size) = opened(file, limits)?;
-    unpack_from(file, size, into, limits)
+    let (file, size) = opened(file, limits).map_err(Stopped::all)?;
+    unpack_from(file, size, into, limits).map_err(Stopped::all)
 }
 
 /// Whether the archive could be unpacked, by everything that is looked at before that is begun.
 pub fn check_archive(file: &Path, limits: &Limits) -> Result<(), Vec<Why>> {
-    let (file, size) = opened(file, limits)?;
+    let (file, size) = opened(file, limits).map_err(Stopped::all)?;
     looked_at(file, size, limits).map(|_| ())
 }
 
 /// The file, opened only when it is no larger than it may be.
-fn opened(file: &Path, limits: &Limits) -> Result<(File, u64), Vec<Why>> {
+fn opened(file: &Path, limits: &Limits) -> Result<(File, u64), Stopped> {
     let size = fs::metadata(file)
         .map_err(|e| {
-            vec![why(
+            Stopped::Machine(why(
                 format!("the file cannot be read: {e}"),
                 "check that it exists",
-            )]
+            ))
         })?
         .len();
     if size > limits.file {
@@ -276,10 +345,11 @@ fn opened(file: &Path, limits: &Limits) -> Result<(File, u64), Vec<Why>> {
                 limits.what
             ),
             format!("a {} is not this large", limits.what),
-        )]);
+        )]
+        .into());
     }
-    let opened =
-        File::open(file).map_err(|e| vec![why(format!("the file cannot be opened: {e}"), "")])?;
+    let opened = File::open(file)
+        .map_err(|e| Stopped::machine(format!("the file cannot be opened: {e}")))?;
     Ok((opened, size))
 }
 
@@ -287,7 +357,7 @@ fn opened(file: &Path, limits: &Limits) -> Result<(File, u64), Vec<Why>> {
 /// written but a folder that is removed. What is wrong with it, if anything.
 pub(super) fn verify(bytes: &[u8], setup: &Setup) -> Result<(), Vec<Why>> {
     let scratch = Scratch::new().map_err(|e| vec![why(e, "")])?;
-    let root = unpack_bytes(bytes, &scratch.path)?;
+    let root = unpack_bytes(bytes, &scratch.path).map_err(Stopped::all)?;
     let setup = setup.clone().folder(Folder::Package);
     let report = check_with(&root, &[], &[], &setup);
     let errors: Vec<Why> = report
@@ -304,7 +374,7 @@ pub(super) fn verify(bytes: &[u8], setup: &Setup) -> Result<(), Vec<Why>> {
 }
 
 /// The one folder of a package that is in memory, unpacked under `into`.
-fn unpack_bytes(bytes: &[u8], into: &Path) -> Result<PathBuf, Vec<Why>> {
+fn unpack_bytes(bytes: &[u8], into: &Path) -> Result<PathBuf, Stopped> {
     let size = bytes.len() as u64;
     if size > PACKAGE.file {
         return Err(vec![why(
@@ -313,7 +383,8 @@ fn unpack_bytes(bytes: &[u8], into: &Path) -> Result<PathBuf, Vec<Why>> {
                 PACKAGE.file / (1024 * 1024)
             ),
             "leave out what is not needed",
-        )]);
+        )]
+        .into());
     }
     unpack_from(Cursor::new(bytes), size, into, &PACKAGE)
 }
@@ -527,7 +598,7 @@ fn unpack_from<R: Read + Seek>(
     size: u64,
     into: &Path,
     limits: &Limits,
-) -> Result<PathBuf, Vec<Why>> {
+) -> Result<PathBuf, Stopped> {
     let (mut archive, top) = looked_at(reader, size, limits)?;
     let limit = limits.bytes.min(size.max(1).saturating_mul(limits.ratio));
     let mut total = 0u64;
@@ -537,18 +608,16 @@ fn unpack_from<R: Read + Seek>(
             .map_err(|e| vec![why(format!("an entry cannot be read: {e}"), "")])?;
         let name = String::from_utf8_lossy(entry.name_raw()).to_string();
         let target = into.join(&name);
+        let cannot = |e: io::Error| Stopped::machine(format!("cannot unpack {name}: {e}"));
         if entry.is_dir() {
-            fs::create_dir_all(&target)
-                .map_err(|e| vec![why(format!("cannot unpack {name}: {e}"), "")])?;
+            fs::create_dir_all(&target).map_err(cannot)?;
             continue;
         }
         if let Some(parent) = target.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|e| vec![why(format!("cannot unpack {name}: {e}"), "")])?;
+            fs::create_dir_all(parent).map_err(cannot)?;
         }
-        // Made new: a name that is already a file is two entries with the same name.
-        let mut out = File::create_new(&target)
-            .map_err(|e| vec![why(format!("cannot unpack {name}: {e}"), "")])?;
+        // Made new: a name that is already a file is two entries with the same name, which was looked for before.
+        let mut out = File::create_new(&target).map_err(cannot)?;
         // What an entry holds is counted as it is written, and never taken from what it says about itself.
         let mut buffer = [0u8; 64 * 1024];
         loop {
@@ -560,17 +629,17 @@ fn unpack_from<R: Read + Seek>(
             }
             total += read as u64;
             if total > limit {
-                return Err(vec![too_much(size, limits)]);
+                return Err(vec![too_much(size, limits)].into());
             }
-            out.write_all(&buffer[..read])
-                .map_err(|e| vec![why(format!("cannot unpack {name}: {e}"), "")])?;
+            out.write_all(&buffer[..read]).map_err(cannot)?;
         }
         drop(entry);
         if !uses_all(&mut archive, index).unwrap_or(false) {
             return Err(vec![why(
                 format!("{name} has something behind its data that is not a part of it"),
                 "pack the package again with sidegrid pack",
-            )]);
+            )]
+            .into());
         }
     }
     Ok(into.join(top))
@@ -664,6 +733,14 @@ fn names<R: Read + Seek>(archive: &mut ZipArchive<R>, limits: &Limits) -> Result
         if parts.len() == 1 && !folder {
             problems.push(why(
                 format!("\"{shown}\" is not in the package's folder"),
+                "put every file in the folder named by the id",
+            ));
+            continue;
+        }
+        // It would be in the way of what is ours where it is unpacked. That isn't a fault of this PC.
+        if id.starts_with('.') {
+            problems.push(why(
+                format!("\"{shown}\" is in a folder whose name begins with a dot"),
                 "put every file in the folder named by the id",
             ));
             continue;

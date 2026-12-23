@@ -87,8 +87,20 @@ pub fn run(root: &Path, doc: &Value, helper: &Helper) -> Vec<Sink> {
     sinks
 }
 
-/// plugin.js read, loaded, and held to the asks: one exported function for each, and nothing else.
-fn read_script(root: &Path, doc: &Value, helper: &Helper, sink: &mut Sink) -> Option<Script> {
+/// Whether there is a plugin.js.
+pub fn is_there(root: &Path) -> bool {
+    exact_file(root, SCRIPT)
+}
+
+/// What can be said of plugin.js without running it.
+pub fn look(root: &Path) -> Sink {
+    let mut sink = Sink::new(SCRIPT);
+    script_text(root, &mut sink);
+    sink
+}
+
+/// What is written in plugin.js.
+fn script_text(root: &Path, sink: &mut Sink) -> Option<String> {
     let path = root.join(SCRIPT);
     let Some(meta) = fs::metadata(&path)
         .ok()
@@ -111,8 +123,8 @@ fn read_script(root: &Path, doc: &Value, helper: &Helper, sink: &mut Sink) -> Op
         );
         return None;
     }
-    let text = match fs::read_to_string(&path) {
-        Ok(text) => text,
+    match fs::read_to_string(&path) {
+        Ok(text) => Some(text),
         Err(why) => {
             sink.error(
                 Rule::Format,
@@ -120,9 +132,14 @@ fn read_script(root: &Path, doc: &Value, helper: &Helper, sink: &mut Sink) -> Op
                 format!("plugin.js cannot be read as text in UTF-8: {why}"),
                 "save it as UTF-8",
             );
-            return None;
+            None
         }
-    };
+    }
+}
+
+/// plugin.js read, loaded, and held to the asks: one exported function for each, and nothing else.
+fn read_script(root: &Path, doc: &Value, helper: &Helper, sink: &mut Sink) -> Option<Script> {
+    let text = script_text(root, sink)?;
     let script = match Script::load(&text, Limits::default(), helper) {
         Ok(script) => script,
         Err(why) => {

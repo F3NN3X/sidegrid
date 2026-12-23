@@ -1,0 +1,7 @@
+{
+  "format": 1,
+  "title": "Trap",
+  "colors": { "screen": "#101418", "card": "#1a2027", "text": "#f1f4f7", "accent": "#4fb3a5" },
+  "background": { "fill": "screen" },
+  "effects": { "own": [{ "name": "Trap", "file": "trap.js", "layer": "over" }] }
+}

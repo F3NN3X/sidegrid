@@ -2,7 +2,7 @@
 // Every section in its states, in dark and light, in a small, a usual and a large window, and one at 150 %. They go to target/look/. Lists
 // what is cut off, what sticks out and text that is hard to read. It fails nothing: whether it is good is for who looks at it.
 // The server is one of its own, on a folder of its own, and every name and value is made up.
-// `node tools/look.mjs over` is for what lies over a page of a display instead: see look/over.mjs.
+// `node tools/look.mjs over` is for what lies over a page of a display instead, `over <folder of a theme>` for that in a theme: see look/over.mjs.
 // `node tools/look.mjs targets` is what a display shows while its touch is set up: see look/targets.mjs.
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";

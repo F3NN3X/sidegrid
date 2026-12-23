@@ -46,13 +46,24 @@ jobs:
         run: npx playwright install chromium
       - run: npm run check -- ${{ matrix.row }} ${{ matrix.part }}
 
+  # The program that reads packages for Themely, which runs on Linux. It says of two packages what it says of them on Windows: the row rust
+  # holds it to the same reports. In the image that Themely builds it in.
+  checker:
+    runs-on: ubuntu-latest
+    container: rust:1.98.1-alpine@sha256:7cc1c22d77d9432f7fe012a70e6d3e555af54c2a6832700ed7d553f1769ae89f
+    timeout-minutes: 30
+    steps:
+      - run: apk add --no-cache git musl-dev
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: cargo test --release --locked -p sidegrid-checker
+
   # The name is what the rule on main requires.
   check:
     name: check
-    needs: row
+    needs: [row, checker]
     # Also when a row failed or was cancelled: one that is skipped would count as passed.
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: test "${{ needs.row.result }}" = success
+      - run: test "${{ needs.row.result }} ${{ needs.checker.result }}" = "success success"

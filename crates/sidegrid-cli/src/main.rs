@@ -2,9 +2,10 @@
 //! The `sidegrid` command.
 mod picture;
 
+use serde::Serialize;
 use sidegrid_formats::{
-    Helper, Kind, Known, Packed, Refused, Report, Setup, check_file, check_state, check_with,
-    create, pack,
+    Helper, Kind, Known, Level, Packed, Reading, Refused, Report, Setup, check_file, check_state,
+    check_with, create, pack, read_file,
 };
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -15,6 +16,9 @@ const HELP: &str = "sidegrid: checks, packs and starts packages for Sidegrid.
       Says what is wrong with a package folder, or a packed file, or the state/ of a data folder.
       Exits 0 when there are no errors (with --strict: no warnings either), 1 when there are, 2 when it could not look.
       --with gives other packages a screen may name parts of.
+  sidegrid check <file.sidegrid> --read [--json] [--strict]
+      Reads a packed file and runs none of its scripts, which it says. With --json that is what Themely is told of a package: its id,
+      title and version, what it needs, what lies in it and may move, what it may do, the number of its folder, and the findings.
   sidegrid picture <folder> [--in <theme folder>]... [--only <name>] [--out <folder>] [--sweep]
       Draws every theme, every widget and every page of a screen with made-up values, one picture each, and lists what is wrong
       on them: no room, hard to read, not drawn, slow, stopped. It checks the folder first, and uses the Edge of this PC.
@@ -34,7 +38,7 @@ const HELP: &str = "sidegrid: checks, packs and starts packages for Sidegrid.
       Makes a folder for a package that already passes the check, with a README and a guide for whoever writes it.
   sidegrid --help, sidegrid --version";
 
-const USAGE: &str = "usage: sidegrid check <folder|file.sidegrid> [--with <folder>...] [--json] [--strict]\n       sidegrid picture <folder> [--in <theme folder>]... [--only <name>] [--out <folder>] [--sweep]\n       sidegrid pack <folder> [--out <file>]\n       sidegrid new <plugin|widget|theme|screen> <publisher.name>\n       sidegrid --help";
+const USAGE: &str = "usage: sidegrid check <folder|file.sidegrid> [--with <folder>...] [--json] [--strict]\n       sidegrid check <file.sidegrid> --read [--json] [--strict]\n       sidegrid picture <folder> [--in <theme folder>]... [--only <name>] [--out <folder>] [--sweep]\n       sidegrid pack <folder> [--out <file>]\n       sidegrid new <plugin|widget|theme|screen> <publisher.name>\n       sidegrid --help";
 
 /// What the command is started with when it is the helper that runs a plugin's script. Nobody types it.
 const SCRIPT_HELPER: &str = "--script-helper";
@@ -74,13 +78,14 @@ fn setup() -> Result<Setup, ExitCode> {
 }
 
 fn check(args: &[String]) -> ExitCode {
-    let (mut target, mut json, mut strict) = (None, false, false);
+    let (mut target, mut json, mut strict, mut read) = (None, false, false, false);
     let mut with: Vec<&String> = Vec::new();
     let mut giving = false;
     for arg in args {
         match arg.as_str() {
             "--json" => json = true,
             "--strict" => strict = true,
+            "--read" => read = true,
             "--with" => giving = true,
             flag if flag.starts_with("--") => {
                 return cannot(&format!("no option called {flag}\n{USAGE}"));
@@ -99,6 +104,19 @@ fn check(args: &[String]) -> ExitCode {
     let path = Path::new(target);
     if !path.exists() {
         return cannot(&format!("{target} is not there"));
+    }
+    if read {
+        if giving || !path.is_file() {
+            return cannot("--read takes one packed file, and no --with: sidegrid pack makes one");
+        }
+        return match read_file(path) {
+            Ok(reading) => show_reading(&reading, json, strict),
+            Err(why) if json => {
+                let _ = printed(Some(&why), String::new, false);
+                ExitCode::from(2)
+            }
+            Err(why) => cannot(&why.could_not_look),
+        };
     }
     let mut given = Vec::new();
     for other in with {
@@ -147,15 +165,24 @@ fn report_of(target: &str, given: &[Known], setup: &Setup) -> Result<Report, Exi
 
 /// The report as text or JSON, and the exit code it comes to.
 fn show(report: &Report, json: bool, strict: bool) -> ExitCode {
-    if json {
-        match serde_json::to_string_pretty(report) {
-            Ok(text) => println!("{text}"),
-            Err(why) => return cannot(&format!("cannot write the report: {why}")),
-        }
-    } else {
-        print!("{}", report.to_text());
+    let is_wrong = report.errors() > 0 || (strict && report.warnings() > 0);
+    printed(json.then_some(report), || report.to_text(), is_wrong)
+}
+
+fn show_reading(reading: &Reading, json: bool, strict: bool) -> ExitCode {
+    let count = |level| reading.count(level);
+    let is_wrong = count(Level::Error) > 0 || (strict && count(Level::Warning) > 0);
+    printed(json.then_some(reading), || reading.to_text(), is_wrong)
+}
+
+/// As JSON when that is given, and else as text.
+fn printed(json: Option<&impl Serialize>, text: impl Fn() -> String, is_wrong: bool) -> ExitCode {
+    match json.map(serde_json::to_string_pretty) {
+        Some(Ok(text)) => println!("{text}"),
+        Some(Err(why)) => return cannot(&format!("cannot write the report: {why}")),
+        None => print!("{}", text()),
     }
-    if report.errors() > 0 || (strict && report.warnings() > 0) {
+    if is_wrong {
         ExitCode::from(1)
     } else {
         ExitCode::SUCCESS

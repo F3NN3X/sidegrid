@@ -1,9 +1,10 @@
-// The island and alerts on a made-up display: node tools/look.mjs over [state, or several of them]
+// The island and alerts on a made-up display: node tools/look.mjs over [state, theme folder, or several of them]
+// A theme folder (it has a theme.json) is looked at instead of the themes below, in each of its palettes. A folder has a / or \ in it.
 // "alerts" are all looks, sizes and places of an alert that the page itself shows.
 // Each state in three sizes and three themes, over a bright picture and over cards. Says what of them is cut off, sticks out or is hard to
 // read. "film" is one movement in single pictures, at the same moments each time.
 import { cpSync, mkdirSync, readFileSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { chromium } from "@playwright/test";
 import { build } from "vite";
 import { madeUpDisplay } from "../../tests/e2e/made-up-display.mjs";
@@ -15,7 +16,10 @@ const SIZES = [
   { width: 1920, height: 1080 },
   { width: 720, height: 1280 },
 ];
-const THEMES = ["sidegrid/classic", "mine/anime", "mine/cyberspec"];
+const THEMES = ["sidegrid/classic", "mine/anime", "mine/cyberspec"].map((theme) => ({
+  theme,
+  called: theme.split("/")[1],
+}));
 const AT_ONCE = 4;
 /** Of a movement, in ms. */
 const MOMENTS = [0, 50, 100, 170, 250, 400, 700];
@@ -400,7 +404,24 @@ async function film(display, page, name, where) {
   await take("goes", 300);
 }
 
-export async function lookOver(asked) {
+/** A theme's folder, with its own colours and with each of its palettes: what a screen has as its theme, and what the pictures are called. */
+function palettesOf(folder) {
+  let doc;
+  try {
+    doc = JSON.parse(readFileSync(join(folder, "theme.json"), "utf8"));
+  } catch (error) {
+    throw new Error(`${folder} is not the folder of a theme: ${error.message}`);
+  }
+  const [name, use] = [basename(folder), `mine/${basename(folder)}`];
+  const palettes = (doc.palettes ?? []).map(({ id }) => ({ theme: { use, palette: id }, called: `${name}-${id}` }));
+  return [{ theme: use, called: name }, ...palettes];
+}
+
+export async function lookOver(given) {
+  const isFolder = (one) => /[\\/]/.test(one);
+  const folders = given.filter(isFolder).map((one) => resolve(one));
+  const chosen = folders.length > 0 ? folders.flatMap(palettesOf) : THEMES;
+  const asked = given.filter((one) => !isFolder(one));
   const names =
     asked.length > 0
       ? asked.flatMap((name) => (name === "alerts" ? Object.keys(ALERTS) : name))
@@ -411,26 +432,35 @@ export async function lookOver(asked) {
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
   const server = ownServer("clock");
-  for (const name of ["anime", "cyberspec"])
-    cpSync(
-      `crates/sidegrid-formats/tests/fixtures/packages/f3nn3x.${name}/themes/${name}`,
-      join(server.folder, "mine/themes", name),
-      { recursive: true },
-    );
+  // Two of the states are about going to these.
+  const own = ["anime", "cyberspec"].map(
+    (name) => `crates/sidegrid-formats/tests/fixtures/packages/f3nn3x.${name}/themes/${name}`,
+  );
+  for (const folder of [...own, ...folders]) {
+    const to = join(server.folder, "mine/themes", basename(folder));
+    rmSync(to, { recursive: true, force: true });
+    cpSync(folder, to, { recursive: true });
+  }
   const browser = await chromium.launch();
   const found = new Map();
-  const jobs = SIZES.flatMap((size) => THEMES.map((theme) => ({ size, theme })));
+  const jobs = SIZES.flatMap((size) => chosen.map((one) => ({ size, ...one })));
   let pictures = 0;
   try {
     const token = await server.start();
-    const themes = async (path, answer) => {
-      const given = await fetch(`${server.display()}api/themes/${path}`, {
+    const themes = async (path, answer, add) => {
+      const given = await fetch(`${server.display()}${path.slice(1)}`, {
         headers: { authorization: `Bearer ${token}` },
       });
+      if (!given.ok) add(`the server says ${given.status}: ${(await given.clone().text()).slice(0, 300)}`, "all");
       answer.writeHead(given.status, { "content-type": given.headers.get("content-type") ?? "" });
       answer.end(Buffer.from(await given.arrayBuffer()));
     };
-    const serves = (request, answer) => {
+    const serves = (add) => (request, answer) => {
+      // The palette is in what is asked for.
+      if (request.url.startsWith("/api/themes/")) {
+        themes(request.url, answer, add);
+        return true;
+      }
       const send = (type, body) => answer.writeHead(200, { "content-type": type }).end(body);
       const file = (name) => request.url.startsWith(`/api/library/${name}`);
       if (file("bright.svg") || request.url.startsWith("/api/picture/")) return send("image/svg+xml", PICTURE);
@@ -444,20 +474,19 @@ export async function lookOver(asked) {
     };
     const one = async () => {
       for (let where = jobs.shift(); where; where = jobs.shift()) {
-        const { size, theme } = where;
-        const name = `${size.width}x${size.height}-${theme.split("/")[1]}`;
+        const { size, theme, called } = where;
+        const name = `${size.width}x${size.height}-${called}`;
+        const add = (what, state) => found.set(`${state}: ${what}`, [...(found.get(`${state}: ${what}`) ?? []), name]);
         const display = await madeUpDisplay({
           screen: screen(size, theme, {}),
           widgets: { "mine/value": number },
           known,
           values: now,
-          themes,
-          serves,
+          serves: serves(add),
           more: { commands: { "media.toggle": { title: "Play" } } },
         });
         const page = await browser.newPage({ viewport: size });
         page.setDefaultTimeout(10_000);
-        const add = (what, state) => found.set(`${state}: ${what}`, [...(found.get(`${state}: ${what}`) ?? []), name]);
         page.on("pageerror", (error) => add(`an error: ${error.message}`, "all"));
         page.on("console", (one) => one.type() === "error" && add(`an error: ${one.text().slice(0, 200)}`, "all"));
         await page.goto(display.address);
@@ -465,7 +494,7 @@ export async function lookOver(asked) {
         for (const state of names) {
           try {
             if (state === "film") {
-              if (size.height === 550) await film(display, page, theme.split("/")[1], where);
+              if (size.height === 550) await film(display, page, called, where);
               continue;
             }
             await shown(display, page, STATES[state], where);
