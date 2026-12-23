@@ -27,3 +27,15 @@ In [Settings › Troubleshoot](settings:trouble):
 - **Report it on GitHub** opens a page where you say what you did and saw. Everybody can read it there.
 
 There can be names and addresses of yours in the log: look before you give it to anybody.
+
+## Report a fault
+
+1. In [Settings › Troubleshoot](settings:trouble), press **Make the report**, and **Copy** it.
+2. Press **Report it on GitHub**. You need an account there.
+3. Say what you did, what you expected and what you saw instead, and paste the report under it.
+
+Everybody can read what you write there, so leave out names, addresses and keys, also in pictures of your screen.
+
+## A hole in the security
+
+If you find a way to reach, read or change what one shouldn't, don't write it where everybody can read it. Report it privately: open the [security page of Sidegrid on GitHub](https://github.com/F3NN3X/sidegrid/security), and press **Report a vulnerability**.
