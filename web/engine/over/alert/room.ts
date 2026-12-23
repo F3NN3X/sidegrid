@@ -24,7 +24,7 @@ function lay(alert: HTMLElement, over: HTMLElement) {
 
   const what = alert.querySelector<HTMLElement>(":scope > .what");
   const words = alert.querySelector<HTMLElement>(".text-of");
-  if (!what || !words) return;
+  if (!what) return;
   const { look = "" } = alert.dataset;
   const { paddingTop, paddingBottom, paddingLeft } = getComputedStyle(alert);
   // All over the page it stands in the middle, so what the island takes at one end is left at the other too.
@@ -32,6 +32,7 @@ function lay(alert: HTMLElement, over: HTMLElement) {
   const isSide = edge === "left" || edge === "right";
   const beside = isIdle && isSide ? Math.max(from(edge) - Number.parseFloat(paddingLeft), 0) : 0;
   alert.style.setProperty("--beside", `${beside}px`);
+  if (!words) return;
   // With one line of it all the rest is as high as it will be.
   alert.style.setProperty("--lines", "1");
   const around = Number.parseFloat(paddingTop) + Number.parseFloat(paddingBottom);
