@@ -1,10 +1,10 @@
 // A screen as the engine wants it, put together here from what the server lists: a drag can't wait for an answer.
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Drawn } from "../../engine/source.ts";
-import type { Screen, ThemeChanges, WireOwnScreen } from "../../formats/types.ts";
+import type { Screen, Theme, ThemeChanges, Widget, WireOwnScreen } from "../../formats/types.ts";
 import { files } from "../files/use.ts";
 import { ask } from "../server.ts";
-import { AGAIN, type Around, isAway, type Part, useAround } from "./around.ts";
+import { AGAIN, type Around, isAway, type Named, type Part, useAround } from "./around.ts";
 import { withExamplesKnown } from "./examples.ts";
 
 /** In Edit any value can be asked for, whatever the screen names now: a name of so many parts, each of them anything. */
@@ -64,7 +64,7 @@ function useChanges(themes: string[]): WireOwnScreen["changes"] | undefined {
 const scripts = new Map<string, { of: Part<unknown>; text: string; isLost: boolean }>();
 
 async function readScript(name: string, of: Part<unknown>) {
-  const answer = await ask(`/api/widgets/${name}/view.js`).catch(() => undefined);
+  const answer = await ask(`${of.at ?? "/api"}/widgets/${name}/view.js`).catch(() => undefined);
   const text = isAway(answer) ? undefined : answer.ok ? await answer.text().catch(() => undefined) : "";
   scripts.set(name, { of, text: text ?? scripts.get(name)?.text ?? "", isLost: text === undefined });
 }
@@ -119,12 +119,28 @@ const pick = <T>(names: string[], from: (name: string) => T | undefined): Record
     }),
   );
 
+/** What isn't among what there is, and is drawn all the same. */
+export interface Tried {
+  widgets: Named<Widget>;
+  themes: Named<Theme>;
+}
+
+/** All there is, and with it what is only tried. */
+function useAllWith(tried: Tried | undefined): Around | undefined {
+  const around = useAround();
+  return useMemo(() => {
+    if (!around || !tried) return around;
+    const widgets = new Map([...around.widgets, ...tried.widgets]);
+    return { ...around, widgets, themes: new Map([...around.themes, ...tried.themes]) };
+  }, [around, tried]);
+}
+
 /**
  * Undefined until all of it is there. Another object only when something of it is: so nothing is drawn again for what the screen doesn't
- * show. `display` has to be the same object each time.
+ * show. `display` and `tried` have to be the same object each time.
  */
-export function useDrawn(screen: Screen | undefined, display: AsDisplay): Drawn | undefined {
-  const around = useAround();
+export function useDrawn(screen: Screen | undefined, display: AsDisplay, tried?: Tried): Drawn | undefined {
+  const around = useAllWith(tried);
   const [widgets, themes] = useMemo(() => (screen ? [widgetsOf(screen), themesOf(screen)] : [[], []]), [screen]);
   const changes = useChanges(themes);
   const lostScripts = useScripts(around, widgets);

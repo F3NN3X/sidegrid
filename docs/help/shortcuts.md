@@ -80,6 +80,12 @@ Every key the studio knows. Press `?` in the studio for the same list, with thos
 | `Ctrl+Z` | Undo |
 | `Ctrl+Y` | Redo |
 
+## Marketplace
+
+| Keys | What they do |
+| --- | --- |
+| `Esc` | Go back a step |
+
 ## Library
 
 | Keys | What they do |

@@ -21,11 +21,17 @@ class Package {
   versions = [];
   pulled = [];
   price = 0;
+  /** The account is its author's. */
+  isMine = false;
+  /** It was downloaded as often as one purchase allows. */
+  isUsedUp = false;
   downloads = 0;
   #folder;
   #program;
   /** How many things it asks for that its folder doesn't. */
   #more = 0;
+  /** How often what it may do was said in other words. */
+  #worded = 0;
 
   constructor(folder, program) {
     this.#folder = resolve(folder);
@@ -57,19 +63,26 @@ class Package {
       const looked = JSON.parse(execFileSync(this.#program, [folder, file], { encoding: "utf8" }));
       const bytes = readFileSync(file);
       const at = new Date();
-      this.versions.unshift({ ...looked, version, bytes, sha256: sha256(bytes), reviewLevel, changes, at });
+      const again = this.#worded ? ` Said anew, ${this.#worded}.` : "";
+      const may = looked.may.map((one) => ({ ...one, detail: one.detail + again }));
+      this.versions.unshift({ ...looked, may, version, bytes, sha256: sha256(bytes), reviewLevel, changes, at });
     } finally {
       rmSync(scratch, { recursive: true, force: true, maxRetries: 5 });
     }
   }
 
-  newer(wantsMore) {
+  /** `how`: it wants "more", or the same and says it in other words ("worded"). Left out: nothing but the number is another. */
+  newer(how) {
     // Higher than all there ever were, or a pulled one would come back as something else.
     const all = [...this.versions, ...this.pulled].map((own) => own.version.split("-")[0].split(".").map(Number));
     const [a, b, c] = all.sort((x, y) => y[0] - x[0] || y[1] - x[1] || y[2] - x[2])[0];
-    if (wantsMore) this.#more += 1;
-    const says = wantsMore ? "It wants more than the one before." : "Nothing but a newer number.";
-    this.#add(`${a}.${b}.${c + 1}`, says, wantsMore ? "reviewed" : "automated");
+    if (how === "more") this.#more += 1;
+    if (how === "worded") this.#worded += 1;
+    const says = {
+      more: "It wants more than the one before.",
+      worded: "What it may do is said in other words.",
+    };
+    this.#add(`${a}.${b}.${c + 1}`, says[how] ?? "Nothing but a newer number.", how ? "reviewed" : "automated");
   }
 
   pull(reason) {
@@ -164,6 +177,15 @@ export class MadeUp {
     return this.catalogs.get(this.catalogs.size);
   }
 
+  /** Whether the account may have it without buying it now. */
+  mayGet = (own) => own.isMine || this.bought.has(own.id);
+
+  /** What the account bought, and those of its own that cost something. */
+  purchases() {
+    const own = [...this.packages.values()].filter(({ isMine, price }) => isMine && price > 0).map(({ id }) => id);
+    return [...new Set([...this.bought, ...own])].sort();
+  }
+
   #signKeys() {
     const { root, keys, revoked } = this;
     const sequence = this.lists.size + 1;
@@ -184,14 +206,21 @@ export class MadeUp {
 
   /** What each button does. Those of a package are given it. */
   buttons = {
-    newer: (own) => own.newer(false),
-    more: (own) => own.newer(true),
+    newer: (own) => own.newer(),
+    more: (own) => own.newer("more"),
+    worded: (own) => own.newer("worded"),
     pull: (own) => own.pull("Lost its connection after an hour"),
     price: (own) => {
       own.price = own.price ? 0 : 4.5;
     },
     buy: (own) => this.bought.add(own.id),
     refund: (own) => this.bought.delete(own.id),
+    mine: (own) => {
+      own.isMine = !own.isMine;
+    },
+    limit: (own) => {
+      own.isUsedUp = !own.isUsedUp;
+    },
     rotate: () => this.#rotate(),
     // The one the packages were signed with until now: what it signed doesn't hold until it is signed again.
     revoke: () => {
@@ -223,7 +252,7 @@ export class MadeUp {
     button(own);
     if (own?.latest && !own.latest.signed) own.sign(own.latest, this.#key);
     if (["rotate", "revoke"].includes(name)) this.#signKeys();
-    if (["newer", "more", "pull", "rotate", "revoke", "old"].includes(name)) this.#signCatalog();
+    if (["newer", "more", "worded", "pull", "rotate", "revoke", "old"].includes(name)) this.#signCatalog();
     return true;
   }
 

@@ -10,11 +10,23 @@ A package brings widgets, themes, screens or a new data source that somebody els
 
 **Recommended** has first what you have and can update, and then what was downloaded most. The other orders are beside the search.
 
-Pictures, stars, prices and descriptions are what Themely shows. What may be installed is decided by what Themely signed. Sidegrid asks Themely for the whole list, which says nothing of what you have. Themely hears which package it is when you look at its pictures, when one is installed or updated, and when Sidegrid asks to have one signed again.
+Pictures, stars, prices and descriptions are what Themely shows. What may be installed is decided by what Themely signed. Sidegrid asks Themely for the whole list, which says nothing of what you have. Themely hears which package it is when you look at its pictures, when one is tried, installed or updated, and when Sidegrid asks to have one signed again.
 
 A package that costs something says its price. See [Buy one](#buy-one).
 
 When Themely can't be reached, you see the list from before, and what is installed goes on. When the list is past its date, nothing is installed from it until there is a newer one. Press **Look again** to ask once more.
+
+## Try one first
+
+A free theme, or a free widget, can be seen in the studio before you install it.
+
+1. Choose it, and press **Try it**. Sidegrid gets it from Themely and checks it. When that takes long, **Cancel** ends it.
+2. A theme is on the page you had open last. When you chose a background of your own, untick **Keep my background** to see the theme's. A widget is on a card alone, with **Example values** or **Values of now**. When there are several in the package, choose which one you see.
+3. Press **Keep it** to install it: the usual question comes first. **Back** ends it, and nothing of it stays.
+
+What you try isn't installed. No display shows it, and it is on none of your screens. It is gone when you leave, when you try another one, when Sidegrid is started again, and after a day.
+
+There is no **Try it** beside a package that costs something, brings a data source, shows a web page or needs another package.
 
 ## Install one
 
@@ -42,6 +54,7 @@ What you bought says **Bought** in the list, also on another PC where you are si
 - When you were paid back for a package, what is installed stays and works, and gets no newer version.
 - When Sidegrid says **Sign in again**, your sign-in ran out after a year, or you took it back on Themely. What is installed goes on.
 - When Themely can't be reached, what is installed goes on too. A new purchase shows once it can be reached again.
+- When you have downloaded a package as often as Themely allows for one purchase, Sidegrid says so. What is installed goes on.
 
 The sign-in stays on this PC, sealed by Windows. It is in no backup, and is sent to Themely only, when Sidegrid asks what you bought or when Themely wants it for a package that you install or update. To sign out, open your account and press **Sign out**. Sidegrid forgets it at once. To take it back on Themely as well, open Account settings, Security, Connected apps there.
 

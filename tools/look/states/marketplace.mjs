@@ -148,6 +148,7 @@ const market = {
       reviewed: "program",
     }),
     listed("acme.bare", "Bare", { verified: false, may: [], shown: null }),
+    listed("acme.steel", "Steel", { kinds: ["themes", "widgets"], tries: true, moves: true, may: [] }),
     listed("acme.holo", "Holo", {
       kinds: ["themes"],
       moves: true,
@@ -245,6 +246,92 @@ const old = { ...there, "/api/market": { ...market, old: true } };
 
 const INSTALLED = "marketplace/installed";
 
+/** What is tried: a theme, and a widget that says long things. */
+const steel = {
+  format: 1,
+  title: "Steel",
+  colors: { screen: "#1b2430", card: "#27384a", text: "#e8f1f8", accent: "#7fd1ff" },
+  styles: { card: { box: { corners: "cut 14", line: "accent/40" } } },
+};
+const plate = {
+  format: 1,
+  title: "Plate",
+  icon: "cpu",
+  size: { usual: { width: 360, height: 220 } },
+  view: {
+    col: [{ heading: "Processor", icon: "cpu" }, { number: "cpu.load", size: "XXL", grow: 1 }, { bar: "cpu.load" }],
+  },
+};
+const tried = (more) => ({
+  key: "one",
+  id: "acme.steel",
+  title: "Steel",
+  version: "1.3.0",
+  publisher: "acme",
+  themes: [{ name: "acme.steel/steel", doc: steel }],
+  widgets: [{ name: "acme.steel/plate", doc: plate }],
+  ...more,
+});
+const worn = {
+  version: "",
+  theme: steel,
+  options: {},
+  drawings: {},
+  icons: {},
+  effects: {},
+  fonts: [],
+  images: [],
+  left: [],
+};
+const own = (id, at) => ({ id, widget: `sidegrid/${id}`, at });
+/** The page it is seen on, with a background of its own. */
+const page = {
+  format: 1,
+  title: "Desk",
+  size: { width: 1920, height: 550 },
+  grid: { columns: 12, rows: 6, gap: 8, pad: 8 },
+  theme: "sidegrid/classic",
+  background: { color: "#40305a" },
+  pages: [
+    {
+      id: "main",
+      title: "Main",
+      cards: [
+        own("clock", [0, 0, 4, 3]),
+        own("glance", [4, 0, 8, 2]),
+        own("system", [4, 2, 8, 4]),
+        own("cpu", [0, 3, 4, 3]),
+      ],
+    },
+  ],
+};
+const ASK_TRY = "/api/market/acme.steel/try";
+const trying = (name, says, until, more) => ({
+  name,
+  at: "marketplace/try/acme.steel",
+  answers: {
+    ...there,
+    "/api/market-try/one": tried(),
+    "/api/market-try/one/themes/acme.steel/steel": worn,
+    [ASK_TRY]: says,
+    // A newer one came out meanwhile.
+    "/api/market/acme.steel/offer": {
+      ...signed,
+      id: "acme.steel",
+      title: "Steel",
+      version: "1.3.1",
+      asks: [],
+      needed: undefined,
+      inside: inside({ themes: ["Steel"], widgets: ["Plate"] }),
+    },
+  },
+  until,
+  ...more,
+});
+const drawn = (p) =>
+  p.locator('.host [data-card="clock"] .body[data-fitted], .host [data-card="one"] .body[data-fitted]').first();
+const settle = (p) => p.waitForTimeout(1200);
+
 export const states = [
   { name: "all", answers: there, until: text("Hall") },
   { name: "one", ...one("hall") },
@@ -252,6 +339,33 @@ export const states = [
   { name: "here", ...one("tile") },
   { name: "taken-back", ...one("wall") },
   { name: "bare", ...one("bare") },
+  { name: "can-try", ...one("steel") },
+  trying("try-coming", "waits", text("Getting Steel"), { files: { "screens/desk": page } }),
+  trying("try-not", { refuses: { status: 503, code: "away", say: away } }, text("Steel can't be tried now")),
+  trying("try-theme", tried(), drawn, { act: settle }),
+  trying("try-theme-back", tried(), drawn, {
+    act: async (p) => {
+      await p.getByLabel("Keep my background").uncheck();
+      await settle(p);
+    },
+  }),
+  trying("try-keep-newer", tried(), drawn, {
+    act: async (p) => {
+      await button(p, "Keep it").click();
+      await p.getByText("You tried 1.3.0. This is 1.3.1.").waitFor();
+    },
+  }),
+  trying("try-widget", tried({ themes: [] }), drawn, { act: settle }),
+  trying("try-widget-now", tried(), drawn, {
+    act: async (p) => {
+      await p.getByLabel("What of it").selectOption({ label: "Widget Plate" });
+      await p.getByRole("radio", { name: "Values of now" }).click();
+      await settle(p);
+    },
+  }),
+  trying("try-long", tried({ title: LONG, publisher: "somebody-with-a-very-long-name-on-themely" }), drawn, {
+    act: settle,
+  }),
   { name: "paid", ...one("holo") },
   { name: "paid-not", ...paid() },
   { name: "paid-bought", ...paid({ packages: ["acme.holo"] }) },

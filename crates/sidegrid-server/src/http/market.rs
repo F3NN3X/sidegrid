@@ -1,7 +1,11 @@
 //! `/api/market`: the packages on Themely, for the studio. Installing one goes on as with a file: `/api/package-offers`.
-use super::answer::{Answer, Wrong, json};
-use super::{Shared, asked};
-use crate::market::Not;
+use super::answer::{Answer, Wrong, json, raw_json};
+use super::display::{chosen, is_drawn};
+use super::{Shared, asked, pages};
+use crate::logic::{SCRIPT, script_in};
+use crate::market::{Not, Tried};
+use crate::store::{Refused, Store};
+use crate::themes;
 use axum::extract::{Path, State};
 use axum::http::{StatusCode, Uri, header};
 use axum::response::IntoResponse;
@@ -16,7 +20,7 @@ impl From<Not> for Wrong {
             Not::Package(why) => return why.into(),
             Not::Failed => return Self::failed(),
             Not::Away(_) | Not::Often | Not::Wait => (StatusCode::SERVICE_UNAVAILABLE, "away"),
-            Not::Limit(_) => (StatusCode::SERVICE_UNAVAILABLE, "limit"),
+            Not::Limit(_) => (StatusCode::UNPROCESSABLE_ENTITY, "limit"),
             Not::Wrong(_) => (StatusCode::BAD_GATEWAY, "not-believed"),
             Not::Old => (StatusCode::SERVICE_UNAVAILABLE, "old"),
             Not::Missing => (StatusCode::NOT_FOUND, "missing"),
@@ -55,6 +59,99 @@ pub async fn sign_out(State(shared): App) -> Answer {
 pub async fn offer(State(shared): App, Path(id): Path<String>) -> Answer {
     let told = shared.market.offer(&shared.packages, &id).await?;
     Ok(json(StatusCode::CREATED, &told))
+}
+
+/// Gets a package to be tried before it is installed. The one that was tried until now goes.
+pub async fn try_out(State(shared): App, Path(id): Path<String>) -> Answer {
+    let told = shared.market.try_out(&shared.packages, &id).await?;
+    Ok(json(StatusCode::CREATED, &told))
+}
+
+pub async fn end_trying(State(shared): App, Path(id): Path<String>) -> Answer {
+    shared.market.end_trying(&id);
+    Ok(StatusCode::NO_CONTENT.into_response())
+}
+
+async fn tried(shared: &Shared, key: &str) -> Result<Arc<Tried>, Wrong> {
+    let tried = shared.market.tried(key).await;
+    tried.ok_or_else(Wrong::missing)
+}
+
+/// Reads something of it that can have a script in it. One whose files are others now than those that were checked ends.
+async fn unchanged<T: Send + 'static>(
+    shared: Arc<Shared>,
+    tried: Arc<Tried>,
+    key: &str,
+    read: impl FnOnce(&Store, &Tried) -> Result<T, Refused> + Send + 'static,
+) -> Result<T, Wrong> {
+    let found = Arc::clone(&shared).files(move |store| {
+        // Its folder stays for as long as it is read.
+        let is_it = tried.is_unchanged();
+        is_it.then(|| read(store, &tried)).transpose()
+    });
+    if let Some(found) = found.await? {
+        return Ok(found);
+    }
+    shared.market.end_tried(key);
+    Err(Wrong::missing())
+}
+
+/// Whether it is still tried, and what is in it.
+pub async fn tried_now(State(shared): App, Path(key): Path<String>) -> Answer {
+    Ok(json(StatusCode::OK, &tried(&shared, &key).await?.told))
+}
+
+/// A theme of it, whole.
+pub async fn tried_theme(
+    State(shared): App,
+    Path((key, package, theme)): Path<(String, String, String)>,
+    uri: Uri,
+) -> Answer {
+    let tried = tried(&shared, &key).await?;
+    let folder = tried.theme(&package, &theme).ok_or_else(Wrong::missing)?;
+    let (palette, options) = chosen(&uri)?;
+    let themes = Arc::clone(&shared.themes);
+    let runs = shared.values.may_run();
+    let read = unchanged(shared, tried, &key, move |_, tried| {
+        themes.whole_in(folder, tried.digest(), palette.as_deref(), &options, runs)
+    });
+    Ok(raw_json(StatusCode::OK, read.await?))
+}
+
+/// A font or a picture of a theme of it.
+pub async fn tried_file(
+    State(shared): App,
+    Path((key, package, theme, file)): Path<(String, String, String, String)>,
+) -> Answer {
+    let tried = tried(&shared, &key).await?;
+    let folder = tried.theme(&package, &theme).ok_or_else(Wrong::missing)?;
+    if !pages::is_plain(&file) || !is_drawn(&file) {
+        return Err(Wrong::missing());
+    }
+    let headers = [
+        (header::CONTENT_TYPE, pages::kind(&file)),
+        (header::CACHE_CONTROL, "no-store"),
+    ];
+    let read = shared.files(move |_| {
+        let _tried = tried;
+        themes::file_in(folder, &file).ok_or(Refused::Missing)
+    });
+    Ok((headers, read.await?).into_response())
+}
+
+/// The script of a widget of it, when scripts may run.
+pub async fn tried_script(
+    State(shared): App,
+    Path((key, package, widget)): Path<(String, String, String)>,
+) -> Answer {
+    let tried = tried(&shared, &key).await?;
+    let folder = tried.scripted(&package, &widget);
+    let folder = folder.filter(|_| shared.values.may_run());
+    let folder = folder.ok_or_else(Wrong::missing)?;
+    let read = unchanged(shared, tried, &key, move |store, _| {
+        script_in(store.root(), &folder).ok_or(Refused::Missing)
+    });
+    Ok(([(header::CONTENT_TYPE, pages::kind(SCRIPT))], read.await?).into_response())
 }
 
 /// An icon or a picture of a package that is shown now, by its address.

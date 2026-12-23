@@ -25,6 +25,8 @@ interface Props {
   /** It is in a dialog already, and needs no box of its own. */
   isBare?: boolean;
   offer: WireOffer;
+  /** The version that was tried before this. */
+  tried?: string;
   /** It is being installed. */
   busy: boolean;
   /** `remove`: what an earlier package of its name kept goes. Left out when there is nothing. */
@@ -33,7 +35,7 @@ interface Props {
 }
 
 /** What the user is asked before a package is installed. */
-export function PackageQuestion({ isBare, offer, busy, onYes, onNo }: Props) {
+export function PackageQuestion({ isBare, offer, tried, busy, onYes, onNo }: Props) {
   const { before, kept } = offer;
   const [remove, setRemove] = useState(kept?.delete);
   /** Somebody exported it, or it was a file by itself: its version and its name say nothing. */
@@ -53,6 +55,9 @@ export function PackageQuestion({ isBare, offer, busy, onYes, onNo }: Props) {
           ? `It says it was made by ${offer.author}. No publisher stands behind it.`
           : `Version ${offer.version}. ${from} Its name is ${offer.id}.`}
       </p>
+      {tried !== undefined && tried !== offer.version && (
+        <Note kind="alert">{`You tried ${tried}. This is ${offer.version}.`}</Note>
+      )}
       {offer.changed && <Note kind="alert">Its files were changed after it was installed.</Note>}
       {offer.about && <p>The author says: “{offer.about}”</p>}
       <Inside inside={offer.inside} />

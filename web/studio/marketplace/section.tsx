@@ -22,14 +22,16 @@ import { Installed } from "./installed/installed.tsx";
 import { useMarket } from "./market.ts";
 import { usePackages } from "./packages.ts";
 import styles from "./section.module.css";
+import { TryIt } from "./try/try.tsx";
 import { KINDS } from "./words.ts";
 
 const INSTALLED = "installed";
+const TRY = "try";
 
 /**
  * What others made: what there is on Themely, and what is installed here. The address says what is shown: `#marketplace`, one of its kinds
  * as `#marketplace/themes`, or `#marketplace/installed`. With a package behind it, `#marketplace/acme.box` leads to where that can be got,
- * and `#marketplace/installed/acme.box` to the one that is here.
+ * and `#marketplace/installed/acme.box` to the one that is here. At `#marketplace/try/acme.box` it is tried.
  */
 export default function Marketplace({ rest: [asked, one] }: SectionProps) {
   const here = usePackages();
@@ -47,7 +49,7 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
   const [filter, setFilter] = useState<Asked>({ typed: "", sort: "recommended" });
   const [chosen, choose] = useState<string>();
   /** The one that is being installed. */
-  const [got, setGot] = useState<{ one: WireMarketPackage; isUpdate: boolean }>();
+  const [got, setGot] = useState<{ one: WireMarketPackage; isUpdate: boolean; tried?: string }>();
   /** The one whose screens are looked at. */
   const [shown, setShown] = useState<WirePackage>();
   const { packages } = here;
@@ -71,6 +73,15 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
     } else if (isHere) replace("marketplace", INSTALLED, brought);
   }, [brought, isKnown, isOnThemely, isHere]);
 
+  const triedId = asked === TRY ? one : undefined;
+  const tried = market?.packages.find(({ id, tries }) => id === triedId && tries);
+  const isTriedHere = triedId !== undefined && mine.has(triedId) && mine.get(triedId)?.state !== "missing";
+  // Once it is installed it isn't tried any more, and one that can't be tried never is.
+  const isOver = triedId !== undefined && isKnown && !got && (!tried || isTriedHere);
+  useEffect(() => {
+    if (isOver) replace("marketplace", triedId);
+  }, [isOver, triedId]);
+
   const listed = isInstalled ? undefined : market?.packages.find(({ id }) => id === chosen);
   const isThere = listed !== undefined;
   // It can be far down.
@@ -92,10 +103,11 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
     (head?.parentElement ?? other)?.focus();
   }, [got, from, now?.version, now?.state]);
 
-  const get = (one: WireMarketPackage) => {
+  /** `tried`: the version that was tried. */
+  const get = (one: WireMarketPackage, tried?: string) => {
     setFrom(one.id);
     const own = mine.get(one.id);
-    setGot({ one, isUpdate: own !== undefined && own.state !== "missing" });
+    setGot({ one, isUpdate: own !== undefined && own.state !== "missing", tried });
   };
   const after = () => {
     void lookAgain();
@@ -165,7 +177,7 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
     );
   };
 
-  return (
+  const shop = () => (
     <>
       <Top title="Marketplace" about={isInstalled ? "What is installed" : "What others made"}>
         <AccountButton account={account} onOpen={() => setSigning({})} />
@@ -180,6 +192,7 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
               one={listed}
               {...{ market, mine, account }}
               onGet={get}
+              onTry={({ id }) => go("marketplace", TRY, id)}
               onSignIn={() => setSigning({ wanted: listed })}
               onScreens={setShown}
               onClose={() => choose(undefined)}
@@ -190,6 +203,28 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
       >
         {body()}
       </Layout>
+    </>
+  );
+
+  return (
+    <>
+      {asked !== TRY && shop()}
+      {asked === TRY && !(tried && packages && !isOver) && (
+        <>
+          <Top title="Marketplace" />
+          <Layout>
+            <Waiting />
+          </Layout>
+        </>
+      )}
+      {tried && packages && !isOver && (
+        <TryIt
+          key={tried.id}
+          one={tried}
+          onKeep={(version) => get(tried, version)}
+          onBack={() => (chosen === tried.id ? go("marketplace") : go("marketplace", tried.id))}
+        />
+      )}
       {signing && (
         <AccountDialog
           account={account}
@@ -211,6 +246,7 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
           get={() => ask(`/api/market/${got.one.id}/offer`, { method: "POST" })}
           after={after}
           isUpdate={got.isUpdate}
+          tried={got.tried}
           onClose={() => setGot(undefined)}
         />
       )}

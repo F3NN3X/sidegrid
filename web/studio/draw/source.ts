@@ -35,6 +35,17 @@ export function sourceOf(screen: string): Source {
   };
 }
 
+/** The same for who tries a package that isn't installed: its themes are below `at`. */
+export function triedSourceOf(screen: string, at: string, isTried: (theme: string) => boolean): Source {
+  const base = sourceOf(screen);
+  const below = drawnWith((path, options) => ask(path.replace(/^\/api(?=\/)/, at), options), at);
+  return {
+    ...base,
+    theme: (asked) => (isTried(asked.use) ? below : base).theme(asked),
+    themeFile: (asked, file) => (isTried(asked.use) ? below : base).themeFile(asked, file),
+  };
+}
+
 /** The values of the moment in which each is first there. After that nobody listens to it any more. */
 function ofNow(live: Live): Values {
   const held = new Map<string, unknown>();

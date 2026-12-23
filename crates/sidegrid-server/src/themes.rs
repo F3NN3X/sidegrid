@@ -146,6 +146,20 @@ impl Themes {
         told.map_err(Refused::Unusable)
     }
 
+    /// The same of a theme in a folder that no screen can name. Nothing of it is kept. `version`: another one when anything of it is.
+    pub fn whole_in(
+        &self,
+        folder: PathBuf,
+        version: &str,
+        palette: Option<&str>,
+        options: &Map<String, Value>,
+        runs: bool,
+    ) -> Result<Bytes, Refused> {
+        let _one = lock(&self.works);
+        let held = Held::read(&Files::Folder(folder)).ok_or(Refused::Missing)?;
+        told(held, version, palette, options, runs).map_err(Refused::Unusable)
+    }
+
     fn known(&self, key: &str) -> Option<Told> {
         let mut kept = lock(&self.kept);
         let at = kept.iter().position(|(own, _)| own == key)?;
@@ -187,6 +201,14 @@ fn told(
 
 /// A font, a picture or a drawing of the theme, by its name in the theme's folder.
 pub fn file(root: &Path, name: &str, file: &str) -> Option<Vec<u8>> {
-    let files = files(root, name)?;
+    drawn(&files(root, name)?, file)
+}
+
+fn drawn(files: &Files, file: &str) -> Option<Vec<u8>> {
     files.drawn(file, &files.theme()?)
+}
+
+/// The same of a theme in a folder that no screen can name.
+pub fn file_in(folder: PathBuf, file: &str) -> Option<Vec<u8>> {
+    drawn(&Files::Folder(folder), file)
 }

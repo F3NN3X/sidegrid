@@ -7,7 +7,7 @@ use crate::packages::{Packages, Signed, is_new_enough, own_version};
 use serde_json::Value;
 use sidegrid_formats::LARGEST_FILE;
 use sidegrid_formats::signed::{About, Listed, Statement, Version};
-use sidegrid_sources::asking::Pace;
+use sidegrid_sources::asking::{self, Pace};
 use std::sync::Arc;
 
 pub(super) const LARGEST_STATEMENT: usize = 64 * 1024;
@@ -32,6 +32,15 @@ pub fn newest(listed: &Listed) -> Result<&Version, Not> {
             own_version()
         ))
     })
+}
+
+/// This package, and the version of it that is to be got.
+pub fn wanted<'a>(seen: &'a Seen, id: &str) -> Result<(&'a Listed, &'a Version), Not> {
+    let listed = seen.catalog.package(id).ok_or(Not::Missing)?;
+    if let (None, Some(pulled)) = (listed.latest(), listed.pulled.first()) {
+        return Err(Not::Pulled(pulled.reason.clone()));
+    }
+    Ok((listed, newest(listed)?))
 }
 
 type Chosen<'a> = Vec<(&'a Listed, &'a Version)>;
@@ -97,6 +106,13 @@ pub(super) enum By {
     Person,
     /// It is an update that goes in by itself.
     Itself,
+    /// It is only tried, so nobody's token goes along.
+    Trying,
+}
+
+/// Whether Themely says that it isn't bought. Any other 403 can be from somebody between, and says nothing of that.
+fn is_unbought(said: &asking::Said) -> bool {
+    said.status == 403 && said.json()["error"]["code"] == "not_purchased"
 }
 
 /// The file of this version. What is refused says why. The user's token goes along only when Themely wants one for it. When somebody
@@ -122,6 +138,13 @@ async fn file(
         is_file: true,
     };
     let mut said = ask::any(&version.download, how).await?;
+    // Nobody's token goes along and nobody's purchases are asked for, so whatever it is, it isn't bought.
+    if by == By::Trying && (said.status == 401 || is_unbought(&said)) {
+        return Err(Not::Say(format!(
+            "{} costs something, so it can't be tried here.",
+            listed.title
+        )));
+    }
     if said.status == 401 {
         let is_free = seen.shelf.get(&listed.id).is_some_and(|own| own.is_free());
         let token = match account.token().await? {
@@ -138,12 +161,7 @@ async fn file(
             token: Some(&token),
             ..how
         };
-        let asked = ask::any(&version.download, how).await;
-        // Themely says the same to both, and what tells them apart isn't kept.
-        said = asked.map_err(|why| match why {
-            Not::Often => Not::Limit(title()),
-            why => why,
-        })?;
+        said = ask::any(&version.download, how).await?;
         if ask::is_no_token(&said) {
             account.over(&token).await;
             return Err(Not::SignInAgain(title()));
@@ -154,7 +172,8 @@ async fn file(
             version.check(&said.body).map_err(Not::Wrong)?;
             Ok(said.body)
         }
-        403 => {
+        403 if said.json()["error"]["code"] == "download_limit" => Err(Not::Limit(title())),
+        _ if is_unbought(&said) => {
             // Something else was known of it until now, or it is one that this one needs.
             account.look(Pace::Own).await;
             let is_back = account.is_back(&listed.id);
@@ -231,7 +250,7 @@ impl Shop {
             // Before the file: one that can't go in isn't downloaded each time.
             let first = match by {
                 By::Itself => Some(said(seen, (listed, version)).await?),
-                By::Person => None,
+                By::Person | By::Trying => None,
             };
             let bytes = match own.take_if(|_| is_chosen) {
                 Some(bytes) => bytes,

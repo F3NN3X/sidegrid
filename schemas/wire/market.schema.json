@@ -39,6 +39,10 @@
             "type": "string",
             "description": "It needs this Sidegrid or a newer one, and this one is older. Left out: it can be installed."
           },
+          "tries": {
+            "type": "boolean",
+            "description": "It can be tried before it is installed, with POST /api/market/<id>/try. Left out: it can't."
+          },
           "size": {
             "type": "integer",
             "minimum": 0,

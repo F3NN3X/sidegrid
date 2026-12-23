@@ -323,6 +323,13 @@ impl Packages {
         Ok(Updated::Yes)
     }
 
+    /// Looks at one that came from Themely as if it was to go in, for who only tries it. Its folder goes with who has it.
+    pub fn unpacked(&self, own: &Signed) -> Result<(Unpacked, Record), Not> {
+        let (mut offer, _) = self.signed(std::slice::from_ref(own))?;
+        let part = offer.parts.pop().ok_or(Not::Missing)?;
+        Ok((part.package, part.change.new.ok_or(Not::Missing)?))
+    }
+
     fn signed(&self, all: &[Signed]) -> Result<(Offer, Value), Not> {
         let mut here = Here::now(&self.store)?;
         here.together = all.iter().map(|own| own.id.clone()).collect();

@@ -100,7 +100,12 @@ fn changes_file(root: &Path, theme: &str) -> PathBuf {
 
 /// The script of a widget. None that comes with Sidegrid has one.
 pub fn script(root: &Path, widget: &str) -> Option<String> {
-    let file = part_folder(root, widget, "widgets")?.join(SCRIPT);
+    script_in(root, &part_folder(root, widget, "widgets")?)
+}
+
+/// The same of a widget in this folder.
+pub fn script_in(root: &Path, folder: &Path) -> Option<String> {
+    let file = folder.join(SCRIPT);
     let is_large = std::fs::metadata(&file).ok()?.len() > LARGEST_SCRIPT;
     let bytes = disk::read(root, &file).ok()?.filter(|_| !is_large)?;
     String::from_utf8(bytes).ok()

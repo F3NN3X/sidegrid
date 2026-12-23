@@ -110,6 +110,8 @@ interface Props {
   account: Account;
   /** Gets it: the question comes first. */
   onGet: (one: WireMarketPackage) => void;
+  /** Has it tried before it is installed. */
+  onTry: (one: WireMarketPackage) => void;
   /** Opens the account, which says why it is needed for this one. */
   onSignIn: () => void;
   /** Its screens are looked at, to make copies of them. */
@@ -118,7 +120,7 @@ interface Props {
 }
 
 /** One package on Themely, with all there is to say of it before it is installed. */
-export function PackageDetails({ one, market, mine, account, onGet, onSignIn, onScreens, onClose }: Props) {
+export function PackageDetails({ one, market, mine, account, onGet, onTry, onSignIn, onScreens, onClose }: Props) {
   const { id, title, version, publisher, verified, shown } = one;
   const own = mine.get(id);
   const isHere = own !== undefined && own.state !== "missing";
@@ -160,6 +162,11 @@ export function PackageDetails({ one, market, mine, account, onGet, onSignIn, on
           {get && one.sidegrid === undefined && (!isPaid(one) || canGet(one, market, account.now)) && (
             <Button kind="main" icon="download" disabled={market.old} onClick={() => onGet(one)}>
               {GET[get](one)}
+            </Button>
+          )}
+          {one.tries && !isHere && (
+            <Button disabled={market.old} onClick={() => onTry(one)}>
+              Try it
             </Button>
           )}
           {own && screens > 0 && (

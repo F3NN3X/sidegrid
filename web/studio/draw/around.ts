@@ -28,8 +28,10 @@ import { ask, onServer } from "../server.ts";
 /** A widget, a theme or a screen by its name, such as `sidegrid/cpu` or `mine/desk`. Without `doc` it can't be used now. */
 export interface Part<T> extends Omit<WirePartsPart, "doc"> {
   doc?: T;
+  /** The address its files are below, when it is only tried and not among what there is. */
+  at?: string;
 }
-type Named<T> = ReadonlyMap<string, Part<T>>;
+export type Named<T> = ReadonlyMap<string, Part<T>>;
 
 /** `kind`: which of the kinds of connection its plugin has. */
 export interface OfPlugin extends WireShownConnection {

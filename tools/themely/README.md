@@ -33,7 +33,10 @@ Its page has a button for each thing that can happen. A test presses them with `
 | ------------------------ | ----------------------------------------------------------------------------------------------------- |
 | `newer`, `more`          | A new version, looked at by a program. One that wants more than the one before, looked at by a person |
 | `pull`                   | The newest version is pulled                                                                          |
+| `worded`                 | A new version that does the same, said in other words, looked at by a person                          |
 | `price`, `buy`, `refund` | It costs something, or nothing again. It is bought. It is paid back                                   |
+| `mine`                   | The account is its author's, or isn't                                                                 |
+| `limit`                  | It was downloaded as often as one purchase allows, or can be again                                    |
 | `rotate`                 | Another key signs from now on. The one before is retired, and what it signed holds                    |
 | `revoke`                 | The keys before the present one are taken back. When there is none, the key is changed first          |
 | `again`                  | All versions that aren't pulled are signed again, with the present key                                |
@@ -183,7 +186,9 @@ stale-while-revalidate=60`. Those by number never change.
 - `sha256` and `size` are the file's. `moves`: a theme in it has something that moves.
 - `may` is what Themely found that it may do. It is shown. The app works out its own list and asks about that, because the two can be of
   different versions of the checker.
-- `reviewLevel` is `automated` (a program looked at it) or `reviewed` (a person did).
+- `reviewLevel` is `automated` (a program looked at it) or `reviewed` (a person did). The first version waits for a person, and so does each
+  that may do more than the last signed one. So does one whose `title` or `detail` of a permission it had is another now: the words are the
+  author's in places, and no part of the `id`.
 - `download` and `statement` are paths on the same address. They begin with `/api/`, and each part between two `/` has
   only letters, digits, `.`, `-` and `_`, and isn't empty, `.` or `..`. So `/api/v1/packages/f3nn3x.proxmox/2.0.1-a..zip` is one.
 - **`pulled` is how a version is taken back.** It is off in every app that has it. There is no second list for Sidegrid 2:
@@ -265,13 +270,14 @@ on the shelf.
 `GET /api/v1/packages/{id}/{version}.zip` gives the `.sidegrid` file, byte for byte as it was sent in, with `Cache-Control: private,
 no-store`. A free one needs no sign-in. Errors are `{ "error": { "code", "message" } }`:
 
-| Status | `code`          | When                                                                           |
-| ------ | --------------- | ------------------------------------------------------------------------------ |
-| 401    | `unauthorized`  | It costs something and nobody is signed in, or the token isn't good (any more) |
-| 403    | `not_purchased` | It isn't bought, or was paid back                                              |
-| 404    | `not_found`     | There is no such package or version                                            |
-| 410    | `pulled`        | With `reason` beside `error`                                                   |
-| 429    | `rate_limited`  | With `Retry-After`. The made-up one never says it                              |
+| Status | `code`           | When                                                                            |
+| ------ | ---------------- | ------------------------------------------------------------------------------- |
+| 401    | `unauthorized`   | It costs something and nobody is signed in, or the token isn't good (any more)  |
+| 403    | `not_purchased`  | It isn't bought, or was paid back                                               |
+| 403    | `download_limit` | It is bought, and downloaded as often as Themely allows. Waiting doesn't help   |
+| 404    | `not_found`      | There is no such package or version                                             |
+| 410    | `pulled`         | With `reason` beside `error`                                                    |
+| 429    | `rate_limited`   | Too many requests from there, with `Retry-After`. The made-up one never says it |
 
 Themely takes files of 8 MB, with 256 files of 4 MB each in them.
 
@@ -288,8 +294,8 @@ Signing in is RFC 8628, as in 1.x, with `client_id=sidegrid` and the scope `down
 
 The token goes along as `Authorization: Bearer thm_app_…`.
 
-`GET /api/v2/purchases` with it gives `{ "packages": ["f3nn3x.anime"] }`: what this account bought and wasn't paid back. `401` without a
-good token.
+`GET /api/v2/purchases` with it gives `{ "packages": ["f3nn3x.anime"] }`: what this account bought and wasn't paid back, and what it may
+download without buying: an author's own that cost something, and all of those for an admin. `401` without a good token.
 
 Buying is on Themely, at the shelf's `url`. No money and no card is ever in the app.
 

@@ -43,9 +43,12 @@ function one(themely, own) {
     ${buttons(
       button("newer", "New version", id),
       button("more", "One that wants more", id),
+      button("worded", "The same in other words", id),
       latest ? button("pull", `Pull ${latest.version}`, id) : "",
       button("price", price ? "Make it free" : "Give it a price", id),
       isBought ? button("refund", "Pay it back", id) : button("buy", "Buy it", id),
+      button("mine", own.isMine ? "It isn't mine" : "It is mine", id),
+      button("limit", own.isUsedUp ? "Let it be downloaded again" : "Use up its downloads", id),
     )}</section>`;
 }
 

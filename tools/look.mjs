@@ -44,7 +44,7 @@ const AT_ONCE = 4;
  *   says      what the app says to a page of the studio, by its command
  *   files     what the user has made, by its name in the server's files. Those of all states are there for each of them
  *   before    what else lies in the server's folder, put there by a function that is given it
- *   answers   what the server is made to say, by its path. "gone": it doesn't answer. `{ events }`: a stream. `{ refuses }`: no, and why. A function: what it says
+ *   answers   what the server is made to say, by its path. "gone": it doesn't answer. "waits": nobody hears anything yet. `{ events }`: a stream. `{ refuses }`: no, and why. A function: what it says
  *             itself, changed. Left out, it says it itself
  *   until     what is there when it can be looked at
  *   act       what is pressed first
@@ -115,6 +115,7 @@ async function open(state, options) {
       (url) => url.pathname === path,
       async (route) => {
         if (answer === "gone") return route.abort();
+        if (answer === "waits") return;
         if (typeof answer === "function") {
           const own = await fetch(server.display() + path.slice(1), { headers: { authorization: `Bearer ${token}` } });
           return route.fulfill({ json: answer(await own.json()) });
