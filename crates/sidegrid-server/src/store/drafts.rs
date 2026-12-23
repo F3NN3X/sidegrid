@@ -27,12 +27,16 @@ pub fn remove(root: &Path, doc: &Doc) -> Result<(), Refused> {
 }
 
 /// What is there. What has another name than the app gives is not the app's to take away.
-pub fn all(root: &Path) -> Vec<PathBuf> {
-    let mut all = Vec::new();
-    for kind in Kind::ALL.into_iter().filter(|k| k.many()) {
+pub fn docs(root: &Path) -> Vec<Doc> {
+    let many = Kind::ALL.into_iter().filter(|k| k.many());
+    many.flat_map(|kind| {
         let folder = root.join("drafts").join(kind.word());
-        let docs = kind::listed(root, &folder, kind, ".json").unwrap_or_default();
-        all.extend(docs.iter().map(|doc| file(root, doc)));
-    }
-    all
+        kind::listed(root, &folder, kind, ".json").unwrap_or_default()
+    })
+    .collect()
+}
+
+pub fn all(root: &Path) -> Vec<PathBuf> {
+    let docs = docs(root).into_iter();
+    docs.map(|doc| file(root, &doc)).collect()
 }

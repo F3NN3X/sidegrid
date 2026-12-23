@@ -18,6 +18,7 @@ mod inside;
 mod keys;
 mod kind;
 mod library;
+mod old_names;
 pub mod picture;
 mod replaced;
 mod rescue;
@@ -214,6 +215,10 @@ impl Store {
             versions::settle(root, program, || {
                 store.make_backup(Why::Update, None, || {})
             });
+            if old_names::any(root, &store.documents()) {
+                let made = store.make_backup(Why::Update, None, || {});
+                let _ = made.inspect_err(|why| log::say(&format!("no backup: {why:?}")));
+            }
             store.look_through();
         }
         store
@@ -284,13 +289,19 @@ impl Store {
     pub fn settle(&self, ready: impl FnOnce()) {
         let _one = lock(&self.making);
         let alone = self.changes.write().unwrap_or_else(PoisonError::into_inner);
-        ready();
-        if !self.halfway.load(Ordering::SeqCst) && self.is_new_program() {
+        let is_due = !self.halfway.load(Ordering::SeqCst) && self.is_new_program();
+        // By its old names a document can't be read, so nobody does before it has the new ones.
+        let mut ready = Some(ready);
+        if !(is_due && old_names::any(&self.root, &self.documents())) {
+            ready.take().into_iter().for_each(|ready| ready());
+        }
+        if is_due {
             let make = || self.make_backup(Why::Update, None, || drop(alone));
             versions::settle(&self.root, &self.program, make);
             let _alone = self.gate.write().unwrap_or_else(PoisonError::into_inner);
             self.look_through();
         }
+        ready.into_iter().for_each(|ready| ready());
     }
 
     /// All the documents can be others now. A change that was made to one before that isn't for it any more. For whoever has the gate for
@@ -431,8 +442,15 @@ impl Store {
 
     /// At the start: what cannot be used makes room for what is used without it. What another program holds is left where it is.
     fn look_through(&self) {
+        let all = self.documents();
+        let left = old_names::rename_all(&self.root, &all);
+        let usual = all.iter().filter(|doc| !left.contains(doc));
+        usual.for_each(|doc| self.look_at(doc));
+    }
+
+    fn documents(&self) -> Vec<Doc> {
         let all = Kind::ALL.into_iter().flat_map(|k| self.all(k));
-        all.flatten().for_each(|doc| self.look_at(&doc));
+        all.flatten().collect()
     }
 
     /// The same for one document. For whoever is the only one on the folder.
