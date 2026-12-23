@@ -29,7 +29,13 @@ const nights =
     const id = /runs\/(\d+)\/jobs/.exec(path)?.[1];
     if (id) return { jobs: [{ name: "check", conclusion: runs[id].ran ? "success" : "skipped" }] };
     const since = /created=%3E%3D([\d-]+)/.exec(path)?.[1] ?? "";
-    const all = runs.map((run, id) => ({ id, conclusion: "success", created_at: "2026-12-30T00:23:00Z", ...run }));
+    const all = runs.map((run, id) => ({
+      id,
+      status: "completed",
+      conclusion: "success",
+      created_at: "2026-12-30T00:23:00Z",
+      ...run,
+    }));
     return { workflow_runs: all.filter((run) => run.created_at >= since) };
   };
 
@@ -41,6 +47,10 @@ test("a release asks the last night that ran, and neither a skipped one nor 1.x'
   expect(wrongWithNight(nights(old))).toEqual(none);
   expect(wrongWithNight(nights({ ran: false }, { ran: true }))).toEqual([]);
   expect(wrongWithNight(nights({ ran: false }, { ran: true, conclusion: "failure" }))[0]).toMatch(/"failure"/);
+  // A red one that runs again doesn't let the green one before it speak.
+  const now = { status: "in_progress", conclusion: null };
+  expect(wrongWithNight(nights({ ...now, run_attempt: 2 }, { ran: true }))[0]).toMatch(/run again/);
+  expect(wrongWithNight(nights({ ...now, run_attempt: 1 }, { ran: true }))).toEqual([]);
 });
 
 /** What is written to GitHub for these jobs, with this issue open. */

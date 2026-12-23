@@ -36,8 +36,13 @@ const FIRST_NIGHT = "2026-12-23";
 
 /** Whether the last night that ran was green. One that skipped itself ran nothing, so it says nothing. */
 export function wrongWithNight(api = (path) => JSON.parse(gh("api", path))) {
-  const runs = `repos/${REPO}/actions/workflows/nightly.yml/runs?branch=main&status=completed&created=%3E%3D${FIRST_NIGHT}&per_page=100`;
+  const runs = `repos/${REPO}/actions/workflows/nightly.yml/runs?branch=main&created=%3E%3D${FIRST_NIGHT}&per_page=100`;
   for (const run of api(runs).workflow_runs) {
+    if (run.status !== "completed") {
+      // Run again after it was red, it isn't green yet. A new one hasn't said anything so far.
+      if (run.run_attempt > 1) return [`the last night is being run again: ${run.html_url}`];
+      continue;
+    }
     if (run.conclusion !== "success") return [`the last night says "${run.conclusion}": ${run.html_url}`];
     const { jobs } = api(`repos/${REPO}/actions/runs/${run.id}/jobs?per_page=100`);
     if (jobs.some((job) => job.name === "check" && job.conclusion === "success")) return [];
