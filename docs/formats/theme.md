@@ -54,7 +54,7 @@ Bars at half the usual thickness. A gradient that fills a bar from its start to 
 { "elements": { "bar": { "thick": 0.5 } }, "styles": { "bar-fill": { "box": { "fill": { "gradient": ["accent", "my-pink"], "angle": 90 } } } } }
 ```
 
-A bar that goes from green to red over all of its length, so that half full is green and yellow. Without `reveal` the fill moves along with the value, and its end colour is seen however full the bar is. It holds for bars that stand, bars of blocks or cells, and ranges, and not for the meters of sound. Give a palette that wants one colour the same for all three:
+A bar that goes from green to red over all of its length, so that half full is green and yellow. Without `reveal` the fill moves along with the value, and its end colour is seen however full the bar is. It holds for bars that stand, bars of blocks or cells, ranges, and meters of sound. Give a palette that wants one colour the same for all three:
 
 ```json
 { "elements": { "bar": { "reveal": true } },
