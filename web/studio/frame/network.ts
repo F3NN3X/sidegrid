@@ -1,9 +1,9 @@
 // Where the server listens, and where the user wants it. That is only here until a button does it: it is no setting to change by a slip.
 import { useEffect, useSyncExternalStore } from "react";
 import type { WireMove, WireNetwork } from "../../formats/types.ts";
-import { settingsChanged } from "../frame/app.ts";
 import { moved } from "../moved.ts";
 import { ask, onServer, send, whyNot } from "../server.ts";
+import { settingsChanged } from "./app.ts";
 
 interface State {
   /** Undefined until the server says. */

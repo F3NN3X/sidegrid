@@ -1,6 +1,7 @@
 name: Release
 # A tag app-2.x.x or app-2.x.x-beta.n on main publishes that version of 2.0: `npm run release` makes it. 1.x has tags of its own, v1.x.x, and
 # this file isn't in the commits those are on, as 1.x's isn't in these. What a release may be called and touch is in tools/release/names.mjs.
+# Whether it is the preview or the real one is in crates/sidegrid-build/app.json.
 on:
   push:
     tags: ["app-2.*"]
@@ -54,7 +55,8 @@ jobs:
         run: |
           mkdir release
           version="${GITHUB_REF_NAME#app-}"
-          cp "target/release/bundle/nsis/Sidegrid Preview_${version}_x64-setup.exe" "release/Sidegrid-Preview_${version}_x64-setup.exe"
+          built=$(node tools/release/names.mjs built "$version")
+          cp "target/release/bundle/nsis/$built" "release/$(node tools/release/names.mjs installer "$version")"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer
@@ -89,11 +91,11 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           version="${GITHUB_REF_NAME#app-}"
-          node_modules/.bin/tauri signer sign --app-version "$version" "release/Sidegrid-Preview_${version}_x64-setup.exe"
+          node_modules/.bin/tauri signer sign --app-version "$version" "release/$(node tools/release/names.mjs installer "$version")"
       - name: Look at the signature as the app will
         run: |
           version="${GITHUB_REF_NAME#app-}"
-          node tools/release/key.mjs "release/Sidegrid-Preview_${version}_x64-setup.exe" "$version"
+          node tools/release/key.mjs "release/$(node tools/release/names.mjs installer "$version")" "$version"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: signed

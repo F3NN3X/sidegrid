@@ -3802,6 +3802,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "sidegrid-build"
+version = "2.0.0-alpha.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "sidegrid-cli"
 version = "2.0.0-alpha.0"
 dependencies = [
@@ -3821,6 +3828,7 @@ dependencies = [
  "reqwest",
  "serde",
  "serde_json",
+ "sidegrid-build",
  "sidegrid-server",
  "sidegrid-touch",
  "tauri",
@@ -3868,6 +3876,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "sidegrid-build",
  "sidegrid-scripts",
  "windows-sys 0.61.2",
 ]
@@ -3889,6 +3898,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "sidegrid-agent",
+ "sidegrid-build",
  "sidegrid-formats",
  "sidegrid-logic",
  "sidegrid-scripts",

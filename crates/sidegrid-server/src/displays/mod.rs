@@ -5,6 +5,8 @@ pub mod may;
 pub mod pairing;
 mod remotes;
 
+pub use left::last_port;
+
 use crate::store::{Doc, Kind, Refused, Store};
 use crate::values::Values;
 use keys::Wrong;
@@ -21,8 +23,12 @@ use std::time::Instant;
 pub struct Remote {
     pub id: String,
     pub title: String,
+    /// As it is kept. Empty when the server left the port where it was good.
     pub key: String,
     pub since: String,
+    /// That port.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left: Option<u16>,
 }
 
 /// Who asks for something.
@@ -63,8 +69,10 @@ struct Known {
     /// The keys, as they are kept, of whoever was sent away while a file could not be written. They are good for nothing, whatever
     /// the file says once it can be read.
     gone: HashSet<String>,
-    /// The remotes' file can still have one that was sent away.
+    /// The remotes' file can still have the key of one that was sent away or left.
     is_behind: bool,
+    /// It was read since the start.
+    are_remotes_read: bool,
     /// The windows that were sent away, as they were, until their file says so too: else the app opens them again.
     sent: Vec<Value>,
     /// The port where the server is, all that are its own by now, and the one where each key was shown last, as it is kept.
@@ -175,7 +183,6 @@ impl Displays {
             pairing: Mutex::default(),
             wrong: Mutex::default(),
         };
-        displays.read_remotes();
         displays.read();
         displays
     }
@@ -295,7 +302,7 @@ impl Displays {
 
     /// Whoever was let in came by this port.
     pub fn came_by(&self, caller: &Caller, port: u16) {
-        if let Caller::Display { key, .. } = caller {
+        if let Caller::Display { key, .. } | Caller::Remote { key, .. } = caller {
             let mut known = lock(&self.known);
             if known.ports.get(key) != Some(&port) {
                 known.ports.insert(key.clone(), port);

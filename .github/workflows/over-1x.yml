@@ -1,0 +1,31 @@
+name: Over 1.x
+# The installers themselves, on a machine of GitHub's that is thrown away: 1.4, then the real 2.0 over it, and then 1.4 again. It publishes
+# nothing, knows no secret, and only starts by hand. Do this before the switch in crates/sidegrid-build/app.json is thrown.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  over:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: npm ci
+      # Whatever the branch says: here it is the real one.
+      - run: node tools/release/over-1x.mjs real
+      - run: npm run app:build
+      - run: node tools/release/built.mjs
+      - run: node tools/release/over-1x.mjs try
+        timeout-minutes: 15
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: failure()
+        run: node tools/release/over-1x.mjs logs

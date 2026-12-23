@@ -136,7 +136,12 @@ pub async fn remotes(State(shared): App) -> Answer {
     let connections = &shared.values.connections;
     let one = |r: Remote| {
         let is_connected = connections.has_remote(&r.id);
-        value!({ "id": r.id, "title": r.title, "since": r.since, "connected": is_connected })
+        let mut told =
+            value!({ "id": r.id, "title": r.title, "since": r.since, "connected": is_connected });
+        if let Some(port) = r.left {
+            told["left"] = port.into();
+        }
+        told
     };
     let remotes: Vec<_> = shared.displays.remotes().into_iter().map(one).collect();
     Ok(json(StatusCode::OK, &value!({ "remotes": remotes })))

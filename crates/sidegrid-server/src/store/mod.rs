@@ -3,6 +3,7 @@
 //! A write says which version it was made from, and is refused when the file is another one by now: a second window, or an edit
 //! by hand. It is checked first, and goes to a new file that takes the old one's place. Nothing the app replaces is deleted: it is
 //! moved to `state/replaced/`, `state/set-aside/` or `state/trash/`.
+mod after;
 mod aside;
 mod backup;
 mod beside;
@@ -32,6 +33,7 @@ mod value_uses;
 mod versions;
 mod watch;
 
+pub use after::{documents, is_cut_off};
 pub use aside::Aside;
 pub use backup::{KEPT_BY_SOURCE, Made, TOLD, Why};
 pub use beside::{Beside, all as beside};
@@ -427,31 +429,34 @@ impl Store {
     /// At the start: what cannot be used makes room for what is used without it. What another program holds is left where it is.
     fn look_through(&self) {
         let all = Kind::ALL.into_iter().flat_map(|k| self.all(k));
-        for doc in all.flatten() {
-            let whole = doc.whole(&self.root);
-            let bytes = match self.bytes(&doc) {
-                Ok(Some(bytes)) => bytes,
-                Ok(None) => continue,
-                Err(why) => {
-                    log::say(&format!("{} is left as it is: {why:?}", whole.display()));
-                    continue;
-                }
-            };
-            match text::usable(&bytes, doc.format()) {
-                Ok(_) if doc.kind == Kind::Settings => self.keep_good(&bytes),
-                Ok(_) => {}
-                Err(why) => {
-                    if let Err(e) = aside::put(&self.root, &whole, &whole, &why) {
-                        log::say(&format!("{} cannot be put aside: {e}", whole.display()));
-                    } else if doc.kind == Kind::Settings
-                        && let Some(rest) = settings::without_address(&bytes)
-                    {
-                        // The rest of them goes on.
-                        if let Err(e) = disk::write(&self.root, &whole, &rest) {
-                            log::say(&format!("the settings are not written again: {e}"));
-                        }
-                        self.keep_good(&rest);
+        all.flatten().for_each(|doc| self.look_at(&doc));
+    }
+
+    /// The same for one document. For whoever is the only one on the folder.
+    pub fn look_at(&self, doc: &Doc) {
+        let whole = doc.whole(&self.root);
+        let bytes = match self.bytes(doc) {
+            Ok(Some(bytes)) => bytes,
+            Ok(None) => return,
+            Err(why) => {
+                log::say(&format!("{} is left as it is: {why:?}", whole.display()));
+                return;
+            }
+        };
+        match text::usable(&bytes, doc.format()) {
+            Ok(_) if doc.kind == Kind::Settings => self.keep_good(&bytes),
+            Ok(_) => {}
+            Err(why) => {
+                if let Err(e) = aside::put(&self.root, &whole, &whole, &why) {
+                    log::say(&format!("{} cannot be put aside: {e}", whole.display()));
+                } else if doc.kind == Kind::Settings
+                    && let Some(rest) = settings::without_address(&bytes)
+                {
+                    // The rest of them goes on.
+                    if let Err(e) = disk::write(&self.root, &whole, &rest) {
+                        log::say(&format!("the settings are not written again: {e}"));
                     }
+                    self.keep_good(&rest);
                 }
             }
         }

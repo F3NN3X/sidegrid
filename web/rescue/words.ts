@@ -14,6 +14,13 @@ export interface Words {
 export function wordsOf({ kind, say, port, program, folder }: Told): Words {
   switch (kind) {
     case "port":
+      // Its server's file says nothing to anybody.
+      if (say.startsWith("Sidegrid Preview "))
+        return {
+          title: "Sidegrid Preview has Sidegrid's port",
+          what: sentence(say),
+          helps: "Don't take another port for this: every display would have to be let in again.",
+        };
       return say.startsWith("Windows")
         ? {
             title: "Windows keeps Sidegrid's port for itself",

@@ -15130,6 +15130,10 @@
               "connected": {
                 "type": "boolean",
                 "description": "It has a live connection now."
+              },
+              "left": {
+                "type": "integer",
+                "description": "The port where its key was good last. The server left that one, or another program had it, so it has to be let in again. Left out: its key is good."
               }
             },
             "required": [

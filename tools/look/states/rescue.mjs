@@ -43,6 +43,11 @@ export const states = [
       await p.getByRole("alert").waitFor();
     },
   }),
+  page("port-preview", {
+    ...taken,
+    say: "Sidegrid Preview is open and has port 3932. Close it from its icon by the clock, and Sidegrid goes on by itself. What you had there was copied at the first start, so you can also uninstall it: leave its box for the application data empty.",
+    program: "sidegrid-server.exe",
+  }),
   page("port-windows", { kind: "port", say: "Windows doesn't give out port 3932: access denied.", free: 3940 }),
   page("lost", { ...taken, lost }),
   page("lost-for-good", { ...taken, lost: { ...lost, good: null } }),

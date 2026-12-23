@@ -1,5 +1,17 @@
 import { expect, test } from "vitest";
-import { compare, goesIn, hiddenBy, LISTS, listsOf, newsOf, own, versionOf } from "./names.mjs";
+import {
+  BUILDS,
+  compare,
+  goesIn,
+  hiddenBy,
+  installerOf,
+  LISTS,
+  listsOf,
+  newsOf,
+  own,
+  THIS,
+  versionOf,
+} from "./names.mjs";
 
 test("nothing of 1.x can be named", () => {
   for (const tag of [
@@ -14,10 +26,22 @@ test("nothing of 1.x can be named", () => {
   ])
     expect(() => own(tag), tag).toThrow();
   for (const tag of [LISTS, "app-2.0.0"]) expect(() => own(tag, ["latest.json"])).toThrow();
-  expect(() => own("app-2.0.0-beta.2", ["Sidegrid-Preview_2.0.0-beta.1_x64-setup.exe"])).toThrow();
+  expect(() => own("app-2.0.0-beta.2", [installerOf("2.0.0-beta.1")])).toThrow();
   own(LISTS, ["beta.json", "stable.json"]);
-  own("app-2.0.0-beta.1", ["Sidegrid-Preview_2.0.0-beta.1_x64-setup.exe"]);
+  own("app-2.0.0-beta.1", [installerOf("2.0.0-beta.1")]);
   expect(versionOf("app-2.0.0-beta.1")).toBe("2.0.0-beta.1");
+});
+
+test("the preview and the real one share nothing that one of them would take from the other", () => {
+  const { preview, real, trial } = BUILDS;
+  for (const what of ["name", "program", "folder", "scripts", "installer", "site", "lists"])
+    expect(new Set([preview[what], real[what], trial[what]]).size, what).toBe(3);
+  expect(real.port).not.toBe(preview.port);
+  // What each installed app looks for in a list begins like this.
+  expect(`${preview.installer}_`.startsWith(`${real.installer}_`)).toBe(false);
+  const [other] = [preview, real].filter((build) => build !== THIS);
+  expect(() => own(other.lists, ["beta.json"])).toThrow();
+  expect(() => own("app-2.0.0", [`${other.installer}_2.0.0_x64-setup.exe`])).toThrow();
 });
 
 test("a list never goes backwards, and what can't be read isn't replaced", () => {

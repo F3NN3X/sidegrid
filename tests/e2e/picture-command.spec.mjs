@@ -75,7 +75,7 @@ test("the command draws a package in Edge, and names the mistakes that are seen 
     mkdirSync(temp);
     const options = { cwd: scratch, encoding: "utf8", env: { ...env, TEMP: temp, TMP: temp } };
     const { status, stdout, stderr } = spawnSync(
-      join(process.cwd(), "target/debug/sidegrid"),
+      join(process.cwd(), "target/debug/sidegrid-cli"),
       ["picture", folder],
       options,
     );
@@ -96,7 +96,7 @@ test("the command draws a package in Edge, and names the mistakes that are seen 
     expect(readdirSync(pictures).sort()).toEqual(all);
     for (const name of all) expect(readFileSync(join(pictures, name)).subarray(1, 4).toString()).toBe("PNG");
     // As a report it says the same and fails nothing.
-    const program = join(process.cwd(), "target/debug/sidegrid");
+    const program = join(process.cwd(), "target/debug/sidegrid-cli");
     const asked = ["picture", folder, "--only", "wide", "--in", join(folder, "themes/bad"), "--out", "report"];
     const report = spawnSync(program, asked, options);
     expect([report.stderr, report.status]).toEqual(["", 0]);

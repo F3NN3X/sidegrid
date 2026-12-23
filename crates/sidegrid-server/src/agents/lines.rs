@@ -47,6 +47,8 @@ pub struct Start {
     pub program: PathBuf,
     /// The data folder, where the program finds the server.
     pub data: PathBuf,
+    /// The preview's, when everything here came from it: what it wrote is this one's to take out, once somebody switches the agents on here.
+    pub before: Option<PathBuf>,
     /// The agents run a line with PowerShell, because there is no Git Bash.
     pub by_powershell: bool,
 }
@@ -138,15 +140,31 @@ pub type Whose<'a> = &'a dyn Fn(&str) -> bool;
 /// Every one there is.
 pub const ANYBODY: Whose<'static> = &|_| true;
 
+fn is_same_folder(a: &str, b: &Path) -> bool {
+    let plain = |path: &str| {
+        path.replace('/', "\\")
+            .trim_end_matches('\\')
+            .to_lowercase()
+    };
+    plain(a) == plain(&b.to_string_lossy())
+}
+
 impl Start {
     /// Whether it is this server's. One for a data folder that isn't there any more is nobody else's, so it is too.
     pub fn is_mine(&self, data: &str) -> bool {
-        let plain = |path: &str| {
-            path.replace('/', "\\")
-                .trim_end_matches('\\')
-                .to_lowercase()
-        };
-        plain(data) == plain(&self.data.to_string_lossy()) || !Path::new(data).is_dir()
+        is_same_folder(data, &self.data) || self.is_before(data) || !Path::new(data).is_dir()
+    }
+
+    fn is_before(&self, data: &str) -> bool {
+        let before = self.before.as_deref();
+        before.is_some_and(|before| is_same_folder(data, before))
+    }
+
+    /// Whether all of ours in a file is what the preview wrote.
+    pub fn is_only_before(&self, text: &str) -> bool {
+        let none = |whose: Whose| ours(text, whose).is_some_and(|all| all.is_empty());
+        !none(&|data| self.is_before(data))
+            && none(&|data| self.is_mine(data) && !self.is_before(data))
     }
 }
 
@@ -487,6 +505,7 @@ mod tests {
         Start {
             program: r"C:\Program Files\Sidegrid\sidegrid-hook.exe".into(),
             data: r"C:\Users\someone\data".into(),
+            before: None,
             by_powershell: false,
         }
     }
@@ -596,6 +615,36 @@ mod tests {
             for line in first(agent, PLAIN).expect("read").lines {
                 let is_its = NAMES_OF_1X.iter().any(|name| line.text.contains(name));
                 assert!(!is_its, "{}", line.text);
+            }
+        }
+    }
+
+    /// The user's own hooks and line come through both, and out of the second one as they were before the first.
+    #[test]
+    fn what_the_preview_wrote_is_swapped_and_the_rest_stays_to_the_byte() {
+        let there = std::env::temp_dir();
+        let preview = Start {
+            data: there.clone(),
+            ..start()
+        };
+        let real = Start {
+            before: Some(there),
+            ..start()
+        };
+        for agent in Agent::ALL {
+            for file in [PLAIN, FULL] {
+                let (first, _) = with(agent, file, &Empty::new(), &preview).expect("read");
+                assert!(real.is_only_before(&first.text) && !real.is_only_before(file));
+                let mine: Whose = &|data| real.is_mine(data);
+                let (now, had) = with(agent, &first.text, &first.empty, &real).expect("read");
+                assert!(had && !real.is_only_before(&now.text));
+                assert!(!now.text.contains(&preview.at()));
+                assert!(now.note.is_none());
+                let (back, _) = without(&now.text, &now.empty, mine).expect("read");
+                assert_eq!(back, file);
+                // Another one that is still used isn't touched.
+                let other = with(agent, &first.text, &first.empty, &start()).expect("read");
+                assert!(!other.1, "somebody else's");
             }
         }
     }

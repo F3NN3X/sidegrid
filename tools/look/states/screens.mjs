@@ -82,6 +82,7 @@ const usual = answers(three, own, {
     remotes: [
       { id: "phone", title: "Phone", since: "2026-01-31T18:30:00Z", connected: true },
       { id: "desk", title: LONG, since: "2026-02-28T07:05:00Z", connected: false },
+      { id: "deck", title: "Deck", since: "2026-02-28T07:05:00Z", connected: false, left: 3932 },
     ],
   },
 });

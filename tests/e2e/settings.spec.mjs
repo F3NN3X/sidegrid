@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+import { THIS } from "../../tools/release/names.mjs";
 import { madeUpPc } from "./made-up.mjs";
 import { freePort, giveToken, listen } from "./server.mjs";
 
@@ -79,7 +80,7 @@ test("a unit reaches a display at once, and the server goes to another port with
   await expect(row.getByRole("alert")).toContainText("is in use");
   // The usual one is what the server says. What it means is there as long as something is chosen, and the window stays without it.
   await row.getByRole("button", { name: "Put Port back" }).click();
-  await expect(field).toHaveValue("3932");
+  await expect(field).toHaveValue(String(THIS.port));
   await row.getByRole("button", { name: "Leave it as it is" }).click();
   await expect(row.getByRole("button", { name: "Leave it as it is" })).toBeHidden();
   await expect(field).toHaveValue(new URL(settings.url()).port);

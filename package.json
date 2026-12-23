@@ -11,7 +11,7 @@
     "check": "node tools/check.mjs",
     "release": "node tools/release/release.mjs",
     "app": "tauri dev -- -- --dev",
-    "app:build": "tauri build --config desktop/tauri.release.json"
+    "app:build": "node tools/release/build.mjs"
   },
   "dependencies": {
     "@jitl/quickjs-wasmfile-release-sync": "^0.32.0",

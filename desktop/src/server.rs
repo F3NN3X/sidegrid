@@ -2,7 +2,7 @@
 use crate::fault::{Fault, Kind};
 use crate::rescue::{self, No, Rescue};
 use crate::running::{self, MISSES};
-use crate::{login, tray, windows};
+use crate::{came, login, tray, windows};
 use sidegrid_server::folder::{self, Taken};
 use sidegrid_server::log;
 use sidegrid_server::pc::{process::Process, session};
@@ -446,7 +446,8 @@ impl Keeper {
                 let code = if has_ended { process.exit_code() } else { 0 };
                 process.end();
                 let said = said.and_then(|s| s.join().ok()).unwrap_or_default();
-                Err(Fault::ended(&self.root, code, said))
+                let fault = Fault::ended(&self.root, code, said);
+                Err(came::about_port(&self.root, fault))
             }
         }
     }

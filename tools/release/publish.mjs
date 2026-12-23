@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { wrongWith } from "./key.mjs";
-import { addressOf, goesIn, installerOf, LISTS, listsOf, newsOf, own, REPO, versionOf } from "./names.mjs";
+import { addressOf, goesIn, installerOf, LISTS, listsOf, newsOf, own, REPO, THIS, versionOf } from "./names.mjs";
 
 const [tag, folder] = process.argv.slice(2);
 const version = versionOf(tag);
@@ -49,13 +49,13 @@ function make(release, title, notes, files) {
 
 const files = [installerOf(version), `${installerOf(version)}.sig`];
 const there = filesOf(tag);
-if (!there) make(tag, `Sidegrid ${version}`, news, files);
+if (!there) make(tag, `${THIS.name} ${version}`, news, files);
 else if (!files.every((name) => there.has(name))) throw new Error(`${tag} is there without its files: delete it first`);
 else gh("release", "download", tag, "--repo", REPO, "--dir", work, ...files.flatMap((name) => ["--pattern", name]));
 const [installer, signed] = files.map((name) => join(there ? work : folder, name));
 const signature = readFileSync(signed, "utf8").trim();
 const { pubkey } = JSON.parse(readFileSync("desktop/tauri.conf.json", "utf8")).plugins.updater;
-const wrong = wrongWith(readFileSync(installer), signature, pubkey, version);
+const wrong = wrongWith(readFileSync(installer), signature, pubkey, version, installerOf(version));
 if (wrong) throw new Error(`no app would take the installer of ${tag}: ${wrong}`);
 
 const list = JSON.stringify(
@@ -70,7 +70,7 @@ const list = JSON.stringify(
   null,
   2,
 );
-if (!filesOf(LISTS)) make(LISTS, "Which versions of Sidegrid 2 there are", "Sidegrid reads these by itself.", []);
+if (!filesOf(LISTS)) make(LISTS, `Which versions of ${THIS.name} 2 there are`, "Sidegrid reads these by itself.", []);
 for (const name of listsOf(version)) {
   const id = filesOf(LISTS).get(name);
   const now = id && gh("api", "-H", "Accept: application/octet-stream", `repos/${REPO}/releases/assets/${id}`);

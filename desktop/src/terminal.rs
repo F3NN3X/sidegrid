@@ -4,7 +4,7 @@
 use crate::installed;
 use crate::registry::{self, Text};
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use tauri::AppHandle;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     HWND_BROADCAST, SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_SETTINGCHANGE,
@@ -113,6 +113,36 @@ pub fn forget(home: &Path) -> io::Result<()> {
     Ok(())
 }
 
+/// The command of this app in the place of another's, whose folder this is, when that one is in PATH.
+fn swapped(path: &[u16], other: &str, own: Option<&str>) -> Vec<u16> {
+    if find(path, other).is_none() {
+        return path.to_vec();
+    }
+    let path = changed(path, other, false);
+    match own {
+        Some(own) => changed(&path, own, true),
+        None => path,
+    }
+}
+
+/// The same, in Windows. `other` is where that one is installed, when it is.
+pub fn instead_of(other: Option<PathBuf>) -> io::Result<()> {
+    let (Some(other), Some(before)) = (other, registry::read(KEY, NAME)?) else {
+        return Ok(());
+    };
+    let own = std::env::current_exe()?.with_file_name(FOLDER);
+    let own = own.join(COMMAND).is_file().then_some(own);
+    let own = own.map(|own| own.to_string_lossy().into_owned());
+    let own = own.filter(|own| !own.contains(';'));
+    let other = other.join(FOLDER).to_string_lossy().into_owned();
+    let units = swapped(&before.units, &other, own.as_deref());
+    if units != before.units {
+        registry::write(KEY, NAME, Some(&Text { units, ..before }))?;
+        tell_windows();
+    }
+    Ok(())
+}
+
 /// None where there is nothing to choose: only the installed app has the command beside it, and one on a folder of its own is a try.
 fn own_folder(app: &AppHandle) -> Option<String> {
     let folder = installed::folder(&app.package_info().name)?.join(FOLDER);
@@ -168,6 +198,20 @@ mod tests {
         // Moved by hand, and written in another way.
         let moved = units(r#"C:\a;"c:\users\you\appdata\local\sidegrid\cli\";C:\b"#);
         assert_eq!(changed(&moved, OURS, false), units(r"C:\a;C:\b"));
+    }
+
+    #[test]
+    fn the_command_of_the_preview_makes_room_only_where_it_was() {
+        const THEIRS: &str = r"C:\Users\you\AppData\Local\Sidegrid Preview\cli";
+        let with = |entry: &str| units(&format!(r"%A%\b;{entry};C:\c"));
+        let after = |path: &[u16], own| String::from_utf16(&swapped(path, THEIRS, own));
+        let now = after(&with(THEIRS), Some(OURS)).expect("text");
+        assert_eq!(now, format!(r"%A%\b;C:\c;{OURS}"));
+        let now = after(&with(THEIRS), None).expect("text");
+        assert_eq!(now, r"%A%\b;C:\c");
+        for path in ["", r"%A%\b;;C:\c", OURS] {
+            assert_eq!(after(&units(path), Some(OURS)).expect("text"), path);
+        }
     }
 
     #[test]

@@ -94,6 +94,25 @@ pub fn has_begun(root: &Path) -> bool {
     !disk::is_missing(&root.join(MARK))
 }
 
+/// Below which folder that is which a start leaves at a place, once it has gone on with what was cut off: the data folder, or where the
+/// backup is unpacked. None: nothing is left there.
+pub fn leaves(root: &Path, place: &str) -> io::Result<Option<PathBuf>> {
+    let mark = disk::read(root, &root.join(MARK))?;
+    let begun = mark.and_then(|mark| serde_json::from_slice::<Begun>(&mark).ok());
+    let Some(begun) = begun else {
+        return Ok(Some(root.to_path_buf()));
+    };
+    // As `forward` does it.
+    let has_new = begun.new.iter().any(|p| p == place);
+    Ok(if has_new && new(root, place).exists() {
+        Some(root.join(UNPACKED).join(TOP))
+    } else if !has_new && !root.join(&begun.before).join(place).exists() {
+        None
+    } else {
+        Some(root.to_path_buf())
+    })
+}
+
 /// What a backup says of itself, when it is one that this version can read.
 fn known(top: &Path) -> Result<About, Refused> {
     let file = top.join(ABOUT);

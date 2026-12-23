@@ -422,7 +422,11 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
                     key={remote.id}
                     title={remote.title}
                     state={remote.connected ? "ok" : "none"}
-                    about={`${remote.connected ? "Connected" : "Not connected"}, let in on ${letInOn(remote.since)}`}
+                    about={
+                      remote.left === undefined
+                        ? `${remote.connected ? "Connected" : "Not connected"}, let in on ${letInOn(remote.since)}`
+                        : `Has to be let in again: Sidegrid left port ${remote.left}, where its key was good. Give it the address with port ${location.port}, and let it in by its code under the same name`
+                    }
                     actions={
                       <Button
                         aria-label={`Send away ${remote.title}`}

@@ -5,7 +5,8 @@ edition = "2024"
 publish = false
 
 [[bin]]
-name = "sidegrid"
+# Not "sidegrid": the app itself is called that. The installer gives it its name (desktop/tauri.release.json).
+name = "sidegrid-cli"
 path = "src/main.rs"
 
 [dependencies]

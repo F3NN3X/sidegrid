@@ -3,6 +3,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod browser;
+mod came;
 mod closing;
 mod displays;
 mod engine;
@@ -78,7 +79,12 @@ fn main() -> ExitCode {
     let Some(only) = one::Only::claim(&root, !hidden) else {
         return ExitCode::SUCCESS;
     };
+    // Before anything is written there: then it wouldn't be the first start any more.
+    if !came::first(&root) {
+        return ExitCode::SUCCESS;
+    }
     log::open(&root, "app");
+    came::settle(&root);
     // Only to know of it: what is gone at the end of the session is not started again.
     session::watch(|| {});
 

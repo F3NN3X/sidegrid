@@ -50,6 +50,9 @@ pub const NO_HOME: &str =
 const OLDER: &str = "What Sidegrid wrote in this file is from another version, or was changed. Switch it on again to write it anew.";
 const STILL: &str = "Lines of Sidegrid are still in this file. They do nothing now.";
 
+const OF_PREVIEW: &str =
+    "Sidegrid Preview has its lines in this file. They go when these are written.";
+
 const LIKE_1X: &str = "A line in it looks like one of Sidegrid 1's, but isn't as Sidegrid 1 wrote it, so it stays as it is. If you don't know it, look at the file in an editor.";
 
 /// How a file is.
@@ -197,6 +200,9 @@ impl Switch {
                         (Is::Other, Some(LINE_IN_1X))
                     }
                     (false, _) => (Is::Without, made.added.note),
+                    (true, false) if self.start.is_only_before(text) => {
+                        (Is::Without, Some(OF_PREVIEW))
+                    }
                     (true, false) => (Is::Other, Some(STILL)),
                     (true, true) if is_same() => (Is::With, made.added.note),
                     (true, true) => (Is::Other, Some(OLDER)),
