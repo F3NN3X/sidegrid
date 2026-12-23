@@ -46,3 +46,20 @@
 :root[data-look="light"] {
   color-scheme: light;
 }
+
+/* Windows' high contrast: these are for what keeps its own colours there (forced-color-adjust), such as a switch. */
+@media (forced-colors: active) {
+  /* Light or dark is as Windows has it then, whatever is chosen here. */
+  :root,
+  :root[data-look] {
+    color-scheme: light dark;
+    --bar: Canvas;
+    --tray: Canvas;
+    --edge: CanvasText;
+    --text: CanvasText;
+    --solid: Highlight;
+    --on-solid: HighlightText;
+    --pick: Highlight;
+    --on-pick: HighlightText;
+  }
+}

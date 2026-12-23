@@ -35,6 +35,7 @@
   display: grid;
   gap: 8px;
   max-height: 240px;
+  padding-block: 4px;
   overflow-y: auto;
   overflow-wrap: anywhere;
 }

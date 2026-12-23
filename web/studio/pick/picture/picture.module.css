@@ -52,6 +52,11 @@
   cursor: default;
 }
 
+/* There is no more room for it in what is scrolled. */
+.tiles > button:focus-visible {
+  outline-offset: 0;
+}
+
 .tiles > button:hover {
   border-color: var(--line-up);
 }
@@ -133,6 +138,10 @@
   background: none;
   cursor: crosshair;
   touch-action: none;
+}
+
+.middle:focus-visible {
+  outline-offset: -2px;
 }
 
 .middle > i {

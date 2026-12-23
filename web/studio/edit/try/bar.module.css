@@ -60,3 +60,10 @@
 .line > button {
   min-height: 28px;
 }
+
+/* The bar with the view is higher there (desk.module.css). */
+@container (max-width: 580px) {
+  .lines {
+    bottom: 116px;
+  }
+}

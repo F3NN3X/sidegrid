@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type MouseEvent, useCallback, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { drawIcon } from "../../../engine/icons/icon.tsx";
 import type { AnyIcon, Page, Screen } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
@@ -55,7 +56,8 @@ export function Pages({ edit }: { edit: Editing }) {
   const [isAll, setAll] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const closeAll = useCallback(() => {
-    setAll(false);
+    // First what they lay over can be reached again.
+    flushSync(() => setAll(false));
     opener.current?.focus();
   }, []);
   useUncover(useCallback(() => setAll(false), []));
@@ -189,9 +191,16 @@ export function Pages({ edit }: { edit: Editing }) {
   };
 
   return (
-    <nav ref={nav} aria-label="Pages of the screen">
+    <nav ref={nav} aria-label="Pages of the screen" data-part-of-window>
       <div className={styles.pages}>
-        <fieldset ref={tabs} className={styles.tabs}>
+        <fieldset
+          ref={tabs}
+          className={styles.tabs}
+          // The browser leaves one that is seen in part where it is.
+          onFocus={({ target }) =>
+            target.matches(":focus-visible") && target.scrollIntoView({ block: "nearest", inline: "center" })
+          }
+        >
           {pages.map((one) =>
             one.id === named && !isAll ? (
               field(one)

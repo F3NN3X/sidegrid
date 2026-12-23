@@ -1,7 +1,7 @@
 .all {
   columns: 2 300px;
   column-gap: 28px;
-  outline: none;
+  border-radius: 4px;
 }
 
 .all section {

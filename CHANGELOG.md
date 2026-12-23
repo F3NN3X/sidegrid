@@ -54,3 +54,4 @@ Sidegrid is written anew. What is there so far:
 - A remote, such as a key of a Stream Deck, can show values once you let it, but never private ones.
 - When Sidegrid can't start, a page of its own says why and what helps, and its windows come back after a crash.
 - A plugin can sign in with a name and a password for a session, show a picture for each item, and ask for what a page has open. A key says why when its server refuses. In `pictures` of a plugin.json a `*` is a pattern now, and a header or a word in the address whose key was left empty isn't sent at all.
+- The whole studio is used without a mouse and with a screen reader: `F6` goes from part to part of the window, the focus is always seen and comes back to where it was, and nothing is cut at 200 % zoom or in Windows' high contrast.

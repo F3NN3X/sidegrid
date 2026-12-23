@@ -42,7 +42,7 @@ export function Layout({ list, details, detailsOf, isCanvas = false, children }:
       {list !== undefined && (
         <div className={styles.list} data-side style={{ width: left.open ? left.width : 0 }}>
           {left.open && (
-            <nav className={styles.card} aria-label="What to show">
+            <nav className={styles.card} aria-label="What to show" data-part-of-window>
               {list}
             </nav>
           )}

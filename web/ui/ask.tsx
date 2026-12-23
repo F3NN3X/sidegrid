@@ -25,7 +25,17 @@ export function Ask({ by, yes, busy, onYes, onNo, children }: Props) {
     };
   }, [by]);
   return (
-    <div className={styles.ask}>
+    // biome-ignore lint/a11y/noStaticElementInteractions: whatever in it has the focus, Escape is a no.
+    <div
+      className={styles.ask}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || event.defaultPrevented) return;
+        // It steps back this once: what is open round the question stays.
+        event.preventDefault();
+        event.stopPropagation();
+        if (!busy) onNo();
+      }}
+    >
       <div id={said}>{children}</div>
       <Buttons>
         <Button ref={keep} aria-describedby={said} disabled={busy} onClick={onNo}>

@@ -4,6 +4,7 @@ import {
   type PointerEvent,
   type ReactNode,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -38,11 +39,23 @@ export function AllPages({ edit, onClose, onMore, onKeyDown, nameOf }: Props) {
   const { pages, size } = screen;
   // What is typed or pulled elsewhere isn't drawn on every one of them each time.
   const drawn = useRested(screen);
+  const own = useRef<HTMLElement>(null);
   const list = useRef<HTMLUListElement>(null);
   /** Escape is about that then. */
   const isDragged = useRef(false);
   const [carried, setCarried] = useState<{ id: string; before: string | undefined }>();
 
+  useLayoutEffect(() => {
+    // What they lie over can't be seen, so nothing leads there either.
+    const nav = own.current?.parentElement;
+    const under = [...(nav?.children ?? []), ...(nav?.parentElement?.children ?? [])].filter(
+      (one) => one !== nav && one !== own.current && !one.hasAttribute("inert"),
+    );
+    for (const one of under) one.setAttribute("inert", "");
+    return () => {
+      for (const one of under) one.removeAttribute("inert");
+    };
+  }, []);
   useEffect(() => {
     list.current?.querySelector<HTMLElement>('[aria-current="page"]')?.focus();
   }, []);
@@ -108,7 +121,7 @@ export function AllPages({ edit, onClose, onMore, onKeyDown, nameOf }: Props) {
   };
   const last = pages.at(-1)?.id;
   return (
-    <section data-all-pages aria-label="All pages" className={styles.all}>
+    <section ref={own} data-all-pages aria-label="All pages" className={styles.all}>
       <header>
         <h2>All pages</h2>
         <small>{pages.length === 1 ? "1 page" : `${pages.length} pages`}</small>

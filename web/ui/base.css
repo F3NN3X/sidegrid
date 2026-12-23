@@ -109,19 +109,70 @@ summary {
   opacity: 0.45;
 }
 
+/* The one line round what has the focus. A part only says how far off it lies, where that would be cut off or lie over something. */
 :focus-visible {
   outline: 2px solid var(--pick);
   outline-offset: 2px;
 }
 
+/* What the keys lead to is scrolled into view with its line. */
+:where(a, button, input, select, textarea, summary, [tabindex]) {
+  scroll-margin: 6px;
+}
+
+/* A part that is given the focus so the keys go on from there, such as a heading: only who uses the keys is shown that (frame/focus.ts). */
+:root[data-by="pointer"] [tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
+/* The search keeps the focus, and this is the one of its list that the keys are on. */
+:root:not([data-by="pointer"]) [role="option"][data-at] {
+  outline: 2px solid var(--pick);
+  outline-offset: -2px;
+}
+
+/* Is only read out. */
+[data-heard] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 ::selection {
   background: var(--pick);
+  forced-color-adjust: none;
   color: var(--on-pick);
 }
 
 ::placeholder {
   color: var(--dim);
   opacity: 1;
+}
+
+/* Windows' high contrast takes every background away. What is chosen has the one that Windows gives such things. */
+@media (forced-colors: active) {
+  :is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current], [data-on]):not(
+    [data-card]
+  ) {
+    forced-color-adjust: none;
+    /* biome-ignore lint/complexity/noImportantStyles: over what each part gives it otherwise. */
+    background: Highlight !important;
+  }
+
+  :is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current], [data-on]):not([data-card]),
+  :is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current], [data-on]) * {
+    /* biome-ignore lint/complexity/noImportantStyles: over what each part gives it otherwise. */
+    color: HighlightText !important;
+  }
+
+  /* What is on a display is a picture, and pictures keep their colours. */
+  .host {
+    forced-color-adjust: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

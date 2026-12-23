@@ -90,6 +90,17 @@
   translate: -50% 0;
 }
 
+/* No room for both beside each other: the view goes over the tools, and what lies over the bars goes up with it. */
+@container (max-width: 580px) {
+  .view {
+    bottom: 64px;
+    left: calc(var(--rim) * 2 + var(--dock));
+    flex-wrap: wrap;
+    max-width: calc(100% - var(--dock) - var(--rim) * 3);
+    translate: none;
+  }
+}
+
 .bar > button {
   min-height: 30px;
 }
@@ -129,4 +140,13 @@
   border-radius: 10px;
   background: var(--pop);
   translate: -50% 0;
+}
+
+@container (max-width: 580px) {
+  .learn {
+    bottom: 118px;
+    left: calc(var(--rim) * 2 + var(--dock));
+    max-width: calc(100% - var(--dock) - var(--rim) * 3);
+    translate: none;
+  }
 }

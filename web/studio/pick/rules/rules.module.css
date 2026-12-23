@@ -49,6 +49,7 @@ aside .rule {
   height: 4px;
   border-radius: 2px;
   background: var(--pick);
+  forced-color-adjust: none;
   content: "";
 }
 

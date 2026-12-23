@@ -56,6 +56,10 @@
   cursor: default;
 }
 
+.rows > [role="radio"]:focus-visible {
+  outline-offset: -2px;
+}
+
 .rows > [role="radio"]:hover {
   background: var(--key-up);
 }
@@ -89,7 +93,7 @@
 
 .rows > button:not([role]) {
   justify-self: start;
-  margin: 6px 0;
+  margin: 6px 4px;
 }
 
 .none {

@@ -51,7 +51,7 @@ export const states = [
     at: "screens",
     until: newScreen,
     act: async (page) => {
-      await newScreen(page).click();
+      await newScreen(page).first().click();
       await page.getByRole("dialog", { name: "New screen" }).waitFor();
       await press(page);
     },

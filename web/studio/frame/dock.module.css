@@ -52,6 +52,7 @@
 
 .dock > button[aria-current] {
   background: var(--solid);
+  forced-color-adjust: none;
   color: var(--on-solid);
 }
 
@@ -73,6 +74,7 @@
 /* Nothing is wrong: something waits. */
 .quiet {
   background: var(--pick);
+  forced-color-adjust: none;
 }
 
 /* Help and Settings are no sections. */

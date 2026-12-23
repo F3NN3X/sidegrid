@@ -86,7 +86,7 @@ export const states = [
     act: async (p) => {
       await p.getByRole("button", { name: /^Clock, / }).click();
       const details = p.getByRole("complementary", { name: "Details" });
-      await details.locator("summary", { hasText: "Tap and hold" }).click();
+      await details.locator("summary", { hasText: "Tap, hold and swipe" }).click();
       await details.getByRole("list", { name: "When tapped" }).getByRole("button").first().click();
     },
     open: async (p) => {

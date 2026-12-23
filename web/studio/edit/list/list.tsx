@@ -74,6 +74,7 @@ export function CardList({ edit, side, onClose }: { edit: Editing; side: Side; o
   return (
     <section
       data-side
+      data-part-of-window
       aria-label={isLayer ? "Pinned" : "On the page"}
       className={styles.panel}
       style={{ width: side.width }}

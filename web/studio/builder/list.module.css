@@ -28,6 +28,7 @@
   overflow: hidden;
   border-radius: 7px;
   background: var(--pick);
+  forced-color-adjust: none;
   box-shadow: var(--lift);
   color: var(--on-pick);
   font-weight: 500;

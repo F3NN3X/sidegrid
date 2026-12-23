@@ -30,6 +30,7 @@
 
 .bar > i[data-on] {
   background: var(--pick);
+  forced-color-adjust: none;
 }
 
 .steps {

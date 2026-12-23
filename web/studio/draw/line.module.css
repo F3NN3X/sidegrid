@@ -21,6 +21,10 @@
   text-align: left;
 }
 
+.where:focus-visible {
+  outline-offset: -2px;
+}
+
 .where:hover,
 .where[aria-expanded="true"] {
   background: var(--key-up);

@@ -4,7 +4,7 @@
   min-width: 0;
   max-height: 40vh;
   margin: 0;
-  padding: 0;
+  padding: 0 0 4px;
   overflow: auto;
   border: 0;
 }

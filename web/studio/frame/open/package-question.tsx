@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { WireMay, WireOffer, WireOfferNeeded } from "../../../formats/types.ts";
 import { Button, Buttons } from "../../../ui/button.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { Tick } from "../../../ui/switch.tsx";
+import { useFocusTaken } from "../focus.ts";
 import { Hold } from "./hold.tsx";
 import { Inside } from "./inside.tsx";
 import styles from "./package-question.module.css";
@@ -38,6 +39,8 @@ interface Props {
 export function PackageQuestion({ isBare, offer, tried, busy, onYes, onNo }: Props) {
   const { before, kept } = offer;
   const [remove, setRemove] = useState(kept?.delete);
+  const box = useRef<HTMLElement>(null);
+  useFocusTaken(box);
   /** Somebody exported it, or it was a file by itself: its version and its name say nothing. */
   const isShared = offer.id.startsWith("shared.");
   const yes = () => onYes(remove);
@@ -48,7 +51,7 @@ export function PackageQuestion({ isBare, offer, tried, busy, onYes, onNo }: Pro
     ? `It is by ${offer.publisher}, and signed by Themely.`
     : `It says it was made by ${offer.author}.`;
   return (
-    <section aria-label={what} className={isBare ? styles.bare : styles.question}>
+    <section ref={box} aria-label={what} tabIndex={-1} className={isBare ? styles.bare : styles.question}>
       <h2>{what}?</h2>
       <p className={styles.about}>
         {isShared

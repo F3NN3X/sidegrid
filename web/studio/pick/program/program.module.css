@@ -59,7 +59,7 @@
   width: 100%;
   min-height: 68px;
   padding: 7px 10px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 8px;
   background: var(--field);
   resize: vertical;

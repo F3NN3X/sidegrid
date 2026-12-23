@@ -89,7 +89,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   padding: 12px 16px;
-  outline: none;
+  outline-offset: -2px;
   --control: 360px;
   /* In a small window the control gives way, and not the name. */
   --label: min-content;

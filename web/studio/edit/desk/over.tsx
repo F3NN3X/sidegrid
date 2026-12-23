@@ -3,6 +3,7 @@ import type { Card } from "../../../formats/types.ts";
 import { boxesOn } from "../../draw/boxes.ts";
 import { isKey, isMore } from "../../frame/keys/list.ts";
 import { useKeys } from "../../frame/keys.ts";
+import { stopsIn } from "../../frame/parts.ts";
 import { type Editing, nameOfAll, shownOn, titleOf, wrongOn } from "../editing.ts";
 import { EDGES, edgeOf, layerBoxes, seen } from "../pinned/items.ts";
 import { Veil } from "../pinned/veil.tsx";
@@ -66,14 +67,35 @@ const LABEL = "[data-label]";
 const frameOf = (card: string) => document.querySelector<HTMLElement>(`button[data-card="${CSS.escape(card)}"]`);
 
 /**
- * After the label of the chosen card comes the panel with its settings, and not the next card. Whether the focus went there, or back.
+ * After the label of the chosen card comes the panel with its settings, and after that what is left of the canvas: the next card, Add and
+ * the pages. Whether the focus went there, or back.
  */
 function tabbed(target: HTMLElement, isBack: boolean): boolean {
   const panel = document.querySelector<HTMLElement>("aside:not([hidden])");
   const last = document.querySelector<HTMLElement>(`${LABEL} > button:last-child`);
-  if (!panel || !last || target !== (isBack ? panel : last)) return false;
-  (isBack ? last : panel).focus();
-  return true;
+  const middle = last?.closest("main");
+  const side = panel?.closest("[data-side]");
+  if (!panel || !last || !middle || !side) return false;
+  // The panel itself is no stop of its own: back from its first control comes the label.
+  const inside = stopsIn(side);
+  const end = inside.at(-1);
+  const stops = stopsIn(middle);
+  const rest = stops.slice(stops.indexOf(last) + 1);
+  const to = isBack
+    ? new Map<HTMLElement | undefined, HTMLElement | undefined>([
+        [panel, last],
+        [inside[0], last],
+        [rest[0], end],
+      ])
+    : new Map([
+        [last, panel],
+        [end, rest[0]],
+      ]);
+  const next = to.get(target);
+  // The browser goes on from the end of the panel, which would come now.
+  if (!isBack && target === rest.at(-1)) end?.focus();
+  next?.focus();
+  return next !== undefined;
 }
 
 /** What of the page a key is about: the card that has the focus, or those that are chosen when that is one of them, or nothing has it. */
@@ -118,9 +140,10 @@ export const Over = memo(function Over({ edit, desk, adds, framed }: Props) {
   useKeys((event) => {
     const target = event.target as HTMLElement;
     if (document.querySelector("[data-all-pages]")) return;
-    if (isKey(event, "round") && tabbed(target, event.shiftKey)) event.preventDefault();
+    // Whoever chooses several goes from one to the next.
+    if (isKey(event, "round") && chosen && !adds && tabbed(target, event.shiftKey)) event.preventDefault();
     if (isKey(event, "unchoose")) {
-      if (picked[0] && target.closest(LABEL)) frameOf(picked[0].id)?.focus();
+      if (picked[0] && target.closest(`${LABEL}, aside`)) frameOf(picked[0].id)?.focus();
       choose(undefined);
     }
     // Something goes only when it is surely meant: with the focus in the panel or on another button nothing does.
@@ -187,7 +210,11 @@ export const Over = memo(function Over({ edit, desk, adds, framed }: Props) {
                 });
               }}
               // Enter or Space. The pointer has chosen it when it came down.
-              onClick={(event) => event.detail === 0 && choose(card.id)}
+              onClick={(event) => {
+                if (event.detail !== 0) return;
+                if (adds) pick(isChosen ? without : [...without, card.id]);
+                else choose(card.id);
+              }}
               onKeyDown={(event) => {
                 if (isKey(event, "more")) {
                   event.preventDefault();

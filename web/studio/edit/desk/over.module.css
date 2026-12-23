@@ -29,7 +29,8 @@
 }
 
 .card:focus-visible {
-  outline: none;
+  /* Seen in Windows' high contrast, which takes the shadows away. */
+  outline: 2px solid transparent;
   box-shadow:
     0 0 0 2px var(--pick),
     0 0 0 4px rgb(0 0 0 / 0.7),

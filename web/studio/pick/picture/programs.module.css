@@ -32,6 +32,10 @@
   text-align: left;
 }
 
+.programs button:focus-visible {
+  outline-offset: -2px;
+}
+
 .programs button:hover {
   background: var(--key-up);
 }

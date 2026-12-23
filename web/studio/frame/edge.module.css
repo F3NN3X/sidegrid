@@ -47,6 +47,7 @@
 
 .edge > div.pulled::after {
   background: var(--pick);
+  forced-color-adjust: none;
   opacity: 1;
 }
 

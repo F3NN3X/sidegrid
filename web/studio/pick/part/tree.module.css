@@ -5,7 +5,7 @@
   padding: 0;
   overflow: auto;
   list-style: none;
-  outline: none;
+  outline-offset: -2px;
   scrollbar-width: thin;
 }
 
@@ -22,9 +22,6 @@
   background: none;
   cursor: default;
   text-align: left;
-  /* A large widget has hundreds of them. */
-  content-visibility: auto;
-  contain-intrinsic-size: auto 28px;
 }
 
 button.line:hover {

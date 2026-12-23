@@ -3,7 +3,7 @@
   width: 44px;
   height: 28px;
   padding: 3px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 8px;
   background: var(--field);
   cursor: default;

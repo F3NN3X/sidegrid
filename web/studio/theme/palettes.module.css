@@ -25,6 +25,8 @@
 
 .palettes > button i {
   flex: 1;
+  /* In high contrast too they are what is chosen here. */
+  forced-color-adjust: none;
 }
 
 .palettes > button > b {

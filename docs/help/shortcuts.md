@@ -4,6 +4,8 @@ Every key the studio knows. Press `?` in the studio for the same list, with thos
 
 `F1` opens the article about where you are: the section, the dialog that is open, or the widget that is chosen. In a text field, a letter or a sign is typed and does nothing else.
 
+Everything in the studio is done without a mouse too. `F6` goes to the next part of the window, `Tab` to the next control in it, and `Esc` takes one step back, to where you came from. In a text field it only takes back what you typed, where the field can do that. On the canvas, `Tab` goes from widget to widget and the arrows move the one that is chosen.
+
 <!-- made: shortcuts -->
 
 ## Everywhere
@@ -15,6 +17,7 @@ Every key the studio knows. Press `?` in the studio for the same list, with thos
 | `?` | Show the shortcuts |
 | `F1` | Open Help for where you are |
 | `Ctrl+,` | Open Settings |
+| `F6` or `Shift+F6` | Go to the next part of the window, or back |
 
 ## Edit
 

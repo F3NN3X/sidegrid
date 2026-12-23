@@ -49,6 +49,8 @@ export function textRules(
       put("background-image", fill.images.map(([image]) => image).join(", "));
       put("background-clip", "text");
       put("color", fill.color);
+      // Letters filled like this have no colour, so what is drawn in that has this one: the line of the focus.
+      put("--ink", plain && paint(plain, form, palette));
     } else put("color", plain && paint(plain, form, palette));
   }
   if (has.has("font") && text.font) put("font-family", familyOf(text.font, families));

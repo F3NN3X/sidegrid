@@ -4,10 +4,18 @@ const FIELDS = "input, textarea, select";
 /** What is typed in one of these has an undo of its own. */
 export const TEXTS = 'textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])';
 
+/** Its list is open, and Escape closes that. Not every browser can say so. */
+const OPEN = CSS.supports("selector(:open)") ? "select:open" : undefined;
+
 /** Whether the keys are for something else: one of these fields, Help, or what lies over the section. */
-export function isTaken({ target, defaultPrevented }: KeyboardEvent, fields = FIELDS): boolean {
+export function isTaken({ key, target, defaultPrevented }: KeyboardEvent, fields = FIELDS): boolean {
   if (defaultPrevented) return true;
-  if ((target as Element).closest?.(`${fields}, dialog, [popover], [data-help-panel]`)) return true;
+  const at = target as Element;
+  const isEscape = key === "Escape";
+  if (isEscape && OPEN && at.matches?.(OPEN)) return true;
+  // A list, a switch or a radio has no use for Escape, so it steps back from there too.
+  const own = isEscape && fields === FIELDS ? TEXTS : fields;
+  if (at.closest?.(`${own}, dialog, [popover], [data-help-panel]`)) return true;
   return document.querySelector('dialog[open], [popover="auto"]:popover-open') !== null;
 }
 

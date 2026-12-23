@@ -12,7 +12,7 @@
   min-height: 32px;
   padding: 0 30px 0 10px;
   overflow: hidden;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 8px;
   background: var(--field);
   text-overflow: ellipsis;
@@ -21,7 +21,7 @@
 }
 
 .choice > select:hover:not(:disabled) {
-  border-color: var(--line-up);
+  border-color: var(--text);
 }
 
 .choice option {
