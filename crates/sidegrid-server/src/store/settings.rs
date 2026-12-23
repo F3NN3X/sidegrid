@@ -43,7 +43,7 @@ fn reads(root: &Path) -> impl Fn() -> Result<Option<Vec<u8>>, Refused> {
 
 /// The same by the names of now: the server asks for its port before the file is written by them.
 pub(super) fn now(json: &[u8]) -> Cow<'_, [u8]> {
-    old_names::renamed(Kind::Settings, json).map_or(Cow::Borrowed(json), Cow::Owned)
+    old_names::renamed(Path::new(""), Kind::Settings, json).map_or(Cow::Borrowed(json), Cow::Owned)
 }
 
 pub(super) fn usable(json: &[u8]) -> Option<Settings> {
