@@ -10247,6 +10247,52 @@ export interface WireMarketChange {
   at: string;
 }
 /**
+ * GET /api/market-account: the user's account on Themely, as it was heard of last. With ?now=true Themely is asked what it bought. POST /api/market-account/sign-in begins a sign-in with a code, and DELETE /api/market-account signs out: both answer with this. The sign-in itself is in none of them.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireMarketAccount".
+ */
+export interface WireMarketAccount {
+  /**
+   * again: Themely doesn't take the sign-in any more, because it ran out or was taken back there.
+   */
+  state: "out" | "in" | "again";
+  /**
+   * The ids of the packages it bought and wasn't paid back for.
+   */
+  packages: string[];
+  /**
+   * Those it bought once and has no more, because they were paid back.
+   */
+  back: string[];
+  /**
+   * When Themely said so, in milliseconds since 1970. Left out: it didn't yet.
+   */
+  asked?: number;
+  /**
+   * Why the last sign-in didn't work, or why it can't be told now what was bought, in a sentence.
+   */
+  say?: string;
+  signIn?: WireMarketSignIn;
+}
+/**
+ * There while Sidegrid waits for the code to be typed in.
+ */
+export interface WireMarketSignIn {
+  /**
+   * What to type in.
+   */
+  code: string;
+  /**
+   * Themely's page for it, to open in a browser.
+   */
+  page: string;
+  /**
+   * When it runs out, in milliseconds since 1970.
+   */
+  until: number;
+}
+/**
  * GET /api/monitors: the monitors of this PC that are on now.
  *
  * This interface was referenced by `Formats`'s JSON-Schema

@@ -1,5 +1,5 @@
 import { type KeyboardEvent, type ReactNode, useMemo, useRef } from "react";
-import type { WireMarket } from "../../../formats/types.ts";
+import type { WireMarket, WireMarketAccount } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Choice } from "../../../ui/choice.tsx";
 import { Text } from "../../../ui/field.tsx";
@@ -20,6 +20,7 @@ export interface Asked {
 interface Props {
   market: WireMarket;
   mine: Mine;
+  account: WireMarketAccount | undefined;
   /** One of KINDS. Left out: all of them. */
   kind: string | undefined;
   asked: Asked;
@@ -35,7 +36,7 @@ interface Props {
 
 /** What there is on Themely, as pictures, with a search over it. */
 export function Browse(props: Props) {
-  const { market, mine, kind, asked, onAsked, isAsking, onAgain, chosen, onChoose, children } = props;
+  const { market, mine, account, kind, asked, onAsked, isAsking, onAgain, chosen, onChoose, children } = props;
   const box = useRef<HTMLDivElement>(null);
   const { typed, sort } = asked;
   const listed = useMemo(
@@ -115,7 +116,7 @@ export function Browse(props: Props) {
         {again}
       </div>
       {all.length > 0 ? (
-        <Tiles label="Packages" all={all} mine={mine} chosen={chosen} onChoose={onChoose} />
+        <Tiles label="Packages" all={all} mine={mine} account={account} chosen={chosen} onChoose={onChoose} />
       ) : typed.trim() ? (
         <Empty icon="search" title="No package is about that">
           <p>Names, authors, tags and descriptions are looked through.</p>

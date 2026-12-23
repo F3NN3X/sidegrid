@@ -181,6 +181,29 @@ const there = {
 /** Chooses one of the tiles. */
 const choose = (id) => (p) => p.locator(`[data-package="${id}"]`).click();
 const one = (id) => ({ answers: there, until: text("Hall"), act: choose(`acme.${id}`) });
+/** The same with an account there. */
+const account = { state: "in", packages: [], back: [], asked: Date.UTC(2027, 0, 10, 12) };
+const withAccount = (more) => ({ ...there, "/api/market-account": { ...account, ...more } });
+const waiting = {
+  state: "out",
+  packages: [],
+  back: [],
+  signIn: { code: "BCDF-7GHJ", page: "https://themely.dev/device", until: Date.UTC(2027, 0, 10, 12) },
+};
+const paid = (more) => ({ answers: withAccount(more), until: text("Hall"), act: choose("acme.holo") });
+/** Opens the account by its button in the corner. */
+const opened = (more, name) => ({
+  answers: withAccount(more),
+  until: text("Hall"),
+  act: (p) => button(p, name).click(),
+});
+/** Holo is here, in an older version. */
+const withHolo = (more) => ({
+  ...withAccount(more),
+  "/api/packages": {
+    packages: [...packages, installed("acme.holo", "Holo", { inside: inside({ themes: ["Holo"] }) })],
+  },
+});
 const away = "Themely can't be reached now. Try again later.";
 const old = { ...there, "/api/market": { ...market, old: true } };
 
@@ -194,6 +217,37 @@ export const states = [
   { name: "taken-back", ...one("wall") },
   { name: "bare", ...one("bare") },
   { name: "paid", ...one("holo") },
+  { name: "paid-not", ...paid() },
+  { name: "paid-bought", ...paid({ packages: ["acme.holo"] }) },
+  { name: "paid-back", ...paid({ back: ["acme.holo"] }), answers: withHolo({ back: ["acme.holo"] }) },
+  { name: "paid-again", ...paid({ state: "again", packages: ["acme.holo"] }) },
+  { name: "paid-away", ...paid({ say: "Themely can't be reached now. Try again later." }) },
+  {
+    name: "installed-paid-back",
+    at: "marketplace/installed/acme.holo",
+    answers: withHolo({ back: ["acme.holo"] }),
+    until: (p) => p.getByText("You were paid back"),
+  },
+  {
+    name: "account-buy",
+    ...paid({ state: "out", asked: undefined }),
+    act: async (p) => {
+      await choose("acme.holo")(p);
+      await button(p, "Buy on Themely for $4.50").click();
+    },
+  },
+  { name: "account-out", ...opened({ state: "out" }, "Sign in to Themely") },
+  { name: "account-code", ...opened(waiting, "Sign in to Themely") },
+  {
+    name: "account-no",
+    ...opened({ state: "out", say: "The code ran out. Get a new one." }, "Sign in to Themely"),
+  },
+  {
+    name: "account",
+    ...opened({ packages: ["acme.holo", "acme.long", "acme.box", "acme.gone"] }, "Signed in to Themely"),
+  },
+  { name: "account-nothing", ...opened({}, "Signed in to Themely") },
+  { name: "account-again", ...opened({ state: "again" }, "Sign in to Themely again") },
   { name: "unfit", ...one("later") },
   { name: "long", ...one("long") },
   {

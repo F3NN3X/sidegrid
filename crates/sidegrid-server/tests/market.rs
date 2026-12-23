@@ -14,8 +14,8 @@ use sidegrid_formats::{Kind, create, types};
 use sidegrid_server::client;
 use std::fs;
 use std::path::Path;
-use std::sync::Arc;
-use studio::{STAND_IN, Studio};
+use std::sync::{Arc, Mutex};
+use studio::{STAND_IN, Studio, which, with};
 use themely::{ROOT, Themely, whole};
 
 /// Not a test: the server itself, in a process that asks the stand-in instead of the internet and believes the made-up root key. The tests
@@ -102,6 +102,33 @@ impl Shop {
         assert!(status >= 400, "{told}");
         self.has_nothing_left();
         told["error"]["code"].as_str().expect("a code").into()
+    }
+
+    /// Asks for the account or changes it, and gives what is told of it.
+    fn account(&self, method: &str, more: &str) -> Value {
+        let path = format!("/api/market-account{more}");
+        let (status, told) = self.studio.ask(method, &path, &Value::Null);
+        assert_eq!(status, 200, "{told}");
+        let _: types::WireMarketAccount =
+            serde_json::from_value(told.clone()).expect("as the schema");
+        told
+    }
+
+    /// What it bought, by what Themely says now: how the sign-in is, what is bought, and what was paid back.
+    fn bought(&self) -> Value {
+        let told = self.account("GET", "?now=true");
+        json!([told["state"], told["packages"], told["back"]])
+    }
+
+    /// The code is typed in at Themely, and the user says yes.
+    fn signs_in(&self) {
+        let told = self.account("POST", "/sign-in");
+        let code = told["signIn"]["code"].as_str().expect("a code");
+        self.themely.press("approve", code);
+        self.studio.wait("it is signed in", || {
+            let told = self.account("GET", "");
+            (told["state"] == "in" && told["asked"].is_u64()).then_some(())
+        });
     }
 
     fn say_yes(&self, offer: &Value) -> u16 {
@@ -402,4 +429,148 @@ fn with_anything_wrong_on_the_way_nothing_goes_in() {
     assert_eq!(shop.refused(BOX), "not-believed");
     shop.themely.press("again", NOTE);
     assert_eq!(shop.offer(BOX).0, 201);
+}
+
+#[test]
+fn an_account_gets_what_it_bought_and_its_token_goes_nowhere_else() {
+    let mut shop = Shop::open("market-account");
+    let given = Arc::new(Mutex::new(Vec::<String>::new()));
+    let kept = Arc::clone(&given);
+    // What only the server may know.
+    let listens = move |_: &str, _: &Themely, said: client::Reply| {
+        let told: Value = serde_json::from_slice(&said.body).unwrap_or_default();
+        for name in ["access_token", "device_code"] {
+            let own = told[name].as_str().map(str::to_string);
+            kept.lock().expect("kept").extend(own);
+        }
+        whole(&said)
+    };
+    shop.themely.press("price", NOTE);
+    shop.market();
+    assert_eq!(shop.bought(), json!(["out", [], []]));
+    assert_eq!(shop.refused(NOTE), "sign-in");
+
+    // The page to open has to be Themely's own.
+    spoil(&shop, "/device/code", |_, said| {
+        let mut told: Value = serde_json::from_slice(&said.body).expect("JSON");
+        told["verification_uri"] = "https://themely.dev.example.com/device".into();
+        Some(("200 OK".into(), told.to_string().into_bytes()))
+    });
+    let path = "/api/market-account/sign-in";
+    let (status, told) = shop.studio.ask("POST", path, &Value::Null);
+    assert_eq!(status, 422, "{told}");
+    assert_eq!(shop.account("GET", "").get("signIn"), None);
+
+    shop.themely.spoil(listens.clone());
+    shop.signs_in();
+    assert_eq!(shop.bought(), json!(["in", [], []]));
+    assert_eq!(shop.refused(NOTE), "buy");
+    shop.themely.press("buy", NOTE);
+    assert_eq!(shop.bought(), json!(["in", [NOTE], []]));
+    // Sent elsewhere the token doesn't go along: no redirect is followed.
+    spoil(&shop, ".zip", |_, said| match said.status {
+        200 => {
+            let elsewhere = "302 So\r\nLocation: https://themely.dev/elsewhere";
+            Some((elsewhere.into(), Vec::new()))
+        }
+        _ => whole(said),
+    });
+    assert_eq!(shop.refused(NOTE), "away");
+    assert_eq!(shop.between.count("elsewhere"), 0);
+    shop.themely.spoil(listens.clone());
+    let (status, offer) = shop.offer(WALL);
+    assert_eq!((status, shop.say_yes(&offer)), (201, 204), "{offer}");
+
+    // Paid back: what is here stays, and nothing newer comes.
+    let both = json!({ NOTE: "0.1.0", WALL: "0.1.0" });
+    shop.themely.press("refund", NOTE);
+    shop.themely.press("newer", NOTE);
+    shop.market();
+    assert_eq!(shop.refused(NOTE), "paid-back");
+    assert_eq!(shop.bought(), json!(["in", [], [NOTE]]));
+    // Away, and after a restart, what was known still is.
+    shop.themely.press("away", NOTE);
+    assert!(shop.account("GET", "?now=true")["say"].is_string());
+    shop.restart();
+    assert_eq!(shop.bought(), json!(["in", [], [NOTE]]));
+    assert_eq!(shop.installed(), both);
+    shop.themely.press("away", NOTE);
+
+    // The sign-in is taken back at Themely. That is known after a restart too, and nobody is asked with it again.
+    shop.themely.press("forget", NOTE);
+    assert_eq!(shop.refused(NOTE), "sign-in");
+    shop.restart();
+    let asked = shop.between.count("purchases");
+    assert_eq!(shop.bought()[0], "again");
+    assert_eq!(shop.between.count("purchases"), asked);
+    shop.themely.press("buy", NOTE);
+    shop.signs_in();
+    assert_eq!(shop.bought(), json!(["in", [NOTE], []]));
+
+    // It was downloaded as often as one purchase allows, which isn't as if Themely was away. From here on it is left alone for a while.
+    spoil(&shop, ".zip", |_, said| match said.status {
+        200 => no("429 Limit"),
+        _ => whole(said),
+    });
+    assert_eq!(shop.refused(NOTE), "limit");
+
+    // Neither a file, the log, a backup, the report, nor anything a page was ever told has a token in it.
+    assert_eq!(shop.studio.ask("POST", "/api/backups", &Value::Null).0, 201);
+    shop.studio.get("/api/report");
+    let given = given.lock().expect("kept").clone();
+    // Of the first code there is nothing, because that one was another's.
+    assert_eq!(given.len(), 4, "a code and a token, twice");
+    let secret: Vec<_> = given.iter().map(String::as_str).collect();
+    let root = shop.studio.server.root.clone();
+    let mut found = Vec::new();
+    assert!(with(&root, &secret, &mut found) > 5);
+    with(
+        &root.join("backups"),
+        &["secrets.json", "bought.json"],
+        &mut found,
+    );
+    assert_eq!(found, [""; 0]);
+    let heard = shop.studio.heard.lock().expect("kept").clone();
+    assert_eq!(which(&heard, &secret).collect::<Vec<_>>(), [""; 0]);
+
+    // Signed out at once, also with Themely away. What is installed goes on.
+    let sealed = || fs::read_to_string(root.join("state/secrets.json")).expect("there");
+    assert!(sealed().contains("@themely"));
+    shop.themely.press("away", NOTE);
+    // While another program holds the file it is forgotten here all the same, and it says that it may be back.
+    let held = {
+        use std::os::windows::fs::OpenOptionsExt;
+        let mut alone = fs::OpenOptions::new();
+        alone.read(true).share_mode(0);
+        alone.open(root.join("state/secrets.json")).expect("held")
+    };
+    let path = "/api/market-account";
+    let (status, told) = shop.studio.ask("DELETE", path, &Value::Null);
+    let say = told["error"]["say"].as_str().unwrap_or_default();
+    assert!(status == 422 && say.contains("may be back"), "{told}");
+    drop(held);
+    assert_eq!(shop.account("GET", "")["state"], "out");
+    let out = shop.account("DELETE", "");
+    assert_eq!(
+        json!([out["state"], out["packages"], out["back"]]),
+        json!(["out", [], []])
+    );
+    assert!(!sealed().contains("@themely"));
+    assert!(!root.join("cache/market/bought.json").exists());
+    assert_eq!(shop.installed(), both);
+
+    // It went only with what needs it, and only to Themely.
+    let asked = shop.between.asked();
+    let with_it = asked
+        .iter()
+        .filter(|own| given.iter().any(|one| own.all.contains(one)));
+    for own in with_it {
+        assert_eq!(own.header("x-meant"), Some("themely.dev"));
+        let is_its = matches!(
+            own.path.as_str(),
+            "/api/v1/device/token" | "/api/v2/purchases"
+        ) || own.path.starts_with("/api/v1/packages/acme.note/")
+            && own.path.ends_with(".zip");
+        assert!(is_its, "{}", own.path);
+    }
 }

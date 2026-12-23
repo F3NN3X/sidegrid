@@ -46,4 +46,4 @@ What is set under **Start**, **Network** and **Safety**, and what a display may 
 
 ## Reset everything
 
-**Reset everything…**, in [Settings › Troubleshoot](settings:trouble), takes away your screens, widgets, themes, library, settings, rules, displays and connections. It makes a backup first, and if that can't be made nothing is changed. Installed packages stay.
+**Reset everything…**, in [Settings › Troubleshoot](settings:trouble), takes away your screens, widgets, themes, library, settings, rules, displays and connections. It makes a backup first, and if that can't be made nothing is changed. Installed packages stay, and so does your sign-in to Themely. Sign out in the [Marketplace](studio:marketplace).

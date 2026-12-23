@@ -74,3 +74,8 @@
   align-items: center;
   gap: 8px;
 }
+
+/* None of them is there now. */
+.buttons:empty {
+  display: none;
+}

@@ -1,7 +1,8 @@
 //! Getting packages from Themely: the one that was chosen, and those it needs that aren't here. Each file is what the catalog says, and
 //! Themely's word for it is about that file, before any of it is unpacked.
+use super::account::Token;
 use super::ask::{self, How};
-use super::{Not, Seen, Shop};
+use super::{Account, Not, Seen, Shop};
 use crate::packages::{Packages, Signed, is_new_enough, own_version};
 use serde_json::Value;
 use sidegrid_formats::LARGEST_FILE;
@@ -75,10 +76,12 @@ fn add<'a>(
     Ok(())
 }
 
-/// The file of this version. What is refused says why.
-async fn file(listed: &Listed, version: &Version) -> Result<Vec<u8>, Not> {
+/// The file of this version. What is refused says why. The user's token goes along only when Themely wants one for it: it hears of nobody
+/// who gets what is free.
+async fn file(account: &Arc<Account>, listed: &Listed, version: &Version) -> Result<Vec<u8>, Not> {
+    let title = || listed.title.clone();
     if version.size > LARGEST_FILE {
-        let title = &listed.title;
+        let title = title();
         return Err(Not::Say(format!(
             "{title} is larger than a package can be."
         )));
@@ -88,16 +91,44 @@ async fn file(listed: &Listed, version: &Version) -> Result<Vec<u8>, Not> {
         // One more than it is, so a file that is too large is told as another file and not as a failure.
         largest: version.size as usize + 1,
         known: None,
+        token: None,
         is_file: true,
     };
-    let said = ask::any(&version.download, how).await?;
+    let mut said = ask::any(&version.download, how).await?;
+    if said.status == 401 {
+        let token = match account.token().await? {
+            Token::Out => return Err(Not::SignIn(title())),
+            Token::Over => return Err(Not::SignInAgain(title())),
+            Token::In(token) => token,
+        };
+        let how = How {
+            // It isn't asked too often: this belongs to what was asked just now.
+            pace: Pace::Own,
+            token: Some(&token),
+            ..how
+        };
+        let asked = ask::any(&version.download, how).await;
+        // Themely says the same to both, and what tells them apart isn't kept.
+        said = asked.map_err(|why| match why {
+            Not::Often => Not::Limit(title()),
+            why => why,
+        })?;
+        if ask::is_no_token(&said) {
+            account.over(&token).await;
+            return Err(Not::SignInAgain(title()));
+        }
+    }
     match said.status {
         200 => {
             version.check(&said.body).map_err(Not::Wrong)?;
             Ok(said.body)
         }
-        401 => Err(Not::SignIn),
-        403 => Err(Not::Buy),
+        403 => {
+            // Something else was known of it until now, or it is one that this one needs.
+            account.look(Pace::Own).await;
+            let is_back = account.is_back(&listed.id);
+            Err(if is_back { Not::Back } else { Not::Buy }(title()))
+        }
         404 => Err(Not::Missing),
         410 => {
             let why = said.json()["reason"].as_str().unwrap_or_default().into();
@@ -117,6 +148,7 @@ async fn signed(
         pace: Pace::Person,
         largest: LARGEST_STATEMENT,
         known: None,
+        token: None,
         is_file: false,
     };
     let word = ask::get(&version.statement, how).await?.body;
@@ -146,7 +178,7 @@ impl Shop {
         own: Option<Vec<u8>>,
     ) -> Result<Value, Not> {
         if !self.is_on {
-            return Err(Not::Away("it isn't to be asked".into()));
+            return Err(self.is_off());
         }
         let mut all = Vec::new();
         add(seen, packages, chosen, &mut Vec::new(), &mut all)?;
@@ -155,7 +187,7 @@ impl Shop {
             let is_chosen = listed.id == chosen.0.id;
             let bytes = match own.take_if(|_| is_chosen) {
                 Some(bytes) => bytes,
-                None => file(listed, version).await?,
+                None => file(&self.account, listed, version).await?,
             };
             got.push(signed(seen, (listed, version), bytes).await?);
         }

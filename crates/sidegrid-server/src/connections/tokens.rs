@@ -65,6 +65,7 @@ pub struct Signed {
 }
 
 /// While this is there, a stop waits.
+#[must_use]
 pub struct Busy(Arc<watch::Sender<usize>>);
 
 impl Busy {

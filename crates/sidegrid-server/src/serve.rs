@@ -145,7 +145,11 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         began
     });
     let outside = Outside::new(Arc::clone(&store));
-    let market = Shop::open(Arc::clone(&store), run::is_chosen(market::NAME));
+    let market = Shop::open(
+        Arc::clone(&store),
+        Arc::clone(&saved),
+        run::is_chosen(market::NAME),
+    );
     let programs = Arc::new(Programs::new(Arc::clone(&store)));
     let shared = Arc::new(Shared {
         store,

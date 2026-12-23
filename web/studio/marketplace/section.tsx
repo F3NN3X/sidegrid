@@ -12,6 +12,9 @@ import type { SectionProps } from "../frame/sections.ts";
 import { Top } from "../frame/top.tsx";
 import { Waiting } from "../frame/waiting.tsx";
 import { ask } from "../server.ts";
+import { AccountButton, AccountDialog } from "./account/account.tsx";
+import { canGet } from "./account/standing.ts";
+import { useAccount } from "./account/use-account.ts";
 import { type Asked, Browse } from "./browse/browse.tsx";
 import { PackageDetails } from "./browse/details.tsx";
 import { Installed } from "./installed/installed.tsx";
@@ -30,6 +33,9 @@ const INSTALLED = "installed";
 export default function Marketplace({ rest: [asked, one] }: SectionProps) {
   const here = usePackages();
   const { now: market, isAsking, look } = useMarket();
+  const account = useAccount();
+  /** The account is open. With one in it, because that is to be bought. */
+  const [signing, setSigning] = useState<{ wanted?: WireMarketPackage }>();
   const [filter, setFilter] = useState<Asked>({ typed: "", sort: "recommended" });
   const [chosen, choose] = useState<string>();
   /** The one that is being installed. */
@@ -86,6 +92,8 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
   const after = () => {
     void here.look();
     void look();
+    // What was tried can have told that the sign-in is over, or that something was paid back.
+    void account.look();
   };
 
   const entry = (title: string, icon: Parameters<typeof Entry>[0]["icon"], count: number | undefined, to?: string) => (
@@ -109,7 +117,14 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
   const body = () => {
     if (isInstalled)
       return packages ? (
-        <Installed here={{ ...here, packages }} market={market} asked={one} onGet={get} onScreens={setShown} />
+        <Installed
+          market={market}
+          here={{ ...here, packages }}
+          account={account.now}
+          asked={one}
+          onGet={get}
+          onScreens={setShown}
+        />
       ) : (
         <Waiting />
       );
@@ -117,9 +132,13 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
     return (
       <Browse
         {...{ market, mine, kind, isAsking, chosen }}
+        account={account.now}
         asked={filter}
         onAsked={setFilter}
-        onAgain={() => void look(true)}
+        onAgain={() => {
+          void look(true);
+          if (account.now?.state === "in") void account.look(true);
+        }}
         onChoose={choose}
       >
         {brought !== undefined && !isOnThemely && !isHere && (
@@ -139,7 +158,9 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
 
   return (
     <>
-      <Top title="Marketplace" about={isInstalled ? "What is installed" : "What others made"} />
+      <Top title="Marketplace" about={isInstalled ? "What is installed" : "What others made"}>
+        <AccountButton account={account} onOpen={() => setSigning({})} />
+      </Top>
       <Layout
         list={list}
         details={
@@ -148,8 +169,9 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
             <PackageDetails
               key={listed.id}
               one={listed}
-              {...{ market, mine }}
+              {...{ market, mine, account }}
               onGet={get}
+              onSignIn={() => setSigning({ wanted: listed })}
               onScreens={setShown}
               onClose={() => choose(undefined)}
             />
@@ -159,6 +181,19 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
       >
         {body()}
       </Layout>
+      {signing && (
+        <AccountDialog
+          account={account}
+          wanted={signing.wanted}
+          packages={market?.packages ?? []}
+          onGet={signing.wanted && market && canGet(signing.wanted, market, account.now) ? get : undefined}
+          onShow={(id) => {
+            setSigning(undefined);
+            go("marketplace", id);
+          }}
+          onClose={() => setSigning(undefined)}
+        />
+      )}
       {got && (
         <InstallDialog
           help="packages/install-one"
