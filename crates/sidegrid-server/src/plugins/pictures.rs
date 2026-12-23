@@ -90,13 +90,11 @@ fn listed(plugin: &Value, door: &Door, named: &str) -> Option<(Url, bool)> {
         let is_one = is_plain && is_listed(plugin, "hosts", is_host);
         return is_one.then_some((url, false));
     }
-    let all = plugin["pictures"].as_array().into_iter().flatten();
-    let mut own = all.filter_map(|path| door.url(path.as_str()?, &door.fields).ok());
     let asked = door
         .url(&named.replace(['{', '}'], ""), &door.fields)
         .ok()?;
-    let found = own.find(|url| *url == asked)?;
-    Some((found, true))
+    let is_own = is_listed(plugin, "pictures", |path| door.stands_for(path, &asked));
+    is_own.then_some((asked, true))
 }
 
 impl Links {

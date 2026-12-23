@@ -2,6 +2,8 @@
 //! `then` on the way.
 use super::door::No;
 use super::one::One;
+use super::sending::Sends;
+use crate::values::plugins::Watched;
 use serde_json::{Map, Value};
 use sidegrid_scripts::{Extras, Helper, Limits, Load, Outcome, Script, Trouble};
 use sidegrid_sources::asking::Fail;
@@ -93,10 +95,10 @@ impl<'a> Runs<'a> {
         }
     }
 
-    /// Asks for one path, unless the connection is over first. `load` is what was read before it and is still held.
+    /// Asks for one path, with what `sends` along, unless the connection is over first. `load` is what was read before it and is still held.
     async fn path(
         &self,
-        template: &str,
+        (template, sends): (&str, Option<&Sends>),
         from: &Map<String, Value>,
         as_text: bool,
         load: &Load,
@@ -105,7 +107,7 @@ impl<'a> Runs<'a> {
         let url = door.url(template, from)?;
         let bytes = tokio::select! {
             () = self.one.ends() => return Err(No::Over),
-            bytes = door.send(url, None) => bytes?,
+            bytes = door.send(url, sends) => bytes?,
         };
         let read = self.read(&bytes, as_text, load);
         if read == Err(No::Key) {
@@ -138,7 +140,11 @@ impl<'a> Runs<'a> {
             let as_text = request["as"] == "text";
             let fields = &self.one.door.fields;
             let path = path.unwrap_or_default();
-            let answer = self.path(path, fields, as_text, load).await;
+            // Only what plugin.json says is sent: a script has no way to.
+            let is_sent = request["method"] == "POST";
+            let sends = is_sent.then(|| Sends::new("POST", request, fields));
+            let asked = (path, sends.as_ref());
+            let answer = self.path(asked, fields, as_text, load).await;
             let answer = match answer {
                 Err(no) if request["optional"] == true && no.is_only_this() => Value::Null,
                 answer => answer?,
@@ -163,11 +169,13 @@ impl<'a> Runs<'a> {
             .ok_or_else(|| Trouble::Missing("the script".into()))
     }
 
-    /// Does one ask, and gives what the script made of it and what it was given. `last` is what came for the others.
+    /// Does one ask, and gives what the script made of it and what it was given. `last` is what came for the others, and `watched` what
+    /// pages show of what it watches.
     pub fn ask(
         &mut self,
         name: &str,
         last: &Map<String, Value>,
+        watched: &Watched,
     ) -> Result<(Outcome, Value), Wrong> {
         let one = self.one;
         let ask = &one.brought.plugin["asks"][name];
@@ -181,6 +189,10 @@ impl<'a> Runs<'a> {
         let extras = Extras {
             last: last.clone(),
             fields: one.door.fields.clone(),
+            watched: watched
+                .iter()
+                .map(|(name, all)| (name.clone(), all.iter().cloned().collect()))
+                .collect(),
         };
         let mut script = self.script.take();
         let mut failed = None;
@@ -192,7 +204,7 @@ impl<'a> Runs<'a> {
             let given = given.as_object().unwrap_or(&none);
             // Each of these is let go of before the next one, and what the ask began with isn't.
             let load = load.clone();
-            let asked = self.path(path, given, false, &load);
+            let asked = self.path((path, None), given, false, &load);
             net.block_on(asked).map_err(|no| {
                 let why = no.plain();
                 failed = Some(no);

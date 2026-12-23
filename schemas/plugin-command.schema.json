@@ -55,6 +55,10 @@
         "body": {
           "type": "object",
           "description": "Sent as JSON. Names in braces are filled in."
+        },
+        "form": {
+          "$ref": "form.schema.json",
+          "description": "Sent as a form, in place of body. Only with POST."
         }
       },
       "required": [
@@ -73,6 +77,52 @@
       "type": "string",
       "pattern": "^[a-z][A-Za-z0-9]{0,47}$",
       "description": "An ask to do again right after, so the change is seen at once."
+    },
+    "done": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,60}(\\.[A-Za-z0-9_-]{1,60}){0,7}$",
+          "description": "Where a field stands in the JSON that comes back, such as status."
+        },
+        "is": {
+          "anyOf": [
+            {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 20
+            }
+          ],
+          "description": "It was done when the field is this, or one of these."
+        },
+        "why": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,60}(\\.[A-Za-z0-9_-]{1,60}){0,7}$",
+          "description": "Where the reason stands when it wasn't, such as error. Left out: the text of the field itself."
+        }
+      },
+      "required": [
+        "at",
+        "is"
+      ],
+      "additionalProperties": false,
+      "title": "CommandDone",
+      "description": "For a server that answers with 200 also when it refuses. Without it, every such answer means that it was done."
     }
   },
   "required": [

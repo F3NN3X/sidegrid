@@ -36,10 +36,48 @@
       "address": "https://api.example.com",
       "auth": { "bearer": "token" },
       "fields": [{ "type": "secret", "id": "token", "title": "Token" }]
+    },
+    {
+      "id": "vault",
+      "title": "Vault",
+      "about": "Gives a session for a name and a password.",
+      "address": "yours",
+      "example": "http://vault.local:8080",
+      "auth": {
+        "session": {
+          "path": "api/login",
+          "form": { "username": "{user}", "password": "{password}" },
+          "cookie": "SID"
+        }
+      },
+      "fields": [
+        { "type": "text", "id": "user", "title": "User" },
+        { "type": "secret", "id": "password", "title": "Password", "hint": "Leave it empty when the vault asks for none." }
+      ]
+    },
+    {
+      "id": "archive",
+      "title": "Archive",
+      "address": "yours",
+      "example": "https://archive.local:5001",
+      "auth": {
+        "session": {
+          "path": "web/auth",
+          "body": { "account": "{user}", "passwd": "{password}" },
+          "at": "data.sid",
+          "query": { "_sid": "{session}" },
+          "headers": { "X-Session": "{session}" },
+          "over": { "at": "error.code", "is": [106, 119] }
+        }
+      },
+      "fields": [
+        { "type": "text", "id": "user", "title": "User", "required": true },
+        { "type": "secret", "id": "password", "title": "Password", "required": true }
+      ]
     }
   ],
   "hosts": ["https://img.example.com"],
-  "pictures": ["snapshot/latest.jpg"],
+  "pictures": ["snapshot/latest.jpg", "api/items/*/cover?size=300"],
   "asks": {
     "status": {
       "every": 5,
@@ -61,6 +99,30 @@
       "every": 30,
       "connection": "cloud",
       "get": { "me": "me" }
+    },
+    "vault": {
+      "every": 10,
+      "connection": "vault",
+      "get": {
+        "items": "api/items",
+        "top": { "path": "api/report", "method": "POST", "body": { "query": "SELECT title FROM plays LIMIT 3" } },
+        "found": { "path": "api/search", "method": "POST", "form": { "for": "{user}" }, "optional": true }
+      }
+    },
+    "parts": {
+      "every": 60,
+      "connection": "vault",
+      "watches": ["parts.*"],
+      "then": { "parts": "api/items/{item}/parts" }
+    },
+    "archive": {
+      "every": 60,
+      "connection": "archive",
+      "get": {
+        "size": "web/size",
+        "used": { "path": "web/entry", "method": "POST", "body": { "ask": "used" } },
+        "free": { "path": "web/entry", "method": "POST", "body": { "ask": "free" } }
+      }
     }
   },
   "values": {
@@ -117,7 +179,19 @@
         "temp": { "unit": "°C", "levels": "drive-temp" }
       }
     },
-    "account.name": { "label": "Account", "type": "text" }
+    "account.name": { "label": "Account", "type": "text" },
+    "items": {
+      "label": "Items",
+      "type": "list",
+      "key": "id",
+      "fields": { "id": { "type": "id" }, "title": { "type": "text" }, "cover": { "type": "picture" } }
+    },
+    "top": { "label": "Most played", "type": "text" },
+    "found": { "label": "Found", "together": "sum" },
+    "parts.*": { "label": "Parts", "type": "list", "key": "id", "fields": { "id": { "type": "id" }, "title": { "type": "text" } } },
+    "archive.size": { "label": "Archive size", "unit": "iB", "together": "sum" },
+    "archive.used": { "label": "Archive used", "unit": "iB", "together": "sum" },
+    "archive.free": { "label": "Archive free", "unit": "iB", "together": "sum" }
   },
   "commands": {
     "restart": {
@@ -142,6 +216,14 @@
       "connection": "cloud",
       "confirm": "twice",
       "send": { "method": "PUT", "path": "me/refresh" }
+    },
+    "pause": {
+      "title": "Pause an item",
+      "connection": "vault",
+      "with": { "item": "text", "reason": { "type": "text", "optional": true } },
+      "send": { "method": "POST", "path": "api/pause", "form": { "ids": "{item}", "reason": "{reason}" } },
+      "done": { "at": "status", "is": true, "why": "error" },
+      "then": "vault"
     }
   }
 }

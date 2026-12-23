@@ -29,6 +29,21 @@
             "text"
           ],
           "description": "How the answer is read. json when left out."
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "POST"
+          ],
+          "description": "Only for a question that has to be sent and changes nothing on the server. Whoever installs the plugin is told of it. Left out: GET."
+        },
+        "body": {
+          "type": "object",
+          "description": "With POST: sent as JSON. Fields in braces are filled in."
+        },
+        "form": {
+          "$ref": "form.schema.json",
+          "description": "With POST: sent as a form, in place of body."
         }
       },
       "required": [

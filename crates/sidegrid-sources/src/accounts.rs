@@ -263,6 +263,7 @@ mod tests {
         let said = |status, body: &str| Said {
             headers: Default::default(),
             status,
+            is_whole: true,
             body: body.as_bytes().to_vec(),
         };
         let old = Secret::new("old");

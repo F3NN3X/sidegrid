@@ -34,7 +34,7 @@
         "maxLength": 500,
         "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$"
       },
-      "description": "Pictures and streams that need the sign-in: paths under the connection. The app fetches them.",
+      "description": "Pictures and streams that need the sign-in: paths under the connection. The app fetches them. A * stands for one whole part of the path, such as Items/*/Images/Primary, and never for the first one, several, or anything after the ?.",
       "maxItems": 20
     },
     "asks": {

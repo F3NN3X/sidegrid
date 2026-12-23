@@ -7,7 +7,26 @@ const ASKED_TO_WAIT: &str = "The server asks to wait. Try again later.";
 /// Of a server that isn't on the user's own network.
 pub(super) const NOT_VALID: &str = "its certificate is not valid";
 
+/// Of an answer that sends whoever asked on, which nobody follows.
+pub(super) const ELSEWHERE: &str = "it redirects to another host";
+
 impl Fail {
+    /// Whether the server answered, and sent whoever asked on to another page.
+    pub fn is_elsewhere(&self) -> bool {
+        matches!(self, Self::Error(why) if why == ELSEWHERE)
+    }
+
+    /// Whether nothing went out, so the server can't have heard what was in it.
+    pub fn is_unsent(&self) -> bool {
+        match self {
+            Self::Error(why) => matches!(
+                why.as_str(),
+                "it could not be reached" | "the name was not found" | NOT_VALID
+            ),
+            _ => true,
+        }
+    }
+
     pub fn plain(&self) -> String {
         let what = match self {
             Self::Wait(left) if left.asked => ASKED_TO_WAIT,
@@ -28,8 +47,7 @@ impl Fail {
                     "It can't be reached. Look at the address and the network."
                 }
                 "it did not answer in time" => "It didn't answer in time.",
-                "it redirects to another host, or away from https"
-                | "it redirects to another host" => {
+                "it redirects to another host, or away from https" | ELSEWHERE => {
                     "It sends Sidegrid on to another address. Use that one."
                 }
                 "the answer is too large" => "What it answers is too large.",

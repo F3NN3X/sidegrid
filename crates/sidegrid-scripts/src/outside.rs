@@ -150,7 +150,7 @@ impl Script {
         }
         let started = self.begins();
         let message = json!({ "call": {
-            "function": function, "args": args, "last": extras.last, "fields": extras.fields, "notes": self.notes,
+            "function": function, "args": args, "last": extras.last, "fields": extras.fields, "watched": extras.watched, "notes": self.notes,
         } });
         let result = self.converse(&message, started, asker);
         self.rest();

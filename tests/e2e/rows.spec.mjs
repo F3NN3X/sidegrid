@@ -34,6 +34,11 @@ const widgets = {
     grow: 1,
     as: { col: [{ row: line }, { row: [{ text: "Late", grow: 1 }, { number: "made.late" }], if: "made.late" }] },
   }),
+  // As high as what is in it, and then what grows has no height of its own to begin with.
+  "mine/grown": mine({
+    repeat: "made.rows",
+    as: { col: [{ text: "{item.name}" }, { row: line, grow: 1 }, { text: "Under it", grow: 1 }], box: "tile" },
+  }),
   "mine/chat": mine({ repeat: "made.chat", grow: 1, as: { text: "{item.text}", lines: 6 } }),
   "mine/feed": JSON.parse(readFileSync("builtin/widgets/chat-feed/widget.json", "utf8")),
   "mine/turns": mine({
@@ -56,6 +61,7 @@ const pages = [
   { id: "two", title: "Two", cards: [card("value", "value", [0, 0, 1, 1])] },
   { id: "rows", title: "Rows", cards: [card("hot", "hot", [0, 0, 1, 1]), card("chat", "chat", [1, 0, 1, 1])] },
   { id: "late", title: "Late", cards: [card("late", "late", [0, 0, 1, 1])] },
+  { id: "grown", title: "Grown", cards: [card("grown", "grown", [0, 0, 1, 1])] },
   { id: "tiles", title: "Tiles", cards: [card("a", "one", [0, 0, 1, 1]), card("b", "four", [1, 0, 1, 1])] },
 ];
 const screen = {
@@ -300,4 +306,14 @@ test("rows that were hidden and say less now come back, as on a page that was lo
     pc.set(then);
     await expect.poll(async () => (await seen(page, "only")).shown).toBe(wanted);
   }
+});
+
+test("a row that grows in each item of a list has room for what is in it", async ({ page }) => {
+  pc.set({ "made.rows": rows(20, 30) });
+  pc.show("grown");
+  const item = page.locator('[data-card="grown"] .item').first();
+  await expect(item.locator(".row")).toBeVisible();
+  await expect(page.locator('[data-card="grown"] [data-sought]')).toHaveCount(0);
+  await expect(page.locator('[data-card="grown"] .too-small')).toBeHidden();
+  await expect(item.getByText("Under it")).toBeVisible();
 });

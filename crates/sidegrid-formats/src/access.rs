@@ -45,8 +45,8 @@ impl Access {
         match self.kind() {
             "code" | "script" => 0,
             "signin" | "server" => 1,
-            "command" | "use" => 2,
-            "private" => 3,
+            "command" | "use" | "post" => 2,
+            "private" | "watch" => 3,
             "typed" if self.id.starts_with("typed:value:") => 3,
             _ => 4,
         }
@@ -203,9 +203,9 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
             Some("yours") => {
                 let hash = short_hash(&json!([id, title, auth, fields]));
                 let signs = if auth.is_some() {
-                    ", and signs in with what you give it"
+                    format!(", and signs in {}with what you give it", by_session(auth))
                 } else {
-                    ""
+                    String::new()
                 };
                 add(
                     format!("server:{id}#{hash}"),
@@ -221,7 +221,10 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
                     add(
                         format!("signin:{id}@{host}#{hash}"),
                         &host,
-                        format!("Connects to {host} and signs in there with what you give it."),
+                        format!(
+                            "Connects to {host} and signs in there {}with what you give it.",
+                            by_session(auth)
+                        ),
                     );
                 } else {
                     add(
@@ -263,19 +266,8 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
     {
         let title = command.get("title").and_then(Value::as_str).unwrap_or(name);
         let send = command.get("send").cloned().unwrap_or(Value::Null);
-        let connection = command
-            .get("connection")
-            .and_then(Value::as_str)
-            .or_else(|| match connections.as_slice() {
-                [only] => only.get("id").and_then(Value::as_str),
-                _ => None,
-            })
-            .and_then(|id| {
-                connections
-                    .iter()
-                    .find(|c| c.get("id").and_then(Value::as_str) == Some(id))
-            });
-        let hash = short_hash(&json!([
+        let connection = to_which(command, &connections);
+        let mut means = json!([
             connection.map(|c| (c.get("id"), c.get("address"))),
             send.get("method"),
             send.get("path"),
@@ -283,12 +275,12 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
             command.get("with"),
             command.get("confirm"),
             title,
-        ]));
-        let body = if send.get("body").is_some() {
-            " with data"
-        } else {
-            ""
-        };
+        ]);
+        // Only when there is one: the ids of the others stay what they were.
+        if let (Some(form), Some(means)) = (send.get("form"), means.as_array_mut()) {
+            means.push(form.clone());
+        }
+        let hash = short_hash(&means);
         let method = send
             .get("method")
             .and_then(Value::as_str)
@@ -297,8 +289,95 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
         add(
             format!("command:{name}#{hash}"),
             title,
-            format!("Sends {method} {path}{body}."),
+            format!("Sends {method} {path}{}.", with_data(&send)),
         );
+    }
+    let whose = |c: &Value| c.get("title").and_then(Value::as_str).map(str::to_string);
+    let all = plugin.get("pictures").and_then(Value::as_array);
+    let all = all.into_iter().flatten().filter_map(Value::as_str);
+    // One without a star is one picture. With one it is any that the plugin names.
+    for path in all.filter(|p| p.split(['?', '#']).next().is_some_and(|p| p.contains('*'))) {
+        let to: Vec<_> = connections
+            .iter()
+            .map(|c| (c.get("id"), c.get("address")))
+            .collect();
+        let hash = short_hash(&json!([to, path]));
+        let titles: Vec<_> = connections.iter().filter_map(|c| whose(c)).collect();
+        add(
+            format!("pattern:{path}#{hash}"),
+            "Pictures it chooses",
+            format!(
+                "Gets any picture at {path} from {}. It chooses what stands for the *.",
+                titles.join(" or ")
+            ),
+        );
+    }
+    // A question that is sent looks to the server like a command, so it is told like one.
+    let asks = plugin.get("asks").and_then(Value::as_object);
+    for (name, ask) in asks.into_iter().flatten() {
+        if let Some(watches) = ask.get("watches") {
+            let to = to_which(ask, &connections);
+            let hash = short_hash(&json!([
+                to.map(|c| (c.get("id"), c.get("address"))),
+                watches
+            ]));
+            let names = watches.as_array().into_iter().flatten();
+            let names: Vec<_> = names.filter_map(Value::as_str).collect();
+            add(
+                format!("watch:{name}#{hash}"),
+                "What your pages show",
+                format!(
+                    "Is told which of its own values your pages show now: {}.",
+                    names.join(", ")
+                ),
+            );
+        }
+        let gets = ask.get("get").and_then(Value::as_object);
+        let sent = gets.into_iter().flatten();
+        for (key, request) in sent.filter(|(_, r)| r.get("method").is_some()) {
+            let path = request.get("path").and_then(Value::as_str);
+            let path = path.unwrap_or_default();
+            let hash = short_hash(&json!([
+                to_which(ask, &connections).map(|c| (c.get("id"), c.get("address"))),
+                request.get("method"),
+                path,
+                request.get("body"),
+                request.get("form"),
+            ]));
+            add(
+                format!("post:{name}.{key}#{hash}"),
+                "A question that is sent",
+                format!(
+                    "Asks with POST {path}{}. Its maker says that this changes nothing there.",
+                    with_data(request)
+                ),
+            );
+        }
+    }
+}
+
+/// A session is given for a request that is sent, so it is said where that goes.
+fn by_session(auth: Option<&Value>) -> String {
+    let path = auth.and_then(|auth| auth.pointer("/session/path"));
+    let path = path.and_then(Value::as_str);
+    path.map(|path| format!("by POST {path} "))
+        .unwrap_or_default()
+}
+
+fn with_data(send: &Value) -> &'static str {
+    match send.get("body").or_else(|| send.get("form")) {
+        Some(_) => " with data",
+        None => "",
+    }
+}
+
+/// The connection that a command or an ask is for: the one it names, or the only one there is.
+fn to_which<'a>(what: &Value, connections: &[&'a Value]) -> Option<&'a Value> {
+    let id = |c: &'a Value| c.get("id").and_then(Value::as_str);
+    match (what.get("connection").and_then(Value::as_str), connections) {
+        (Some(named), all) => all.iter().copied().find(|c| id(c) == Some(named)),
+        (None, [only]) => Some(only),
+        _ => None,
     }
 }
 

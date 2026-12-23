@@ -210,6 +210,8 @@ pub struct Extras {
     pub last: Map<String, Json>,
     /// What the user filled in, without the secrets.
     pub fields: Map<String, Json>,
+    /// What pages show now of each name the ask watches.
+    pub watched: BTreeMap<String, Vec<String>>,
 }
 
 /// What a call gave back.

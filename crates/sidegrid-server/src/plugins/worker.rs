@@ -5,6 +5,7 @@ use super::fit::{Fit, Room};
 use super::one::One;
 use super::pictures::Found;
 use super::run::{Runs, Wrong};
+use crate::values::plugins::Watched;
 use serde_json::{Map, Value};
 use sidegrid_scripts::{Failures, Helper, Outcome};
 use sidegrid_sources::{Reading, State};
@@ -12,6 +13,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::runtime::Handle;
+use tokio::sync::watch;
 use tokio::time::sleep;
 
 /// How often the helper is looked at while nothing is asked of it.
@@ -21,6 +23,8 @@ const LOOK: Duration = Duration::from_secs(30);
 const AWAY: Duration = Duration::from_secs(60);
 /// One that is done seldom isn't waited for that long when it failed.
 const SOON: Duration = Duration::from_secs(30);
+/// What watches the pages isn't done again sooner than this, however fast they turn.
+const APART: Duration = Duration::from_secs(3);
 /// So many different lines one connection writes in the log.
 const MOST_LINES: usize = 200;
 const LEFT_OUT: &str = "Some of what it brings can't be used. Sidegrid's log says which.";
@@ -33,11 +37,20 @@ struct Due {
     every: Duration,
     keep: Duration,
     needs: Option<String>,
+    /// The names it watches, and what stood for their `*` when it was done last, at `began`.
+    watches: Vec<String>,
+    watched: Watched,
+    began: Option<Instant>,
     next: Instant,
     failures: Failures,
     /// How it went the last time, and what there is to say of it when it went well.
     went: Option<Result<(), Wrong>>,
     note: Option<&'static str>,
+}
+
+fn names(all: &Value) -> Vec<String> {
+    let all = all.as_array().into_iter().flatten();
+    all.filter_map(Value::as_str).map(str::to_string).collect()
 }
 
 /// The asks for this kind of connection.
@@ -56,6 +69,9 @@ fn all(plugin: &Value, kind: &str, now: Instant) -> Vec<Due> {
             every,
             keep: seconds(ask, "keep").unwrap_or(every * 10),
             needs: ask["needs"].as_str().map(str::to_string),
+            watches: names(&ask["watches"]),
+            watched: Watched::new(),
+            began: None,
             next: now,
             failures: Failures::default(),
             went: None,
@@ -116,19 +132,43 @@ impl Worker {
     pub fn run(mut self, helper: Helper, net: Handle) {
         let one = Arc::clone(&self.one);
         let mut runs = Runs::new(&one, helper, net);
+        let watches = self.due.iter().any(|due| !due.watches.is_empty());
+        let mut pages = watches.then(|| one.pages());
         while !one.is_over() {
             let again = one.take_again();
             let now = Instant::now();
             for due in self.due.iter_mut().filter(|d| again.contains(&d.name)) {
                 due.next = now;
             }
+            if let Some(pages) = &mut pages {
+                pages.mark_unchanged();
+                self.look_at_pages();
+            }
             match self.next() {
                 Some((at, next)) if next <= now => self.ask(at, &mut runs),
                 next => {
                     let next = next.map_or(now + LOOK, |(_, next)| next);
-                    runs.net.block_on(wait(&one, next.min(now + LOOK)));
+                    runs.net
+                        .block_on(wait(&one, &mut pages, next.min(now + LOOK)));
                     self.look(&mut runs);
                 }
+            }
+        }
+    }
+
+    /// Has what watches the pages be done soon when they show something that it wasn't told of. One that failed waits its time.
+    fn look_at_pages(&mut self) {
+        let works = |due: &&mut Due| due.went.as_ref().is_none_or(Result::is_ok);
+        let watching = self.due.iter_mut().filter(|d| !d.watches.is_empty());
+        for due in watching.filter(works) {
+            let shown = self.one.watched(&due.watches);
+            let is_told = |(name, all): (&String, &BTreeSet<String>)| {
+                let told = due.watched.get(name);
+                all.is_empty() || told.is_some_and(|told| all.is_subset(told))
+            };
+            if !shown.iter().all(is_told) {
+                let soon = due.began.map_or(due.next, |began| began + APART);
+                due.next = due.next.min(soon);
             }
         }
     }
@@ -148,7 +188,13 @@ impl Worker {
     fn ask(&mut self, at: usize, runs: &mut Runs<'_>) {
         let began = Instant::now();
         let name = self.due[at].name.clone();
-        let done = runs.ask(&name, &self.last);
+        let due = &mut self.due[at];
+        due.began = Some(began);
+        due.watched = match due.watches.is_empty() {
+            true => Watched::new(),
+            false => self.one.watched(&due.watches),
+        };
+        let done = runs.ask(&name, &self.last, &due.watched);
         if self.one.is_over() {
             return;
         }
@@ -271,8 +317,18 @@ impl Worker {
 }
 
 /// Waits until then, unless the connection is over or something is to be done at once.
-async fn wait(one: &One, until: Instant) {
+async fn wait(one: &One, pages: &mut Option<watch::Receiver<()>>, until: Instant) {
+    let change = async {
+        let is_told = match pages {
+            Some(pages) => pages.changed().await.is_ok(),
+            None => false,
+        };
+        if !is_told {
+            std::future::pending::<()>().await;
+        }
+    };
     tokio::select! {
+        () = change => {}
         () = one.ends() => {}
         () = one.hurry.notified() => {}
         () = sleep(until.saturating_duration_since(Instant::now())) => {}

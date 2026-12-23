@@ -13,6 +13,8 @@ mod packages;
 mod passed;
 mod pictures;
 mod run;
+mod sending;
+mod session;
 mod worker;
 
 pub use packages::container;
@@ -328,7 +330,7 @@ impl Plugins {
         let mut last = Map::new();
         let mut runs = Runs::new(&one, self.helper(package), self.net.clone());
         for ask in worker::tried(&one.brought.plugin, kind) {
-            let done = runs.ask(&ask, &last).map_err(|wrong| {
+            let done = runs.ask(&ask, &last, &BTreeMap::new()).map_err(|wrong| {
                 if let Some(why) = &wrong.log {
                     one.log(&format!("{ask}: {why}"));
                 }

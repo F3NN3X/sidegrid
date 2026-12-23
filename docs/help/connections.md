@@ -4,7 +4,7 @@ Some values need your yes first, or an address and a key. All of these are under
 
 Press **Add** beside one, fill in what it asks, and save. What it brings is then under [All values](studio:sources/values), and the widgets that show it begin to work. A password or a key goes only to the address you enter it for. It is never shown again, and is in no backup.
 
-A package from the [Marketplace](studio:marketplace) can bring more kinds. They stand in the same list once it is installed.
+A package from the [Marketplace](studio:marketplace) can bring more kinds. They stand in the same list once it is installed. When a server doesn't take the name and the password you gave one of these, Sidegrid tries the same ones again only after half an hour, and then later each time, up to a day, so that the server doesn't lock you out. Corrected ones are tried at once.
 
 <!-- made: connections -->
 

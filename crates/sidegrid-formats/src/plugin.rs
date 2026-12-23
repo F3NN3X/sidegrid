@@ -114,6 +114,7 @@ pub fn check(doc: &Value, known: &dyn Fn(&str) -> bool, sink: &mut Sink) {
     {
         let at = format!("pictures[{i}]");
         path_fits(path, &at, sink);
+        stars_fit(path, &at, sink);
         for name in braces(path) {
             let all: Vec<&&str> = every.iter().filter_map(|f| f.get(name)).collect();
             if all.contains(&&"secret") {
@@ -160,6 +161,8 @@ pub fn check(doc: &Value, known: &dyn Fn(&str) -> bool, sink: &mut Sink) {
     let asks = doc.get("asks").and_then(Value::as_object);
     for (name, ask) in asks.into_iter().flatten() {
         self::ask(name, ask, asks, &kinds, sink);
+        let values = doc.get("values").and_then(Value::as_object);
+        watches_fit(ask, values, &join("asks", name), sink);
     }
     for (name, command) in doc
         .get("commands")
@@ -311,6 +314,9 @@ fn auth_fits(auth: &Value, fields: &Fields<'_>, at: &str, sink: &mut Sink) {
             field(password, "secret", "basic[1]", sink);
         }
     }
+    if let Some(session) = auth.get("session") {
+        session_fits(session, fields, &join(at, "session"), sink);
+    }
     let mut secret_used = false;
     for way in ["headers", "query"] {
         for (name, value) in auth
@@ -320,25 +326,7 @@ fn auth_fits(auth: &Value, fields: &Fields<'_>, at: &str, sink: &mut Sink) {
             .flatten()
         {
             let here = join(&join(at, way), name);
-            if way == "headers" && FORBIDDEN_HEADERS.contains(&name.to_ascii_lowercase().as_str()) {
-                sink.error(
-                    Rule::Meaning,
-                    &here,
-                    format!("a sign-in can't set the header \"{name}\""),
-                    "use Authorization, or a header of your own such as X-Api-Key",
-                );
-            }
-            if value
-                .as_str()
-                .is_some_and(|v| v.chars().any(char::is_control))
-            {
-                sink.error(
-                    Rule::Meaning,
-                    &here,
-                    "a header or a query holds no line break or other control character",
-                    "write it on one line",
-                );
-            }
+            held_fits(way, name, value, &here, sink);
             for field in value.as_str().map(braces).unwrap_or_default() {
                 secret_used |= fields.get(field) == Some(&"secret");
                 if !fields.contains_key(field) {
@@ -353,11 +341,10 @@ fn auth_fits(auth: &Value, fields: &Fields<'_>, at: &str, sink: &mut Sink) {
         }
     }
     if (auth.get("headers").is_some() || auth.get("query").is_some()) && !secret_used {
-        sink.error(
-            Rule::Meaning,
+        no_secret(
             at,
-            "this sign-in uses no secret field, so it signs in with nothing the user keeps sealed",
             "put a field of type \"secret\" in braces in a header or the query",
+            sink,
         );
     }
 }
@@ -369,6 +356,150 @@ fn path_fits(path: &str, at: &str, sink: &mut Sink) {
             at,
             format!("\"{path}\" {why}"),
             "write a path such as api/nodes",
+        );
+    }
+}
+
+/// In a picture's path a `*` stands for a whole part, below one with a name. After the `?` it is only a letter.
+fn stars_fit(path: &str, at: &str, sink: &mut Sink) {
+    let before = path.split(['?', '#']).next().unwrap_or_default();
+    let mut parts = before.split('/');
+    let is_first = parts.next().is_some_and(|part| part.contains('*'));
+    if is_first || parts.any(|part| part.contains('*') && part != "*") {
+        sink.error(
+            Rule::Meaning,
+            at,
+            format!("\"{path}\" has a * that is not a whole part of the path, or is its first"),
+            "write a path such as Items/*/Images/Primary",
+        );
+    }
+}
+
+/// What is sent is JSON or a form, and a form always goes with POST.
+fn sent_fits(send: &Value, at: &str, sink: &mut Sink) {
+    let has = |key: &str| send.get(key).is_some();
+    let is_post = send.get("method").and_then(Value::as_str) == Some("POST");
+    if has("body") && has("form") {
+        sink.error(
+            Rule::Meaning,
+            at,
+            "it has a body and a form, and only one of them can be sent",
+            "take one of them away",
+        );
+    }
+    if has("form") && !is_post {
+        sink.error(
+            Rule::Meaning,
+            &join(at, "form"),
+            "a form is only sent with POST",
+            "say \"method\": \"POST\", or send a \"body\"",
+        );
+    }
+}
+
+/// The texts of what is sent, with where each stands.
+fn texts_of<'a>(send: &'a Value, at: &str) -> Vec<(String, &'a str)> {
+    let mut texts = Vec::new();
+    for key in ["body", "form"] {
+        if let Some(part) = send.get(key) {
+            strings(part, &mut texts, &join(at, key));
+        }
+    }
+    texts
+}
+
+/// A sign-in by a session: what is sent for it has a secret, and what comes back has one way to be sent along.
+fn session_fits(session: &Value, fields: &Fields<'_>, at: &str, sink: &mut Sink) {
+    if let Some(path) = session.get("path").and_then(Value::as_str) {
+        let here = join(at, "path");
+        path_fits(path, &here, sink);
+        filled(path, fields, &BTreeSet::new(), &here, sink);
+    }
+    let has = |key: &str| session.get(key).is_some();
+    if has("body") == has("form") {
+        sink.error(
+            Rule::Complete,
+            at,
+            "a sign-in by a session sends a \"form\" or a \"body\", and one of them",
+            "add \"form\": { \"username\": \"{user}\", \"password\": \"{password}\" }",
+        );
+    }
+    let mut secret_used = false;
+    for (here, text) in texts_of(session, at) {
+        for name in braces(text) {
+            secret_used |= fields.get(name) == Some(&"secret");
+            if !fields.contains_key(name) {
+                sink.error(
+                    Rule::Names,
+                    &here,
+                    format!("\"{name}\" is not one of the connection's fields"),
+                    near_field(name, fields),
+                );
+            }
+        }
+    }
+    if !secret_used {
+        no_secret(
+            at,
+            "put a field of type \"secret\" in braces in what is sent",
+            sink,
+        );
+    }
+    let ways = has("headers") || has("query");
+    if has("cookie") == has("at") || has("at") != ways {
+        sink.error(
+            Rule::Complete,
+            at,
+            "it doesn't say in one way what comes back and how that is sent along",
+            "add \"cookie\" with its name, or \"at\" with \"headers\" or \"query\" that hold {session}",
+        );
+    }
+    for way in ["headers", "query"] {
+        let all = session.get(way).and_then(Value::as_object);
+        for (name, value) in all.into_iter().flatten() {
+            let here = join(&join(at, way), name);
+            held_fits(way, name, value, &here, sink);
+            let all = value.as_str().map(braces).unwrap_or_default();
+            if all.is_empty() || all.iter().any(|name| *name != "session") {
+                sink.error(
+                    Rule::Names,
+                    &here,
+                    "it holds the session, and nothing else in braces",
+                    "write {session} in it",
+                );
+            }
+        }
+    }
+}
+
+fn no_secret(at: &str, fix: &str, sink: &mut Sink) {
+    sink.error(
+        Rule::Meaning,
+        at,
+        "this sign-in uses no secret field, so it signs in with nothing the user keeps sealed",
+        fix,
+    );
+}
+
+/// A header or a word in the address that signs in: its name is one it may have, and it stands on one line.
+fn held_fits(way: &str, name: &str, value: &Value, here: &str, sink: &mut Sink) {
+    if way == "headers" && FORBIDDEN_HEADERS.contains(&name.to_ascii_lowercase().as_str()) {
+        sink.error(
+            Rule::Meaning,
+            here,
+            format!("a sign-in can't set the header \"{name}\""),
+            "use Authorization, or a header of your own such as X-Api-Key",
+        );
+    }
+    if value
+        .as_str()
+        .is_some_and(|v| v.chars().any(char::is_control))
+    {
+        sink.error(
+            Rule::Meaning,
+            here,
+            "a header or a query holds no line break or other control character",
+            "write it on one line",
         );
     }
 }
@@ -472,6 +603,7 @@ fn ask(
                 let here = format!("{at}.get.{key}");
                 path_fits(path, &here, sink);
                 filled(path, fields, &BTreeSet::new(), &here, sink);
+                question_fits(request, fields, &here, sink);
             }
         }
     }
@@ -507,6 +639,44 @@ fn ask(
             ),
             Some(_) => {}
         }
+    }
+}
+
+/// What is sent with a question: only with POST, which is how plugin.json says that it changes nothing.
+fn question_fits(request: &Value, fields: &Fields<'_>, at: &str, sink: &mut Sink) {
+    sent_fits(request, at, sink);
+    if request.get("body").is_some() && request.get("method").is_none() {
+        sink.error(
+            Rule::Meaning,
+            at,
+            "a question with a \"body\" is sent with POST",
+            "say \"method\": \"POST\", when it changes nothing on the server",
+        );
+    }
+    for (here, text) in texts_of(request, at) {
+        filled(text, fields, &BTreeSet::new(), &here, sink);
+    }
+}
+
+/// The names an ask watches are of values the plugin brings.
+fn watches_fit(ask: &Value, values: Option<&Map<String, Value>>, at: &str, sink: &mut Sink) {
+    let all = ask.get("watches").and_then(Value::as_array);
+    for (i, name) in all.into_iter().flatten().enumerate() {
+        let Some(name) = name.as_str() else { continue };
+        if values.is_some_and(|values| values.contains_key(name)) {
+            continue;
+        }
+        let names = values.into_iter().flatten().map(|(name, _)| name.as_str());
+        let fix = match nearest(name, names.filter(|name| name.contains('*'))) {
+            Some(near) => format!("did you mean \"{near}\"?"),
+            None => "name one with a * in it, as it stands under \"values\"".into(),
+        };
+        sink.error(
+            Rule::Names,
+            &format!("{at}.watches[{i}]"),
+            format!("\"{name}\" is not one of the values"),
+            fix,
+        );
     }
 }
 
@@ -570,9 +740,8 @@ fn command(
     if let Some(path) = send.get("path").and_then(Value::as_str) {
         texts.push((join(&at, "send.path"), path));
     }
-    if let Some(body) = send.get("body") {
-        strings(body, &mut texts, &join(&at, "send.body"));
-    }
+    sent_fits(send, &join(&at, "send"), sink);
+    texts.extend(texts_of(send, &join(&at, "send")));
     if let Some(path) = send.get("path").and_then(Value::as_str) {
         path_fits(path, &join(&at, "send.path"), sink);
     }

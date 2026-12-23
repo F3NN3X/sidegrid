@@ -72,12 +72,65 @@ A widget in the same package then reads the values as `this.cpu`, `this.name` an
 ## How it fits together
 
 - The app signs in and asks, from `connections` and `asks`. The plugin's code never sees a key, and reaches nothing but what `plugin.json` lists.
-- An answer that repeats the key isn't given to the code, for example when a server sends back the headers it was asked with, and the connection says so. The app looks for the key as it was sent: as it is, in the codes of an address, and in the sign-in of a name with a password. It can't find every form a server could write it in, so don't ask for a page that shows keys. A key shorter than 8 characters is only looked for in that sign-in.
-- The function named like an ask gets the answers by the names in `get`. A second argument has more: the `fields` the user filled in, the `last` answers of earlier asks, `ask` for a question that depends on an answer (listed under `then`), and `notes` to remember things between calls.
+- An answer that repeats the key isn't given to the code, for example when a server sends back the headers it was asked with, and the connection says so. The app looks for the key as it was sent: as it is, in the codes of an address, and in the sign-in of a name with a password. It can't find every form a server could write it in, so don't ask for a page that shows keys. A key, a password or a session shorter than 8 characters is only looked for in that sign-in and beside the name it is sent by, such as `password=…`. By itself it would be found in many answers, so a server that writes a short one alone gives it to the code.
+- The function named like an ask gets the answers by the names in `get`. A second argument has more: the `fields` the user filled in, the `last` answers of earlier asks, what is `watched`, `ask` for a question that depends on an answer (listed under `then`), and `notes` to remember things between calls.
 - It returns an object with the names of `values`. What is not known is `null`, never 0 and never "N/A".
 - A list value declares every field of its items and names the one that names an item with `key`.
 - A name with `*` in it, such as `temp.*`, stands for values that come in kinds; publish only the kinds you have.
 - A command is a `commands` entry: the app sends it, so what it does can be read in `plugin.json`. Say with `confirm` whether it has to be held or touched twice.
+
+## When a server asks for more
+
+**It gives a session for a name and a password.** Sign in with `session`: where they go, what is sent, and the cookie that comes back. The app holds it, sends it along, and signs in once more when the server answers with 401 or 403, or sends it on to another page, as many do with their page for signing in.
+
+```json
+"auth": {
+  "session": {
+    "path": "api/login",
+    "form": { "username": "{user}", "password": "{password}" },
+    "cookie": "SID"
+  }
+}
+```
+
+Send a `body` in place of `form` when the server wants JSON. When the session comes in the answer and not as a cookie, say where it stands and how it goes along: `"at": "data.sid", "query": { "_sid": "{session}" }`. When the server says with 200 that the session is over, name the field: `"over": { "at": "error.code", "is": [106, 119] }`. A name and password that weren't taken are tried again after half an hour, then after an hour, and so on up to a day, since some servers lock out whoever tries often. Saving the connection tries them at once. When the server doesn't answer, or answers with 502, 503 or 504, it is tried again after a minute, and later each time up to half an hour. A command that is answered with another page isn't sent a second time, because it may have been done: give one the address that answers with 200. An answer that sends the app on to a page counts as signed in when the session comes with it. Give the page of the sign-in as `path`: whoever installs the plugin reads where the name and the password go.
+
+**The key is optional.** Leave `required` out of the secret field. While it is empty, the header, the query word or the session that holds it isn't sent at all, also when it holds more than that, so one kind of connection does for a server with a key and one without.
+
+**There is a picture for each item.** Write a `*` for the part of the path that differs, and return the whole path as the value. Encode the part: `` `api/items/${encodeURIComponent(id)}/cover?size=300` ``. A part with a slash, a `?`, a `#`, a `%` or a `;` in it isn't shown, encoded or not. What stands after the `?` has to be the same in both. A `*` in `pictures` always is such a pattern. Whoever installs the plugin is told of it.
+
+```json
+"pictures": ["api/items/*/cover?size=300"]
+```
+
+**A question has to be sent.** Some servers take a search or a report only with POST. Name it under `get`, and only when it changes nothing there: whoever installs the plugin reads that you say so. Whatever changes something is a command. In `dev/answer.json` its answer stands under its path, or under its own name such as `report.top`, the ask and the name under `get`, when several are sent to one path.
+
+```json
+"get": { "top": { "path": "api/report", "method": "POST", "body": { "query": "SELECT title FROM plays LIMIT 3" } } }
+```
+
+**A command wants a form, or says no with 200.** `form` stands in the place of `body`. `done` names the field that says whether it worked, and `why` the one with the reason, which is then shown on the key.
+
+```json
+"send": { "method": "POST", "path": "api/pause", "form": { "ids": "{item}" } },
+"done": { "at": "status", "is": true, "why": "error" }
+```
+
+**It is too much to ask for everything.** Let an ask watch the names that pages show. With the values `plays.*` and a widget whose details read `this.plays.{my.open}`, the ask is done as soon as somebody opens one, and `watched["plays.*"]` has what stands for the `*`, a list for each name you watch. It is written as in the name of a value: small letters, digits and dashes. Without an open page the list is empty. All lists together have 50 at most. Remotes aren't counted, and whoever installs the plugin is told that it watches.
+
+```json
+"asks": { "plays": { "every": 30, "watches": ["plays.*"], "then": { "plays": "games/{game}/plays" } } }
+```
+
+```js
+export async function plays(_, { ask, watched }) {
+  const shown = {};
+  for (const game of watched["plays.*"]) shown[`plays.${game}`] = (await ask("plays", { game })).items;
+  return shown;
+}
+```
+
+To try it with `check`, put `"watched": { "plays.*": ["game-1"] }` in `dev/answer.json`.
 
 ## What makes a good plugin
 
@@ -110,7 +163,7 @@ plugin.json: what a plugin asks for and which values it brings. Readable without
 - `format` (`1`, needed): The version of the format.
 - `connections` (list of Connection, needed): What the user adds.
 - `hosts` (list of text): Other addresses its pictures and clips come from.
-- `pictures` (list of text): Pictures and streams that need the sign-in: paths under the connection. The app fetches them.
+- `pictures` (list of text): Pictures and streams that need the sign-in: paths under the connection. The app fetches them. A * stands for one whole part of the path, such as Items/*/Images/Primary, and never for the first one, several, or anything after the ?.
 - `asks` (object of Ask, by name, needed): What to ask, by name.
 - `values` (object of Value, by name, needed): Every value, by name. A widget reads them as this. and the name.
 - `commands` (object of PluginCommand, by name): Every command, by name.
@@ -132,12 +185,13 @@ Something the user adds: a server, an account or a place. The plugin runs once f
 
 ## Auth
 
-How a connection signs in. The app does it. The plugin's code never sees the key.
+How a connection signs in. The app does it. The plugin's code never sees the key. A sign-in whose secret was left empty is not sent.
 
 - `bearer`: BearerAuth. An object with `bearer`.
 - `basic`: BasicAuth. An object with `basic`.
 - `headers`: HeaderAuth. An object with `headers`.
 - `query`: QueryAuth. An object with `query`.
+- `session`: SessionAuth. An object with `session`.
 
 ## BearerAuth
 
@@ -154,6 +208,38 @@ How a connection signs in. The app does it. The plugin's code never sees the key
 ## QueryAuth
 
 - `query` (object of text, by name, needed): Words in the address and what they hold, with fields in braces: { "apikey": "{key}" }.
+
+## SessionAuth
+
+- `session` (SessionLogin, needed): Signs in with a name and a password, and goes on with what the server gives for them. When the server no longer takes that, the app signs in once more.
+
+## SessionLogin
+
+Signs in with a name and a password, and goes on with what the server gives for them. When the server no longer takes that, the app signs in once more.
+
+- `path` (text, needed): Where the name and the password go, always by POST.
+- `form` (Form): What is sent there, with fields in braces: { "username": "{user}", "password": "{password}" }. Only here and in body may a secret be sent.
+- `body` (object): The same as JSON, in place of form.
+- `cookie` (text): The name of the cookie that comes back. It goes along with every request.
+- `at` (text): In place of cookie: where the session stands in the JSON that comes back, such as data.sid. It is sent as headers or query say.
+- `headers` (object of text, by name): With at: headers that hold it, as {session}.
+- `query` (object of text, by name): With at: words in the address that hold it, as {session}.
+- `over` (SessionOver): For a server that says so in an answer of 200. An answer of 401 or 403, or one that sends the app on to another page, always means it.
+
+## Form
+
+Sent as a web form (application/x-www-form-urlencoded). Names in braces are filled in, and a part whose name has nothing is left out.
+
+The names: text.
+
+What each takes: text.
+
+## SessionOver
+
+For a server that says so in an answer of 200. An answer of 401 or 403, or one that sends the app on to another page, always means it.
+
+- `at` (text, needed): Where a field stands in the JSON, such as error.code.
+- `is` (text, number or `true` or `false` or list of text, number or `true` or `false`, needed): The session is over when it is this, or one of these.
 
 ## ConnectionField
 
@@ -254,6 +340,7 @@ What is asked together, and how often. plugin.js has a function with the same na
 - `connection` (Id): Which kind of connection this is for, when there are several kinds.
 - `get` (object of Request, by name): What to ask, by the name the answer gets.
 - `then` (object of text, by name): What the function may ask afterwards, such as once for each server: nodes/{node}/status.
+- `watches` (list of text): Names under values with one *, such as plays.*. The function gets in its second argument `watched`: for each of these names a list of what stands for its * in what open pages show now, as watched["plays.*"]. 50 at most in all. When there is a new one, the ask is done at once. Whoever installs the plugin is told of it.
 
 ## Request
 
@@ -269,6 +356,9 @@ It is one of:
 - `path` (text, needed): —
 - `optional` (`true` or `false`): Fine when it's not there. The answer is then null.
 - `as` (`json` or `text`): How the answer is read. json when left out.
+- `method` (`POST`): Only for a question that has to be sent and changes nothing on the server. Whoever installs the plugin is told of it. Left out: GET.
+- `body` (object): With POST: sent as JSON. Fields in braces are filled in.
+- `form` (Form): With POST: sent as a form, in place of body.
 
 ## Value
 
@@ -314,6 +404,7 @@ Something the plugin can do. The app sends it, so what it does can be read here.
 - `send` (SendRequest, needed): What is sent to the connection.
 - `connection` (Id): Which kind of connection this is for, when there are several kinds.
 - `then` (text): An ask to do again right after, so the change is seen at once.
+- `done` (CommandDone): For a server that answers with 200 also when it refuses. Without it, every such answer means that it was done.
 
 ## CommandParameter
 
@@ -337,6 +428,15 @@ What is sent to the connection.
 - `method` (`POST`, `PUT`, `PATCH` or `DELETE`, needed): —
 - `path` (text, needed): —
 - `body` (object): Sent as JSON. Names in braces are filled in.
+- `form` (Form): Sent as a form, in place of body. Only with POST.
+
+## CommandDone
+
+For a server that answers with 200 also when it refuses. Without it, every such answer means that it was done.
+
+- `at` (text, needed): Where a field stands in the JSON that comes back, such as status.
+- `is` (text, number or `true` or `false` or list of text, number or `true` or `false`, needed): It was done when the field is this, or one of these.
+- `why` (text): Where the reason stands when it wasn't, such as error. Left out: the text of the field itself.
 
 ## Names and words
 

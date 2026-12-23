@@ -156,6 +156,7 @@ fn every_form_is_valid_and_survives_a_round_trip() {
     round_trip_file::<types::Screen>(&everything().join("screens/all/screen.json"));
     round_trip_file::<types::Answer>(&everything().join("dev/answer-box.json"));
     round_trip_file::<types::Answer>(&everything().join("dev/answer-cloud.json"));
+    round_trip_file::<types::Answer>(&everything().join("dev/answer-vault.json"));
 }
 
 /// What to change in a file: a place in it, and what goes there, or nothing to take it away.
@@ -176,16 +177,25 @@ fn a_package_may_do_what_its_files_say() {
         ids(&now),
         [
             "code",
+            "command:pause",
             "command:refresh",
             "command:restart",
             "host:img.example.com",
             "package:f3nn3x.other",
+            "pattern:api/items/*/cover?size=300",
             "pictures:api.example.com",
+            // What it asks by sending something.
+            "post:archive.free",
+            "post:archive.used",
+            "post:vault.found",
+            "post:vault.top",
             // The next appointment, on the island of its screen.
             "private:calendar.next",
             "private:calendar.next.at",
             "script",
+            "server:archive",
             "server:box",
+            "server:vault",
             "signin:cloud@api.example.com",
             // What the user types in the settings of its widgets.
             "typed:address:all/label",
@@ -201,8 +211,15 @@ fn a_package_may_do_what_its_files_say() {
             "use:media.next",
             "use:media.play",
             "use:media.seek",
+            // Which of its values a page shows.
+            "watch:parts",
             "web:example.com",
         ]
+    );
+    let vault = now.iter().find(|a| a.id.starts_with("server:vault"));
+    assert_eq!(
+        vault.expect("a sign-in").detail,
+        "Connects to the Vault you add, and signs in by POST api/login with what you give it."
     );
     let restart = now
         .iter()
@@ -212,6 +229,12 @@ fn a_package_may_do_what_its_files_say() {
         restart.detail.contains("POST api/nodes/{node}/restart"),
         "{}",
         restart.detail
+    );
+    let top = now.iter().find(|a| a.id.starts_with("post:vault.top"));
+    let (said, _) = top.expect("a question that is sent").told();
+    assert_eq!(
+        said,
+        "Asks with POST api/report with data. Its maker says that this changes nothing there."
     );
 }
 
@@ -477,6 +500,22 @@ fn an_update_that_changes_what_something_does_asks_again() {
             )],
         ),
     ];
+    let mut updates = updates;
+    updates.extend([
+        (
+            "pattern:snapshot/*",
+            vec![("/pictures", Some(json!(["snapshot/*"])))],
+        ),
+        (
+            "watch:account",
+            vec![("/asks/account/watches", Some(json!(["temp.*"])))],
+        ),
+        // Where a name and a password are sent.
+        (
+            "server:vault",
+            vec![("/connections/2/auth/session/path", Some(json!("api/other")))],
+        ),
+    ]);
     for (n, (wanted, edits)) in updates.into_iter().enumerate() {
         let now = plugin_access(n + 1, edits);
         let again = asks_again(&before, &now);
@@ -487,7 +526,7 @@ fn an_update_that_changes_what_something_does_asks_again() {
         assert!(asks_again(&now, &now).is_empty());
     }
     // Nothing changed, nothing to ask.
-    assert!(asks_again(&before, &plugin_access(9, vec![])).is_empty());
+    assert!(asks_again(&before, &plugin_access(99, vec![])).is_empty());
 }
 
 #[derive(Clone, Copy)]
@@ -1544,6 +1583,66 @@ fn a_plugin_that_does_not_fit_itself_is_told_so() {
             vec![("/connections/0/title", Some(json!("Box\u{7}")))],
             "connections[0].title",
             "control character",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/pictures/1", Some(json!("api/items/a*/cover")))],
+            "pictures[1]",
+            "not a whole part",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/pictures/1", Some(json!("*/cover")))],
+            "pictures[1]",
+            "is its first",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/asks/vault/get/top/method", None)],
+            "asks.vault.get.top",
+            "is sent with POST",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/asks/vault/get/found/form/for", Some(json!("{password}")))],
+            "asks.vault.get.found",
+            "a secret is only for signing in",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/asks/parts/watches/0", Some(json!("part.*")))],
+            "asks.parts.watches[0]",
+            "did you mean \"parts.*\"",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/commands/pause/send/method", Some(json!("PUT")))],
+            "commands.pause.send.form",
+            "only sent with POST",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![(
+                "/connections/2/auth/session/path",
+                Some(json!("api/login/{password}")),
+            )],
+            "connections[2].auth.session.path",
+            "a secret is only for signing in",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/connections/2/auth/session/cookie", None)],
+            "connections[2].auth.session",
+            "what comes back",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![(
+                "/connections/3/auth/session/query/_sid",
+                Some(json!("{password}")),
+            )],
+            "connections[3].auth.session.query._sid",
+            "holds the session",
         ),
         slip(
             "dev/answer-box.json",
