@@ -14,6 +14,7 @@ use std::os::windows::fs::OpenOptionsExt;
 use std::path::Path;
 use std::pin::pin;
 use std::str::FromStr;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::task::Poll;
 use std::time::Duration;
@@ -128,18 +129,23 @@ fn updater(builder: UpdaterBuilder, list: &str) -> tauri_plugin_updater::Result<
 #[serde(rename_all = "kebab-case")]
 pub enum Silence {
     Nobody,
-    /// One of them answered, but has no list for these versions.
+    /// They answered, but none has a list for these versions.
     NoList,
 }
 
-async fn ask_one(
-    app: &AppHandle,
-    place: &Place,
-    channel: &str,
-) -> Result<Option<Update>, (Silence, String)> {
+type Heard<T> = Result<T, (Silence, String)>;
+
+async fn ask_one(app: &AppHandle, place: &Place, channel: &str) -> Heard<Option<Update>> {
     let nobody = |why: String| (Silence::Nobody, why);
     let list = format!("{}{channel}.json", place.lists);
-    let updater = updater(app.updater_builder(), &list).map_err(|e| nobody(e.to_string()))?;
+    // The updater says the same of an empty answer as of a list with nothing newer in it. It only compares when there is a list.
+    let is_there = Arc::new(AtomicBool::new(false));
+    let sees = is_there.clone();
+    let builder = app.updater_builder().version_comparator(move |own, one| {
+        sees.store(true, Ordering::Relaxed);
+        one.version > own
+    });
+    let updater = updater(builder, &list).map_err(|e| nobody(e.to_string()))?;
     let found = updater.check().await.map_err(|e| {
         let silence = match e {
             Error::ReleaseNotFound => Silence::NoList,
@@ -147,6 +153,9 @@ async fn ask_one(
         };
         (silence, e.to_string())
     })?;
+    if !is_there.load(Ordering::Relaxed) {
+        return Err((Silence::NoList, format!("{list} is empty")));
+    }
     let is_ours = |update: &Update| {
         let mut files = place.files.iter();
         // A stand-in calls them what it likes.
@@ -159,8 +168,27 @@ async fn ask_one(
     Ok(found)
 }
 
+/// What the answers say together. One list is enough. Without any, somebody who can't be reached could have one: only when all of them
+/// answered is there none.
+fn together<T>(answers: Vec<Heard<Option<T>>>) -> Result<Vec<T>, Silence> {
+    let (lists, silences): (Vec<_>, Vec<_>) = answers.into_iter().partition(Result::is_ok);
+    if !lists.is_empty() {
+        return Ok(lists.into_iter().flatten().flatten().collect());
+    }
+    let silences: Vec<_> = silences.into_iter().filter_map(Result::err).collect();
+    for (_, why) in &silences {
+        log::say(&format!("nobody says whether there is an update: {why}"));
+    }
+    let has_none = !silences.is_empty() && silences.iter().all(|(is, _)| *is == Silence::NoList);
+    Err(if has_none {
+        Silence::NoList
+    } else {
+        Silence::Nobody
+    })
+}
+
 /// Asks all of them at once, so that an old list on one hides nothing. Gives what is newer than this version, the newest first. It is only
-/// an error when none of them answers.
+/// an error when none of them has a list.
 pub async fn ask(app: &AppHandle, channel: &'static str) -> Result<Vec<Update>, Silence> {
     let asked: Vec<_> = places()
         .into_iter()
@@ -169,26 +197,12 @@ pub async fn ask(app: &AppHandle, channel: &'static str) -> Result<Vec<Update>, 
             tauri::async_runtime::spawn(async move { ask_one(&app, &place, channel).await })
         })
         .collect();
-    let (mut answers, mut silences) = (Vec::new(), Vec::new());
+    let mut answers = Vec::new();
     for one in asked {
-        match one.await {
-            Ok(Ok(found)) => answers.push(found),
-            Ok(Err(silence)) => silences.push(silence),
-            Err(e) => silences.push((Silence::Nobody, e.to_string())),
-        }
+        let failed = |e: tauri::Error| Err((Silence::Nobody, e.to_string()));
+        answers.push(one.await.unwrap_or_else(failed));
     }
-    if answers.is_empty() {
-        for (_, why) in &silences {
-            log::say(&format!("nobody says whether there is an update: {why}"));
-        }
-        let has_none = silences.iter().any(|(is, _)| *is == Silence::NoList);
-        return Err(if has_none {
-            Silence::NoList
-        } else {
-            Silence::Nobody
-        });
-    }
-    let mut named: Vec<Update> = answers.into_iter().flatten().collect();
+    let mut named = together(answers)?;
     newest_first(&mut named, |u| &u.version, &app.package_info().version);
     Ok(named)
 }
@@ -340,6 +354,18 @@ fn an_old_list_hides_nothing_newer() {
         all,
         ["2.1.0-beta.1", "2.0.0", "2.0.0-beta.10", "2.0.0-beta.9"]
     );
+}
+
+#[test]
+fn an_empty_answer_tells_nothing_while_another_cannot_be_reached() {
+    let says = |silence| Err((silence, String::new()));
+    let empty = || says(Silence::NoList);
+    let away = || says(Silence::Nobody);
+    let all = |one, other| together::<&str>(vec![one, other]);
+    assert_eq!(all(empty(), away()), Err(Silence::Nobody));
+    assert_eq!(all(empty(), empty()), Err(Silence::NoList));
+    assert_eq!(all(empty(), Ok(None)), Ok(vec![]));
+    assert_eq!(all(away(), Ok(Some("2.0.1"))), Ok(vec!["2.0.1"]));
 }
 
 #[test]
