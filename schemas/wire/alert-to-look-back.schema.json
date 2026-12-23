@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireAlertToLookBack",
+  "description": "POST /api/alerts/past: an alert that needn't be saved.",
+  "type": "object",
+  "properties": {
+    "alert": {
+      "$ref": "../alert.schema.json"
+    }
+  },
+  "required": [
+    "alert"
+  ],
+  "additionalProperties": false
+}

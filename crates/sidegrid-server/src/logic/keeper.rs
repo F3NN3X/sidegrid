@@ -29,7 +29,7 @@ where
         }
         // What it broke on can be what an alert said, so none of it is told here.
         log::say(&format!(
-            "the logic of the displays {how}, and begins again: waits after a touch, locks and what a remote set are forgotten"
+            "the logic of the displays {how}, and begins again: waits after a touch and what a remote set are forgotten"
         ));
         let now = Instant::now();
         ends.retain(|end| now.duration_since(*end) < MINUTE);

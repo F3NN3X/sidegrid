@@ -97,6 +97,32 @@ pub struct Shown {
     /// is over, or seen.
     pub expires: Option<u64>,
     pub test: bool,
+    /// How many of its kind it stands for: those of this alert, and of the same program when it is a notification, that came while the
+    /// one before was still open.
+    pub count: u32,
+}
+
+/// Why an alert would be quiet.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Quiet {
+    Hours,
+    Muted,
+}
+
+/// How an alert stands now.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Stand {
+    pub alert: String,
+    /// Since when its `when` holds.
+    pub since: Option<u64>,
+    /// It holds, and comes then.
+    pub waits: Option<u64>,
+    /// It is open: shown, quiet or seen.
+    pub on: bool,
+    pub seen: bool,
+    /// It would be quiet if it came now.
+    pub quiet: Option<Quiet>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -364,17 +390,31 @@ impl Machine {
         self.muted_until.is_some_and(|until| until > now)
     }
 
+    /// How each alert stands, in the order of the file.
+    pub fn stands(&self, clock: Clock) -> Vec<Stand> {
+        let none = Run::default();
+        let one = |alert: &Alert| {
+            let run = self.runs.get(alert.id.as_str()).unwrap_or(&none);
+            let on = run.instance.is_some();
+            Stand {
+                alert: alert.id.to_string(),
+                since: run.since,
+                waits: run.ready.filter(|at| !on && *at > clock.now),
+                on,
+                seen: on && run.spent,
+                quiet: self.quiet(alert.severity, clock),
+            }
+        };
+        self.config.alerts.iter().map(one).collect()
+    }
+
     /// Whether the hours, or the mute, keep an alert of this severity quiet.
-    fn quiet(&self, severity: Severity, clock: Clock) -> bool {
+    fn quiet(&self, severity: Severity, clock: Clock) -> Option<Quiet> {
         if self.muted(clock.now) {
-            return true;
+            return Some(Quiet::Muted);
         }
-        let Some(hours) = &self.config.quiet else {
-            return false;
-        };
-        let (Some(from), Some(to)) = (minutes(&hours.from), minutes(&hours.to)) else {
-            return false;
-        };
+        let hours = self.config.quiet.as_ref()?;
+        let (from, to) = (minutes(&hours.from)?, minutes(&hours.to)?);
         let at = clock.minute;
         let inside = match from.cmp(&to) {
             std::cmp::Ordering::Equal => false,
@@ -382,7 +422,7 @@ impl Machine {
             std::cmp::Ordering::Greater => at >= from || at < to,
         };
         let least = hours.severity.map_or(2, rank);
-        inside && rank(severity) < least
+        (inside && rank(severity) < least).then_some(Quiet::Hours)
     }
 
     /// The value an alert's text means by `{alert.value}`: the first it reads that is a number, else the first that is known.
@@ -440,7 +480,7 @@ impl Machine {
         self.seq += 1;
         let id = format!("{}-{}", alert.id, self.seq);
         let level = !test && is_level(alert);
-        let quiet = !test && self.quiet(alert.severity, clock);
+        let quiet = !test && self.quiet(alert.severity, clock).is_some();
         let look = look_of(&self.config, alert);
         let text = Self::text_of(alert, notice, values);
         let shown = Shown {
@@ -460,6 +500,7 @@ impl Machine {
                 .collect(),
             started: clock.now,
             test,
+            count: 1,
         };
         let kept = !quiet || level;
         self.history.insert(
@@ -496,7 +537,7 @@ impl Machine {
     fn release(&mut self, clock: Clock, events: &mut Vec<Event>) {
         let (ready, hidden): (Vec<Shown>, Vec<Shown>) = std::mem::take(&mut self.hidden)
             .into_iter()
-            .partition(|shown| !self.quiet(shown.severity, clock));
+            .partition(|shown| self.quiet(shown.severity, clock).is_none());
         self.hidden = hidden;
         for shown in ready {
             self.showing.push(shown.clone());
@@ -763,10 +804,17 @@ impl Machine {
         if !waited || (showing && again > 0) {
             return;
         }
+        let mut count = 1;
         if let Some(old) = run.instance.take() {
+            let is_kind = self.notices.get(&old).map(|n| &n.app) == notice.map(|n| &n.app);
+            let before = self.showing.iter().find(|shown| shown.id == old);
+            count += before.filter(|_| is_kind).map_or(0, |shown| shown.count);
             self.finish(&old, clock.now, Some(End::Replaced), events);
         }
         let begun = self.begin(alert, clock, values, notice, false, events);
+        for shown in self.showing.iter_mut().filter(|s| s.id == begun.id) {
+            shown.count = count;
+        }
         if begun.kept {
             run.instance = Some(begun.id);
         } else {

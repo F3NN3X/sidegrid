@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireAlertPast",
+  "description": "What POST /api/alerts/past answers: whether the alert is true now, and when it would have come in the last five minutes. Quiet hours and a mute don't count, nor that it is off.",
+  "type": "object",
+  "properties": {
+    "holds": {
+      "type": "boolean",
+      "description": "What it waits for is true now, also while the alert is off. Never of a notification, or of what is only true for a moment."
+    },
+    "never": {
+      "type": "string",
+      "enum": [
+        "page",
+        "unread"
+      ],
+      "description": "Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true."
+    },
+    "lacks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The values it asks for that nobody knows now. Left out: it is never true, or asks for none."
+    },
+    "from": {
+      "type": "integer",
+      "description": "Since when all it asks for is known, five minutes ago at most, in milliseconds since 1970."
+    },
+    "to": {
+      "type": "integer",
+      "description": "Now, in milliseconds since 1970."
+    },
+    "times": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "description": "Each time it would have come, the oldest first, in milliseconds since 1970. Left out: nobody can tell, because it is a notification, is never true, or asks for a value without a history."
+    },
+    "without": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The values it asks for that have no history. Left out: all have one."
+    }
+  },
+  "required": [
+    "holds",
+    "from",
+    "to"
+  ],
+  "additionalProperties": false
+}

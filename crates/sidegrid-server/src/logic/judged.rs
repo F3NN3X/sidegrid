@@ -1,33 +1,71 @@
-//! The rules of a screen as its file has them, each with whether it is true now. Also of a screen that no display shows.
+//! Rules and alerts as their file has them: whether each is true now. Also those of a screen that no display shows, and those that are
+//! off.
 use super::files::is_undecided;
 use super::look::View;
 use crate::values::Values;
 use crate::values::known::Known;
+use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
-use sidegrid_formats::types::Rule;
+use sidegrid_formats::types::{Alert, Condition, IslandRule, Rule};
 use sidegrid_logic::{holds, names_in};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// `never`: `page`, it asks for what only a page knows, or `unread`, it is of another version. Such a rule shows
-/// nothing. `lacks`: the values that nobody knows now.
-pub fn judged(rules: &[Value], values: &Values) -> Vec<Value> {
-    let read = |rule: &Value| serde_json::from_value::<Rule>(rule.clone()).ok();
-    let read: Vec<_> = rules.iter().map(read).collect();
-    let names = read.iter().flatten().flat_map(|rule| names_in(&rule.when));
-    let names: BTreeSet<String> = names.collect();
+/// What has something to wait for.
+pub trait Waits: DeserializeOwned {
+    /// All it asks for, and first when it begins. Nothing for an alert that waits for a notification.
+    fn asks(self) -> Vec<Condition>;
+}
+
+impl Waits for Rule {
+    fn asks(self) -> Vec<Condition> {
+        vec![self.when]
+    }
+}
+
+impl Waits for IslandRule {
+    fn asks(self) -> Vec<Condition> {
+        vec![self.when]
+    }
+}
+
+impl Waits for Alert {
+    fn asks(self) -> Vec<Condition> {
+        let until = self.until.filter(|_| self.when.is_some());
+        self.when.into_iter().chain(until).collect()
+    }
+}
+
+/// What this rule or alert asks for. None when it can't be read.
+pub fn when_of<T: Waits>(one: &Value) -> Option<Vec<Condition>> {
+    serde_json::from_value::<T>(one.clone()).ok().map(T::asks)
+}
+
+/// `never`: `page`, it asks for what only a page knows, or `unread`, it is of another version. `lacks`: the values that nobody knows
+/// now.
+pub fn judged(
+    all: &[Value],
+    values: &Values,
+    when_of: impl Fn(&Value) -> Option<Vec<Condition>>,
+) -> Vec<Value> {
+    let read: Vec<_> = all.iter().map(when_of).collect();
+    let names = read.iter().flatten().filter_map(|asks| asks.first());
+    let names: BTreeSet<String> = names.flat_map(names_in).collect();
     let known = Known::once(names.into_iter().collect(), values);
     let own = BTreeMap::new();
     let view = View { known: &known, own };
-    let one = |(rule, read): (&Value, &Option<Rule>)| match read {
-        None => json!({ "rule": rule, "holds": false, "never": "unread" }),
-        Some(read) if is_undecided(&read.when) => {
-            json!({ "rule": rule, "holds": false, "never": "page" })
+    let one = |asks: &Option<Vec<Condition>>| {
+        let Some(asks) = asks else {
+            return json!({ "holds": false, "never": "unread" });
+        };
+        if asks.iter().any(is_undecided) {
+            return json!({ "holds": false, "never": "page" });
         }
-        Some(read) => {
-            let isnt = |name: &String| known.get(name).is_none_or(Value::is_null);
-            let lacks: Vec<String> = names_in(&read.when).into_iter().filter(isnt).collect();
-            json!({ "rule": rule, "holds": holds(&read.when, &view, None), "lacks": lacks })
-        }
+        let Some(when) = asks.first() else {
+            return json!({ "holds": false });
+        };
+        let isnt = |name: &String| known.get(name).is_none_or(Value::is_null);
+        let lacks: Vec<String> = names_in(when).into_iter().filter(isnt).collect();
+        json!({ "holds": holds(when, &view, None), "lacks": lacks })
     };
-    rules.iter().zip(&read).map(one).collect()
+    read.iter().map(one).collect()
 }

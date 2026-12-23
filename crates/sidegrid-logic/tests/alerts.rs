@@ -824,3 +824,77 @@ fn next_after_a_saved_file_is_the_time_of_what_is_still_pending() {
     );
     assert_eq!(same.next, None);
 }
+
+/// What the machine says of the last minutes is what it said while they went by.
+#[test]
+fn looked_back_an_alert_came_as_often_as_it_did() {
+    let config = |alert: Value| serde_json::from_value(file(json!([alert]))).unwrap();
+    // Every second for five minutes: over 90 for 20 s from 60, for 5 s from 120, and for 20 s from 200.
+    let hot = |s: u64| (60..80).contains(&s) || (120..125).contains(&s) || (200..220).contains(&s);
+    let temp = |s: u64| if hot(s) { 95 } else { 60 };
+    for (again, for_, comes) in [
+        (0, 10, vec![70, 210]),
+        (0, 0, vec![60, 120, 200]),
+        (300, 10, vec![70]),
+    ] {
+        let mut alert = self::hot();
+        (alert["again"], alert["for"]) = (again.into(), for_.into());
+        let (mut live, mut world, mut came) = (
+            machine(file(json!([alert.clone()]))),
+            World::default(),
+            Vec::new(),
+        );
+        for second in 0..=300 {
+            world.set("cpu.temp", temp(second).into());
+            if look(&mut live, &world, second)
+                .iter()
+                .any(|said| said.starts_with("began"))
+            {
+                came.push(second * S);
+            }
+        }
+        let usual: sidegrid_formats::types::Alerts = config(alert.clone());
+        let readings = (0..=300).map(|s| (s * S, json!(temp(s)))).collect();
+        let readings = BTreeMap::from([("cpu.temp".to_string(), readings)]);
+        alert["off"] = true.into();
+        let alert = serde_json::from_value(alert).unwrap();
+        let times = sidegrid_logic::past::times(alert, &usual, &readings, 0, 300 * S);
+        assert_eq!(times, came);
+        assert_eq!(times, comes.iter().map(|s| s * S).collect::<Vec<_>>());
+        // Of the last minutes only, but with what was before them: it was on already, or waited for its time.
+        let since =
+            |from: u64| -> Vec<u64> { came.iter().copied().filter(|at| *at >= from).collect() };
+        for from in [65, 75, 205] {
+            let alert = usual.alerts[0].clone();
+            let times = sidegrid_logic::past::times(alert, &usual, &readings, from * S, 300 * S);
+            assert_eq!(times, since(from * S), "from {from}");
+        }
+    }
+}
+
+#[test]
+fn those_of_one_program_are_counted_until_somebody_has_seen_them() {
+    let notes = json!({ "id": "chat", "title": "Chat", "severity": "info", "notice": {} });
+    let (mut machine, world) = (machine(file(json!([notes]))), World::default());
+    let mut come = |second: u64, app: &str| {
+        let notice = Notice {
+            app: app.into(),
+            title: "Hi".into(),
+            text: String::new(),
+        };
+        machine.notice(utc(second * S), &notice, &world);
+        let shown = machine.showing()[0].clone();
+        if second == 3 {
+            machine.seen(second * S, &shown.id);
+        }
+        shown.count
+    };
+    let counts = [
+        come(1, "Chat"),
+        come(2, "Chat"),
+        come(3, "Chat"),
+        come(4, "Chat"),
+        come(5, "Mail"),
+    ];
+    assert_eq!(counts, [1, 2, 3, 1, 1]);
+}

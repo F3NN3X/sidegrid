@@ -15,9 +15,12 @@ pub struct Traits {
     /// A meter, a spectrum, or a list with a meter in it: it goes out more often.
     pub fast: bool,
     pub history: bool,
+    pub is_bool: bool,
     /// For a list: the field that names a row, and those that have a history for each row.
     pub key: Option<String>,
     pub kept: Vec<String>,
+    /// Of the fields of a list, those that are true or false.
+    pub bools: Vec<String>,
     /// It asks before it is shown.
     pub private: bool,
     /// The base unit of a number, and of the fields of a list.
@@ -35,7 +38,11 @@ fn traits(def: &Value, keep: Option<Duration>) -> Traits {
         |def: &Value| def["history"] == true && matches!(kind(def).as_str(), "number" | "bool");
     let kept = def["fields"].as_object().into_iter().flatten();
     let kept = kept.filter(|(_, field)| has_history(field));
+    let bools = def["fields"].as_object().into_iter().flatten();
+    let bools = bools.filter(|(_, field)| kind(field) == "bool");
     Traits {
+        is_bool: kind(def) == "bool",
+        bools: bools.map(|(name, _)| name.clone()).collect(),
         private: def["private"] == true,
         unit: unit(def),
         units: units.collect(),
@@ -188,6 +195,14 @@ impl About {
     pub fn has_history(&self, name: &str) -> bool {
         let own = self.find(name).map(|own| own.history);
         own.unwrap_or_else(|| self.list_of(name).is_some())
+    }
+
+    /// Whether it is true or false, and not a number.
+    pub fn is_bool(&self, name: &str) -> bool {
+        match super::known::row_of(name).filter(|_| self.list_of(name).is_some()) {
+            Some((list, _, field)) => self.traits(list).bools.iter().any(|own| own == field),
+            None => self.traits(name).is_bool,
+        }
     }
 
     /// The list, for a field of one of its rows that has a history.

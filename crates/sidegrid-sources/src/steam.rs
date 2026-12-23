@@ -11,6 +11,7 @@ use crate::accounts::steam::{ACCOUNT, KEY};
 use crate::accounts::while_same;
 use crate::connection::Connection;
 use crate::host::{Context, Run, Source};
+use crate::just::Just;
 use crate::reading::{State, Stop};
 use api::{No, Steam as Api};
 use groups::{GROUPS, Group};
@@ -245,7 +246,7 @@ impl Reader<'_> {
                 return Err(self.health.failed(group, no));
             }
         }
-        if group == Group::News && self.known.news.is_none() {
+        if group == Group::News && self.known.papers.is_none() {
             // The games aren't known yet, and the news is about them.
             self.due[group as usize] = now + MINUTE;
         }
@@ -274,7 +275,7 @@ impl Reader<'_> {
             Group::Level => known.level = self.steam.level(id).await?,
             Group::Friends => {
                 let all = self.steam.friends(id).await?;
-                known.friends = Some(self.steam.people(&all).await?);
+                known.meet(self.steam.people(&all).await?);
             }
             Group::Library => known.recent = Some(self.steam.recent(id).await?),
             Group::Owned => known.owned = Some(self.steam.owned(id).await?),
@@ -305,7 +306,7 @@ impl Reader<'_> {
                     all.extend(newest.map(|(title, at)| (game.name, title, at)));
                 }
                 all.sort_by_key(|(_, _, at)| std::cmp::Reverse(*at));
-                known.news = known.recent.is_some().then_some(all);
+                known.papers = known.recent.is_some().then_some(all);
             }
         }
         Ok(())
@@ -316,11 +317,11 @@ impl Reader<'_> {
         match group {
             Group::Player => known.player = None,
             Group::Level => known.level = None,
-            Group::Friends => known.friends = None,
+            Group::Friends => (known.friends, known.news) = (None, Just::default()),
             Group::Library => known.recent = None,
             Group::Owned => known.owned = None,
             Group::Reached => (known.reached, known.latest) = (None, None),
-            Group::News => known.news = None,
+            Group::News => known.papers = None,
         }
     }
 
@@ -351,6 +352,7 @@ impl Reader<'_> {
             self.of = game;
             self.due[Group::Reached as usize] = Instant::now();
         }
+        self.is_new |= self.known.news.look();
         // Only what is new: told again and again, what Steam said long ago would never get old.
         if std::mem::take(&mut self.is_new) {
             let all = show::readings(&self.known, &self.pictures, now() / 1000);

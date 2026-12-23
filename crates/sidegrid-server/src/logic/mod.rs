@@ -7,7 +7,9 @@ mod files;
 mod history;
 mod judged;
 mod keeper;
+mod locks;
 mod look;
+mod past;
 mod run;
 mod start;
 #[cfg(test)]
@@ -18,7 +20,8 @@ mod tried;
 
 pub use brain::{Act, MOST_MUTED, No};
 pub use files::{SCRIPT, script, words};
-pub use judged::judged;
+pub use judged::{judged, when_of};
+pub use past::past;
 
 use crate::displays::Displays;
 use crate::stop::Stop;
@@ -50,6 +53,8 @@ enum Ask {
     Saved(oneshot::Sender<()>),
     /// How the rules of this screen stand.
     Rules(String, oneshot::Sender<Vec<Value>>),
+    /// How each alert stands.
+    Stands(oneshot::Sender<Vec<Value>>),
 }
 
 /// What it reads and writes.
@@ -121,9 +126,17 @@ impl Logic {
 
     /// How the rules of this screen stand on each display that shows it now.
     pub async fn rules(&self, screen: &str) -> Result<Vec<Value>, No> {
+        self.asks(|say| Ask::Rules(screen.to_string(), say)).await
+    }
+
+    /// How each alert stands, in the order of the file.
+    pub async fn stands(&self) -> Result<Vec<Value>, No> {
+        self.asks(Ask::Stands).await
+    }
+
+    async fn asks<T>(&self, ask: impl FnOnce(oneshot::Sender<T>) -> Ask) -> Result<T, No> {
         let (say, said) = oneshot::channel();
-        let ask = Ask::Rules(screen.to_string(), say);
-        self.ask.try_send(ask).map_err(|_| No::Busy)?;
+        self.ask.try_send(ask(say)).map_err(|_| No::Busy)?;
         let said = timeout(PATIENCE, said).await;
         said.ok().and_then(Result::ok).ok_or(No::Busy)
     }

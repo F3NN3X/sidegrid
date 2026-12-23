@@ -43,6 +43,8 @@ struct Know {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Staged {
     pub alert: Shown,
+    /// So many others wait behind it, on the page and not on the island. Another number alone is no change.
+    pub waiting: usize,
     /// Milliseconds it is shown still. None: until somebody has seen it.
     pub left: Option<u64>,
 }
@@ -155,6 +157,7 @@ impl Stage {
 
         let card = cards.first().map(|alert| Staged {
             alert: (*alert).clone(),
+            waiting: cards.len() - 1,
             left: self.known[&alert.id].left,
         });
         let island: Vec<Shown> = islands.iter().map(|alert| (*alert).clone()).collect();

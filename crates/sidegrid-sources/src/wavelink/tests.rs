@@ -103,6 +103,7 @@ async fn channels_and_mixes_are_read_leveled_and_metered_only_while_wanted() {
     assert_eq!(channels[0]["db"], json!(-13.12));
     assert_eq!(channels[0]["apps"], json!("App One, App Two"));
     assert_eq!(channels[1]["muted"], json!(true));
+    assert_eq!(values["wavelink.muted"], Value::Null);
     assert_eq!(values["wavelink.mixes"][0]["db"], json!(-34.8));
     // Nobody looks: no meters are asked for, and a meter frame says nothing.
     let meters = json!({ "jsonrpc": "2.0", "method": "levelMeterChanged", "params": { "channels": [{ "id": "c1", "levelLeftPercentage": 0.5, "levelRightPercentage": 1.0 }] } });
@@ -312,7 +313,15 @@ async fn a_mute_shows_only_once_wave_link_says_so_and_whoever_pressed_hears_how_
     far.to_source.send(answer.to_string()).await.unwrap();
     settle(10).await;
     assert_eq!(shown(), json!(true));
-    let _ = far.next().await;
+    // It is told for a moment, and what was muted from the start never was.
+    let just = || host.values()["wavelink.muted"].clone();
+    assert_eq!(just(), json!("Channel one"));
+    let read = far.next().await;
+    far.answer(&read, None).await;
+    settle(9_500).await;
+    assert_eq!(just(), json!("Channel one"));
+    settle(1_000).await;
+    assert_eq!(just(), Value::Null);
 
     // What isn't there, and what is lost with the connection.
     let gone = press("gone").await;

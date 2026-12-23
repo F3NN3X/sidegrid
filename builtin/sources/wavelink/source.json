@@ -68,6 +68,10 @@
           "type": "text"
         }
       }
+    },
+    "wavelink.muted": {
+      "label": "Just muted in Wave Link",
+      "type": "text"
     }
   },
   "commands": {

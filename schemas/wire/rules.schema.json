@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "WireRules",
-  "description": "GET /api/rules: how the rules of one of the user's screens stand now, and what decides on each display that shows it.",
+  "description": "GET /api/rules: how the rules of one of the user's screens stand now, those for its pages and those of its island, and what decides on each display that shows it.",
   "type": "object",
   "properties": {
     "rules": {
@@ -132,6 +132,84 @@
               "until"
             ],
             "additionalProperties": false
+          },
+          "island": {
+            "type": "object",
+            "title": "WireIslandStands",
+            "description": "How its island stands.",
+            "properties": {
+              "on": {
+                "type": "boolean",
+                "description": "There is one on the page that is shown now."
+              },
+              "hidden": {
+                "type": "boolean",
+                "description": "Somebody has hidden it."
+              },
+              "shows": {
+                "type": "object",
+                "title": "WireIslandShows",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "enum": [
+                      "alert",
+                      "rule"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "description": "Of the alert (as in open of GET /api/alerts) or of the rule."
+                  }
+                },
+                "required": [
+                  "from",
+                  "id"
+                ],
+                "additionalProperties": false,
+                "description": "What it says now. Left out: nothing happens, or there is none."
+              },
+              "rules": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "title": "WireIslandHolding",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "since": {
+                      "type": "integer",
+                      "description": "Since when it holds, in milliseconds since 1970. Left out: it doesn't, or is only true for a moment."
+                    },
+                    "at": {
+                      "type": "integer",
+                      "description": "When it has held long enough, in milliseconds since 1970."
+                    },
+                    "done": {
+                      "type": "boolean",
+                      "description": "It still holds, but was shown for its seconds."
+                    },
+                    "last": {
+                      "type": "integer",
+                      "description": "When it was last put on this display, in milliseconds since 1970. Left out: not since the server started or the screen came."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "done"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "The rules that hold, and those that were shown."
+              }
+            },
+            "required": [
+              "on",
+              "hidden",
+              "rules"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -144,16 +222,57 @@
           "fixed",
           "off",
           "starts",
-          "alert"
+          "alert",
+          "island"
         ],
         "additionalProperties": false
       },
       "description": "Each display that shows the screen now."
+    },
+    "island": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "WireIslandRule",
+        "properties": {
+          "rule": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "As the file has it. One of another version can have more in it, or something else."
+          },
+          "holds": {
+            "type": "boolean",
+            "description": "It is true now."
+          },
+          "never": {
+            "type": "string",
+            "enum": [
+              "page",
+              "unread"
+            ],
+            "description": "Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true."
+          },
+          "lacks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The values it asks for that nobody knows now. Left out: it is never true."
+          }
+        },
+        "required": [
+          "rule",
+          "holds"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The rules of its island, in the order of the file."
     }
   },
   "required": [
     "rules",
-    "displays"
+    "displays",
+    "island"
   ],
   "additionalProperties": false
 }

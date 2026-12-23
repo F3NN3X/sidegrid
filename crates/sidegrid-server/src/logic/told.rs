@@ -66,9 +66,20 @@ pub fn open(alert: &Shown, since: u64) -> Value {
     })
 }
 
-/// The same as `WireAlert`, with how it is shown.
-pub fn shown(alert: &Shown, since: u64) -> Value {
+/// The same as `WireAlert`, with how it is shown, and how many others wait behind it.
+pub fn shown(alert: &Shown, since: u64, waiting: usize) -> Value {
     let mut told = open(alert, since);
     told["look"] = json!(alert.look);
+    many(&mut told, alert, waiting);
     told
+}
+
+/// How many wait behind this alert, and how many of its kind it stands for. Only when there are any.
+pub fn many(told: &mut Value, alert: &Shown, waiting: usize) {
+    if waiting > 0 {
+        told["waiting"] = waiting.into();
+    }
+    if alert.count > 1 {
+        told["count"] = alert.count.into();
+    }
 }

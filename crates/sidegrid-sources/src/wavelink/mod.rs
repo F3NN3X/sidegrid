@@ -5,6 +5,7 @@ mod link;
 mod wire;
 
 use crate::host::{Context, Run, Source};
+use crate::just::Just;
 use crate::reading::{Asked, Command, Reading, State, finite};
 use crate::scale;
 use crate::ticker::every;
@@ -136,6 +137,7 @@ impl<C: Connector> Source for WaveLink<C> {
                     Reading::new("wavelink.connected", false),
                     Reading::new("wavelink.channels", Vec::<Value>::new()),
                     Reading::new("wavelink.mixes", Vec::<Value>::new()),
+                    Reading::new("wavelink.muted", Value::Null),
                 ]);
                 context.state(State::Ok { note: None });
                 if !Self::wait_away(context, ABSENT).await {
@@ -169,6 +171,24 @@ struct Known {
     news: bool,
     /// Whether a channel was asked to be muted, until it is read again. Never shown: what shows is what Wave Link last said.
     asked: HashMap<String, bool>,
+    /// The channel or mix that was just muted, here or in Wave Link: its id and its name.
+    muted: Just<(String, String)>,
+}
+
+impl Known {
+    /// Looks at what was muted since the last read. One that isn't any more is no news.
+    fn hear(&mut self, before: &[Row], rows: &[Row]) {
+        for row in rows {
+            let was = before.iter().find(|old| old.id == row.id);
+            match (was.and_then(|old| old.muted), row.muted) {
+                (Some(false), Some(true)) => {
+                    self.muted.put((row.id.clone(), row.name.clone()));
+                }
+                (_, Some(false)) => self.muted.forget(|(id, _)| *id == row.id),
+                _ => {}
+            }
+        }
+    }
 }
 
 /// A command that Wave Link has yet to answer. Whoever sent it hears that it wasn't done when the session ends first.
@@ -241,7 +261,10 @@ async fn session(context: &Context, mut connection: Connection) -> Ended {
                             // What was read says it now, but for what Wave Link hasn't answered yet.
                             known.asked.retain(|id, _| sent.values().any(|s| s.row == *id) || !rows.iter().any(|r| r.id == *id));
                         }
-                        *kept = rows.or_else(|| kept.take()).or(Some(Vec::new()));
+                        let before = kept.take();
+                        let rows = rows.or_else(|| before.clone()).unwrap_or_default();
+                        *kept = Some(rows.clone());
+                        known.hear(&before.unwrap_or_default(), &rows);
                         if known.channels.is_some() && known.mixes.is_some() {
                             publish(context, &known, meters_wanted);
                             context.state(State::Ok { note: None });
@@ -297,6 +320,9 @@ async fn session(context: &Context, mut connection: Connection) -> Ended {
                 }
             }
             _ = wanted.tick() => {
+                if known.muted.look() && known.channels.is_some() {
+                    publish(context, &known, meters_wanted);
+                }
                 let now = context.wanted("wavelink.channels") || context.wanted("wavelink.mixes");
                 if now {
                     unwanted_since = None;
@@ -415,6 +441,10 @@ fn publish(context: &Context, known: &Known, meters: bool) {
         Reading::new("wavelink.connected", true),
         Reading::new("wavelink.channels", rows(&known.channels)),
         Reading::new("wavelink.mixes", rows(&known.mixes)),
+        Reading::new(
+            "wavelink.muted",
+            json!(known.muted.now().map(|(_, name)| name)),
+        ),
     ]);
 }
 

@@ -3,6 +3,7 @@
 use super::brain::{Act, Brain, No, names_of};
 use super::files::Files;
 use super::history::{self, History};
+use super::locks::{self, Locks};
 use super::start::Start;
 use super::time::Clock;
 use super::{Alerts, Ask, Done, LONGEST, Logic, Parts, lock};
@@ -25,6 +26,8 @@ use tokio::time::sleep_until;
 const FILES: Duration = Duration::from_secs(2);
 /// Values that change are looked at this often at most.
 const VALUES: Duration = Duration::from_millis(100);
+/// Locks that could not be written are tried again after this long.
+const LOCKS: Duration = Duration::from_secs(10);
 
 /// Something that goes on where it can wait for the disk. One of a kind at a time.
 pub(super) struct Beside<T> {
@@ -102,6 +105,9 @@ pub struct Run {
     start: Option<Start>,
     known: Known,
     keeping: Beside<Kept>,
+    /// The locks as they were written last, or are being written. None when that failed.
+    locked: Option<Locks>,
+    locking: Beside<bool>,
     /// When one of the machines wants to look.
     next: Option<Instant>,
     /// The values `alerts` and `alerts.history` are there.
@@ -118,16 +124,18 @@ impl Run {
         let notices = notices.try_lock_owned().ok()?;
         let (store, values) = (Arc::clone(&parts.store), Arc::clone(&parts.values));
         let is_first = lock(&logic.history).is_none();
+        let store_of_locks = Arc::clone(&store);
         let read = spawn_blocking(move || {
             let history = is_first.then(|| history::read(&parts.store));
             let mut files = Files::new(parts.store, parts.values, parts.displays);
+            let locks = locks::read(&store_of_locks);
             files.look(&BTreeSet::new(), true);
-            (files, history)
+            (files, history, locks)
         });
-        let (files, history) = read.await.ok()?;
+        let (files, history, locks) = read.await.ok()?;
         let mut clock = Clock::start();
         let time = clock.time();
-        let mut brain = Brain::new(files.found.clone(), time);
+        let mut brain = Brain::new(files.found.clone(), locks.clone(), time);
         {
             let mut kept = lock(&logic.history);
             match (kept.as_mut(), history) {
@@ -141,6 +149,8 @@ impl Run {
             start: Some(Start::new(time.at)),
             known: Known::default(),
             keeping: Beside::new(),
+            locked: Some(locks),
+            locking: Beside::new(),
             store,
             files,
             reading: Beside::new(),
@@ -185,6 +195,7 @@ impl Run {
                 Some(ask) = self.asked.recv() => self.ask(ask),
                 read = self.reading.done() => self.have_read(read),
                 kept = self.keeping.done() => self.have_kept(kept),
+                kept = self.locking.done() => self.have_locked(kept),
                 Some(notice) = self.notices.recv() => {
                     let notice = Notice { app: notice.app, title: notice.title, text: notice.text };
                     let time = self.clock.time();
@@ -214,6 +225,14 @@ impl Run {
             let kept = self.keeping.done().await;
             self.have_kept(kept);
         }
+        if !self.locking.is_free() {
+            let kept = self.locking.done().await;
+            self.have_locked(kept);
+        }
+        self.keep_locks(true);
+        if !self.locking.is_free() {
+            let _ = self.locking.done().await;
+        }
     }
 
     /// Does something with the history.
@@ -238,6 +257,10 @@ impl Run {
             Ask::Rules(screen, said) => {
                 let time = self.clock.time();
                 let _ = said.send(self.brain.rules(&screen, time));
+            }
+            Ask::Stands(said) => {
+                let time = self.clock.time();
+                let _ = said.send(self.brain.stands(time));
             }
             Ask::Act(display, acts, done) => {
                 let is_new = display.as_ref().is_some_and(|id| !self.brain.has(id));
@@ -361,6 +384,7 @@ impl Run {
             history: rows.unwrap_or_default(),
             muted: self.brain.muted(time),
         };
+        self.keep_locks(false);
         let mut own = lock(&self.logic.alerts);
         let is_other = own.open != alerts.open
             || !Arc::ptr_eq(&own.history, &alerts.history)
@@ -389,6 +413,29 @@ impl Run {
             let write = move || Kept::Written(history::write(&store, &file));
             self.keeping.begin(write);
         }
+    }
+
+    /// Writes the locks when they are others, at once: whoever locked a page counts on it. `last`: there is no later.
+    fn keep_locks(&mut self, last: bool) {
+        let waits = self.locked.is_none() && self.locking.ended.elapsed() < LOCKS && !last;
+        if !self.locking.is_free() || waits {
+            return;
+        }
+        let locks = self.brain.locks();
+        if self.locked.as_ref() == Some(&locks) {
+            return;
+        }
+        self.locked = Some(locks.clone());
+        let store = Arc::clone(&self.store);
+        self.locking.begin(move || locks::write(&store, &locks));
+    }
+
+    fn have_locked(&mut self, kept: Option<bool>) {
+        if kept != Some(true) {
+            self.locked = None;
+        }
+        // They can be others by now.
+        self.keep_locks(false);
     }
 
     fn have_kept(&mut self, kept: Option<Kept>) {

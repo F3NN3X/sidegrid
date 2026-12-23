@@ -2,6 +2,7 @@
 //! itself: the machines do, and this gives them what they ask for.
 use super::brain::{Act, No};
 use super::files::{Found, Screen};
+use super::locks::Pages as Locked;
 use super::look::View;
 use super::tried::Tried;
 use crate::values::known::Known;
@@ -11,7 +12,7 @@ use sidegrid_formats::types::Island;
 use sidegrid_logic::alerts::Shown;
 use sidegrid_logic::pages::{Pages, REST, Setup, Why};
 use sidegrid_logic::{island, stage::Stage};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 /// An alert that shows another screen, with the page it opens there.
@@ -43,6 +44,13 @@ pub struct Desk {
     pub(super) tried: Option<Tried>,
     pub stage: Stage,
     pub(super) island: island::Machine,
+    /// Its screen has an island on the page that is shown.
+    pub(super) has_island: bool,
+    /// What the island says now, and when each of its rules was last put on this display.
+    pub(super) says: Option<(island::Source, String)>,
+    pub(super) said: BTreeMap<String, u64>,
+    /// The page that is locked on each of the screens it had.
+    pub(super) locks: Locked,
     pub(super) hidden: bool,
     pub(super) brightness: Option<f64>,
     pub(super) touched: u64,
@@ -55,7 +63,7 @@ fn no_island() -> Island {
 }
 
 impl Desk {
-    pub fn new(id: &str, now: u64) -> Self {
+    pub fn new(id: &str, locks: Locked, now: u64) -> Self {
         Self {
             id: id.to_string(),
             display: Value::Null,
@@ -68,6 +76,10 @@ impl Desk {
             tried: None,
             stage: Stage::new("", false),
             island: island::Machine::new(no_island()),
+            has_island: false,
+            says: None,
+            said: BTreeMap::new(),
+            locks,
             hidden: false,
             brightness: None,
             touched: now,
@@ -144,6 +156,9 @@ impl Desk {
         }
         if new || is_other {
             self.pages = Pages::new(self.setup());
+            if let Some(page) = self.locks.get(self.name()) {
+                self.pages.lock_again(page);
+            }
         } else {
             self.pages.replace(self.setup(), now);
         }
@@ -152,6 +167,7 @@ impl Desk {
         if is_other {
             // Another screen's island has seen nothing yet, so what differs between the two is no change.
             self.island = island::Machine::new(island);
+            self.said.clear();
         } else {
             self.island.set(island);
         }
@@ -167,6 +183,7 @@ impl Desk {
                 screen.island.as_ref().is_some_and(|i| i.off != Some(true))
                     && page.is_none_or(|p| p.island)
             });
+        self.has_island = has_island;
         let name = self.name().to_string();
         self.stage.set(&name, has_island);
     }
@@ -291,9 +308,8 @@ impl Desk {
                 if self.display["page"].as_str().is_some_and(has) {
                     return Err(No::Fixed);
                 }
-                // Another screen starts unlocked.
-                let is_same = screen.as_ref().is_some_and(|s| s.name == self.name());
-                if is_same && self.pages.state().locked {
+                // Each screen has a lock of its own.
+                if screen.as_ref().is_some_and(|s| self.is_locked(&s.name)) {
                     return Err(No::Locked);
                 }
             }
@@ -340,6 +356,25 @@ impl Desk {
         self.touched = now;
         let is_locked = self.pages.state().locked;
         self.pages.lock(now, !is_locked);
+        self.note_lock();
+    }
+
+    fn is_locked(&self, screen: &str) -> bool {
+        match self.name() == screen {
+            true => self.pages.state().locked,
+            false => self.locks.contains_key(screen),
+        }
+    }
+
+    /// Keeps which page of this screen is locked, for when it is shown again.
+    pub(super) fn note_lock(&mut self) {
+        let Some(screen) = &self.screen else {
+            return;
+        };
+        match self.pages.locked() {
+            Some(page) => _ = self.locks.insert(screen.name.clone(), page.to_string()),
+            None => _ = self.locks.remove(&screen.name),
+        }
     }
 
     pub fn dim(&mut self, brightness: f64, now: u64) {

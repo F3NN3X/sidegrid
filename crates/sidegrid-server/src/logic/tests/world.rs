@@ -51,6 +51,7 @@ impl Drop for Root {
 /// A data folder and what goes with it.
 pub struct World {
     pub parts: Parts,
+    pub readings: Arc<Readings>,
     /// After the parts, which hold the history's file.
     pub root: Root,
 }
@@ -66,14 +67,18 @@ impl World {
     pub fn on(root: Root, sources: &[Arc<dyn Source>]) -> Self {
         let store = Arc::new(Store::open(&root, "2.0.0"));
         let readings = Arc::new(Readings::open(Arc::clone(&store)));
-        let values = Values::new(Arc::clone(&store), readings, sources);
+        let values = Values::new(Arc::clone(&store), Arc::clone(&readings), sources);
         let displays = Arc::new(Displays::new(Arc::clone(&store), Arc::clone(&values), 1));
         let parts = Parts {
             store,
             values,
             displays,
         };
-        Self { parts, root }
+        Self {
+            parts,
+            readings,
+            root,
+        }
     }
 
     pub fn put(&self, file: &str, doc: &Value) {

@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 use sidegrid_formats::types::Severity;
 use sidegrid_logic::Text;
 use sidegrid_logic::alerts::{Highlight, Look, Shown};
+use sidegrid_logic::island::{Show, Source};
 use sidegrid_logic::pages::Why;
 
 /// Milliseconds a page is tried out.
@@ -43,6 +44,7 @@ impl Tried {
             started: self.began,
             expires: None,
             test: true,
+            count: 1,
         }
     }
 }
@@ -86,6 +88,42 @@ impl Desk {
         self.tried.as_ref().is_some_and(|tried| tried.id == note)
     }
 
+    /// What the island says from now on.
+    pub(super) fn note_island(&mut self, show: Option<&Show>) {
+        let show = show.filter(|_| self.has_island);
+        if let Some(show) = show.filter(|show| show.from == Source::Rule) {
+            self.said.insert(show.id.clone(), show.since);
+        }
+        self.says = show.map(|show| (show.from.clone(), show.id.clone()));
+    }
+
+    /// How its island and the rules of that stand, as `WireIslandStands`.
+    fn island_stands(&self, time: Time) -> Value {
+        let stands = self.island.stands();
+        let mut rules: Vec<Value> = Vec::new();
+        for stand in &stands {
+            let mut told = json!({ "id": stand.rule, "done": stand.done });
+            if let Some((since, at)) = stand.since {
+                told["since"] = time.wall(since).into();
+                told["at"] = time.wall(at).into();
+            }
+            rules.push(told);
+        }
+        let over = self.said.keys();
+        let over = over.filter(|id| !stands.iter().any(|stand| stand.rule == **id));
+        rules.extend(over.map(|id| json!({ "id": id, "done": false })));
+        for rule in &mut rules {
+            if let Some(last) = rule["id"].as_str().and_then(|id| self.said.get(id)) {
+                rule["last"] = time.wall(*last).into();
+            }
+        }
+        let mut told = json!({ "on": self.has_island, "hidden": self.hidden, "rules": rules });
+        if let Some((from, id)) = &self.says {
+            told["shows"] = json!({ "from": from, "id": id });
+        }
+        told
+    }
+
     /// How the rules of its screen stand here, for the studio. Times are those of the PC's clock.
     pub(super) fn stands(&self, decides: bool, time: Time) -> Value {
         let state = self.pages.state();
@@ -98,7 +136,7 @@ impl Desk {
         let mut told = json!({
             "id": self.id, "title": self.display["title"], "page": self.page(), "holding": holding, "locked": state.locked,
             "fixed": fixed, "off": self.display["rules"] == false, "starts": !decides,
-            "alert": state.why == Why::Alert,
+            "alert": state.why == Why::Alert, "island": self.island_stands(time),
         });
         if let Some(rule) = self.pages.decided() {
             told["rule"] = rule.into();
