@@ -121,23 +121,16 @@ impl Page {
         // The time alone can have been told already.
         waits.at = Some(at);
         for &finger in fingers {
-            let mut all = waits.fingers.iter_mut().rev();
-            let last = all.find(|did| did.finger.id == finger.id);
-            match last {
-                // Only where it is now counts.
-                Some(last)
-                    if last.finger.is == Is::Move
-                        && finger.is == Is::Move
-                        && at.saturating_sub(last.since) < APART =>
-                {
-                    (last.finger, last.at) = (finger, at);
-                }
-                _ => waits.fingers.push(Did {
-                    finger,
-                    at,
-                    since: at,
-                }),
-            }
+            let mut all = waits.fingers.iter();
+            let before = all.rposition(|did| did.finger.id == finger.id);
+            let before = before.filter(|&i| {
+                let last = &waits.fingers[i];
+                let is_move = last.finger.is == Is::Move && finger.is == Is::Move;
+                is_move && at.saturating_sub(last.since) < APART
+            });
+            // Only where it is now counts. It goes to the end, so that nothing is told before what was earlier.
+            let since = before.map_or(at, |i| waits.fingers.remove(i).since);
+            waits.fingers.push(Did { finger, at, since });
         }
         let is_late = waits.fingers.len() > MOST_WAITING;
         drop(waits);

@@ -291,11 +291,15 @@ fn read(
             continue;
         };
         empty = 0;
+        let at = report.at.saturating_duration_since(began);
         if !is_whole(&about, &layout, &report.bytes) {
+            if is_there {
+                told = at;
+                hear(Told::At(at));
+            }
             continue;
         }
         heard = Instant::now();
-        let at = report.at.saturating_duration_since(began);
         let mut fingers = fingers(pipeline.feed(at, &report.bytes));
         fingers.retain(|finger| {
             let is_stale = stale.contains(&finger.id);

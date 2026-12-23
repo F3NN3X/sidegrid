@@ -33,11 +33,7 @@ if (part) {
     console.error("Only the browser run has parts, such as: browser 2/4.");
     process.exit(1);
   }
-  // On a machine of its own nothing was built before it.
-  ROWS.browser = [
-    ["build", "npm run build --silent"],
-    ["browser", `npx playwright test --shard=${part}`],
-  ];
+  ROWS.browser = [["browser", `npx playwright test --shard=${part}`]];
 }
 
 /** Runs one step and prints its output in one piece, so the two rows don't mix. */
@@ -67,7 +63,9 @@ async function row(steps) {
 }
 
 // The browser run draws what the web steps built.
-const rows = only ? [ROWS[only]] : [[...ROWS.web, ...ROWS.browser], ROWS.rust];
+const build = ROWS.web.at(-1);
+const alone = only === "browser" ? [build, ...ROWS.browser] : ROWS[only];
+const rows = only ? [alone] : [[...ROWS.web, ...ROWS.browser], ROWS.rust];
 const results = (await Promise.all(rows.map(row))).flat();
 
 console.log("\nsummary");
