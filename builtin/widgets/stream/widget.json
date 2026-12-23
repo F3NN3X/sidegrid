@@ -478,7 +478,8 @@
             {
               "text": "{obs.state}",
               "style": "chip",
-              "state": "obs.state"
+              "state": "obs.state",
+              "if": "!obs.paused"
             },
             {
               "text": "Paused",
