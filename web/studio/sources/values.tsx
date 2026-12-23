@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, memo, useEffect, useMemo, useRef, useState } from "react";
 import type { WireValueList } from "../../formats/types.ts";
 import { Button } from "../../ui/button.tsx";
 import { Empty } from "../../ui/note.tsx";
@@ -16,6 +16,7 @@ const HEIGHT = 34;
 
 const Row = memo(function Row(row: {
   id: string;
+  /** The first is 0. */
   at: number;
   label: string;
   value: string;
@@ -25,7 +26,7 @@ const Row = memo(function Row(row: {
   onChoose: (id: string) => void;
 }) {
   return (
-    <tr aria-rowindex={row.at} aria-current={row.isOn || undefined}>
+    <tr aria-rowindex={row.at + 2} aria-current={row.isOn || undefined} style={{ top: row.at * HEIGHT }}>
       <td>
         <button type="button" data-tip={row.id} onClick={() => row.onChoose(row.id)}>
           {row.label}
@@ -67,14 +68,20 @@ export function Values({ list, source, chosen, onChoose }: Props) {
   useFollowed(inView.map(({ id }) => id));
   useTick();
   const written = useWritten();
+  // What is found is read from its first line, however far down the list was.
+  const search = (text: string) => {
+    setTyped(text);
+    if (rows.current) rows.current.scrollTop = 0;
+  };
   // One that was chosen from somewhere else can be far down.
   const at = shown.findIndex(({ id }) => id === chosen);
   // biome-ignore lint/correctness/useExhaustiveDependencies: only another choice moves what is seen.
   useEffect(() => {
-    if (at < 0) return;
-    const row = rows.current?.querySelector("[aria-current]");
-    if (row) row.scrollIntoView({ block: "nearest" });
-    else rows.current?.closest("main")?.scrollTo(0, at * HEIGHT);
+    const own = rows.current;
+    if (at < 0 || !own) return;
+    const [top, bottom] = [at * HEIGHT, (at + 1) * HEIGHT];
+    if (top < own.scrollTop) own.scrollTop = top;
+    else if (bottom > own.scrollTop + own.clientHeight) own.scrollTop = bottom - own.clientHeight;
   }, [chosen, at < 0]);
 
   if (all.length === 0)
@@ -84,14 +91,14 @@ export function Values({ list, source, chosen, onChoose }: Props) {
       </Empty>
     );
   return (
-    <section className={styles.all}>
+    <section className={shown.length > 0 ? `${styles.all} ${styles.full}` : styles.all}>
       <h2>{list.sources.find(({ id }) => id === source)?.title ?? "All values"}</h2>
-      <Search label="Search the values" placeholder="Search by name or source" value={typed} onValue={setTyped}>
+      <Search label="Search the values" placeholder="Search by name or source" value={typed} onValue={search}>
         {shown.length} {shown.length === 1 ? "value" : "values"}
       </Search>
       {shown.length === 0 ? (
         <Empty icon="search" title="Nothing is called that">
-          <Button onClick={() => setTyped("")}>Show all</Button>
+          <Button onClick={() => search("")}>Show all</Button>
         </Empty>
       ) : (
         <table className={styles.values} aria-label="Values" aria-rowcount={shown.length + 1}>
@@ -103,14 +110,13 @@ export function Values({ list, source, chosen, onChoose }: Props) {
               <th>Source</th>
             </tr>
           </thead>
-          <tbody ref={rows}>
-            {/* Those that aren't drawn have their room. */}
-            {first > 0 && <tr style={{ height: first * HEIGHT }} />}
+          {/* As high inside as all of them, whichever are drawn: nothing in it moves another while it is scrolled. */}
+          <tbody ref={rows} style={{ "--high": `${shown.length * HEIGHT}px` } as CSSProperties}>
             {inView.map((value, i) => (
               <Row
                 key={value.id}
                 id={value.id}
-                at={first + i + 2}
+                at={first + i}
                 label={value.label}
                 value={written(live.get(value.id), value)}
                 age={ago(live.get(value.id) === null ? undefined : live.age(value.id))}
@@ -119,7 +125,6 @@ export function Values({ list, source, chosen, onChoose }: Props) {
                 onChoose={onChoose}
               />
             ))}
-            {last < shown.length && <tr style={{ height: (shown.length - last) * HEIGHT }} />}
           </tbody>
         </table>
       )}
