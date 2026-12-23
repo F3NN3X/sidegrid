@@ -33,7 +33,7 @@ const wayOf = (across: Repeat["across"]) =>
 
 /** The same element for each item of a list: below each other, side by side, or on one line. */
 export function RepeatElement({ spec, scope }: { spec: Repeat; scope: Scope }) {
-  const { across, fill } = spec;
+  const { across, fill, aligned } = spec;
   const start = useMemo(
     () => (node: HTMLDivElement) => {
       const { gap, wide, across } = spec;
@@ -53,7 +53,11 @@ export function RepeatElement({ spec, scope }: { spec: Repeat; scope: Scope }) {
     },
     [spec, scope],
   );
-  const rest = { "data-across": wayOf(across), "data-fill": fill ? "" : undefined };
+  const rest = {
+    "data-across": wayOf(across),
+    "data-fill": fill ? "" : undefined,
+    "data-aligned": fill && aligned ? "" : undefined,
+  };
   return (
     <List name={spec.repeat} spec={spec} scope={scope} kind="repeat" start={start} rest={rest}>
       {(own, key) => <Item key={key} spec={spec} scope={own} />}

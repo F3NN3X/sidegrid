@@ -798,7 +798,7 @@ It also takes everything in ElementCommon and ElementReading.
 
 A level line across a graph.
 
-- `at` (number or ValueName, needed): Where it lies: a number in the unit of the first value, or a value. The scale reaches as far as it, unless min or max say where that ends. One at the very bottom isn't drawn.
+- `at` (number or ValueName, needed): Where it lies: a number in the unit of the first value, or a value. The scale reaches up to it, also above max. One at the very bottom or below isn't drawn.
 - `role` (`dim`, `lit`, `ok`, `info`, `warning` or `danger`): Its colour. dim when left out.
 
 ## Chart
@@ -877,6 +877,7 @@ It starts with the word `repeat`.
 - `as` (Element, needed): What each item looks like. Inside it, item is the one being drawn.
 - `across` (whole number (1 to 24), `auto` or `all` or ValueName): How many side by side. auto fits as many as wide allows, all puts them on one line. Left out, they lie below each other.
 - `fill` (`true` or `false`): Shares all the height there is.
+- `aligned` (`true` or `false`): With fill: the first part of each item, such as a ring, is as high as that of those beside it, and what follows begins on the same line. as is a column of two parts then, or of such a column for each kind of item. A column with one part has the room of both.
 - `gap` (number (0 to 40)): The space between them.
 - `wide` (number (8 to 1000)): With auto or all: how wide each is at least, in px.
 

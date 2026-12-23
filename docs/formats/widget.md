@@ -374,7 +374,7 @@ A level line across a graph.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `at` | number or [ValueName](README.md#valuename) | Where it lies: a number in the unit of the first value, or a value. The scale reaches as far as it, unless min or max say where that ends. One at the very bottom isn't drawn. | yes |
+| `at` | number or [ValueName](README.md#valuename) | Where it lies: a number in the unit of the first value, or a value. The scale reaches up to it, also above max. One at the very bottom or below isn't drawn. | yes |
 | `role` | `dim`, `lit`, `ok`, `info`, `warning` or `danger` | Its colour. dim when left out. | no |
 
 ## Pick

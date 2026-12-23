@@ -182,7 +182,7 @@
           { "text": "Line at 165 fps", "style": "label", "size": "XS", "if": { "value": "set.other", "is": 6.061 } },
           { "text": "Line at 240 fps", "style": "label", "size": "XS", "if": { "value": "set.other", "is": 4.167 } },
           { "text": "Line at 360 fps", "style": "label", "size": "XS", "if": { "value": "set.other", "is": 2.778 } },
-          { "text": "Line at {set.own}", "style": "label", "size": "XS", "if": { "value": "set.own", "above": 0 } }
+          { "text": "Line at {set.own} ms", "style": "label", "size": "XS", "if": { "value": "set.own", "above": 0 } }
         ],
         "gap": 16,
         "justify": "center",

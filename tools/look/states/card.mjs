@@ -115,6 +115,7 @@ export const states = [
   at("strip", { files: { "screens/cards": screen }, before: lay(library) }),
   ...["value", "values", "mix", "forecast", "glance", "system", "buttons", "gone"].map((of) => at(of)),
   at("mix", { name: "more", act: unfold("More settings"), open: down }),
+  at("system", { name: "levels", act: unfold("More settings"), open: down }),
   at("forecast", { name: "arrangement", act: unfold("What is on it", "Arrangement"), open: down }),
   at("full", { act: unfold("Look of the card") }),
   at("full", {

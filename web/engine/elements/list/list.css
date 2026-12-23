@@ -59,6 +59,24 @@
   align-content: stretch;
   grid-auto-rows: minmax(min-content, 1fr);
 }
+/* Each item has two rows, and shares them with those beside it: the first is as high in all of them. */
+.rows[data-aligned] {
+  grid-auto-rows: minmax(min-content, 2fr) minmax(min-content, 3fr);
+}
+.rows[data-aligned] > .item,
+.rows[data-aligned] > .item > .col,
+.rows[data-aligned] > .item > .col > .col:only-child {
+  display: grid;
+  grid-row: span 2;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: subgrid;
+  row-gap: 4px;
+}
+/* It takes the room there is, and never makes the two rows higher for the others. */
+.rows[data-aligned] > .item > .col > .col:only-child > :only-child {
+  grid-row: span 2;
+  contain: size;
+}
 [data-overflow="scroll"] > .rows {
   overflow-y: auto;
   scrollbar-width: none;

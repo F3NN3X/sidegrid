@@ -32,6 +32,10 @@ Sidegrid is written anew. What is there so far:
 - An alert over the page shows how serious it is, since when, how long it stays and how many wait behind it. A touch anywhere on it says you saw it, but not one that was on its way when the alert came.
 - What the island shows, where it is and how it looks is chosen under Rules, on a picture of your page. Music with its cover, a timer, friends on Steam, an appointment and more are ready to switch on.
 - A page, a screen, a theme or a widget of your own goes into one file, and such files are opened.
+- A screen you give away can bring its alerts, never the programs they are about. Whoever opens it is asked first.
+- Several widgets, or all of a page, get another connection at once.
+- Alerts can show the notifications of every program, after a hold that says what that means.
+- System, CPU, GPU and Temperatures have levels of your own, and the graphs of Frame rate and Frame time a line of your own. The rings of System stand in line.
 - Themes and templates of your own can be deleted, and taken back with what was changed in them.
 - F1 opens Help at the article for where you are, beside your work or in a window of its own, with a search over all of it.
 - Settings has a window of its own, with a search over all of it.

@@ -194,6 +194,61 @@
     { "if": { "value": "set.view", "is": "gauges" }, "use": "gauges" },
     { "below": { "width": 600, "height": 350 }, "use": "graphs" },
     { "below": { "width": 760, "height": 230 }, "use": "graphs" },
+    { "below": { "width": 730, "height": 290 }, "use": "graphs" },
+    {
+      "below": { "width": 972, "height": 290 },
+      "if": {
+        "all": [
+          { "value": "set.sections", "has": "CPU" },
+          { "value": "set.sections", "has": "GPU" },
+          { "value": "set.sections", "has": "Memory" },
+          {
+            "any": [
+              { "value": "set.sections", "has": "GPU memory" },
+              { "value": "set.sections", "has": "Drives" },
+              { "value": "set.sections", "has": "Network" }
+            ]
+          }
+        ]
+      },
+      "use": "graphs"
+    },
+    {
+      "below": { "width": 1214, "height": 360 },
+      "if": {
+        "all": [
+          { "value": "set.sections", "has": "CPU" },
+          { "value": "set.sections", "has": "GPU" },
+          { "value": "set.sections", "has": "Memory" },
+          {
+            "any": [
+              {
+                "all": [{ "value": "set.sections", "has": "GPU memory" }, { "value": "set.sections", "has": "Drives" }]
+              },
+              {
+                "all": [{ "value": "set.sections", "has": "GPU memory" }, { "value": "set.sections", "has": "Network" }]
+              },
+              { "all": [{ "value": "set.sections", "has": "Drives" }, { "value": "set.sections", "has": "Network" }] }
+            ]
+          }
+        ]
+      },
+      "use": "graphs"
+    },
+    {
+      "below": { "width": 1456, "height": 360 },
+      "if": {
+        "all": [
+          { "value": "set.sections", "has": "CPU" },
+          { "value": "set.sections", "has": "GPU" },
+          { "value": "set.sections", "has": "Memory" },
+          { "value": "set.sections", "has": "GPU memory" },
+          { "value": "set.sections", "has": "Drives" },
+          { "value": "set.sections", "has": "Network" }
+        ]
+      },
+      "use": "graphs"
+    },
     {
       "below": { "width": 600, "height": 760 },
       "if": {
@@ -243,6 +298,7 @@
     "across": "auto",
     "wide": 220,
     "fill": true,
+    "aligned": true,
     "gap": 22,
     "grow": 1,
     "empty": "No readings",
@@ -276,62 +332,68 @@
               "grow": 2
             },
             {
-              "stat": "cpus.{set.cpu}.temp", "levels": { "warning": "set.warm", "danger": "set.hot" },
-              "label": "Temp",
-              "size": "S",
-              "if": "cpus.{set.cpu}.temp",
-              "id": "cpu-temp",
-              "optional": "CPU, temp"
-            },
-            {
-              "stat": "cpus.{set.cpu}.power",
-              "label": "Power",
-              "size": "S",
-              "if": "cpus.{set.cpu}.power",
-              "id": "cpu-power",
-              "optional": "CPU, power",
-              "drop": 2
-            },
-            {
-              "stat": "cpus.{set.cpu}.clock",
-              "label": "Speed",
-              "size": "S",
-              "if": "cpus.{set.cpu}.clock",
-              "id": "cpu-speed",
-              "optional": "CPU, speed",
-              "drop": 3
-            },
-            {
-              "row": [
+              "col": [
                 {
-                  "heat": "cpu.{set.cpu}.cores",
-                  "of": "load",
-                  "max": 100,
-                  "levels": "load",
-                  "grow": 1,
-                  "if": { "all": [{ "value": "set.cores", "is": "field" }, "cpu.{set.cpu}.cores"] }
+                  "stat": "cpus.{set.cpu}.temp",
+                  "levels": { "warning": "set.warm", "danger": "set.hot" },
+                  "label": "Temp",
+                  "size": "S",
+                  "if": "cpus.{set.cpu}.temp",
+                  "id": "cpu-temp",
+                  "optional": "CPU, temp"
                 },
                 {
-                  "repeat": "cpu.{set.cpu}.cores",
-                  "across": "auto",
-                  "wide": 9,
-                  "fill": true,
-                  "gap": 2,
-                  "grow": 1,
-                  "if": { "all": [{ "value": "set.cores", "is": "bars" }, "cpu.{set.cpu}.cores"] },
-                  "as": { "bar": "item.load", "upright": true, "max": 100, "levels": "load" }
+                  "stat": "cpus.{set.cpu}.power",
+                  "label": "Power",
+                  "size": "S",
+                  "if": "cpus.{set.cpu}.power",
+                  "id": "cpu-power",
+                  "optional": "CPU, power",
+                  "drop": 2
                 },
                 {
-                  "trend": "cpus.{set.cpu}.load",
-                  "roles": ["series-1"],
-                  "minutes": "set.minutes",
+                  "stat": "cpus.{set.cpu}.clock",
+                  "label": "Speed",
+                  "size": "S",
+                  "if": "cpus.{set.cpu}.clock",
+                  "id": "cpu-speed",
+                  "optional": "CPU, speed",
+                  "drop": 3
+                },
+                {
+                  "row": [
+                    {
+                      "heat": "cpu.{set.cpu}.cores",
+                      "of": "load",
+                      "max": 100,
+                      "levels": "load",
+                      "grow": 1,
+                      "if": { "all": [{ "value": "set.cores", "is": "field" }, "cpu.{set.cpu}.cores"] }
+                    },
+                    {
+                      "repeat": "cpu.{set.cpu}.cores",
+                      "across": "auto",
+                      "wide": 9,
+                      "fill": true,
+                      "gap": 2,
+                      "grow": 1,
+                      "if": { "all": [{ "value": "set.cores", "is": "bars" }, "cpu.{set.cpu}.cores"] },
+                      "as": { "bar": "item.load", "upright": true, "max": 100, "levels": "load" }
+                    },
+                    {
+                      "trend": "cpus.{set.cpu}.load",
+                      "roles": ["series-1"],
+                      "minutes": "set.minutes",
+                      "grow": 1,
+                      "if": "set.graph"
+                    }
+                  ],
                   "grow": 1,
-                  "if": "set.graph"
+                  "drop": 10,
+                  "if": { "any": ["set.graph", { "value": "set.cores", "not": "off" }] }
                 }
               ],
-              "grow": 1,
-              "drop": 10,
-              "if": { "any": ["set.graph", { "value": "set.cores", "not": "off" }] }
+              "gap": 4
             }
           ],
           "grow": 1,
@@ -366,74 +428,81 @@
               "grow": 2
             },
             {
-              "stat": "gpus.{set.gpu}.temp", "levels": { "warning": "set.warm", "danger": "set.hot" },
-              "label": "Temp",
-              "size": "S",
-              "if": "gpus.{set.gpu}.temp",
-              "id": "gpu-temp",
-              "optional": "GPU, temp"
-            },
-            {
-              "stat": "gpus.{set.gpu}.power",
-              "label": "Power",
-              "size": "S",
-              "if": "gpus.{set.gpu}.power",
-              "id": "gpu-power",
-              "optional": "GPU, power",
-              "drop": 2
-            },
-            {
-              "stat": "gpus.{set.gpu}.clock",
-              "label": "Speed",
-              "size": "S",
-              "if": "gpus.{set.gpu}.clock",
-              "id": "gpu-speed",
-              "optional": "GPU, speed",
-              "drop": 3
-            },
-            {
-              "stat": "gpus.{set.gpu}.hotspot", "levels": { "warning": "set.warm", "danger": "set.hot" },
-              "label": "Hot spot",
-              "size": "S",
-              "if": "gpus.{set.gpu}.hotspot",
-              "id": "gpu-hotspot",
-              "optional": "GPU, hot spot",
-              "drop": 4
-            },
-            {
-              "stat": "gpus.{set.gpu}.fan",
-              "label": "Fan",
-              "size": "S",
-              "if": { "value": "gpus.{set.gpu}.fan", "above": -1 },
-              "id": "gpu-fan",
-              "optional": "GPU, fan",
-              "drop": 5
-            },
-            {
-              "stat": "gpus.{set.gpu}.memclock",
-              "label": "Memory speed",
-              "size": "S",
-              "if": { "all": ["set.more", "gpus.{set.gpu}.memclock"] },
-              "id": "gpu-memory-speed",
-              "optional": "GPU, memory speed",
-              "drop": 6
-            },
-            {
-              "stat": "gpus.{set.gpu}.power-share",
-              "label": "Of its power limit",
-              "size": "S",
-              "if": { "all": ["set.more", { "value": "gpus.{set.gpu}.power-share", "above": -1 }] },
-              "id": "gpu-power-share",
-              "optional": "GPU, share of the power limit",
-              "drop": 7
-            },
-            {
-              "trend": "gpus.{set.gpu}.load",
-              "roles": ["series-2"],
-              "minutes": "set.minutes",
-              "grow": 1,
-              "drop": 10,
-              "if": "set.graph"
+              "col": [
+                {
+                  "stat": "gpus.{set.gpu}.temp",
+                  "levels": { "warning": "set.warm", "danger": "set.hot" },
+                  "label": "Temp",
+                  "size": "S",
+                  "if": "gpus.{set.gpu}.temp",
+                  "id": "gpu-temp",
+                  "optional": "GPU, temp"
+                },
+                {
+                  "stat": "gpus.{set.gpu}.power",
+                  "label": "Power",
+                  "size": "S",
+                  "if": "gpus.{set.gpu}.power",
+                  "id": "gpu-power",
+                  "optional": "GPU, power",
+                  "drop": 2
+                },
+                {
+                  "stat": "gpus.{set.gpu}.clock",
+                  "label": "Speed",
+                  "size": "S",
+                  "if": "gpus.{set.gpu}.clock",
+                  "id": "gpu-speed",
+                  "optional": "GPU, speed",
+                  "drop": 3
+                },
+                {
+                  "stat": "gpus.{set.gpu}.hotspot",
+                  "levels": { "warning": "set.warm", "danger": "set.hot" },
+                  "label": "Hot spot",
+                  "size": "S",
+                  "if": "gpus.{set.gpu}.hotspot",
+                  "id": "gpu-hotspot",
+                  "optional": "GPU, hot spot",
+                  "drop": 4
+                },
+                {
+                  "stat": "gpus.{set.gpu}.fan",
+                  "label": "Fan",
+                  "size": "S",
+                  "if": { "value": "gpus.{set.gpu}.fan", "above": -1 },
+                  "id": "gpu-fan",
+                  "optional": "GPU, fan",
+                  "drop": 5
+                },
+                {
+                  "stat": "gpus.{set.gpu}.memclock",
+                  "label": "Memory speed",
+                  "size": "S",
+                  "if": { "all": ["set.more", "gpus.{set.gpu}.memclock"] },
+                  "id": "gpu-memory-speed",
+                  "optional": "GPU, memory speed",
+                  "drop": 6
+                },
+                {
+                  "stat": "gpus.{set.gpu}.power-share",
+                  "label": "Of its power limit",
+                  "size": "S",
+                  "if": { "all": ["set.more", { "value": "gpus.{set.gpu}.power-share", "above": -1 }] },
+                  "id": "gpu-power-share",
+                  "optional": "GPU, share of the power limit",
+                  "drop": 7
+                },
+                {
+                  "trend": "gpus.{set.gpu}.load",
+                  "roles": ["series-2"],
+                  "minutes": "set.minutes",
+                  "grow": 1,
+                  "drop": 10,
+                  "if": "set.graph"
+                }
+              ],
+              "gap": 4
             }
           ],
           "grow": 1,
@@ -467,21 +536,26 @@
               "grow": 2
             },
             {
-              "stat": "page.load",
-              "label": "Page file",
-              "size": "S",
-              "if": "page.load",
-              "id": "page-file",
-              "optional": "Memory, page file",
-              "drop": 3
-            },
-            {
-              "trend": "mem.load",
-              "roles": ["series-3"],
-              "minutes": "set.minutes",
-              "grow": 1,
-              "drop": 10,
-              "if": "set.graph"
+              "col": [
+                {
+                  "stat": "page.load",
+                  "label": "Page file",
+                  "size": "S",
+                  "if": "page.load",
+                  "id": "page-file",
+                  "optional": "Memory, page file",
+                  "drop": 3
+                },
+                {
+                  "trend": "mem.load",
+                  "roles": ["series-3"],
+                  "minutes": "set.minutes",
+                  "grow": 1,
+                  "drop": 10,
+                  "if": "set.graph"
+                }
+              ],
+              "gap": 4
             }
           ],
           "grow": 1,
@@ -513,12 +587,17 @@
               "grow": 2
             },
             {
-              "trend": "gpus.{set.gpu}.vram-load",
-              "roles": ["series-4"],
-              "minutes": "set.minutes",
-              "grow": 1,
-              "drop": 10,
-              "if": "set.graph"
+              "col": [
+                {
+                  "trend": "gpus.{set.gpu}.vram-load",
+                  "roles": ["series-4"],
+                  "minutes": "set.minutes",
+                  "grow": 1,
+                  "drop": 10,
+                  "if": "set.graph"
+                }
+              ],
+              "gap": 4
             }
           ],
           "grow": 1,
@@ -527,49 +606,57 @@
         },
         {
           "col": [
-            { "text": "Drives", "style": "title", "size": "M" },
             {
-              "repeat": "drives",
-              "where": { "any": ["!set.drives", { "value": "item.key", "is": "{set.drives}" }] },
-              "grow": 1,
-              "gap": 8,
-              "as": {
-                "col": [
-                  { "row": [{ "text": "{item.name}", "grow": 1 }, { "number": "item.load", "size": "S" }], "gap": 8 },
-                  { "bar": "item.load", "size": "S" },
-                  {
-                    "row": [
+              "col": [
+                { "text": "Drives", "style": "title", "size": "M" },
+                {
+                  "repeat": "drives",
+                  "where": { "any": ["!set.drives", { "value": "item.key", "is": "{set.drives}" }] },
+                  "grow": 1,
+                  "gap": 8,
+                  "as": {
+                    "col": [
                       {
-                        "text": "{item.temp}",
-                        "style": "label",
-                        "if": "item.temp",
-                        "id": "drive-temp",
-                        "optional": "Drives, temp",
-                        "drop": 1
+                        "row": [{ "text": "{item.name}", "grow": 1 }, { "number": "item.load", "size": "S" }],
+                        "gap": 8
                       },
+                      { "bar": "item.load", "size": "S" },
                       {
-                        "text": "{item.read} read, {item.write} written",
-                        "style": "label",
-                        "if": { "value": "item.read", "above": -1 },
-                        "id": "drive-speed",
-                        "optional": "Drives, speed",
-                        "drop": 5
-                      },
-                      {
-                        "text": "{item.life} life",
-                        "style": "label",
-                        "if": { "value": "item.life", "above": -1 },
-                        "id": "drive-life",
-                        "optional": "Drives, life left",
-                        "drop": 4
+                        "row": [
+                          {
+                            "text": "{item.temp}",
+                            "style": "label",
+                            "if": "item.temp",
+                            "id": "drive-temp",
+                            "optional": "Drives, temp",
+                            "drop": 1
+                          },
+                          {
+                            "text": "{item.read} read, {item.write} written",
+                            "style": "label",
+                            "if": { "value": "item.read", "above": -1 },
+                            "id": "drive-speed",
+                            "optional": "Drives, speed",
+                            "drop": 5
+                          },
+                          {
+                            "text": "{item.life} life",
+                            "style": "label",
+                            "if": { "value": "item.life", "above": -1 },
+                            "id": "drive-life",
+                            "optional": "Drives, life left",
+                            "drop": 4
+                          }
+                        ],
+                        "gap": 10,
+                        "justify": "between"
                       }
                     ],
-                    "gap": 10,
-                    "justify": "between"
+                    "gap": 3
                   }
-                ],
-                "gap": 3
-              }
+                }
+              ],
+              "gap": 6
             }
           ],
           "grow": 1,
@@ -578,17 +665,22 @@
         },
         {
           "col": [
-            { "text": "Network", "style": "title", "size": "M" },
-            { "text": "{net.adapters.{set.adapter}.name}", "style": "label", "drop": 9 },
-            { "stat": "net.adapters.{set.adapter}.down", "label": "Download" },
-            { "stat": "net.adapters.{set.adapter}.up", "label": "Upload" },
             {
-              "trend": ["net.adapters.{set.adapter}.down", "net.adapters.{set.adapter}.up"],
-              "roles": ["series-6", "series-3"],
-              "minutes": "set.minutes",
-              "grow": 1,
-              "drop": 10,
-              "if": "set.graph"
+              "col": [
+                { "text": "Network", "style": "title", "size": "M" },
+                { "text": "{net.adapters.{set.adapter}.name}", "style": "label", "drop": 9 },
+                { "stat": "net.adapters.{set.adapter}.down", "label": "Download" },
+                { "stat": "net.adapters.{set.adapter}.up", "label": "Upload" },
+                {
+                  "trend": ["net.adapters.{set.adapter}.down", "net.adapters.{set.adapter}.up"],
+                  "roles": ["series-6", "series-3"],
+                  "minutes": "set.minutes",
+                  "grow": 1,
+                  "drop": 10,
+                  "if": "set.graph"
+                }
+              ],
+              "gap": 5
             }
           ],
           "grow": 1,
@@ -618,8 +710,18 @@
         {
           "cell": {
             "col": [
-              { "number": "cpus.{set.cpu}.temp", "levels": { "warning": "set.warm", "danger": "set.hot" }, "size": "S", "if": { "value": "item", "is": "CPU" } },
-              { "number": "gpus.{set.gpu}.temp", "levels": { "warning": "set.warm", "danger": "set.hot" }, "size": "S", "if": { "value": "item", "is": "GPU" } },
+              {
+                "number": "cpus.{set.cpu}.temp",
+                "levels": { "warning": "set.warm", "danger": "set.hot" },
+                "size": "S",
+                "if": { "value": "item", "is": "CPU" }
+              },
+              {
+                "number": "gpus.{set.gpu}.temp",
+                "levels": { "warning": "set.warm", "danger": "set.hot" },
+                "size": "S",
+                "if": { "value": "item", "is": "GPU" }
+              },
               {
                 "repeat": "drives",
                 "where": {
@@ -701,19 +803,19 @@
               {
                 "row": [
                   { "text": "CPU", "grow": 1 },
-                  { "number": "cpus.{set.cpu}.temp", "levels": { "warning": "set.warm", "danger": "set.hot" }, "size": "S", "if": "cpus.{set.cpu}.temp", "drop": 2 },
+                  {
+                    "number": "cpus.{set.cpu}.temp",
+                    "levels": { "warning": "set.warm", "danger": "set.hot" },
+                    "size": "S",
+                    "if": "cpus.{set.cpu}.temp",
+                    "drop": 2
+                  },
                   { "number": "cpus.{set.cpu}.load", "size": "M" }
                 ],
                 "gap": 10
               },
               { "bar": "cpus.{set.cpu}.load", "size": "S", "drop": 1 },
-              {
-                "trend": "cpus.{set.cpu}.load",
-                "roles": ["series-1"],
-                "minutes": "set.minutes",
-                "grow": 1,
-                "drop": 3
-              }
+              { "trend": "cpus.{set.cpu}.load", "roles": ["series-1"], "minutes": "set.minutes", "grow": 1, "drop": 3 }
             ],
             "grow": 1,
             "gap": 4,
@@ -724,19 +826,19 @@
               {
                 "row": [
                   { "text": "GPU", "grow": 1 },
-                  { "number": "gpus.{set.gpu}.temp", "levels": { "warning": "set.warm", "danger": "set.hot" }, "size": "S", "if": "gpus.{set.gpu}.temp", "drop": 2 },
+                  {
+                    "number": "gpus.{set.gpu}.temp",
+                    "levels": { "warning": "set.warm", "danger": "set.hot" },
+                    "size": "S",
+                    "if": "gpus.{set.gpu}.temp",
+                    "drop": 2
+                  },
                   { "number": "gpus.{set.gpu}.load", "size": "M" }
                 ],
                 "gap": 10
               },
               { "bar": "gpus.{set.gpu}.load", "size": "S", "drop": 1 },
-              {
-                "trend": "gpus.{set.gpu}.load",
-                "roles": ["series-2"],
-                "minutes": "set.minutes",
-                "grow": 1,
-                "drop": 3
-              }
+              { "trend": "gpus.{set.gpu}.load", "roles": ["series-2"], "minutes": "set.minutes", "grow": 1, "drop": 3 }
             ],
             "grow": 1,
             "gap": 4,
@@ -785,13 +887,7 @@
                   "gap": 10
                 },
                 { "bar": "item.{set.shows}", "size": "S", "drop": 1 },
-                {
-                  "trend": "item.{set.shows}",
-                  "roles": ["series-5"],
-                  "minutes": "set.minutes",
-                  "grow": 1,
-                  "drop": 3
-                }
+                { "trend": "item.{set.shows}", "roles": ["series-5"], "minutes": "set.minutes", "grow": 1, "drop": 3 }
               ],
               "gap": 4
             }

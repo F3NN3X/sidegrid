@@ -451,6 +451,7 @@ It starts with the word `repeat`.
 | `as` | [Element](#element) | What each item looks like. Inside it, item is the one being drawn. | yes |
 | `across` | whole number (1 to 24), `auto` or `all` or [ValueName](README.md#valuename) | How many side by side. auto fits as many as wide allows, all puts them on one line. Left out, they lie below each other. | no |
 | `fill` | `true` or `false` | Shares all the height there is. | no |
+| `aligned` | `true` or `false` | With fill: the first part of each item, such as a ring, is as high as that of those beside it, and what follows begins on the same line. as is a column of two parts then, or of such a column for each kind of item. A column with one part has the room of both. | no |
 | `gap` | number (0 to 40) | The space between them. | no |
 | `wide` | number (8 to 1000) | With auto or all: how wide each is at least, in px. | no |
 

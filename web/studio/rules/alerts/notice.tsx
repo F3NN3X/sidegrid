@@ -179,7 +179,7 @@ export function Programs({ alert, waiting, onChange }: ProgramsProps) {
                 title: "Only these",
                 off: isAny && !isNew && !apps.some((name) => isFor(notice, name)),
               },
-              { value: "any", title: "Any you allow" },
+              { value: "any", title: saved.every ? "Any program" : "Any you allow" },
             ]}
             value={isAny ? "any" : "these"}
             onValue={(next) => onChange?.(setForAny(next === "any", apps, isNew))}

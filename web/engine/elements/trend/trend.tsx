@@ -38,7 +38,9 @@ export function scaleOf({ ends, how }: Pick<Shown, "ends" | "how">, drawn: Drawn
     return { low: least - room, high: ends.high ?? most + room };
   }
   const { low, high } = isEmpty ? about(0, 0) : about(least, most);
-  return { low: ends.low ?? low, high: ends.high ?? high };
+  // A level line above where the value ends is still to be seen.
+  const above = Math.max(...at.filter(Number.isFinite), Number.NEGATIVE_INFINITY);
+  return { low: ends.low ?? low, high: ends.high === undefined ? high : Math.max(ends.high, above) };
 }
 
 /** Where a reading stands in the drawing. */

@@ -171,10 +171,11 @@ export const lacksIn = ({ boxes }: Parts, isOpen: boolean): Lack[] =>
       { node: box, side: "Width", by: box.scrollWidth - box.clientWidth },
       { node: box, side: "Height", by: box.scrollHeight - box.clientHeight + (isRows ? 1 : -1) },
     ];
-    // Rows that go out below are counted, or can be scrolled to.
+    // Rows that go out below are counted, or can be scrolled to. Aligned ones are as high as what is in them, so that has to give first.
     const isAlong =
       isRows &&
-      ((isOpen && !box.matches("[data-across=all]")) || box.parentElement?.getAttribute("data-overflow") === "scroll");
+      ((isOpen && !box.matches("[data-across=all], [data-aligned]")) ||
+        box.parentElement?.getAttribute("data-overflow") === "scroll");
     return lacks.filter(({ side, by }) => by > 1 && !(isAlong && side === "Height"));
   });
 
