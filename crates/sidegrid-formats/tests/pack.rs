@@ -359,6 +359,11 @@ fn an_archive_made_to_hurt_is_refused_and_unpacks_nothing_that_stays() {
             Box::new(replaced("ab.png", "aa.png", 4)),
         ),
         (vec![file(deep)], "deeper than", Box::new(none)),
+        (
+            vec![file(".lock/sidegrid.json")],
+            "begins with a dot",
+            Box::new(none),
+        ),
         (folders, "folders, and 500", Box::new(none)),
         (
             vec![(

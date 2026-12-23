@@ -737,6 +737,14 @@ fn names<R: Read + Seek>(archive: &mut ZipArchive<R>, limits: &Limits) -> Result
             ));
             continue;
         }
+        // It would be in the way of what is ours where it is unpacked. That isn't a fault of this PC.
+        if id.starts_with('.') {
+            problems.push(why(
+                format!("\"{shown}\" is in a folder whose name begins with a dot"),
+                "put every file in the folder named by the id",
+            ));
+            continue;
+        }
         match &top {
             Some(top) if top != id => {
                 problems.push(why(
