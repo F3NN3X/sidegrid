@@ -10,13 +10,13 @@ Whoever is asked sees your internet address, as with any visit to a website. Mos
 | --- | --- | --- | --- | --- |
 | Look for a new version of Sidegrid | Shortly after it starts, and once a day | `sidegrid.themely.dev` and `github.com`, both | A request for the list of versions. Nothing about you or your PC | **Look for updates**, in [Settings › Updates](settings:updates) |
 | Fetch a new version | When you install it, or by itself with **Fetch them in the background** | The same two, and the file servers of GitHub | A request for the file | **Fetch them in the background** is off unless you switch it on |
-| Ask Themely for its list of packages | Two minutes after it starts, then every six hours, also with no package installed | `themely.dev` | A request for the whole list. Nothing about what you have | It can't be switched off |
+| Ask Themely for its list of packages | While a package from Themely is installed: two minutes after it starts, then every six hours | `themely.dev` | A request for the whole list. Nothing about what you have | It stops when you remove the last package from Themely |
 | Update packages from Themely | With that list | `themely.dev` | Which package it is, and your sign-in when the package costs something | **Update packages by themselves**, in [Settings › Updates](settings:updates) |
 | Read the sensors | All the time | Rust Panel or InfoPanel, on this PC at `127.0.0.1:39210` or `3921`, or at the address you gave | A request for the readings | It stays on this PC unless you give another address |
 
 ## Themely
 
-[Themely](packages.md) is asked when you open the Marketplace, and by itself as above.
+[Themely](packages.md) is asked when you open the Marketplace, install from it or bring a package as a file, which it may know. It is asked by itself only as above.
 
 - **Pictures** of packages are fetched by your PC when you look at them, from `themely.dev` and `storage.themely.dev`, and kept for a day. Themely hears which package it is.
 - **Try it, Install and Update** fetch the package. Themely hears which one. A package you try is fetched without your sign-in.
@@ -43,7 +43,7 @@ Nothing here is asked before you add the connection under [Data sources › Conn
 | Weather | While connected, about as often as the service has something new | `api.met.no`, or `api.open-meteo.com` | Where your place is, as latitude and longitude |
 | Weather, searching for a place | When you search | `geocoding-api.open-meteo.com`, whichever service you chose | The name you type, and the language |
 | Calendar | While connected, every 15 minutes | The private link you gave | The link |
-| Steam | While connected: what you play every half minute, the rest only while something uses it | `api.steampowered.com`, and Steam's servers for pictures | Your key, and whose profile it is |
+| Steam | While something uses it: what you play every few seconds, the rest less often | `api.steampowered.com`, and Steam's servers for pictures | Your key, and whose profile it is |
 | Twitch | While something uses it: every half minute, and the chat as it comes | `id.twitch.tv`, `api.twitch.tv`, `irc-ws.chat.twitch.tv` | Your sign-in, the channel, and for the chat your name |
 | YouTube | While something uses it: every half minute or minute, and the chat every 10 or 20 seconds | `accounts.google.com`, `oauth2.googleapis.com`, `www.googleapis.com` | Your own client and your sign-in |
 | Ping | While something uses it, every 5 seconds or as you set | The hosts you named | Nothing: a connection is opened and closed |
@@ -65,13 +65,17 @@ Music, volumes and notifications are read from Windows, and aren't sent to any s
 
 Sidegrid listens so that displays can show your screens. It listens to this PC only, until you switch on **Let other devices connect** in [Settings › Network](settings:network). The port is 3922 unless you change it.
 
-With it on, devices in your network can reach it, and so can those in a VPN such as Tailscale that this PC is in. What goes between them isn't encrypted. A device that you haven't let in gets nothing of yours but the version and the name of your PC. What one gets after you let it in with its code:
+With it on, devices in the same network get an answer, and so do those in a VPN such as Tailscale that this PC is in. Others don't. What goes between them isn't encrypted. A device that you haven't let in gets nothing of yours but the version and the name of your PC. What one gets after you let it in with its code:
 
 - A **display** gets what its screen shows, private things on it too.
 - A **remote** is told names of displays, pages, screens and alerts, and reads values only when you let it: see [Remotes](remotes.md).
 - A **PC that may edit** gets your screens, widgets, themes and library: see [Edit from another PC](displays.md#edit-from-another-pc).
 
 Switch **Let other devices connect** off, or press **Send away** beside one.
+
+## Proxies
+
+Sidegrid's own requests don't go through a proxy, except looking for updates, and reading a sensor program on another PC when the environment names one.
 
 ## What opens in your browser
 
