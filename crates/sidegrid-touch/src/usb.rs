@@ -1,6 +1,6 @@
 //! The real ones. A device is opened only when it is at the port that was asked for and Windows or its driver says it can be a touchscreen,
 //! and nothing is written to it before its own descriptor says so too.
-use crate::{Found, NotOpen, Reports, Touchscreens, descriptor, parts};
+use crate::{Found, NotOpen, Report, Reports, Touchscreens, descriptor, parts};
 use nusb::MaybeFuture;
 use nusb::descriptors::TransferType;
 use nusb::transfer::{ControlIn, ControlType, Direction, Recipient};
@@ -9,7 +9,7 @@ use std::fs::File;
 use std::io::Write;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use touch_core::discover::{self, Touchscreen};
 use touch_core::touch::Layout;
 use touch_core::usb::{self, Panel};
@@ -177,7 +177,11 @@ impl Touchscreens for Usb {
         // One that can't be told so may send its fingers all the same.
         let _ = panel.set_device_mode(FINGERS);
         let reader = panel.reader().map_err(|e| NotOpen::Wrong(e.to_string()))?;
-        Ok(Box::new(Open { reader, panel }))
+        Ok(Box::new(Open {
+            reader,
+            panel,
+            began: Instant::now(),
+        }))
     }
 }
 
@@ -185,6 +189,7 @@ impl Touchscreens for Usb {
 struct Open {
     reader: usb::Reader,
     panel: Panel,
+    began: Instant,
 }
 
 impl Reports for Open {
@@ -192,10 +197,18 @@ impl Reports for Open {
         &self.panel.rd_raw
     }
 
-    fn next(&mut self, wait: Duration) -> Result<Option<Vec<u8>>, NotOpen> {
-        self.reader.next(wait).map_err(|e| match e {
+    fn began(&self) -> Instant {
+        self.began
+    }
+
+    fn next(&mut self, wait: Duration) -> Result<Option<Report>, NotOpen> {
+        let bytes = self.reader.next(wait).map_err(|e| match e {
             Error::Disconnected => NotOpen::Missing,
             e => NotOpen::Wrong(e.to_string()),
-        })
+        })?;
+        Ok(bytes.map(|bytes| Report {
+            at: Instant::now(),
+            bytes,
+        }))
     }
 }

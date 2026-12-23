@@ -1,6 +1,6 @@
 //! What stands in the place of the touchscreens: files as `touchprobe record` of touch-kit writes them. Each is played once from its start
 //! when it is opened, at its own pace, and then no finger is there any more.
-use crate::{Found, NotOpen, Reports, Touchscreens};
+use crate::{Found, NotOpen, Report, Reports, Touchscreens};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 use touch_core::Recording;
@@ -67,7 +67,11 @@ impl Reports for Played {
         &self.recording.descriptor
     }
 
-    fn next(&mut self, wait: Duration) -> Result<Option<Vec<u8>>, NotOpen> {
+    fn began(&self) -> Instant {
+        self.began
+    }
+
+    fn next(&mut self, wait: Duration) -> Result<Option<Report>, NotOpen> {
         if !self.file.exists() {
             return Err(NotOpen::Missing);
         }
@@ -80,6 +84,10 @@ impl Reports for Played {
             return Ok(None);
         }
         self.next += 1;
-        Ok(next.map(|(_, report)| report.clone()))
+        // Also when this PC is too busy to play it in time, it was then.
+        Ok(next.map(|(at, bytes)| Report {
+            at: self.began + Duration::from_millis(*at),
+            bytes: bytes.clone(),
+        }))
     }
 }

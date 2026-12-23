@@ -56,7 +56,12 @@ impl Played {
         std::fs::write(folder.join(format!("{PORT}.jsonl")), text).expect("written");
         let (tell, told) = channel();
         let screens = Arc::new(stand_in::Folder(Some(folder.clone())));
-        let hear = move |now| _ = tell.send(now);
+        let hear = move |now| {
+            // Another test hears those.
+            if !matches!(now, Told::At(_)) {
+                let _ = tell.send(now);
+            }
+        };
         let reader = Reader::start(screens, PORT.into(), mapping, None, hear).expect("started");
         Self {
             folder,
@@ -163,6 +168,7 @@ fn no_finger_goes_up_because_its_touchscreen_is_gone_or_silent() {
             match played.next() {
                 Told::Fingers(all) => assert!(all.iter().all(|one| one.is != Is::Up)),
                 Told::State(now) => return assert_eq!(now, state),
+                Told::At(_) => {}
             }
         }
     };
@@ -188,6 +194,45 @@ fn no_finger_goes_up_because_its_touchscreen_is_gone_or_silent() {
     let began = Instant::now();
     nothing_goes_up(&silent, State::Connected);
     assert!(began.elapsed() > Duration::from_secs(2));
+}
+
+#[test]
+fn the_time_goes_on_as_long_as_a_finger_lies_still() {
+    let hold = recording("hold");
+    let (tell, told) = channel();
+    let played = Played::new("time", &hold, Mapping::default());
+    let screens = Arc::new(stand_in::Folder(Some(played.folder.clone())));
+    let hear = move |now| _ = tell.send(now);
+    let reader = Reader::start(screens, PORT.into(), Mapping::default(), None, hear);
+    let _reader = reader.expect("started");
+    let (mut at, mut down, mut went) = (Duration::ZERO, None, 0);
+    while went < 3 {
+        match told
+            .recv_timeout(Duration::from_secs(8))
+            .expect("it says something")
+        {
+            Told::At(now) => {
+                assert!(now >= at, "{now:?} after {at:?}");
+                assert!(down.is_none() || now - at < Duration::from_millis(100));
+                at = now;
+            }
+            Told::Fingers(all) => {
+                for finger in all {
+                    match finger.is {
+                        Is::Down => down = Some(at),
+                        Is::Move => {}
+                        Is::Up => {
+                            // As long as in the recording, however busy this PC is.
+                            let lasted = at - down.take().expect("it was there");
+                            assert!(lasted > Duration::from_millis(500), "{lasted:?}");
+                            went += 1;
+                        }
+                    }
+                }
+            }
+            Told::State(_) => {}
+        }
+    }
 }
 
 #[test]
@@ -256,7 +301,11 @@ impl Reports for Had {
         &self.1
     }
 
-    fn next(&mut self, wait: Duration) -> Result<Option<Vec<u8>>, NotOpen> {
+    fn began(&self) -> Instant {
+        Instant::now()
+    }
+
+    fn next(&mut self, wait: Duration) -> Result<Option<Report>, NotOpen> {
         std::thread::sleep(wait);
         Ok(None)
     }

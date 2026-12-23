@@ -14,7 +14,7 @@ pub use read::Reader;
 
 use std::ffi::OsStr;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// In a debug build: a folder of recordings that are the touchscreens there are, or `usb` for the real ones. Nothing else reads it.
 pub const INSTEAD: &str = "SIDEGRID_TOUCH";
@@ -56,8 +56,15 @@ pub trait Touchscreens: Send + Sync {
 pub trait Reports: Send {
     /// What it says of itself and its reports: its HID report descriptor.
     fn descriptor(&self) -> &[u8];
-    /// Its next report. None when none came in this time.
-    fn next(&mut self, wait: Duration) -> Result<Option<Vec<u8>>, NotOpen>;
+    /// Since when it is open. All times are told from here on.
+    fn began(&self) -> Instant;
+    /// Its next report, and when it was sent. None when none came in this time.
+    fn next(&mut self, wait: Duration) -> Result<Option<Report>, NotOpen>;
+}
+
+pub struct Report {
+    pub at: Instant,
+    pub bytes: Vec<u8>,
 }
 
 /// How the glass lies over what the display shows.
@@ -107,6 +114,9 @@ pub enum State {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Told {
     State(State),
+    /// All that was before this was told, since it was opened: what comes next was then, or later. It is said before any fingers, and as long
+    /// as one is there, also where that lies still. Whoever hears it may be late, and knows by this how long a finger was there.
+    At(Duration),
     Fingers(Vec<Finger>),
 }
 

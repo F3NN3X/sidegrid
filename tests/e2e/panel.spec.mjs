@@ -151,8 +151,9 @@ test("a touchscreen over USB taps, holds, drags and swipes, and nothing stays pr
   pullOut();
   await expect(strip).toContainText("Touchscreen not found");
   plugIn("two-finger");
-  await expect.poll(async () => (await ends()).length).toBe(pushed + 20);
   await expect(strip).toContainText("with 2 fingers");
+  // One of the second two is off the glass three times, each for longer than a moment. Counted to the last one that goes.
+  await expect.poll(async () => (await ends()).length).toBe(pushed + 22);
   expect(turns).toHaveLength(4);
   await expect(down).toHaveCount(0);
 });
@@ -193,7 +194,10 @@ test("a list scrolls under such a finger, and a link that drops presses nothing"
       return true;
     },
   });
-  const finger = (is, x, y) => ({ fingers: [{ id: 7, is, x, y }] });
+  const finger = (is, x, y) => {
+    const ms = Math.round(performance.now());
+    return { fingers: [{ id: 7, is, x, y, ms }], ms };
+  };
   const done = () => display.sent.filter(([path]) => path === "/api/do").length;
   try {
     await page.setViewportSize({ width: 800, height: 400 });
@@ -239,6 +243,75 @@ test("a list scrolls under such a finger, and a link that drops presses nothing"
     display.leave();
     await expect(page.locator("[data-pressed]")).toHaveCount(0);
     expect(done()).toBe(1);
+  } finally {
+    await display.remove();
+  }
+});
+
+test("a page that is busy reads a touch as it was, not as it hears of it", async ({ page }) => {
+  let say;
+  const how = (how) => ({ do: "made.good", with: { how } });
+  const display = await madeUpDisplay({
+    screen: {
+      ...screen,
+      pages: [
+        { id: "one", title: "One", cards: [card("a", "plain", [0, 0, 1, 1], { tap: how("tap"), hold: how("hold") })] },
+        screen.pages[1],
+      ],
+    },
+    widgets: { "mine/plain": widget({ text: "Plain" }) },
+    known: {},
+    more: { display: { panel: true, dots: true }, commands: { "made.good": { title: "Good", with: { how: "text" } } } },
+    serves: (request, answer) => {
+      if (request.url !== "/api/panel") return false;
+      answer.writeHead(200, { "content-type": "text/event-stream" });
+      say = (...all) => answer.write(all.map((one) => `data: ${JSON.stringify(one)}\n\n`).join(""));
+      say({ state: "connected" });
+      return true;
+    },
+  });
+  const done = () => display.sent.filter(([path]) => path === "/api/do").map(([, { with: given }]) => given.how);
+  const finger = (is, ms, x = 0.2) => ({ ms, fingers: [{ id: 7, is, x, y: 0.2, ms }] });
+  const still = (ms) => ({ ms, fingers: [] });
+  const ends = () => page.evaluate(() => window.ends);
+  /** The page hears the first, and of the rest only when it has done nothing for longer than a hold. */
+  const late = async (first, ...rest) => {
+    const before = await page.evaluate(() => window.downs);
+    say(first);
+    await expect.poll(() => page.evaluate(() => window.downs)).toBe(before + 1);
+    const busy = page.evaluate(() => {
+      for (const until = performance.now() + 900; performance.now() < until; );
+    });
+    say(...rest);
+    await busy;
+  };
+  try {
+    await page.addInitScript(() => {
+      [window.downs, window.ends] = [0, 0];
+      addEventListener("pointerdown", () => window.downs++, true);
+      addEventListener("pointerup", () => window.ends++, true);
+    });
+    await page.setViewportSize(screen.size);
+    await page.goto(display.address);
+    await expect(page.locator(".body[data-fitted]")).toHaveCount(1);
+    await expect.poll(() => say !== undefined).toBe(true);
+    // A short one is a tap, and one that nothing more is heard of is no hold yet.
+    await late(finger("down", 1000), finger("up", 1080), still(1200));
+    await expect.poll(done).toEqual(["tap"]);
+    await late(finger("down", 3000), still(3400));
+    expect(done()).toEqual(["tap"]);
+    say(still(3600), finger("up", 3650), still(3800));
+    await expect.poll(done).toEqual(["tap", "hold"]);
+    // It loses the glass for a moment in the middle of a quick swipe, and is one finger and one swipe.
+    const before = await ends();
+    const moves = [0.7, 0.6, 0.5].map((x, i) => finger("move", 5020 + i * 20, x));
+    await late(finger("down", 5000, 0.8), ...moves, finger("up", 5080, 0.45), finger("down", 5110, 0.42));
+    say(finger("up", 5150, 0.2), still(5300));
+    await expect.poll(ends).toBe(before + 1);
+    const turns = () =>
+      display.sent.filter(([path, { page }]) => path === "/api/touch" && page).map(([, { page }]) => page);
+    await expect.poll(turns).toEqual(["two"]);
+    expect(done()).toEqual(["tap", "hold"]);
   } finally {
     await display.remove();
   }

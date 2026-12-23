@@ -1,6 +1,7 @@
 // What fingers on a touchscreen do that Sidegrid reads over USB, as the browser would tell it of any other: as pointer events on what is
-// under them, with a click after a tap and lists that scroll. The mouse and other touchscreens go on beside it. No React.
-import type { Point } from "../../engine/actions/fingers.ts";
+// under them, with a click after a tap and lists that scroll. The mouse and other touchscreens go on beside it. How long something took is known
+// only by the touchscreen's own clock: a busy page hears of it late, and all at once. No React.
+import { type After, clocks, type Point } from "../../engine/actions/fingers.ts";
 import type { Tuning } from "../../engine/actions/strokes.ts";
 import type { WirePanel, WirePanelFinger } from "../../formats/types.ts";
 
@@ -22,7 +23,9 @@ interface Contact {
   target: Element;
   from: Point;
   at: Point;
+  /** When it came, and when that is where it is, by the touchscreen's clock. */
   since: number;
+  ms: number;
   /** Where it was lately, and when. */
   seen: { at: Point; ms: number }[];
   isMoved: boolean;
@@ -33,7 +36,7 @@ interface Contact {
   /** The list that it scrolls: then it is nothing else any more. */
   scrolls?: Element;
   /** It slid and went. It has gone for good once this has run out. */
-  going?: ReturnType<typeof setTimeout>;
+  going?: () => void;
 }
 
 const far = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -71,13 +74,39 @@ export class Glass {
   #next = FIRST;
   #frame: number | undefined;
   #size: { width?: number; height?: number } = {};
+  /** What is to be done once a finger was there, or gone, until then. */
+  readonly #due = new Set<{ at: number; run: () => void }>();
+  /** How far the page's clock is ahead of the touchscreen's: as little as was ever between the two. */
+  #ahead = Number.POSITIVE_INFINITY;
 
-  hear({ state, width, height, fingers = [] }: WirePanel) {
+  hear({ state, width, height, fingers = [], ms }: WirePanel) {
     if (state) {
       this.letGo();
       this.#size = { width, height };
+      this.#ahead = Number.POSITIVE_INFINITY;
     }
-    for (const finger of fingers) this[finger.is](finger.id, this.#place(finger));
+    // Not under a finger: how long that is there would change.
+    if (ms !== undefined && this.#all.size === 0) this.#ahead = Math.min(this.#ahead, performance.now() - ms);
+    for (const finger of fingers) {
+      this.#until(finger.ms);
+      this[finger.is](finger.id, this.#place(finger), finger.ms);
+    }
+    if (ms !== undefined) this.#until(ms);
+  }
+
+  /** Nothing else was until then. */
+  #until(ms: number) {
+    const isDue = () => [...this.#due].filter(({ at }) => at <= ms).sort((a, b) => a.at - b.at);
+    if (isDue().length === 0) return;
+    // One that moved off by then has to be known to.
+    this.#tell();
+    for (const one of isDue()) if (this.#due.delete(one)) one.run();
+  }
+
+  #after(from: number, ms: number, run: () => void) {
+    const one = { at: from + ms, run };
+    this.#due.add(one);
+    return () => void this.#due.delete(one);
   }
 
   /** Every finger is gone, and none of them has pressed anything by that. */
@@ -87,6 +116,7 @@ export class Glass {
     const all = [...this.#all.values()];
     this.#all.clear();
     for (const contact of all) this.#cancel(contact);
+    this.#due.clear();
   }
 
   /** The panel's own px are px of the monitor. Without them the page covers all of it. */
@@ -96,16 +126,15 @@ export class Glass {
     return { x: on(x, this.#size.width, innerWidth), y: on(y, this.#size.height, innerHeight) };
   }
 
-  down(id: number, at: Point) {
-    const now = performance.now();
+  down(id: number, at: Point, ms: number) {
     const back = [...this.#all].find(([, { going, at: last }]) => going !== undefined && far(last, at) <= NEAR);
     if (back) {
       const [was, contact] = back;
-      clearTimeout(contact.going);
+      contact.going?.();
       contact.going = undefined;
       this.#all.delete(was);
       this.#all.set(id, contact);
-      return this.move(id, at);
+      return this.move(id, at, ms);
     }
     const before = this.#all.get(id);
     if (before) {
@@ -121,8 +150,9 @@ export class Glass {
       target,
       from: at,
       at,
-      since: now,
-      seen: [{ at, ms: now }],
+      since: ms,
+      ms,
+      seen: [{ at, ms }],
       isMoved: false,
       isNew: false,
       isAhead: false,
@@ -131,41 +161,41 @@ export class Glass {
     this.#send("pointerdown", contact);
   }
 
-  move(id: number, at: Point) {
+  move(id: number, at: Point, ms: number) {
     const contact = this.#all.get(id);
     if (!contact) return;
-    const ms = performance.now();
     contact.seen = [...contact.seen.filter((one) => ms - one.ms <= SEEN), { at, ms }];
-    contact.at = at;
+    [contact.at, contact.ms] = [at, ms];
     contact.isNew = true;
-    this.#soon();
+    // At once when it moves off: by the next picture it can be back where it came down.
+    if (!contact.isMoved && far(contact.from, at) > this.reading.slop) this.#tell();
+    else this.#soon();
   }
 
-  up(id: number, at: Point) {
+  up(id: number, at: Point, ms: number) {
     const contact = this.#all.get(id);
     if (!contact) return;
-    contact.at = at;
+    [contact.at, contact.ms] = [at, ms];
     contact.isNew ||= contact.isMoved;
     this.#tell();
-    const ended = performance.now();
-    if (!contact.isMoved) return this.#end(id, contact, ended);
-    contact.going = setTimeout(() => this.#end(id, contact, ended), LOST);
+    if (!contact.isMoved) return this.#end(id, contact);
+    contact.going = this.#after(ms, LOST, () => this.#end(id, contact));
   }
 
-  #end(id: number, contact: Contact, ended: number) {
+  #end(id: number, contact: Contact) {
     this.#all.delete(id);
     if (contact.scrolls) return;
-    this.#send("pointerup", contact, ended);
-    const { target, isMoved, since, at } = contact;
+    this.#send("pointerup", contact);
+    const { target, isMoved, since, ms, at } = contact;
     // As a browser: what was held isn't clicked.
-    if (isMoved || ended - since >= this.reading.hold || !target.isConnected) return;
+    if (isMoved || ms - since >= this.reading.hold || !target.isConnected) return;
     const [clientX, clientY] = [at.x, at.y];
     const click = { bubbles: true, cancelable: true, composed: true, detail: 1, clientX, clientY };
     target.dispatchEvent(new MouseEvent("click", click));
   }
 
   #cancel(contact: Contact) {
-    clearTimeout(contact.going);
+    contact.going?.();
     if (!contact.scrolls) this.#send("pointercancel", contact);
   }
 
@@ -207,17 +237,17 @@ export class Glass {
         return;
       }
     }
-    const ahead = this.#ahead(contact);
+    const ahead = this.#guess(contact);
     contact.isAhead = ahead !== undefined;
     // One that was told ahead and stands still by now is told where it is.
     if (contact.isAhead) this.#soon();
-    if (isNew || !ahead) this.#send("pointermove", contact, undefined, ahead);
+    if (isNew || !ahead) this.#send("pointermove", contact, ahead);
   }
 
   /** Where it is by the time it is drawn. Undefined when it stands still, or nobody wants it guessed. */
-  #ahead({ seen, at }: Contact): Point | undefined {
+  #guess({ seen, at }: Contact): Point | undefined {
     const [first, last] = [seen[0], seen[seen.length - 1]];
-    const [ms, late] = [last.ms - first.ms, performance.now() - last.ms];
+    const [ms, late] = [last.ms - first.ms, Math.max(performance.now() - this.#ahead - last.ms, 0)];
     if (this.reading.ahead === 0 || ms <= 0 || late > STILL) return undefined;
     const by = (late + this.reading.ahead) / ms;
     const [x, y] = [(last.at.x - first.at.x) * by, (last.at.y - first.at.y) * by];
@@ -225,8 +255,8 @@ export class Glass {
     return { x: at.x + x * less, y: at.y + y * less };
   }
 
-  #send(name: string, contact: Contact, when?: number, ahead?: Point) {
-    const { pointer: pointerId, isPrimary, target, at } = contact;
+  #send(name: string, contact: Contact, ahead?: Point) {
+    const { pointer: pointerId, isPrimary, target, at, since, ms } = contact;
     const isDown = name === "pointerdown" || name === "pointermove";
     const as = ({ x: clientX, y: clientY }: Point): PointerEventInit => ({
       bubbles: true,
@@ -245,8 +275,10 @@ export class Glass {
       ...as(at),
       predictedEvents: ahead && [new PointerEvent(name, as(ahead))],
     });
-    // It went before it was clear that it had.
-    if (when !== undefined) Object.defineProperty(event, "timeStamp", { value: when });
+    // When it was, and not when the page heard of it.
+    Object.defineProperty(event, "timeStamp", { value: ms + this.#ahead });
+    const after: After = (wait, run) => this.#after(since, wait, run);
+    if (name === "pointerdown") clocks.set(event, after);
     // What it came down on can be gone by now, and what else it is about still has to hear of it.
     (target.isConnected ? target : document.documentElement).dispatchEvent(event);
   }

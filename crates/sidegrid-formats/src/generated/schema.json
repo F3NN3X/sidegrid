@@ -14821,7 +14821,7 @@
     },
     "WirePanel": {
       "title": "WirePanel",
-      "description": "GET /api/panel: what the touchscreen of a display says that Sidegrid reads over USB, as server-sent events without a name. Only for a page on this PC with that display's key. Each has a state, or fingers. When there is nothing to say, a line that begins with a colon says that the connection is still there.",
+      "description": "GET /api/panel: what the touchscreen of a display says that Sidegrid reads over USB, as server-sent events without a name. Only for a page on this PC with that display's key. Each has a state, or fingers with a time. When there is nothing to say, a line that begins with a colon says that the connection is still there.",
       "type": "object",
       "properties": {
         "state": {
@@ -14847,7 +14847,7 @@
         },
         "fingers": {
           "type": "array",
-          "description": "What fingers did, in that order.",
+          "description": "What fingers did, in that order. Always with ms, and empty where only that is new.",
           "items": {
             "type": "object",
             "title": "WirePanelFinger",
@@ -14875,16 +14875,27 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1
+              },
+              "ms": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "When, by the touchscreen's own clock. How long a finger was there is only known by this: what is said can come late."
               }
             },
             "required": [
               "id",
               "is",
               "x",
-              "y"
+              "y",
+              "ms"
             ],
             "additionalProperties": false
           }
+        },
+        "ms": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "With fingers: nothing else was until then, by the same clock. It goes on as long as a finger is there, also one that lies still, and for a moment after."
         }
       },
       "additionalProperties": false

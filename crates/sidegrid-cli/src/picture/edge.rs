@@ -11,8 +11,8 @@ use std::sync::mpsc::{RecvTimeoutError, channel};
 use std::time::{Duration, Instant};
 use std::{env, fs, io, thread};
 
-/// A picture that isn't there after so long never comes. Most take one to four seconds. What is only measured takes as long as it says
-/// something in that time.
+/// A page that says nothing for so long never comes to an end. Most take one to four seconds in all, and one on a slow or busy PC many times
+/// that: so it counts from the last thing it said.
 const LONGEST: Duration = Duration::from_secs(25);
 /// How long a file of a scratch folder may be held by something else.
 const HELD: Duration = Duration::from_secs(15);
@@ -189,12 +189,13 @@ fn try_draw(edge: &Path, page: &Page) -> io::Result<Drawn> {
     let mut has_ended = false;
     loop {
         match lines.recv_timeout(LOOK) {
-            Ok((true, what)) => told = serde_json::from_str(&what).ok(),
+            Ok((true, what)) => {
+                told = serde_json::from_str(&what).ok();
+                since = Instant::now();
+            }
             Ok((false, what)) => {
                 now = what;
-                if page.to.is_none() {
-                    since = Instant::now();
-                }
+                since = Instant::now();
             }
             // Nobody holds the other end any more: all of it is read.
             Err(RecvTimeoutError::Disconnected) => break,
