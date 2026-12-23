@@ -1,5 +1,6 @@
 // The drawings of a theme. Each is read once from the server's clean copy with the XML parser, held against what a drawing may have once
 // more, and its marks are made into CSS that only looks at --share and data-now. After that a value writes one number into a copy of it.
+import { blink } from "./blink";
 import type { Palette } from "./colors";
 import { isRole, paint, within } from "./paint";
 import { numbers } from "./path";
@@ -20,7 +21,7 @@ const ATTRIBUTES = words(
   patternTransform clipPathUnits maskUnits maskContentUnits data-stroke data-fill data-rotate data-at data-move data-scale data-show
   data-slot data-on data-loop data-repeat data-slice data-out data-sides`,
 );
-const LOOPS = words("spin sway bob drift pulse breathe stream");
+const LOOPS = words("spin sway bob drift pulse breathe stream blink fall");
 /** The most loops in a drawing, and the most numbers in a list of its dashes. */
 const [MOST_LOOPS, MOST_DASHES] = [40, 16];
 /** The shortest and the longest a round takes, in seconds. */
@@ -51,6 +52,8 @@ export interface Drawing {
   /** What a copy of it costs: its nodes, and how much in it the browser moves. */
   readonly nodes: number;
   readonly moving: number;
+  /** Whether something in it goes on and off. */
+  readonly blinks: boolean;
 }
 
 /** Why a drawing isn't drawn. */
@@ -67,6 +70,8 @@ function checkAttribute(node: Element, name: string, value: string, palette: Pal
     throw new Refused("it has too many numbers in its dashes");
   if (value === "none" || (idIn(value) !== undefined && (isColor || REFERS.has(name)))) return;
   if (isColor) {
+    // An icon is in the colour of the text beside it, whatever its file says: the checker writes it so, and lets no other drawing have it.
+    if (value === "currentColor") return;
     const color = paint(value, "own", palette);
     if (!color) throw new Refused(`${value.slice(0, 40)} is no colour`);
     node.setAttribute(name, color);
@@ -137,7 +142,7 @@ function moved(svg: SVGSVGElement, view: { x: number; y: number; width: number; 
     node.removeAttribute("data-fill");
   }
   for (const node of [...svg.querySelectorAll("[data-loop]")]) {
-    const [kind, seconds] = (node.getAttribute("data-loop") ?? "").trim().split(/\s+/);
+    const [kind, seconds, later] = (node.getAttribute("data-loop") ?? "").trim().split(/\s+/);
     node.removeAttribute("data-loop");
     if (!LOOPS.has(kind)) continue;
     const group = wrapped(node);
@@ -146,7 +151,13 @@ function moved(svg: SVGSVGElement, view: { x: number; y: number; width: number; 
     if (kind === "drift") put(group, "transform-box", "fill-box");
     else about(group, node);
     put(group, "--round", `${within(Number(seconds), SHORTEST, LONGEST) ?? 4}s`);
+    const ahead = within(Number(later), 0, LONGEST);
+    if (ahead) put(group, "--ahead", String(ahead));
     moveShow(node, group);
+    if (kind === "fall") {
+      put(group, "--far", `${view.height}px`);
+      group.append(above(node, view.height));
+    }
     if (kind === "stream") run(group, [view.x, view.y, view.width, view.height]);
   }
   for (const node of [...svg.querySelectorAll("[data-rotate], [data-move], [data-scale]")]) {
@@ -162,6 +173,17 @@ function moved(svg: SVGSVGElement, view: { x: number; y: number; width: number; 
     put(group, "transform", ways.join(" "));
     group.setAttribute("data-moves", "");
   }
+}
+
+/** The same once more, a whole drawing higher: what falls out below comes in again at the top. */
+function above(node: Element, height: number): Element {
+  const again = node.cloneNode(true) as Element;
+  // What moves with the value moves the group round both.
+  for (const name of ["data-rotate", "data-move", "data-scale"]) again.removeAttribute(name);
+  const group = node.ownerDocument.createElementNS(SVG, "g");
+  group.setAttribute("transform", `translate(0 ${-height})`);
+  group.append(again);
+  return group;
 }
 
 /** What is there only at times doesn't go round while it isn't. */
@@ -210,7 +232,7 @@ export function readDrawing(text: string, palette: Palette): Drawing {
   if (svg.querySelector("[data-stroke], [data-fill], [data-moves]")) svg.setAttribute("class", "moves");
   const count = (what: string) => svg.querySelectorAll(what).length;
   const [cell, nodes, moving] = [svg.querySelector("[data-repeat]") ?? undefined, count("*"), count(MOVES)];
-  return { svg, width, height, slots, frame, cell, nodes, moving };
+  return { svg, width, height, slots, frame, cell, nodes, moving, blinks: svg.querySelector(BLINKS) !== null };
 }
 
 let last = 0;
@@ -228,7 +250,8 @@ export function ownIds(copy: Element) {
 }
 
 /** What the browser moves by itself. */
-const MOVES = '[data-loop]:not([data-loop="stream"]), [data-run]';
+const MOVES = '[data-loop]:not([data-loop="stream"], [data-loop="blink"]), [data-run]';
+const BLINKS = '[data-loop="blink"]';
 /** The most of those on a page. Each is a layer of its own. */
 const MOST_MOVES = 200;
 /** The copies that have some. One that was only just made isn't on the page yet. */
@@ -247,19 +270,24 @@ function mayGo(copy: Element, loops: number): boolean {
   return true;
 }
 
-/** Where the clock of the page is in a round of each loop, so those that are as long go together, whenever they were drawn. */
+/**
+ * Where the clock of the page is in a round of each loop, so those that are as long go together, whenever they were drawn, but for as much
+ * as one says that it is ahead.
+ */
 function begun(copy: Element) {
   const now = Number(document.timeline.currentTime ?? 0) / 1000;
   for (const node of copy.querySelectorAll<SVGElement>("[data-loop]")) {
     const round = Number.parseFloat(node.style.getPropertyValue("--round")) || 4;
-    node.style.setProperty("--begun", `${-(now % round).toFixed(3)}s`);
+    const ahead = Number.parseFloat(node.style.getPropertyValue("--ahead")) || 0;
+    node.style.setProperty("--begun", `${-((now + ahead) % round).toFixed(3)}s`);
   }
 }
 
 /** A drawing on the page. How it stands in its place is as it says itself, or `fit`. */
-export function copyOf({ svg, moving }: Drawing, fit?: string): SVGSVGElement {
+export function copyOf({ svg, moving, blinks }: Drawing, fit?: string): SVGSVGElement {
   const copy = document.importNode(svg, true);
   ownIds(copy);
+  if (blinks) blink(copy.querySelectorAll<SVGElement>(BLINKS));
   if (moving > 0) {
     begun(copy);
     copy.toggleAttribute("data-still", !mayGo(copy, moving));

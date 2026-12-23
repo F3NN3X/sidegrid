@@ -46,7 +46,8 @@ export function SpectrumElement({ spec, scope }: { spec: Spectrum; scope: Scope 
         look.own(TINTED);
         const tint = node.closest("[data-tint]")?.getAttribute("data-tint");
         const dress = `${node.closest(".card")?.getAttribute("data-dress")} ${tint}`;
-        if (worn?.[0] !== outfit || worn?.[1] !== dress) bars.wear(outfit?.whole.elements.spectrum ?? {});
+        if (worn?.[0] !== outfit || worn?.[1] !== dress)
+          bars.wear(outfit?.whole.elements.spectrum ?? {}, outfit?.whole.palette);
         worn = [outfit, dress];
         bars.go(how(look));
         bars.show(value);

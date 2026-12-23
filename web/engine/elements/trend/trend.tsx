@@ -1,7 +1,9 @@
 import { useId } from "react";
 import type { Trend } from "../../../formats/types";
 import type { Scope, Shown } from "../../scope";
+import { gradientNode, isGradient } from "../../theme/gradient";
 import { wobbly } from "../../theme/shape";
+import type { Outfit } from "../../theme/wardrobe";
 import { format, joined } from "../../values/format";
 import type { Point } from "../../values/past";
 import type { Look } from "../../values/readers";
@@ -134,6 +136,21 @@ export function axis(nodes: Element[], { low, high }: Scale, { how: { way } }: P
   });
 }
 
+const inked = new WeakMap<Element, Outfit | undefined>();
+/** Has the gradient of this theme there for the line and what is under it, when it has one: see elementRules in sheet.ts. */
+export function ink(svg: SVGElement, outfit: Outfit | undefined) {
+  if (inked.has(svg) && inked.get(svg) === outfit) return;
+  inked.set(svg, outfit);
+  const color = outfit?.whole.elements.trend?.color;
+  const made =
+    outfit && isGradient(color)
+      ? gradientNode(color, { width: WIDTH, height: HEIGHT }, "shape", outfit.whole.palette)
+      : undefined;
+  svg.querySelector("defs")?.replaceChildren(...(made ? [made.node] : []));
+  if (made) svg.style.setProperty("--inked", made.url);
+  else svg.style.removeProperty("--inked");
+}
+
 export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
   const key = useId();
   const names = [spec.trend].flat();
@@ -143,13 +160,16 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
     const minutesOf = (look: Look) => (span ? Number(span(look).value) || 5 : Number(minutes));
     const reads = names.map((name, i) => scope.past(name, spec, minutesOf, `${key} ${i}`));
     const readState = scope.states(spec.state);
+    const svg = node.querySelector(".plot > svg") as SVGElement;
     const drawings = [...node.querySelectorAll(".lines")];
     const levels = [...node.querySelectorAll(".at")];
     const ats = (spec.lines ?? []).map(({ at }) => (typeof at === "string" ? scope.raw(at) : () => ({ value: at })));
     const places = [...node.querySelectorAll(".axis > span")];
     return (look: Look) => {
       const [all, given] = [reads.map((read) => read(look)), readState(look)];
-      const { style = "area", lead = "none" } = scope.worn(look)?.whole.elements.trend ?? {};
+      const outfit = scope.worn(look);
+      const { style = "area", lead = "none" } = outfit?.whole.elements.trend ?? {};
+      ink(svg, outfit);
       const first = all[0].now;
       const levelsNow = ats.map((read) => Number(read(look).value ?? Number.NaN) * first.how.times);
       const scale = scaleOf(first, all, levelsNow);
@@ -187,6 +207,7 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
         )}
         <div className="plot">
           <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">
+            <defs />
             <path className="grid" d={`M0 0H${WIDTH}M0 ${HEIGHT / 2}H${WIDTH}M0 ${HEIGHT}H${WIDTH}`} />
             {spec.lines?.map(({ at, role = "dim" }) => (
               <path key={at} className="at" data-role={role} />

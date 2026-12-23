@@ -431,6 +431,22 @@
         }
       }
     },
+    "block": {
+      "box": {
+        "fill": "series-1/22",
+        "corners": 6,
+        "line": {
+          "color": "series-1",
+          "width": 3,
+          "sides": ["left"]
+        }
+      }
+    },
+    "now": {
+      "box": {
+        "fill": "accent"
+      }
+    },
     "text:ok": {
       "text": {
         "fill": "ok"

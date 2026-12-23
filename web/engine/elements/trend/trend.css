@@ -64,6 +64,8 @@
   line-height: 1;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  /* As .times in chart.css. */
+  contain: layout;
 }
 .trend .foot {
   display: flex;

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GradientStop",
+  "type": "object",
+  "properties": {
+    "color": {
+      "$ref": "color.schema.json"
+    },
+    "at": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        }
+      ],
+      "description": "Where, in per cent."
+    }
+  },
+  "required": [
+    "color",
+    "at"
+  ],
+  "additionalProperties": false
+}

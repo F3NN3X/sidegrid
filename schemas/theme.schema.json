@@ -619,6 +619,10 @@
             },
             "minItems": 2,
             "maxItems": 12
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "The user doesn't see it: only palettes set it, with values."
           }
         },
         "required": [

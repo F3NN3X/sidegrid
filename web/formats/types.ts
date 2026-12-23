@@ -350,6 +350,13 @@ export type Color = string;
  */
 export type Line = Color | null | LineStyle;
 /**
+ * What a line is drawn in: one colour, or a gradient.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "LineColor".
+ */
+export type LineColor = Color | LineGradient;
+/**
  * squircle 12, round 12, cut 12, notch 12, scoop 12 or square. A number alone is round. A share of the box: cut 50% 25%.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -583,6 +590,8 @@ export type Part =
   | "cover"
   | "art"
   | "tile"
+  | "block"
+  | "now"
   | "heat"
   | "trend"
   | "alert"
@@ -1366,6 +1375,10 @@ export interface Gradient {
    */
   radial?: string;
 }
+/**
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "GradientStop".
+ */
 export interface GradientStop {
   color: Color;
   /**
@@ -1392,6 +1405,10 @@ export interface ImageFill {
    * 0 to 1.
    */
   alpha?: number | string;
+  /**
+   * Where it sits: what cover cuts off is on the other side, and tiles begin there. Left out: c, and tl for tiles.
+   */
+  at?: "tl" | "t" | "tr" | "l" | "c" | "r" | "bl" | "b" | "br";
 }
 export interface DrawingFill {
   /**
@@ -1399,16 +1416,20 @@ export interface DrawingFill {
    */
   drawing: string;
   /**
-   * How wide a tile is.
+   * How wide a tile is. cover fills the box with one.
    */
-  size?: number | string;
+  size?: "cover" | number | string;
   /**
    * 0 to 1.
    */
   alpha?: number | string;
+  /**
+   * As for an image: b keeps hills on the ground.
+   */
+  at?: "tl" | "t" | "tr" | "l" | "c" | "r" | "bl" | "b" | "br";
 }
 export interface LineStyle {
-  color: Color;
+  color: LineColor;
   width?: number | string;
   style?: "solid" | "dashed" | "dotted" | "double";
   /**
@@ -1425,6 +1446,166 @@ export interface LineStyle {
         "top" | "right" | "bottom" | "left",
         "top" | "right" | "bottom" | "left"
       ];
+}
+export interface LineGradient {
+  /**
+   * Colours in order, each with a place in per cent if you like.
+   *
+   * @minItems 2
+   * @maxItems 16
+   */
+  gradient:
+    | [Color | GradientStop, Color | GradientStop]
+    | [Color | GradientStop, Color | GradientStop, Color | GradientStop]
+    | [Color | GradientStop, Color | GradientStop, Color | GradientStop, Color | GradientStop]
+    | [Color | GradientStop, Color | GradientStop, Color | GradientStop, Color | GradientStop, Color | GradientStop]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ];
+  /**
+   * In degrees. 180 is downwards.
+   */
+  angle?: number | string;
 }
 /**
  * A shadow outside the box, or inside it.
@@ -1518,6 +1699,14 @@ export interface Ornament {
    * @maxItems 2
    */
   min?: [number, number];
+  /**
+   * Cut off at the edge of the box it lies on, round corners and cut ones too.
+   */
+  clip?: boolean;
+  /**
+   * Stays where the text of a card reaches it, on a small card too. It lies under the text.
+   */
+  keep?: boolean;
 }
 /**
  * A key for touch.
@@ -4291,6 +4480,10 @@ export interface GaugeStyle {
 }
 export interface BarStyle {
   style?: "solid" | "cells";
+  /**
+   * How thick it is against the usual: 0.5 is half as thick.
+   */
+  thick?: number;
 }
 export interface TrendStyle {
   style?: "area" | "line" | "steps" | "bars" | "dots" | "hand" | "segments";
@@ -4301,7 +4494,7 @@ export interface TrendStyle {
   fill?: number;
   grid?: "none" | "lines" | "dashed";
   lead?: "none" | "dot" | "square";
-  color?: Color;
+  color?: LineColor;
   /**
    * For segments: px a step.
    */
@@ -4340,7 +4533,7 @@ export interface SpectrumStyle {
   style?: "bars" | "segments" | "dots" | "line" | "mirror";
   width?: number;
   gap?: number;
-  color?: Color;
+  color?: LineColor;
   off?: Color;
   peak?: boolean;
 }
@@ -7053,6 +7246,10 @@ export interface Option {
     | [Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice]
     | [Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice]
     | [Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice];
+  /**
+   * The user doesn't see it: only palettes set it, with values.
+   */
+  hidden?: boolean;
 }
 export interface Choice {
   value: string | number;

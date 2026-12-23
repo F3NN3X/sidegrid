@@ -1,6 +1,8 @@
 .bar {
   --size: 14px;
-  height: calc(var(--size) * var(--heading));
+  /* A theme can have all of them thicker or thinner. */
+  --high: max(2px, calc(var(--size) * var(--heading) * var(--thick, 1)));
+  height: var(--high);
   overflow: hidden;
 }
 /* The browser's own slider is only there for the keyboard: a finger is read in actions/. */
@@ -50,7 +52,7 @@
   visibility: hidden;
 }
 .bar[data-upright] {
-  width: calc(var(--size) * var(--heading));
+  width: var(--high);
   height: auto;
   min-height: 40px;
   align-self: stretch;
@@ -63,12 +65,12 @@
 }
 .bar[data-blocks] {
   display: flex;
-  gap: calc(var(--size) * var(--heading) * 0.4);
+  gap: calc(var(--high) * 0.4);
   min-width: min-content;
 }
 .bar[data-blocks] > [data-part="bar"] {
   flex: 1;
-  min-width: calc(var(--size) * var(--heading) * 1.4);
+  min-width: calc(var(--high) * 1.4);
   overflow: hidden;
 }
 .bar[data-blocks] > * > [data-part="bar-fill"] {
@@ -90,7 +92,7 @@
 }
 /* The bar with its fill, seen through a line that waves: so it has the theme's own colours. */
 .stage.stage.stage .bar[data-wave] {
-  --long: calc(var(--size) * var(--heading) * 1.5);
+  --long: calc(var(--high) * 1.5);
   border: 0;
   border-radius: 0;
   box-shadow: none;

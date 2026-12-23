@@ -213,6 +213,8 @@ const STATES = {
   "card-longest": { island: full, ...card({}, { text: said(WORDS) }) },
   "banner-longest": { island: full, ...card({ style: "banner", at: "b" }, { text: said(WORDS) }) },
   "full-longest": { island: {}, ...card({ style: "full" }, { text: said(WORDS) }) },
+  "full-beside-left": { island: { ...full, edge: "left" }, ...card({ style: "full" }, { text: said(LONG) }) },
+  "full-beside-right": { island: { edge: "right" }, ...card({ style: "full" }, { text: said(LONG) }) },
   "card-dim": { island: full, ...card({ at: "c", behind: "dim" }) },
   "card-blur": { island: full, ...card({ at: "c", behind: "blur", ...FOR }, LEFT) },
   "card-info": { island: {}, ...card({ at: "br" }, { severity: "info", test: true }) },

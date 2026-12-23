@@ -2,6 +2,7 @@
 // the sheet, by name.
 import type { Box, LineStyle, Shadow } from "../../formats/types";
 import { boxRules, isDrawn, type Painting, type Rules, styled } from "./box";
+import { firstOf, gradientNode, isGradient } from "./gradient";
 import { paint, within } from "./paint";
 import { type Corner, cornersOf, grown, outline, type Size } from "./shape";
 
@@ -86,8 +87,14 @@ const DASHES: Record<string, (width: number) => Record<string, string>> = {
 };
 
 function line({ color, width, style = "solid", sides }: LineStyle, of: Outlined, { palette }: Painting): Element[] {
-  const [stroke, wide] = [paint(color, "own", palette), within(width ?? 1, 0, 40)];
+  const { size, corners, hand, seed } = of;
+  const wide = within(width ?? 1, 0, 40);
+  const gradient = isGradient(color) ? gradientNode(color, size, "own", palette) : undefined;
+  const stroke = gradient?.url ?? paint(firstOf(color), "own", palette);
   if (!stroke || !wide) return [];
+  // Whatever of it is drawn is in the same root, so all of it finds the gradient.
+  const defs = gradient ? [document.createElementNS(SVG, "svg")] : [];
+  if (gradient) defs[0].append(gradient.node);
   const about = {
     fill: "none",
     stroke,
@@ -95,7 +102,6 @@ function line({ color, width, style = "solid", sides }: LineStyle, of: Outlined,
     "stroke-linejoin": "miter",
     ...DASHES[style]?.(wide),
   };
-  const { size, corners, hand, seed } = of;
   const along = (inset: number) => drawn(outline(size, corners, { inset, hand, seed }), about);
   if (sides && new Set(sides).size < 4) {
     const [half, { width: w, height: h }] = [wide / 2, size];
@@ -105,16 +111,17 @@ function line({ color, width, style = "solid", sides }: LineStyle, of: Outlined,
       bottom: `M0 ${h - half}H${w}`,
       left: `M${half} 0V${h}`,
     };
-    return [node("lines", clip(of.edge), drawn(sides.map((side) => all[side] ?? "").join(""), about))];
+    return [...defs, node("lines", clip(of.edge), drawn(sides.map((side) => all[side] ?? "").join(""), about))];
   }
-  if (style !== "double") return [along(wide / 2)];
+  if (style !== "double") return [...defs, along(wide / 2)];
   // Two lines with as much between them, in the width of one.
   const third = wide / 3;
-  return [third / 2, wide - third / 2].map((inset) => {
+  const lines = [third / 2, wide - third / 2].map((inset) => {
     const one = along(inset);
     one.firstElementChild?.setAttribute("stroke-width", String(third));
     return one;
   });
+  return [...defs, ...lines];
 }
 
 /** Two numbers are the ends between which each box has a turn of its own. */

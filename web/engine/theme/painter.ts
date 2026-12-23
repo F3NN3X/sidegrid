@@ -27,8 +27,8 @@ interface Held {
 /** An ornament that takes less of a card than this is a small thing, and not something the content stands on. */
 const SMALL = 0.12;
 /** What a card shows. Of a text only its letters count. */
-const CONTENT =
-  ".value:not(.room), .bar, .symbol, .gauge, .plot, .meter, .heat, .art, .picture, .line, [data-part=tile], [data-part=icon]";
+const CONTENT = `.value:not(.room), .bar, .symbol, .gauge, .rings, .blocks, .clock, .plot, .axis > span, .times > span, .meter, .spectrum, .heat, .art,
+  .picture, .line, .share, .toggle, .fader, .hours > span, [data-part=button], [data-part=tile], [data-part=block], [data-part=icon]`;
 
 /** The most nodes there are in the drawings on the boxes of a page, all together: each box has copies of its own. */
 const MOST_NODES = 20_000;
@@ -221,11 +221,19 @@ export class Painter {
       held.nodes += found?.nodes ?? 0;
       return found ?? [];
     });
-    if (small.length > 0) parts.push(made("ornaments", {}, ...small.map((one) => one.node)));
+    if (small.length > 0) {
+      const corners = small.some(({ isCut }) => isCut) && cornersOf(box);
+      const edge = corners ? outline(size, corners, { hand: Number(box.hand ?? 0), seed }) : undefined;
+      // One by one, so that each still lies on those before it.
+      const lies = small.map(({ node, isCut }) =>
+        isCut && edge ? made("ornaments", { "clip-path": `path("${edge}")` }, node) : node,
+      );
+      parts.push(made("ornaments", {}, ...lies));
+    }
     if (frame) parts.push(frame);
     if (isCard)
       held.small = small
-        .filter(({ place }) => place.width * place.height < size.width * size.height * SMALL)
+        .filter(({ place, isKept }) => !isKept && place.width * place.height < size.width * size.height * SMALL)
         .map(({ node, place }) => [node, place]);
     under.box.replaceChildren(...parts);
   }
@@ -314,7 +322,7 @@ function clear(node: Element) {
 }
 
 const letters = document.createRange();
-/** The places something stands in on a card, from its top left. */
+/** The places something stands in on a card, from its top left. What stands on a rail are its keys, and widgets that lie beside it on the page. */
 function taken(card: HTMLElement): DOMRect[] {
   const { left, top, width: across } = card.getBoundingClientRect();
   // The page can be drawn smaller than it is.
@@ -322,15 +330,18 @@ function taken(card: HTMLElement): DOMRect[] {
   // What is filled is something as a whole. Of other texts it is the letters, also of a title with a line below it.
   const isFilled = (one: Element) =>
     one.hasAttribute("data-drawn") || !/, 0\)$|transparent/.test(getComputedStyle(one).backgroundColor);
-  const texts = [...card.querySelectorAll(".body .text")].map((text) => {
+  const isRail = card.matches(".rail");
+  const on = isRail ? [...(card.parentElement?.querySelectorAll(".card[data-on-rail]") ?? [])] : [card];
+  const every = (selector: string) => on.flatMap((one) => [...one.querySelectorAll(selector)]);
+  const texts = every(".body .text").map((text) => {
     if (isFilled(text)) return text.getBoundingClientRect();
     letters.selectNodeContents(text);
     const [all, seen] = [letters.getBoundingClientRect(), text.getBoundingClientRect()];
     return new DOMRect(all.left, all.top, Math.min(all.width, seen.width), all.height);
   });
-  const headings = [...card.querySelectorAll(".body .heading")].filter(isFilled);
-  const others = [...headings, ...card.querySelectorAll(`.body :is(${CONTENT})`)].map((one) =>
-    one.getBoundingClientRect(),
+  const headings = every(".body .heading").filter(isFilled);
+  const others = [...headings, ...every(`.body :is(${CONTENT})`), ...(isRail ? card.querySelectorAll(".key") : [])].map(
+    (one) => one.getBoundingClientRect(),
   );
   return [...texts, ...others]
     .filter(({ width, height }) => width > 0 && height > 0)

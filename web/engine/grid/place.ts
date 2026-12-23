@@ -1,7 +1,7 @@
 // Where everything on a page lies, in px: the pinned items on the edges, and the cells of the grid in what they leave. Pure.
 import type { Card, Island, Page, Pinned, Screen, Widget } from "../../formats/types";
 import { own } from "../own";
-import { type Spot, spotsOf } from "./rail";
+import { isDown, type Spot, spotsOf } from "./rail";
 
 export interface Box {
   left: number;
@@ -18,7 +18,7 @@ export interface Item {
   /** Stays while the pages change. */
   isPinned: boolean;
   /** Stands on a rail, whose surface it has. */
-  isOnRail?: boolean;
+  isOnRail?: "down" | "across";
   /** Of a rail: what is on it, and where. Its widgets are items of their own, after it. */
   spots?: Spot[];
 }
@@ -171,10 +171,11 @@ export function place(screen: Screen, page: Page, size: Size, { display, widgets
     if (!card.rail) return [item];
     const least = (name: string) => own(widgets as Record<string, Widget>, name)?.size?.min?.height;
     const spots = spotsOf(card.rail, screen.pages, { edge: card.edge, box: item.box, px, least });
+    const isOnRail = isDown(card, item.box) ? "down" : "across";
     const small = spots.flatMap(({ item: one, box }): Item[] => {
       // It stands on the rail, which has a surface already.
       if (!("widget" in one)) return [];
-      return [{ ...item, card: { ...one, surface: "none" }, box: whole(box), isOnRail: true }];
+      return [{ ...item, card: { ...one, surface: "none" }, box: whole(box), isOnRail }];
     });
     return [{ ...item, spots }, ...small];
   };

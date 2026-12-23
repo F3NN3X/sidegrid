@@ -134,6 +134,7 @@ function Coming({ theming, theme }: { theming: Theming; theme: Theme }) {
   const { choice, drawn, changes, setChoice, worn } = theming;
   const { palette, options } = choice;
   const settings = useMemo(() => settingsOf(theme, paletteOf(theme, palette)), [theme, palette]);
+  const hidden = new Set(theme.options?.flatMap(({ id, hidden }) => (hidden ? [id] : [])));
   const unknown = unknownIn(settings, options);
   const isLost = palette !== undefined && palette !== theme.palette && !paletteOf(theme, palette);
   // The engine says the same of these two, and here there is a way to put it right.
@@ -182,7 +183,7 @@ function Coming({ theming, theme }: { theming: Theming; theme: Theme }) {
       <Form
         title="Options"
         id="theme.options"
-        settings={settings}
+        settings={settings.filter(({ id }) => !hidden.has(id))}
         chosen={options}
         onChange={(change, how) => {
           setChoice(

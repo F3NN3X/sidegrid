@@ -15,7 +15,7 @@ const GAP: u32 = 12;
 /// What a widget is drawn in when it says nothing, as the page has it for the tests.
 const USUAL: (u32, u32) = (420, 240);
 /// The page with every element, for a theme.
-const BOARD: (u32, u32) = (1440, 1080);
+const BOARD: (u32, u32) = (1520, 1170);
 const CLASSIC: &str = "sidegrid/classic";
 const SAMPLES: [&str; 5] = ["usual", "trouble", "missing", "long", "largest"];
 /// So large is a page on which the details of a widget open over it at their largest.

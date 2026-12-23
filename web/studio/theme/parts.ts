@@ -31,6 +31,7 @@ export const PARTS: Partial<Record<Part, Kind>> = {
   fader: { title: "Slider", has: BOX },
   tab: { title: "Item in the rail", has: BOTH },
   tile: { title: "Tile", has: BOTH },
+  block: { title: "Block of a timeline", has: BOTH },
   bar: { title: "Bar", has: BOX },
   "bar-fill": { title: "Filled part of a bar", has: BOX },
   divider: { title: "Line between", has: BOX },

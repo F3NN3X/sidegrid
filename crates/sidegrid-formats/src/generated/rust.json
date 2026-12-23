@@ -3272,6 +3272,12 @@
                 "solid",
                 "cells"
               ]
+            },
+            "thick": {
+              "type": "number",
+              "description": "How thick it is against the usual: 0.5 is half as thick.",
+              "minimum": 0.3,
+              "maximum": 2
             }
           },
           "additionalProperties": false,
@@ -3320,8 +3326,8 @@
               ]
             },
             "color": {
-              "$ref": "#/$defs/Color",
-              "description": "While nothing is wrong."
+              "$ref": "#/$defs/LineColor",
+              "description": "While nothing is wrong. Also for what is under the line, and for the first line of a chart."
             },
             "pitch": {
               "type": "number",
@@ -3437,7 +3443,7 @@
               "maximum": 30
             },
             "color": {
-              "$ref": "#/$defs/Color"
+              "$ref": "#/$defs/LineColor"
             },
             "off": {
               "$ref": "#/$defs/Color"
@@ -3615,32 +3621,7 @@
                     "$ref": "#/$defs/Color"
                   },
                   {
-                    "type": "object",
-                    "title": "GradientStop",
-                    "properties": {
-                      "color": {
-                        "$ref": "#/$defs/Color"
-                      },
-                      "at": {
-                        "oneOf": [
-                          {
-                            "type": "number",
-                            "minimum": 0,
-                            "maximum": 100
-                          },
-                          {
-                            "type": "string",
-                            "pattern": "^\\{[a-z0-9-]+\\}$"
-                          }
-                        ],
-                        "description": "Where, in per cent."
-                      }
-                    },
-                    "required": [
-                      "color",
-                      "at"
-                    ],
-                    "additionalProperties": false
+                    "$ref": "#/$defs/GradientStop"
                   }
                 ]
               }
@@ -3762,6 +3743,21 @@
                 }
               ],
               "description": "0 to 1."
+            },
+            "at": {
+              "type": "string",
+              "enum": [
+                "tl",
+                "t",
+                "tr",
+                "l",
+                "c",
+                "r",
+                "bl",
+                "b",
+                "br"
+              ],
+              "description": "Where it sits: what cover cuts off is on the other side, and tiles begin there. Left out: c, and tl for tiles."
             }
           },
           "required": [
@@ -3781,6 +3777,12 @@
             "size": {
               "oneOf": [
                 {
+                  "type": "string",
+                  "enum": [
+                    "cover"
+                  ]
+                },
+                {
                   "type": "number",
                   "minimum": 4,
                   "maximum": 4000
@@ -3790,7 +3792,7 @@
                   "pattern": "^\\{[a-z0-9-]+\\}$"
                 }
               ],
-              "description": "How wide a tile is."
+              "description": "How wide a tile is. cover fills the box with one."
             },
             "alpha": {
               "oneOf": [
@@ -3805,6 +3807,21 @@
                 }
               ],
               "description": "0 to 1."
+            },
+            "at": {
+              "type": "string",
+              "enum": [
+                "tl",
+                "t",
+                "tr",
+                "l",
+                "c",
+                "r",
+                "bl",
+                "b",
+                "br"
+              ],
+              "description": "As for an image: b keeps hills on the ground."
             }
           },
           "required": [
@@ -3952,6 +3969,34 @@
       "required": [
         "size",
         "color"
+      ],
+      "additionalProperties": false
+    },
+    "GradientStop": {
+      "title": "GradientStop",
+      "type": "object",
+      "properties": {
+        "color": {
+          "$ref": "#/$defs/Color"
+        },
+        "at": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ],
+          "description": "Where, in per cent."
+        }
+      },
+      "required": [
+        "color",
+        "at"
       ],
       "additionalProperties": false
     },
@@ -4868,11 +4913,60 @@
         }
       ]
     },
+    "LineColor": {
+      "title": "LineColor",
+      "description": "What a line is drawn in: one colour, or a gradient.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Color"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "gradient": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 16,
+              "description": "Colours in order, each with a place in per cent if you like.",
+              "items": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/Color"
+                  },
+                  {
+                    "$ref": "#/$defs/GradientStop"
+                  }
+                ]
+              }
+            },
+            "angle": {
+              "oneOf": [
+                {
+                  "type": "number",
+                  "minimum": -360,
+                  "maximum": 360
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\{[a-z0-9-]+\\}$"
+                }
+              ],
+              "description": "In degrees. 180 is downwards."
+            }
+          },
+          "required": [
+            "gradient"
+          ],
+          "additionalProperties": false,
+          "title": "LineGradient"
+        }
+      ]
+    },
     "LineStyle": {
       "type": "object",
       "properties": {
         "color": {
-          "$ref": "#/$defs/Color"
+          "$ref": "#/$defs/LineColor"
         },
         "width": {
           "oneOf": [
@@ -5603,6 +5697,14 @@
           "description": "Hidden on boxes smaller than this: width, height.",
           "minItems": 2,
           "maxItems": 2
+        },
+        "clip": {
+          "type": "boolean",
+          "description": "Cut off at the edge of the box it lies on, round corners and cut ones too."
+        },
+        "keep": {
+          "type": "boolean",
+          "description": "Stays where the text of a card reaches it, on a small card too. It lies under the text."
         }
       },
       "required": [
@@ -5804,6 +5906,8 @@
         "cover",
         "art",
         "tile",
+        "block",
+        "now",
         "heat",
         "trend",
         "alert",
@@ -9876,6 +9980,10 @@
                 },
                 "minItems": 2,
                 "maxItems": 12
+              },
+              "hidden": {
+                "type": "boolean",
+                "description": "The user doesn't see it: only palettes set it, with values."
               }
             },
             "required": [

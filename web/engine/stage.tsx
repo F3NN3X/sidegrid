@@ -26,6 +26,7 @@ import { Scripts } from "./scripts/scripts";
 import { Dark } from "./seen";
 import type { Drawn, Source } from "./source";
 import { Back, backOf } from "./theme/back";
+import { relight } from "./theme/blink";
 import { dressablesOf, useDress, useTheme } from "./theme/dress";
 import type { Tones } from "./theme/ground";
 import type { Painter } from "./theme/painter";
@@ -272,6 +273,8 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
   }, []);
   const isCalm = (display.effects ?? "all") !== "all";
   const isStill = isDark === true || isCalm;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: what blinks reads it from the stage, see blink.ts.
+  useLayoutEffect(relight, [isStill]);
   const stage = useComing(shown?.id, pages, outfit, isStill, stands);
   useLayoutEffect(() => lit.show(says.lit ?? NONE), [lit, says.lit]);
   useLayoutEffect(() => opened.put(says.asks ?? NO_ASKS), [opened, says.asks]);
@@ -317,6 +320,7 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
               ref={stage}
               data-page={shown?.id}
               data-dark={isDark ? "" : undefined}
+              data-calm={isCalm ? "" : undefined}
               data-bare={display.cursor === false ? "" : undefined}
               data-jumps={display.glide === false ? "" : undefined}
             >
