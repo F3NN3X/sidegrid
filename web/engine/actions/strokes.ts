@@ -1,0 +1,97 @@
+// What fingers did, from where and when each came and went: one that taps, holds or swipes, two that swipe, or three that tap. What decides
+// is set per display. No DOM and no React: what turns the page and what shows how a touch was read both ask here.
+import type { TouchTuning } from "../../formats/types";
+import type { Point } from "./fingers";
+
+export type Tuning = Required<Pick<TouchTuning, "slop" | "hold" | "swipe" | "flick">>;
+/** How far a tap may move and how long a hold is, how far a swipe is, and how fast a shorter one has to be: in px, ms, px and px a second. */
+export const USUAL: Tuning = { slop: 12, hold: 500, swipe: 60, flick: 500 };
+export const tuningOf = (touch: TouchTuning | undefined): Tuning => ({ ...USUAL, ...touch });
+
+/** Fingers that come within so many ms are one touch. */
+const TOGETHER = 120;
+/** A swipe takes no longer than this, in ms. */
+const LONG = 900;
+/** However fast it is, one that goes less far than this is a tap that slid, in px. Less only where a swipe itself is short. */
+const LEAST = 30;
+
+export interface Stroke {
+  id: number;
+  from: Point;
+  to: Point;
+  /** When it came, and how long it was there, in ms. */
+  at: number;
+  ms: number;
+}
+export interface Read {
+  is: "tap" | "hold" | "swipe" | "move";
+  /** The first is the finger that came first. */
+  strokes: Stroke[];
+}
+
+const gone = ({ from, to }: Pick<Stroke, "from" | "to">) => [to.x - from.x, to.y - from.y] as const;
+const farOf = (stroke: Stroke) => Math.max(...gone(stroke).map(Math.abs));
+/** px a second. */
+export const speedOf = (stroke: Stroke) => (farOf(stroke) / Math.max(stroke.ms, 1)) * 1000;
+/** Whether so many px in this time are a swipe. */
+export const isSwipe = (far: number, ms: number, { slop, swipe, flick }: Tuning) => {
+  const isFlick = far >= Math.min(LEAST, swipe / 2) && (far / Math.max(ms, 1)) * 1000 >= flick;
+  return far > slop && ms <= LONG && (far >= swipe || isFlick);
+};
+
+/** Which way it went along the page: 1 is on, to the left. Undefined: neither way clearly. */
+export function wayOf(stroke: Pick<Stroke, "from" | "to">): 1 | -1 | undefined {
+  const [x, y] = gone(stroke);
+  if (Math.abs(x) <= Math.abs(y) * 2) return undefined;
+  return x < 0 ? 1 : -1;
+}
+
+function read(strokes: Stroke[], tuning: Tuning): Read {
+  const [first] = strokes;
+  const isStill = strokes.every(({ from, to }) => Math.hypot(to.x - from.x, to.y - from.y) <= tuning.slop);
+  const isLong = strokes.some(({ ms }) => ms >= tuning.hold);
+  if (isStill) return { is: isLong ? "hold" : "tap", strokes };
+  const isOneWay = strokes.length === 1 || (wayOf(first) && strokes.every((one) => wayOf(one) === wayOf(first)));
+  const isSwiped = isOneWay && strokes.every((one) => isSwipe(farOf(one), one.ms, tuning));
+  return { is: isSwiped ? "swipe" : "move", strokes };
+}
+
+export class Strokes {
+  /** Those of this touch, from its first finger until none is there. */
+  #all: Stroke[] = [];
+  readonly #down = new Set<number>();
+  /** They came one after the other: only the first one counts, as if it were alone. */
+  #isApart = false;
+  #isLost = false;
+
+  /**
+   * Gives how many fingers there are in this touch, when they came together. `isFirst`: no other one is there now, so what wasn't heard to
+   * go is forgotten.
+   */
+  down(id: number, from: Point, at: number, isFirst: boolean): number {
+    if (isFirst) this.#down.clear();
+    if (this.#down.size === 0) [this.#all, this.#isApart, this.#isLost] = [[], false, false];
+    this.#down.add(id);
+    if (at - (this.#all[0]?.at ?? at) > TOGETHER) this.#isApart = true;
+    if (!this.#isApart) this.#all.push({ id, from, to: from, at, ms: 0 });
+    return this.#isApart ? 1 : this.#all.length;
+  }
+
+  /** A finger went. `isUsed`: it did something already, so the touch is nothing else. Gives what the touch was, once that is known. */
+  up(id: number, to: Point, at: number, tuning: Tuning, isUsed = false): Read | undefined {
+    if (!this.#down.delete(id)) return undefined;
+    const own = this.#all.find((one) => one.id === id);
+    if (own) Object.assign(own, { to, ms: at - own.at });
+    this.#isLost ||= isUsed && own !== undefined;
+    const [first] = this.#all;
+    if (this.#isLost || !own) return undefined;
+    if (this.#isApart) return own === first ? read([first], tuning) : undefined;
+    return this.#down.size === 0 ? read(this.#all, tuning) : undefined;
+  }
+
+  /** The browser took it. */
+  lose(id: number) {
+    this.#down.delete(id);
+    this.#isLost = true;
+  }
+}

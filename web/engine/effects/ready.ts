@@ -1,6 +1,7 @@
 // The effects that come with Sidegrid: scan lines, a dark edge and grain lie still over the page, and glitch and flicker are short moments
 // of one card. The browser draws all of them by itself, and there is never more than one moment in a second.
 import type { Effects } from "../../formats/types";
+import { inSteps } from "../frames";
 import { within } from "../theme/paint";
 
 /** Milliseconds between two moments at least, so that none of them together flash. */
@@ -109,6 +110,7 @@ export class Moments {
         const cards = this.#cards();
         const card = cards[Math.floor(Math.random() * cards.length)];
         this.#running = card?.animate(...framesOf(next.kind, next.strength));
+        if (this.#running) inSteps(this.#running);
         if (card) this.#told(card, TURNS[next.kind]);
         this.go();
       },

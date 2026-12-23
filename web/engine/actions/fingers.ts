@@ -2,9 +2,9 @@
 // and goes. Enter and the space bar are a finger too. Whatever ends a press early (the link, another page, a dark display, the browser)
 // ends it in one place, so nothing stays down. No React.
 import { mark } from "../write";
+import { USUAL } from "./strokes";
 
-/** How far a finger may move and still be a tap, and the least an area for one is, in px. */
-export const SLOP = 12;
+/** The least an area for a finger is, in px. */
 const FINGER = 40;
 
 export interface Point {
@@ -38,6 +38,20 @@ export interface Swiped {
   isOn(): boolean;
   /** 1 is on, to the left. */
   run(by: 1 | -1): void;
+}
+
+/** What lies over the stage and only takes a hold: everything else a finger does there is for what is under it. */
+export interface Hold {
+  /** How long it takes, in ms. */
+  lasts: number;
+  begin(): void;
+  /** It went, moved, or did something else before that. */
+  leave(): void;
+  run(): void;
+}
+/** Whoever has something there says so in this. */
+export interface Holds {
+  at?(point: Point): Hold | undefined;
 }
 
 interface Down {
@@ -77,9 +91,13 @@ export class Fingers {
   /** The fingers that did something, until all have heard that they went: also those whose press is over. */
   readonly #used = new Set<number>();
   readonly #swiped = new Map<Element, Swiped>();
+  #held: { id: number; from: Point; hold: Hold; since: number; timer: ReturnType<typeof setTimeout> } | undefined;
+  holds: Holds = {};
   readonly #heard = new Set<(path: EventTarget[]) => void>();
   /** Where what a key has to say is written: over everything on the page. */
   layer: HTMLElement | null = null;
+  /** How they are read on this display. */
+  tuning = USUAL;
   /** When it was touched last, by the page's own clock. */
   last = Number.NEGATIVE_INFINITY;
   /** Nobody can press anything now. A finger that comes down does nothing at all, also when that is over before it goes. */
@@ -126,8 +144,34 @@ export class Fingers {
   /** Whether this finger did something already, so that it turns no page. */
   isUsed = (id: number) => this.#used.has(id) || (this.#down.get(id)?.press.isUsed() ?? false);
 
+  /** Whether what lies over the stage takes the hold of the finger that comes down now: then resting there does nothing under it. */
+  get isHoldTaken() {
+    return this.#held !== undefined;
+  }
+
+  #hold(id: number, from: Point) {
+    const hold = this.holds.at?.(from);
+    if (!hold) return;
+    const timer = setTimeout(() => {
+      this.#held = undefined;
+      if (this.#down.get(id)?.press.isUsed()) return hold.leave();
+      this.#end(id, "away");
+      this.#used.add(id);
+      hold.run();
+    }, hold.lasts);
+    this.#held = { id, from, hold, since: performance.now(), timer };
+    hold.begin();
+  }
+
+  #leave() {
+    clearTimeout(this.#held?.timer);
+    this.#held?.hold.leave();
+    this.#held = undefined;
+  }
+
   /** Ends every press there is. */
   letGo(say?: string) {
+    this.#leave();
     for (const id of [...this.#down.keys()]) this.#end(id, "lost", say);
   }
 
@@ -164,6 +208,9 @@ export class Fingers {
     this.#used.delete(id);
     if (this.isShut) return void this.#used.add(id);
     for (const heard of this.#heard) heard(path);
+    // Another finger, and it is no hold any more.
+    this.#leave();
+    if (!isTyped) this.#hold(id, from);
     const at = this.#at(path, isTyped ? undefined : from);
     // A second finger on the same key changes nothing.
     if (!at || [...this.#down.values()].some(({ node }) => node === at[0])) return;
@@ -172,9 +219,11 @@ export class Fingers {
   }
 
   #move(id: number, at: Point) {
+    const isNear = (from: Point) => Math.hypot(at.x - from.x, at.y - from.y) <= this.tuning.slop;
+    if (this.#held?.id === id && !isNear(this.#held.from)) this.#leave();
     const one = this.#down.get(id);
     if (!one) return;
-    const isIn = one.press.move ? one.press.move(at) : Math.hypot(at.x - one.from.x, at.y - one.from.y) <= SLOP;
+    const isIn = one.press.move ? one.press.move(at) : isNear(one.from);
     if (!isIn) this.#end(id, "away");
   }
 
@@ -196,11 +245,19 @@ export class Fingers {
       "pointerup",
       (event) => {
         this.#move(event.pointerId, of(event));
-        this.#end(event.pointerId, "up");
+        const held = this.#held?.id === event.pointerId ? this.#held : undefined;
+        if (held) this.#leave();
+        // Whoever held it as long as a hold is didn't mean a tap under it. What was moved there already stays as it is.
+        const isLong = held && !this.isUsed(held.id) && performance.now() - held.since >= this.tuning.hold;
+        this.#end(event.pointerId, isLong ? "away" : "up");
       },
       true,
     );
-    listen<PointerEvent>(window, "pointercancel", (event) => this.#end(event.pointerId, "away"), true);
+    const cancelled = ({ pointerId }: PointerEvent) => {
+      if (this.#held?.id === pointerId) this.#leave();
+      this.#end(pointerId, "away");
+    };
+    listen<PointerEvent>(window, "pointercancel", cancelled, true);
     // Last of all: by now whoever turns pages has asked.
     for (const name of ["pointerup", "pointercancel"])
       listen<PointerEvent>(window, name, ({ pointerId }) => this.#used.delete(pointerId));
@@ -232,7 +289,7 @@ export class Fingers {
     });
     // A finger that is held would open the browser's own menu, and be taken away.
     listen(host, "contextmenu", (event) => {
-      if (this.isDown || performance.now() - this.last < 1000) event.preventDefault();
+      if (this.isDown || this.#used.size > 0 || performance.now() - this.last < 1000) event.preventDefault();
     });
     listen(document, "visibilitychange", () => document.hidden && this.letGo());
     return () => {

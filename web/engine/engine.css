@@ -221,3 +221,16 @@
   margin: 0;
   max-width: 36em;
 }
+
+/* A display without a pointer, whatever the pointer is over. */
+.stage.stage.stage[data-bare],
+.stage.stage.stage[data-bare] * {
+  cursor: none;
+}
+/* A gauge is at once where its value is, also what a theme draws. */
+.stage[data-jumps] {
+  --glide: 0s;
+}
+.stage.stage.stage[data-jumps] * {
+  transition: none;
+}

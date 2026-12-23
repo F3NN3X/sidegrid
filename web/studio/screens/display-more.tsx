@@ -1,0 +1,140 @@
+import { USUAL } from "../../engine/actions/strokes.ts";
+import type { Display, TouchTuning } from "../../formats/types.ts";
+import { NumberField } from "../../ui/number.tsx";
+import { Switch } from "../../ui/switch.tsx";
+import { Fold } from "../form/fold.tsx";
+import { Line } from "../form/line.tsx";
+
+type Put = (next: Partial<Display>) => void;
+
+/** One that is on or off. What is as usual isn't written. */
+export function Turn(given: {
+  label: string;
+  hint?: string;
+  value: boolean | undefined;
+  usual: boolean;
+  onValue: (value: boolean | undefined) => void;
+}) {
+  const { label, hint, value, usual, onValue } = given;
+  const isOther = value !== undefined && value !== usual;
+  return (
+    <Line label={label} hint={hint} onReset={isOther ? () => onValue(undefined) : undefined}>
+      <Switch
+        checked={value ?? usual}
+        onChange={({ target }) => onValue(target.checked === usual ? undefined : target.checked)}
+      />
+    </Line>
+  );
+}
+
+function Amount(given: {
+  label: string;
+  hint?: string;
+  value: number | undefined;
+  usual: number;
+  min: number;
+  max: number;
+  onValue: (value: number | undefined) => void;
+}) {
+  const { label, hint, value, usual, min, max, onValue } = given;
+  const isOther = value !== undefined && value !== usual;
+  return (
+    <Line
+      label={label}
+      hint={isOther ? `Usually ${usual}.` : hint}
+      onReset={isOther ? () => onValue(undefined) : undefined}
+    >
+      <NumberField
+        {...{ min, max }}
+        value={value ?? usual}
+        onValue={(next) => onValue(next === undefined || next === usual ? undefined : next)}
+      />
+    </Line>
+  );
+}
+
+/** As many pictures a second as there are when nothing is said: see schemas/display.schema.json. */
+const FPS = 60;
+
+/** How fingers are read, with the ends each number has in schemas/touch-tuning.schema.json. */
+const FINGERS = [
+  { key: "slop", label: "A tap may move (px)", min: 0, max: 100 },
+  { key: "hold", label: "A hold takes (ms)", min: 150, max: 3000 },
+  { key: "swipe", label: "A swipe is this far (px)", min: 10, max: 1000 },
+  { key: "flick", label: "A flick is this fast (px a second)", min: 50, max: 5000 },
+] as const;
+const SHOWN = [
+  { key: "dots", label: "Show dots under fingers" },
+  { key: "strip", label: "Show how a touch was read" },
+  { key: "actions", label: "Show what a touch did" },
+] as const;
+
+const count = (all: object) => Object.values(all).filter((one) => one !== undefined).length;
+
+function Fingers({ touch = {}, put }: { touch?: TouchTuning; put: Put }) {
+  const { slop, hold, swipe, flick, show = [] } = touch;
+  const change = (more: TouchTuning) => {
+    const next = { ...touch, ...more };
+    put({ touch: count(next) > 0 ? next : undefined });
+  };
+  const turn = (key: (typeof SHOWN)[number]["key"], isOn: boolean) => {
+    const next = SHOWN.map((one) => one.key).filter((one) => (one === key ? isOn : (show as string[]).includes(one)));
+    change({ show: next.length > 0 ? (next as TouchTuning["show"]) : undefined });
+  };
+  return (
+    <Fold id="display.touch" title="How fingers are read" changed={count({ slop, hold, swipe, flick }) + show.length}>
+      {FINGERS.map(({ key, ...rest }) => (
+        <Amount
+          key={key}
+          {...rest}
+          value={touch[key]}
+          usual={USUAL[key]}
+          onValue={(value) => change({ [key]: value })}
+        />
+      ))}
+      {SHOWN.map(({ key, label }) => (
+        <Turn
+          key={key}
+          label={label}
+          value={(show as string[]).includes(key)}
+          usual={false}
+          onValue={(value) => turn(key, value === true)}
+        />
+      ))}
+    </Fold>
+  );
+}
+
+/** What few displays need. */
+export function More({ own, put }: { own: Display; put: Put }) {
+  const { fps, glide, glow, refresh, touch } = own;
+  return (
+    <Fold id="display.more" title="More" changed={count({ fps, glide, glow, refresh, touch })}>
+      <Amount
+        label="Pictures a second, at most"
+        hint="Fewer cost less, and movement is less smooth."
+        value={fps}
+        usual={FPS}
+        min={5}
+        max={240}
+        onValue={(fps) => put({ fps })}
+      />
+      <Turn label="Gauges glide" value={glide} usual={true} onValue={(glide) => put({ glide })} />
+      <Turn
+        label="Graphs glow"
+        hint="In themes where they do."
+        value={glow}
+        usual={true}
+        onValue={(glow) => put({ glow })}
+      />
+      <Turn
+        label="Load again every night"
+        hint="Between 4 and 6, when nobody touches it."
+        value={refresh}
+        usual={true}
+        onValue={(refresh) => put({ refresh })}
+      />
+      <Fingers touch={touch} put={put} />
+    </Fold>
+  );
+}

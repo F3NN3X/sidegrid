@@ -2,12 +2,14 @@
 // outside reaches in, and none gets out.
 import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { Page, Widget, WireLit, WireLiveAsk } from "../formats/types";
-import { Fingers } from "./actions/fingers";
+import type { Page, TouchTuning, Widget, WireLit, WireLiveAsk } from "../formats/types";
+import { Fingers, type Holds } from "./actions/fingers";
+import { tuningOf } from "./actions/strokes";
 import { Card, Place } from "./card";
 import { Loads } from "./effects/loads";
 import { useEffects } from "./effects/use";
 import { Fitter } from "./fit/fit";
+import { keepsPace } from "./frames";
 import { comeIn } from "./grid/come";
 import { type Item, place, type Size } from "./grid/place";
 import { whyGone, whyNoScript } from "./missing";
@@ -41,7 +43,9 @@ function useRoot() {
   const [size, setSize] = useState<Size>();
   useLayoutEffect(() => {
     const node = host.current as HTMLDivElement;
-    setRoot(node.shadowRoot ?? node.attachShadow({ mode: "open" }));
+    const own = node.shadowRoot ?? node.attachShadow({ mode: "open" });
+    keepsPace(own);
+    setRoot(own);
     const observer = new ResizeObserver(() => {
       const [width, height] = [node.clientWidth, node.clientHeight];
       setSize((before) => (before?.width === width && before.height === height ? before : { width, height }));
@@ -103,6 +107,8 @@ interface Given {
   isDark?: boolean;
   /** Nobody can press anything now, such as on a display that dimmed: what is held is let go. */
   isShut?: boolean;
+  /** What lies over the page and takes a hold. The same object each time. */
+  holds?: Holds;
 }
 const NOTHING: Item[] = [];
 const NONE: WireLit[] = [];
@@ -207,7 +213,7 @@ function next(pages: Page[], page: string | undefined, by: 1 | -1): Page | undef
   return at < 0 ? all[0] : all[at + by];
 }
 
-function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut = isDark }: Given) {
+function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut = isDark, holds }: Given) {
   const { host, root, size } = useRoot();
   const readers = useReaders(source);
   const painter = useRef<Painter>(undefined);
@@ -237,7 +243,11 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
     const to = next(pages, shown?.id, by);
     if (to) void source.touch({ page: to.id });
   };
-  const open = useSwipe(root?.host ?? null, edges, display.dots === true ? turn : undefined, fingers);
+  const open = useSwipe(root?.host ?? null, edges, { turn, hasOne: display.dots === true }, fingers);
+  useLayoutEffect(() => {
+    fingers.tuning = tuningOf(display.touch as TouchTuning | undefined);
+    fingers.holds = holds ?? {};
+  }, [fingers, display, holds]);
 
   const items = useMemo(
     () => (screen && shown && size ? place(screen, shown, size, { display, widgets: own.widgets, open }) : NOTHING),
@@ -304,7 +314,14 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
         shared &&
         createPortal(
           <Dark value={isDark === true}>
-            <div className="stage" ref={stage} data-page={shown?.id} data-dark={isDark ? "" : undefined}>
+            <div
+              className="stage"
+              ref={stage}
+              data-page={shown?.id}
+              data-dark={isDark ? "" : undefined}
+              data-bare={display.cursor === false ? "" : undefined}
+              data-jumps={display.glide === false ? "" : undefined}
+            >
               {readers && (
                 <Back {...{ source, readers, outfit, isStill: isCalm }} back={backOf(screen, shown)} told={setTones} />
               )}

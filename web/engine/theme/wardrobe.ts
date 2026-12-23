@@ -27,6 +27,8 @@ export interface Wanted extends ThemeAsked {
   changes?: ThemeChanges;
   /** A font of the user's library for all text, before the one in `changes`. */
   font?: string;
+  /** Nothing glows on its graphs. */
+  isMatt?: boolean;
 }
 
 /** What it wears: made once, and another object only when it looks different. */
@@ -368,12 +370,12 @@ class Entry {
   }
 
   #make(): Outfit {
-    const { use, palette } = this.#wanted;
+    const { use, palette, isMatt } = this.#wanted;
     const changes = this.#changes();
     const isOwn = this.#theme !== undefined || use === CLASSIC;
     const gone = [...this.#gone].map((font) => `The font ${font} isn't in the library, so it is as without it.`);
     const made = (given: Omit<Given, "classic">, families: Families, said: string[]): Outfit => {
-      const whole = wholeOf({ classic: classic as unknown as Theme, ...given });
+      const whole = wholeOf({ classic: classic as unknown as Theme, isMatt, ...given });
       const kit = new Kit(whole);
       const pictures = this.#picturesOf(whole, kit);
       const { sheet, shape } = themeSheet(whole, families, pictures);

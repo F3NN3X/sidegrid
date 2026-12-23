@@ -1,0 +1,40 @@
+/* Over the page, and never in the way of a finger. */
+.fault {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.fault i {
+  position: absolute;
+  inset: -28px auto auto -28px;
+  box-sizing: border-box;
+  width: 56px;
+  height: 56px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #ffffff40;
+  box-shadow: 0 0 0 2px #000a;
+}
+.fault i[data-gone] {
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.fault .strip {
+  position: absolute;
+  inset: auto auto 0 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 5px 12px;
+  border-radius: 0 8px 0 0;
+  background: #000c;
+  color: #ededf0;
+  font:
+    13px / 1.45 Consolas,
+    monospace;
+}
+.fault p {
+  margin: 0;
+  white-space: pre-line;
+}

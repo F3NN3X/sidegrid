@@ -11,10 +11,18 @@ export interface Scene {
   outfit?: Outfit;
 }
 
-function wantedOf({ themes, changes, screen }: WireOwnScreen, choice: ThemeChoice): Wanted {
+function wantedOf({ themes, changes, screen, display }: WireOwnScreen, choice: ThemeChoice): Wanted {
   const { use, palette, options } = typeof choice === "string" ? { use: choice } : choice;
   const changed = ownOf(changes, use) as Wanted["changes"];
-  return { use, version: ownOf(themes, use), palette, options, changes: changed, font: screen?.font };
+  return {
+    use,
+    version: ownOf(themes, use),
+    palette,
+    options,
+    changes: changed,
+    font: screen?.font,
+    isMatt: display.glow === false || undefined,
+  };
 }
 
 /**

@@ -38,7 +38,10 @@ pub enum Act {
         page: String,
     },
     EndTry,
+    /// Locks the page, or unlocks it when it is locked.
     Lock,
+    /// Does nothing when it isn't locked.
+    Unlock,
     Next,
     Back,
     Dim(f64),
@@ -310,6 +313,7 @@ impl Brain {
                 Act::Try { page, .. } => desk.try_out(page, now),
                 Act::EndTry => desk.end_try(),
                 Act::Lock => desk.lock(now),
+                Act::Unlock if desk.is_locked_now() => desk.lock(now),
                 Act::Next => desk.turn(true, now),
                 Act::Back => desk.turn(false, now),
                 Act::Dim(brightness) => desk.dim(*brightness, now),

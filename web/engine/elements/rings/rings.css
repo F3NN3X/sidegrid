@@ -57,6 +57,6 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .rings .filled {
-    transition: stroke-dashoffset 0.4s;
+    transition: stroke-dashoffset 0.4s var(--glides, ease);
   }
 }

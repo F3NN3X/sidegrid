@@ -1,4 +1,5 @@
 import type { Symbol as SymbolSpec } from "../../../formats/types";
+import { setRound } from "../../frames";
 import { Icon } from "../../icons/icon";
 import type { Scope } from "../../scope";
 import type { Look } from "../../values/readers";
@@ -32,7 +33,7 @@ export function SymbolElement({ spec, scope }: { spec: SymbolSpec; scope: Scope 
         node.style.setProperty("--share", full.share.toFixed(4));
       }
       mark(node, "data-spins", round ? "" : undefined);
-      if (round) node.style.setProperty("--round", round);
+      if (round) setRound(node, round);
     };
   };
   return (

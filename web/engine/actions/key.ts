@@ -6,8 +6,8 @@ import { type End, type Fingers, type Press, pressed, type Touched } from "./fin
 import { Marks } from "./marks";
 import { pressKey } from "./press";
 
-/** Milliseconds that a finger holds: for what a hold does, and for what has to be held before it is done. */
-const [HOLD, SURE] = [500, 900];
+/** So many ms longer than a hold is one before something is done that has to be held for. */
+const SURE = 400;
 /** How long the second touch, or the hold that was asked for, is waited for. */
 const AGAIN = 4000;
 /** After this long a command that has no answer yet says that it is running: most have one before. */
@@ -109,9 +109,9 @@ export class Key implements Touched {
 
   #press(needs: Deed["needs"], { tap, hold }: { tap?: Deed; hold?: Deed }, waits: unknown): Press {
     let isDone = false;
-    const held = hold ?? (needs === "hold" ? tap : undefined);
+    const held = this.#fingers.isHoldTaken ? undefined : (hold ?? (needs === "hold" ? tap : undefined));
     const isAsked = held !== undefined && (hold ? hold.needs === "hold" : true);
-    const lasts = isAsked ? SURE : HOLD;
+    const lasts = this.#fingers.tuning.hold + (isAsked ? SURE : 0);
     if (isAsked) this.#marks.show("hold", { lasts });
     const timer =
       held &&
@@ -179,7 +179,8 @@ export class Key implements Touched {
     const down = () => {
       up ??= pressKey(said, connection, deck, key);
     };
-    const timer = setTimeout(down, this.#fingers.swiped(this.#node) ? RESTS_IN_SWIPE : RESTS);
+    const rests = this.#fingers.swiped(this.#node) ? RESTS_IN_SWIPE : RESTS;
+    const timer = this.#fingers.isHoldTaken ? undefined : setTimeout(down, rests);
     return {
       isUsed: () => up !== undefined,
       end: (how, say) => {

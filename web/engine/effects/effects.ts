@@ -1,6 +1,7 @@
 // The effects of a stage: what lies still over it, the short moments of a card, and the scripts, which run in a worker of their own. It
 // looks at what the page wears and starts only what that has. With another theme, size, palette or page nothing of the one before stays.
 import type { WireAlert, WireOwnScreen } from "../../formats/types";
+import { frameTime, onFrames } from "../frames";
 import type { Item } from "../grid/place";
 import { canRun, type Scripts } from "../scripts/scripts";
 import type { Source } from "../source";
@@ -162,6 +163,7 @@ export class EffectsOf {
         size: this.#sizeOf(this.#now?.size ?? (size as Size)),
         palette: this.#now?.outfit?.whole.palette,
         cards: this.#read?.cards,
+        least: frameTime(),
         isNew: true,
         events: this.#read?.cards.map(({ id }) => this.#arrives(id, id)),
       }),
@@ -169,6 +171,7 @@ export class EffectsOf {
       rests: ({ name }, why, minutes) => say(`The effect "${name}" rests for ${minutes} minutes: ${why}.`),
       failed: (why) => say(`The effects can't run here: ${why}.`),
     });
+    onFrames(() => this.#run?.tell({ least: frameTime() }), signal);
     loads.heard = (card, isUp) => {
       this.#loads.push({ card, isUp });
       this.#later();

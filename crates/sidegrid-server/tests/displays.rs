@@ -181,6 +181,25 @@ fn a_display_is_given_only_what_its_screen_names() {
     let post = |path: &str, body: Value| ask(&server, &open, "POST", path, &body);
     assert_eq!(post("/api/do", json!({ "do": "media.next" })), no);
     assert_eq!(post("/api/do", json!({ "do": "screen.mute" })), no);
+    // No key on its screen locks the page. One that is locked is unlocked from the display all the same, and never locked by that.
+    let lock = json!({ "do": "screen.lock" });
+    assert_eq!(post("/api/do", lock.clone()), no);
+    let locked = server.as_app(
+        "POST",
+        "/api/do?display=open",
+        &[],
+        lock.to_string().as_bytes(),
+    );
+    assert_eq!(locked.status, 202);
+    assert_eq!(post("/api/do", json!({ "do": "screen.next" })), no);
+    assert_eq!(post("/api/do", lock), no);
+    let turn = || post("/api/touch", json!({ "page": "one" })).0;
+    assert_eq!(turn(), 409);
+    for _ in 0..2 {
+        let unlock = json!({ "do": "screen.lock", "with": { "on": false } });
+        assert_eq!(post("/api/do", unlock).0, 202);
+        assert_eq!(turn(), 204);
+    }
     assert_eq!(post("/api/touch", json!({ "screen": "mine/secret" })), no);
     assert_eq!(post("/api/touch", json!({ "page": "none" })).0, 404);
     assert_eq!(post("/api/touch", json!({ "page": "one" })).0, 204);

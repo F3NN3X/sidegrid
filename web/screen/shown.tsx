@@ -1,9 +1,13 @@
 import { type TouchEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Holds } from "../engine/actions/fingers.ts";
+import { tuningOf } from "../engine/actions/strokes.ts";
+import { atMost } from "../engine/frames.ts";
 import { whyGone } from "../engine/missing.ts";
 import type { Drawn } from "../engine/source.ts";
 import { Stage } from "../engine/stage.tsx";
 import { connectLive, type Live, type LiveStatus } from "../engine/values/live.ts";
 import type {
+  Display,
   WireLiveAlert,
   WireLiveAsk,
   WireLiveIsland,
@@ -14,8 +18,13 @@ import type {
   WireValueList,
 } from "../formats/types.ts";
 import { type Lost, useLost } from "./lost.ts";
+import { Marks } from "./marks/marks.tsx";
+import { useNightly } from "./nightly.ts";
+import { Did } from "./panel/did.ts";
+import { Fault } from "./panel/fault.tsx";
 import { seldom } from "./seldom.ts";
 import { ask, follow, send } from "./server.ts";
+import { useShift } from "./shift.ts";
 import { sourceOf } from "./source.ts";
 
 /** What is told of the screen and the values, unless it's the same as before: then nothing is drawn again. */
@@ -101,9 +110,13 @@ function useShown(gone: () => void) {
     setLive(connection);
     return () => connection.close();
   }, [gone, read]);
-  const source = useMemo(() => live && sourceOf(live, wondering.wonder, () => frames.current), [live, wondering]);
+  const did = useMemo(() => new Did(), []);
+  const source = useMemo(
+    () => live && did.of(sourceOf(live, wondering.wonder, () => frames.current)),
+    [live, wondering, did],
+  );
   const says = useMemo(() => ({ alert: alert?.show, lit: alert?.lit, island, asks }), [alert, island, asks]);
-  return { source, drawn, page, says, power, status };
+  return { source, drawn, page, says, power, status, did };
 }
 
 /** Milliseconds between two touches that are told: the server only has to know that there is somebody. */
@@ -115,7 +128,8 @@ function useTouches(isShut: boolean) {
   const woke = useRef<string>(undefined);
   useEffect(() => {
     let last = Number.NEGATIVE_INFINITY;
-    const touched = ({ timeStamp }: Event) => {
+    const touched = (event: Event) => {
+      const { timeStamp } = event;
       if (!isShut && timeStamp - last < TOUCHED) return;
       last = timeStamp;
       void send("/api/touch", {}).catch(() => {});
@@ -154,15 +168,30 @@ function Note({ lost: { since, isGone } }: { lost: Lost }) {
   return <p>{isGone ? `Sidegrid isn't running. Last seen at ${at}.` : "Not connected."}</p>;
 }
 
+/** Pictures a second, when nothing else is set. */
+const FPS = 60;
+
+/** What the display is set to, of what this page does itself. Without a screen it is as usual. */
+function useSettings({ fps = FPS, cursor, shift, refresh }: Partial<Display>, isThere: boolean) {
+  useEffect(() => atMost(fps), [fps]);
+  useEffect(() => void document.documentElement.toggleAttribute("data-bare", cursor === false), [cursor]);
+  useShift(shift === true);
+  useNightly(isThere && refresh !== false);
+}
+
 /** What the display shows. `gone` is called when its key is no good any more. */
 export function Shown({ gone }: { gone: () => void }) {
-  const { source, drawn, page, says, power: told, status } = useShown(gone);
+  const { source, drawn, page, says, power: told, status, did } = useShown(gone);
   const lost = useLost(status);
   const power = told && lost ? LIT : told;
   // Nobody can choose what isn't seen: the first touch only has it lit again.
   const isShut = power?.brightness === 0 || power?.idle === true;
   useTouches(isShut);
   const own = drawn?.own;
+  const display = (own?.display ?? {}) as Partial<Display>;
+  const tuning = useMemo(() => tuningOf(display.touch), [display.touch]);
+  useSettings(display, own !== undefined);
+  const [holds] = useState<Holds>(() => ({}));
   // A widget says in its own place that it's gone. The rest is the screen this display was given.
   const pinned = own?.screen?.pinned ?? [];
   const cards = [...(own?.screen?.pages.flatMap((page) => page.cards) ?? []), ...pinned];
@@ -180,6 +209,7 @@ export function Shown({ gone }: { gone: () => void }) {
             says={says}
             isDark={power?.brightness === 0}
             isShut={isShut}
+            holds={holds}
           />
         </div>
       )}
@@ -188,12 +218,14 @@ export function Shown({ gone }: { gone: () => void }) {
           <h1>No screen</h1>
         </main>
       )}
+      {!lost && own?.screen && page && <Marks page={page} own={own} hold={tuning.hold} holds={holds} />}
       <aside>
         {lost && <Note lost={lost} />}
         {notes.map((say) => (
           <p key={say}>{say}</p>
         ))}
       </aside>
+      <Fault tuning={tuning} show={display.touch?.show ?? []} did={did} isLinked={status === "open"} />
       {power && <Veil power={power} isShut={isShut} />}
     </>
   );

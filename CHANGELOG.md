@@ -14,6 +14,9 @@ Sidegrid is written anew. What is there so far:
 - There are screens to start with: for this PC, games, music, streaming, a home server and a quiet clock.
 - The first start leads to a screen with live values on a display in five steps. Settings and Ctrl+K open it again.
 - A display is let in by a code, and each has a screen of its own.
+- A display has no pointer, fewer pictures a second, or a picture that moves a little against burn-in when you want that, and loads itself again at night.
+- A display says until when its rules wait after a touch, and that its page is locked. A hold ends either, and a tap there is for what lies under it.
+- How fingers are read is set for each display, and it shows what it read. Two fingers turn the page on every display.
 - A widget is changed or put together from its parts, with settings and presets of its own.
 - Ctrl+K finds screens, pages, widgets, values, themes and connections, and ? lists the shortcuts.
 - Rules change the page or what a widget shows when something is so.

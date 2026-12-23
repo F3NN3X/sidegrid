@@ -1,6 +1,7 @@
 // The script of one card, on the page. It collects what the script reads, asks for a view when any of it is another, at most once a frame and
 // once at a time, and hands on what is new in the answer. A card that isn't on the page has none.
 import type { Element, Widget } from "../../formats/types";
+import { nextFrame } from "../frames";
 import { type Get, holds } from "../logic/condition";
 import { filled } from "../logic/filled";
 import type { Names, Placed } from "../values/names";
@@ -180,11 +181,10 @@ export class Script implements Owner {
     if (this.#next || !this.#hasBegun || this.#isAsked || !this.#isOther || !this.#said.isNeeded) return;
     // No frame comes while nobody can see the page, so nothing is asked then.
     const inFrame = () => {
-      const frame = requestAnimationFrame(() => {
+      this.#next = nextFrame(() => {
         this.#next = undefined;
         this.#ask();
       });
-      this.#next = () => cancelAnimationFrame(frame);
     };
     const ms = this.#wait();
     if (ms <= 0) return inFrame();

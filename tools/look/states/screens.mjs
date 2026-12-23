@@ -56,7 +56,7 @@ const three = [
 ];
 const many = range(40).map((i) => display(`d${i}`, i % 5 ? `Display ${i + 1}` : `${LONG} ${i}`, `screen-${i}`, i % 3));
 const settingsOf = {
-  desk: { brightness: 80, dots: true },
+  desk: { brightness: 80, dots: true, cursor: false, fps: 30, touch: { hold: 800, show: ["dots"] } },
   kitchen: { page: "music", idle: { minutes: 15, brightness: 10 }, effects: "calm" },
 };
 const documentOf = (list) => ({
@@ -134,6 +134,15 @@ export const states = [
   { name: "usual", ...usually },
   { name: "display", at: "screens/display/desk", ...usually },
   { name: "away", at: "screens/display/kitchen", ...usually },
+  {
+    name: "display-more",
+    at: "screens/display/desk",
+    ...usually,
+    act: async (p) => {
+      for (const title of ["More", "How fingers are read"]) await p.locator("summary", { hasText: title }).click();
+      await p.getByText("Show what a touch did").scrollIntoViewIfNeeded();
+    },
+  },
   { name: "left", answers: left, until: (p) => p.getByText("to be let in again: open"), open },
   { name: "nobody", at: "screens/display/nobody", ...usually },
   { name: "screen", at: "screens/screen/desk", ...usually },

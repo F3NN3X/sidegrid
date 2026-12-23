@@ -1,4 +1,5 @@
 // How something that shows sound moves between the readings, which come 20 times a second. Pure: whoever draws says what time it is.
+import { frameTime, nextFrame } from "../../frames";
 
 /** Seconds. A rise or a fall of 0 is at once, and without a hold there is no mark of the loudest. */
 export interface Moves {
@@ -87,7 +88,8 @@ const FRAME = 12;
 /** Draws when it is told to, and goes on by itself only as long as `draw` says that something still moves. */
 export class Drawing {
   readonly #draw: (now: number) => number | undefined;
-  #frame = 0;
+  /** Calls off the next one. */
+  #next: (() => void) | undefined;
   #timer: ReturnType<typeof setTimeout> | undefined;
   #last = 0;
   readonly #least: number;
@@ -100,25 +102,29 @@ export class Drawing {
 
   /** Something is another. What is moving already takes it with its next frame. */
   wake() {
-    if (this.#frame === 0) this.now();
+    if (this.#next) return;
+    if (frameTime() > 0) this.#ask();
+    else this.now();
   }
 
   now = () => {
     this.close();
     this.#last = performance.now();
     const next = this.#draw(this.#last);
-    if (next === 0) this.#frame = requestAnimationFrame(this.#next);
-    else if (next !== undefined) this.#timer = setTimeout(this.now, next);
+    if (next === 0) this.#ask();
+    else if (next !== undefined) this.#timer = setTimeout(() => this.wake(), next);
   };
 
-  #next = () => {
-    if (performance.now() - this.#last < this.#least) this.#frame = requestAnimationFrame(this.#next);
-    else this.now();
-  };
+  #ask() {
+    this.#next = nextFrame(() => {
+      if (performance.now() - this.#last < this.#least) this.#ask();
+      else this.now();
+    });
+  }
 
   close() {
-    cancelAnimationFrame(this.#frame);
+    this.#next?.();
     clearTimeout(this.#timer);
-    this.#frame = 0;
+    this.#next = undefined;
   }
 }
