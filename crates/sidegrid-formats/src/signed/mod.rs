@@ -12,10 +12,10 @@ pub use catalog::{Author, Catalog, Listed, Needs, Pulled, Reviewed, Version};
 pub use keys::Keys;
 #[cfg(feature = "stand-in")]
 pub use keys::stand_in;
-pub use market::{MARKET, Market, Off, State, off};
+pub use market::{MARKET, Market, Off, SIGNED, State, off};
 pub use statement::{About, Statement};
 
-use jiff::Timestamp;
+pub use jiff::Timestamp;
 use serde::de::{Deserialize, DeserializeOwned, Deserializer, Error};
 use serde_json::Value;
 use std::fmt;

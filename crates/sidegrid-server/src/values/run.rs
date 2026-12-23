@@ -15,12 +15,13 @@ pub struct Sources {
 
 /// The sources to run: every one there is, or those `SIDEGRID_SOURCES` names. A test takes the ones that don't look at this PC.
 pub fn chosen() -> Vec<Arc<dyn Source>> {
+    all().into_iter().filter(|s| is_chosen(s.id())).collect()
+}
+
+/// Whether this one may be asked. Themely, which is no source, has a name there too.
+pub fn is_chosen(id: &str) -> bool {
     let only = std::env::var("SIDEGRID_SOURCES").ok();
-    let is_in = |id: &str| {
-        only.as_ref()
-            .is_none_or(|only| only.split(',').any(|o| o == id))
-    };
-    all().into_iter().filter(|s| is_in(s.id())).collect()
+    only.is_none_or(|only| only.split(',').any(|own| own == id))
 }
 
 impl Sources {

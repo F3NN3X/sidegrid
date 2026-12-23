@@ -261,6 +261,7 @@ mod tests {
     #[test]
     fn a_refusal_is_the_services_own_and_an_old_refresh_token_stays() {
         let said = |status, body: &str| Said {
+            headers: Default::default(),
             status,
             body: body.as_bytes().to_vec(),
         };

@@ -1,5 +1,6 @@
 //! The list of the packages that are installed, from which file, and what the user said yes to. It is the last thing that is written
 //! when something is installed or removed, so what it says is what is so.
+use super::vouched;
 use crate::store::{Refused, Store, disk};
 use serde_json::{Value, json};
 use sidegrid_formats::installed::{INSTALLED, List, Record};
@@ -79,15 +80,21 @@ pub fn write(root: &Path, list: &List) -> Result<(), Refused> {
 }
 
 /// What a backup says of the packages: which there were, so a PC without them can say what is missing. What the user said yes to is not
-/// in it, because another package can have the name there.
+/// in it, because another package can have the name there. What Themely said of one is: it is about that very file.
 pub fn for_backup(root: &Path) -> Vec<Value> {
     let list = read(root).unwrap_or_default().packages.into_iter();
-    list.map(|(id, own)| json!({ "id": id, "title": own.title, "version": own.version }))
-        .collect()
+    let one = |(id, own): (String, Record)| {
+        let mut told = json!({ "id": id, "title": own.title, "version": own.version });
+        if let Some(word) = vouched::word(root, &id, &own) {
+            told["word"] = word;
+        }
+        told
+    };
+    list.map(one).collect()
 }
 
 /// The packages a backup had, as they are kept on the list until they are installed.
-pub fn from_backup(packages: &[Value]) -> impl Iterator<Item = (String, Record)> {
+pub fn from_backup(packages: &[Value]) -> impl Iterator<Item = (String, Record, Option<&Value>)> {
     packages.iter().take(MOST_OF_A_BACKUP).filter_map(|own| {
         let text = |key: &str| own[key].as_str().unwrap_or_default().to_string();
         let short = |key: &str| text(key).chars().take(LONGEST_TITLE).collect();
@@ -102,7 +109,8 @@ pub fn from_backup(packages: &[Value]) -> impl Iterator<Item = (String, Record)>
             with: BTreeMap::new(),
         };
         let id = text("id");
-        is_package(&id).then_some((id, record))
+        let word = vouched::from_backup(own);
+        is_package(&id).then_some((id, record, word))
     })
 }
 

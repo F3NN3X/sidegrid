@@ -14,6 +14,7 @@ pub mod listen;
 pub mod live;
 pub mod log;
 pub mod logic;
+pub mod market;
 pub mod outside;
 pub mod packages;
 pub mod pc;

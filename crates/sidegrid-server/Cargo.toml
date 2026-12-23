@@ -44,6 +44,8 @@ windows-sys = { version = "0.61", features = ["Win32_Devices_Display", "Win32_Fo
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [dev-dependencies]
+# With a root key of the made-up Themely, in tests only.
+sidegrid-formats = { path = "../sidegrid-formats", features = ["stand-in"] }
 # In the place of a server with a certificate of its own.
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 # Everything the sources ask for goes to a stand-in on this PC, in tests only.

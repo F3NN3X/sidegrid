@@ -1,0 +1,407 @@
+//! Themely, the shop for packages. This server asks it, and no page does. What it says is believed when it is signed: its keys, its catalog,
+//! and its word for each package. What it only shows, such as texts and prices, decides nothing.
+//!
+//! What was heard last is kept, so the shop can be looked at without a network. It is asked for again when somebody looks at it, or when it is
+//! needed and older than six hours. `tools/themely/README.md` has all of it as it goes over the wire.
+mod ask;
+mod get;
+mod kept;
+mod pictures;
+mod shelf;
+
+use crate::packages::{self, Packages, sentences};
+use crate::store::Store;
+use crate::{clock, log};
+use ask::How;
+use kept::{Kept, Seen};
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use sidegrid_formats::signed::{
+    Catalog, Keys, Listed, Market, Pulled, Reviewed, Timestamp, Version, What, Wrong,
+};
+use sidegrid_sources::asking::Pace;
+use std::collections::BTreeSet;
+use std::fmt;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
+use tokio::sync::Semaphore;
+
+const KEYS: (What, &str, &str) = (What::Keys, "/api/v1/keys", "x-key-list-sequence");
+const CATALOG: (What, &str, &str) = (What::Catalog, "/api/v2/catalog", "x-catalog-sequence");
+const SHELF: &str = "/api/v2/shelf.json";
+const LARGEST_KEYS: usize = 256 * 1024;
+const LARGEST: usize = 16 * 1024 * 1024;
+/// So long nobody asks again: Themely's own answers are kept that long on the way.
+const JUST: Duration = Duration::from_secs(60);
+const LONG: Duration = Duration::from_secs(6 * 3600);
+/// The word in `SIDEGRID_SOURCES` for it.
+pub const NAME: &str = "themely";
+
+/// Why there is nothing from Themely.
+#[derive(Debug)]
+pub enum Not {
+    /// It can't be asked now: why, in a few words.
+    Away(String),
+    /// What came isn't believed.
+    Wrong(Wrong),
+    /// The catalog is past its date.
+    Old,
+    Missing,
+    /// It costs something, and nobody is signed in.
+    SignIn,
+    /// It costs something, and isn't bought.
+    Buy,
+    /// Themely took it back: why.
+    Pulled(String),
+    /// It is a file with a plugin that Themely didn't sign, or whether it did can't be asked now.
+    Unsigned {
+        is_known: bool,
+    },
+    Say(String),
+    /// What was got can't be installed.
+    Package(packages::Not),
+    Failed,
+}
+
+impl From<packages::Not> for Not {
+    fn from(why: packages::Not) -> Self {
+        Self::Package(why)
+    }
+}
+
+impl fmt::Display for Not {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        const FOLDER: &str =
+            "If you are making it yourself, type its folder in the Marketplace instead.";
+        match self {
+            Self::Away(_) => f.write_str("Themely can't be reached now. Try again later."),
+            Self::Wrong(why) => write!(f, "{why} Nothing was installed or changed."),
+            Self::Old => f.write_str(
+                "The list from Themely is past its date, so nothing is installed from it. It is asked for again each time you look.",
+            ),
+            Self::Missing => f.write_str("Themely doesn't have this any more."),
+            Self::SignIn => f.write_str("This costs something. Sign in to Themely first."),
+            Self::Buy => f.write_str("You haven't bought this on Themely."),
+            Self::Pulled(why) => {
+                let why = why.trim_end_matches('.');
+                write!(f, "Themely took this version back, so it can't be installed: {why}.")
+            }
+            Self::Unsigned { is_known: true } => write!(
+                f,
+                "This package has a plugin, and Themely hasn't signed it, so its file can't be installed. {FOLDER}"
+            ),
+            Self::Unsigned { is_known: false } => write!(
+                f,
+                "This package has a plugin, and Themely can't be asked now whether it signed it, so its file can't be installed. Try again later. {FOLDER}"
+            ),
+            Self::Say(say) => f.write_str(say),
+            Self::Package(_) | Self::Failed => f.write_str("Something went wrong."),
+        }
+    }
+}
+
+pub struct Shop {
+    store: Arc<Store>,
+    /// Whether Themely may be asked at all. A test that doesn't have one of its own never asks the real one.
+    is_on: bool,
+    seen: Mutex<Option<Arc<Seen>>>,
+    /// Held while somebody asks. In it is what is kept as it came, once that was read.
+    asking: tokio::sync::Mutex<Option<(Kept, Market)>>,
+    fetching: Semaphore,
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// The version that this is the file of, when something may be installed from the catalog now.
+fn known<'a>(seen: &'a Seen, sum: &str) -> Option<(&'a Listed, &'a Version)> {
+    let is_current = seen.catalog.is_current(Timestamp::now());
+    let all = seen.catalog.packages.iter().filter(|_| is_current);
+    let mut all = all.flat_map(|own| own.versions.iter().map(move |version| (own, version)));
+    all.find(|(_, version)| version.sha256 == sum)
+}
+
+fn pulled<'a>(seen: Option<&'a Arc<Seen>>, id: &str, version: &str) -> Option<&'a Pulled> {
+    seen?.catalog.package(id)?.pulled(version)
+}
+
+impl Shop {
+    pub fn open(store: Arc<Store>, is_on: bool) -> Self {
+        Self {
+            store,
+            is_on,
+            seen: Mutex::default(),
+            asking: tokio::sync::Mutex::default(),
+            fetching: Semaphore::new(pictures::AT_ONCE),
+        }
+    }
+
+    /// What is believed of what was heard last.
+    async fn kept(&self) -> Option<Arc<Seen>> {
+        let seen = lock(&self.seen).clone();
+        if seen.is_some() {
+            return seen;
+        }
+        self.begun(&mut *self.asking.lock().await).await;
+        lock(&self.seen).clone()
+    }
+
+    /// Reads what is kept, the first time.
+    async fn begun<'a>(
+        &self,
+        asking: &'a mut Option<(Kept, Market)>,
+    ) -> Option<&'a mut (Kept, Market)> {
+        if asking.is_none() {
+            let store = Arc::clone(&self.store);
+            let read = move || store.within(|root| (Kept::read(root), kept::numbers(root)));
+            let read = tokio::task::spawn_blocking(read).await.ok()?;
+            *lock(&self.seen) = read.0.believed(&read.1).ok().map(Arc::new);
+            *asking = Some(read);
+        }
+        asking.as_mut()
+    }
+
+    /// What is believed now. It is asked for again when it was heard longer ago than `age`, and when that didn't go: why.
+    async fn look(&self, age: Duration, pace: Pace) -> (Option<Arc<Seen>>, Option<Not>) {
+        let is_new = |seen: &Arc<Seen>| seen.is_within(age);
+        if let Some(seen) = self.kept().await.filter(is_new) {
+            return (Some(seen), None);
+        }
+        let mut asking = self.asking.lock().await;
+        // Somebody else may have asked meanwhile.
+        let seen = lock(&self.seen).clone();
+        if seen.as_ref().is_some_and(is_new) {
+            return (seen, None);
+        }
+        let why = if !self.is_on {
+            Some(Not::Away("it isn't to be asked".into()))
+        } else if let Some((kept, numbers)) = self.begun(&mut asking).await {
+            self.ask(kept, numbers, pace).await.err()
+        } else {
+            Some(Not::Failed)
+        };
+        if let Some(why) = &why {
+            log::say(&format!("Themely's catalog isn't new: {why:?}"));
+        }
+        (lock(&self.seen).clone(), why)
+    }
+
+    /// The keys, then the catalog, then what is shown.
+    async fn ask(&self, kept: &mut Kept, numbers: &mut Market, pace: Pace) -> Result<(), Not> {
+        let how = How {
+            pace,
+            largest: LARGEST_KEYS,
+            known: None,
+            is_file: false,
+        };
+        let highest = numbers.keys;
+        let read = |bytes: &[u8], minisig: &str| Keys::read(bytes, minisig, highest);
+        let (keys, own) = ask::signed(KEYS, how, read).await?.ok_or(Not::Failed)?;
+        numbers.keys = keys.sequence;
+        kept.keys = own;
+        let how = How {
+            largest: LARGEST,
+            ..how
+        };
+        let done = ask_catalog(kept, numbers, &keys, how).await;
+        // Whatever came of that, the keys count from now on: what one signed that was taken back isn't believed any more.
+        let seen = kept.believed(numbers).ok().map(Arc::new);
+        (*lock(&self.seen)).clone_from(&seen);
+        let (store, kept, numbers) = (Arc::clone(&self.store), kept.clone(), numbers.clone());
+        let write = move || {
+            store.within(|root| kept.write(root));
+            kept::note(&store, &numbers);
+            if let Some(seen) = seen {
+                let shown = seen.shelf.values().flat_map(|own| own.pictures());
+                let shown: BTreeSet<_> = shown.map(str::to_string).collect();
+                pictures::tidy(&store, &shown);
+            }
+        };
+        let _ = tokio::task::spawn_blocking(write).await;
+        done
+    }
+
+    /// The shop as the studio shows it, as `WireMarket`. `is_now`: somebody pressed for it.
+    pub async fn told(&self, is_now: bool) -> Value {
+        let (seen, why) = match is_now {
+            true => self.look(Duration::ZERO, Pace::Person).await,
+            false => self.look(JUST, Pace::Waits).await,
+        };
+        let is_old = |seen: &Arc<Seen>| !seen.catalog.is_current(Timestamp::now());
+        let mut told = json!({
+            "packages": seen.as_ref().map(all).unwrap_or_default(),
+            "old": seen.as_ref().is_some_and(is_old),
+        });
+        if let Some(seen) = &seen {
+            told["asked"] = seen.asked.into();
+        }
+        if let Some(why) = why {
+            told["say"] = why.to_string().into();
+        }
+        told
+    }
+
+    /// Gets the newest version of this package with what it needs, and gives what the user is asked, as `WireOffer`.
+    pub async fn offer(&self, packages: &Arc<Packages>, id: &str) -> Result<Value, Not> {
+        let (seen, why) = self.look(JUST, Pace::Person).await;
+        if let Some(why) = why {
+            return Err(why);
+        }
+        let seen = seen.ok_or(Not::Failed)?;
+        if !seen.catalog.is_current(Timestamp::now()) {
+            return Err(Not::Old);
+        }
+        let listed = seen.catalog.package(id).ok_or(Not::Missing)?;
+        if let (None, Some(pulled)) = (listed.latest(), listed.pulled.first()) {
+            return Err(Not::Pulled(pulled.reason.clone()));
+        }
+        let version = get::newest(listed)?;
+        self.offer_of(packages, &seen, (listed, version), None)
+            .await
+    }
+
+    /// Looks at a file that somebody has. One that Themely signed is known by its sum, and is offered as if it came from there.
+    pub async fn offer_file(
+        &self,
+        packages: &Arc<Packages>,
+        file: impl AsRef<[u8]> + Send + Sync + 'static,
+    ) -> Result<Value, Not> {
+        let file = Arc::new(file);
+        let own = Arc::clone(&file);
+        let sum = move || {
+            let bytes = (*own).as_ref();
+            // A screen or a theme by itself was never on Themely.
+            let is_package = bytes.starts_with(b"PK");
+            is_package.then(|| crate::store::disk::hex(&Sha256::digest(bytes)))
+        };
+        let sum = tokio::task::spawn_blocking(sum).await;
+        let sum = sum.map_err(|_| Not::Failed)?;
+        let mut seen = None;
+        if let Some(sum) = &sum {
+            seen = self.look(LONG, Pace::Waits).await.0;
+            if let Some(found) = self.offer_known(packages, seen.as_ref(), sum, &file).await {
+                return found;
+            }
+        }
+        let (own, bytes) = (Arc::clone(packages), Arc::clone(&file));
+        let looked = tokio::task::spawn_blocking(move || own.offer((*bytes).as_ref())).await;
+        match looked.map_err(|_| Not::Failed)? {
+            Err(packages::Not::Unsigned { id, version }) => {
+                // It can be newer than what is kept here.
+                let (seen, why) = self.look(JUST, Pace::Person).await;
+                let sum = sum.unwrap_or_default();
+                if let Some(found) = self.offer_known(packages, seen.as_ref(), &sum, &file).await {
+                    return found;
+                }
+                if let Some(pulled) = pulled(seen.as_ref(), &id, &version) {
+                    return Err(Not::Pulled(pulled.reason.clone()));
+                }
+                let is_current = |seen: &Arc<Seen>| seen.catalog.is_current(Timestamp::now());
+                let is_known = why.is_none() && seen.as_ref().is_some_and(is_current);
+                Err(Not::Unsigned { is_known })
+            }
+            Ok(told) => {
+                let text = |key: &str| told[key].as_str().unwrap_or_default();
+                let Some(pulled) = pulled(seen.as_ref(), text("id"), text("version")) else {
+                    return Ok(told);
+                };
+                let (own, name) = (Arc::clone(packages), text("offer").to_string());
+                let _ = tokio::task::spawn_blocking(move || own.forget(&name)).await;
+                Err(Not::Pulled(pulled.reason.clone()))
+            }
+            Err(why) => Err(why.into()),
+        }
+    }
+
+    /// Whether nothing of this offer was taken back while the user thought about it, by what was heard last. When something was, it is gone.
+    pub async fn is_still_good(&self, packages: &Arc<Packages>, name: &str) -> Result<(), Not> {
+        let versions = packages.versions(name);
+        // From a folder of this PC: Themely has nothing to say of that, and may be long in answering another question.
+        if versions.is_empty() {
+            return Ok(());
+        }
+        let seen = self.kept().await;
+        let mut all = versions.into_iter();
+        let Some(why) = all.find_map(|(id, version)| pulled(seen.as_ref(), &id, &version).cloned())
+        else {
+            return Ok(());
+        };
+        let (own, name) = (Arc::clone(packages), name.to_string());
+        let _ = tokio::task::spawn_blocking(move || own.forget(&name)).await;
+        Err(Not::Pulled(why.reason))
+    }
+
+    /// None: Themely doesn't know this file, or can't be asked for its word now.
+    async fn offer_known(
+        &self,
+        packages: &Arc<Packages>,
+        seen: Option<&Arc<Seen>>,
+        sum: &str,
+        file: &Arc<impl AsRef<[u8]>>,
+    ) -> Option<Result<Value, Not>> {
+        let seen = seen?;
+        let found = known(seen, sum)?;
+        let bytes = (**file).as_ref().to_vec();
+        match self.offer_of(packages, seen, found, Some(bytes)).await {
+            Err(Not::Away(_)) => None,
+            done => Some(done),
+        }
+    }
+}
+
+/// The catalog, and what is shown of it. What is kept stays when it can't be had, or isn't believed.
+async fn ask_catalog(
+    kept: &mut Kept,
+    numbers: &mut Market,
+    keys: &Keys,
+    how: How<'_>,
+) -> Result<(), Not> {
+    let highest = &numbers.catalog;
+    let read = |bytes: &[u8], minisig: &str| Catalog::read(bytes, minisig, keys, highest);
+    let own = &kept.catalog;
+    let is_good = read(own.body.as_bytes(), &own.minisig).is_ok();
+    let known = own.etag.clone().filter(|_| is_good);
+    let how_new = How {
+        known: known.as_deref(),
+        ..how
+    };
+    if let Some((catalog, own)) = ask::signed(CATALOG, how_new, read).await? {
+        numbers.saw(&catalog);
+        kept.catalog = own;
+    }
+    kept.asked = clock::millis();
+    // Without it there are no pictures and prices, and all the rest is as it was.
+    if let Ok(said) = ask::get(SHELF, how).await
+        && let Ok(shelf) = String::from_utf8(said.body)
+        && shelf::read(shelf.as_bytes()).is_some()
+    {
+        kept.shelf = shelf;
+    }
+    Ok(())
+}
+
+/// Every package that has a version, as `WireMarketPackage`.
+fn all(seen: &Arc<Seen>) -> Vec<Value> {
+    let title = |id: &str| seen.catalog.package(id).map(|own| own.title.clone());
+    let one = |own: &Listed| {
+        let version = get::newest(own).ok().or_else(|| own.latest())?;
+        let needs = version.needs.packages.iter().map(|(id, oldest)| {
+            json!({ "id": id, "title": title(id).unwrap_or_else(|| id.clone()), "version": oldest })
+        });
+        let mut told = json!({
+            "id": own.id, "title": own.title, "publisher": own.author.login, "verified": own.author.verified,
+            "kinds": own.kinds, "version": version.version, "size": version.size, "moves": version.moves,
+            "may": sentences(&version.may), "needs": needs.collect::<Vec<_>>(),
+            "reviewed": match version.review_level { Reviewed::Automated => "program", Reviewed::Reviewed => "person" },
+        });
+        if !get::works(version) {
+            told["sidegrid"] = version.needs.sidegrid.clone().into();
+        }
+        if let Some(shown) = seen.shelf.get(&own.id) {
+            told["shown"] = shown.told();
+        }
+        Some(told)
+    };
+    seen.catalog.packages.iter().filter_map(one).collect()
+}

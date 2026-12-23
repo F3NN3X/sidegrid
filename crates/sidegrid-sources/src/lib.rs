@@ -57,8 +57,8 @@ pub use net::Net;
 pub mod asking {
     pub use crate::host::{PICTURE_LARGEST, media_type};
     pub use crate::net::certificate::is_fingerprint;
-    pub use crate::net::service::{Ask, Said, Sent, Stream, basic};
-    pub use crate::net::{Answer, Fail, Got, Pace, Reach, Validators};
+    pub use crate::net::service::{Ask, KNOWN, Said, Sent, Stream, basic};
+    pub use crate::net::{Answer, Fail, Got, Pace, Reach, Validators, is_stand_in};
 }
 #[cfg(feature = "stand-in")]
 pub use net::stand_in;

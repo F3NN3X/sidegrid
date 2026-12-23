@@ -70,6 +70,36 @@ const offer = {
   kept: { delete: false, title: "Box", author: "someone else" },
 };
 
+/** From Themely, with what it needs. */
+const signed = {
+  ...offer,
+  id: "acme.hall",
+  title: "Hall",
+  ask: "yes",
+  signed: true,
+  publisher: "acme",
+  code: false,
+  moves: true,
+  before: undefined,
+  kept: undefined,
+  inside: inside({ screens: ["Hall"] }),
+  needed: [
+    { id: "acme.box", title: "Box", version: "1.4.0", author: "acme", publisher: "acme", moves: false, asks: may },
+    {
+      id: "acme.tile",
+      title: "Tile",
+      version: "1.3.0",
+      author: "acme",
+      publisher: "acme",
+      moves: false,
+      asks: [may[0]],
+      before: { version: "1.4.0", author: "someone else", older: true },
+      leaves: ["Hall"],
+      kept: { title: "Tile", author: "someone else", delete: true },
+    },
+  ],
+};
+
 export const states = [
   { name: "empty", answers: { "/api/packages": { packages: [] } }, until: text("Nothing is installed yet") },
   {
@@ -116,6 +146,16 @@ export const states = [
       await p.getByLabel("Folder of a package").fill("C:\\made\\acme.box");
       await button(p, "Look").click();
       await button(p, "Hold to replace").waitFor();
+    },
+  },
+  {
+    name: "signed",
+    answers: { "/api/packages": { packages }, "/api/package-folder": signed },
+    until: text("Wall"),
+    act: async (p) => {
+      await p.getByLabel("Folder of a package").fill("C:\\made\\acme.wall");
+      await button(p, "Look").click();
+      await button(p, "Install").waitFor();
     },
   },
   {

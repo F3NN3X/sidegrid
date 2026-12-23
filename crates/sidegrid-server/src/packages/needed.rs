@@ -1,10 +1,10 @@
 //! The packages that are installed and need the one that is put in. What each does with that was worked out with another version of it,
 //! so it is worked out again, as if it were chosen now, and the user is asked about what is new.
 use super::Not;
+use super::here::Here;
 use super::offer::{is_new_enough, manifest, oldest, setup};
-use super::swap::PACKAGES;
 use crate::store::{Refused, Store};
-use sidegrid_formats::installed::{List, Record, Use, state};
+use sidegrid_formats::installed::{List, Record, Use};
 use sidegrid_formats::{Access, Known, asks_again, check_with};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -39,12 +39,13 @@ pub struct New<'a> {
 }
 
 /// Checks all of them with the new one. Gives those that can do more with it, or don't work with it any more.
-pub fn check(store: &Store, list: &List, new: New<'_>) -> Result<(Vec<Other>, Changes), Not> {
+pub fn check(store: &Store, here: &Here, new: New<'_>) -> Result<(Vec<Other>, Changes), Not> {
     let (mut others, mut changes) = (Vec::new(), Changes::new());
+    let list = &here.list;
     let before = list.packages.get(new.id);
     for (id, own) in needing(list, new.id) {
-        let after = match state(store.root(), id) {
-            Use::Yes => with(store, list, (id, own), new)?,
+        let after = match here.state(store.root(), id) {
+            Use::Yes => with(store, here, (id, own), new)?,
             Use::Later => return Err(Refused::Busy.into()),
             // It isn't used, and is checked with what is here before it is again.
             _ => {
@@ -52,13 +53,21 @@ pub fn check(store: &Store, list: &List, new: New<'_>) -> Result<(Vec<Other>, Ch
                 continue;
             }
         };
+        let mut after = after;
         let more = after
             .as_ref()
             .map(|after| asks_again(&own.agreed, &after.agreed));
         let more = more.unwrap_or_default();
         // One that doesn't work with what is here now loses nothing.
         let worked = before.is_none_or(|b| !b.was_here()) || list.is_agreed(id, new.id);
-        if !more.is_empty() || (after.is_none() && worked) {
+        if here.is_to_come(id) {
+            // The one that is here can't do more until then either: it isn't used when it would. So what was agreed is still what the user
+            // said yes to, and all that its next version adds to that is asked.
+            after = after.filter(|_| more.is_empty());
+            if let Some(after) = &mut after {
+                after.agreed.clone_from(&own.agreed);
+            }
+        } else if !more.is_empty() || (after.is_none() && worked) {
             others.push(Other {
                 id: id.clone(),
                 title: own.title.clone(),
@@ -74,12 +83,12 @@ pub fn check(store: &Store, list: &List, new: New<'_>) -> Result<(Vec<Other>, Ch
 /// What the list says of this one when `new` is in. None: it doesn't work with that.
 fn with(
     store: &Store,
-    list: &List,
+    here: &Here,
     (id, own): (&String, &Record),
     new: New<'_>,
 ) -> Result<Option<Record>, Not> {
-    let root = store.root();
-    let folder = root.join(PACKAGES).join(id);
+    let (root, list) = (store.root(), &here.list);
+    let folder = here.folder(root, id);
     let needs = manifest(&folder);
     let version = oldest(&needs["needs"]["packages"][new.id]);
     if !version.is_some_and(|version| is_new_enough(&new.record.version, version)) {
@@ -89,19 +98,18 @@ fn with(
     let (mut rest, mut is_all) = (Vec::new(), true);
     for other in own.with.keys() {
         if other != new.id && list.is_agreed(id, other) {
-            match state(root, other) {
+            match here.state(root, other) {
                 Use::Yes => rest.push(other),
                 Use::Later => return Err(Refused::Busy.into()),
                 _ => is_all = false,
             }
         }
     }
-    let read = |other: &String| Known::read(&root.join(PACKAGES).join(other), other);
     let given = store.within(|root| {
-        let mut given: Vec<_> = rest.into_iter().map(read).collect();
+        let rest = rest.into_iter().map(|other| here.read(root, other));
+        let mut given: Vec<_> = rest.collect();
         given.push(Known::read(new.folder, new.id));
-        let behind = Known::behind(root, &given);
-        given.into_iter().chain(behind).collect::<Vec<_>>()
+        here.and_behind(root, given)
     });
     let report = check_with(&folder, &[], &given, &setup());
     if report.errors() > 0 {

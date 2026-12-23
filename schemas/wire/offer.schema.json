@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "WireOffer",
-  "description": "The answer to POST /api/packages, with the file of a package or a screen, a theme or a widget by itself, and to POST /api/package-folder: what the user has to know. Nothing is installed yet.",
+  "description": "The answer to POST /api/packages, with the file of a package or a screen, a theme or a widget by itself, to POST /api/package-folder, and to POST /api/market/<id>/offer: what the user has to know. Nothing is installed yet.",
   "type": "object",
   "properties": {
     "offer": {
@@ -24,6 +24,14 @@
     },
     "about": {
       "type": "string"
+    },
+    "signed": {
+      "type": "boolean",
+      "description": "Themely signed it."
+    },
+    "publisher": {
+      "type": "string",
+      "description": "Whose it is on Themely, by the catalog. Left out: Themely didn't sign it, and there is only what it says itself."
     },
     "code": {
       "type": "boolean",
@@ -90,6 +98,107 @@
       },
       "description": "The packages that are installed and use this one, when it changes what they can do."
     },
+    "needed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "WireOfferNeeded",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "publisher": {
+            "type": "string",
+            "description": "Whose it is on Themely, by the catalog."
+          },
+          "moves": {
+            "type": "boolean"
+          },
+          "asks": {
+            "type": "array",
+            "items": {
+              "$ref": "may.schema.json"
+            },
+            "description": "What it may do. For a newer one of what is installed: only what is new. The yes is for this too."
+          },
+          "before": {
+            "type": "object",
+            "description": "What it takes the place of.",
+            "properties": {
+              "version": {
+                "type": "string"
+              },
+              "author": {
+                "type": "string"
+              },
+              "older": {
+                "type": "boolean",
+                "description": "The one that was chosen is older than that."
+              }
+            },
+            "required": [
+              "version",
+              "author",
+              "older"
+            ],
+            "additionalProperties": false,
+            "title": "WireOfferNeededBefore"
+          },
+          "kept": {
+            "type": "object",
+            "description": "An earlier package of its name kept something that is still here.",
+            "properties": {
+              "title": {
+                "type": "string",
+                "description": "Empty: nobody knows."
+              },
+              "author": {
+                "type": "string",
+                "description": "Empty: nobody knows."
+              },
+              "delete": {
+                "type": "boolean",
+                "description": "It goes when this is installed."
+              }
+            },
+            "required": [
+              "title",
+              "author",
+              "delete"
+            ],
+            "additionalProperties": false,
+            "title": "WireOfferNeededKept"
+          },
+          "leaves": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The titles of those that go in after it, and that aren't used with it until they do."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "version",
+          "author",
+          "publisher",
+          "moves",
+          "asks"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The packages from Themely that it needs and that go in with it, before it. Left out: none."
+    },
     "changed": {
       "type": "boolean",
       "description": "It is what is installed here, as somebody has changed it since."
@@ -152,6 +261,7 @@
     "title",
     "version",
     "author",
+    "signed",
     "code",
     "moves",
     "ask",

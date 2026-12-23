@@ -103,7 +103,7 @@ fn nas(version: &str, is_private: bool) -> Made<'_> {
 }
 
 fn offered(packages: &Packages, scratch: &Scratch, made: &Made<'_>) -> Value {
-    packages.offer(&made.file(scratch)).expect("a package")
+    super::offered(packages, &made.file(scratch))
 }
 
 fn yes(packages: &Packages, told: &Value) -> Result<(), Not> {
@@ -420,4 +420,57 @@ fn a_list_that_cant_be_written_changes_what_nobody_agreed_to() {
         after.packages[ANY] != before.packages[ANY]
             && after.packages[DESK] != before.packages[DESK]
     );
+}
+
+#[test]
+fn what_goes_in_together_is_compared_with_what_the_user_agreed_to() {
+    let diary =
+        json!({ "widget": "sidegrid/value", "settings": { "value": "pkg.acme.nas.*.diary" } });
+    let clock = json!({ "widget": "sidegrid/cpu" });
+    let desk = |version: &'static str, card: &Value| {
+        made(DESK, version, &[(NAS, "1.0.0")]).desk(card, &json!({}))
+    };
+    let more = "Can show: Diary.";
+    let says = |asks: &Value| {
+        let mut asks = asks.as_array().expect("a list").iter();
+        asks.any(|ask| ask["say"] == more)
+    };
+    // The card of the desk that is here, and whether the new desk goes in last, as when it needs the new one.
+    for (n, (card, is_last)) in [(&diary, true), (&clock, true), (&diary, false)]
+        .into_iter()
+        .enumerate()
+    {
+        let scratch = Scratch::new(&format!("together-{n}"));
+        let packages = scratch.open();
+        let offer = |all: &[&Made<'_>]| {
+            let all = all.iter().map(|own| {
+                let file = own.file(&scratch);
+                signed(&scratch, (own.id, own.version), file)
+            });
+            let all: Vec<_> = all.collect();
+            packages.offer_signed(&all).expect("packages")
+        };
+        for first in [nas("1.0.0", false), desk("1.0.0", card)] {
+            yes(&packages, &offer(&[&first])).expect("installed");
+        }
+        let (nas, desk) = (nas("2.0.0", true), desk("2.0.0", &diary));
+        let told = offer(&if is_last {
+            [&nas, &desk]
+        } else {
+            [&desk, &nas]
+        });
+        assert_eq!(told["ask"], "yes", "{told}");
+        if is_last {
+            assert!(says(&told["asks"]), "{told}");
+            // The old desk would show it too, so it isn't used with the new one, and that is said.
+            let leaves = (n == 0).then(|| json!([DESK]));
+            assert_eq!(told["needed"][0].get("leaves"), leaves.as_ref(), "{told}");
+        } else {
+            let asked = of_other(&told, DESK);
+            assert_eq!(asked, Some((vec![more.into()], true)), "{told}");
+        }
+        yes(&packages, &told).expect("installed");
+        assert!(agreed(&scratch, DESK).contains(&"private:pkg.acme.nas.diary".into()));
+        assert!(super::needed::desk(&scratch).gone.is_empty());
+    }
 }

@@ -275,10 +275,10 @@ fn install(server: &Server, id: &str, change: impl FnOnce(&Path)) {
     let folder = made.join(id);
     all_files(&Path::new(FIXTURES).join(id), &folder);
     change(&folder);
-    let setup = Setup::new(Helper::new("", "", [""; 0])).answers(false);
-    let bytes = packed(&folder, &setup).expect("packed");
+    // Its plugin is signed by nobody, so it goes in from its folder.
+    let body = json!({ "folder": folder }).to_string();
+    let offer = told(&server.as_app("POST", "/api/package-folder", &[], body.as_bytes()));
     let _ = fs::remove_dir_all(&made);
-    let offer = told(&server.as_app("POST", "/api/packages", &[], &bytes));
     assert!(offer["offer"].is_string(), "{offer}");
     let path = format!(
         "/api/package-offers/{}",

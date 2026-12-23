@@ -51,21 +51,6 @@ pub(super) fn check(doc: &Value, root: &Path, sink: &mut Sink) {
         })
         .collect();
     repeats("names", &names, sink);
-    let signers = items(doc.pointer("/safety/signers"));
-    for (i, signer) in signers.iter().enumerate() {
-        let key = text(signer, "key").trim();
-        if let Some(first) = signers[..i]
-            .iter()
-            .position(|s| text(s, "key").trim() == key)
-        {
-            sink.error(
-                Rule::Names,
-                &format!("safety.signers[{i}].key"),
-                format!("this key is already listed, at safety.signers[{first}]"),
-                "list each key once",
-            );
-        }
-    }
 }
 
 /// A drive and a folder, or a share.

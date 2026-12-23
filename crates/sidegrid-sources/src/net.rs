@@ -379,7 +379,7 @@ impl Net {
     ) -> Result<Answer, Fail> {
         self.rule(url, reach)?;
         let sent = self.fetch(url, reach, accept, known, largest);
-        self.in_turn(Turn::of(url), pace, sent).await
+        self.in_turn(Turn::of(url), pace, TIMEOUT, sent).await
     }
 
     /// Asks once nobody else asks this host, unless a wait is on, and remembers how it went.
@@ -391,6 +391,7 @@ impl Net {
             aside,
         }: Turn,
         pace: Pace,
+        longest: Duration,
         sent: impl Future<Output = Result<T, (Fail, Held)>>,
     ) -> Result<T, Fail> {
         let by_person = pace == Pace::Person;
@@ -409,7 +410,7 @@ impl Net {
         } else {
             pace::note(&address);
         }
-        let sent = tokio::time::timeout(TIMEOUT, sent)
+        let sent = tokio::time::timeout(longest, sent)
             .await
             .unwrap_or_else(|_| {
                 Err((
@@ -646,6 +647,18 @@ impl Net {
         }
         may_reach(ip, reach)
     }
+}
+
+/// Whether this is the address of a stand-in on this PC. Never in a program that anybody gets.
+pub fn is_stand_in(url: &Url) -> bool {
+    #[cfg(feature = "stand-in")]
+    let is_one = is_here(url);
+    #[cfg(not(feature = "stand-in"))]
+    let is_one = {
+        let _ = url;
+        false
+    };
+    is_one
 }
 
 /// Whether a test wrote the address of a server of its own.

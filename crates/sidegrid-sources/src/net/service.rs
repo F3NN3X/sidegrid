@@ -1,10 +1,12 @@
 //! What a service with an account is asked, with a key in the address, a header or a form. Such a request follows no redirect, so
 //! what is in it goes nowhere else. An answer of 400 to 499 is no failure here: who asked knows what it means.
 use super::plain::NOT_VALID;
-use super::{Fail, Held, Left, Net, Pace, Reach, Turn, asked_to_wait, not_allowed, not_sent, read};
+use super::{
+    Fail, Held, Left, Net, Pace, Reach, TIMEOUT, Turn, asked_to_wait, not_allowed, not_sent, read,
+};
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
-use reqwest::header::{HeaderName, HeaderValue};
+use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
 use serde_json::Value;
 use std::time::Duration;
 use tokio::time::Instant;
@@ -13,6 +15,9 @@ use url::form_urlencoded::Serializer;
 
 /// The longest somebody can look at one stream before it is opened again.
 const STREAM: Duration = Duration::from_secs(6 * 3600);
+
+/// The header that says what whoever asks has already. With it an answer of 304 is one.
+pub const KNOWN: &str = "If-None-Match";
 
 /// What is sent, when something is.
 #[derive(Clone, Copy)]
@@ -41,6 +46,8 @@ pub struct Ask<'a> {
     pub largest: usize,
     /// Not sent any more when its turn comes later than this: whoever asks would be gone before the answer.
     pub by: Option<Instant>,
+    /// All of it may take so long, when that is more than usual: for a large file.
+    pub longest: Option<Duration>,
 }
 
 impl Ask<'_> {
@@ -57,6 +64,7 @@ impl Ask<'_> {
             aside: false,
             largest: 1 << 20,
             by: None,
+            longest: None,
         }
     }
 
@@ -83,12 +91,17 @@ impl Ask<'_> {
 pub struct Said {
     pub status: u16,
     pub body: Vec<u8>,
+    pub headers: HeaderMap,
 }
 
 impl Said {
     /// Null when it is no JSON.
     pub fn json(&self) -> Value {
         serde_json::from_slice(&self.body).unwrap_or_default()
+    }
+
+    pub fn header(&self, name: &str) -> Option<&str> {
+        self.headers.get(name)?.to_str().ok()
     }
 }
 
@@ -115,12 +128,18 @@ impl Net {
     pub async fn service(&self, ask: &Ask<'_>) -> Result<Said, Fail> {
         self.rule(&ask.url, ask.reach)?;
         let said = async {
-            let mut response = self.send(ask, None).await?;
+            let mut response = self.send(ask, ask.longest).await?;
             let status = response.status().as_u16();
+            let headers = std::mem::take(response.headers_mut());
             let body = read(&mut response, ask.largest).await?;
-            Ok(Said { status, body })
+            Ok(Said {
+                status,
+                body,
+                headers,
+            })
         };
-        self.in_turn(ask.turn(), ask.pace, said).await
+        let longest = ask.longest.unwrap_or(TIMEOUT);
+        self.in_turn(ask.turn(), ask.pace, longest, said).await
     }
 
     /// The same for what is passed on as it comes. Its turn is over once it has begun.
@@ -140,7 +159,7 @@ impl Net {
                 response,
             })
         };
-        self.in_turn(ask.turn(), ask.pace, begun).await
+        self.in_turn(ask.turn(), ask.pace, TIMEOUT, begun).await
     }
 
     /// Sends it, and gives what came back once it has a status that who asked can use.
@@ -195,6 +214,8 @@ impl Net {
         let after = after.and_then(|v| v.to_str().ok());
         match status {
             200..=299 | 400..=428 | 430..=499 => Ok(response),
+            // What whoever asks has already is still right.
+            304 if ask.headers.iter().any(|(name, _)| *name == KNOWN) => Ok(response),
             429 | 503 => Err(asked_to_wait(status, after)),
             300..=399 => Err(failed("it redirects to another host".into())),
             _ => Err(failed(format!("HTTP {status}"))),

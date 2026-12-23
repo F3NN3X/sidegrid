@@ -75,6 +75,7 @@ fn one_that_is_held_stops_only_itself_and_is_not_removed_later() {
         old: None,
         data: None,
         new: Some(new),
+        word: None,
     };
     let marks = Marks::from([("acme.half".to_string(), mark)]);
     write_marks(&root, &marks).expect("begun");

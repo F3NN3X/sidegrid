@@ -224,11 +224,16 @@ fn a_display_says_whose_screen_is_gone() {
 }
 
 #[test]
-fn a_package_that_is_wrong_leaves_nothing_and_code_takes_a_hold() {
+fn a_package_that_is_wrong_leaves_nothing_and_a_plugin_nobody_signed_is_no_file() {
     let server = Server::start("bad-packages");
     let made = made("bad");
     let folder = create(Kind::Plugin, "acme.box", &made.0).expect("a package");
-    let offer = offered(&server, &packed(&folder, &setup()).expect("packed"));
+    let file = packed(&folder, &setup()).expect("packed");
+    let reply = server.as_app("POST", "/api/packages", &[], &file);
+    assert_eq!((reply.status, code(&reply).as_str()), (422, "unsigned"));
+    let body = json!({ "folder": folder }).to_string();
+    let offer = server.as_app("POST", "/api/package-folder", &[], body.as_bytes());
+    let offer = told(&offer);
     assert_eq!(
         (&offer["ask"], &offer["code"]),
         (&json!("hold"), &json!(true))

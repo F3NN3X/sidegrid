@@ -3,6 +3,7 @@
 //! What the user chose is unpacked beside where it goes and checked there. It lies there while the user thinks, and that folder is what
 //! is moved into place, when it is still what was checked. Nothing in it is run.
 mod give;
+mod here;
 mod list;
 mod loose;
 mod needed;
@@ -11,11 +12,14 @@ mod swap;
 #[cfg(test)]
 mod tests;
 mod version;
+mod vouched;
 mod wrap;
 
 pub use give::{Wanted, Which};
 pub use list::for_backup;
+pub use offer::{is_new_enough, own_version};
 pub use swap::notes_in;
+pub use vouched::Signed;
 
 use crate::connections::{self, Saved};
 use crate::displays::keys;
@@ -23,8 +27,10 @@ use crate::log;
 use crate::plugins::Plugins;
 use crate::store::{Refused, Store, disk};
 use give::Given;
-use list::{BROKEN, from_backup, sentences};
-use offer::{Ask, Offer};
+use here::Here;
+pub use list::sentences;
+use list::{BROKEN, from_backup};
+use offer::{Ask, Came, Offer, Part};
 use serde_json::{Value, json};
 use sidegrid_formats::installed::{self, List, Record};
 use sidegrid_formats::names::is_package;
@@ -61,6 +67,11 @@ pub enum Not {
     Loose(&'static str, Vec<Finding>, usize),
     /// The same of something of the user's own that they give away.
     Export(Vec<Finding>, usize),
+    /// It is a file with a plugin, and nobody signed that.
+    Unsigned {
+        id: String,
+        version: String,
+    },
     Say(String),
 }
 
@@ -253,13 +264,34 @@ impl Packages {
 
     /// Looks at the folder of a package, as if it were its file.
     pub fn offer_folder(&self, folder: &str) -> Result<Value, Not> {
-        self.offer(&offer::folder(folder)?)
+        self.look_at(&offer::folder(folder)?, Came::Folder)
+    }
+
+    /// Looks at what came from Themely: the one that was chosen is the last, and before it comes what it needs.
+    pub fn offer_signed(&self, all: &[Signed]) -> Result<Value, Not> {
+        let mut here = Here::now(&self.store)?;
+        here.together = all.iter().map(|own| own.id.clone()).collect();
+        let mut looked = Vec::new();
+        for own in all {
+            let one = offer::look(&self.store, &here, &own.bytes, Came::Themely(own))?;
+            here.with(&one.0.change, one.0.package.path());
+            looked.push(one);
+        }
+        self.keep_all(looked)
+    }
+
+    /// What is installed under this name, when it can be used and is no older than this.
+    pub fn has(&self, id: &str, oldest: &str) -> Result<bool, Not> {
+        let list = self.store.within(list::read)?;
+        let own = list.packages.get(id);
+        let is_new = own.is_some_and(|own| is_new_enough(&own.version, oldest));
+        Ok(is_new && installed::state(self.store.root(), id) == installed::Use::Yes)
     }
 
     /// Looks at a package, and keeps it until the user says yes. Gives what the user is asked, as `WireOffer`.
     pub fn offer(&self, bytes: &[u8]) -> Result<Value, Not> {
         let (bytes, left) = loose::package(&self.store, bytes)?;
-        let mut told = self.look_at(&bytes, None)?;
+        let mut told = self.look_at(&bytes, Came::File)?;
         if !left.is_empty() {
             told["left"] = left.into();
         }
@@ -293,11 +325,16 @@ impl Packages {
         if disk::has_link(root, &folder) {
             return Err(Refused::Link.into());
         }
-        self.look_at(&offer::packed_folder(&folder)?, Some(id))
+        self.look_at(&offer::packed_folder(&folder)?, Came::Changed(id))
     }
 
-    fn look_at(&self, bytes: &[u8], changed: Option<&str>) -> Result<Value, Not> {
-        let (offer, told) = offer::look(&self.store, bytes, changed)?;
+    fn look_at(&self, bytes: &[u8], from: Came<'_>) -> Result<Value, Not> {
+        let here = Here::now(&self.store)?;
+        self.keep_all(vec![offer::look(&self.store, &here, bytes, from)?])
+    }
+
+    fn keep_all(&self, looked: Vec<(Part, Ask, Value)>) -> Result<Value, Not> {
+        let (offer, told) = offer::all(looked)?;
         self.keep(offer);
         Ok(told)
     }
@@ -317,37 +354,57 @@ impl Packages {
         at.map(|at| offers.remove(at)).ok_or(Not::Missing)
     }
 
+    /// The id and the version of all that goes in with this offer, without what is from a folder on this PC.
+    pub fn versions(&self, name: &str) -> Vec<(String, String)> {
+        let offers = lock(&self.offers);
+        let own = offers.iter().filter(|offer| offer.name == name);
+        let parts = own.flat_map(|offer| &offer.parts);
+        let parts = parts.filter(|part| !part.is_own);
+        let version = |part: &Part| {
+            let new = part.change.new.as_ref()?;
+            Some((part.change.id.clone(), new.version.clone()))
+        };
+        parts.filter_map(version).collect()
+    }
+
     /// Installs what was offered. `yes`: the user was asked, and said so. `delete`: whether what an earlier package of its name kept goes,
     /// when the user chose that.
     pub fn install(&self, name: &str, yes: bool, delete: Option<bool>) -> Result<(), Not> {
         let mut offer = self.take(name)?;
-        // Without anything told there is nothing to choose, and what is there is its own.
-        offer.change.data = offer.data.is_some_and(|usual| delete.unwrap_or(usual));
         if offer.ask != Ask::No && !yes {
             self.keep(offer);
             return Err(Not::Ask);
         }
-        let title = offer.change.new.as_ref().map(|new| new.title.clone());
-        let title = title.unwrap_or_else(|| offer.change.id.clone());
+        let last = offer.parts.len().saturating_sub(1);
+        for (at, part) in offer.parts.iter_mut().enumerate() {
+            // Without anything told there is nothing to choose, and what is there is its own. The choice is for the one they chose.
+            let delete = delete.filter(|_| at == last);
+            part.change.data = part.data.is_some_and(|usual| delete.unwrap_or(usual));
+        }
         // All the way on the disk before anything is moved for it.
-        if let Err(why) = disk::flush(offer.package.path()) {
+        let flushed = |part: &Part| disk::flush(part.package.path()).map_err(|e| (part.title(), e));
+        if let Err((title, why)) = offer.parts.iter().try_for_each(flushed) {
             self.keep(offer);
             return Err(held(&title, "installed", self.store.why(&why)));
         }
-        if !offer.package.is_unchanged() {
+        if !offer.parts.iter().all(|part| part.package.is_unchanged()) {
             let say = "The package was changed after it was checked. Choose it again.";
             return Err(Not::Say(say.into()));
         }
-        if let Err(why) = self.change(&offer.change, Some(&offer.package)) {
-            self.look_again(&offer.change.id);
-            // What was busy or full can be free in a moment. Another version there is another question.
-            if offer.package.path().is_dir() && !matches!(why, Refused::Stale(_)) {
-                self.keep(offer);
+        while let Some(part) = offer.parts.first() {
+            if let Err(why) = self.change(&part.change, Some(&part.package)) {
+                let title = part.title();
+                self.look_again(&part.change.id);
+                // What was busy or full can be free in a moment. Another version there is another question.
+                if part.package.path().is_dir() && !matches!(why, Refused::Stale(_)) {
+                    self.keep(offer);
+                }
+                swap::clear(&self.store);
+                return Err(held(&title, "installed", why));
             }
-            swap::clear(&self.store);
-            return Err(held(&title, "installed", why));
+            self.done(&part.change);
+            offer.parts.remove(0);
         }
-        self.done(&offer.change);
         Ok(())
     }
 
@@ -382,6 +439,7 @@ impl Packages {
             data,
             kept: None,
             others: Default::default(),
+            word: None,
         };
         let done = self.change(&gone, None);
         done.map_err(|why| held(&title, "removed", why))?;
@@ -402,10 +460,16 @@ impl Packages {
         let added = self.store.alone(|root| {
             let old = list::read(root)?;
             let mut list = old.clone();
-            for (id, record) in from_backup(packages) {
-                if disk::is_missing(&root.join(PACKAGES).join(&id)) {
-                    list.packages.entry(id).or_insert(record);
+            for (id, record, word) in from_backup(packages) {
+                let is_here = !disk::is_missing(&root.join(PACKAGES).join(&id));
+                if is_here || list.packages.contains_key(&id) {
+                    continue;
                 }
+                // Without it the package is only one that nobody signed.
+                if word.is_some() && vouched::keep(root, &id, word).is_err() {
+                    log::say(&format!("what Themely said of {id} isn't kept"));
+                }
+                list.packages.insert(id, record);
             }
             if list == old {
                 return Ok(());

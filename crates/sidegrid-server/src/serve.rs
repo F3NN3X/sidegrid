@@ -8,6 +8,7 @@ use crate::history::{History, Writer};
 use crate::http::{self, Here, Panels, Shared, Tickets, limits::Bodies};
 use crate::listen::{Listeners, Way, listen, nowhere};
 use crate::logic::{Logic, Parts};
+use crate::market::{self, Shop};
 use crate::outside::Outside;
 use crate::packages::Packages;
 use crate::pc::{process::Process, session};
@@ -144,6 +145,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         began
     });
     let outside = Outside::new(Arc::clone(&store));
+    let market = Shop::open(Arc::clone(&store), run::is_chosen(market::NAME));
     let programs = Arc::new(Programs::new(Arc::clone(&store)));
     let shared = Arc::new(Shared {
         store,
@@ -156,6 +158,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         history,
         displays: Arc::new(displays),
         logic: Arc::new(Logic::default()),
+        market,
         packages,
         plugins,
         agents: Arc::new(agents),

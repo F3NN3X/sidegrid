@@ -1,7 +1,9 @@
 //! A package that was chosen: looked at, unpacked and checked, and what the user is asked about it before anything of it is installed.
+use super::here::Here;
 use super::list::{self, sentences};
 use super::needed::{self, New, Other};
 use super::swap::{Change, PACKAGES, data, whose};
+use super::vouched::{self, Signed};
 use super::{Not, is_shared, version};
 use crate::clock;
 use crate::connections::is_connected;
@@ -9,8 +11,9 @@ use crate::displays::keys;
 use crate::store::{Refused, Store, disk};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use sidegrid_formats::installed::{Kept, List, Record, Use, state};
+use sidegrid_formats::installed::{Kept, List, Record, Use};
 use sidegrid_formats::names::{is_ours, is_package};
+use sidegrid_formats::signed::Wrong;
 use sidegrid_formats::types::WireDataState;
 use sidegrid_formats::{
     Access, Finding, Helper, Known, Level, Report, Setup, Unpacked, asks_again, packed, unpack_in,
@@ -23,6 +26,19 @@ use std::time::Duration;
 /// The ids of what a package may do that say it brings a script or a plugin.
 const CODE: [&str; 2] = ["code", "script"];
 
+/// What is told of a package that goes in because the chosen one needs it, as `WireOfferNeeded`.
+const OF_NEEDED: [&str; 10] = [
+    "id",
+    "title",
+    "version",
+    "author",
+    "publisher",
+    "moves",
+    "asks",
+    "before",
+    "kept",
+    "leaves",
+];
 /// So many things that are wrong in a package are told.
 const MOST_WRONG: usize = 50;
 /// So many packages it needs are named at once. It is told before the package is checked, so it can say anything.
@@ -31,7 +47,7 @@ const MOST_NEEDED: usize = 5;
 const LONGEST_CHECK: Duration = Duration::from_secs(10);
 
 /// How the user is asked before it is installed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Ask {
     /// It is a newer one of what is installed, and may do nothing more.
     No,
@@ -40,14 +56,42 @@ pub enum Ask {
     Hold,
 }
 
-/// What was chosen, until the user says yes or no. Its folder goes with it.
+/// Where a package comes from.
+#[derive(Clone, Copy)]
+pub enum Came<'a> {
+    /// A file that nobody signed, or nobody can say so now.
+    File,
+    /// A folder on this PC: whoever chooses it makes it.
+    Folder,
+    /// The installed package of this name as it is now, and that was changed.
+    Changed(&'a str),
+    /// Themely signed it.
+    Themely(&'a Signed),
+}
+
+/// What was chosen, until the user says yes or no. The folders go with it.
 pub struct Offer {
     pub name: String,
     pub ask: Ask,
+    /// What goes in, one after the other: first what the chosen one needs, and that one last.
+    pub parts: Vec<Part>,
+}
+
+/// One package of an offer.
+pub struct Part {
     pub package: Unpacked,
     pub change: Change,
     /// What an earlier one of its name kept is here, and whether that goes when the user doesn't say. None: there is nothing to choose.
     pub data: Option<bool>,
+    /// It is from a folder on this PC, so what Themely says of a version by this name isn't about it.
+    pub is_own: bool,
+}
+
+impl Part {
+    pub fn title(&self) -> String {
+        let new = self.change.new.as_ref();
+        new.map_or_else(|| self.change.id.clone(), |new| new.title.clone())
+    }
 }
 
 /// Only what can be read from the files is checked: no script runs before the user says yes, so there is nothing to run one with.
@@ -124,9 +168,13 @@ pub fn manifest(folder: &Path) -> Value {
     serde_json::from_slice(bytes).unwrap_or_default()
 }
 
-/// Unpacks and checks a package. Gives it with what the user is asked, as `WireOffer`. `changed`: it is the installed package of this
-/// name as it is now, and that was changed.
-pub fn look(store: &Store, bytes: &[u8], changed: Option<&str>) -> Result<(Offer, Value), Not> {
+/// Unpacks and checks a package. Gives it with how the user is asked and what, as `WireOffer` without its name.
+pub fn look(
+    store: &Store,
+    here: &Here,
+    bytes: &[u8],
+    from: Came<'_>,
+) -> Result<(Part, Ask, Value), Not> {
     let folder = store.root().join(PACKAGES);
     if disk::has_link(store.root(), &folder) {
         return Err(Refused::Link.into());
@@ -134,15 +182,15 @@ pub fn look(store: &Store, bytes: &[u8], changed: Option<&str>) -> Result<(Offer
     std::fs::create_dir_all(&folder).map_err(|e| store.why(&e))?;
     let package = unpack_in(bytes, &folder).map_err(|report| refused(store, report))?;
     let manifest = manifest(package.path());
+    if let Came::Themely(signed) = from {
+        is_what_was_signed(signed, &package, &manifest)?;
+    }
     can_run(&manifest)?;
-    let list = store.within(list::read)?;
     // Before anything is said of what it names in them.
-    let needs = needed(store.root(), &package, &manifest, &list)?;
-    let given = needs.keys().map(|id| Known::read(&folder.join(id), id));
-    let given: Vec<_> = store.within(|root| {
-        let given: Vec<_> = given.collect();
-        let behind = Known::behind(root, &given);
-        given.into_iter().chain(behind).collect()
+    let needs = needed(store.root(), &package, &manifest, here)?;
+    let given = store.within(|root| {
+        let given = needs.keys().map(|id| here.read(root, id)).collect();
+        here.and_behind(root, given)
     });
     let report = package.check(&given, &setup());
     if report.errors() > 0 {
@@ -161,28 +209,52 @@ pub fn look(store: &Store, bytes: &[u8], changed: Option<&str>) -> Result<(Offer
     };
     is_no_other(&new)?;
     let id = report.package;
+    let has_plugin = package.path().join("plugin").is_dir();
+    if has_plugin && matches!(from, Came::File) {
+        return Err(Not::Unsigned {
+            id,
+            version: new.version,
+        });
+    }
+    let list = &here.list;
     let before = list.packages.get(&id);
-    let is_changed = changed == Some(id.as_str());
-    let (mut ask, asks) = asked(before, (&id, &new), is_changed);
+    let is_changed = matches!(from, Came::Changed(of) if of == id);
+    let word = match from {
+        Came::Themely(signed) => Some(signed.word.clone()),
+        _ => None,
+    };
+    let was_signed = |own| vouched::word(store.root(), &id, own).is_some();
+    let signed = Vouched {
+        now: word.is_some(),
+        before: before.is_some_and(was_signed),
+    };
+    let (mut ask, asks) = asked(before, (&id, &new), is_changed, signed);
     let one = New {
         id: &id,
         folder: package.path(),
         record: &new,
     };
-    let (others, changes) = needed::check(store, &list, one)?;
-    let folder = package.path();
-    if ask == Ask::No && !others.is_empty() {
+    let (others, changes) = needed::check(store, here, one)?;
+    // When it stops after this one, what is here of those does nothing with it.
+    let leaves = changes.iter().filter(|(id, _)| here.is_to_come(id));
+    let leaves = leaves.filter(|(_, (_, after))| after.is_none());
+    let leaves: Vec<_> = leaves.map(|(_, (own, _))| own.title.clone()).collect();
+    if ask == Ask::No && !(others.is_empty() && leaves.is_empty()) {
         ask = Ask::Yes;
     }
-    let name = keys::new().ok_or_else(|| Refused::Failed("no random numbers".into()))?;
     let mut told = json!({
-        "offer": name, "id": id, "title": new.title, "version": new.version, "author": new.author,
-        "code": has_code(&new), "moves": report.moves,
-        "ask": match ask { Ask::No => "no", Ask::Yes => "yes", Ask::Hold => "hold" },
+        "id": id, "title": new.title, "version": new.version, "author": new.author,
+        "signed": signed.now, "code": has_code(&new) && !signed.now, "moves": report.moves,
         "asks": sentences(&asks),
         "others": others.iter().map(told_of).collect::<Vec<_>>(),
-        "inside": list::inside(&Known::read(folder, &id), folder.join("plugin").is_dir()),
+        "inside": list::inside(&Known::read(package.path(), &id), has_plugin),
     });
+    if let Came::Themely(signed) = from {
+        told["publisher"] = signed.publisher.as_str().into();
+    }
+    if !leaves.is_empty() {
+        told["leaves"] = leaves.into();
+    }
     if let Some(about) = manifest.get("about") {
         told["about"] = about.clone();
     }
@@ -193,7 +265,7 @@ pub fn look(store: &Store, bytes: &[u8], changed: Option<&str>) -> Result<(Offer
             "version": before.version, "author": before.author, "older": is_older(&new, before),
         });
     }
-    let kept = store.within(|root| kept(root, &list, &id, &new))?;
+    let kept = store.within(|root| kept(root, list, &id, &new))?;
     let goes = kept.as_ref().map(|kept| kept.author != new.author);
     if let Some(kept) = &kept {
         told["kept"] = json!({ "title": kept.title, "author": kept.author, "delete": goes });
@@ -205,15 +277,68 @@ pub fn look(store: &Store, bytes: &[u8], changed: Option<&str>) -> Result<(Offer
         data: false,
         kept,
         others: changes,
+        word,
     };
-    let offer = Offer {
-        name,
-        ask,
+    let part = Part {
         package,
         change,
         data: goes,
+        is_own: matches!(from, Came::Folder | Came::Changed(_)),
     };
-    Ok((offer, told))
+    Ok((part, ask, told))
+}
+
+/// Whether what came out of the file is what Themely signed for.
+fn is_what_was_signed(signed: &Signed, package: &Unpacked, manifest: &Value) -> Result<(), Not> {
+    let is_named = package.path().file_name() == Some(signed.id.as_ref());
+    if !is_named || manifest["version"] != signed.version.as_str() {
+        return Err(Not::Say(format!(
+            "What is in the file isn't {} {}, which Themely signed for. Nothing was installed.",
+            signed.id, signed.version
+        )));
+    }
+    if package.digest() != signed.folder {
+        return Err(Not::Say(format!(
+            "{} Nothing was installed.",
+            Wrong::Folder
+        )));
+    }
+    Ok(())
+}
+
+/// Puts together what the user is asked about all of them, as `WireOffer`. The last one is what they chose.
+pub fn all(looked: Vec<(Part, Ask, Value)>) -> Result<(Offer, Value), Not> {
+    let name = keys::new().ok_or_else(|| Refused::Failed("no random numbers".into()))?;
+    let ask = looked.iter().map(|(_, ask, _)| *ask).max();
+    let ask = ask.unwrap_or(Ask::Yes);
+    let mut parts = Vec::new();
+    let mut all = Vec::new();
+    for (part, _, told) in looked {
+        parts.push(part);
+        all.push(told);
+    }
+    let mut told = all.pop().ok_or(Not::Missing)?;
+    for own in &mut all {
+        // What another package can do with one of them is told with the rest of that.
+        let theirs = own["others"].take();
+        if let (Some(rest), Value::Array(theirs)) = (told["others"].as_array_mut(), theirs) {
+            rest.extend(theirs);
+        }
+        if let Some(own) = own.as_object_mut() {
+            own.retain(|key, _| OF_NEEDED.contains(&key.as_str()));
+        }
+    }
+    if !all.is_empty() {
+        told["needed"] = all.into();
+    }
+    told["offer"] = name.as_str().into();
+    told["ask"] = match ask {
+        Ask::No => "no",
+        Ask::Yes => "yes",
+        Ask::Hold => "hold",
+    }
+    .into();
+    Ok((Offer { name, ask, parts }, told))
 }
 
 fn told_of(other: &Other) -> Value {
@@ -268,20 +393,30 @@ fn is_older(new: &Record, before: &Record) -> bool {
     version::compare(&new.version, &before.version) == Ordering::Less
 }
 
+/// Whether Themely signed the new one, and the one that is installed.
+#[derive(Clone, Copy)]
+struct Vouched {
+    now: bool,
+    before: bool,
+}
+
 /// How the user is asked, and about what: all it may do the first time, and what is new after that. One by somebody else that has the
-/// name of what is installed is a first time too. With code in it another version always asks: it isn't signed, so nobody knows who made
-/// it, and what it does can be all different while what it may do is the same. One that was changed here is asked about in full: the yes
+/// name of what is installed is a first time too, and so is one that nobody signed in the place of one that Themely did. With code in it
+/// that nobody signed another version always asks: nobody knows who made it, and what it does can be all different while what it may do is
+/// the same. One that was changed here is asked about in full: the yes
 /// was to other files. One that somebody was simply given has no publisher, so what it says of who made it is no word on whether it is by
 /// the same: only the very same files are.
 fn asked(
     before: Option<&Record>,
     (id, new): (&str, &Record),
     is_changed: bool,
+    signed: Vouched,
 ) -> (Ask, Vec<Access>) {
-    let yes = if has_code(new) { Ask::Hold } else { Ask::Yes };
+    let is_unknown = has_code(new) && !signed.now;
+    let yes = if is_unknown { Ask::Hold } else { Ask::Yes };
     let is_same = |b: &&Record| match is_shared(id) {
         true => b.folder == new.folder,
-        false => b.author == new.author,
+        false => b.author == new.author && (signed.now || !signed.before),
     };
     let before = before.filter(|b| !is_changed && b.was_here() && is_same(b));
     let Some(before) = before else {
@@ -290,16 +425,22 @@ fn asked(
     let more = asks_again(&before.agreed, &new.agreed);
     let ask = match more.is_empty() {
         false => yes,
-        true if has_code(new) && new.folder != before.folder => Ask::Hold,
+        true if is_unknown && new.folder != before.folder => Ask::Hold,
         true if is_older(new, before) => Ask::Yes,
+        // It can be their own, from a folder.
+        true if signed.now && !signed.before => Ask::Yes,
         true => Ask::No,
     };
     (ask, more)
 }
 
+pub fn own_version() -> &'static str {
+    env!("CARGO_PKG_VERSION")
+}
+
 /// Whether this version of Sidegrid is new enough for it.
 fn can_run(manifest: &Value) -> Result<(), Not> {
-    let own = env!("CARGO_PKG_VERSION");
+    let own = own_version();
     let needs = oldest(&manifest["needs"]["sidegrid"]).unwrap_or("0.0.0");
     if version::numbers(own, needs) == Ordering::Less {
         let say = format!("This package needs Sidegrid {needs} or newer. This is {own}.");
@@ -323,7 +464,7 @@ fn needed(
     root: &Path,
     package: &Unpacked,
     manifest: &Value,
-    list: &List,
+    here: &Here,
 ) -> Result<BTreeMap<String, String>, Not> {
     let own = package.path().file_name().unwrap_or_default();
     let needs = manifest["needs"]["packages"].as_object();
@@ -332,9 +473,9 @@ fn needed(
     let needs = needs.filter_map(|(id, version)| Some((id, oldest(version)?)));
     let (mut found, mut missing) = (BTreeMap::new(), Vec::new());
     for (id, version) in needs {
-        let own = list.packages.get(id);
-        let own =
-            own.filter(|own| is_new_enough(&own.version, version) && state(root, id) == Use::Yes);
+        let own = here.list.packages.get(id);
+        let own = own
+            .filter(|own| is_new_enough(&own.version, version) && here.state(root, id) == Use::Yes);
         match own {
             Some(own) => _ = found.insert(id.clone(), own.folder.clone()),
             None => missing.push(format!("{id} {version}")),
@@ -354,6 +495,11 @@ fn needed(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const NOBODY: Vouched = Vouched {
+        now: false,
+        before: false,
+    };
 
     #[test]
     fn another_version_with_code_always_asks() {
@@ -376,8 +522,18 @@ mod tests {
         };
         let how = |may: &[&str], folder: &str| {
             let new = record(folder, may);
-            let (ask, more) = asked(Some(&record("a", may)), ("acme.one", &new), false);
+            let how = |signed| asked(Some(&record("a", may)), ("acme.one", &new), false, signed);
+            let (ask, more) = how(NOBODY);
             assert!(more.is_empty());
+            // One that Themely signed goes in as it is, and the next one that it didn't is asked about in full.
+            let by_themely = |before| Vouched { now: true, before };
+            assert!(how(by_themely(true)).0 == Ask::No);
+            assert!(how(by_themely(false)).0 == Ask::Yes);
+            let (_, all) = how(Vouched {
+                now: false,
+                before: true,
+            });
+            assert_eq!(all.len(), may.len());
             ask
         };
         assert!(how(&[CODE[0]], "b") == Ask::Hold);
@@ -391,6 +547,7 @@ mod tests {
                 Some(&record("a", &[])),
                 ("shared.desk-1a2b3c4d", &new),
                 false,
+                NOBODY,
             )
             .0
         };
