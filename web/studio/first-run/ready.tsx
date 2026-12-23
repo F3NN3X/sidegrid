@@ -50,26 +50,28 @@ interface Props {
   around: Around | undefined;
   made: { id: string; title: string } | undefined;
   display: WireDisplay | undefined;
+  /** It is a window of the app, and has no page to open. */
+  isWindow: boolean;
 }
 
 /** Says only what is so. */
-function wordsOf({ made, display }: Pick<Props, "made" | "display">): string {
+function wordsOf({ made, display, isWindow }: Omit<Props, "around">): string {
   if (!made) return "You have made no screen here. In Screens you make one whenever you like.";
   if (!display) return `“${made.title}” is made. In Screens you add a display that shows it.`;
   if (display.screen !== MINE + made.id)
     return `“${made.title}” is made. ${display.title} doesn't show it yet: choose it in Screens.`;
   if (display.connections === 0)
-    return `“${made.title}” is made. ${display.title} shows it as soon as its page is open.`;
+    return `“${made.title}” is made. ${display.title} shows it as soon as its ${isWindow ? "window" : "page"} is open.`;
   return `“${made.title}” is live on ${display.title}. What you change in Edit is there at once.`;
 }
 
-export function Ready({ around, made, display }: Props) {
+export function Ready({ around, made, display, isWindow }: Props) {
   /** The tray is as the user has it. */
-  const has = { display: display !== undefined, tray: useFile("settings").doc?.start?.tray !== false };
+  const has = { display: display !== undefined && !isWindow, tray: useFile("settings").doc?.start?.tray !== false };
   const doc = made && around?.screens.get(MINE + made.id)?.doc;
   return (
     <>
-      <p role="status">{wordsOf({ made, display })}</p>
+      <p role="status">{wordsOf({ made, display, isWindow })}</p>
       {made && doc && <Picture className={styles.made} name={MINE + made.id} screen={doc} isLive />}
       {inApp && <WithWindows />}
       <ul className={styles.tips} aria-label="Good to know">

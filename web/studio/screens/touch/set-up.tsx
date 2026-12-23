@@ -5,7 +5,7 @@ import { Dialog } from "../../../ui/dialog.tsx";
 import { Note } from "../../../ui/note.tsx";
 import type { Doc } from "../../files/document.ts";
 import { keep, kept as remembered } from "../../frame/kept.ts";
-import { save } from "../window/server.ts";
+import { save } from "../../pick/display/window.ts";
 import { Driver, idOf, nameOf } from "./driver.tsx";
 import { Elsewhere, end, put } from "./server.ts";
 import * as steps from "./steps.ts";

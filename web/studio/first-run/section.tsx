@@ -9,6 +9,7 @@ import { awayWith, useOnItsWay } from "../files/on-its-way.ts";
 import { useFile } from "../files/use.ts";
 import { MINE } from "../files/whole.ts";
 import { go } from "../frame/address.ts";
+import { inApp } from "../frame/app.ts";
 import { useDisplays } from "../frame/displays.ts";
 import { type FirstStart, firstStartIsOver, readFirstStart } from "../frame/first-start.ts";
 import { say } from "../frame/messages.tsx";
@@ -16,6 +17,7 @@ import { Top } from "../frame/top.tsx";
 import { leave } from "../frame/unsaved.tsx";
 import { Waiting } from "../frame/waiting.tsx";
 import { theLive } from "../live.ts";
+import { holderOf, monitorOf, whyNone } from "../pick/display/window.ts";
 import { monitorsOf, useMonitors } from "../pick/screen/sizes.tsx";
 import { startsOf, widgetsOf } from "../pick/screen/starts.tsx";
 import { SENSORS, useStates } from "../pick/sensors/states.ts";
@@ -96,16 +98,28 @@ export default function FirstRun() {
   const put = (more: Partial<Chosen>) => setChosen((before) => ({ ...before, ...more }));
   const displays = now === "gone" || now === undefined ? undefined : now;
   const only = isFirst && displays?.length === 1 ? displays[0] : undefined;
-  /** It is most likely on the monitor whose name it has. */
-  const its = monitorsOf(monitors).find(({ title }) => title === only?.title);
+  const kept = stored.doc?.displays ?? [];
+  const sizes = monitorsOf(monitors);
+  const onlyWindow = kept.find(({ id, kind }) => id === only?.id && kind === "window");
+  /** Its window says where it is. A page is most likely on the monitor whose name it has. */
+  const its = sizes.find((one) => (onlyWindow ? monitorOf(onlyWindow, sizes) === one : one.title === only?.title));
   /** After a first start that was cut off, the display it opened is there. Another device has a name of its own. */
-  const left = its || only?.title === THIS_PC ? only?.id : undefined;
+  const left = its || onlyWindow || only?.title === THIS_PC ? only?.id : undefined;
   const chosen: Chosen = { ...picked, size: picked.size ?? (picked.where === "here" ? its?.id : undefined) };
-  const which = chosen.where === "later" ? "" : (chosen.display ?? left);
+  const size = sizeOf(chosen, sizes);
+  /** The monitor that is chosen, and in the app the one that Sidegrid can open a window on. */
+  const monitor = chosen.where === "here" ? sizes.find(({ id }) => id === size.id) : undefined;
+  const target = inApp && monitor && !whyNone(monitor) ? monitor : undefined;
+  const holder = target && holderOf(target, kept, sizes);
+  /** A window made here is moved, not made again. One of somebody's own is only taken when they say so. */
+  const itsWindow = kept.find(({ id, kind }) => kind === "window" && (picked.ours.includes(id) || id === left));
+  const isFree = !holder || holder.id === itsWindow?.id;
+  const taken = chosen.display || (target && isFree ? itsWindow?.id : undefined);
+  const which = chosen.where === "later" ? "" : taken || (chosen.display ?? left);
   const display = displays?.find(({ id }) => id === which);
   const isOurs = display !== undefined && (chosen.ours.includes(display.id) || display.id === left);
 
-  const { width, height } = sizeOf(chosen, monitors ?? []);
+  const { width, height } = size;
   const starts = useMemo(() => (around ? startsOf(around) : []), [around]);
   const widgets = useMemo(() => (around ? widgetsOf(around) : {}), [around]);
   const usual = states[SENSORS]?.state === "ok" ? FIRST.sensors : FIRST.none;
@@ -148,7 +162,13 @@ export default function FirstRun() {
 
   const step = (): ReactNode => {
     if (at === WELCOME) return <Welcome earlier={isFirst ? known.earlier : undefined} />;
-    if (at === READY) return <Ready around={around} made={made} display={display} />;
+    if (at === READY)
+      return (
+        <Ready
+          {...{ around, made, display }}
+          isWindow={kept.some((one) => one.id === which && one.kind === "window")}
+        />
+      );
     if (!around) return <Waiting />;
     if (at === VALUES) return <Values around={around} />;
     if (at === START && made) return <Made id={made.id} around={around} />;
@@ -156,7 +176,9 @@ export default function FirstRun() {
     if (at === DISPLAY)
       return (
         <Display
-          {...{ chosen, put, monitors, displays, display, isOurs }}
+          {...{ chosen, put, displays, display, isOurs, file, target }}
+          holder={isFree ? undefined : holder}
+          monitors={sizes}
           others={settings.doc?.network?.others === true}
           made={made?.id}
         />

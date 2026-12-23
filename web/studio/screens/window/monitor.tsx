@@ -7,8 +7,8 @@ import { Note } from "../../../ui/note.tsx";
 import type { Doc } from "../../files/document.ts";
 import { call, inApp } from "../../frame/app.ts";
 import { Waiting } from "../../frame/waiting.tsx";
+import { monitorOf, nameOf, ON_MAIN, save, useMonitorsNow, whyNone, windowOn } from "../../pick/display/window.ts";
 import { Sizes } from "../../pick/screen/sizes.tsx";
-import { monitorOf, nameOf, save, useMonitorsNow, whyNone, windowOn } from "./server.ts";
 import styles from "./window.module.css";
 
 interface Props {
@@ -86,9 +86,7 @@ export function OnMonitor({ file, own, onClose, onDone }: Props) {
       </form>
       {other && <Note>“{other.title}” is on this monitor already.</Note>}
       {none && !other && <Note>{none}</Note>}
-      {monitor?.main && !other && !none && (
-        <Note>This is your main monitor. The window lies under the programs you open there, and over the desktop.</Note>
-      )}
+      {monitor?.main && !other && !none && <Note>{ON_MAIN}</Note>}
       {own && monitor && !other && !none && <Note>Wherever “{own.title}” is shown now, that ends.</Note>}
       {said && <Note kind="alert">{said}</Note>}
     </Dialog>

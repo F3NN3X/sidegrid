@@ -1,9 +1,16 @@
 import { button, LONG, text } from "../made-up.mjs";
 
 const monitors = [
-  { title: "Example 27", width: 2560, height: 1440 },
-  { title: "Example bar", width: 1920, height: 550 },
+  { title: "Example 27", width: 2560, height: 1440, path: "made-up-1", main: true, shared: false },
+  { title: "Example bar", width: 1920, height: 550, path: "made-up-2", main: false, shared: false },
 ];
+/** Windows says of neither where it is, so no window can be on them. */
+const unnamed = { monitors: monitors.map((one) => ({ ...one, path: "" })) };
+/** The bar's display is a window there. */
+const windowOnBar = {
+  format: 1,
+  displays: [{ id: "bar", title: "Example bar", kind: "window", monitor: "Example bar", path: "made-up-2" }],
+};
 const first = (earlier) => ({ first: true, earlier });
 const answers = {
   // Never the 1.x, nor the monitors, of whoever runs this.
@@ -130,9 +137,22 @@ export const states = [
   state("values-none", 1, (p) => text("Start Rust Panel or InfoPanel on this PC.")(p).waitFor(), noSensors),
   state("values-form", 1, (p) => button(p, "Change where the sensors come from").click()),
   state("display", 2, bar),
-  state("display-waits", 2, bar, { "/api/displays": display(0) }),
-  state("display-on", 2, (p) => text("It is on.")(p).waitFor(), { "/api/displays": display(1) }),
+  state("display-main", 2),
+  // The bar has a window already: that display is taken.
+  state("display-window", 2, bar, {
+    "/api/first-start": { first: false },
+    "/api/displays": display(1),
+    "/api/files/displays": windowOnBar,
+  }),
+  // No window can be on it: its page is opened in the browser, as in a browser.
+  state("display-no-window", 2, bar, { "/api/monitors": unnamed }),
+  state("display-waits", 2, bar, { "/api/displays": display(0), "/api/monitors": unnamed }),
+  state("display-on", 2, (p) => text("It is on.")(p).waitFor(), {
+    "/api/displays": display(1),
+    "/api/monitors": unnamed,
+  }),
   state("display-refused", 2, (p) => button(p, "Open it").click(), {
+    "/api/monitors": unnamed,
     "/api/pair": { refuses: { code: "full", say: "Too many wait to be paired. Try again in a few minutes." } },
   }),
   state("display-other", 2, (p) => p.getByRole("radio", { name: "Another device" }).click()),

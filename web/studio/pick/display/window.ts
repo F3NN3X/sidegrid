@@ -4,8 +4,8 @@ import type { Display, Displays, WireMonitors, WireNewKey } from "../../../forma
 import type { Doc } from "../../files/document.ts";
 import { idFor } from "../../files/whole.ts";
 import { useEvery } from "../../frame/every.ts";
-import { PAGE } from "../../pick/display/let-in.tsx";
 import { ask, whyNot } from "../../server.ts";
+import { PAGE } from "./let-in.tsx";
 
 export type Monitor = WireMonitors["monitors"][number];
 
@@ -55,6 +55,10 @@ export const windowOn = ({ title, path }: Monitor): Partial<Display> => ({
   key: undefined,
 });
 
+/** What is said when the main monitor is chosen. */
+export const ON_MAIN =
+  "This is your main monitor. The window lies under the programs you open there, and over the desktop.";
+
 /** Why no window can be on this monitor. */
 export const whyNone = ({ path, shared }: Monitor) =>
   shared
@@ -63,12 +67,12 @@ export const whyNone = ({ path, shared }: Monitor) =>
       ? undefined
       : "Windows doesn't say which monitor this is, so Sidegrid couldn't find it again. Another socket or cable can help.";
 
-/** Adds a display, or changes one that is there. Its id once it is saved, or why it isn't. */
+/** Adds a display, or changes one that is there. Its id once it is saved. Or why it isn't, and the id it gets when it can be. */
 export async function save(
   file: Doc<Displays>,
   id: string | undefined,
   more: Partial<Display> & { title?: string },
-): Promise<{ id: string } | { why: string }> {
+): Promise<{ id: string } | { why: string; waits: string }> {
   const all = file.state().doc?.displays ?? [];
   const title = more.title || "Display";
   const own = id ?? idFor(title, new Set(all.map((one) => one.id)), "display");
@@ -77,7 +81,7 @@ export async function save(
     if (!doc.displays.some((one) => one.id === id)) return undefined;
     return { ...doc, displays: doc.displays.map((one) => (one.id === id ? { ...one, ...more } : one)) };
   });
-  return (await file.flush()) ? { id: own } : { why: NOT_SAVED };
+  return (await file.flush()) ? { id: own } : { why: NOT_SAVED, waits: own };
 }
 
 /** Another address for a display, with its key in it. The one before is over with that. */

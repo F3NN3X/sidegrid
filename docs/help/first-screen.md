@@ -8,7 +8,7 @@ The first time, Sidegrid leads you through it. To go through it again, open [the
 
 1. **Welcome**: what the words mean. If you come from another PC, press **Use a backup** here.
 2. **Your values**: what answers on this PC now. Without a sensor program there is still the time, and the rest can come later.
-3. **Your display**: a monitor of this PC, another device, or not now. A monitor gets a page in your browser here. For a window of its own, press that display later under [Screens](studio:screens), and then **On a monitor of this PC**.
+3. **Your display**: a monitor of this PC, another device, or not now. In the app, **Open it there** opens a window of Sidegrid's own that fills the monitor you choose. Where that can't be, it says why, and you get a page in your browser.
 4. **Start with**: a screen that is ready, or an empty one. The pictures have made-up values, and yours are shown once it is made.
 5. **Ready**: whether Sidegrid starts with Windows, and where to go on.
 
