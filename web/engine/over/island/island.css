@@ -1,0 +1,276 @@
+/* The island: how it lies. Its colours, lines and corners are the theme's, or its own: see look.ts. */
+.island {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  height: fit-content;
+  min-height: var(--thick);
+  max-width: min(92%, max(60%, var(--wide) * 1.5));
+  font-size: calc(var(--thick) * 0.47);
+  font-weight: 600;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-text);
+  /* What can be read on it, and not on the page. */
+  --shape-level: var(--shape-lit);
+  outline-offset: 2px;
+  -webkit-tap-highlight-color: transparent;
+  /* It lies on cards that can be as dark as it is. */
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--own-text) 16%, transparent),
+    0 3px 14px #0009;
+}
+.island[data-edge="top"] {
+  top: var(--away);
+  inset-inline: 0;
+  margin-inline: auto;
+}
+.island[data-edge="bottom"] {
+  bottom: var(--away);
+  inset-inline: 0;
+  margin-inline: auto;
+}
+.island[data-edge="left"] {
+  inset-block: 0;
+  left: var(--away);
+  margin-block: auto;
+}
+.island[data-edge="right"] {
+  inset-block: 0;
+  right: var(--away);
+  margin-block: auto;
+}
+/* All that is on it, in one box: while the island moves this one has its last size already. */
+.island > .in {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7em;
+  max-width: 100%;
+  min-height: inherit;
+  padding: 0.15em 1.1em;
+}
+.island[data-mode="alert"] > .in {
+  padding: 0.6em 1em;
+}
+.island[data-mode="open"] > .in {
+  padding: var(--open-pad);
+}
+/* What has no room beside the rest goes on below it. */
+.island[data-mode="idle"] > .in {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.island[data-side] {
+  min-width: var(--thick);
+  max-width: 40%;
+  font-size: calc(var(--thick) * 0.17);
+}
+.island[data-side]:not([data-open]) {
+  width: var(--thick);
+  text-align: center;
+}
+.island[data-side]:not([data-open]) > .in {
+  flex-flow: column nowrap;
+  gap: 0.35em;
+  width: 100%;
+  min-height: 0;
+  padding: 0.7em 0.4em;
+}
+.island[data-mode="alert"] {
+  max-width: min(92%, max(var(--wide), 45%));
+}
+.island[data-mode="open"] {
+  max-width: none;
+}
+.island:is([data-asks], [data-touch]) {
+  pointer-events: auto;
+}
+/* Whoever touches it needs 40 px, however small it is. Under what is on it, which can have keys of its own. */
+.island[data-touch]::before {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc((var(--thick) - 40px) / 2));
+  z-index: -1;
+}
+
+.island button.says::after {
+  inset: min(0px, calc((var(--thick) - 40px) / 2));
+}
+/* A key of its own, over the one that all of the island is. */
+button.mark {
+  position: relative;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+button.mark::before {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc((100% - 40px) / 2));
+}
+
+/* A theme that only rounds its corners has them as the island's shape says; what it cuts stays. */
+.stage.stage.stage .island[data-shape="pill"] {
+  border-radius: calc(var(--thick) / 2);
+}
+.stage.stage.stage .island[data-shape="pill"][data-side] {
+  border-radius: 16px;
+}
+.stage.stage.stage .island[data-shape="notch"][data-edge="top"] {
+  border-radius: 0 0 16px 16px;
+}
+.stage.stage.stage .island[data-shape="notch"][data-edge="bottom"] {
+  border-radius: 16px 16px 0 0;
+}
+.stage.stage.stage .island[data-shape="notch"][data-edge="left"] {
+  border-radius: 0 16px 16px 0;
+}
+.stage.stage.stage .island[data-shape="notch"][data-edge="right"] {
+  border-radius: 16px 0 0 16px;
+}
+/* What is drawn has its own, also while it moves. */
+.stage.stage.stage.stage .island[data-drawn] {
+  border-radius: 0;
+}
+.stage.stage.stage :is(.island[data-touch], .island button):focus-visible {
+  outline: 2px solid var(--shape-accent);
+}
+
+/* How serious it is. */
+.serious,
+.mark {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.3em;
+}
+.island .serious {
+  color: var(--shape-level);
+}
+.value-of:not([data-role]) > .serious {
+  display: none;
+}
+
+/* While nothing happens. */
+.bit {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  white-space: nowrap;
+}
+.bit[data-empty] {
+  display: none;
+}
+.bit .label {
+  opacity: 0.75;
+  font-weight: 500;
+}
+.bit .label:empty {
+  display: none;
+}
+.bit[data-role="warning"] > .now {
+  color: var(--text-warning);
+}
+.bit[data-role="danger"] > .now {
+  color: var(--text-danger);
+}
+.island[data-side] .bit {
+  flex-direction: column;
+  gap: 0;
+  white-space: normal;
+}
+.island .line {
+  width: 4em;
+  height: 0.2em;
+  border-radius: 1em;
+  background: currentColor;
+  opacity: 0.5;
+}
+/* They lie on each other, so it is as wide as the widest and never moves for them. */
+.turns {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+}
+.turns > * {
+  grid-area: 1 / 1;
+}
+.turns > [data-away] {
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* What it says. */
+.says[data-one] {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.about {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+}
+.island .count {
+  flex: none;
+  padding: 0 0.45em;
+  border-radius: 1em;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  font-size: 0.85em;
+}
+.island .more {
+  flex: none;
+  font-size: 0.8em;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0.8;
+}
+.island[data-side]:not([data-open]) .about {
+  flex-direction: column;
+}
+.island .says {
+  -webkit-line-clamp: var(--lines);
+}
+.island[data-mode="alert"] .says {
+  text-align: start;
+}
+.island[data-mode="alert"] .serious {
+  font-size: 1.25em;
+}
+
+.island .serious > [data-part="icon"] {
+  color: inherit;
+}
+
+/* It says it itself, or has no room for the time. */
+.island > .in[data-alone] > .bit {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .island[data-moves] :is(.about, .words-in, .mark, .serious, .count, .more, .body) {
+    animation: told 0.25s ease-out;
+  }
+  .island[data-moves] .turns > * {
+    transition: 0.4s var(--glides, ease);
+    transition-property: opacity, visibility;
+  }
+  .island[data-goes] {
+    animation: goes 0.2s ease-in forwards;
+  }
+}
+@keyframes goes {
+  to {
+    opacity: 0;
+    scale: 0.85;
+  }
+}

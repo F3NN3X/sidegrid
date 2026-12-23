@@ -3,7 +3,7 @@
 import type { Box, Card, Style } from "../../formats/types";
 import { own } from "../own";
 import { boxRules, isDressed, type Painting, type Rules } from "./box";
-import { type Palette, READ, readOnAll, resolve } from "./colors";
+import { contrast, mix, type Palette, READ, readOnAll, resolve } from "./colors";
 import { backgroundRules, behind, filling, isRole, type Pictures, paint, within } from "./paint";
 import { digitOf, type Families, familyOf, textRules } from "./text";
 import { behindCards, plainWeight, QUIET, recolored, STATES, type Whole, WIDENS } from "./whole";
@@ -18,7 +18,7 @@ const NO_GROUND = new Set("bar bar-fill divider rule lamp spectrum heat screen c
 const INSIDE = ':is([data-part], [data-room]):not([data-part="chip"], [data-part="digit"], [data-part="ghost"])';
 
 /** The order in which the rules stand. Each wins over those before it. */
-const [BASE, WHERE, REACHED, LOUD, WITHIN] = [0, 1, 2, 3, 4];
+const [BASE, WHERE, REACHED, LOUD, WITHIN, ISLAND] = [0, 1, 2, 3, 4, 5];
 interface Rule {
   order: number;
   /** Among those of the same order: more states go last, and of the same number the more pressing one. */
@@ -207,6 +207,76 @@ function* dealt(styles: Whole["styles"], painting: Painting, host = ""): Generat
     };
 }
 
+/** With less contrast than this two colours are hardly another. */
+export const LIKE = 1.4;
+/** Roles that say something by their colour. */
+const LOUDER = /^(accent|lit|on|ok|warning|danger|info|series-\d)$/;
+/** How much of its text a bar's track has on an island in the accent. */
+const TRACK = 0.3;
+
+/**
+ * On an island in the colour of the accent, what has that colour has the one of its text. What stands there on a surface of its own that is
+ * another one keeps its colours.
+ */
+function* onAccent({ whole: { styles }, palette }: Sheet): Generator<Rule> {
+  const { accent } = palette;
+  const ink = readOnAll(palette, [accent], 4.5).ink ?? palette.ink;
+  const like = Object.keys(palette).filter((role) => LOUDER.test(role) && contrast(palette[role], accent) < LIKE);
+  const here = { ...palette, ...Object.fromEntries(like.map((role) => [role, ink])), track: mix(accent, ink, TRACK) };
+  const forms = (role: string) => (READ.includes(role) ? ["own", "text", "shape"] : ["own"]);
+  // The colour of its text can be one that somebody chose: see over/island/look.ts.
+  const text = like.flatMap((role) => forms(role).map((form) => [`--${form}-${role}`, "var(--text-ink)"]));
+  const island = `${partIs("island")}[data-on="accent"]`;
+  const rules = { ...Object.fromEntries(text), "--own-track": here.track, "--shape-level": "var(--shape-lit)" };
+  yield { order: ISLAND, selector: `${island} > .in`, rules };
+  // The shadow a number has on a card is in the colour of that, which can be the one of its text here.
+  yield { order: ISLAND, selector: `${island} ${partIs("number")}`, rules: { "text-shadow": "inherit" } };
+  for (const [key, { box: { fill } = {} }] of styles) {
+    const [part, ...states] = key.split(":");
+    if (!fill || NO_GROUND.has(part) || part === "card" || part === "island" || part === "alert") continue;
+    const selectors = places(part, states, undefined);
+    if (!selectors) continue;
+    const own = behind(fill, [accent], palette);
+    const isOther = own.every((back) => contrast(back, accent) >= LIKE);
+    const back = isOther ? own : behind(fill, [accent], here);
+    const read = readable(isOther ? palette : here, back);
+    // The text on it is in the ink too. Where that can't be read, the theme's own text can.
+    if (isOther && read["--text-ink"] !== palette.ink) read["--text-ink"] = read["--text-text"];
+    const { order, rank } = orderOf(states);
+    yield {
+      order: ISLAND + order,
+      rank,
+      selector: selectors.map((one) => `${island} ${one}`).join(", "),
+      rules: {
+        ...(isOther && Object.fromEntries([...like, "track"].map((role) => [`--own-${role}`, palette[role]]))),
+        ...read,
+        "--shape-level": "var(--shape-lit)",
+      },
+    };
+  }
+}
+
+/**
+ * On an island in colours somebody chose, what has a surface of its own is read as the theme's own text is, and not as something quiet.
+ * What the theme writes in its ink there, such as a key that is on, stays so.
+ */
+function* onChosen({ whole: { styles }, palette }: Sheet): Generator<Rule> {
+  const island = `${partIs("island")}[data-on="chosen"]`;
+  // In a gauge a number's shadow is in the colour of the card, which can be the one of its text here.
+  yield { order: ISLAND, selector: `${island} .gauge ${partIs("number")}`, rules: { "text-shadow": "inherit" } };
+  for (const [key, { box: { fill } = {} }] of styles) {
+    const [part, ...states] = key.split(":");
+    if (!fill || NO_GROUND.has(part) || part === "card" || part === "island" || part === "alert") continue;
+    const selectors = places(part, states, undefined);
+    if (!selectors) continue;
+    const { order, rank } = orderOf(states);
+    const isInk = merged(styles, key).text.fill === "ink";
+    const ink = isInk ? readable(palette, behind(fill, [palette.card], palette))["--text-ink"] : "var(--text-text)";
+    const selector = selectors.map((one) => `${island} ${one}`).join(", ");
+    yield { order: ISLAND + order, rank, selector, rules: { "--text-ink": ink } };
+  }
+}
+
 /** How the elements are drawn that a theme only chooses something of. */
 function* elementRules({ whole, palette, families }: Sheet): Generator<Rule> {
   const { trend, heading, spectrum } = whole.elements;
@@ -307,7 +377,10 @@ const TAKES_ROOM = new Set([
 
 function made(sheet: Sheet): { sheet: CSSStyleSheet; shape: string } {
   const root = sheet.card ? ".stage.stage.stage" : ".stage.stage";
-  const all = [...rulesOf(sheet), ...(sheet.card ? [] : elementRules(sheet))];
+  const all = [
+    ...rulesOf(sheet),
+    ...(sheet.card ? [] : [...elementRules(sheet), ...onAccent(sheet), ...onChosen(sheet)]),
+  ];
   all.sort(inOrder);
   const to = new CSSStyleSheet();
   const shape: unknown[] = [];

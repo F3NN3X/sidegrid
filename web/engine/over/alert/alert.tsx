@@ -1,9 +1,9 @@
 // An alert over the page: a card at its place, a banner across it, or all of it. Which one, and for how long, is what the server says.
 import { type CSSProperties, useEffect, useState } from "react";
-import type { WireAlert } from "../../formats/types";
-import { type Reads, useOwnScope } from "./scope";
-import { useSeen } from "./seen";
-import { wordsOf } from "./words";
+import type { WireAlert } from "../../../formats/types";
+import { type Reads, useOwnScope } from "../scope";
+import { useSeen } from "../seen";
+import { wordsOf } from "../words";
 
 /** Milliseconds the server has to say itself that it is over. */
 const GRACE = 1500;
@@ -46,8 +46,8 @@ export function Alert({ alert: told, clear, ...reads }: Reads & { alert?: WireAl
         style={{ "--large": SIZES[look.size] ?? 1, "--clear": `${clear}px` } as CSSProperties}
       >
         <div className="words">
-          <strong>{title}</strong>
-          {words !== title && <span>{words}</span>}
+          <strong dir="auto">{title}</strong>
+          {words !== title && <span dir="auto">{words}</span>}
         </div>
         <button type="button" {...seen}>
           <span className="seen">Seen</span>

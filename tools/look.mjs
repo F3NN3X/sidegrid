@@ -2,6 +2,7 @@
 // Every section in its states, in dark and light, in a small, a usual and a large window, and one at 150 %. They go to target/look/. Lists
 // what is cut off, what sticks out and text that is hard to read. It fails nothing: whether it is good is for who looks at it.
 // The server is one of its own, on a folder of its own, and every name and value is made up.
+// `node tools/look.mjs over` is for what lies over a page of a display instead: see look/over.mjs.
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join, resolve } from "node:path";
@@ -11,6 +12,7 @@ import { build } from "vite";
 import { giveToken, ownServer } from "../tests/e2e/server.mjs";
 import { findings } from "./look/findings.mjs";
 import { sensors } from "./look/made-up.mjs";
+import { lookOver } from "./look/over.mjs";
 
 const OUT = "target/look";
 const WINDOWS = [
@@ -52,6 +54,10 @@ for (const file of readdirSync(STATES)) {
   states.push(...own.states.map((state) => ({ section: file.replace(".mjs", ""), ...state })));
 }
 const only = process.argv.slice(2);
+if (only[0] === "over") {
+  await lookOver(only.slice(1));
+  process.exit(0);
+}
 const jobs = states.filter(
   ({ section, name }) => only.length === 0 || only.includes(section) || only.includes(`${section}-${name}`),
 );

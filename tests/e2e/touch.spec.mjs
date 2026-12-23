@@ -543,3 +543,57 @@ test("what a script builds again under a finger is let go, and never sent for wh
     await display.remove();
   }
 });
+
+test("an alert, an ask of an agent and the island are there at once, and both can be answered", async ({ page }) => {
+  const said = (template) => ({ template, values: [] });
+  const field = { name: "command", text: "npm test" };
+  const ask = { id: "a", agent: "Claude Code", tool: "Bash", fields: [field], left: 60_000 };
+  const alert = { from: "alert", id: "hot", severity: "danger", text: said("It is hot"), since: 1 };
+  const { display, tap, touch, at, button } = await opened(page, {
+    screen: { ...screen, island: { close: 2, idle: ["time"] } },
+  });
+  const sent = (path) => display.sent.filter(([to]) => to === path).map(([, body]) => body);
+  const pill = page.locator(".island");
+  const [mark, says] = [pill.locator("button.mark"), pill.locator("button.says")];
+  /** What moves has come to rest. */
+  const still = () => pill.evaluate((node) => Promise.all(node.getAnimations().map((one) => one.finished)));
+  try {
+    display.say("island", { hidden: false, show: alert });
+    await expect(pill).toHaveAttribute("data-mode", "alert");
+    // It is said at once that somebody asks, and that opens what is asked.
+    display.say("asks", { asks: [ask] });
+    await expect(page.locator('.island[data-mode="alert"] button.mark')).toBeVisible();
+    await expect(pill).toHaveAttribute("data-mode", "ask");
+    await still();
+
+    // Its area is as large as a finger, and the ask's is all the rest.
+    const { x, y, width, height } = await mark.boundingBox();
+    await touch("touchStart", { x: x + width / 2, y: y + height / 2 + 18 });
+    await touch("touchEnd");
+    await expect(pill).toHaveAttribute("data-mode", "alert");
+    await still();
+    await tap(mark);
+    await expect(page.locator(".panel")).toBeVisible();
+    await touch("touchStart", await at(button("Hold to allow")));
+    await expect.poll(() => sent("/api/answer")).toEqual([{ id: "a", answer: "allow", confirmed: true }]);
+    await touch("touchEnd");
+    await expect(page.locator(".panel")).toHaveCount(0);
+
+    // The same with the keyboard, which stays on the island.
+    await expect(pill).toHaveAttribute("data-mode", "ask");
+    await mark.focus();
+    await page.keyboard.press("Enter");
+    await expect(pill).toHaveAttribute("data-mode", "alert");
+    await expect(says).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(pill).toHaveAttribute("data-mode", "ask");
+    await expect(says).toBeFocused();
+    await mark.focus();
+    await page.keyboard.press("Enter");
+    await expect(says).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect.poll(() => sent("/api/seen")).toEqual([{ id: "hot" }]);
+  } finally {
+    await display.remove();
+  }
+});

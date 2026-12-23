@@ -36,6 +36,8 @@ import video from "./elements/video/video.css?inline";
 import web from "./elements/web/web.css?inline";
 import engine from "./engine.css?inline";
 import icon from "./icons/icon.css?inline";
+import alert from "./over/alert/alert.css?inline";
+import island from "./over/island/island.css?inline";
 import over from "./over/over.css?inline";
 import panel from "./over/panel.css?inline";
 
@@ -75,6 +77,8 @@ const ALL = [
   video,
   backdrop,
   over,
+  island,
+  alert,
   panel,
   actions,
   effects,
