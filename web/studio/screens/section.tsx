@@ -37,6 +37,7 @@ import { inOrder, moved, type Order, useOrder, type View } from "./order.ts";
 import { ScreenCard } from "./screen-card.tsx";
 import { ScreenDetails } from "./screen-details.tsx";
 import { copy, idFor, LONGEST, MINE, sendAway, showOwn } from "./server.ts";
+import { Add } from "./window/add.tsx";
 
 const EVERY = 3000;
 const FIRST = "fit";
@@ -282,6 +283,7 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
       return { value: name, title: `${title} (${whose.charAt(0).toLowerCase()}${whose.slice(1)})` };
     }),
   ];
+  const windows = new Set(doc.displays.filter((one) => one.kind === "window").map((one) => one.id));
   const live = displays.filter((display) => display.connections > 0).length;
   const found = all.filter(({ title }) => title.toLowerCase().includes(search));
   const troubles = [said, troubleOf(state), troubleOf(settings)].filter(
@@ -298,9 +300,7 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
             : undefined
         }
       >
-        <Button icon="monitor" onClick={() => setLetting(true)}>
-          Add a display
-        </Button>
+        <Add file={file} onCode={() => setLetting(true)} />
         <Button kind="main" icon="plus" onClick={() => setMaking(true)}>
           New screen
         </Button>
@@ -331,12 +331,13 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
               </Empty>
             ) : (
               <>
-                <LeftNote displays={displays} others={hasOthers} />
+                <LeftNote displays={displays} windows={windows} others={hasOthers} />
                 <div className={styles.grid}>
                   {displays.map((display) => (
                     <DisplayCard
                       key={display.id}
                       display={display}
+                      isWindow={windows.has(display.id)}
                       screen={display.screen ? around.screens.get(display.screen)?.doc : undefined}
                       on={kind === "display" && id === display.id}
                       isOver={isOver("display", display.id)}

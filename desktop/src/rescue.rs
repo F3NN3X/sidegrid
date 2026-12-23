@@ -124,7 +124,7 @@ pub fn file(path: &str) -> Response<Cow<'static, [u8]>> {
 /// The server can't be there. Whoever waits for a window sees why, and so does who has one open.
 pub fn report(app: &AppHandle, fault: Fault) {
     let is_closed = put(app, fault);
-    let waits = app.state::<Keeper>().is_wanted() || !app.webview_windows().is_empty();
+    let waits = app.state::<Keeper>().is_wanted() || !windows::ours(app).is_empty();
     if app.get_webview_window(LABEL).is_some() {
         tell(app);
     } else if !is_closed && waits {
@@ -175,7 +175,7 @@ pub fn over(app: &AppHandle) {
     };
     if let Some(window) = window.filter(|_| is_right()) {
         // The user has waited for something.
-        if app.webview_windows().len() == 1 {
+        if windows::ours(app).len() == 1 {
             windows::open_studio(app, None);
         }
         // Also not when that came just now.

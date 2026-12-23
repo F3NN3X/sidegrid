@@ -175,6 +175,7 @@ test("a new screen from a size is on a display, and one that is deleted comes ba
   await studio.goto(server.studio("screens"));
   await giveToken(studio, token);
   await studio.getByRole("button", { name: "Add a display" }).click();
+  await studio.getByRole("menuitem", { name: "A browser or another device" }).click();
   await studio.getByLabel("Code").fill(code);
   await studio.getByLabel("Name").fill("Panel");
   await studio.getByRole("button", { name: "Let in" }).click();

@@ -13,11 +13,8 @@ pub(super) fn check(doc: &Value, root: &Path, sink: &mut Sink) {
         one(display, &at, root, sink);
     }
     unique("display", &ids, sink);
-    for (noun, pointer) in [
-        ("monitor", "/monitor"),
-        ("key", "/key"),
-        ("panel port", "/panel/port"),
-    ] {
+    monitors(items(doc.get("displays")), sink);
+    for (noun, pointer) in [("key", "/key"), ("panel port", "/panel/port")] {
         let list: Vec<(String, String)> = items(doc.get("displays"))
             .iter()
             .enumerate()
@@ -39,6 +36,29 @@ pub(super) fn check(doc: &Value, root: &Path, sink: &mut Sink) {
                     format!("a {noun} belongs to one display"),
                 );
             }
+        }
+    }
+}
+
+/// Two displays are on the same monitor when its path says so. When one of them has no path, its name does.
+fn monitors(displays: &[Value], sink: &mut Sink) {
+    let is_same = |a: &Value, b: &Value| {
+        let both = |key: &str| Some((a.get(key)?.as_str()?, b.get(key)?.as_str()?));
+        let same = both("path").or_else(|| both("monitor"));
+        same.is_some_and(|(a, b)| a.eq_ignore_ascii_case(b))
+    };
+    for (i, display) in displays.iter().enumerate() {
+        if let Some(first) = displays[..i]
+            .iter()
+            .position(|other| is_same(other, display))
+        {
+            let word = text(display, "monitor");
+            sink.error(
+                Rule::Names,
+                &format!("displays[{i}].monitor"),
+                format!("two displays have the same monitor, \"{word}\": first at displays[{first}].monitor"),
+                "a monitor belongs to one display",
+            );
         }
     }
 }
@@ -67,13 +87,15 @@ fn one(display: &Value, at: &str, root: &Path, sink: &mut Sink) {
             "make the dimmed brightness the lower of the two",
         );
     }
-    if text(display, "kind") == "page" && display.get("monitor").is_some() {
-        sink.error(
-            Rule::Meaning,
-            &join(at, "monitor"),
-            "a display that is a web page is on no monitor",
-            "remove \"monitor\", or make the display a \"window\"",
-        );
+    for key in ["monitor", "path"] {
+        if text(display, "kind") == "page" && display.get(key).is_some() {
+            sink.error(
+                Rule::Meaning,
+                &join(at, key),
+                "a display that is a web page is on no monitor",
+                format!("remove \"{key}\", or make the display a \"window\""),
+            );
+        }
     }
     let Some(name) = display.get("screen").and_then(Value::as_str) else {
         return;

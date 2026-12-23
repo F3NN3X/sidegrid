@@ -3,7 +3,7 @@
 use crate::install::{self, End, Note};
 use crate::releases::{self, Missed, Silence};
 use crate::server::Keeper;
-use crate::{closing, engine::Engine, installed, rescue, running};
+use crate::{closing, engine::Engine, installed, rescue, running, windows};
 use serde::Serialize;
 use sidegrid_server::{clock, log, store};
 use std::collections::HashSet;
@@ -132,7 +132,7 @@ impl Updates {
 /// Changes something, and the windows hear that there is something else to show.
 fn change<T>(app: &AppHandle, change: impl FnOnce(&mut Now) -> T) -> T {
     let done = change(&mut app.state::<Updates>().now());
-    for window in app.webview_windows().values() {
+    for window in windows::ours(app) {
         let _ = window.eval("dispatchEvent(new Event('sidegrid-update'))");
     }
     done
@@ -529,7 +529,8 @@ fn leave(app: &AppHandle, update: &Update, file: &Path, wanted: &Wanted) -> Resu
         closing::all_saved(app, &wanted.window).map_err(wrong)?;
     }
     let engine = app.state::<Engine>();
-    let windows = app.webview_windows().into_keys();
+    let windows = windows::ours(app).into_iter();
+    let windows = windows.map(|window| window.label().to_owned());
     let windows = windows.map(|label| match label.as_str() {
         // What helped until then has nothing to help with.
         rescue::LABEL => ("studio".to_string(), None),

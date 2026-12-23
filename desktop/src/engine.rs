@@ -3,7 +3,7 @@
 #![allow(unsafe_code)]
 // The calls of WebView2 itself. All of them are made on the thread of the windows, where Tauri and the engine call us.
 use crate::fault::{Fault, Kind};
-use crate::{rescue, windows};
+use crate::{displays, rescue, windows};
 use sidegrid_server::log;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -149,11 +149,16 @@ unsafe fn hear(core: &ICoreWebView2, window: &WebviewWindow) -> windows_core::Re
     }
 }
 
-/// A page can also show nothing yet, or a fault of the engine: that is no place to come back to.
+/// A page can also show nothing yet, or a fault of the engine: that is no place to come back to. What a display's page has after its `#` is
+/// its key, and that is kept nowhere.
+fn place(address: &str) -> Option<String> {
+    let url = Url::parse(address).ok()?;
+    let is_studio = url.path().starts_with("/studio/");
+    is_studio.then(|| url.fragment().map(str::to_owned))?
+}
+
 fn went(window: &WebviewWindow, address: &str) {
-    let url = Url::parse(address).ok();
-    let url = url.filter(|url| url.path().starts_with("/studio/"));
-    if let Some(at) = url.and_then(|url| url.fragment().map(str::to_owned)) {
+    if let Some(at) = place(address) {
         let engine = window.state::<Engine>();
         engine.now().at.insert(window.label().to_owned(), at);
     }
@@ -173,7 +178,8 @@ fn ended(window: &WebviewWindow, core: &ICoreWebView2, kind: COREWEBVIEW2_PROCES
     }
     log::say(&format!("the web engine ended under {label} ({})", kind.0));
     let comes = counts(window);
-    if comes && !is_whole {
+    // What is left of a page that crashed can hold its address, and a display's has its key in it: that one opens anew, with another key.
+    if comes && !is_whole && !displays::is_one(label) {
         // SAFETY: the engine is alive: only what drew this page is gone, and this starts another one.
         if let Err(e) = unsafe { core.Reload() } {
             log::say(&format!("{label} can't be loaded again: {e}"));
@@ -197,7 +203,9 @@ fn replace(window: &WebviewWindow, comes: bool) {
     let label = window.label().to_owned();
     // A window can't go while its own engine is telling this.
     std::thread::spawn(move || {
-        if comes {
+        if displays::is_one(&label) {
+            displays::engine_ended(&app, &label, comes);
+        } else if comes {
             come_back(&app, &label);
         } else {
             stay_away(&app, &label);
@@ -223,7 +231,8 @@ fn come_back(app: &AppHandle, label: &str) {
     engine.now().coming.remove(label);
 }
 
-fn go(app: &AppHandle, window: &WebviewWindow) {
+/// Has it go, and waits until it has.
+pub fn go(app: &AppHandle, window: &WebviewWindow) {
     let _ = window.destroy();
     let began = Instant::now();
     while app.get_webview_window(window.label()).is_some() && began.elapsed() < GOES {
@@ -242,6 +251,14 @@ fn stay_away(app: &AppHandle, label: &str) {
         go(app, &window);
     }
     engine.now().coming.remove(label);
+}
+
+#[test]
+fn the_key_of_a_display_is_no_place() {
+    let at = |address| place(address);
+    let studio = at("http://studio.localhost:3922/studio/?window=help#displays");
+    assert_eq!(studio.as_deref(), Some("displays"));
+    assert_eq!(at("http://localhost:3922/#0123abcd"), None);
 }
 
 #[test]

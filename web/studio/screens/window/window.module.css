@@ -1,0 +1,30 @@
+.lead {
+  color: var(--dim);
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.form:empty {
+  display: none;
+}
+
+.address {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+}
+
+.address > input {
+  flex: 1;
+  min-width: 0;
+}
+
+.steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+}

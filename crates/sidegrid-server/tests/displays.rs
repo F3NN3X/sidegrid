@@ -4,6 +4,7 @@ mod support;
 use serde_json::{Value, json};
 use sidegrid_formats::types;
 use std::fs;
+use std::io::Read;
 use support::{Page, Server, code, told};
 
 fn put(server: &Server, path: &str, doc: &Value) {
@@ -458,6 +459,77 @@ fn nothing_brings_back_who_was_sent_away() {
     assert_eq!((get(&first), get(second)), (401, 200));
 }
 
+/// Ends it, and starts another one on its folder, at its port. Its folder is there until the first one is dropped.
+fn again(server: &mut Server, before: &mut Vec<Server>) {
+    let stop = server.as_app("POST", "/api/stop", &[], b"");
+    assert_eq!(stop.status, 202);
+    server.child.wait().expect("ended");
+    let next = Server::at(server.root.clone(), server.port);
+    before.push(std::mem::replace(server, next));
+}
+
+/// The studio can undo what ended a key, and then saves it once more. The server that ended it can be gone by then.
+#[test]
+fn a_save_brings_no_key_back() {
+    let mut before = Vec::new();
+    let mut server = Server::start("undone");
+    let key = server.pair("displays");
+    let is_in = |server: &Server| ask(server, &key, "GET", "/api/screen", &Value::Null).0;
+    let read = |server: &Server| {
+        let found = server.as_app("GET", "/api/files/displays", &[], b"");
+        let version = found.header("etag").expect("a version").to_string();
+        (told(&found), version)
+    };
+    let save = |server: &Server, doc: &Value| {
+        let version = read(server).1;
+        let from = [("If-Match", version.as_str())];
+        let body = doc.to_string();
+        let done = server.as_app("PUT", "/api/files/displays", &from, body.as_bytes());
+        assert_eq!(done.status, 200);
+    };
+    let with_key = read(&server).0;
+    let mut titled = with_key.clone();
+    titled["displays"][0]["title"] = "Another".into();
+    save(&server, &titled);
+    assert_eq!(is_in(&server), 200, "a save that has it keeps it");
+
+    let mut window = with_key.clone();
+    let desk = window["displays"][0].as_object_mut().expect("a display");
+    desk.remove("key");
+    desk.insert("kind".into(), "window".into());
+    desk.insert("monitor".into(), "Example 27".into());
+    for ended in [window, json!({ "format": 1, "displays": [] })] {
+        save(&server, &ended);
+        again(&mut server, &mut before);
+        save(&server, &with_key);
+        assert_eq!(is_in(&server), 401);
+        again(&mut server, &mut before);
+        assert_eq!(is_in(&server), 401);
+        assert!(read(&server).0["displays"][0]["key"].is_null());
+    }
+}
+
+/// Everything is reset, and that is undone with the backup it made: the windows are back too.
+#[test]
+fn undoing_a_reset_brings_the_windows_back() {
+    let server = Server::start("unreset");
+    let desk = json!({ "id": "desk", "title": "Desk", "kind": "window", "monitor": "Example 27", "path": "a" });
+    let doc = json!({ "format": 1, "displays": [desk] });
+    put(&server, "/api/files/displays", &doc);
+    let accept = b"{ \"accept\": true }";
+    let displays =
+        || told(&server.as_app("GET", "/api/files/displays", &[], b""))["displays"].clone();
+    let reset = server.as_app("POST", "/api/reset", &[], accept);
+    assert_eq!((reset.status, displays()), (200, json!([])));
+    let backup = told(&reset);
+    let restore = format!(
+        "/api/backups/{}/restore",
+        backup["backup"].as_str().expect("a name")
+    );
+    assert_eq!(server.as_app("POST", &restore, &[], accept).status, 200);
+    assert_eq!(displays(), json!([desk]));
+}
+
 /// The file of the remotes is broken: sending one away keeps the others.
 #[test]
 fn a_broken_file_loses_no_remote() {
@@ -691,4 +763,167 @@ fn a_lock_outlives_the_server_and_each_alert_says_how_it_stands() {
     let mut page = Page::with(&again, &token, "names=");
     let said = page.until("\"locked\":").expect("a page");
     assert!(said.contains("\"locked\":true"), "{said}");
+}
+
+/// Every file below this folder that has this text in it.
+fn having(folder: &std::path::Path, text: &str) -> Vec<std::path::PathBuf> {
+    let inside = fs::read_dir(folder).into_iter().flatten().flatten();
+    let mut found = Vec::new();
+    for path in inside.map(|entry| entry.path()) {
+        if path.is_dir() {
+            found.extend(having(&path, text));
+        } else if fs::read(&path).is_ok_and(|bytes| String::from_utf8_lossy(&bytes).contains(text))
+        {
+            found.push(path);
+        }
+    }
+    found
+}
+
+#[test]
+fn a_display_on_this_pc_gets_a_key_without_a_code_and_the_key_is_said_once() {
+    let server = Server::start("windows");
+    put(
+        &server,
+        "/api/files/settings",
+        &json!({ "format": 1, "debug": true }),
+    );
+    let desk = json!({ "id": "desk", "title": "Desk", "kind": "window", "monitor": "Example 27", "path": "a" });
+    let page = json!({ "id": "page", "title": "Page", "kind": "page" });
+    put(
+        &server,
+        "/api/files/displays",
+        &json!({ "format": 1, "displays": [desk, page] }),
+    );
+    let ask_for =
+        |id: &str, how: &str| server.as_app("POST", &format!("/api/displays/{id}/{how}"), &[], b"");
+    let mut told_keys = Vec::new();
+    let mut key = |id: &str, how: &str| {
+        let reply = ask_for(id, how);
+        assert_eq!(reply.status, 201);
+        assert_eq!(reply.header("cache-control"), Some("no-store"));
+        let new: types::WireNewKey =
+            serde_json::from_slice(&reply.body).expect("as the schema has it");
+        told_keys.push(new.key.clone());
+        new.key
+    };
+    let is_in = |key: &str| ask(&server, key, "GET", "/api/screen", &Value::Null).0;
+    let is_now = |id: &str| {
+        let all = told(&server.as_app("GET", "/api/files/displays", &[], b""));
+        let all = all["displays"].as_array().expect("displays").clone();
+        let mut one = all.into_iter().find(|d| d["id"] == id).expect("there");
+        one["key"] = one["key"].is_string().into();
+        one
+    };
+
+    // Each new one ends the one before, for the window as for an address.
+    let first = key("desk", "window");
+    let second = key("desk", "window");
+    assert_eq!((is_in(&first), is_in(&second)), (401, 200));
+    assert_eq!(is_now("desk")["path"], "a");
+    let copied = key("page", "address");
+    let again = key("page", "address");
+    assert_eq!((is_in(&copied), is_in(&again)), (401, 200));
+
+    // A page has no window, and nobody gets a key for a display there isn't. No answer that says no has a key in it.
+    for (id, how, status, why) in [
+        ("page", "window", 409, "no-window"),
+        ("none", "window", 404, "missing"),
+        ("none", "address", 404, "missing"),
+    ] {
+        let reply = ask_for(id, how);
+        assert_eq!((reply.status, code(&reply).as_str()), (status, why));
+        assert!(!String::from_utf8_lossy(&reply.body).contains("\"key\""));
+    }
+    assert_eq!(is_in(&again), 200, "and nobody was sent away by that");
+
+    // With an address, or sent away, it is no window any more: else the app would open it again.
+    let address = key("desk", "address");
+    assert_eq!((is_in(&second), is_in(&address)), (401, 200));
+    let page = json!({ "id": "desk", "title": "Desk", "kind": "page", "key": true });
+    assert_eq!(is_now("desk"), page);
+    let back = json!({ "id": "desk", "title": "Desk", "kind": "window", "monitor": "Example 27" });
+    let found = server.as_app("GET", "/api/files/displays", &[], b"");
+    let version = [("If-Match", found.header("etag").expect("a version"))];
+    let doc = json!({ "format": 1, "displays": [back] }).to_string();
+    let done = server.as_app("PUT", "/api/files/displays", &version, doc.as_bytes());
+    assert_eq!(done.status, 200);
+    let third = key("desk", "window");
+    let away = || server.as_app("DELETE", "/api/displays/desk/key", &[], b"");
+    assert_eq!((away().status, is_in(&third)), (204, 401));
+    assert_eq!(is_now("desk")["kind"], "page");
+    assert_eq!(ask_for("desk", "window").status, 409);
+
+    // A copied address is over once its display is a window, also when the studio undoes that: then the file has the old key again.
+    let save = |change: &dyn Fn(&mut Value)| {
+        let found = server.as_app("GET", "/api/files/displays", &[], b"");
+        let version = [("If-Match", found.header("etag").expect("a version"))];
+        let mut doc = told(&found);
+        change(&mut doc["displays"][0]);
+        let doc = doc.to_string();
+        let done = server.as_app("PUT", "/api/files/displays", &version, doc.as_bytes());
+        assert_eq!(done.status, 200);
+    };
+    let old = key("desk", "address");
+    assert_eq!(is_in(&old), 200);
+    let hash = told(&server.as_app("GET", "/api/files/displays", &[], b""));
+    let page = hash["displays"][0].clone();
+    assert!(page["key"].is_string());
+    save(&|desk| *desk = back.clone());
+    assert_eq!(is_in(&old), 401);
+    save(&|desk| *desk = page.clone());
+    assert_eq!(is_in(&old), 401);
+
+    // A window that is sent away while its file is held is a page once it can be written, and gets no key meanwhile.
+    save(&|desk| *desk = back.clone());
+    let fourth = key("desk", "window");
+    let file = server.root.join("state/displays.json");
+    let held = {
+        use std::os::windows::fs::OpenOptionsExt;
+        let mut only_read = fs::File::options();
+        only_read.read(true).share_mode(1);
+        only_read.open(&file).expect("held")
+    };
+    let done = away();
+    assert_eq!((done.status, code(&done).as_str()), (500, "not-written"));
+    assert_eq!(is_in(&fourth), 401);
+    assert_eq!(is_now("desk")["kind"], "window", "the file still says so");
+    assert_eq!(ask_for("desk", "window").status, 409);
+    drop(held);
+    let began = std::time::Instant::now();
+    while is_now("desk")["kind"] == "window" && began.elapsed() < support::PATIENCE {
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    let page = json!({ "id": "desk", "title": "Desk", "kind": "page", "key": false });
+    assert_eq!(is_now("desk"), page);
+
+    // Nowhere but in those answers: not in a file, a backup, the log with everything in it, or the report.
+    assert_eq!(server.as_app("POST", "/api/backups", &[], b"").status, 201);
+    let report = server.as_app("GET", "/api/report", &[], b"");
+    assert_eq!(report.status, 200);
+    let log = fs::read_to_string(server.root.join("logs/server.log")).expect("the log");
+    assert!(log.contains("POST /api/displays/{id}/window: 201"), "{log}");
+    assert_eq!(told_keys.len(), 8);
+    // What is in a zip can't be read from outside.
+    let backups = fs::read_dir(server.root.join("backups")).expect("the backups");
+    let mut packed = String::new();
+    for backup in backups
+        .flatten()
+        .filter(|b| b.path().extension().is_some_and(|e| e == "zip"))
+    {
+        let file = fs::File::open(backup.path()).expect("opened");
+        let mut zip = zip::ZipArchive::new(file).expect("a zip");
+        for i in 0..zip.len() {
+            let mut bytes = Vec::new();
+            let mut entry = zip.by_index(i).expect("a file");
+            entry.read_to_end(&mut bytes).expect("read");
+            packed += &String::from_utf8_lossy(&bytes);
+        }
+    }
+    assert!(packed.contains("\"desk\""), "the displays are in it");
+    for key in &told_keys {
+        assert!(!String::from_utf8_lossy(&report.body).contains(key));
+        assert!(!packed.contains(key));
+        assert_eq!(having(&server.root, key), Vec::<std::path::PathBuf>::new());
+    }
 }

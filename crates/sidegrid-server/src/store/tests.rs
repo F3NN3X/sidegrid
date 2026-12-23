@@ -865,7 +865,14 @@ fn a_backup_from_a_file_allows_nothing_and_has_no_key() {
     let settings = br#"{ "format": 1, "units": { "wind": "kn" }, "safety": { "agents": true, "stream": true },
         "network": { "others": true, "port": 4002, "pages": ["http://192.168.1.20"] }, "notices": { "apps": ["Mail"] }, "start": { "login": true }, "updates": { "packages": true } }"#;
     let theirs = |id: &str| json!({ "id": id, "title": id, "kind": "page", "press": true, "answer": true, "key": format!("sha256:{}", "0".repeat(64)) });
-    let displays = json!({ "format": 1, "displays": [theirs("desk"), theirs("wall")] }).to_string();
+    let window = |id: &str, path: Option<&str>| {
+        let mut one = json!({ "id": id, "title": id, "kind": "window", "monitor": "Example 27" });
+        if let Some(path) = path {
+            one["path"] = path.into();
+        }
+        one
+    };
+    let displays = json!({ "format": 1, "displays": [theirs("desk"), theirs("wall"), window("named", None), window("known", Some("b"))] }).to_string();
     let mut connections = decks("Theirs", 'b');
     let secret: Value = serde_json::from_str(WITH_SECRETS).expect("JSON");
     let secret = secret["connections"].as_array().expect("a list").clone();
@@ -911,6 +918,9 @@ fn a_backup_from_a_file_allows_nothing_and_has_no_key() {
     let own = json!([
         { "id": "desk", "title": "desk", "kind": "page", "answer": true },
         { "id": "wall", "title": "wall", "kind": "page" },
+        // By its name alone it could open here.
+        { "id": "named", "title": "named", "kind": "page" },
+        window("known", Some("b")),
     ]);
     assert_eq!(read("state/displays.json")["displays"], own);
 

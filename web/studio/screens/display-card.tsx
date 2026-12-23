@@ -4,13 +4,17 @@ import { Picture } from "../draw/picture.tsx";
 import styles from "./cards.module.css";
 import { target } from "./carry.tsx";
 
-export function wordsOf({ paired, left, connections }: WireDisplay): [State, string] {
+/** How it stands. A window needs no code, so it is never one that has to be let in. */
+export function wordsOf({ paired, left, connections }: WireDisplay, isWindow: boolean): [State, string] {
+  if (!paired && isWindow) return ["none", "Window not open"];
   if (!paired) return ["none", left === undefined ? "Not let in" : "Has to be let in again"];
   return connections === 0 ? ["none", "Not connected"] : ["ok", "Connected"];
 }
 
 interface Props {
   display: WireDisplay;
+  /** It is a window of the app. */
+  isWindow: boolean;
   /** The screen it shows now, when that can be read. */
   screen: Screen | undefined;
   /** It is what the details are about. */
@@ -21,8 +25,8 @@ interface Props {
 }
 
 /** A display with what it shows now. */
-export function DisplayCard({ display, screen, on, isOver, onChoose }: Props) {
-  const [state, words] = wordsOf(display);
+export function DisplayCard({ display, isWindow, screen, on, isOver, onChoose }: Props) {
+  const [state, words] = wordsOf(display, isWindow);
   const page = display.pages.find(({ id }) => id === display.page);
   const isLive = display.connections > 0;
   return (

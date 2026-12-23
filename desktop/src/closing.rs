@@ -1,6 +1,8 @@
 //! A window closes when its page has saved what waits. The page says how far it is, and the clock is here: one that says nothing never
 //! keeps its window open.
+use crate::displays::{self, Displays};
 use crate::rescue;
+use crate::windows;
 use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -105,7 +107,7 @@ pub fn closing(window: WebviewWindow, how: &str) {
 pub fn all_saved(app: &AppHandle, by: &str) -> Result<(), String> {
     let closing = app.state::<Closing>();
     closing.now().unsaved.clear();
-    let mut asked: Vec<WebviewWindow> = app.webview_windows().into_values().collect();
+    let mut asked: Vec<WebviewWindow> = windows::ours(app);
     // One that shows a page of the engine's own, because nobody answered, has nothing in it.
     asked.retain(|window| {
         let is_ours = |url: tauri::Url| url.path().starts_with("/studio/");
@@ -181,10 +183,11 @@ fn close_after(window: &WebviewWindow, limit: Duration, saves: bool) {
 /// Every window saves, without a question, and then the app ends.
 pub fn quit(app: &AppHandle) {
     let app = app.clone();
+    app.state::<Displays>().end();
     std::thread::spawn(move || {
         for window in app.webview_windows().values() {
-            // That page has nothing to save.
-            if window.label() == rescue::LABEL {
+            // Those pages have nothing to save.
+            if window.label() == rescue::LABEL || displays::is_one(window.label()) {
                 let _ = window.destroy();
             } else {
                 tell(window, false);

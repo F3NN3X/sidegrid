@@ -107,6 +107,8 @@ pub const LIVE: &str = "/api/live";
 const NAMES: &str = "/api/live/{connection}/names";
 const HISTORY: &str = "/api/history";
 const DISPLAY_KEY: &str = "/api/displays/{id}/key";
+const DISPLAY_WINDOW: &str = "/api/displays/{id}/window";
+const DISPLAY_ADDRESS: &str = "/api/displays/{id}/address";
 const REMOTE: &str = "/api/remotes/{id}";
 const CONNECTIONS: &str = "/api/connections";
 const CONNECTION: &str = "/api/connections/{id}";
@@ -199,6 +201,8 @@ pub fn table() -> Vec<Route> {
         route(Method::POST, "/api/rules/try", ThisPc, rules::try_out),
         route(Method::POST, "/api/displays/pair", ThisPc, pair::display),
         route(Method::DELETE, DISPLAY_KEY, ThisPc, pair::send_away),
+        route(Method::POST, DISPLAY_WINDOW, ThisPc, pair::window),
+        route(Method::POST, DISPLAY_ADDRESS, ThisPc, pair::address),
         route(Method::GET, "/api/remotes", ThisPc, pair::remotes),
         route(Method::POST, "/api/remotes/pair", ThisPc, pair::remote),
         route(Method::DELETE, REMOTE, ThisPc, pair::send_remote_away),

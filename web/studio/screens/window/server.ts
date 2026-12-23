@@ -1,0 +1,92 @@
+// A display on this PC that needs no code: a window of the app on a monitor, or an address that is copied into another program.
+import { useCallback, useState } from "react";
+import type { Display, Displays, WireMonitors, WireNewKey } from "../../../formats/types.ts";
+import type { Doc } from "../../files/document.ts";
+import { idFor } from "../../files/whole.ts";
+import { useEvery } from "../../frame/every.ts";
+import { PAGE } from "../../pick/display/let-in.tsx";
+import { ask, whyNot } from "../../server.ts";
+
+export type Monitor = WireMonitors["monitors"][number];
+
+const EVERY = 3000;
+const NOT_SAVED = "The displays can't be saved now. What is in the way is said under Screens.";
+
+/** The monitors that are on now. Undefined: nobody knows yet. */
+export function useMonitorsNow(): readonly Monitor[] | undefined {
+  const [monitors, setMonitors] = useState<readonly Monitor[]>();
+  const read = useCallback(async () => {
+    try {
+      const answer = await ask("/api/monitors");
+      if (!answer.ok) return;
+      const now = ((await answer.json()) as WireMonitors).monitors;
+      setMonitors((before) => (JSON.stringify(before) === JSON.stringify(now) ? before : now));
+    } catch {
+      // It is asked for again soon.
+    }
+  }, []);
+  useEvery(EVERY, read);
+  return monitors;
+}
+
+/** What it is called, with the number that `number_monitors` shows on it. */
+export const nameOf = (monitor: Monitor, i: number) => `${i + 1}: ${monitor.title || "Monitor"}`;
+
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+/** The monitor a display is on, when it is on now. As the app has it (desktop/src/displays.rs). */
+export function monitorOf({ monitor, path }: Display, all: readonly Monitor[]): Monitor | undefined {
+  if (path) return all.find((one) => same(one.path, path));
+  const named = monitor ? all.filter((one) => same(one.title, monitor)) : [];
+  return named.length === 1 ? named[0] : undefined;
+}
+
+/** Whose window is on this monitor when several displays have it: one that has it by its path, and of those the first. As the app has it. */
+export function holderOf(monitor: Monitor, displays: readonly Display[], all: readonly Monitor[]): Display | undefined {
+  const own = displays.filter((one) => one.kind === "window" && monitorOf(one, all) === monitor);
+  return own.find((one) => one.path) ?? own[0];
+}
+
+/** What makes a display a window on this monitor. The key it had goes: an address with it would go on. The app gets another one. */
+export const windowOn = ({ title, path }: Monitor): Partial<Display> => ({
+  kind: "window",
+  monitor: title || "Monitor",
+  path,
+  key: undefined,
+});
+
+/** Why no window can be on this monitor. */
+export const whyNone = ({ path, shared }: Monitor) =>
+  shared
+    ? "Another monitor shows the same picture, and a window would cover both. In Windows, under Settings › System › Display, choose “Extend these displays”."
+    : path
+      ? undefined
+      : "Windows doesn't say which monitor this is, so Sidegrid couldn't find it again. Another socket or cable can help.";
+
+/** Adds a display, or changes one that is there. Its id once it is saved, or why it isn't. */
+export async function save(
+  file: Doc<Displays>,
+  id: string | undefined,
+  more: Partial<Display> & { title?: string },
+): Promise<{ id: string } | { why: string }> {
+  const all = file.state().doc?.displays ?? [];
+  const title = more.title || "Display";
+  const own = id ?? idFor(title, new Set(all.map((one) => one.id)), "display");
+  file.change((doc) => {
+    if (!id) return { ...doc, displays: [...doc.displays, { kind: "page", ...more, id: own, title }] };
+    if (!doc.displays.some((one) => one.id === id)) return undefined;
+    return { ...doc, displays: doc.displays.map((one) => (one.id === id ? { ...one, ...more } : one)) };
+  });
+  return (await file.flush()) ? { id: own } : { why: NOT_SAVED };
+}
+
+/** Another address for a display, with its key in it. The one before is over with that. */
+export async function newAddress(id: string): Promise<{ address: string } | { why: string }> {
+  try {
+    const answer = await ask(`/api/displays/${id}/address`, { method: "POST" });
+    if (!answer.ok) return { why: await whyNot(answer) };
+    return { address: `${PAGE}#${((await answer.json()) as WireNewKey).key}` };
+  } catch {
+    return { why: "The server doesn't answer. Try it again." };
+  }
+}

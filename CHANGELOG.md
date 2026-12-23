@@ -17,6 +17,7 @@ Sidegrid is written anew. What is there so far:
 - A display has no pointer, fewer pictures a second, or a picture that moves a little against burn-in when you want that, and loads itself again at night.
 - A display says until when its rules wait after a touch, and that its page is locked. A hold ends either, and a tap there is for what lies under it.
 - How fingers are read is set for each display, and it shows what it read. Two fingers turn the page on every display.
+- A screen fills a monitor of this PC in a window of its own, which is back after a restart. InfoPanel and Rust Panel show one by an address you copy.
 - A widget is changed or put together from its parts, with settings and presets of its own.
 - Ctrl+K finds screens, pages, widgets, values, themes and connections, and ? lists the shortcuts.
 - Rules change the page or what a widget shows when something is so.
