@@ -11,10 +11,13 @@
   app-region: drag;
 }
 
-/* What can be pressed in it, and what lies over it. */
+/*
+ * What can be pressed in it, and what lies over it. Never what comes and goes with the pointer, as a tip does (popover="manual"): the
+ * engine makes these areas anew in the app each time one of them changes, and scrolling a list then holds up the whole window.
+ */
 .top :is(a, button, input, select, textarea, summary, [data-tip]),
 :global(dialog),
-:global([popover]) {
+:global([popover="auto"]) {
   app-region: no-drag;
 }
 

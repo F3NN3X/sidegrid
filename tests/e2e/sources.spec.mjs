@@ -57,6 +57,12 @@ test("from an empty folder to a value that lives, with a name of its own", async
   load = 34;
   await expect(row).toContainText("34 %");
 
+  // A tip that is part of what the window is moved by froze the app while a list was scrolled.
+  await row.getByRole("button").hover();
+  const tip = page.locator('[popover="manual"]:popover-open');
+  await expect(tip).toBeVisible();
+  expect(await tip.evaluate((node) => getComputedStyle(node).getPropertyValue("app-region"))).toBe("none");
+
   await row.getByRole("button").click();
   const details = page.getByRole("complementary", { name: "Details" });
   await expect(details).toContainText("Nothing of yours uses it.");
