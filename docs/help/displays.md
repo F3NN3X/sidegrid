@@ -51,7 +51,7 @@ What goes over your network isn't encrypted, so do this only at home.
 
 ## Edit from another PC
 
-Another PC can have the studio in its browser. Two switches on this PC allow it, both in [Settings › Network](settings:network): **Let other devices connect**, and **Other PCs may edit**.
+Another PC can have the studio in its browser. Two switches in Settings on this PC allow it, both under Network: **Let other devices connect**, as [for a tablet](#on-a-tablet-or-another-device), and **Other PCs may edit**.
 
 1. On this PC, press **Add a display** under [Screens](studio:screens), then **A browser or another device**.
 2. Under **What it is**, choose **A PC that may edit**. It says which address to open.
