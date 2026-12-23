@@ -92,15 +92,18 @@
 }
 /* The fill lies still over the whole bar, and as much of it is seen as the value has come. --ends: its corners. */
 .bar[data-reveal]:not(.range) > [data-part="bar-fill"] {
+  --corners: var(--ends, 0px);
   transform: none;
-  clip-path: inset(0 calc((1 - var(--share, 0)) * 100%) 0 0 round var(--ends, 0px));
+  clip-path: inset(0 calc((1 - var(--share, 0)) * 100%) 0 0 round var(--corners));
 }
 .bar[data-reveal][data-upright] > [data-part="bar-fill"] {
-  clip-path: inset(calc((1 - var(--share, 0)) * 100%) 0 0 0 round var(--ends, 0px));
+  clip-path: inset(calc((1 - var(--share, 0)) * 100%) 0 0 0 round var(--corners));
 }
 /* Cells that are lit are cut out of the fill: --cell is a picture of one, --count how many there are, and --lit how far they are lit. */
 .bar[data-reveal][data-cells] > [data-part="bar-fill"] {
   --share: var(--lit, 0);
+  /* the end of the light is the end of a cell, which has no corners */
+  --corners: 0px;
 }
 .bar[data-reveal][data-cells] [data-part="bar-fill"] {
   visibility: visible;

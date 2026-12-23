@@ -195,7 +195,8 @@ function* rulesOf({ whole, palette, pictures, families, ground, card }: Sheet): 
   const under = share(behind(styles.get("card")?.box?.fill, ground, palette));
 
   // On an island what has a solid surface of its own, such as a key, isn't in the colour of the island's text: it can be as light as that.
-  const solid = [...styles].flatMap(([key, { box }]) => {
+  // Once for all of them: no card has an island in it.
+  const solid = (card ? [] : [...styles]).flatMap(([key, { box }]) => {
     const [part, ...states] = key.split(":");
     if (!box?.fill || NO_GROUND.has(part) || part === "card" || part === "island" || !isSolid(box.fill, palette))
       return [];

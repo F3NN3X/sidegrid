@@ -19,6 +19,19 @@ pub const LARGEST_SCRIPT: u64 = 256 * 1024;
 
 /// The effects that move. Scan lines, a dark edge and grain lie still.
 const MOVING: [&str; 3] = ["glitch", "flicker", "own"];
+/// What a lamp may pulse for without the theme being one that moves: it does so only while something is wrong. The guide says so.
+const CALLS: [&str; 2] = ["warning", "danger"];
+
+/// Whether something in the theme's file moves without a stop when all is well.
+fn moves_by_itself(doc: &Value) -> bool {
+    let has_effect = MOVING.iter().any(|name| match &doc["effects"][name] {
+        Value::Array(all) => !all.is_empty(),
+        one => !one.is_null(),
+    });
+    let pulses = doc["elements"]["lamp"]["pulse"].as_array();
+    has_effect
+        || pulses.is_some_and(|all| all.iter().any(|on| !CALLS.iter().any(|call| on == call)))
+}
 
 /// `dir` is the theme's folder in the package at `root`. `complete` is whether it must draw everything the app asks a theme for.
 /// The findings, and whether the theme has something that moves: a loop in a drawing, or an effect that moves.
@@ -39,10 +52,7 @@ pub(crate) fn check(
         used,
         gauges,
         sinks: Vec::new(),
-        moves: MOVING.iter().any(|name| match &doc["effects"][name] {
-            Value::Array(all) => !all.is_empty(),
-            one => !one.is_null(),
-        }),
+        moves: moves_by_itself(doc),
         lists: std::collections::HashMap::new(),
     };
     run.drawings(complete);
