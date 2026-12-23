@@ -1,0 +1,91 @@
+// Nothing on a rail is lost in its editor: each thing on the rails there are, opened, changed and put back, is the same file.
+import { expect, it } from "vitest";
+import type { Pinned, RailItem, Screen } from "../../../../formats/types.ts";
+import type { Change } from "../../../files/document.ts";
+import { back, diff, put } from "../../../files/parts.ts";
+import { changeItem, moveItem, removeItem } from "../../../form/settings.ts";
+import { removePage } from "../../pages/changes.ts";
+import { addTo, knownBy, markPage, onOne, onRail } from "./changes.ts";
+import { readyFor } from "./ready.ts";
+
+const FILES = import.meta.glob<string>(
+  [
+    "../../../../../builtin/screens/*/screen.json",
+    "../../../../../crates/*/tests/fixtures/packages/*/screens/*/screen.json",
+  ],
+  { eager: true, import: "default", query: "?raw" },
+);
+const rails = Object.values(FILES).flatMap((text) => {
+  const { title, pinned = [] } = JSON.parse(text) as Screen;
+  return pinned.flatMap(({ id, rail }): [string, string, string][] => (rail ? [[title, id, text]] : []));
+});
+const written = (doc: unknown) => JSON.stringify(doc);
+const railOf = (doc: Screen, id: string) =>
+  doc.pinned?.find((one) => one.id === id)?.rail as NonNullable<Pinned["rail"]>;
+
+it.each(rails)("%s: what is on %s is the same after its editor", (_, id, text) => {
+  const screen = JSON.parse(text) as Screen;
+  const was = written(screen);
+  const rail = railOf(screen, id);
+  const page = screen.pages[0].id;
+  for (const [at, item] of rail.entries()) {
+    for (const change of [onOne(id, knownBy(item), (now) => now), onRail(id, changeItem(item, at, item))])
+      expect(written(change(screen))).toBe(was);
+    const changes: Change<Screen>[] = [
+      onRail(id, moveItem(item, at, 1)),
+      onRail(id, removeItem(item, at)),
+      onOne(id, knownBy(item), (now) => ({ ...now, labels: "labels" in now ? undefined : true }) as RailItem),
+      addTo(id, item),
+      markPage(page, () => "screen.locked"),
+    ];
+    for (const change of changes) {
+      const next = change(screen);
+      if (next) expect(written(put(back(diff(screen, next)), next, true).doc)).toBe(was);
+    }
+  }
+});
+
+it("gives each thing on a rail an id that nobody has, and never leaves a rail with nothing on it", () => {
+  const screen = JSON.parse(rails[0]?.[2] as string) as Screen;
+  const id = rails[0]?.[1] as string;
+  const own = { value: "input:{0.0.1.00000000}.{ab-1}", title: "A {time}" };
+  const ready = readyFor({ screen, page: screen.pages[0].id, inputs: [own], screens: [own, own] });
+  let now = screen;
+  for (const { item } of [...ready, ...ready]) now = addTo(id, item)(now) as Screen;
+  const names = railOf(now, id).map(knownBy);
+  expect(new Set(names).size).toBe(names.length);
+  expect(addTo(id, { pages: true })(now)).toBeUndefined();
+  const [only] = railOf(screen, id);
+  expect(onRail(id, removeItem(only, 0))(screen)).toBeUndefined();
+});
+
+it("takes away what opens a page with that page, and leaves everything else", () => {
+  const to = (page: string) => ({ page });
+  const keys = [
+    { title: "Out", tap: to("gone") },
+    { title: "In", tap: [to("gone"), to("here")] },
+  ];
+  // A list of keys, and what only looks like one.
+  const buttons = [
+    { title: "Out", do: to("gone"), hold: to("here") },
+    { title: "In", do: to("here") },
+  ];
+  const settings = { list: [], rows: [[1], []], own: [{ page: "gone", keys: "ctrl" }, { set: to("gone") }], buttons };
+  const left = { ...settings, buttons: [{ title: "Out", hold: to("here") }, buttons[1]] };
+  const rail = [{ pages: true }, { id: "a", key: "A", tap: to("gone") }, { id: "b", key: "B", tap: { keys } }];
+  const card = { id: "c", widget: "sidegrid/clock", at: [0, 0, 1, 1], settings };
+  const more = { tap: to("gone"), hold: to("here"), swipe: { left: to("gone"), right: to("here") } };
+  const screen = {
+    pages: [
+      { id: "here", title: "Here", cards: [{ ...card, ...more }, card] },
+      { id: "gone", title: "Gone", cards: [] },
+    ],
+    pinned: [{ id: "rail", edge: "left", size: 80, rail }],
+  } as unknown as Screen;
+  const next = removePage("gone")(screen) as Screen;
+  expect(next.pages[0].cards).toEqual([
+    { ...card, settings: left, hold: to("here"), swipe: { right: to("here") } },
+    { ...card, settings: left },
+  ]);
+  expect(railOf(next, "rail")).toEqual([rail[0], { ...rail[2], tap: { keys: [{ title: "In", tap: [to("here")] }] } }]);
+});

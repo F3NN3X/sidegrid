@@ -10,6 +10,7 @@ What Sidegrid is and how it works. In the studio, `F1` opens the article about w
 ## Make it yours
 
 - [Edit](edit.md)
+- [What stays on every page](pinned.md)
 - [Widgets](widgets.md)
 - [Displays](displays.md)
 - [Themes](themes.md)

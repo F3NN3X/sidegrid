@@ -1,7 +1,8 @@
 // What can be done with the pages of a screen. Each finds its page by id, also when somebody else changed the others.
-import type { Page, Screen } from "../../../formats/types.ts";
+import type { Card, Page, Pinned, Screen } from "../../../formats/types.ts";
 import { idsOf } from "../../draw/ids.ts";
 import type { Change } from "../../files/document.ts";
+import { put } from "../../files/fields.ts";
 import { same } from "../../files/parts.ts";
 
 export { LONGEST_TITLE, MOST_PAGES } from "../../draw/ids.ts";
@@ -65,19 +66,68 @@ export const orderPage =
     return withPages(doc, others.toSpliced(at < 0 ? others.length : at, 0, page));
   };
 
-/** The rules that show it go with it, and what is pinned to it alone: both would lead nowhere. */
+/** The same without what opens that page, wherever it stands in there. Undefined: that was all there was. */
+function notTo<T>(of: T, page: string): T | undefined {
+  if (typeof of !== "object" || of === null) return of;
+  if (Array.isArray(of)) {
+    const left = of.map((one) => notTo(one, page)).filter((one) => one !== undefined);
+    return left.length > 0 || of.length === 0 ? (left as T) : undefined;
+  }
+  const all = Object.entries(of);
+  // Something of a widget's own that has such a field beside others is no action.
+  const [only] = all.length === 1 ? all : [];
+  if (only?.[0] === "page" && only[1] === page) return undefined;
+  // What a command is given, and what is remembered, only has names of its own.
+  const inside = (key: string, one: unknown) => (key === "with" || key === "set" ? one : notTo(one, page));
+  const left = all.map(([key, one]) => [key, inside(key, one)] as const).filter(([, one]) => one !== undefined);
+  // A key with nothing to do is none, and so are no more keys.
+  const isLost = ["tap", "keys"].some((key) => key in of && !left.some(([name]) => name === key));
+  return isLost ? undefined : (Object.fromEntries(left) as T);
+}
+
+/** A card, something pinned or on a rail, without what opens that page. The same object when there was nothing. */
+function without<T extends object>(one: T, page: string): T {
+  const all: Partial<Card> = one;
+  let next = all;
+  for (const key of ["tap", "hold"] as const) next = put(next, key, notTo(all[key], page));
+  if (all.swipe) {
+    const [left, right] = [notTo(all.swipe.left, page), notTo(all.swipe.right, page)];
+    next = put(next, "swipe", left || right ? put(put(all.swipe, "left", left), "right", right) : undefined);
+  }
+  // A widget can ask what a key of its own does, also for each in a list. What was only that comes as the widget has it.
+  if (all.settings) {
+    const own = Object.entries(all.settings).map(([id, of]) => [id, notTo(of, page)] as const);
+    next = put(next, "settings", Object.fromEntries(own.filter(([, of]) => of !== undefined)) as Card["settings"]);
+  }
+  return same(next, one) ? one : (next as T);
+}
+const itemWithout = (item: Pinned, page: string): Pinned => {
+  const next = without(item, page);
+  if (!next.rail) return next;
+  // A key with nothing to do is none.
+  const rail = next.rail.map((one) => without(one, page)).filter((one) => !("key" in one) || one.tap !== undefined);
+  return same(rail, next.rail)
+    ? next
+    : put(next, "rail", rail.length > 0 ? (rail as Pinned["rail"]) : [{ pages: true }]);
+};
+
+/** What leads to it goes with it: the rules that show it, what opens it with a touch, and what is pinned to it alone. */
 export const removePage =
   (id: string): Change<Screen> =>
   (doc) => {
     const pages = doc.pages.filter((page) => page.id !== id);
     if (pages.length === 0 || pages.length === doc.pages.length) return undefined;
-    const next = withPages(doc, pages);
+    const next = withPages(
+      doc,
+      pages.map((page) => ({ ...page, cards: page.cards.map((card) => without(card, id)) })),
+    );
     if (doc.rules) next.rules = doc.rules.filter((rule) => rule.page !== id);
     if (doc.pinned)
       next.pinned = doc.pinned.flatMap((item) => {
-        if (!item.pages?.includes(id)) return [item];
+        const left = itemWithout(item, id);
+        if (!item.pages?.includes(id)) return [left];
         const [first, ...others] = item.pages.filter((page) => page !== id);
-        return first ? [{ ...item, pages: [first, ...others] }] : [];
+        return first ? [{ ...left, pages: [first, ...others] }] : [];
       });
     return next;
   };

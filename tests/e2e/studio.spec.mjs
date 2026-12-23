@@ -274,9 +274,9 @@ test("what a tap on a card does is chosen, and only a display does it", async ({
   await giveToken(studio, token);
   await studio.getByRole("button", { name: /1 by 1 cells$/ }).click();
   const details = studio.getByRole("complementary", { name: "Details" });
-  await details.locator("summary", { hasText: "Tap and hold" }).click();
-  const add = details.getByRole("button", { name: "Choose what it does" });
-  await add.first().focus();
+  await details.locator("summary", { hasText: "Tap, hold and swipe" }).click();
+  const add = details.getByRole("button", { name: "Choose what it does" }).first();
+  await add.focus();
   await studio.keyboard.press("Enter");
   await studio.getByRole("menuitem", { name: "Go to a page" }).focus();
   await studio.keyboard.press("Enter");

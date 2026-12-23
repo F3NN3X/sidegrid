@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { safe } from "../../../engine/values/names.ts";
 import type { Look } from "../../../engine/values/readers.ts";
 import { Choice } from "../../../ui/choice.tsx";
 import { NumberField } from "../../../ui/number.tsx";
@@ -16,6 +17,16 @@ const TYPED: How = { as: "typed", isTyped: true };
 /** As long as a text can be, as schemas/template.schema.json has it. */
 const LONGEST = 400;
 
+/**
+ * What a row of a list is called in an action. Braces are for values there, and Windows' own names for outputs and microphones have some:
+ * then it is said which row it is, and that gives the name.
+ */
+const calledIn = (list: string, field: string, name: string) =>
+  name.includes("{") ? `{${list}.${safe(name)}.${field}}` : name;
+/** Whether it is one that `calledIn` made. */
+const isRow = (value: Word | undefined, lists: readonly string[]) =>
+  typeof value === "string" && lists.some((list) => value.startsWith(`{${list}.`));
+
 /** One of what these lists have now. As long as nobody says what they have, it can be typed. */
 function OneOfList(props: { lists: readonly string[]; value: string; onValue: (value: string, how?: How) => void }) {
   const { lists, value, onValue } = props;
@@ -23,14 +34,18 @@ function OneOfList(props: { lists: readonly string[]; value: string; onValue: (v
   const of = lists.join(" ");
   const read = useCallback(
     (look: Look) => {
-      const all = of.split(" ").map((list) => (list ? rowsOf(names, list, look) : undefined));
+      const all = of.split(" ").map((list) => {
+        const rows = list ? rowsOf(names, list, look) : undefined;
+        const field = names.keyOf(names.whole(list)(look));
+        return rows?.map(({ value, title }) => ({ value: calledIn(list, field, String(value)), title }));
+      });
       return all.some(Boolean) ? all.flatMap((rows) => rows ?? []) : undefined;
     },
     [names, of],
   );
   const rows = useRead(read);
   if (!rows?.length) return <Template value={value} maxLength={LONGEST} onValue={(next) => onValue(next, TYPED)} />;
-  const options = rows.map((row) => ({ value: String(row.value), title: row.title }));
+  const options = [...rows];
   // Some can be named by what they are called too.
   if (options.some(({ title }) => title === value) && !options.some((one) => one.value === value))
     options.unshift({ value, title: value });
@@ -56,7 +71,7 @@ export function WordLine({ id, needs, start, isFixed = false, lists = [], value,
   const isKept = useKept(value);
   const label = inWords(id);
   const isOther = needs && value !== undefined && typeOf(value) !== needs.type;
-  if (!needs || isKept || isOther) {
+  if (!needs || (isKept && !isRow(value, lists)) || isOther) {
     const why = needs || isFixed ? "" : ", which nothing asks for any more";
     return (
       <Line label={label} isTall hint={needs?.about}>

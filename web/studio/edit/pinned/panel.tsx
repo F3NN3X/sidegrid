@@ -5,6 +5,7 @@ import { Details, Group } from "../../../ui/details.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { Switch } from "../../../ui/switch.tsx";
 import { put } from "../../files/fields.ts";
+import { FormProvider } from "../../form/around.tsx";
 import { Draft } from "../../form/draft.tsx";
 import { Line } from "../../form/line.tsx";
 import { say } from "../../frame/messages.tsx";
@@ -15,6 +16,7 @@ import { State } from "../several/state.tsx";
 import { onItem, setLayerOn } from "./changes.ts";
 import { floats, layerCards } from "./items.ts";
 import styles from "./pinned.module.css";
+import { RailItems } from "./rail/items.tsx";
 import { othersOf, Share } from "./share.tsx";
 import { Where } from "./where.tsx";
 
@@ -70,6 +72,7 @@ export function LayerPanel({ edit }: { edit: Editing }) {
   return (
     <Details
       title="Pinned"
+      help="pinned"
       about={items.length === 0 ? "Nothing yet" : items.length === 1 ? "1 thing" : `${items.length} things`}
     >
       <Group>
@@ -102,9 +105,9 @@ export function LayerPanel({ edit }: { edit: Editing }) {
   );
 }
 
-/** The page rail: where it is. */
+/** The page rail: what is on it, and where it is. */
 export function RailPanel({ edit, card }: { edit: Editing; card: Card }) {
-  const { file, screen, choose } = edit;
+  const { file, screen, drawn, choose } = edit;
   const { id } = card;
   const wrong = wrongWith(edit, id);
   const name = screen.pinned?.find((one) => one.id === id)?.name ?? "";
@@ -112,6 +115,7 @@ export function RailPanel({ edit, card }: { edit: Editing; card: Card }) {
     <Details
       title={titleOf(card, edit)}
       about="Page rail"
+      help="pinned/the-page-rail"
       onClose={() => {
         document.querySelector<HTMLElement>(`button[data-card="${CSS.escape(id)}"]`)?.focus();
         choose(undefined);
@@ -143,6 +147,9 @@ export function RailPanel({ edit, card }: { edit: Editing; card: Card }) {
           />
         </Line>
       </Group>
+      <FormProvider card={card} widget={undefined} drawn={drawn} pages={screen.pages}>
+        <RailItems edit={edit} id={id} />
+      </FormProvider>
       <Where edit={edit} id={id} />
     </Details>
   );

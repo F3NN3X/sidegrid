@@ -48,8 +48,9 @@ export interface State<T> {
   /**
    * What the user can be told, a new one each time. `changed`: somebody else changed it, and that is shown now. `left`: something
    * wasn't undone or put back, because somebody else changed it. `dropped`: a change is gone, with the place it was for.
+   * `moved`: what was undone or put back lies elsewhere, because its place was taken.
    */
-  said?: { about: "changed" | "left" | "dropped" | "old" | "copy"; text: string };
+  said?: { about: "changed" | "left" | "dropped" | "moved" | "old" | "copy"; text: string };
   /** There is unsaved work of a closed window, of a deleted file with this name, or from before a backup was put back, and it can't be told whether it is still wanted: `takeOld` or `dropOld`. */
   hasOld: boolean;
   canUndo: boolean;
@@ -62,6 +63,7 @@ type Trouble = { is: Is; why?: string };
 const SAY: Record<About, string> = {
   changed: "This was changed somewhere else, and you see it as it is now.",
   left: "Something was changed somewhere else in the meantime, so it stays as it is.",
+  moved: "The place of what came back was taken, so it lies where there is room, or over the page.",
   dropped: "What you changed was taken away somewhere else, so your change to it is gone.",
   old: "There is unsaved work on this from before. It is not put back by itself, because it can be out of date.",
   copy: "The file was changed by hand while it was saved. That text is kept beside it.",
@@ -347,7 +349,7 @@ export class Doc<T extends object> {
     const isFine = (one: T) => this.clashesOf(one, doc).every((two) => known.includes(two));
     if (isFine(now)) return { doc: now, said };
     const elsewhere = this.comesBack(now, doc);
-    return isFine(elsewhere) ? { doc: elsewhere, said } : { doc, said: "left" };
+    return isFine(elsewhere) ? { doc: elsewhere, said: said ?? "moved" } : { doc, said: "left" };
   }
 
   #put(parts: Part[], doc: T, careful: boolean, isWhole?: boolean): T {

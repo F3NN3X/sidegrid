@@ -184,8 +184,11 @@ function layOut(
   return divide(wishes, on, taken, (count) => count * each, needs, most);
 }
 
-/** What lies on the grid whatever page is shown. It is about as large as it was, and at the same edges. */
-function placePinned(screen: Screen, from: Screen, widgets: Widgets): Screen | undefined {
+/**
+ * What lies on the grid whatever page is shown. It is about as large as it was, and at the same edges. `isApart`: none has cells of another
+ * one, also when no page has both.
+ */
+function placePinned(screen: Screen, from: Screen, widgets: Widgets, isApart = false): Screen | undefined {
   if (!screen.pinned?.some(({ at }) => at)) return screen;
   const [was, on] = [from, screen].map((one) => cellsOn(one, { ...one.pages[0], pinned: true }, widgets)) as [
     Cells,
@@ -212,7 +215,7 @@ function placePinned(screen: Screen, from: Screen, widgets: Widgets): Screen | u
     if (item.off) return { ...item, at };
     // What floats lies over cards, and never on something else that is pinned.
     const whole: At = [0, 0, on.columns, on.rows];
-    const near = placed.filter((one) => clash({ ...one, at: whole }, { ...item, at: whole }));
+    const near = placed.filter((one) => isApart || clash({ ...one, at: whole }, { ...item, at: whole }));
     const taken = near.flatMap((one) => (one.at ? [one.at] : []));
     const room = taken.some((one) => meets(one, at)) ? firstFree(on, taken, [w, h]) : at;
     hasRoom &&= room !== undefined;
@@ -220,7 +223,9 @@ function placePinned(screen: Screen, from: Screen, widgets: Widgets): Screen | u
     placed.push(own);
     return own;
   });
-  return hasRoom ? { ...screen, pinned } : undefined;
+  if (hasRoom) return { ...screen, pinned };
+  // Two on different pages can have taken more room between them than side by side, and then a third has none.
+  return isApart ? undefined : placePinned(screen, from, widgets, true);
 }
 
 /** As far from the edges as it was, as a share of the room there is beside it. */

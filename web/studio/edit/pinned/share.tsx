@@ -142,8 +142,8 @@ export function Share({ edit, onClose }: { edit: Editing; onClose: () => void })
       </fieldset>
       <Note>
         <p>
-          What is pinned only to pages that a screen hasn't got is left out there, and so is a tap that opens such a
-          page.
+          What is pinned only to pages that a screen hasn't got is left out there, and so is a tap or a key that opens
+          such a page.
         </p>
       </Note>
     </Dialog>

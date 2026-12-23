@@ -196,6 +196,7 @@ it("pins on another screen only what works there", () => {
   );
   const to = layerFrom(from)(screen([[card("taken", [0, 0, 1, 1])]])) as Screen;
   expect(to.pinned?.map(({ id }) => id)).toEqual(["rail", "taken-2"]);
-  expect(to.pinned?.[0]?.rail).toEqual([{ pages: true }, { id: "key", key: "Go", icon: "home" }]);
+  // A key with nothing to do would have the file refused.
+  expect(to.pinned?.[0]?.rail).toEqual([{ pages: true }]);
   for (const item of to.pinned ?? []) expect(inWayOf(to, item)).toEqual([]);
 });
