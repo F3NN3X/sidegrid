@@ -1,0 +1,46 @@
+{
+  "model": "opus",
+  "env": {
+    "GREETING": "blåbær \\ \" }{ ][",
+    "LEVEL": 1.5
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:/tools/my-sidegrid-agent.exe\" hook claude"
+          },
+          {
+            "type": "command",
+            "command": "check.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bell"
+          }
+        ]
+      }
+    ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "node \"C:/Users/someone else/line.mjs\" --say='blåbær'",
+    "padding": 1
+  },
+  "permissions": {
+    "allow": [
+      "Bash(ls:*)"
+    ],
+    "deny": []
+  }
+}

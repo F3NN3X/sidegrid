@@ -46,7 +46,8 @@ pub async fn switch(State(shared): App, body: Bytes) -> Answer {
     let asked: WireSwitchAgents = said(&body)?;
     let seen = asked.seen.map(|seen| seen.to_string());
     let turned = work(shared, move |shared| {
-        shared.agents.turn(asked.on, seen.as_deref())
+        let instead = asked.instead == Some(true);
+        shared.agents.turn(asked.on, seen.as_deref(), instead)
     });
     let now = turned.await?.map_err(not_switched)?;
     Ok(json(StatusCode::OK, &now))

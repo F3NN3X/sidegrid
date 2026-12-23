@@ -7468,6 +7468,10 @@ export interface WireAgents {
   seen?: string;
   files?: WireAgentFile[];
   /**
+   * The folder with the copies of the settings from before each change. They stay when it is switched off. Left out: there are none.
+   */
+  copies?: string;
+  /**
    * What was answered on a display, the newest first.
    */
   answers: WireAgentAnswer[];
@@ -7502,7 +7506,13 @@ export interface WireAgentFile {
    * What is written in it, or would be. Nothing else in the file is changed.
    */
   lines: WireAgentLine[];
+  old?: WireAgentOld;
+  copy?: WireAgentCopy;
 }
+/**
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireAgentsLine".
+ */
 export interface WireAgentLine {
   /**
    * Under which name it goes, such as hooks.Stop.
@@ -7512,6 +7522,40 @@ export interface WireAgentLine {
    * As it stands in the file.
    */
   text: string;
+}
+/**
+ * What Sidegrid 1 wrote in it, and what taking over from it does. Left out: there is nothing of it that is as Sidegrid 1 wrote it.
+ */
+export interface WireAgentOld {
+  /**
+   * What would be taken out.
+   */
+  goes: WireAgentLine[];
+  /**
+   * What is written in it then.
+   */
+  comes: WireAgentLine[];
+  /**
+   * The program that these lines start isn't on this PC any more.
+   */
+  gone: boolean;
+  /**
+   * The user's own line below the prompt, which Sidegrid 1 runs inside its own. It goes on in ours.
+   */
+  own?: string;
+}
+/**
+ * The copy of the file as it was before the lines of Sidegrid 1 were taken out.
+ */
+export interface WireAgentCopy {
+  /**
+   * Where it is on this PC.
+   */
+  file: string;
+  /**
+   * The program that its lines start isn't on this PC any more.
+   */
+  gone: boolean;
 }
 /**
  * What was asked is never written down, only which tool it was for.
@@ -10216,6 +10260,10 @@ export interface WireSwitchAgents {
    * Of the answer that was shown. Needed to switch on.
    */
   seen?: string;
+  /**
+   * Take over from Sidegrid 1: the lines in old.goes are taken out, and those in old.comes written. Left out: they stay, beside ours. Only when on is true.
+   */
+  instead?: boolean;
 }
 /**
  * GET /api/themes/<package>/<theme>?palette=<id>&options=<JSON>: a theme whole, for a display whose screen wears it. Its fonts and pictures are at /api/themes/<package>/<theme>/fonts/<name> and /images/<name>.

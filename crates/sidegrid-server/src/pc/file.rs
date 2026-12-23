@@ -8,8 +8,9 @@ use std::path::Path;
 use std::ptr::{null, null_mut};
 use windows_sys::Win32::Foundation::GENERIC_WRITE;
 use windows_sys::Win32::Storage::FileSystem::{
-    DELETE, FILE_RENAME_INFO, FILE_RENAME_INFO_0, FileRenameInfo, MOVEFILE_WRITE_THROUGH,
-    MoveFileExW, ReplaceFileW, SYNCHRONIZE, SetFileInformationByHandle,
+    BY_HANDLE_FILE_INFORMATION, DELETE, FILE_RENAME_INFO, FILE_RENAME_INFO_0, FileRenameInfo,
+    GetFileInformationByHandle, MOVEFILE_WRITE_THROUGH, MoveFileExW, ReplaceFileW, SYNCHRONIZE,
+    SetFileInformationByHandle,
 };
 
 /// The path as Windows takes it at any length, with a zero at the end.
@@ -35,6 +36,18 @@ pub fn move_new(from: &Path, to: &Path) -> io::Result<()> {
         return Err(io::Error::last_os_error());
     }
     Ok(())
+}
+
+/// How many names a file has on its disk. Whoever puts another in its place only does so for one of them.
+pub fn names_of(file: &File) -> io::Result<u32> {
+    // SAFETY: the handle is open, all zeros is a value of this type, and it outlives the call.
+    unsafe {
+        let mut about: BY_HANDLE_FILE_INFORMATION = std::mem::zeroed();
+        if GetFileInformationByHandle(file.as_raw_handle(), &mut about) == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(about.nNumberOfLinks)
+    }
 }
 
 /// Opened to be moved. As long as this is open nobody else can hold it in a way that keeps it where it is.

@@ -31,6 +31,21 @@ const CLAUDE: &str = r#"{
 }
 "#;
 
+/// Settings as 1.4.0-beta.9 left them, made by hand from how it writes them, and the same as they were before it. Somebody's own lines are
+/// in them, one with a program that is nearly called as that of 1.x.
+const OF_1X: [(Agent, &str, &str); 2] = [
+    (
+        Agent::Claude,
+        include_str!("fixtures/agents/claude-beta9.json"),
+        include_str!("fixtures/agents/claude-own.json"),
+    ),
+    (
+        Agent::Codex,
+        include_str!("fixtures/agents/codex-beta9.json"),
+        include_str!("fixtures/agents/codex-own.json"),
+    ),
+];
+
 /// The program that an agent starts. It is built with everything else, somewhere above this one.
 fn hook() -> PathBuf {
     let own = std::env::current_exe().expect("this program");
@@ -107,6 +122,24 @@ impl Pc {
             .server
             .as_app("PUT", "/api/agents", &[], body.as_bytes());
         (done.status, told(&done))
+    }
+
+    /// Puts what 1.x left in the place of what is there, with these ends of lines.
+    fn has_1x(&self, end: &str) {
+        for (agent, beta9, _) in OF_1X {
+            fs::write(self.file(agent), beta9.replace('\n', end)).expect("written");
+        }
+    }
+
+    fn text(&self, agent: Agent) -> String {
+        fs::read_to_string(self.file(agent)).expect("there")
+    }
+
+    fn take_over(&self) -> Value {
+        let seen = self.view()["seen"].clone();
+        let on = self.turn(&json!({ "on": true, "seen": seen, "instead": true }));
+        assert_eq!(on.0, 200, "{}", on.1);
+        on.1
     }
 
     fn switch_on(&self) -> Value {
@@ -427,6 +460,223 @@ fn what_others_have_of_ours_or_beside_it_is_said_and_stays() {
     assert!(!pc.file(Agent::Codex).exists(), "a Sidegrid made it");
     let left = fs::read_to_string(&file).expect("there");
     assert!(!left.contains("sidegrid-hook"), "{left}");
+}
+
+/// Who may do what with a file, as Windows says it.
+fn rights(file: &Path, more: &[&str]) -> String {
+    let said = Command::new("icacls").arg(file).args(more).output();
+    let said = said.expect("ran");
+    assert!(said.status.success());
+    String::from_utf8_lossy(&said.stdout).into_owned()
+}
+
+fn parsed(text: &str) -> Value {
+    serde_json::from_str(text).expect("JSON")
+}
+
+#[test]
+fn taken_over_from_1x_and_given_back_to_the_byte() {
+    for (name, end) in [("over", "\n"), ("over-crlf", "\r\n")] {
+        let pc = Pc::start(name, true);
+        // The settings are really in another folder of the user, as somebody has it who keeps them all together.
+        let (link, dotfiles) = (pc.home.join(".claude"), pc.home.join("dotfiles"));
+        fs::rename(&link, &dotfiles).expect("moved");
+        let mut make = Command::new("cmd");
+        make.args(["/c", "mklink", "/J"]).arg(&link).arg(&dotfiles);
+        assert!(make.output().expect("ran").status.success());
+        pc.has_1x(end);
+        rights(&pc.file(Agent::Claude), &["/grant", "*S-1-1-0:(R)"]);
+        let rights_before = rights(&pc.file(Agent::Claude), &[]);
+
+        let view = pc.view();
+        for (i, (agent, beta9, _)) in OF_1X.into_iter().enumerate() {
+            let old = &view["files"][i]["old"];
+            let goes = old["goes"].as_array().expect("a list");
+            assert_eq!(goes.len(), [13, 10][i], "{old}");
+            for line in goes {
+                let text = line["text"].as_str().expect("a text");
+                assert!(beta9.replace('\n', end).contains(text), "{text}");
+                assert!(!text.contains("my-sidegrid-agent"));
+            }
+            assert_eq!(old["gone"], true, "its program was never there");
+            assert_eq!(pc.text(agent), beta9.replace('\n', end), "only looked at");
+        }
+        let own = parsed(OF_1X[0].2)["statusLine"]["command"].clone();
+        assert_eq!(view["files"][0]["old"]["own"], own);
+
+        // Changed by somebody after it was shown, also in what is no matter to us.
+        let changed = pc.text(Agent::Claude).replace("opus", "haiku");
+        fs::write(pc.file(Agent::Claude), &changed).expect("written");
+        let asked = json!({ "on": true, "seen": view["seen"], "instead": true });
+        assert_eq!(pc.turn(&asked).0, 409);
+        assert_eq!(pc.text(Agent::Claude), changed);
+        assert_eq!(pc.text(Agent::Codex), OF_1X[1].1.replace('\n', end));
+        pc.has_1x(end);
+
+        let on = pc.take_over();
+        for (i, (agent, beta9, _)) in OF_1X.into_iter().enumerate() {
+            let (file, text) = (&on["files"][i], pc.text(agent));
+            assert_eq!((&file["state"], file.get("old")), (&json!("with"), None));
+            let comes = &view["files"][i]["old"]["comes"];
+            for line in comes.as_array().expect("a list") {
+                assert!(text.contains(line["text"].as_str().expect("a text")));
+            }
+            assert!(!text.contains("Sidegrid/sidegrid-agent.exe"), "{text}");
+            let copy = &file["copy"];
+            assert_eq!(copy["gone"], true, "there is nothing to go back to");
+            let copy = copy["file"].as_str().expect("where the copy is");
+            let copy = fs::read_to_string(copy).expect("read");
+            assert_eq!(copy, beta9.replace('\n', end));
+        }
+        let line = parsed(&pc.text(Agent::Claude))["statusLine"].clone();
+        assert_eq!(line["padding"], 1);
+        let line = line["command"].as_str().expect("one");
+        let wrapped = wrap::wrap(&own.to_string());
+        assert!(line.ends_with(&format!("--wrap={wrapped}")), "{line}");
+
+        let before = OF_1X.map(|(agent, ..)| pc.text(agent));
+        pc.take_over();
+        assert_eq!(OF_1X.map(|(agent, ..)| pc.text(agent)), before, "once more");
+        let off = pc.turn(&json!({ "on": false })).1;
+        assert!(off["files"][0]["copy"].is_object(), "it is still said");
+        for (agent, _, own) in OF_1X {
+            assert_eq!(pc.text(agent), own.replace('\n', end));
+        }
+        assert_eq!(rights(&pc.file(Agent::Claude), &[]), rights_before);
+        // Fails when it is a folder by now.
+        fs::read_link(&link).expect("still a link");
+        fs::remove_dir(&link).expect("removed");
+    }
+}
+
+/// 1.x made the line below the prompt, and the user set something beside its command. The clock was ahead when they pressed before.
+#[test]
+fn what_is_set_beside_the_line_of_1x_stays_and_so_does_the_newest_copy() {
+    let pc = Pc::start("set", true);
+    let its = r#""\"C:/old/sidegrid-agent.exe\" statusline --url=http://127.0.0.1:3922""#;
+    let was = format!(
+        "{{\n  \"statusLine\": {{\n    \"padding\": 3, \"command\": {its},\n    \"type\": \"command\",\n    \"refreshInterval\" : 9\n  }},\n  \"model\": \"opus\"\n}}\n"
+    );
+    let file = pc.file(Agent::Claude);
+    fs::write(&file, &was).expect("written");
+    let copies = pc.server.root.join("agents-before");
+    fs::create_dir_all(&copies).expect("made");
+    for n in 1..=5 {
+        let name = format!("from-1x-claude-20990101-00000{n}-01.json");
+        fs::write(copies.join(name), "{}").expect("written");
+    }
+    let on = pc.take_over();
+    let copy = on["files"][0]["copy"]["file"].as_str().expect("a copy");
+    assert_eq!(fs::read_to_string(copy).expect("still there"), was);
+    assert_eq!(on["copies"], json!(copies));
+    let now = pc.text(Agent::Claude);
+    let ours = parsed(&now)["statusLine"]["command"].to_string();
+    assert!(ours.contains("sidegrid-hook"), "{ours}");
+    let head = was.replace(its, &ours);
+    assert!(now.starts_with(head.trim_end_matches("\n}\n")), "{now}");
+    let say = on["files"][0]["say"].as_str().expect("a sentence");
+    assert!(say.contains("padding: 3, refreshInterval: 9"), "{say}");
+    // Written anew, as after an update.
+    fs::write(&file, now.replacen("\"timeout\": 5", "\"timeout\": 6", 1)).expect("written");
+    assert_eq!(pc.view()["files"][0]["state"], "other");
+    pc.switch_on();
+    let anew = pc.text(Agent::Claude);
+    assert!(anew.starts_with(head.trim_end_matches("\n}\n")), "{anew}");
+
+    // A second name since then: it says which file, and what can be done.
+    let second = pc.home.join("second.json");
+    fs::hard_link(&file, &second).expect("made");
+    let off = pc.turn(&json!({ "on": false })).1;
+    let say = off["files"][0]["say"].as_str().expect("a sentence");
+    assert!(
+        say.contains("settings.json") && say.contains("take the lines"),
+        "{say}"
+    );
+    assert_eq!(pc.text(Agent::Claude), anew);
+    fs::remove_file(second).expect("removed");
+    pc.turn(&json!({ "on": false }));
+    assert_eq!(pc.text(Agent::Claude), "{\n  \"model\": \"opus\"\n}\n");
+}
+
+#[test]
+fn taken_over_where_both_have_lines_or_another_sidegrid_did_it() {
+    let pc = Pc::start("both", true);
+    pc.has_1x("\n");
+    let beside = pc.switch_on();
+    assert_eq!(beside["files"][0]["state"], "with");
+    let goes = &beside["files"][0]["old"]["goes"];
+    assert_eq!(goes[12]["name"], "statusLine.command");
+    assert!(
+        pc.text(Agent::Claude)
+            .contains("Sidegrid/sidegrid-agent.exe")
+    );
+    pc.take_over();
+    // Switched on once more, 1.x has our line inside its own.
+    let mut settings = parsed(&pc.text(Agent::Claude));
+    let ours = settings["statusLine"]["command"].clone();
+    let line = format!(
+        "\"C:/old/sidegrid-agent.exe\" statusline --wrap={} --url=http://127.0.0.1:3922",
+        wrap::wrap(ours.as_str().expect("one"))
+    );
+    settings["statusLine"]["command"] = line.into();
+    let text = serde_json::to_string_pretty(&settings).expect("written");
+    fs::write(pc.file(Agent::Claude), text).expect("written");
+    assert_eq!(pc.take_over()["files"][0]["state"], "with");
+    let now = parsed(&pc.text(Agent::Claude));
+    assert_eq!(now["statusLine"]["command"], ours);
+
+    // One has taken over, and another Sidegrid 2 comes to the same files.
+    let root = std::env::temp_dir().join(format!("sidegrid-agents-third-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    let mut command = command(&root);
+    command
+        .env("SIDEGRID_SOURCES", "agents")
+        .env("SIDEGRID_HOOK_PROGRAM", hook())
+        .env(home::GIVEN, &pc.home);
+    let next = Pc {
+        home: pc.home.clone(),
+        server: Server::by(root, command),
+    };
+    let codex = pc.text(Agent::Codex);
+    let view = next.view();
+    let mut files = view["files"].as_array().expect("a list").iter();
+    assert!(files.all(|file| file.get("old").is_none()));
+    next.take_over();
+    let now = parsed(&pc.text(Agent::Claude));
+    assert_eq!(now["statusLine"]["command"], ours, "the first one's stays");
+    next.turn(&json!({ "on": false }));
+    assert_eq!(pc.text(Agent::Codex), codex);
+    pc.turn(&json!({ "on": false }));
+    assert_eq!(pc.text(Agent::Codex), OF_1X[1].2);
+    assert_eq!(parsed(&pc.text(Agent::Claude)), parsed(OF_1X[0].2));
+}
+
+#[test]
+fn what_cant_be_read_or_only_looks_like_1x_stays() {
+    let pc = Pc::start("stays", true);
+    let broken = OF_1X[0].1.replacen("\n}", ",\n}", 1);
+    fs::write(pc.file(Agent::Claude), &broken).expect("written");
+    // Somebody made more of 1.x's line, and the file has a second name.
+    let changed = OF_1X[1].1.replacen("3922\"", "3922 && bell\"", 1);
+    fs::write(pc.file(Agent::Codex), &changed).expect("written");
+    let second = pc.home.join("second.json");
+    fs::hard_link(pc.file(Agent::Codex), &second).expect("made");
+    let over = pc.take_over();
+    for file in over["files"].as_array().expect("a list") {
+        assert_eq!((&file["state"], file.get("old")), (&json!("closed"), None));
+        assert!(file["say"].is_string());
+    }
+    assert_eq!(pc.text(Agent::Codex), changed);
+    fs::remove_file(second).expect("removed");
+    let codex = &pc.view()["files"][1];
+    assert_eq!(codex["old"]["goes"].as_array().map(Vec::len), Some(9));
+    let say = codex["say"].as_str().expect("a sentence");
+    assert!(say.contains("looks like"), "{say}");
+    pc.take_over();
+    let left = pc.text(Agent::Codex);
+    assert_eq!(left.matches("sidegrid-agent.exe").count(), 1, "{left}");
+    assert!(left.contains("3922 && bell"));
+    assert_eq!(pc.text(Agent::Claude), broken);
 }
 
 #[test]

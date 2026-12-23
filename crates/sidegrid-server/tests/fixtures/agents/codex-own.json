@@ -1,0 +1,15 @@
+{
+  "note": "mine",
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bell"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -3,6 +3,7 @@ import type {
   WireAgentAnswer,
   WireAgentFile,
   WireAgentLimits,
+  WireAgentLine,
   WireAgents,
   WireSwitchAgentLimits,
   WireSwitchAgents,
@@ -25,11 +26,18 @@ const ANSWERS: Record<WireAgentAnswer["answer"], string> = {
 };
 
 function wordsOf(file: WireAgentFile, on: boolean): string {
+  if (file.old)
+    return file.state === "with"
+      ? "Sidegrid 1 has lines in it, beside ours."
+      : file.state === "other"
+        ? "Sidegrid 1 has lines in it. Ours are in it too, but not as they would be written now."
+        : `Sidegrid 1 has lines in it${on ? ", and ours are not." : "."}`;
   switch (file.state) {
     case "missing":
       return "It isn't on this PC.";
     case "closed":
-      return "Nothing is written in it.";
+      // What it says tells why, and lines of ours can be in it.
+      return "";
     case "without":
       return on ? "These lines are not in it." : "These lines would be added. Nothing else in it changes.";
     case "with":
@@ -39,6 +47,135 @@ function wordsOf(file: WireAgentFile, on: boolean): string {
   }
 }
 
+const Lines = ({ lines }: { lines: WireAgentLine[] }) => (
+  <dl className={styles.lines}>
+    {lines.map((line) => (
+      <div key={`${line.name} ${line.text}`}>
+        <dt>{line.name}</dt>
+        <dd>
+          <code>{line.text}</code>
+        </dd>
+      </div>
+    ))}
+  </dl>
+);
+
+/** What taking over from Sidegrid 1 does in a file: what goes and what comes, before it is done. */
+function Old({ file }: { file: WireAgentFile }) {
+  if (!file.old) return null;
+  const { goes, comes, own } = file.old;
+  return (
+    <>
+      <code>{file.file}</code>
+      {own && (
+        <p>
+          Your own line below the prompt goes on as it is: <code>{own}</code>
+        </p>
+      )}
+      <div className={styles.both}>
+        <section aria-label="What goes">
+          <h4>These lines of Sidegrid 1 go</h4>
+          <Lines lines={goes} />
+        </section>
+        <section aria-label="What comes">
+          <h4>These lines come</h4>
+          <Lines lines={comes} />
+        </section>
+      </div>
+    </>
+  );
+}
+
+/** Where the copy is from before Sidegrid 1's lines went, and the way back. */
+function Back({ file, on }: { file: WireAgentFile; on: boolean }) {
+  if (!file.copy) return null;
+  const { gone } = file.copy;
+  return (
+    <details className={styles.file}>
+      <summary>{gone ? "The file from before" : "Going back to Sidegrid 1"}</summary>
+      {gone ? (
+        <p>
+          Sidegrid 1 isn't on this PC any more, so its lines would do nothing. The file as it was with them is kept, and
+          only you can open it:
+        </p>
+      ) : (
+        <>
+          <ol className={styles.steps}>
+            {on && (
+              <li>
+                Press <b>Switch off and take the lines out</b> here.
+              </li>
+            )}
+            <li>
+              In the settings of Sidegrid 1, switch <b>Connect coding agents</b> off and on again. It writes its lines
+              anew.
+            </li>
+          </ol>
+          <p>The file as it was before is kept too, and only you can open it:</p>
+        </>
+      )}
+      <p>
+        <code>{file.copy.file}</code>
+      </p>
+      <p>
+        To use that, close {file.title}, name a copy of it <b>{file.file?.split("\\").pop()}</b>, and put that in the
+        place of <code>{file.file}</code>. What was changed there since then is lost.
+      </p>
+    </details>
+  );
+}
+
+/** Sidegrid 1 has its lines in the settings: what can be done about it. Nothing is done without a press. */
+function TakeOver(props: { files: WireAgentFile[]; on: boolean; busy: boolean; turn: (instead: boolean) => void }) {
+  const { files, on, busy, turn } = props;
+  const olds = files.filter((file) => file.old);
+  if (olds.length === 0) return null;
+  const isGone = olds.every((file) => file.old?.gone);
+  const hasLine = olds.some((file) => file.old?.goes.some(({ name }) => name === "statusLine.command"));
+  return (
+    <section className={part.card} aria-label="Take over from Sidegrid 1">
+      <h3>{isGone ? "Sidegrid 1 is gone, but its lines are still there" : "Sidegrid 1 hears your agents"}</h3>
+      <p>
+        {isGone
+          ? "Your agents still try to start a program of Sidegrid 1 that isn't on this PC any more. "
+          : "Its lines are in the settings of your agents. "}
+        This Sidegrid can take over: the lines of Sidegrid 1 are taken out, and ours are written in their place. You see
+        both below. Nothing else in the files changes, and a copy of each is kept first, which only you can open.
+      </p>
+      {!isGone && (
+        <p>
+          <b>Sidegrid 1 then hears nothing of your agents any more.</b> If you go on using it, switch{" "}
+          <b>Connect coding agents</b> off in its settings too, or it may write its lines again after an update.
+        </p>
+      )}
+      <Buttons>
+        <Button kind="main" disabled={busy} onClick={() => turn(true)}>
+          Take over from Sidegrid 1
+        </Button>
+      </Buttons>
+      {!on && !isGone && (
+        <details className={styles.file}>
+          <summary>Keep the lines of Sidegrid 1 instead</summary>
+          <p>
+            Then both hear your agents. What is under “These lines come” is written beside the lines of Sidegrid 1
+            {hasLine ? (
+              <>
+                , but not <code>statusLine.command</code>: the line below Claude Code's prompt stays with Sidegrid 1, so
+                limits, cost and how full a session is are not known here.
+              </>
+            ) : (
+              "."
+            )}
+          </p>
+          <Button disabled={busy} onClick={() => turn(false)}>
+            Write them beside those of Sidegrid 1
+          </Button>
+        </details>
+      )}
+    </section>
+  );
+}
+
 function File({ file, on }: { file: WireAgentFile; on: boolean }) {
   return (
     <article className={part.card}>
@@ -46,22 +183,15 @@ function File({ file, on }: { file: WireAgentFile; on: boolean }) {
       <p>
         {wordsOf(file, on)} {file.say}
       </p>
-      {file.lines.length > 0 && (
+      <Old file={file} />
+      {!file.old && file.lines.length > 0 && (
         // What would be written is seen without asking for it.
         <details className={styles.file} open={file.state !== "with"}>
           <summary>{file.file}</summary>
-          <dl className={styles.lines}>
-            {file.lines.map((line) => (
-              <div key={line.name}>
-                <dt>{line.name}</dt>
-                <dd>
-                  <code>{line.text}</code>
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <Lines lines={file.lines} />
         </details>
       )}
+      <Back file={file} on={on} />
     </article>
   );
 }
@@ -124,7 +254,10 @@ export function Agents() {
       if (!answer.ok) return;
       const now = (await answer.json()) as WireAgents;
       // While it is off the settings are only read when somebody asks for that, and what was read then stays.
-      setKnown((before) => (now.files || now.on || before?.on ? now : { ...before, ...now }));
+      setKnown((before) => {
+        if (now.files || now.on || !before?.files || before.on) return now;
+        return { ...now, files: before.files, ...(before.seen !== undefined && { seen: before.seen }) };
+      });
     } catch {
       // It is asked for again soon.
     }
@@ -151,6 +284,7 @@ export function Agents() {
   if (!known) return <Waiting />;
   const { on, seen, files = [] } = known;
   const is = (...states: WireAgentFile["state"][]) => files.some((file) => states.includes(file.state));
+  const hasOld = files.some((file) => file.old);
   const hasCodex = files.some((file) => file.agent === "codex" && file.state === "with");
   return (
     <section aria-label="Coding agents">
@@ -165,13 +299,13 @@ export function Agents() {
           </p>
           <Buttons>
             {!known.files && <Button onClick={() => look(true)}>Show the lines</Button>}
-            {!on && is("without") && (
+            {!on && !hasOld && is("without") && (
               <Button kind="main" disabled={busy} onClick={() => turn({ on: true, seen })}>
                 Write these lines and switch on
               </Button>
             )}
             {on && is("without", "other") && (
-              <Button kind="main" disabled={busy} onClick={() => turn({ on: true, seen })}>
+              <Button kind={hasOld ? "plain" : "main"} disabled={busy} onClick={() => turn({ on: true, seen })}>
                 Write the lines again
               </Button>
             )}
@@ -183,6 +317,7 @@ export function Agents() {
           </Buttons>
         </section>
         {said && <Note kind="alert">{said}</Note>}
+        <TakeOver files={files} on={on} busy={busy} turn={(instead) => turn({ on: true, seen, instead })} />
         {on && (
           <Note>
             <p>An agent that runs already may only notice when it is started again.</p>
@@ -196,6 +331,15 @@ export function Agents() {
           <Limits limits={known.limits} busy={busy} turn={(limits) => put("/api/agents/limits", { on: limits })} />
         )}
         <Answers answers={known.answers} />
+        {known.copies && (
+          <Note>
+            <p>
+              Before Sidegrid changes a settings file it keeps a copy, which can have keys in it, such as those under{" "}
+              <code>env</code>. The copies stay when you switch this off. You can delete them: they are in{" "}
+              <code>{known.copies}</code>
+            </p>
+          </Note>
+        )}
       </Parts>
     </section>
   );

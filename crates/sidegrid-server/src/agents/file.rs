@@ -1,6 +1,7 @@
 //! The settings of an agent, which are another program's file. It is read whole, and written so that a stop at any moment leaves the old
 //! one or the new one, that nothing is written over what somebody changed meanwhile, and that no link leads out of the user's folder.
-use crate::pc::file::{move_new, put_over};
+use super::lines::PROGRAM;
+use crate::pc::file::{move_new, names_of, put_over};
 use crate::store::disk;
 use sidegrid_agent::Agent;
 use std::fs::{self, File};
@@ -15,11 +16,30 @@ const FILE_SHARE_DELETE: u32 = 4;
 const MARK: &str = "\u{feff}";
 
 pub const NOT_READ: &str = "This file is written in a way that Sidegrid can't read, so it stays as it is. Look at it in an editor: often there is a comma too many.";
+const NOT_TEXT: &str = "This file isn't saved as UTF-8, so Sidegrid can't read it and it stays as it is. Save it as UTF-8 in an editor.";
+const TOO_LARGE: &str = "This file is larger than 8 MB, which is more than Sidegrid reads of settings, so it stays as it is.";
 const OUTSIDE: &str =
     "This file is behind a link that leads out of your user folder, so it stays as it is.";
 const HELD: &str = "This file can't be changed now. Another program holds it, or it is read only.";
-const CHANGED: &str =
+pub const CHANGED: &str =
     "Another program changed this file at the same moment, so nothing was written. Try again.";
+
+/// What is said of a file with a second name (a hard link), and what somebody can do about it.
+fn two_names(file: &Path, bytes: &[u8]) -> String {
+    let file = file.display();
+    let has_ours = String::from_utf8_lossy(bytes)
+        .to_lowercase()
+        .contains(PROGRAM);
+    let by_hand = match has_ours {
+        true => format!(
+            " Or take the lines of Sidegrid out in an editor: those with {PROGRAM} in them."
+        ),
+        false => String::new(),
+    };
+    format!(
+        "{file} is in two places on this PC at once (a hard link). Changing it here would part them, so it stays as it is. To undo the link, copy the file, delete this one, and give the copy its name.{by_hand}"
+    )
+}
 
 /// A settings file as it was read.
 pub struct Settings {
@@ -45,23 +65,31 @@ fn is_missing(e: &io::Error) -> bool {
     e.kind() == ErrorKind::NotFound
 }
 
-/// Puts back the file that a stop left beside its place, in the middle of a write. Whether there was one.
+/// Puts back the file that a stop left beside its place, in the middle of a write. Whether there was one. Only then is the new one still
+/// beside it too. An old one alone is from a change that was done, so whoever took the file away since then did mean it.
 fn came_back(file: &Path) -> bool {
     let (Some(folder), Some(name)) = (file.parent(), file.file_name()) else {
         return false;
     };
     let begins = format!(".{}{OURS}", name.to_string_lossy());
+    let new_of = |front: &str| folder.join(format!("{front}{}", disk::NEW));
     let is_old = |found: &PathBuf| {
         let name = found.file_name().unwrap_or_default().to_string_lossy();
-        name.starts_with(&begins) && name.ends_with(OLD)
+        let front = name.strip_suffix(OLD).filter(|n| n.starts_with(&begins));
+        front.is_some_and(|front| new_of(front).is_file())
     };
     let all = fs::read_dir(folder).into_iter().flatten().flatten();
     let old = all.map(|found| found.path()).find(is_old);
-    old.is_some_and(|old| move_new(&old, file).is_ok())
+    let is_back = old.as_ref().is_some_and(|old| move_new(old, file).is_ok());
+    if let Some(old) = old.filter(|_| is_back) {
+        let _ = fs::remove_file(old.with_extension(&disk::NEW[1..]));
+    }
+    is_back
 }
 
 /// None when the agent isn't here: it has no folder, and gets none from us. An error is a sentence.
-pub fn read(home: &Path, agent: Agent) -> Result<Option<Settings>, &'static str> {
+pub fn read(home: &Path, agent: Agent) -> Result<Option<Settings>, String> {
+    let named = place(home, agent);
     let home = fs::canonicalize(home).map_err(|_| NOT_READ)?;
     let place = place(&home, agent);
     let folder = place.parent().unwrap_or(&home);
@@ -70,7 +98,7 @@ pub fn read(home: &Path, agent: Agent) -> Result<Option<Settings>, &'static str>
         folder => folder.map_err(|_| HELD)?,
     };
     if !folder.starts_with(&home) || folder == home {
-        return Err(OUTSIDE);
+        return Err(OUTSIDE.into());
     }
     let file = folder.join(place.file_name().unwrap_or_default());
     if disk::is_missing(&file) && !came_back(&file) {
@@ -79,14 +107,26 @@ pub fn read(home: &Path, agent: Agent) -> Result<Option<Settings>, &'static str>
     // A link to another place in the user's folder is followed, and stays a link.
     let file = fs::canonicalize(file).map_err(|_| NOT_READ)?;
     if !file.starts_with(&home) {
-        return Err(OUTSIDE);
+        return Err(OUTSIDE.into());
     }
     let about = fs::metadata(&file).map_err(|_| HELD)?;
-    if !about.is_file() || about.len() > LARGEST {
-        return Err(NOT_READ);
+    if !about.is_file() {
+        return Err(NOT_READ.into());
     }
-    let bytes = disk::retry(|| fs::read(&file)).map_err(|_| HELD)?;
-    std::str::from_utf8(&bytes).map_err(|_| NOT_READ)?;
+    if about.len() > LARGEST {
+        return Err(TOO_LARGE.into());
+    }
+    let bytes = disk::retry(|| {
+        let mut open = File::open(&file)?;
+        let mut bytes = Vec::new();
+        open.read_to_end(&mut bytes)?;
+        Ok((bytes, names_of(&open)?))
+    });
+    let (bytes, names) = bytes.map_err(|_| HELD)?;
+    if names > 1 {
+        return Err(two_names(&named, &bytes));
+    }
+    std::str::from_utf8(&bytes).map_err(|_| NOT_TEXT)?;
     let bytes = Some(bytes);
     Ok(Some(Settings { file, bytes }))
 }
@@ -207,8 +247,14 @@ mod tests {
         assert_eq!(missing.write("ours"), Err(CHANGED), "made meanwhile");
         // A stop in the middle of a write, by a server that is another one now.
         let old = folder.join(".settings.json.sidegrid-1.old");
+        let new = folder.join(".settings.json.sidegrid-1.new");
         fs::rename(&file, &old).expect("moved");
-        assert!(read().bytes().is_some() && !old.exists());
+        assert!(
+            read().bytes().is_none(),
+            "that change was done, and somebody took the file away later"
+        );
+        fs::write(&new, "ours").expect("written");
+        assert!(read().bytes().is_some() && !old.exists() && !new.exists());
         let found = read();
         assert_eq!(found.text(), Some("{}"));
         found.write("{ }").expect("written");
@@ -248,7 +294,7 @@ mod tests {
             .args([&link, &to])
             .output();
         assert!(made.expect("run").status.success());
-        assert_eq!(read(&home, Agent::Codex).err(), Some(OUTSIDE));
+        assert_eq!(read(&home, Agent::Codex).err().as_deref(), Some(OUTSIDE));
         assert_eq!(fs::read(other.join("hooks.json")).expect("there"), b"{}");
         let _ = fs::remove_dir(&link);
     }

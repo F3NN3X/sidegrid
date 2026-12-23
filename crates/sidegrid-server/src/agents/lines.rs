@@ -1,5 +1,6 @@
 //! What is written into the settings of the agents, and how it is known again. The mark is the name of the program that is started. What
-//! 1.x wrote has another one: it is never taken for ours, and stays. So does what another Sidegrid 2 wrote, which has another data folder.
+//! 1.x wrote has another one: it is never taken for ours, and only goes when somebody asks for that (`of_1x.rs`). What another Sidegrid 2
+//! wrote, which has another data folder, stays.
 use super::text::{self, Empty, Node, Twice};
 use serde_json::{Value, json};
 use sidegrid_agent::{Agent, wrap};
@@ -7,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 pub const PROGRAM: &str = "sidegrid-hook.exe";
 /// What the programs of 1.x are called.
-const OF_1X: [&str; 3] = ["sidegrid-agent", "ips-agent", "agent-status.mjs"];
+pub const NAMES_OF_1X: [&str; 3] = ["sidegrid-agent", "ips-agent", "agent-status.mjs"];
 
 const PERMISSION: &str = "PermissionRequest";
 /// What an agent tells us of. Only what 1.x asks for too: one that an agent doesn't know can make it drop all of its settings.
@@ -33,7 +34,7 @@ const CODEX: [&str; 8] = [
     "Interrupt",
     "SessionEnd",
 ];
-const LINE: &str = "statusLine";
+pub const LINE: &str = "statusLine";
 
 const LINE_OF_1X: &str = "The line below Claude Code's prompt belongs to Sidegrid 1 and stays as it is. Limits, cost and how full a session is come from that line, so they are not known for Claude Code while Sidegrid 1 has it.";
 /// What is said where 1.x wrapped our line in one of its own. Only 1.x can give it back.
@@ -109,7 +110,7 @@ impl Start {
     }
 
     /// The line below Claude Code's prompt, which runs the user's own one too. `own` is that as it stands in the file, with its quotes.
-    fn line(&self, own: Option<&str>) -> String {
+    pub fn line(&self, own: Option<&str>) -> String {
         let mut program = self.forward();
         let is_plain = |c: char| c.is_ascii_alphanumeric() || "/:._-".contains(c);
         if !program.chars().all(is_plain) {
@@ -192,7 +193,7 @@ fn wrapped(command: &str) -> Option<String> {
 /// Whether 1.x took our line below the prompt for the user's own, and runs it from one of its own now. It wraps the command itself, not
 /// as it stood in the file.
 fn is_line_in_1x(command: &str, whose: Whose) -> bool {
-    let is_its = OF_1X.iter().any(|name| command.contains(name));
+    let is_its = NAMES_OF_1X.iter().any(|name| command.contains(name));
     is_its && wrapped(command).is_some_and(|own| is_our_command(&own, whose))
 }
 
@@ -210,8 +211,11 @@ fn own_line(command: &str) -> Option<String> {
     Some(own)
 }
 
-/// The way to the first hook of ours, or to its whole group when nothing else is in that. Also when a name is there twice.
-fn first_of_ours(text: &str, top: &Node, whose: Whose) -> Option<Vec<usize>> {
+/// Whether a hook is one to take out.
+type IsHook<'a> = &'a dyn Fn(&Value) -> bool;
+
+/// The way to the first of these hooks, or to its whole group when nothing else is in that. Also when a name is there twice.
+fn first_hook(text: &str, top: &Node, is_it: IsHook) -> Option<Vec<usize>> {
     let events = top.members().iter().enumerate();
     let events = events.filter(|(_, hooks)| hooks.name == "hooks");
     let groups = events.flat_map(|(h, hooks)| {
@@ -226,7 +230,7 @@ fn first_of_ours(text: &str, top: &Node, whose: Whose) -> Option<Vec<usize>> {
             let hooks = group.members().iter().position(|m| m.name == "hooks")?;
             let all = group.members()[hooks].value.list()?;
             let ours: Vec<bool> = {
-                let is = |hook: &Node| is_ours(&hook.value(text), whose);
+                let is = |hook: &Node| is_it(&hook.value(text));
                 all.iter().map(is).collect()
             };
             let first = ours.iter().position(|is| *is)?;
@@ -238,38 +242,89 @@ fn first_of_ours(text: &str, top: &Node, whose: Whose) -> Option<Vec<usize>> {
         .next()
 }
 
-/// Where our line below the prompt is: the member, and its command.
-fn our_line(
+/// What a line below the prompt that is taken out has inside: the user's own one, as it is written in the file, or nothing.
+pub enum OwnLine {
+    Is(String),
+    None,
+}
+
+/// Whether a line below the prompt is one to take out, and what is in it then.
+type IsLine<'a> = &'a dyn Fn(&str) -> Option<OwnLine>;
+
+/// Where that is: the member, and its command.
+fn first_line(
     text: &str,
     top: &Node,
-    whose: Whose,
-) -> Option<(usize, std::ops::Range<usize>, String)> {
+    is_it: IsLine,
+) -> Option<(usize, std::ops::Range<usize>, OwnLine)> {
     let mut all = top.members().iter().enumerate();
     all.find_map(|(i, member)| {
         let command = member.value.member("command").ok()??;
-        let line = command.value(text).as_str()?.to_string();
-        let is_it = member.name == LINE && is_our_command(&line, whose);
-        is_it.then(|| (i, command.span.clone(), line))
+        let line = command.value(text);
+        let own = is_it(line.as_str().filter(|_| member.name == LINE)?)?;
+        Some((i, command.span.clone(), own))
     })
+}
+
+/// A file without what was taken out, and that as it stood there.
+pub struct Found {
+    pub text: String,
+    pub lines: Vec<Line>,
+}
+
+/// Takes these hooks and this line below the prompt out, and nothing else. None when the file can't be read.
+pub fn take_all(text: &str, empty: &Empty, hook: IsHook, line: IsLine) -> Option<Found> {
+    let mut left = text.to_string();
+    let mut top = text::read(&left)?;
+    let mut lines = Vec::new();
+    while let Some(way) = first_hook(&left, &top, hook) {
+        let event = &top.members().get(way[0])?.value.members().get(way[1])?.name;
+        lines.push(Line {
+            name: format!("hooks.{event}"),
+            text: text::part(&left, &top, &way)?.to_string(),
+        });
+        left = text::take(&left, &way, empty)?;
+        top = text::read(&left)?;
+    }
+    while let Some((at, place, own)) = first_line(&left, &top, line) {
+        lines.push(Line {
+            name: format!("{LINE}.command"),
+            text: left[place.clone()].to_string(),
+        });
+        left = match own {
+            OwnLine::Is(own) => text::change(&left, place, &own),
+            OwnLine::None => text::take(&left, &[at], empty)?,
+        };
+        top = text::read(&left)?;
+    }
+    Some(Found { text: left, lines })
+}
+
+/// What somebody set beside our line below the prompt where there was no line before. Without a command it is nothing, so it goes with ours.
+pub fn beside_ours(text: &str, whose: Whose) -> Option<String> {
+    let top: Value = serde_json::from_str(text).ok()?;
+    let line = top[LINE].as_object()?;
+    let command = line.get("command")?.as_str()?;
+    if !is_our_command(command, whose) || own_line(command).is_some() {
+        return None;
+    }
+    let others = line
+        .iter()
+        .filter(|(name, _)| !["type", "command"].contains(&name.as_str()));
+    let others: Vec<_> = others.map(|(name, is)| format!("{name}: {is}")).collect();
+    (!others.is_empty()).then(|| others.join(", "))
 }
 
 /// The file without anything of ours, and whether something was in it. None when it can't be read.
 pub fn without(text: &str, empty: &Empty, whose: Whose) -> Option<(String, bool)> {
-    let mut left = text.to_string();
-    let mut top = text::read(&left)?;
-    while let Some(way) = first_of_ours(&left, &top, whose) {
-        left = text::take(&left, &way, empty)?;
-        top = text::read(&left)?;
-    }
-    while let Some((at, place, line)) = our_line(&left, &top, whose) {
-        left = match own_line(&line) {
-            Some(own) => text::change(&left, place, &own),
-            None => text::take(&left, &[at], empty)?,
-        };
-        top = text::read(&left)?;
-    }
-    let had = left != text;
-    Some((left, had))
+    let hook = |hook: &Value| is_ours(hook, whose);
+    let line = |line: &str| {
+        let own = || own_line(line).map_or(OwnLine::None, OwnLine::Is);
+        is_our_command(line, whose).then(own)
+    };
+    let found = take_all(text, empty, &hook, &line)?;
+    let had = !found.lines.is_empty();
+    Some((found.text, had))
 }
 
 /// All that is ours in a file: under which name, and what. The order of what is in it is no matter, and neither are blanks.
@@ -327,8 +382,13 @@ impl Added {
         Some(())
     }
 
-    /// Where the user's own line is. None when it is set in another way, and what is said about it.
-    fn own_line(&self, top: &Node, start: &Start) -> Result<std::ops::Range<usize>, &'static str> {
+    /// Where the command is that ours goes in the place of, and what is there now. An error when it is set in another way, and what is
+    /// said about it.
+    fn there(
+        &self,
+        top: &Node,
+        start: &Start,
+    ) -> Result<(std::ops::Range<usize>, OwnLine), &'static str> {
         let line = top.member(LINE).ok().flatten().ok_or(LINE_OTHER)?;
         let command = line.member("command").ok().flatten();
         let command = command.ok_or(LINE_OTHER)?;
@@ -337,13 +397,18 @@ impl Added {
         if is_line_in_1x(line, &|data| start.is_mine(data)) {
             return Err(LINE_IN_1X);
         }
-        if OF_1X.iter().any(|name| line.contains(name)) {
+        if NAMES_OF_1X.iter().any(|name| line.contains(name)) {
             return Err(LINE_OF_1X);
+        }
+        let place = command.span.clone();
+        if is_our_command(line, &|data| start.is_mine(data)) {
+            return Ok((place, OwnLine::None));
         }
         if is_our_command(line, ANYBODY) {
             return Err(LINE_OF_ANOTHER);
         }
-        Ok(command.span.clone())
+        let own = self.text[place.clone()].to_string();
+        Ok((place, OwnLine::Is(own)))
     }
 
     fn line(&mut self, start: &Start) -> Option<()> {
@@ -354,15 +419,18 @@ impl Added {
             self.text = text::put(&self.text, &[], &what, &mut self.empty)?;
             line
         } else {
-            let own = match self.own_line(&top, start) {
-                Ok(own) => own,
+            let (place, own) = match self.there(&top, start) {
+                Ok(there) => there,
                 Err(note) => {
                     self.note = Some(note);
                     return Some(());
                 }
             };
-            let line = start.line(Some(&self.text[own.clone()]));
-            self.text = text::change(&self.text, own, &line);
+            let line = match &own {
+                OwnLine::Is(own) => start.line(Some(own)),
+                OwnLine::None => start.line(None),
+            };
+            self.text = text::change(&self.text, place, &line);
             line
         };
         self.lines.push(Line {
@@ -373,12 +441,29 @@ impl Added {
     }
 }
 
-/// A file that has nothing of ours, with our lines in it. None when it is written in a way that we don't know.
-pub fn with(agent: Agent, text: &str, start: &Start) -> Option<Added> {
+/// A file with our lines in it as they are written now, and whether it had some. Where our line below the prompt has none of the user's in
+/// it, only its command changes: what they set beside that stays. `empty` is what is known of it from before. None when it is written in a
+/// way that we don't know.
+pub fn with(agent: Agent, text: &str, empty: &Empty, start: &Start) -> Option<(Added, bool)> {
+    let whose: Whose = &|data| start.is_mine(data);
+    let (out, had) = without(text, empty, whose)?;
+    // Of two lines it isn't sure which one counts, so ours is not the one that stays.
+    let is_one = text::read(text)?.member(LINE).is_ok();
+    let hook = |hook: &Value| is_ours(hook, whose);
+    let line = |line: &str| {
+        let own = own_line(line).map(OwnLine::Is);
+        let own = || own.or((!is_one).then_some(OwnLine::None));
+        is_our_command(line, whose).then(own)?
+    };
     let mut added = Added {
-        text: text.to_string(),
+        text: take_all(text, empty, &hook, &line)?.text,
         ..Added::default()
     };
+    // What was in the file when it had nothing in it is only seen again when our line is out too.
+    let top = empty.get_key_value("");
+    added
+        .empty
+        .extend(top.map(|(way, was)| (way.clone(), was.clone())));
     let events: &[&str] = match agent {
         Agent::Claude => &CLAUDE,
         Agent::Codex => &CODEX,
@@ -390,8 +475,8 @@ pub fn with(agent: Agent, text: &str, start: &Start) -> Option<Added> {
         added.line(start)?;
     }
     // Before anything is written it is tried whether all of it comes out again.
-    let (back, _) = without(&added.text, &added.empty, &|data| start.is_mine(data))?;
-    (back == text).then_some(added)
+    let (back, _) = without(&added.text, &added.empty, whose)?;
+    (back == out).then_some((added, had))
 }
 
 #[cfg(test)]
@@ -404,6 +489,11 @@ mod tests {
             data: r"C:\Users\someone\data".into(),
             by_powershell: false,
         }
+    }
+
+    /// For a file that nothing of ours was in before.
+    fn first(agent: Agent, text: &str) -> Option<Added> {
+        Some(with(agent, text, &Empty::new(), &start())?.0)
     }
 
     const MINE: Whose = &|data| data == r"C:\Users\someone\data";
@@ -445,7 +535,7 @@ mod tests {
         ];
         for file in files {
             for agent in Agent::ALL {
-                let added = with(agent, &file, &start()).expect(&file);
+                let added = first(agent, &file).expect(&file);
                 let now = json(&added.text);
                 for line in &added.lines {
                     assert!(added.text.contains(&line.text), "{}", line.name);
@@ -463,7 +553,7 @@ mod tests {
 
     #[test]
     fn what_somebody_added_later_stays() {
-        let added = with(Agent::Claude, FULL, &start()).expect("read");
+        let added = first(Agent::Claude, FULL).expect("read");
         let mut lines = added.lines.iter();
         let ours = &lines.find(|l| l.name == "hooks.Stop").expect("one").text;
         // One in a group of its own before ours, and one in ours.
@@ -486,11 +576,11 @@ mod tests {
     #[test]
     fn what_1x_wrote_is_never_ours_and_ours_never_its() {
         let line = r#""statusLine":{"type":"command","command":"\"C:/old/sidegrid-agent.exe\" statusline --wrap=aGk"}"#;
-        let added = with(Agent::Claude, &format!("{{{line}}}"), &start()).expect("read");
+        let added = first(Agent::Claude, &format!("{{{line}}}")).expect("read");
         assert_eq!(added.note, Some(LINE_OF_1X));
         assert!(added.text.contains(line), "it stays");
         // Switched on after us it wraps ours, which has the user's own in it.
-        let ours = json(&with(Agent::Claude, FULL, &start()).expect("read").text);
+        let ours = json(&first(Agent::Claude, FULL).expect("read").text);
         let ours = ours[LINE]["command"].as_str().expect("one").to_string();
         let line = format!(
             r#"\"C:/sidegrid-agent.exe\" statusline --wrap={}"#,
@@ -498,13 +588,13 @@ mod tests {
         );
         let both = format!(r#"{{"{LINE}":{{"type":"command","command":"{line}"}}}}"#);
         assert!(is_in_1x(&both, MINE) && !is_in_1x(&both, &|_| false));
-        let added = with(Agent::Claude, &both, &start()).expect("read");
+        let added = first(Agent::Claude, &both).expect("read");
         assert_eq!(added.note, Some(LINE_IN_1X));
         assert!(added.text.contains(&line), "it stays");
         // 1.x takes away every command that has one of its names in it.
         for agent in Agent::ALL {
-            for line in with(agent, PLAIN, &start()).expect("read").lines {
-                let is_its = OF_1X.iter().any(|name| line.text.contains(name));
+            for line in first(agent, PLAIN).expect("read").lines {
+                let is_its = NAMES_OF_1X.iter().any(|name| line.text.contains(name));
                 assert!(!is_its, "{}", line.text);
             }
         }
@@ -522,7 +612,7 @@ mod tests {
             r#"{"hooks":{},"hooks":{}}"#,
             r#"{"hooks":{"Stop":[],"Stop":[]}}"#,
         ] {
-            assert!(with(Agent::Claude, file, &start()).is_none(), "{file}");
+            assert!(first(Agent::Claude, file).is_none(), "{file}");
         }
     }
 }
