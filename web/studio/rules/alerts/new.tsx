@@ -6,8 +6,8 @@ import { Icon } from "../../../ui/icon.tsx";
 import { LONGEST } from "../../files/names.ts";
 import { useFormAround, useRead } from "../../form/around.tsx";
 import { useUnsaved } from "../../frame/unsaved.tsx";
-import { useTell } from "../../pick/condition/condition.tsx";
-import { first, nowOf } from "../../pick/condition/sentence.ts";
+import { Unread, useTell } from "../../pick/condition/condition.tsx";
+import { first, isUnchosen, nowOf, UNCHOSEN } from "../../pick/condition/sentence.ts";
 import { ValueButton } from "../../pick/value/button.tsx";
 import { useValues } from "../../pick/value/now.ts";
 import { isFor, isUnsaid, type OnAlert } from "./changes.ts";
@@ -19,26 +19,43 @@ import { NOTIFICATION, READY } from "./ready.ts";
 
 interface Props {
   usual: AlertLook | undefined;
+  /** The value it is to be about, when that is chosen already. */
+  about?: string;
   /** Whether it was added. */
   onAdd: (alert: Omit<Alert, "id">) => void;
   onClose: () => void;
 }
 
 /** What it is about first, then all of it. It is only here until it is added: half an alert would be on a display. */
-export function NewAlert({ usual, onAdd, onClose }: Props) {
+export const NewAlert = (props: Props) => (
+  <Unread value={UNCHOSEN}>
+    <Form {...props} />
+  </Unread>
+);
+
+function Form({ usual, about, onAdd, onClose }: Props) {
+  /** The value that was chosen, until it was read. */
+  const [value, setValue] = useState(about);
+  /** What it began as, when nobody has chosen anything here yet. */
+  const asked = useRef<Alert>(undefined);
   const [alert, setAlert] = useState<Alert>();
   const [names, onNames] = useState<string[]>([]);
   const { allow } = useAllowed();
   const box = useRef<HTMLElement>(null);
   const isBegun = alert !== undefined;
-  const added = useUnsaved("alert", () => isBegun);
+  const added = useUnsaved("alert", () => isBegun && alert !== asked.current);
   // biome-ignore lint/correctness/useExhaustiveDependencies: what was pressed is gone, and the keys go on in what came.
   useLayoutEffect(() => {
     box.current?.focus();
     box.current?.scrollIntoView({ block: "nearest" });
-  }, [isBegun]);
-  const begin = (start: Omit<Alert, "id">) => setAlert({ id: "new", ...start } as Alert);
+  }, [isBegun, value]);
+  const begin = (start: Omit<Alert, "id">) => {
+    const next = { id: "new", ...start } as Alert;
+    if (about !== undefined) asked.current = next;
+    setAlert(next);
+  };
   const isOpen = alert?.notice !== undefined && isUnsaid(alert.notice);
+  const lacksNumber = alert !== undefined && (isUnchosen(alert.when) || isUnchosen(alert.until));
   const change = (next: OnAlert) => setAlert((now) => now && (next(now) ?? now));
   return (
     <section ref={box} className={styles.new} aria-label="New alert" tabIndex={-1} data-help="alerts/make-one">
@@ -49,7 +66,7 @@ export function NewAlert({ usual, onAdd, onClose }: Props) {
           <Buttons>
             <Button
               kind="main"
-              disabled={isOpen}
+              disabled={isOpen || lacksNumber}
               onClick={() => {
                 const { id: _, ...rest } = alert;
                 added();
@@ -59,13 +76,29 @@ export function NewAlert({ usual, onAdd, onClose }: Props) {
             >
               Add the alert
             </Button>
-            <Button onClick={onClose}>Cancel</Button>
+            <Button
+              onClick={() => {
+                added();
+                onClose();
+              }}
+            >
+              Cancel
+            </Button>
             {isOpen && <small>Say first which programs it is for.</small>}
+            {lacksNumber && (
+              <small role="status">
+                Type the number first. None is filled in, as nobody says what the value is now.
+              </small>
+            )}
           </Buttons>
         </>
       ) : (
         <>
-          <Starts onBegin={begin} />
+          {value === undefined ? (
+            <Starts onBegin={begin} onChoose={setValue} />
+          ) : (
+            <Reading value={value} onBegin={begin} />
+          )}
           <Buttons>
             <Button onClick={onClose}>Cancel</Button>
           </Buttons>
@@ -73,6 +106,27 @@ export function NewAlert({ usual, onAdd, onClose }: Props) {
       )}
     </section>
   );
+}
+
+/** Milliseconds that a new one waits for its value at most. */
+const LONGEST_WAIT = 1000;
+
+/** What it begins with depends on what the value is now, and right after a reload nobody has said that yet. */
+function Reading({ value, onBegin }: { value: string; onBegin: (start: Omit<Alert, "id">) => void }) {
+  const { names } = useFormAround();
+  const startOf = useStartOf();
+  const isSaid = useRead(useCallback((look: Look) => names.isSaid(value, look), [names, value]));
+  const [isLate, setLate] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(setLate, LONGEST_WAIT, true);
+    return () => clearTimeout(timer);
+  }, []);
+  const isReady = isSaid || isLate;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: it begins once, before anything is seen when the value is there already.
+  useLayoutEffect(() => {
+    if (isReady) onBegin(startOf(value));
+  }, [isReady]);
+  return <p role="status">Reading what it is now…</p>;
 }
 
 /** Milliseconds in which the server says what a value is. */
@@ -108,18 +162,27 @@ function useReady() {
   });
 }
 
-function Starts({ onBegin }: { onBegin: (start: Omit<Alert, "id">) => void }) {
+/** A new one about a value, as far as that says it. */
+function useStartOf(): (value: string) => Omit<Alert, "id"> {
   const tell = useTell();
-  const ready = useReady();
-  const about = (value: string) => {
+  return (value) => {
     const sort = tell.sort(value);
-    onBegin({
+    return {
       title: tell.name(value).slice(0, LONGEST),
       severity: "warning",
       when: first(value, sort, tell.over(value)),
       ...(sort === "switch" ? {} : { text: "{alert.value}" }),
-    });
+    };
   };
+}
+
+interface StartsProps {
+  onBegin: (start: Omit<Alert, "id">) => void;
+  onChoose: (value: string) => void;
+}
+
+function Starts({ onBegin, onChoose }: StartsProps) {
+  const ready = useReady();
   const tile = (id: string, title: string, words: string, start: Omit<Alert, "id">) => (
     <li key={id}>
       <button type="button" onClick={() => onBegin(start)}>
@@ -137,7 +200,7 @@ function Starts({ onBegin }: { onBegin: (start: Omit<Alert, "id">) => void }) {
           <b>A value</b>
           <small>Anything Sidegrid knows, such as a temperature</small>
         </span>
-        <ValueButton label="Choose a value" chosen="" onChoose={about} />
+        <ValueButton label="Choose a value" chosen="" onChoose={onChoose} />
       </div>
       <h3>Or begin with one of these</h3>
       <ul className={styles.tiles}>

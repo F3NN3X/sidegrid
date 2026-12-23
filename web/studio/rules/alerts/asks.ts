@@ -23,7 +23,8 @@ function comparisons(condition: Condition | undefined): Comparison[] {
   return typeof condition === "object" && "value" in condition ? [condition as Comparison] : [];
 }
 
-const isNumber = (one: unknown): one is number => typeof one === "number";
+/** One that is still to be chosen is none yet. */
+const isNumber = (one: unknown): one is number => typeof one === "number" && !Number.isNaN(one);
 const limitsIn = (of: string, condition: Condition | undefined) => [
   ...new Set(
     comparisons(condition).flatMap(({ value, above, below }) => (value === of ? [above, below].filter(isNumber) : [])),

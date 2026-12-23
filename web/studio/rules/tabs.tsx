@@ -8,6 +8,7 @@ const TABS = [
   { id: "pages", title: "Pages", icon: "screens" },
   { id: "alerts", title: "Alerts", icon: "alert" },
   { id: "island", title: "Island", icon: "dock" },
+  { id: "history", title: "History", icon: "clock" },
 ] as const satisfies readonly { id: string; title: string; icon: IconName }[];
 
 /** The top of the list: which part of Rules is open. `count`: how many of that part want to be seen. */

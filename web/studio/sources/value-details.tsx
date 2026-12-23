@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { own } from "../../engine/own.ts";
 import type { WireValue } from "../../formats/types.ts";
+import { Button } from "../../ui/button.tsx";
 import { Details, Group } from "../../ui/details.tsx";
 import { Text } from "../../ui/field.tsx";
 import { Note } from "../../ui/note.tsx";
@@ -9,7 +10,10 @@ import { orNone, put } from "../files/fields.ts";
 import { troubleOf } from "../files/trouble.ts";
 import { useFile } from "../files/use.ts";
 import { Line } from "../form/line.tsx";
+import { replace } from "../frame/address.ts";
+import { warnMe } from "../frame/warn.ts";
 import { theLive } from "../live.ts";
+import { sortOf } from "../pick/condition/sentence.ts";
 import { useWritten } from "../pick/value/written.ts";
 import { ClearOne } from "./clear.tsx";
 import { useUses } from "./known.ts";
@@ -118,6 +122,19 @@ export function ValueDetails({ value, from, onClose, onCleared }: Props) {
           <small>{now === undefined || now === null ? "Nobody gives it now" : `Read: ${ago(live.age(id))}`}</small>
         </div>
         {isDrawn && <Minute value={value} />}
+        {/* A list or a picture is nothing to be warned of at a press. */}
+        {["number", "switch", "text"].includes(sortOf(value.type ?? "number", now)) && (
+          <Button
+            icon="alert"
+            onClick={() => {
+              // The back button leads to this value again, and not only to the list.
+              replace("sources", "values", "open", id);
+              warnMe(id);
+            }}
+          >
+            Warn me
+          </Button>
+        )}
         {value.type === "list" && Array.isArray(now) && <InList value={value} rows={now} />}
       </Group>
       <Group>

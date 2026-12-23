@@ -31,6 +31,27 @@ Under **More** you also choose a page that the display goes to and the cards tha
 
 A display shows one alert at a time, the most serious first. A touch on **Seen** there, or **Seen** in the list under **Wrong now**, takes it away. It comes again only after it was over once.
 
+## Warn me, from where you are
+
+Where you see a number, you can be warned of it:
+
+- At a value, under [Data sources](studio:sources/values), press **Warn me**.
+- In Edit, open the menu of a card and choose **Warn me…**. It is about the first number on the card that is a value of its own. A card that has only a list, such as **Temperatures**, has no **Warn me…**: press **New alert** under Rules, and choose the value there.
+
+A new alert opens with it filled in. Nothing is saved before you press **Add the alert**, and the back button leads to where you were.
+
+## What there was
+
+[Rules › History](studio:rules/history) has the last 200 alerts that came, with how each ended. A press on one opens its alert, when that is still there. Choose how serious, and switch on **With try-outs** to see those too.
+
+**Save as CSV** saves what is listed as a file for a spreadsheet. A text that a spreadsheet would run as a formula has a `'` before it.
+
+The history, and the file, have all that an alert said. For an alert that shows notifications that is also what a message said, so look before you give the file to somebody.
+
+## While something is wrong
+
+**Rules**, down the left side, carries the number of alerts that hold now and nobody has seen. Press what stands at the top about your displays, such as **Live on 1 display**, to lock a page, load a display again, or mute the alerts for an hour. `Ctrl+K` does the same.
+
 ## A notification of Windows
 
 An alert can also show a notification of a program, such as a message.

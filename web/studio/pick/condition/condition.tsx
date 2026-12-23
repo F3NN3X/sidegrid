@@ -1,4 +1,13 @@
-import { type ReactNode, type RefObject, useCallback, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  createContext,
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 import type { Get } from "../../../engine/logic/condition.ts";
 import { filled } from "../../../engine/logic/filled.ts";
 import { chosen, joined, unchosen } from "../../../engine/values/format.ts";
@@ -91,6 +100,9 @@ const typeOf = (names: Names, value: string) => {
   return type ?? (unit && "number");
 };
 
+/** The number a value is held against at first when nobody has said what it is. In a form that waits for one it is UNCHOSEN. */
+export const Unread = createContext(0);
+
 const firstOf = (value: string, tell: Tell) => first(value, tell.sort(value), tell.over(value));
 
 /** What is known of each value a condition can be about. */
@@ -98,25 +110,27 @@ export function useTell(): Tell {
   const { names, readers } = useFormAround();
   const nameOf = useNameOf();
   const { units } = useAround() ?? {};
+  const unread = useContext(Unread);
   return useMemo(() => {
     const now = (value: string) => readers.once((look) => names.get(names.whole(value)(look), look));
     return {
       name: nameOf,
       // What nobody describes, such as a setting, is of the type that it is now.
       sort: (value) => sortOf(typeOf(names, value), now(value)),
-      over: (value) => overNow(names.info(value).unit, now(value)),
+      over: (value) => overNow(names.info(value).unit, now(value), unread),
       word(value, word) {
         if (typeof word === "string" && word.includes("{")) return `what ${word.replace(/[{}]/g, "")} says`;
         const option = names.option(value, word);
         if (option) return option;
         if (word === "") return "empty";
+        if (Number.isNaN(word)) return "a number that isn't chosen yet";
         if (!units) return String(word);
         const how = manner(names.info(value));
         const { text, unit } = reading(word, how, { ends: {}, around: { low: 0, high: 1 } }, units, Date.now());
         return joined([text, unit]);
       },
     };
-  }, [names, nameOf, readers, units]);
+  }, [names, nameOf, readers, units, unread]);
 }
 
 const useSortOf = (value: string): Sort => {
@@ -145,6 +159,8 @@ function useFocusAfter(find: (at: number) => HTMLElement | null | undefined) {
 
 /** What a number became in another unit. One that is the same there stays as it was written. */
 const tidy = (now: number, before: number, digits: number) => (now === before ? now : Number(now.toFixed(digits)));
+
+const numberIn = (text: string) => Number(text.replace(",", "."));
 
 /** A word or a number that a value is held against, of the kind that is there already. */
 function Against(props: {
@@ -178,15 +194,18 @@ function Against(props: {
   }
   if (typeof value === "number") {
     // It is typed in the unit that is read everywhere else, and is in the file in the value's own.
-    const shown = units ? tidy(chosen(value, unit, units)[0], value, 2) : value;
+    const shown = Number.isNaN(value) ? undefined : units ? tidy(chosen(value, unit, units)[0], value, 2) : value;
+    const put = (next: number | undefined) =>
+      next !== undefined && onValue(units ? tidy(unchosen(next, unit, units), next, 6) : next, { as: "typed" });
+    /** The first number counts while it is typed: what waits for it is there before the field is left. */
+    const type = (text: string) => text.trim() !== "" && !Number.isNaN(numberIn(text)) && put(numberIn(text));
     return (
       <span className={styles.number}>
         <NumberField
           aria-label="Number"
           value={shown}
-          onValue={(next) =>
-            next !== undefined && onValue(units ? tidy(unchosen(next, unit, units), next, 6) : next, { as: "typed" })
-          }
+          onInput={shown === undefined ? ({ currentTarget }) => type(currentTarget.value) : undefined}
+          onValue={put}
         />
         <Unit of={of} value={value} shown={shown} tell={tell} />
       </span>
@@ -219,12 +238,13 @@ function Against(props: {
 }
 
 /** The unit behind a number. Where people would read it otherwise, such as 8 GB, it says that. */
-function Unit({ of, value, shown, tell }: { of: string; value: number; shown: number; tell: Tell }) {
+function Unit({ of, value, shown, tell }: { of: string; value: number; shown: number | undefined; tell: Tell }) {
   const { names } = useFormAround();
   const { unit, suffix } = names.info(of);
   const { units } = useAround() ?? {};
   const own = unit && units ? chosen(value, unit, units)[1] : (unit ?? suffix);
   if (!own) return null;
+  if (shown === undefined) return <small>{own}</small>;
   const said = tell.word(of, value);
   return <small>{Number.parseFloat(said.replaceAll(",", "")) === shown ? own : `${own}, ${said}`}</small>;
 }

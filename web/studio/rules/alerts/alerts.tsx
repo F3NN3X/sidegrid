@@ -11,7 +11,7 @@ import { put } from "../../files/fields.ts";
 import { troubleOf } from "../../files/trouble.ts";
 import { useFile } from "../../files/use.ts";
 import { FormProvider } from "../../form/around.tsx";
-import { go } from "../../frame/address.ts";
+import { go, replace } from "../../frame/address.ts";
 import { useDisplays } from "../../frame/displays.ts";
 import { Layout } from "../../frame/layout.tsx";
 import { say } from "../../frame/messages.tsx";
@@ -36,8 +36,9 @@ const USUAL: AsDisplay = {};
 /** Alerts stand on no card. */
 const [NO_CARD, NO_WIDGET] = [{ id: "" }, undefined];
 
-/** What warns you, and when. The address names the alert that is open: `#rules/alerts/hot`. */
-export function AlertsTab({ rest: [id] }: { rest: string[] }) {
+/** What warns you, and when. The address names the alert that is open: `#rules/alerts/hot`, or the value
+ * that a new one is to be about: `#rules/alerts/new/gpu.temp`. */
+export function AlertsTab({ rest: [id, about] }: { rest: string[] }) {
   const { file, ...state } = useFile("alerts", undefined, NONE);
   const drawn = useDrawn(BARE, USUAL);
   const said = useAlertsNow(state.is);
@@ -72,7 +73,7 @@ export function AlertsTab({ rest: [id] }: { rest: string[] }) {
           <FormProvider card={NO_CARD} widget={NO_WIDGET} drawn={drawn}>
             <div ref={box} className={styles.middle}>
               {trouble && <Note kind="alert">{trouble}</Note>}
-              <Middle key={id ?? ""} {...{ id, doc, file, now }} />
+              <Middle key={`${id ?? ""} ${about ?? ""}`} {...{ id, about, doc, file, now }} />
             </div>
           </FormProvider>
         )}
@@ -83,12 +84,13 @@ export function AlertsTab({ rest: [id] }: { rest: string[] }) {
 
 interface Props {
   id: string | undefined;
+  about: string | undefined;
   doc: Alerts;
   file: Doc<Alerts>;
   now: Exclude<ReturnType<typeof useAlertsNow>, "gone">;
 }
 
-function Middle({ id, doc, file, now }: Props) {
+function Middle({ id, about, doc, file, now }: Props) {
   const [isNew, setNew] = useState(false);
   const [failed, setFailed] = useState<string>();
   const nameOf = useNameOf();
@@ -99,8 +101,30 @@ function Middle({ id, doc, file, now }: Props) {
     const stand = now?.alerts.find((one) => one.id === alert.id);
     return wordOf(alert, { stand, isAllOff: doc.off === true, nameOf, timeOf, momentOf });
   };
-  const note = failed && <Note kind="alert">{failed}</Note>;
-  if (id !== undefined) {
+  const isFull = doc.alerts.length >= MOST_ALERTS;
+  // Another part of the studio asked for it. An alert can be called "new": that one has no value after it.
+  const asked = id === "new" && about !== undefined;
+  const full =
+    asked && isFull
+      ? `There can be ${MOST_ALERTS} alerts at most, so there is no room for one about “${nameOf(about)}”. Delete one first.`
+      : undefined;
+  const why = failed ?? full;
+  const note = why && <Note kind="alert">{why}</Note>;
+  if (asked && !isFull)
+    return (
+      <NewAlert
+        about={about}
+        usual={doc.look}
+        onClose={() => (navigation.canGoBack ? history.back() : replace("rules", "alerts"))}
+        onAdd={(alert) => {
+          file.change(addAlert(alert));
+          // The back button leads on to where one was, and not to the form again.
+          replace("rules", "alerts");
+          say(`${alert.title} is added.`);
+        }}
+      />
+    );
+  if (id !== undefined && !asked) {
     const alert = doc.alerts.find((one) => one.id === id);
     if (alert) return <One {...{ alert, doc, file, note }} word={word(alert)} onFail={setFailed} />;
     return (
@@ -121,7 +145,6 @@ function Middle({ id, doc, file, now }: Props) {
         }}
       />
     );
-  const isFull = doc.alerts.length >= MOST_ALERTS;
   const add = (
     <Button
       kind={doc.alerts.length === 0 ? "main" : "plain"}
