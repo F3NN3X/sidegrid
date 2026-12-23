@@ -597,3 +597,129 @@ test("an alert, an ask of an agent and the island are there at once, and both ca
     await display.remove();
   }
 });
+
+test("a touch on an alert counts when it was meant for it, and an ask is answered beside and on it", async ({
+  page,
+}) => {
+  const said = (template) => ({ template, values: [] });
+  const field = { name: "command", text: "npm test" };
+  const ask = { id: "a", agent: "Claude Code", tool: "Bash", fields: [field], left: 60_000 };
+  const { display, tap, touch, at, button } = await opened(page, { screen: { ...screen, island: { idle: ["time"] } } });
+  const sent = (path) => display.sent.filter(([to]) => to === path).map(([, body]) => body);
+  const seen = () => sent("/api/seen").map(({ id }) => id);
+  const alert = page.locator(".alert:not([data-goes])");
+  const come = (id, look, words = "90 degrees") =>
+    display.say("alert", {
+      lit: [],
+      show: {
+        ...{ id, alert: id, title: id, severity: "danger", text: said(words), since: 1, test: false },
+        look: { style: "card", at: "c", behind: "nothing", size: "M", seconds: 0, ...look },
+      },
+    });
+  const go = async () => {
+    display.say("alert", { lit: [] });
+    await expect(page.locator(".alert")).toHaveCount(0);
+  };
+  /** Nothing counts on it any more because it is new. */
+  const settled = async (id) => {
+    await expect(alert).toContainText(id);
+    await pause(700);
+  };
+  const answered = async (count) => {
+    await expect(page.locator(".panel")).toBeVisible();
+    await touch("touchStart", await at(button("Hold to allow")));
+    await expect.poll(() => sent("/api/answer").length).toBe(count);
+    await touch("touchEnd");
+    await expect(page.locator(".panel")).toHaveCount(0);
+  };
+  const middle = { x: 500, y: 250 };
+  try {
+    // The finger was there before it came.
+    await touch("touchStart", middle);
+    come("before");
+    await settled("before");
+    await touch("touchEnd");
+    await go();
+
+    // It comes down in the moment in which it comes, however slow this PC is.
+    const early = page.evaluate(
+      () =>
+        new Promise((done) => {
+          const look = () => {
+            const node = document.querySelector(".host").shadowRoot.querySelector(".alert");
+            if (!node) return requestAnimationFrame(look);
+            const { x, y } = node.getBoundingClientRect();
+            const finger = { clientX: x + 9, clientY: y + 9, pointerId: 7, bubbles: true, composed: true };
+            for (const what of ["pointerdown", "pointerup"]) node.dispatchEvent(new PointerEvent(what, finger));
+            done();
+          };
+          look();
+        }),
+    );
+    come("early");
+    await early;
+    await settled("early");
+    expect(seen()).toEqual([]);
+
+    // It has more to say and is larger: what it took just now was the page's.
+    const { y, height } = await alert.boundingBox();
+    const grown = page.evaluate(
+      (bottom) =>
+        new Promise((done) => {
+          const node = document.querySelector(".host").shadowRoot.querySelector(".alert");
+          const look = () => {
+            const now = node.getBoundingClientRect();
+            if (now.bottom < bottom + 8) return requestAnimationFrame(look);
+            const finger = {
+              clientX: now.x + 40,
+              clientY: now.bottom - 4,
+              pointerId: 8,
+              bubbles: true,
+              composed: true,
+            };
+            for (const what of ["pointerdown", "pointerup"]) node.dispatchEvent(new PointerEvent(what, finger));
+            done();
+          };
+          look();
+        }),
+      y + height,
+    );
+    come("early", {}, "It is at 96 degrees for five minutes now, and the fan at the back is full of dust. ".repeat(4));
+    await grown;
+    await settled("early");
+    expect(seen()).toEqual([]);
+
+    // Anywhere on it. It is said of the one the finger came down on, though another has its place by now.
+    await touch("touchStart", await at(alert.locator("strong")));
+    come("next");
+    await expect(alert).toContainText("next");
+    await touch("touchEnd");
+    await expect.poll(seen).toEqual(["early"]);
+
+    // Beside a card the island has the ask, and behind one that darkens the page nothing can be touched.
+    come("card", { behind: "dim" });
+    display.say("asks", { asks: [ask] });
+    await settled("card");
+    const before = sent("/api/do").length;
+    await tap(button("Good"));
+    await tap(page.locator(".island button.says"));
+    await answered(1);
+    await settled("card");
+    await tap(alert);
+    await expect.poll(seen).toEqual(["early", "card"]);
+    expect(sent("/api/do")).toHaveLength(before);
+
+    // All over the page it has the ask itself, and what is asked lies on it.
+    display.say("asks", { asks: [{ ...ask, id: "b" }] });
+    come("full", { style: "full" });
+    await settled("full");
+    await tap(alert.locator(".asks"));
+    await answered(2);
+    await settled("full");
+    await touch("touchStart", { x: 60, y: 460 });
+    await touch("touchEnd");
+    await expect.poll(seen).toEqual(["early", "card", "full"]);
+  } finally {
+    await display.remove();
+  }
+});

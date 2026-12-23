@@ -74,6 +74,8 @@ test("a display is let in by its code, and shows what the rules, a finger and th
   await put("/api/files/alerts", { format: 1, alerts });
   const alert = page.getByRole("alert");
   await expect(alert).toContainText("It is late");
+  // Nothing counts in the moment it comes.
+  await page.waitForTimeout(1000);
   await alert.getByRole("button", { name: "Seen" }).click();
   await expect(alert).toBeHidden();
 
