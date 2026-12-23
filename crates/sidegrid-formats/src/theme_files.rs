@@ -345,18 +345,23 @@ impl Files<'_> {
                         "list it under effects.own with a name, or remove it",
                     );
                 }
-                if self.setup.answers {
-                    match read_text(&entry.path, LARGEST_SCRIPT) {
-                        Ok(text) => effect::check(
-                            &text,
-                            &colours,
-                            &options,
-                            &pictures,
-                            &self.setup.helper,
-                            &mut sink,
-                        ),
-                        Err(why) => sink.error(Rule::Format, "", why, "save it as UTF-8"),
-                    }
+                match read_text(&entry.path, LARGEST_SCRIPT) {
+                    Ok(text) if text.len() as u64 > LARGEST_SCRIPT => sink.error(
+                        Rule::Fast,
+                        "",
+                        format!("the effect is larger than {} KB", LARGEST_SCRIPT / 1024),
+                        "make it smaller",
+                    ),
+                    Ok(text) if self.setup.answers => effect::check(
+                        &text,
+                        &colours,
+                        &options,
+                        &pictures,
+                        &self.setup.helper,
+                        &mut sink,
+                    ),
+                    Ok(_) => {}
+                    Err(why) => sink.error(Rule::Format, "", why, "save it as UTF-8"),
                 }
             }
             self.sinks.push(sink);

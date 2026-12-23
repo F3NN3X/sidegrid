@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "title": "Trap",
+  "about": "Its scripts give themselves away when anything runs them.",
+  "version": "0.1.0",
+  "author": "acme",
+  "license": "MIT",
+  "needs": { "sidegrid": "2.0.0", "packages": { "acme.other": "1.2.0" } }
+}

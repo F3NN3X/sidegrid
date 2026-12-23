@@ -3809,6 +3809,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "sidegrid-checker"
+version = "2.0.0-alpha.0"
+dependencies = [
+ "serde_json",
+ "sidegrid-formats",
+]
+
+[[package]]
 name = "sidegrid-cli"
 version = "2.0.0-alpha.0"
 dependencies = [

@@ -201,10 +201,14 @@ fn why(problem: impl Into<String>, fix: impl Into<String>) -> Why {
 /// Everything wrong with the package in this file, found by unpacking it into a folder of its own that is removed afterwards.
 /// The archive is not checked further when it cannot be unpacked.
 pub fn check_file(file: &Path, given: &[Known], setup: &Setup) -> Report {
+    unpack_file(file).map_or_else(|report| report, |package| package.check(given, setup))
+}
+
+/// The package in this file, unpacked into a folder of its own. When that is refused, it says why.
+pub(crate) fn unpack_file(file: &Path) -> Result<Unpacked, Report> {
     let name = file.file_name().map(|n| n.to_string_lossy().to_string());
     let unpack = |into: &Path| unpack(file, into, &PACKAGE);
-    let unpacked = unpacked(name.unwrap_or_default(), Scratch::new, unpack);
-    unpacked.map_or_else(|report| report, |package| package.check(given, setup))
+    unpacked(name.unwrap_or_default(), Scratch::new, unpack)
 }
 
 /// The package in these bytes, unpacked in a folder of the caller's, which is on the drive it is going to: so that `move_to` is a

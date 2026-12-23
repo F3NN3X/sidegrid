@@ -1,0 +1,45 @@
+{
+  "checksVersion": 1,
+  "id": "acme.trap",
+  "title": "Trap",
+  "version": "0.1.0",
+  "needs": {
+    "sidegrid": "2.0.0",
+    "packages": {
+      "acme.other": "1.2.0"
+    }
+  },
+  "kinds": [
+    "plugin",
+    "themes"
+  ],
+  "moves": true,
+  "may": [
+    {
+      "id": "code",
+      "title": "Its own code",
+      "detail": "Runs its own code, shut in. It reaches nothing but what is listed here."
+    },
+    {
+      "id": "package:acme.other",
+      "title": "acme.other",
+      "detail": "Uses the package acme.other."
+    },
+    {
+      "id": "script",
+      "title": "Its own script",
+      "detail": "Draws with its own script, shut in."
+    },
+    {
+      "id": "server:main#f48943c73f5a",
+      "title": "My service",
+      "detail": "Connects to the My service you add, and signs in with what you give it."
+    }
+  ],
+  "digest": "5a42b6ff05d58a533523708cf57a465dc4f2aecbb03d8e798b52e6e125964a23",
+  "notRun": [
+    "plugin/plugin.js",
+    "themes/trap/effects/trap.js"
+  ],
+  "findings": []
+}

@@ -195,7 +195,7 @@ pub struct Setup {
     /// How a plugin's script is run: in a helper process, which the caller says how to start.
     pub helper: Helper,
     pub folder: Folder,
-    /// Whether a plugin's script is run on its saved answers. Off, only what can be read from the files is checked.
+    /// Whether the scripts are run: a plugin's on its saved answers, and an effect's. Off, only what can be read from the files is checked.
     pub answers: bool,
     /// How long it may take, for a package that nobody knows yet. One that takes longer is refused.
     pub within: Option<Duration>,
@@ -209,6 +209,11 @@ impl Setup {
             answers: true,
             within: None,
         }
+    }
+
+    /// For who must never run anything of a package: no script is run, and the helper that could is not named.
+    pub fn reading() -> Self {
+        Self::new(Helper::new("", "", [""; 0])).answers(false)
     }
 
     pub fn folder(mut self, folder: Folder) -> Self {
