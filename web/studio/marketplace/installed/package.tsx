@@ -124,7 +124,7 @@ export function Package({ own, on, busy, onLook, onUpdate, newer, onNewer, onScr
                 Update from a file
               </Button>
             )}
-            <Button ref={button} aria-label={`Remove ${own.title}`} onClick={ask}>
+            <Button ref={button} data-remove={own.id} aria-label={`Remove ${own.title}`} onClick={ask}>
               Remove
             </Button>
           </>

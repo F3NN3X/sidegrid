@@ -10,7 +10,7 @@ A package brings widgets, themes, screens or a new data source that somebody els
 
 **Recommended** has first what you have and can update, and then what was downloaded most. The other orders are beside the search.
 
-Pictures, stars, prices and descriptions are what Themely shows. What may be installed is decided by what Themely signed. Sidegrid asks Themely for the whole list, so Themely isn't told what you have.
+Pictures, stars, prices and descriptions are what Themely shows. What may be installed is decided by what Themely signed. Sidegrid always asks Themely for the whole list.
 
 A package that costs something says its price. It is bought on Themely.
 

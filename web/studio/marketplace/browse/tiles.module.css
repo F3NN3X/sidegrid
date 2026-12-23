@@ -35,8 +35,18 @@
   box-shadow: 0 0 0 1px var(--pick);
 }
 
-.tile > button > :not(:first-child) {
+.tile > button > :not([data-kind]) {
   margin: 0 12px;
+}
+
+.tile > button > :first-child:not([data-kind]) {
+  margin-top: 12px;
+}
+
+/* A picture that can't be had takes no room from the others. */
+.tile > button > [data-lost] {
+  height: 48px;
+  aspect-ratio: auto;
 }
 
 .facts > span {

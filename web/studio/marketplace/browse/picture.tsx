@@ -25,7 +25,13 @@ export function Picture({ address, icon, kind }: Props) {
   const got = useBytes(isMine && path ? (stop) => file(ask, path, stop) : undefined, `${isMine} ${path}`);
   const isLost = !path || broken === path || got === null;
   return (
-    <span ref={box} aria-hidden="true" className={`${styles.picture} ${styles[kind]}`}>
+    <span
+      ref={box}
+      aria-hidden="true"
+      data-kind={kind}
+      data-lost={isLost || undefined}
+      className={`${styles.picture} ${styles[kind]}`}
+    >
       {isLost && <Icon name={icon} />}
       {!isLost && got && <img src={got.url} alt="" draggable={false} onError={() => setBroken(path)} />}
     </span>

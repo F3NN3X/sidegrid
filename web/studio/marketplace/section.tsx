@@ -40,6 +40,8 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
   const mine = useMemo(() => new Map(packages?.map((own) => [own.id, own])), [packages]);
 
   const isInstalled = asked === INSTALLED;
+  // Back from there nothing is chosen: the details would take the focus from who comes with the keys.
+  if (isInstalled && chosen !== undefined) choose(undefined);
   const kind = KINDS.find(({ id }) => id === asked)?.id;
   /** One that somebody was sent here for. */
   const brought = asked?.includes(".") ? asked : undefined;
@@ -64,7 +66,20 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
     tile?.scrollIntoView({ block: "nearest" });
   }, [chosen, isThere]);
 
+  /** The one that was got last. The button for that goes with what it did, and whoever pressed it goes on from the package. */
+  const [from, setFrom] = useState<string>();
+  const now = from === undefined ? undefined : mine.get(from);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: when the question is gone, and when the package is another one.
+  useEffect(() => {
+    if (got || from === undefined || !document.activeElement?.matches("body, main")) return;
+    const name = CSS.escape(from);
+    const head = document.querySelector('aside:not([hidden]) > [data-help="packages/find-one-on-themely"]');
+    const other = document.querySelector<HTMLElement>(`main :is([data-package="${name}"], [data-remove="${name}"])`);
+    (head?.parentElement ?? other)?.focus();
+  }, [got, from, now?.version, now?.state]);
+
   const get = (one: WireMarketPackage) => {
+    setFrom(one.id);
     const own = mine.get(one.id);
     setGot({ one, isUpdate: own !== undefined && own.state !== "missing" });
   };

@@ -35,9 +35,9 @@ function Tile({ one, own, isOn, isFirst, onChoose }: TileProps) {
   return (
     <li className={styles.tile}>
       <button type="button" data-package={id} aria-pressed={isOn} tabIndex={isFirst ? 0 : -1} onClick={onChoose}>
-        <Picture kind="cover" address={cover ?? shown?.icon} icon={iconOf(one)} />
+        {cover && <Picture kind="cover" address={cover} icon={iconOf(one)} />}
         <span className={styles.head}>
-          {cover && shown?.icon && <Picture kind="icon" address={shown.icon} icon={iconOf(one)} />}
+          <Picture kind="icon" address={shown?.icon} icon={iconOf(one)} />
           <span className={styles.names}>
             <b data-tip={title}>{title}</b>
             <small>
