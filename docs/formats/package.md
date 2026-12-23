@@ -11,6 +11,7 @@ f3nn3x.proxmox/
   widgets/<name>/widget.json  [widgets](widget.md), one folder each
   themes/<name>/theme.json    [themes](theme.md), with drawings/, effects/, fonts/ and images/
   screens/<name>/screen.json  [ready-made screens](screen.md)
+  dev/answer.json             saved answers to try a plugin on, never packed (see [Answer](plugin.md#answer))
 ```
 
 ## An example

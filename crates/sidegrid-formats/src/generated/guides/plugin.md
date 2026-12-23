@@ -6,11 +6,12 @@ A plugin brings values from a server or an account. It does not draw anything: w
 
 ## How to work
 
-1. `sidegrid new plugin acme.status` makes a package folder that already passes `sidegrid check`. The name is `publisher.name`: small letters, digits and dashes, with a dot between.
+1. `sidegrid new plugin acme.status` makes a package folder that already passes `sidegrid check`. The name is `publisher.name`: small letters, digits and dashes, with a dot between. Run it where the folder is to lie, and not inside another package. In it is `AGENTS.md`: this guide with everything a plugin may hold.
 2. Say in `plugin/plugin.json` what the plugin connects to, what it asks, and which values it brings.
 3. Write `plugin/plugin.js`: one function for each ask, with the same name, that turns the answers into values.
-4. Save an answer in `dev/answer.json` (made-up names and addresses only, never a real key; it is never packed). `check` runs your function on it and holds what it returns against `plugin.json`.
-5. Make a widget for the values (see the guide to widgets), and run `sidegrid check <folder> --strict` before you share.
+4. Save an answer in `dev/answer.json` (made-up names and addresses only, never a real key; it is never packed). `check` runs your function on it and holds what it returns against `plugin.json`. `sidegrid check <folder> --values` shows what came out: each value, and the first rows of a list.
+5. Make a widget for the values: write `widgets/<name>/widget.json` in the same package yourself, as the guide to widgets says. `sidegrid picture <folder>` draws it, and what is called "usual" there is what your plugin gives for the saved answer.
+6. Run `sidegrid check <folder> --strict` before you share.
 
 ## A small plugin
 
@@ -75,7 +76,8 @@ A widget in the same package then reads the values as `this.cpu`, `this.name` an
 - An answer that repeats the key isn't given to the code, for example when a server sends back the headers it was asked with, and the connection says so. The app looks for the key as it was sent: as it is, in the codes of an address, and in the sign-in of a name with a password. It can't find every form a server could write it in, so don't ask for a page that shows keys. A key, a password or a session shorter than 8 characters is only looked for in that sign-in and beside the name it is sent by, such as `password=…`. By itself it would be found in many answers, so a server that writes a short one alone gives it to the code.
 - The function named like an ask gets the answers by the names in `get`. A second argument has more: the `fields` the user filled in, the `last` answers of earlier asks, what is `watched`, `ask` for a question that depends on an answer (listed under `then`), and `notes` to remember things between calls.
 - It returns an object with the names of `values`. What is not known is `null`, never 0 and never "N/A".
-- A list value declares every field of its items and names the one that names an item with `key`.
+- A list value declares every field of its items and names the one that names an item with `key`. Call no field `key` or `from`: when a card shows several connections, Sidegrid writes those two into every row itself.
+- An ask waits for another one with `after`, and a request that may fail has `"required": false`. A command names in `refresh` the asks that are done again after it.
 - A name with `*` in it, such as `temp.*`, stands for values that come in kinds; publish only the kinds you have.
 - A command is a `commands` entry: the app sends it, so what it does can be read in `plugin.json`. Say with `confirm` whether it has to be held or touched twice.
 
@@ -93,7 +95,7 @@ A widget in the same package then reads the values as `this.cpu`, `this.name` an
 }
 ```
 
-Send a `body` in place of `form` when the server wants JSON. When the session comes in the answer and not as a cookie, say where it stands and how it goes along: `"at": "data.sid", "query": { "_sid": "{session}" }`. When the server says with 200 that the session is over, name the field: `"over": { "at": "error.code", "is": [106, 119] }`. A name and password that weren't taken are tried again after half an hour, then after an hour, and so on up to a day, since some servers lock out whoever tries often. Saving the connection tries them at once. When the server doesn't answer, or answers with 502, 503 or 504, it is tried again after a minute, and later each time up to half an hour. A command that is answered with another page isn't sent a second time, because it may have been done: give one the address that answers with 200. An answer that sends the app on to a page counts as signed in when the session comes with it. Give the page of the sign-in as `path`: whoever installs the plugin reads where the name and the password go.
+Send a `body` in place of `form` when the server wants JSON. When the session comes in the answer and not as a cookie, say where it stands and how it goes along: `"at": "data.sid", "query": { "_sid": "{session}" }`. When the server says with 200 that the session is over, name the field: `"ended": { "at": "error.code", "is": [106, 119] }`. A name and password that weren't taken are tried again after half an hour, then after an hour, and so on up to a day, since some servers lock out whoever tries often. Saving the connection tries them at once. When the server doesn't answer, or answers with 502, 503 or 504, it is tried again after a minute, and later each time up to half an hour. A command that is answered with another page isn't sent a second time, because it may have been done: give one the address that answers with 200. An answer that sends the app on to a page counts as signed in when the session comes with it. Give the page of the sign-in as `path`: whoever installs the plugin reads where the name and the password go.
 
 **The key is optional.** Leave `required` out of the secret field. While it is empty, the header, the query word or the session that holds it isn't sent at all, also when it holds more than that, so one kind of connection does for a server with a key and one without.
 
@@ -139,7 +141,7 @@ To try it with `check`, put `"watched": { "plays.*": ["game-1"] }` in `dev/answe
 - Keep readings for graphs with `history: true`, on a value or on a field of a list. A list keeps them for each item by its `key`, for 32 items at most, and all lists of one plugin together for 128 fields of items. An item that goes keeps its place for a day, so use a `key` that stays the same.
 - Words for people belong here, as a value of their own, such as a count and its noun, so a widget never shows "1 drives". Say a state as a `word` with `states`, so it has a colour and a word.
 - A value is worked out once, here. Widgets only choose and arrange.
-- Ask as little and as seldom as the values need: `every` is in seconds, and `limit` holds the rest back.
+- Ask as little and as seldom as the values need: `every` is in seconds, and the `rate` of a connection holds the rest back.
 - Ask for no address you don't need: `hosts` lists what pictures and clips come from.
 - Bring only what is shown. One connection has room for 2,000 names and 16 MB of values, counted as they lie in memory, which is a few megabytes of JSON. All connections of one plugin together have 4,000 names. A path is at most 8 KB long. What is over is left out, and the connection or Sidegrid's log says so.
 - Never put a key in a file. A secret is a `secret` field and is used only for signing in.
@@ -438,6 +440,15 @@ For a server that answers with 200 also when it refuses. Without it, every such 
 - `is` (text, number or `true` or `false` or list of text, number or `true` or `false`, needed): It was done when the field is this, or one of these.
 - `why` (text): Where the reason stands when it wasn't, such as error. Left out: the text of the field itself.
 
+## Answer
+
+dev/answer.json: saved answers, so a plugin can be tried without its server. Never packed. Made-up names and addresses only.
+
+- `connection` (Id): Which kind of connection it's for, when there are several kinds.
+- `fields` (object): What the user would have filled in. Never a real secret.
+- `answers` (object, needed): Each path that is asked, with its answer. null when it isn't there. A question that is sent can have its own name in place of its path, such as report.top: the ask, a dot, and the name under get.
+- `watched` (object of list of text, by name): What an ask with watches is told that pages show, by the name as it stands in watches.
+
 ## Names and words
 
 ### Id
@@ -452,9 +463,9 @@ The words: `ok`, `info`, `warning`, `danger`, `on`, `off`, `current`, `up`, `dow
 
 ### Unit
 
-The base unit of a number. Always this one, never a multiple: B/s and not KB/s. B counts in thousands, iB in 1024.
+The base unit of a number. Always this one, never a multiple: B/s and not KB/s, m and not km, Wh and not kWh. What is large or small is written in a unit that fits: 1500 m as 1.5 km, 0.4 m as 40 cm. B counts in thousands, iB in 1024. mm stays mm, as for rain.
 
-The words: `%`, `°C`, `W`, `V`, `A`, `Hz`, `rpm`, `fps`, `B`, `iB`, `B/s`, `bit/s`, `s`, `ms`, `m/s`, `mm`, `hPa`, `usd`, `dB`.
+The words: `%`, `°C`, `W`, `V`, `A`, `Hz`, `rpm`, `fps`, `B`, `iB`, `B/s`, `bit/s`, `s`, `ms`, `m/s`, `m`, `mm`, `g`, `l`, `Wh`, `ppm`, `lx`, `hPa`, `usd`, `dB`.
 
 ### ValueFormat
 

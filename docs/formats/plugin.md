@@ -349,3 +349,14 @@ For a server that answers with 200 also when it refuses. Without it, every such 
 | `at` | text | Where a field stands in the JSON that comes back, such as status. | yes |
 | `is` | text, number or `true` or `false` or list of text, number or `true` or `false` | It was done when the field is this, or one of these. | yes |
 | `why` | text | Where the reason stands when it wasn't, such as error. Left out: the text of the field itself. | no |
+
+## Answer
+
+dev/answer.json: saved answers, so a plugin can be tried without its server. Never packed. Made-up names and addresses only.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `connection` | [Id](README.md#id) | Which kind of connection it's for, when there are several kinds. | no |
+| `fields` | object | What the user would have filled in. Never a real secret. | no |
+| `answers` | object | Each path that is asked, with its answer. null when it isn't there. A question that is sent can have its own name in place of its path, such as report.top: the ask, a dot, and the name under get. | yes |
+| `watched` | object of list of text, by name | What an ask with watches is told that pages show, by the name as it stands in watches. | no |

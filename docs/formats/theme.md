@@ -119,6 +119,51 @@ A `<g>` or a shape in `drawings/<name>.svg` moves by itself with `data-loop="<ho
 
 A drawing whose shape is not that of its box is cut or stretched as its own `preserveAspectRatio` says: with `xMidYMax slice` it covers the box and what is at the bottom stays.
 
+## A drawing of your own
+
+A file in `drawings/` with one of these names is drawn in the place of what Sidegrid draws, wherever a widget has one. Nothing in `theme.json` names it. What it needs is what makes it show anything at all.
+
+| File | In the place of | It needs | Words of `data-show` |
+| --- | --- | --- | --- |
+| `gauge.svg` | every gauge | something that moves with the value, and a slot for the number | `normal`, `warning`, `danger`, `missing`, `lit` |
+| `bar.svg` | every bar | a group with `data-repeat`, and something that shows how full it is | `lit`, `part`, `unlit`, `peak`, `normal`, `warning`, `danger`, `missing` |
+| `fader.svg` | every fader | a handle with `data-move` | `normal`, `warning`, `danger`, `missing`, `pressed`, `idle` |
+| `toggle.svg` | every switch | on and off that look different | `on`, `off`, `pressed`, `idle` |
+| `lamp.svg` | every lamp | states that look different | `ok`, `on`, `off`, `warning`, `danger`, `missing` |
+| `card.svg` | the frame of every card | `data-slice` on its `<svg>` | `normal`, `warning`, `danger` |
+
+The weather is `art-<word>.svg`, with these words: `clear`, `clear-night`, `partly`, `partly-night`, `cloud`, `fog`, `drizzle`, `rain`, `sleet`, `snow`, `storm`, `wind`. Any other name is a drawing of yours, which a `fill`, an ornament or `vary` names. `vary` deals out two or more gauges among the cards; for one that is on all of them, call it `gauge.svg`.
+
+Colours are the names of colours, such as `fill="accent"`. A drawing moves by marks on its shapes:
+
+| Mark | What it does |
+| --- | --- |
+| `data-stroke` | always `"value"`: the line of this shape is drawn from its start as far as the value has come |
+| `data-fill` | only the full part of this shape is seen, and it fills `"up"`, `"down"`, `"left"` or `"right"` |
+| `data-rotate` | turns from the first angle to the second, in degrees, about `data-at`: `"-120 120"` |
+| `data-at` | the point a turn or a size starts from, in the numbers of the `viewBox`: `"60 60"` |
+| `data-move` | moves by so much at the full value, across and down: `"0 -140"` |
+| `data-scale` | grows from the first size to the second, about `data-at`: `"0.2 1"` |
+| `data-show` | is only seen in these states: the words of the drawing, with a space between |
+| `data-slot` | a `<rect>` that isn't drawn: the app writes in its place |
+| `data-on` | on a slot: the name of the colour that lies behind it, so that its text can be read there |
+| `data-loop` | moves by itself: `"spin 8"`, see "What moves in a drawing" on the page of the theme file |
+| `data-repeat` | `"cell"`, on the `<g>` that is one cell of a bar: it is drawn once for each |
+| `data-slice` | on the `<svg>` of a card: how far in from each side its corners reach, such as `"24"`. `data-out` beside it says how far the frame reaches outside the card |
+| `data-sides` | `"repeat"`, beside `data-slice`: the sides repeat and are not stretched |
+
+The slots of a gauge are `number`, `label`, `icon`. A gauge with a needle, `drawings/gauge.svg`:
+
+```xml
+<svg viewBox="0 0 120 120">
+  <path d="M24 96A50 50 0 1 1 96 96" fill="none" stroke="track" stroke-width="8"/>
+  <path d="M24 96A50 50 0 1 1 96 96" fill="none" stroke="lit" stroke-width="8" data-stroke="value"/>
+  <path d="M58 60L60 20L62 60Z" fill="accent" data-rotate="-134 134" data-at="60 60"/>
+  <rect data-slot="number" x="30" y="66" width="60" height="26"/>
+  <rect data-slot="label" x="30" y="94" width="60" height="14"/>
+</svg>
+```
+
 Back to [the index](README.md).
 
 ## Theme

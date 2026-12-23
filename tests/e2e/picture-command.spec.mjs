@@ -59,6 +59,59 @@ const FILES = {
   "themes/bad/effects/endless.js": "export default (fx) => fx.frame(() => { if (fx.size.w === 1520) for (;;); });",
 };
 
+/** A plugin with a widget, and a screen of another package that shows it. */
+const NEARBY = {
+  "sidegrid.json": { ...about, title: "Nearby", version: "0.1.0", author: "acme", license: "MIT" },
+  "plugin/plugin.json": {
+    ...about,
+    title: "Nearby",
+    connections: [{ id: "main", title: "Main", address: "https://example.com" }],
+    asks: { one: { every: 60, get: { all: "all" } } },
+    values: { name: { type: "text", label: "Name" } },
+  },
+  "plugin/plugin.js": "export const one = ({ all }) => ({ name: all.name });",
+  "dev/answer.json": { answers: { all: { name: "The lantern keeper of the northern harbour and all of its lights" } } },
+  "widgets/name/widget.json": widget({ col: [{ text: "{this.name}" }] }),
+};
+const WALL = {
+  "sidegrid.json": {
+    ...about,
+    title: "Wall",
+    version: "0.1.0",
+    author: "acme",
+    license: "MIT",
+    needs: { packages: { "acme.nearby": "0.1.0" } },
+  },
+  "screens/wall/screen.json": {
+    ...FILES["screens/wall/screen.json"],
+    pages: [{ id: "one", title: "One", cards: [{ id: "a", widget: "acme.nearby/name", at: [0, 0, 1, 1] }] }],
+  },
+};
+
+test("a screen is drawn with the widgets of the packages that are given, and what their plugins give for their answers", () => {
+  test.skip(!hasEdge, "Microsoft Edge is not on this PC");
+  test.setTimeout(600_000);
+  execFileSync("cargo", ["build", "--quiet", "--locked", "-p", "sidegrid-cli"], { stdio: "inherit" });
+  const scratch = mkdtempSync(join(tmpdir(), "sidegrid-with-"));
+  try {
+    for (const [folder, files] of Object.entries({ "acme.nearby": NEARBY, "acme.wall": WALL }))
+      for (const [name, file] of Object.entries(files)) {
+        mkdirSync(dirname(join(scratch, folder, name)), { recursive: true });
+        writeFileSync(join(scratch, folder, name), typeof file === "string" ? file : JSON.stringify(file));
+      }
+    const draw = (...more) => {
+      const program = join(process.cwd(), "target/debug/sidegrid-cli");
+      return spawnSync(program, ["picture", "acme.wall", ...more], { cwd: scratch, encoding: "utf8" }).stdout;
+    };
+    expect(draw()).toContain("This needs the package acme.nearby");
+    const whole = draw("--with", "acme.nearby");
+    expect(whole).not.toContain("isn't drawn");
+    expect(whole).toContain('"The lantern keeper of the northern harbour and all of its lig…" is cut');
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
 test("the command draws a package in Edge, and names the mistakes that are seen on the pictures", () => {
   test.skip(!hasEdge, "Microsoft Edge is not on this PC");
   test.setTimeout(600_000);

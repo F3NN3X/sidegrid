@@ -4,7 +4,7 @@
 
 A package is a folder of small JSON files, and these pages say what each file may hold: what every field takes, what it does, and whether it is needed.
 
-Start with [the guide to widgets](guide-widgets.md) or [the guide to themes](guide-themes.md). `sidegrid new` makes a folder that is ready to fill in, `sidegrid check` reads it and says what is wrong, and `sidegrid picture` draws it with made-up values.
+Start with [the guide to widgets](guide-widgets.md) or [the guide to themes](guide-themes.md). `sidegrid new` makes a folder that is ready to fill in, with the guide for it and all it may hold in one file, `AGENTS.md`, `sidegrid check` reads it and says what is wrong, and `sidegrid picture` draws it with made-up values.
 
 ## The pages
 
@@ -127,9 +127,9 @@ It takes number or `{option}`.
 
 ### Unit
 
-The base unit of a number. Always this one, never a multiple: B/s and not KB/s. B counts in thousands, iB in 1024.
+The base unit of a number. Always this one, never a multiple: B/s and not KB/s, m and not km, Wh and not kWh. What is large or small is written in a unit that fits: 1500 m as 1.5 km, 0.4 m as 40 cm. B counts in thousands, iB in 1024. mm stays mm, as for rain.
 
-The words: `%`, `°C`, `W`, `V`, `A`, `Hz`, `rpm`, `fps`, `B`, `iB`, `B/s`, `bit/s`, `s`, `ms`, `m/s`, `mm`, `hPa`, `usd`, `dB`.
+The words: `%`, `°C`, `W`, `V`, `A`, `Hz`, `rpm`, `fps`, `B`, `iB`, `B/s`, `bit/s`, `s`, `ms`, `m/s`, `m`, `mm`, `g`, `l`, `Wh`, `ppm`, `lx`, `hPa`, `usd`, `dB`.
 
 ### ValueFormat
 

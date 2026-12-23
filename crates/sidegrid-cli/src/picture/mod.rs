@@ -10,6 +10,7 @@ mod sweep;
 pub use sweep::sweep;
 
 use edge::{Drawn, Page, draw};
+pub use jobs::Beside;
 use jobs::{Guest, Job, Kind, Package};
 use place::Place;
 use sidegrid_formats::{Finding, Report};
@@ -153,10 +154,11 @@ fn chosen(package: &Package, only: Option<&str>) -> Result<Vec<(Kind, String)>, 
 pub fn picture(
     root: &Path,
     id: &str,
+    beside: Beside<'_>,
     only: Option<&str>,
     out: &Path,
 ) -> Result<(Report, Vec<String>, PathBuf), String> {
-    let package = Package::read(root, id);
+    let package = Package::read(root, id, beside);
     let wanted = chosen(&package, only)?;
     if wanted.is_empty() {
         return Err("there is no theme, widget or screen in it to draw".to_string());
@@ -232,11 +234,12 @@ fn guests(themes: &[&Path]) -> Result<Vec<Guest>, String> {
 pub fn report(
     root: &Path,
     id: &str,
+    beside: Beside<'_>,
     only: Option<&str>,
     themes: &[&Path],
     out: &Path,
 ) -> Result<(String, PathBuf), String> {
-    let package = Package::read(root, id);
+    let package = Package::read(root, id, beside);
     let wanted = widgets(&package, only)?;
     let guests = guests(themes)?;
     let (page, edge) = begin()?;

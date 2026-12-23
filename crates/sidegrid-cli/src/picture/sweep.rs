@@ -1,6 +1,6 @@
 //! `sidegrid picture --sweep`: every widget and preset at many sizes, and which of those are odd. It keeps no pictures.
 use super::edge::Drawn;
-use super::jobs::{Job, Package};
+use super::jobs::{Beside, Job, Package};
 use super::{begin, drawn, guests, shut, widgets};
 use serde::Deserialize;
 use std::cmp::Reverse;
@@ -49,10 +49,11 @@ fn line(job: &Job, odd: &Odd) -> String {
 pub fn sweep(
     root: &Path,
     id: &str,
+    beside: Beside<'_>,
     only: Option<&str>,
     themes: &[&Path],
 ) -> Result<String, String> {
-    let package = Package::read(root, id);
+    let package = Package::read(root, id, beside);
     let wanted = widgets(&package, only)?;
     let guests = guests(themes)?;
     let (page, edge) = begin()?;

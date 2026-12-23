@@ -2032,7 +2032,7 @@ impl Check<'_, '_> {
                     Rule::Complete,
                     "",
                     *problem,
-                    "see the list of drawings in the guide",
+                    "see \"A drawing of your own\" in the guide to themes",
                 );
             }
         }

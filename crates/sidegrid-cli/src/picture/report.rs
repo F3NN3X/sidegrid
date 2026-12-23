@@ -75,6 +75,8 @@ fn judged(said: &Said, kind: Kind, usual: bool) -> Option<(Level, Rule, String, 
         "not drawn" => {
             let fix = if said.of.starts_with("This widget's script") {
                 "put its view.js right"
+            } else if said.of.starts_with("This needs the package") {
+                "give its folder with --with"
             } else {
                 "leave it out, or wait for a Sidegrid that draws it"
             };
@@ -90,7 +92,16 @@ fn judged(said: &Said, kind: Kind, usual: bool) -> Option<(Level, Rule, String, 
             let fix = "put the file where the card looks for it, or name another";
             (Level::Warning, Rule::Visible, problem, fix)
         }
+        "theme" if said.of.contains(" isn't there.") => {
+            let fix = "give the folder of its package with --with";
+            (Level::Warning, Rule::Complete, said.of.clone(), fix)
+        }
         "theme" => (Level::Warning, Rule::Complete, said.of.clone(), ""),
+        "no icon" => {
+            let problem = format!("there is no icon called \"{of}\", so its place is empty");
+            let fix = "have the value give the name of an icon";
+            (Level::Warning, Rule::Visible, problem, fix)
+        }
         "effect" if said.of.contains("take too much time") => {
             let fix = "have it draw less: fewer shapes, less glow";
             (Level::Warning, Rule::Fast, said.of.clone(), fix)

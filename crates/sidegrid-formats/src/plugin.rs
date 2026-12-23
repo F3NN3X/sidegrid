@@ -86,6 +86,9 @@ pub fn check(doc: &Value, known: &dyn Fn(&str) -> bool, sink: &mut Sink) {
         .map(Vec::as_slice)
         .unwrap_or_default();
     let kinds = Kinds::of(connections, sink);
+    if !connections.is_empty() {
+        joined_fit(doc, sink);
+    }
     for (i, address) in doc
         .get("hosts")
         .and_then(Value::as_array)
@@ -171,6 +174,24 @@ pub fn check(doc: &Value, known: &dyn Fn(&str) -> bool, sink: &mut Sink) {
         .flatten()
     {
         self::command(name, command, asks, &kinds, sink);
+    }
+}
+
+/// A card can show several connections, and then each row of a list says which one it is from.
+fn joined_fit(doc: &Value, sink: &mut Sink) {
+    let values = doc.get("values").and_then(Value::as_object);
+    for (name, value) in values.into_iter().flatten() {
+        let fields = value.get("fields").and_then(Value::as_object);
+        for field in ["key", "from"] {
+            if fields.is_some_and(|fields| fields.contains_key(field)) {
+                sink.warning(
+                    Rule::Meaning,
+                    &join(&join(&join("values", name), "fields"), field),
+                    format!("on a card with several connections Sidegrid writes its own \"{field}\" in every row, over this one"),
+                    "call the field something else",
+                );
+            }
+        }
     }
 }
 

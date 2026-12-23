@@ -5,7 +5,7 @@ use crate::package::{as_source, embedded_known, embedded_sources, entries};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 /// One package, as far as the other packages' screens need to know it. Whatever cannot be read is left out: its own check says why.
@@ -138,8 +138,14 @@ impl Known {
         !known.iter().any(|own| own.id == id) && widgets.any(|own| plugin_of(own) == Some(id))
     }
 
-    /// From a package folder, or from a folder of them: each folder with a sidegrid.json is one, named as its folder is.
+    /// From a package folder, or from a folder of them.
     pub fn load(path: &Path) -> Vec<Self> {
+        let folders = Self::folders(path).into_iter();
+        folders.map(|(id, path)| Self::read(&path, &id)).collect()
+    }
+
+    /// The packages there, by id: this folder, or each folder in it with a sidegrid.json. One is named as its folder is.
+    pub fn folders(path: &Path) -> Vec<(String, PathBuf)> {
         let name = |p: &Path| {
             p.canonicalize()
                 .unwrap_or_else(|_| p.to_path_buf())
@@ -148,13 +154,13 @@ impl Known {
                 .unwrap_or_default()
         };
         if path.join("sidegrid.json").is_file() {
-            return vec![Self::read(path, &name(path))];
+            return vec![(name(path), path.to_path_buf())];
         }
         entries(path)
             .into_iter()
             .flatten()
             .filter(|e| e.folder && !e.link && e.path.join("sidegrid.json").is_file())
-            .map(|e| Self::read(&e.path, &e.name))
+            .map(|e| (e.name, e.path))
             .collect()
     }
 }

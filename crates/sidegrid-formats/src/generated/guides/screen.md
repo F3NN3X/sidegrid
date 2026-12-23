@@ -6,10 +6,10 @@ A screen is a set of pages made for one shape of display: which widgets lie wher
 
 ## How to work
 
-1. `sidegrid new screen acme.overview` makes a package folder that already passes `sidegrid check`. The name is `publisher.name`: small letters, digits and dashes, with a dot between.
-2. Change `screens/<name>/screen.json`. The widgets it uses are named `publisher.name/widget`, or `sidegrid/widget` for the ones that come with Sidegrid.
-3. Run `sidegrid check <folder>` after every change. It says what is wrong, where, and how to fix it. Run `sidegrid check <folder> --strict` before you share: it fails on warnings too.
-4. Run `sidegrid picture <folder>` and look at `pictures/screen-<name>.<page>.png`: each page with made-up values, usual ones and long ones. It also lists what has no room on its card or is hard to read. It uses the Microsoft Edge on your PC, without a network, and `--only <name>` draws one of them.
+1. `sidegrid new screen acme.overview` makes a package folder that already passes `sidegrid check`. The name is `publisher.name`: small letters, digits and dashes, with a dot between. Run it where the folder is to lie, and not inside another package. In it is `AGENTS.md`: this guide with everything a screen may hold.
+2. Change `screens/<name>/screen.json`. The widgets it uses are named `publisher.name/widget`, or `sidegrid/widget` for the ones that come with Sidegrid, which are listed in the reference.
+3. Run `sidegrid check <folder>` after every change. It says what is wrong, where, and how to fix it. Run `sidegrid check <folder> --strict` before you share: it fails on warnings too. When the screen uses widgets or themes of other packages, give their folders, as in `sidegrid check acme.overview --with acme.demo acme.dusk`: without them nothing of those is checked, and that is a warning.
+4. Run `sidegrid picture <folder>` and look at `pictures/screen-<name>.<page>.png`: each page with made-up values, usual ones and long ones. It also lists what has no room on its card or is hard to read. It uses the Microsoft Edge on your PC, without a network, and `--only <name>` draws one of them. It takes `--with` like `check` does, and only then draws what is in other packages.
 5. Look at it in Sidegrid, on a display of the shape you made it for and on another one.
 
 ## A small screen
@@ -51,6 +51,8 @@ Two pages on a display of 1920 by 480 pixels, on a grid of 12 columns and 6 rows
 ```
 
 A card is a widget on a page. `at` is the column, the row, the number of columns and the number of rows, counting from 0. `settings` change what the widget offers. A rule shows its page while its `when` holds; the first rule that holds wins.
+
+A rule can read a value of a plugin too. A ready-made screen knows no connection, so a `*` stands in its place: `"when": { "value": "pkg.acme.status.*.cpu", "above": 90 }` is the value `cpu` of the plugin in `acme.status`.
 
 ## What makes a good screen
 
@@ -578,3 +580,100 @@ Text with values in braces: "{this.name}", "{item.at:ago}", "{this.used of this.
 ### ValueName
 
 The name of a value: this.cpu, cpu.load, item.name, set.hot, my.open. A part can be filled in: this.games.{set.league}. When a choice fills in all of it, its option none stands for no value. In a screen, a plugin's value is pkg.publisher.name.connection.path, with your own connection's name; in a package's ready-made screen the connection is *, which stands for the one the app asks for when the screen is added.
+
+## The values Sidegrid brings
+
+A widget reads these by name.
+
+- **Coding agents**: `agents.sessions`, `agents.limits`, `agents.claude.limits`, `agents.claude.today`, `agents.claude.week`, `agents.claude.days`, `agents.claude.models`, `agents.claude.projects`, `agents.codex.limits`, `agents.codex.today`, `agents.codex.week`, `agents.codex.days`, `agents.codex.models`, `agents.codex.projects`, `agents.waiting`, `agents.done`.
+- **Alerts**: `alerts`, `alerts.history`.
+- **This display**: `screen.page`, `screen.locked`, `screen.paused`, `screen.saved`, `source.back`, `source.returns`, `screen.brightness`. Commands: `screen.lock`, `screen.next`, `screen.back`, `screen.dim`, `screen.island`, `screen.mute`.
+- **Sound**: `audio.spectrum`, `audio.pitch.*`, `audio.id`, `audio.device`, `audio.outputs`, `audio.inputs`, `audio.apps`, `audio.channels`, `audio.devices`. Commands: `audio.level`, `audio.mute`, `audio.solo`, `audio.use`.
+- **Batteries**: `batteries`.
+- **Appointments**: `calendar.events`, `calendar.next`, `calendar.next.at`, `calendar.next.near`.
+- **Chat**: `chat`, `chat.channel`.
+- **Clock**: `now`, `clock.minute`, `clock.day`, `clock.week`, `clock.year`, `calendar.days`, `calendar.weekdays`, `calendar.month`, `calendar.week`.
+- **Stream Deck**: `deck.connected`, `deck.decks`, `deck.*.name`, `deck.*.columns`, `deck.*.page`, `deck.*.pages`, `deck.*.keys`. Commands: `deck.press`, `deck.page`.
+- **Game**: `game.running`, `game.name`, `game.since`, `game.fps`, `game.low`, `game.worst`, `game.frametime`, `game.limit`, `game.why`, `game.every`, `game.frames`, `game.spread`, `game.spread.10s`, `game.spread.1m`, `game.spread.5m`.
+- **Music**: `media.title`, `media.artist`, `media.album`, `media.app`, `media.cover`, `media.tint`, `media.playing`, `media.length`, `media.position`. Commands: `media.play`, `media.next`, `media.back`, `media.seek`.
+- **OBS**: `obs.connected`, `obs.streaming`, `obs.recording`, `obs.state`, `obs.since`, `obs.recording-since`, `obs.bitrate`, `obs.fps`, `obs.dropped`, `obs.muted`, `obs.paused`, `obs.buffer`, `obs.level`, `obs.scenes`. Commands: `obs.scene`, `obs.mic`, `obs.replay`, `obs.record`, `obs.pause`, `obs.stream`.
+- **This PC**: `pc.name`, `pc.uptime`, `cpu.id`, `cpu.name`, `cpu.load`, `cpu.temp`, `cpu.power`, `cpu.clock`, `cpu.peak`, `cpu.cores`, `cpu.*.cores`, `cpus`, `gpu.id`, `gpu.name`, `gpu.load`, `gpu.temp`, `gpu.hotspot`, `gpu.memtemp`, `gpu.power`, `gpu.power.limit`, `gpu.power.share`, `gpu.clock`, `gpu.memclock`, `gpu.fan`, `gpu.vram`, `gpu.vram.total`, `gpu.vram.load`, `gpu.vram.free`, `gpus`, `mem.load`, `mem.used`, `mem.free`, `mem.total`, `page.load`, `page.used`, `page.total`, `net.id`, `net.name`, `net.down`, `net.up`, `net.down.total`, `net.up.total`, `net.use`, `net.adapters`, `net.cards`, `drives`, `drives.read`, `drives.write`, `drives.hottest`, `temps`, `power.total`, `power.parts`, `fans`, `programs`, `programs.count`, `programs.threads`, `display.hz`, `display.size`.
+- **Ping**: `ping.name`, `ping.ms`, `ping.mean`, `ping.jitter`, `ping.lost`, `ping.state`.
+- **Programs**: . Commands: `programs.start`.
+- **Sensors**: `sensors.*.*`.
+- **Services**: `services`, `services.ok`.
+- **Steam**: `steam.name`, `steam.picture`, `steam.level`, `steam.state`, `steam.friends`, `steam.online`, `steam.total`, `steam.playing`, `steam.friend`, `steam.friend.game`, `steam.game`, `steam.status`, `steam.session`, `steam.played`, `steam.average`, `steam.banner`, `steam.logo`, `steam.poster`, `steam.icon`, `steam.unlocked`, `steam.all`, `steam.achievements`, `steam.latest`, `steam.latest.picture`, `steam.today`, `steam.most`, `steam.news`, `steam.recent`, `steam.recent.time`, `steam.recent.sessions`, `steam.games`, `steam.lifetime`.
+- **Timer**: `timer.length`, `timer.left`, `timer.state`, `timer.round`, `timer.round.kind`. Commands: `timer.start`, `timer.focus`, `timer.pause`, `timer.stop`.
+- **Twitch**: `twitch.channel`, `twitch.live`, `twitch.viewers`.
+- **Wave Link**: `wavelink.connected`, `wavelink.channels`, `wavelink.mixes`, `wavelink.muted`. Commands: `wavelink.level`, `wavelink.mute`.
+- **Weather**: `weather.place`, `weather.text`, `weather.kind`, `weather.temp`, `weather.feels`, `weather.wind`, `weather.gust`, `weather.humidity`, `weather.pressure`, `weather.rain`, `weather.low`, `weather.high`, `weather.uv`, `weather.uv-high`, `weather.sun`, `weather.sunrise`, `weather.sunset`, `weather.zone`, `weather.temps`, `weather.days`, `weather.hours`.
+- **YouTube**: `youtube.channel`, `youtube.live`, `youtube.viewers`.
+## The widgets Sidegrid brings
+
+The least size is in px. The settings are those a card can give.
+
+| Name | What it shows | Least size | Settings |
+| --- | --- | --- | --- |
+| `sidegrid/achievements` | Achievements: How many achievements of the game you have, and the latest one. | 220 x 110 | `view` |
+| `sidegrid/adapters` | Network adapters: Each network adapter of this PC with its speed and its addresses, which can be left out. | 260 x 80 | `off`, `hide` |
+| `sidegrid/agenda` | Agenda: Your appointments of the next two weeks, the first one on top. | 240 x 120 | none |
+| `sidegrid/agents` | Coding agents: Claude Code and Codex: what each session does, how much of the limits is used, and the tokens with what they went to. | 300 x 220 | `view`, `agents`, `plan`, `sessions`, `tokens`, `made`, `style`, `percent`, `days` |
+| `sidegrid/alerts` | Alerts: The alerts and Windows' notifications that are there now and those that were, the newest first. | 240 x 110 | `view`, `history`, `lines` |
+| `sidegrid/batteries` | Batteries: How full the batteries of your mouse, keyboard and other devices are. | 150 x 130 | `view`, `device`, `icon`, `charge`, `percent`, `name`, `note`, `bolt`, `heading`, `devices`, `without`, `away`, `order` |
+| `sidegrid/buttons` | Buttons: Your own keys for touch: open a page, play music, press a Stream Deck key, switch OBS. | 180 x 120 | `buttons`, `columns` |
+| `sidegrid/chat-feed` | Chat: The newest messages of your stream chat, with who is who and those that name you picked out. | 220 x 160 | `source`, `highlight`, `max`, `colors` |
+| `sidegrid/clock` | Clock: The time and the date, here or in another time zone. | 160 x 100 | `face`, `seconds`, `zone` |
+| `sidegrid/cores` | Cores: The load, speed, power or voltage of every processor core, as a field of colour or as numbers. | 180 x 90 | `device`, `metric`, `values` |
+| `sidegrid/countdown` | Countdown: How long until a day you choose, or how long it has been since. | 220 x 120 | `name`, `at`, `view`, `after`, `seconds` |
+| `sidegrid/cpu` | CPU: How busy the processor is, with its temperature, power, speed and every core. | 220 x 130 | `device`, `cores`, `metric`, `warm`, `hot` |
+| `sidegrid/day` | Day planner: Your appointments on a time scale, with a line for now. | 240 x 200 | `hours`, `way` |
+| `sidegrid/deck` | Stream Deck: The keys of your Stream Deck, to press from the screen, page by page. | 340 x 230 | `deck`, `titles`, `pages`, `swipe` |
+| `sidegrid/drive-health` | Drive health: What each drive has left, how warm it is, how long it has been on and how much was written. | 220 x 130 | `view`, `drive` |
+| `sidegrid/drive-speed` | Drive speed: How fast the drives read and write now, all together and each by itself, or one of them. | 180 x 100 | `drive` |
+| `sidegrid/drives` | Drives: How full each drive is and how much is free. | 200 x 120 | `view`, `drive`, `drives`, `order`, `icons` |
+| `sidegrid/fans` | Fans: How fast each fan turns. | 190 x 100 | `spin` |
+| `sidegrid/forecast` | Weather: The weather now, the next hours and the coming days, with wind, rain, UV index without clouds and the sun. | 220 x 120 | `view`, `days`, `hours` |
+| `sidegrid/fps` | Frame rate: How many frames a second the game makes, with its lows, the time of a frame and a graph. | 140 x 80 | `view`, `graph`, `shows`, `minutes`, `line` |
+| `sidegrid/frame-spread` | Frame times, sorted: How many of the frames took how long. | 200 x 100 | `window` |
+| `sidegrid/frametime` | Frame time: How long the frames of the game take, with lines at the frame rates you choose: every frame of the last 10 seconds, or one reading a second for longer. | 180 x 120 | `detail`, `line`, `other`, `own`, `minutes` |
+| `sidegrid/friends` | Friends: Your Steam friends, with what they play and when they were last online. | 180 x 100 | `view`, `playing`, `online`, `seen`, `counts`, `order` |
+| `sidegrid/game` | Game: The game you play on Steam, or played last, with the time in it and the achievements. | 220 x 120 | `picture`, `art` |
+| `sidegrid/game-news` | Game news: The latest headlines about the games you play. | 200 x 100 | none |
+| `sidegrid/glance` | At a glance: Load, temperature and network speed as one tile each. | 280 x 72 | none |
+| `sidegrid/gpu` | GPU: How busy the graphics card is, with its memory, temperatures, power, speed and fan. | 220 x 130 | `view`, `device`, `outer`, `inner`, `warm`, `hot` |
+| `sidegrid/held-back` | What holds it back: What keeps the game from being faster: the processor, the graphics card, its memory, heat or power. | 180 x 80 | `gpu`, `cpu`, `memory` |
+| `sidegrid/history` | History: A graph of one value. | 420 x 160 | `minutes` |
+| `sidegrid/levels` | Wave Link levels: How loud each Wave Link channel is, live: only to look at. | 340 x 100 | `hide` |
+| `sidegrid/library` | Steam library: How many games you have, how long you played, what you played lately, and the news about it. | 240 x 110 | `news` |
+| `sidegrid/memory` | Memory: How full the memory is, with a graph and the page file. | 170 x 110 | none |
+| `sidegrid/mix` | Wave Link mixer: The channels and mixes of Elgato Wave Link, each with a fader, a mute key and its sound level. | 240 x 180 | `view`, `show`, `channels`, `mixes`, `others`, `value`, `names`, `sub`, `icons`, `mute`, `badge`, `meter`, `response`, `hold`, `floor`, `top`, `amber`, `red`, `curve`, `scale` |
+| `sidegrid/month` | Calendar: Today's date, the days of this month with the week number, and your next appointment. | 220 x 140 | none |
+| `sidegrid/now-playing` | Now playing: The track with its cover, how far it is, and keys for the music: a player for touch. | 240 x 140 | `look`, `art`, `artist`, `album`, `behind`, `colours`, `progress`, `timeline`, `times`, `keys`, `devices`, `bands`, `marks`, `gain`, `boost`, `floor`, `top`, `tilt`, `rise`, `fall` |
+| `sidegrid/numbers` | Lowest and highest: What values are now, with their lowest, average and highest of the last day. | 220 x 100 | `values` |
+| `sidegrid/on-air` | On air: Whether OBS is live, recording or neither, large enough for the whole room, and for how long. | 120 x 56 | `elapsed`, `seconds` |
+| `sidegrid/one-sound` | One sound: One output, microphone, app, Wave Link channel or mix: a large fader, a key that mutes it or leaves only it on, or keys for the output to use. | 170 x 120 | `view`, `of`, `does`, `pc`, `channels`, `mixes`, `outputs`, `name`, `icon`, `value` |
+| `sidegrid/page-keys` | Page keys: A key for each of your pages, with the one that is shown marked. | 120 x 72 | `pages`, `names`, `columns` |
+| `sidegrid/picture` | Picture: A picture of your own, or one from the internet. | 80 x 60 | `picture`, `fit`, `position`, `caption` |
+| `sidegrid/ping` | Ping: How long a host takes to answer, such as your router or a website, and how many tries are lost. | 160 x 90 | none |
+| `sidegrid/playing` | Current track: The track that is playing, over its cover: only to look at. | — | none |
+| `sidegrid/playtime` | Last two weeks: The games you played in the last two weeks, and how much of the time each one took. | 220 x 120 | none |
+| `sidegrid/power` | Power: What the processor and the graphics card draw together, and each one's part of it. | 180 x 110 | none |
+| `sidegrid/sound` | Sound: The sound that is playing, by pitch, as large as the card. | 120 x 60 | `devices`, `bands`, `marks`, `gain`, `boost`, `floor`, `top`, `tilt`, `rise`, `fall`, `names`, `track` |
+| `sidegrid/sound-bridge` | Meter bridge: How loud each output and microphone of this PC is, live: several beside or below each other, or one of them large. | 200 x 120 | `view`, `device`, `flow`, `devices`, `current`, `name`, `scale`, `details`, `volume`, `mute`, `floor`, `response`, `hold` |
+| `sidegrid/sources` | Data sources: Everything Sidegrid gets its values from, and whether it answers. | 200 x 100 | `view` |
+| `sidegrid/spotlight` | Game spotlight: The game you play, over its own picture. | 240 x 120 | `look`, `picture`, `logo`, `progress`, `figures`, `news` |
+| `sidegrid/steam-profile` | Steam profile: Your picture, status and level on Steam, and how many friends are there. | 220 x 110 | none |
+| `sidegrid/stream` | Stream control: OBS under your finger: its scenes, going live, recording, the microphone and the replay, with how long you have been on and who watches. | 220 x 120 | `mic`, `replay` |
+| `sidegrid/stream-stats` | Stream stats: How your stream does: who watches on Twitch and YouTube, and the speed, frame rate and lost frames from OBS. | 300 x 130 | `viewers`, `trend` |
+| `sidegrid/strip` | Status bar: A thin bar, lying or standing, with what you choose at its start, in its middle and at its end. | 300 x 48 | `left`, `middle`, `right`, `display`, `above`, `dividers`, `shape`, `shown`, `seconds` |
+| `sidegrid/system` | System: Processor, graphics card, memory, drives and network in one card: those you choose, in your order. | 220 x 130 | `view`, `sections`, `cpu`, `gpu`, `more`, `rings`, `cores`, `graph`, `minutes`, `drives`, `drive`, `shows`, `adapter`, `direction`, `warm`, `hot` |
+| `sidegrid/temps` | Temperatures: Every temperature Sidegrid knows of this PC, the hottest first. | 200 x 110 | `view`, `order`, `limits`, `fans`, `warm`, `hot` |
+| `sidegrid/time-rings` | Time rings: How far the day and the year or the week are, as rings around the time, with your next appointment and a value you choose. | 160 x 160 | `span`, `third`, `value` |
+| `sidegrid/timer` | Timer: A timer to start with a touch, and focus rounds with breaks between them. | 300 x 76 | `times`, `focus`, `work`, `rest` |
+| `sidegrid/tracker` | Status tracker: How values have been lately, one block for each stretch of time, green when all was well. | 200 x 100 | `tracks`, `minutes` |
+| `sidegrid/traffic` | Network: How fast this PC downloads and uploads, with a graph and the totals since it started. | 210 x 110 | `adapter`, `graph`, `chart` |
+| `sidegrid/uptime` | Uptime: How long the PC has been on. | 240 x 80 | `seconds` |
+| `sidegrid/value` | Value: One value, any way you like: a number, a gauge, a bar, a graph or a line. | 120 x 90 | `value`, `name`, `style`, `inside`, `place`, `minutes` |
+| `sidegrid/values` | Values: Several values of your choice, as tiles, as rows, or as tiles with a graph. | 180 x 120 | `values`, `view`, `columns`, `bars`, `most`, `minutes` |
+| `sidegrid/volumes` | Volumes: The volume of this PC's outputs, microphones and apps, to change and mute with a finger. | 220 x 160 | `view`, `show`, `channels`, `others`, `value`, `loud`, `names`, `sub`, `icons`, `mute`, `badge`, `meter`, `response`, `hold`, `floor`, `top`, `amber`, `red`, `curve` |
+| `sidegrid/web-page` | Web page: A page from the internet in a closed frame. | 160 x 120 | `url`, `every` |

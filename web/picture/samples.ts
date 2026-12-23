@@ -31,6 +31,12 @@ const NUMBERS: Record<string, [usual: number, largest: number]> = {
   ms: [8.4, 999],
   s: [5460, 863_000],
   dB: [-18.4, -60.2],
+  m: [1.8, 98_500],
+  g: [640, 125_000],
+  Wh: [3840, 9.9e6],
+  ppm: [620, 5000],
+  lx: [320, 99_999],
+  hPa: [1013, 1048],
   V: [1.18, 1.52],
 };
 /** Values that are nothing like others with their unit. */
@@ -316,6 +322,9 @@ const daysOf = (sample: Sample) => {
 /** Lists that only make sense as a whole. */
 const WHOLE: Record<string, (sample: Sample) => unknown[]> = { "calendar.events": eventsOf, "calendar.days": daysOf };
 
+/** The last word of each name that a symbol is named by: what stands there is an icon. */
+export const symbols = new Set(["icon"]);
+
 type Known = Record<string, Value>;
 
 function numberOf(name: string, value: Value, sample: Sample, known: Known, i: number): number {
@@ -348,7 +357,7 @@ function wordOf({ states = {}, map = {} }: Value, sample: Sample, i: number): st
 }
 
 function textOf(name: string, sample: Sample, i: number): string {
-  if (name === "icon") return WORDS.icon[i % WORDS.icon.length];
+  if (symbols.has(name.split(".").at(-1) ?? "")) return WORDS.icon[i % WORDS.icon.length];
   const longest = LONGEST[name];
   const own = TEXTS[name];
   // What names a row is another text in each.

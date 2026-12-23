@@ -7,6 +7,7 @@ use crate::explain::join;
 use crate::finding::Rule;
 use crate::levels;
 use crate::limit::is_over;
+use crate::names::{Slot, slots};
 use serde_json::{Map, Value};
 use std::sync::OnceLock;
 
@@ -135,6 +136,34 @@ impl Check<'_> {
         self.identity(object, at);
     }
 
+    /// An icon whose name a value gives. Whether a text is one is only seen when it is there, as on the picture.
+    fn icon_named(&mut self, text: &str, at: &str) {
+        let name = match slots(text).as_deref() {
+            Ok([Slot::Value { name, format: None }]) if text == format!("{{{name}}}") => {
+                name.clone()
+            }
+            _ => return self.template(text, at),
+        };
+        let Some(info) = self.name(&name, at) else {
+            return;
+        };
+        let icons = bundle::at("/$defs/IconName/enum").and_then(Value::as_array);
+        let is_icon = |word: &&String| icons.is_some_and(|all| all.iter().any(|i| i == *word));
+        let wrong = info.words.iter().find(|word| !is_icon(word));
+        let problem = match info.kind {
+            Kind::Text | Kind::Id | Kind::Any => return,
+            Kind::Word => match wrong {
+                Some(word) => {
+                    format!("\"{name}\" can be \"{word}\", and there is no icon of that name")
+                }
+                None => return,
+            },
+            kind => format!("\"{name}\" is a {}, and no name of an icon", kind.word()),
+        };
+        let fix = "have it give the name of an icon, or use a symbol with \"if\" for each";
+        self.sink.warning(Rule::Visible, at, problem, fix);
+    }
+
     /// What the one thing the element is about has to be.
     fn holds(&mut self, kind: &str, object: &Object, at: &str) {
         let here = join(at, kind);
@@ -157,7 +186,7 @@ impl Check<'_> {
             }
             "symbol" => {
                 if let Some(text) = text.filter(|t| t.contains('{')) {
-                    self.template(text, &here);
+                    self.icon_named(text, &here);
                 }
                 self.of_kind(
                     object,

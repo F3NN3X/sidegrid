@@ -58,6 +58,7 @@ pub use package::{
 };
 pub use path::{fill_path, percent_decode};
 pub use plugin::braces;
+pub use plugin_run::{Example, examples};
 pub use reading::{NotLooked, Reading, read_file};
 pub use scaffold::{Kind, create, guide_for_own_theme};
 pub use sidegrid_scripts::Helper;

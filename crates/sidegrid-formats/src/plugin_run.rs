@@ -5,6 +5,7 @@ use crate::names::nearest;
 use crate::package::{entries, exact_file, exact_folder, read_json};
 use crate::path::fill_path;
 use crate::widget::safe;
+use serde::Serialize;
 use serde_json::{Map, Value};
 use sidegrid_scripts::{Extras, Helper, Limits, Script, Trouble};
 use std::collections::{BTreeMap, BTreeSet};
@@ -13,17 +14,73 @@ use std::path::Path;
 use url::Url;
 
 const SCRIPT: &str = "plugin/plugin.js";
+const PLUGIN: &str = "plugin/plugin.json";
 const LARGEST_SCRIPT: u64 = 1024 * 1024;
 /// A time before the year 2000 or after 2100 is not in milliseconds since 1970.
 const EARLIEST: f64 = 946_684_800_000.0;
 const LATEST: f64 = 4_102_444_800_000.0;
 
-/// The script, then the answers. Gives a sink for each file that has something to say.
-pub fn run(root: &Path, doc: &Value, helper: &Helper) -> Vec<Sink> {
+/// What a plugin gives for one file of saved answers.
+#[derive(Debug, Clone, Serialize)]
+pub struct Example {
+    pub file: String,
+    /// The kind of connection it is an answer of, when it says one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub connection: Option<String>,
+    /// By the names in plugin.json, as the functions returned them.
+    pub values: Map<String, Value>,
+}
+
+/// So many rows of a list are written out.
+const ROWS: usize = 3;
+
+impl Example {
+    /// A line for each value, and one for each of the first rows of a list.
+    pub fn to_text(&self) -> String {
+        let mut text = format!("What the plugin gives for {}:\n", self.file);
+        if self.values.is_empty() {
+            text.push_str("  nothing\n");
+        }
+        for (name, value) in &self.values {
+            match value
+                .as_array()
+                .filter(|all| all.iter().any(Value::is_object))
+            {
+                Some(rows) => {
+                    let many = rows.len();
+                    let word = if many == 1 { "row" } else { "rows" };
+                    text.push_str(&format!("  {name}: {many} {word}\n"));
+                    for row in rows.iter().take(ROWS) {
+                        text.push_str(&format!("    {row}\n"));
+                    }
+                    if many > ROWS {
+                        text.push_str(&format!("    and {} more\n", many - ROWS));
+                    }
+                }
+                None => text.push_str(&format!("  {name}: {value}\n")),
+            }
+        }
+        text
+    }
+}
+
+/// What the plugin in this folder gives for each file of saved answers. Empty without a plugin, or when it can't be run: the check
+/// says why.
+pub fn examples(root: &Path, helper: &Helper) -> Vec<Example> {
+    let mut sink = Sink::new(PLUGIN);
+    let doc = exact_file(root, PLUGIN).then(|| read_json(&root.join(PLUGIN), &mut sink));
+    match doc.flatten() {
+        Some(doc) => run(root, &doc, helper).1,
+        None => Vec::new(),
+    }
+}
+
+/// The script, then the answers. Gives a sink for each file that has something to say, and what came of each file of answers.
+pub fn run(root: &Path, doc: &Value, helper: &Helper) -> (Vec<Sink>, Vec<Example>) {
     let mut script_sink = Sink::new(SCRIPT);
-    let mut sinks = Vec::new();
+    let (mut sinks, mut examples) = (Vec::new(), Vec::new());
     let Some(mut script) = read_script(root, doc, helper, &mut script_sink) else {
-        return vec![script_sink];
+        return (vec![script_sink], examples);
     };
     let answers = answer_files(root);
     if answers.is_empty() {
@@ -40,10 +97,11 @@ pub fn run(root: &Path, doc: &Value, helper: &Helper) -> Vec<Sink> {
     let mut returned = BTreeMap::new();
     let mut ran = false;
     for (file, path) in answers {
-        let mut sink = Sink::new(file);
+        let mut sink = Sink::new(file.clone());
         if let Some(answer) = read_json(&path, &mut sink) {
             crate::explain::check("Answer", &answer, &mut sink);
             if !sink.capped {
+                let mut values = Map::new();
                 ran |= Trial {
                     doc,
                     answer: &answer,
@@ -51,14 +109,21 @@ pub fn run(root: &Path, doc: &Value, helper: &Helper) -> Vec<Sink> {
                     script_sink: &mut script_sink,
                     sink: &mut sink,
                     returned: &mut returned,
+                    values: &mut values,
                 }
                 .run();
+                let connection = answer.get("connection").and_then(Value::as_str);
+                examples.push(Example {
+                    file,
+                    connection: connection.map(str::to_string),
+                    values,
+                });
             }
         }
         sinks.push(sink);
     }
     if ran {
-        let mut sink = Sink::new("plugin/plugin.json");
+        let mut sink = Sink::new(PLUGIN);
         for (name, filled) in &returned {
             if !filled {
                 sink.add(
@@ -84,7 +149,7 @@ pub fn run(root: &Path, doc: &Value, helper: &Helper) -> Vec<Sink> {
         sinks.push(sink);
     }
     sinks.push(script_sink);
-    sinks
+    (sinks, examples)
 }
 
 /// Whether there is a plugin.js.
@@ -229,6 +294,8 @@ struct Trial<'a> {
     sink: &'a mut Sink,
     /// The declared names something returned.
     returned: &'a mut BTreeMap<String, bool>,
+    /// What the declared ones are.
+    values: &'a mut Map<String, Value>,
 }
 
 impl Trial<'_> {
@@ -468,6 +535,7 @@ impl Trial<'_> {
                         && got.as_array().is_none_or(|a| !a.is_empty())
                         && got.as_object().is_none_or(|o| !o.is_empty());
                     *self.returned.entry((*pattern).clone()).or_insert(false) |= filled;
+                    self.values.insert(name.clone(), got.clone());
                     Fit {
                         sink: self.script_sink,
                     }

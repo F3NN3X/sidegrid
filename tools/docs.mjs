@@ -180,6 +180,7 @@ const PAGES = [
       "  widgets/<name>/widget.json  [widgets](widget.md), one folder each",
       "  themes/<name>/theme.json    [themes](theme.md), with drawings/, effects/, fonts/ and images/",
       "  screens/<name>/screen.json  [ready-made screens](screen.md)",
+      "  dev/answer.json             saved answers to try a plugin on, never packed (see [Answer](plugin.md#answer))",
       "```",
     ],
     example: { file: "crates/sidegrid-formats/tests/fixtures/packages/f3nn3x.everything/sidegrid.json" },
@@ -224,7 +225,7 @@ const PAGES = [
     title: "The plugin file",
     intro:
       "`plugin/plugin.json` says what a plugin asks for and which values it brings, so what it may do can be read without running it.",
-    roots: ["plugin", "connection", "connection-field", "ask", "request", "auth", "plugin-command"],
+    roots: ["plugin", "connection", "connection-field", "ask", "request", "auth", "plugin-command", "answer"],
     example: {
       file: "crates/sidegrid-formats/tests/fixtures/packages/f3nn3x.everything/plugin/plugin.json",
       cut: (p) => ({
@@ -333,6 +334,7 @@ const PAGES = [
   },
   {
     file: "theme",
+    drawings: true,
     blurb: "How everything looks",
     title: "The theme file",
     intro:
@@ -437,6 +439,7 @@ const PAGES = [
   },
   {
     file: "screen",
+    widgets: true,
     blurb: "Pages of widgets made for one shape of display",
     title: "The screen file",
     intro:
@@ -791,6 +794,109 @@ function valueKind(v) {
   return v.unit ? `${type}, ${v.unit}` : type;
 }
 
+// ---- what the tools know themselves
+
+/** The widgets that come with Sidegrid. */
+function widgetsText(level) {
+  const rows = readdirSync(join(root, "builtin/widgets"))
+    .sort(byName)
+    .map((name) => {
+      const { title, about = "", size = {}, settings = [] } = JSON.parse(read(`builtin/widgets/${name}/widget.json`));
+      const by = (one) => (one ? `${one.width} x ${one.height}` : "—");
+      const ids = settings.map(({ id }) => `\`${id}\``).join(", ");
+      return `| \`sidegrid/${name}\` | ${cell(plain(title))}: ${cell(plain(firstSentence(about)))} | ${by(size.min)} | ${ids || "none"} |`;
+    });
+  return [
+    `${"#".repeat(level)} The widgets Sidegrid brings`,
+    "",
+    "The least size is in px. The settings are those a card can give.",
+    "",
+    "| Name | What it shows | Least size | Settings |",
+    "| --- | --- | --- | --- |",
+    ...rows,
+    "",
+  ];
+}
+
+// What each mark of a drawing does. The checker has the list of them, and one that isn't here stops this tool.
+const MARKS = {
+  "data-stroke": 'always `"value"`: the line of this shape is drawn from its start as far as the value has come',
+  "data-fill": 'only the full part of this shape is seen, and it fills `"up"`, `"down"`, `"left"` or `"right"`',
+  "data-rotate": 'turns from the first angle to the second, in degrees, about `data-at`: `"-120 120"`',
+  "data-at": 'the point a turn or a size starts from, in the numbers of the `viewBox`: `"60 60"`',
+  "data-move": 'moves by so much at the full value, across and down: `"0 -140"`',
+  "data-scale": 'grows from the first size to the second, about `data-at`: `"0.2 1"`',
+  "data-show": "is only seen in these states: the words of the drawing, with a space between",
+  "data-slot": "a `<rect>` that isn't drawn: the app writes in its place",
+  "data-on": "on a slot: the name of the colour that lies behind it, so that its text can be read there",
+  "data-loop": 'moves by itself: `"spin 8"`, see "What moves in a drawing" on the page of the theme file',
+  "data-repeat": '`"cell"`, on the `<g>` that is one cell of a bar: it is drawn once for each',
+  "data-slice":
+    'on the `<svg>` of a card: how far in from each side its corners reach, such as `"24"`. `data-out` beside it says how far the frame reaches outside the card',
+  "data-sides": '`"repeat"`, beside `data-slice`: the sides repeat and are not stretched',
+};
+const DRAWN = {
+  Gauge: ["gauge", "every gauge", "something that moves with the value, and a slot for the number"],
+  Bar: ["bar", "every bar", "a group with `data-repeat`, and something that shows how full it is"],
+  Fader: ["fader", "every fader", "a handle with `data-move`"],
+  Toggle: ["toggle", "every switch", "on and off that look different"],
+  Lamp: ["lamp", "every lamp", "states that look different"],
+  Card: ["card", "the frame of every card", "`data-slice` on its `<svg>`"],
+};
+
+/** The words of a list in the checker. */
+function wordsOf(text, start) {
+  const from = text.indexOf(start);
+  if (from < 0) throw new Error(`drawing.rs has no ${start}`);
+  const open =
+    text.indexOf("&[", from) >= 0 && start.includes("=>") ? text.indexOf("&[", from) : text.indexOf("= [", from);
+  return [...text.slice(open, text.indexOf("]", open)).matchAll(/"([^"]+)"/g)].map(([, word]) => word);
+}
+
+function drawingsText(level) {
+  const rust = read("crates/sidegrid-formats/src/drawing.rs");
+  const marks = wordsOf(rust, "const MARKS:");
+  for (const mark of marks) if (!MARKS[mark]) throw new Error(`${mark} has no words in tools/docs.mjs`);
+  for (const mark of Object.keys(MARKS)) if (!marks.includes(mark)) throw new Error(`the checker has no ${mark}`);
+  const words = (list) => list.map((word) => `\`${word}\``).join(", ");
+  const [slots, art] = [wordsOf(rust, "const SLOTS:"), wordsOf(rust, "pub const WEATHER:")];
+  return [
+    `${"#".repeat(level)} A drawing of your own`,
+    "",
+    "A file in `drawings/` with one of these names is drawn in the place of what Sidegrid draws, wherever a widget has one. Nothing in `theme.json` names it. What it needs is what makes it show anything at all.",
+    "",
+    "| File | In the place of | It needs | Words of `data-show` |",
+    "| --- | --- | --- | --- |",
+    ...Object.entries(DRAWN).map(([kind, [file, of, needs]]) => {
+      return `| \`${file}.svg\` | ${of} | ${needs} | ${words(wordsOf(rust, `Self::${kind} => &[`))} |`;
+    }),
+    "",
+    `The weather is \`art-<word>.svg\`, with these words: ${words(art)}. Any other name is a drawing of yours, which a \`fill\`, an ornament or \`vary\` names. \`vary\` deals out two or more gauges among the cards; for one that is on all of them, call it \`gauge.svg\`.`,
+    "",
+    `Colours are the names of colours, such as \`fill="accent"\`. A drawing moves by marks on its shapes:`,
+    "",
+    "| Mark | What it does |",
+    "| --- | --- |",
+    ...marks.map((mark) => `| \`${mark}\` | ${cell(MARKS[mark])} |`),
+    "",
+    `The slots of a gauge are ${words(slots)}. A gauge with a needle, \`drawings/gauge.svg\`:`,
+    "",
+    "```xml",
+    ...GAUGE,
+    "```",
+    "",
+  ];
+}
+const GAUGE = [
+  '<svg viewBox="0 0 120 120">',
+  '  <path d="M24 96A50 50 0 1 1 96 96" fill="none" stroke="track" stroke-width="8"/>',
+  '  <path d="M24 96A50 50 0 1 1 96 96" fill="none" stroke="lit" stroke-width="8" data-stroke="value"/>',
+  '  <path d="M58 60L60 20L62 60Z" fill="accent" data-rotate="-134 134" data-at="60 60"/>',
+  '  <rect data-slot="number" x="30" y="66" width="60" height="26"/>',
+  '  <rect data-slot="label" x="30" y="94" width="60" height="14"/>',
+  "</svg>",
+];
+
 // ---- the pages and the guides
 
 const PAGE_FILE = Object.fromEntries([...PAGES.map((p) => [p.file, `${p.file}.md`]), ["README", "README.md"]]);
@@ -808,6 +914,8 @@ function pageText(page) {
   if (page.after) out.push(...page.after, "");
   out.push(...exampleText(page.example));
   if (page.extra) out.push(...page.extra);
+  if (page.drawings) out.push(...drawingsText(2));
+  if (page.widgets) out.push(...widgetsText(2));
   out.push("Back to [the index](README.md).", "");
   for (const id of pageSections[page.file]) out.push(...sectionText(sections.get(id), href, 2));
   if (page.values) {
@@ -831,7 +939,7 @@ function readme() {
     "",
     "A package is a folder of small JSON files, and these pages say what each file may hold: what every field takes, what it does, and whether it is needed.",
     "",
-    "Start with [the guide to widgets](guide-widgets.md) or [the guide to themes](guide-themes.md). `sidegrid new` makes a folder that is ready to fill in, `sidegrid check` reads it and says what is wrong, and `sidegrid picture` draws it with made-up values.",
+    "Start with [the guide to widgets](guide-widgets.md) or [the guide to themes](guide-themes.md). `sidegrid new` makes a folder that is ready to fill in, with the guide for it and all it may hold in one file, `AGENTS.md`, `sidegrid check` reads it and says what is wrong, and `sidegrid picture` draws it with made-up values.",
     "",
     "## The pages",
     "",
@@ -872,7 +980,7 @@ function finish(lines) {
     .trimEnd()}\n`;
 }
 
-function guide(kind, roots, values, stop = []) {
+function guide(kind, roots, values, stop = [], extra = []) {
   const hand = read(`${DOCS}/${GUIDE_FILES[kind]}.md`);
   if (/\]\([^)#]*\.md/.test(hand))
     throw new Error(`${GUIDE_FILES[kind]}.md links to a page, and a guide is read alone`);
@@ -897,6 +1005,7 @@ function guide(kind, roots, values, stop = []) {
   }
   if (values)
     out.push("## The values Sidegrid brings", "", "A widget reads these by name.", "", ...valuesText(3, true));
+  out.push(...extra);
   const text = finish(out);
   if (Buffer.byteLength(text) > MAX_GUIDE)
     throw new Error(`the ${kind} guide is ${Buffer.byteLength(text)} bytes, over ${MAX_GUIDE}`);
@@ -907,9 +1016,9 @@ const outputs = {};
 for (const page of PAGES) outputs[`${DOCS}/${page.file}.md`] = pageText(page);
 outputs[`${DOCS}/README.md`] = readme();
 outputs[`${GUIDES}/widget.md`] = guide("widget", ["widget"], true);
-outputs[`${GUIDES}/theme.md`] = guide("theme", ["theme"], false);
-outputs[`${GUIDES}/plugin.md`] = guide("plugin", ["plugin"], false);
-outputs[`${GUIDES}/screen.md`] = guide("screen", ["screen"], false, ["element"]);
+outputs[`${GUIDES}/theme.md`] = guide("theme", ["theme"], false, [], drawingsText(2));
+outputs[`${GUIDES}/plugin.md`] = guide("plugin", ["plugin", "answer"], false);
+outputs[`${GUIDES}/screen.md`] = guide("screen", ["screen"], true, ["element"], widgetsText(2));
 
 if (process.argv.includes("--check")) {
   const stale = Object.entries(outputs).filter(([file, text]) => {

@@ -41,6 +41,8 @@ export interface Given {
   /** The view.js of those that have one. */
   scripts: Record<string, string>;
   sources: SourceFile[];
+  /** What the plugins give for their saved answers, by the name of the value. It is on the pictures with the usual values. */
+  examples: Record<string, unknown>;
   /** Those that come with Sidegrid, each file as it is written, when that is what is drawn. */
   own: string[];
   /** By name, each by its palettes. */

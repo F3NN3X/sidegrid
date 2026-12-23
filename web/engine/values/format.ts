@@ -168,6 +168,20 @@ function hertz(value: number, wanted: number | undefined): Written {
   return [fixed(own, wanted ?? (Number.isInteger(own) ? 0 : short(own))), unit];
 }
 
+/** A length in cm, m or km. */
+function metres(value: number, wanted: number | undefined): Written {
+  const size = Math.abs(value);
+  const [own, unit] =
+    size >= 999.5 ? [value / 1000, "km"] : size >= 0.9995 || size === 0 ? [value, "m"] : [value * 100, "cm"];
+  return [fixed(own, wanted ?? (Number.isInteger(own) ? 0 : short(own))), unit];
+}
+
+/** A weight in g or kg. */
+function grams(value: number, wanted: number | undefined): Written {
+  const [own, unit] = Math.abs(value) >= 999.5 ? [value / 1000, "kg"] : [value, "g"];
+  return [fixed(own, wanted ?? (Number.isInteger(own) ? 0 : short(own))), unit];
+}
+
 /** How many digits a format or a card asks for. */
 function digits({ format, decimals }: Way): number | undefined {
   if (decimals !== undefined) return decimals;
@@ -175,7 +189,7 @@ function digits({ format, decimals }: Way): number | undefined {
   return format && /^\d$/.test(format) ? Number(format) : undefined;
 }
 
-const WHOLE = new Set(["%", "°C", "°F", "W", "rpm", "fps"]);
+const WHOLE = new Set(["%", "°C", "°F", "W", "rpm", "fps", "ppm", "lx"]);
 
 export function format(value: number, way: Way, units: Units, now: number): Written {
   if (way.type === "time") return [time(value, way.format, units, now), ""];
@@ -203,8 +217,16 @@ export function format(value: number, way: Way, units: Units, now: number): Writ
       const [text, own] = scaled(size, 1000, "bps", 1, wanted);
       return [text, own.replace("K", "k")];
     }
+    case "Wh": {
+      const [text, own] = scaled(size, 1000, "Wh", 0, wanted);
+      return [text, own.replace("K", "k")];
+    }
     case "Hz":
       return hertz(size, wanted);
+    case "m":
+      return metres(size, wanted);
+    case "g":
+      return grams(size, wanted);
   }
   if (wanted !== undefined) return [fixed(size, wanted), unit];
   if (WHOLE.has(unit)) return [fixed(size, 0), unit];

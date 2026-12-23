@@ -705,7 +705,7 @@ impl Run<'_> {
         self.take(sink);
         if let Some(doc) = doc.as_ref().filter(|_| valid) {
             let sinks = if self.setup.answers {
-                plugin_run::run(self.root, doc, &self.setup.helper)
+                plugin_run::run(self.root, doc, &self.setup.helper).0
             } else if plugin_run::is_there(self.root) {
                 vec![plugin_run::look(self.root)]
             } else {
