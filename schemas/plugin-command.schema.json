@@ -44,13 +44,15 @@
             "PUT",
             "PATCH",
             "DELETE"
-          ]
+          ],
+          "description": "How it is sent."
         },
         "path": {
           "type": "string",
           "minLength": 1,
           "maxLength": 500,
-          "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$"
+          "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$",
+          "description": "Where it goes: a path under the address of the connection. Names in braces are filled in."
         },
         "body": {
           "type": "object",
@@ -73,10 +75,10 @@
       "$ref": "id.schema.json",
       "description": "Which kind of connection this is for, when there are several kinds."
     },
-    "then": {
+    "refresh": {
       "type": "string",
       "pattern": "^[a-z][A-Za-z0-9]{0,47}$",
-      "description": "An ask to do again right after, so the change is seen at once."
+      "description": "The ask that is done again right after, by its name, so the change is seen at once."
     },
     "done": {
       "type": "object",

@@ -2,7 +2,6 @@
 use crate::bundle;
 use crate::explain::{join, suggest};
 use crate::finding::{Level, Rule, Sink};
-use crate::known::Known;
 use crate::names::{list, nearest};
 use crate::package::{entries, is_link};
 use serde_json::{Map, Value};
@@ -31,10 +30,9 @@ pub(crate) type Listing = BTreeMap<String, Vec<(String, bool)>>;
 /// Where a colour is written, whatever the part of the theme.
 const COLOUR_KEYS: [&str; 5] = ["fill", "line", "color", "off", "gradient"];
 
-/// `dir` is the theme's folder. `credited` is whether the package's sidegrid.json lists credits, when it has one. `widgets` are
-/// the packages whose widgets a theme may pick an arrangement of.
-pub fn check(doc: &Value, dir: &Path, credited: Option<bool>, widgets: &[&Known], sink: &mut Sink) {
-    run(doc, dir, Listing::new(), credited, widgets, sink, true);
+/// `dir` is the theme's folder. `credited` is whether the package's sidegrid.json lists credits, when it has one.
+pub fn check(doc: &Value, dir: &Path, credited: Option<bool>, sink: &mut Sink) {
+    run(doc, dir, Listing::new(), credited, sink, true);
 }
 
 fn run(
@@ -42,7 +40,6 @@ fn run(
     dir: &Path,
     listing: Listing,
     credited: Option<bool>,
-    widgets: &[&Known],
     sink: &mut Sink,
     variants: bool,
 ) {
@@ -125,7 +122,6 @@ fn run(
         }
     }
     theme.walk_effects(doc.pointer("/effects/own"));
-    theme.layouts(doc.get("layouts"), widgets);
 
     if variants {
         crate::contrast::check(doc, theme.sink);
@@ -145,14 +141,14 @@ fn run(
         );
     }
     if variants {
-        theme.variants(doc, dir, credited, widgets);
+        theme.variants(doc, dir, credited);
     }
 }
 
 /// The same for a theme whose options are filled in: there is nothing left to try. `listing` has all of its folders. A file that isn't
 /// there is no error here but the only `Rule::Complete` warning: the rest of the theme can be worn without it.
 pub(crate) fn check_filled(doc: &Value, listing: Listing, sink: &mut Sink) {
-    run(doc, Path::new(WORN), listing, None, &[], sink, false);
+    run(doc, Path::new(WORN), listing, None, sink, false);
 }
 
 /// What an option can be, one value at a time.
@@ -694,7 +690,7 @@ impl Theme<'_> {
     }
 
     /// The theme again with each option set to each of its values, one at a time: what that makes has to be as valid as what is written.
-    fn variants(&mut self, doc: &Value, dir: &Path, credited: Option<bool>, widgets: &[&Known]) {
+    fn variants(&mut self, doc: &Value, dir: &Path, credited: Option<bool>) {
         let mut seen: BTreeSet<(String, String)> = self
             .sink
             .findings
@@ -726,7 +722,7 @@ impl Theme<'_> {
         let mut tmp = Sink::new(self.sink.file.clone());
         crate::explain::check("Theme", &defaults, &mut tmp);
         let none = Listing::new();
-        run(&defaults, dir, none, credited, widgets, &mut tmp, false);
+        run(&defaults, dir, none, credited, &mut tmp, false);
         for f in tmp.findings {
             baseline.insert((f.at.clone(), f.problem.clone()));
             if seen.insert((f.at.clone(), f.problem.clone())) {
@@ -739,7 +735,7 @@ impl Theme<'_> {
             let mut tmp = Sink::new(self.sink.file.clone());
             crate::explain::check("Theme", &other, &mut tmp);
             let none = Listing::new();
-            run(&other, dir, none, credited, widgets, &mut tmp, false);
+            run(&other, dir, none, credited, &mut tmp, false);
             for f in tmp.findings {
                 let key = (f.at.clone(), f.problem.clone());
                 if !baseline.contains(&key) && seen.insert(key) {
@@ -753,47 +749,6 @@ impl Theme<'_> {
     /// Every name a text can be once its slots are filled, one slot at a time. `Err` when a slot's option has no choices to try.
     fn expand(&self, name: &str) -> Result<Vec<String>, String> {
         expand(&self.values, name)
-    }
-
-    /// Each widget a theme picks an arrangement of: it has to be one that is known, and offer that arrangement.
-    fn layouts(&mut self, layouts: Option<&Value>, widgets: &[&Known]) {
-        for (widget, arrangement) in layouts.and_then(Value::as_object).into_iter().flatten() {
-            let at = join("layouts", widget);
-            let Some(found) = widgets.iter().find_map(|k| k.widgets.get(widget)) else {
-                let ids: Vec<&str> = widgets
-                    .iter()
-                    .flat_map(|k| k.widgets.keys().map(String::as_str))
-                    .collect();
-                self.sink.warning(
-                    Rule::Names,
-                    &at,
-                    format!("no widget called \"{widget}\" is known, so its arrangement cannot be picked"),
-                    suggest(widget, &ids),
-                );
-                continue;
-            };
-            let Some(name) = arrangement.as_str().filter(|n| !n.contains('{')) else {
-                continue;
-            };
-            let offered: Vec<&str> = found
-                .get("layouts")
-                .and_then(Value::as_object)
-                .map(|l| l.keys().map(String::as_str).collect())
-                .unwrap_or_default();
-            if !offered.contains(&name) {
-                let fix = if offered.is_empty() {
-                    "this widget offers no other arrangement: take it away".to_string()
-                } else {
-                    suggest(name, &offered)
-                };
-                self.sink.warning(
-                    Rule::Names,
-                    &at,
-                    format!("the widget \"{widget}\" has no arrangement called \"{name}\""),
-                    fix,
-                );
-            }
-        }
     }
 
     /// Each key of styles is a part, with the states it counts in.

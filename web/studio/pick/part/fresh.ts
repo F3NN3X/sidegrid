@@ -154,7 +154,7 @@ export function fresh(kind: string, from: From): Spec | undefined {
       case "heat":
       case "share": {
         const list = listWith(from, isNumber);
-        return list && { [kind]: list.id, [kind === "heat" ? "of" : "by"]: list.field(isNumber), grow: 1 };
+        return list && { [kind]: list.id, of: list.field(isNumber), grow: 1 };
       }
       case "timeline": {
         const has = ({ fields = {} }: WireValue) => typeOf((fields.start ?? {}) as Info) === "time" && "end" in fields;

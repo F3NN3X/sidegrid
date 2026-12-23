@@ -21,10 +21,12 @@
               "type": "string",
               "pattern": "^\\{[a-z0-9-]+\\}$"
             }
-          ]
+          ],
+          "description": "How far it reaches, in px."
         },
         "color": {
-          "$ref": "color.schema.json"
+          "$ref": "color.schema.json",
+          "description": "Its colour."
         }
       },
       "required": [

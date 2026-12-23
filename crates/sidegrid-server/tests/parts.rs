@@ -144,8 +144,14 @@ fn a_theme_goes_and_comes_back_with_what_was_changed_in_it() {
         server.as_app("POST", &path, &from, b"").status
     };
     assert_eq!(back("neon"), 201);
-    let kept = read(&server, "mine/changes/mine/neon.json");
-    assert_eq!(kept, changed("#ff8800"));
+    // As it was written, beside who wrote it.
+    let kept = |name: &str| {
+        let mut kept = read(&server, &format!("mine/changes/mine/{name}.json"));
+        let by = kept.as_object_mut().and_then(|kept| kept.remove("savedBy"));
+        assert_eq!(by, Some(sidegrid_formats::VERSION.into()));
+        kept
+    };
+    assert_eq!(kept("neon"), changed("#ff8800"));
 
     // Another one has its name by then, with changes of its own.
     assert_eq!(delete(), 204);
@@ -156,11 +162,8 @@ fn a_theme_goes_and_comes_back_with_what_was_changed_in_it() {
     assert_eq!((back("neon"), back("neon-2")), (409, 201));
     let mut moved = changed("#ff8800");
     moved["theme"] = "mine/neon-2".into();
-    assert_eq!(read(&server, "mine/changes/mine/neon-2.json"), moved);
-    assert_eq!(
-        read(&server, "mine/changes/mine/neon.json"),
-        changed("#0000ff")
-    );
+    assert_eq!(kept("neon-2"), moved);
+    assert_eq!(kept("neon"), changed("#0000ff"));
     let trash = fs::read_dir(server.root.join("state/trash"));
     assert_eq!(trash.map_or(0, Iterator::count), 0);
 }

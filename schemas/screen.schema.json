@@ -8,6 +8,10 @@
       "const": 1,
       "description": "The version of the format."
     },
+    "savedBy": {
+      "$ref": "saved-by.schema.json",
+      "description": "The version of Sidegrid that saved it. Sidegrid writes it."
+    },
     "title": {
       "type": "string",
       "description": "The name people see.",
@@ -89,10 +93,12 @@
       "description": "On a display of another shape: fill stretches the cells, keep leaves empty edges. fill when left out."
     },
     "theme": {
-      "$ref": "theme-choice.schema.json"
+      "$ref": "theme-choice.schema.json",
+      "description": "How the whole screen looks."
     },
     "background": {
-      "$ref": "background.schema.json"
+      "$ref": "background.schema.json",
+      "description": "What lies behind the cards of every page."
     },
     "cards": {
       "type": "object",
@@ -143,7 +149,8 @@
       "maxItems": 40
     },
     "island": {
-      "$ref": "island.schema.json"
+      "$ref": "island.schema.json",
+      "description": "The sign for alerts and the time. Left out: there is none."
     },
     "alerts": {
       "type": "array",

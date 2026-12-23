@@ -30,7 +30,7 @@ const slides = widget({
 const rows = widget(
   {
     repeat: "made.rows",
-    as: { col: [{ text: "{item.name}" }], box: "tile", tap: { set: { open: "{item.key}" } } },
+    as: { col: [{ text: "{item.name}" }], box: "tile", tap: { remember: { open: "{item.key}" } } },
   },
   {
     my: { open: "" },
@@ -39,7 +39,7 @@ const rows = widget(
       from: "made.rows",
       title: "About {item.name}",
       view: { stat: "item.temp" },
-      opens: [{ id: "hot", title: "When hot", when: { value: "item.temp", above: 80 }, for: 5 }],
+      opens: [{ id: "hot", title: "When hot", when: { value: "item.temp", above: 80 }, seconds: 5 }],
     },
   },
 );

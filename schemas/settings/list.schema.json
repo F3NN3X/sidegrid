@@ -5,10 +5,12 @@
   "type": "object",
   "properties": {
     "type": {
-      "const": "list"
+      "const": "list",
+      "description": "Which kind of setting."
     },
     "id": {
-      "$ref": "../id.schema.json"
+      "$ref": "../id.schema.json",
+      "description": "What stands after set. where it is read. Never change it once it is shared."
     },
     "title": {
       "type": "string",
@@ -50,7 +52,8 @@
       "items": {
         "type": "object"
       },
-      "maxItems": 100
+      "maxItems": 100,
+      "description": "The items until somebody changes them."
     }
   },
   "required": [

@@ -32,7 +32,7 @@ use serde_json::{Value, json};
 use sidegrid_sources::{Connection, State};
 use std::collections::HashMap;
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, Ordering};
+
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::SystemTime;
 use tokens::Signed;
@@ -87,8 +87,8 @@ pub struct Saved {
     signed: Signed,
     /// The sign-in that somebody is at.
     flow: Mutex<Flow>,
-    /// The connections' file is there and can't be used. What was read before goes on.
-    unreadable: AtomicBool,
+    /// Why the connections' file, which is there, can't be used. What was read before goes on.
+    unreadable: Mutex<Option<String>>,
     /// Goes up when a connection is another one, and when the settings are.
     pub changes: watch::Sender<u64>,
 }
@@ -100,6 +100,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 /// Why the connections' file can't be used, for a person.
 fn plainly(why: Refused) -> Refused {
     match why {
+        Refused::OfLater(why, _) => Refused::Unusable(why),
         Refused::Broken(..) | Refused::Unusable(_) => Refused::Unusable(UNREADABLE.into()),
         other => other,
     }
@@ -136,7 +137,7 @@ impl Saved {
             shows: Mutex::default(),
             signed: Signed::default(),
             flow: Mutex::default(),
-            unreadable: AtomicBool::default(),
+            unreadable: Mutex::default(),
             changes: watch::Sender::default(),
         };
         saved.look();
@@ -253,8 +254,8 @@ impl Saved {
             c.told(own.or_else(|| stopped(&c.belongs)), doing, shows.get(&c.id))
         };
         let mut told = json!({ "connections": known.iter().map(one).collect::<Vec<_>>() });
-        if self.unreadable.load(Ordering::Relaxed) {
-            told["note"] = UNREADABLE.into();
+        if let Some(why) = lock(&self.unreadable).as_deref() {
+            told["note"] = why.into();
         }
         told
     }
@@ -308,8 +309,9 @@ impl Saved {
         });
         let found = found.map_err(plainly);
         match &found {
-            Ok(_) => self.note(false),
-            Err(Refused::Unusable(_) | Refused::Link) => self.note(true),
+            Ok(_) => self.note(None),
+            Err(Refused::Unusable(why)) => self.note(Some(why)),
+            Err(Refused::Link) => self.note(Some(UNREADABLE)),
             // It can be read again in a moment.
             Err(_) => {}
         }
@@ -317,9 +319,8 @@ impl Saved {
         Ok(all.unwrap_or_default())
     }
 
-    fn note(&self, unreadable: bool) {
-        self.unreadable.store(unreadable, Ordering::Relaxed);
-        let say = unreadable.then_some(UNREADABLE);
+    fn note(&self, say: Option<&str>) {
+        *lock(&self.unreadable) = say.map(str::to_string);
         self.store.note("connections", say);
     }
 

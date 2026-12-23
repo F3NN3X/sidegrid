@@ -58,7 +58,7 @@
       "default": false
     },
     { "type": "switch", "id": "name", "title": "Name", "default": true },
-    { "type": "switch", "id": "scale", "title": "Numbers of the scale", "default": true },
+    { "type": "switch", "id": "axis", "title": "Numbers of the scale", "default": true },
     { "type": "switch", "id": "details", "title": "Loudest and average in dB", "default": true },
     { "type": "switch", "id": "volume", "title": "Volume", "default": true },
     { "type": "switch", "id": "mute", "title": "Say when it is muted", "default": true },
@@ -84,7 +84,7 @@
     },
     {
       "type": "number",
-      "id": "hold",
+      "id": "linger",
       "title": "Loudest stays",
       "hint": "A line where it was loudest. 0: no line.",
       "step": 0.1,
@@ -95,8 +95,8 @@
     }
   ],
   "presets": [
-    { "id": "rows", "title": "Below each other", "set": { "view": "rows" } },
-    { "id": "one", "title": "One device", "set": { "view": "one" } }
+    { "id": "rows", "title": "Below each other", "settings": { "view": "rows" } },
+    { "id": "one", "title": "One device", "settings": { "view": "one" } }
   ],
   "pick": [
     { "if": { "value": "set.view", "is": "one" }, "use": "one" },
@@ -146,8 +146,8 @@
               "min": "set.floor",
               "levels": { "warning": -20, "danger": -9 },
               "response": "set.response",
-              "hold": "set.hold",
-              "scale": "set.scale"
+              "linger": "set.linger",
+              "axis": "set.axis"
             },
             {
               "number": "item.peak",
@@ -268,8 +268,8 @@
                 "min": "set.floor",
                 "levels": { "warning": -20, "danger": -9 },
                 "response": "set.response",
-                "hold": "set.hold",
-                "scale": "set.scale"
+                "linger": "set.linger",
+                "axis": "set.axis"
               }
             ],
             "gap": 4
@@ -320,8 +320,8 @@
           "min": "set.floor",
           "levels": { "warning": -20, "danger": -9 },
           "response": "set.response",
-          "hold": "set.hold",
-          "scale": "set.scale"
+          "linger": "set.linger",
+          "axis": "set.axis"
         },
         {
           "row": [

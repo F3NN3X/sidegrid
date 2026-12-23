@@ -16,7 +16,7 @@
       "options": [{ "value": "ring", "title": "Ring" }, { "value": "blocks", "title": "Blocks" }]
     }
   ],
-  "presets": [{ "id": "blocks", "title": "Blocks", "set": { "view": "blocks" } }],
+  "presets": [{ "id": "blocks", "title": "Blocks", "settings": { "view": "blocks" } }],
   "pick": [{ "if": { "value": "set.view", "is": "blocks" }, "use": "blocks" }],
   "view": {
     "col": [

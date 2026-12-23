@@ -86,7 +86,7 @@ const isTouch = (path: Leaf["path"]) => path.some((part) => part === "tap" || pa
 function isFree({ is, holder, path }: Leaf): boolean {
   const [before, key] = path.slice(-2);
   if ((holder as Thing)[key] === "") return false;
-  if (isTouch(path)) return before === "set";
+  if (isTouch(path)) return before === "remember";
   // A clock looks its zone up when it is built.
   if (key === "zone") return false;
   return is === "Template" || (is === "StateWord" && key === "state");

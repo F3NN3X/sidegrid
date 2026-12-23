@@ -19,6 +19,7 @@ pub mod explain;
 pub mod finding;
 pub mod installed;
 pub mod known;
+mod later;
 mod levels;
 mod limit;
 pub mod names;
@@ -48,6 +49,7 @@ pub use copied::{OnPages, copied};
 pub use document::{Place, check_document, written_twice};
 pub use finding::{Finding, Level, Report, Rule, Sink};
 pub use known::Known;
+pub use later::{VERSION, cannot_read, later, saved_by_later};
 pub use pack::{
     EXTENSION, LARGEST_FILE, Limits, Packed, Refused, Unpacked, Unread, check_archive, check_file,
     clear_unpacked, digest, name_problem, pack, packed, unpack, unpack_in,
@@ -58,6 +60,7 @@ pub use package::{
 };
 pub use path::{fill_path, percent_decode};
 pub use plugin::braces;
+pub use plugin_run::{Example, examples};
 pub use reading::{NotLooked, Reading, read_file};
 pub use scaffold::{Kind, create, guide_for_own_theme};
 pub use sidegrid_scripts::Helper;

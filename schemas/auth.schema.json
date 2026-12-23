@@ -143,7 +143,7 @@
               },
               "description": "With at: words in the address that hold it, as {session}."
             },
-            "over": {
+            "ended": {
               "type": "object",
               "properties": {
                 "at": {

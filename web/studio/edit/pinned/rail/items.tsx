@@ -81,7 +81,7 @@ export function RailItems({ edit, id }: { edit: Editing; id: string }) {
       const hidden = screen.pages.filter((page) => page.rail === false).length;
       return { title: "The pages", about: hidden === 0 ? "All of them" : `${hidden} not shown` };
     }
-    if (isKey(item)) return { title: item.key, about: actionInWords(item.tap, around) };
+    if (isKey(item)) return { title: item.title, about: actionInWords(item.tap, around) };
     if (isWidget(item))
       return { title: titleOf(item as unknown as Parameters<typeof titleOf>[0], edit), about: "Widget" };
     return { title: "Space", about: "What follows is at the end" };

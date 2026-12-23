@@ -21,7 +21,7 @@ export function Does<T extends RailKey | RailWidget>(props: {
 }) {
   const { item, on, label, none, setOne } = props;
   // A key that does nothing when it is tapped isn't one.
-  const isNeeded = "key" in item && on === "tap";
+  const isNeeded = "title" in item && on === "tap";
   return (
     <Line isTall label={label}>
       <ActionChooser
@@ -45,21 +45,21 @@ export function Does<T extends RailKey | RailWidget>(props: {
 
 /** A key of the rail: how it looks, what it does, and when it has a mark. */
 export function KeyFields({ item, setOne }: { item: RailKey; setOne: SetOne<RailKey> }) {
-  const { key, icon, tint = false, badge } = item;
+  const { title, icon, tint = false, badge } = item;
   return (
     <>
       <Line isWide label="Name">
         <Draft
-          value={key}
+          value={title}
           maxLength={LONGEST}
           wrong={(typed) => (typed.trim() ? undefined : "A key has a name. It can be left off the rail.")}
-          onValue={(next) => setOne((now) => ({ ...now, key: next }), { as: "name", isTyped: true })}
+          onValue={(next) => setOne((now) => ({ ...now, title: next }), { as: "name", isTyped: true })}
         />
       </Line>
       <Line isWide label="Icon">
         <IconChoice
           value={icon}
-          letters={key}
+          letters={title}
           onValue={(next, isTyped) =>
             setOne((now) => (next ? { ...now, icon: next } : undefined), { as: isTyped ? "icon" : undefined, isTyped })
           }

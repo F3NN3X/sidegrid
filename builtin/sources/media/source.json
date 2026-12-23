@@ -57,7 +57,7 @@
     "media.seek": {
       "title": "Go to a place in the track",
       "with": {
-        "value": "number"
+        "value": { "type": "number", "required": true }
       }
     }
   }

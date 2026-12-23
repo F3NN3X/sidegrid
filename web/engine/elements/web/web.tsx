@@ -65,21 +65,21 @@ export function WebElement({ spec, scope }: { spec: Web; scope: Scope }) {
     const read = scope.text(spec.web);
     return (look: Parameters<typeof read>[0]) => read(look).text.trim();
   }, [scope, spec.web]);
-  const readEvery = useMemo(() => {
-    const { every = 0 } = spec;
-    if (typeof every === "number") return () => every;
-    const read = scope.raw(every);
+  const readMinutes = useMemo(() => {
+    const { minutes = 0 } = spec;
+    if (typeof minutes === "number") return () => minutes;
+    const read = scope.raw(minutes);
     return (look: Parameters<typeof read>[0]) => Number(read(look).value) || 0;
   }, [scope, spec]);
-  const [address, every] = [useRead(scope, readAddress), useRead(scope, readEvery)];
+  const [address, minutes] = [useRead(scope, readAddress), useRead(scope, readMinutes)];
   const frame = useMemo(() => scope.source.frame(address), [scope.source, address]);
   const [round, setRound] = useState(0);
   const [now, setNow] = useState<{ of: string; is: Is }>();
   const { clock } = scope.source;
   useEffect(() => {
-    if (!isSeen || every <= 0) return;
-    return clock.every(Math.min(Math.max(every, 1), LONGEST) * MINUTE, () => setRound((last) => last + 1));
-  }, [isSeen, every, clock]);
+    if (!isSeen || minutes <= 0) return;
+    return clock.every(Math.min(Math.max(minutes, 1), LONGEST) * MINUTE, () => setRound((last) => last + 1));
+  }, [isSeen, minutes, clock]);
   // Loaded again it is another frame, and until that has come nothing is known of it.
   const of = `${round} ${address}`;
   const told = useMemo(

@@ -136,7 +136,7 @@
     "obs.scene": {
       "title": "Show a scene",
       "with": {
-        "scene": "text"
+        "scene": { "type": "text", "required": true }
       }
     },
     "obs.mic": {

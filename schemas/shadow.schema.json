@@ -15,7 +15,8 @@
           "type": "string",
           "pattern": "^\\{[a-z0-9-]+\\}$"
         }
-      ]
+      ],
+      "description": "How far to the right, in px. Below 0: to the left."
     },
     "y": {
       "anyOf": [
@@ -28,7 +29,8 @@
           "type": "string",
           "pattern": "^\\{[a-z0-9-]+\\}$"
         }
-      ]
+      ],
+      "description": "How far down, in px. Below 0: up."
     },
     "blur": {
       "anyOf": [
@@ -41,7 +43,8 @@
           "type": "string",
           "pattern": "^\\{[a-z0-9-]+\\}$"
         }
-      ]
+      ],
+      "description": "How soft its edge is, in px."
     },
     "spread": {
       "anyOf": [
@@ -54,10 +57,12 @@
           "type": "string",
           "pattern": "^\\{[a-z0-9-]+\\}$"
         }
-      ]
+      ],
+      "description": "How much larger than the box, in px. Below 0: smaller."
     },
     "color": {
-      "$ref": "color.schema.json"
+      "$ref": "color.schema.json",
+      "description": "Its colour. A share makes it lighter, such as shadow/40."
     },
     "inside": {
       "type": "boolean",

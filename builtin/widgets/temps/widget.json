@@ -51,7 +51,7 @@
       "more": true
     }
   ],
-  "presets": [{ "id": "gauges", "title": "Gauges", "set": { "view": "gauges" } }],
+  "presets": [{ "id": "gauges", "title": "Gauges", "settings": { "view": "gauges" } }],
   "pick": [
     { "below": { "width": 330, "height": 190 }, "use": "view" },
     { "below": { "height": 130 }, "use": "view" },

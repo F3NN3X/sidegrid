@@ -5,7 +5,7 @@ import { GONE, isItem, type ListChange } from "../../form/settings.ts";
 
 export type Word = string | number | boolean;
 export type Words = Readonly<Record<string, Word>>;
-export type Kind = "page" | "screen" | "do" | "keys" | "set";
+export type Kind = "page" | "screen" | "do" | "keys" | "remember";
 export type Change = (now: Actions | undefined) => Actions | undefined | typeof GONE;
 
 /** What each kind can have in the file. */
@@ -14,7 +14,7 @@ const FIELDS: Record<Kind, readonly string[]> = {
   screen: ["screen"],
   do: ["do", "with"],
   keys: ["keys"],
-  set: ["set"],
+  remember: ["remember"],
 };
 const KEY = ["title", "icon", "tap"];
 /** Keys can open more keys. So deep they are drawn, and what lies under that is only told. */
@@ -32,7 +32,7 @@ export function kindOf(step: unknown, depth = 0): Kind | undefined {
   const kind = (Object.keys(FIELDS) as Kind[]).find((one) => Object.hasOwn(step, one));
   if (!kind || !hasOnly(step, FIELDS[kind])) return undefined;
   if (kind === "keys") return depth < DEEPEST && Array.isArray(step.keys) ? kind : undefined;
-  if (kind === "set") return areWords(step.set) ? kind : undefined;
+  if (kind === "remember") return areWords(step.remember) ? kind : undefined;
   if (kind === "do" && step.with !== undefined && !areWords(step.with)) return undefined;
   return typeof step[kind] === "string" ? kind : undefined;
 }
@@ -69,7 +69,7 @@ export interface Needs {
   about?: string;
 }
 export const needsOf = (of: CommandParameter): Needs =>
-  typeof of === "string" ? { type: of, isOptional: false } : { ...of, isOptional: of.optional === true };
+  typeof of === "string" ? { type: of, isOptional: true } : { ...of, isOptional: of.required !== true };
 
 /** What a word is before somebody says what. */
 export const NONE = { text: "", number: 0, bool: false };

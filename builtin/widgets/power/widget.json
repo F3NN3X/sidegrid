@@ -17,7 +17,7 @@
         "gap": 16,
         "grow": 1
       },
-      { "share": "power.parts", "by": "power", "size": "M", "id": "power-share", "optional": "Shares", "drop": 3 },
+      { "share": "power.parts", "of": "power", "size": "M", "id": "power-share", "optional": "Shares", "drop": 3 },
       {
         "table": "power.parts",
         "grow": 1,

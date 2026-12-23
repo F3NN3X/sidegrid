@@ -8,49 +8,17 @@
       "const": 1,
       "description": "The version of the format."
     },
+    "savedBy": {
+      "$ref": "saved-by.schema.json",
+      "description": "The version of Sidegrid that saved it. Sidegrid writes it."
+    },
     "connections": {
       "type": "array",
       "items": {
         "$ref": "saved-connection.schema.json"
       },
-      "maxItems": 300
-    },
-    "values": {
-      "type": "object",
-      "propertyNames": {
-        "$ref": "value-name.schema.json"
-      },
-      "additionalProperties": {
-        "type": "object",
-        "properties": {
-          "label": {
-            "type": "string",
-            "maxLength": 60
-          },
-          "hidden": {
-            "type": "boolean"
-          },
-          "levels": {
-            "$ref": "levels.schema.json"
-          },
-          "unit": {
-            "$ref": "unit.schema.json"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "number",
-              "text",
-              "word",
-              "bool",
-              "time"
-            ]
-          }
-        },
-        "additionalProperties": false,
-        "title": "ValueNote"
-      },
-      "description": "What the user changed about a value everywhere: its name, its limits."
+      "maxItems": 300,
+      "description": "Every connection."
     }
   },
   "required": [

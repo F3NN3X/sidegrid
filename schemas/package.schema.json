@@ -38,11 +38,6 @@
       "minLength": 1,
       "maxLength": 60
     },
-    "homepage": {
-      "type": "string",
-      "description": "Where to read more.",
-      "pattern": "^https://\\S+$"
-    },
     "credits": {
       "type": "array",
       "items": {
@@ -83,7 +78,8 @@
           "maxProperties": 32
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "What has to be there for it to work."
     }
   },
   "required": [

@@ -237,7 +237,7 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
   const { screen, display } = own;
   const pages = screen?.pages ?? [];
 
-  const edges = (screen?.pinned ?? []).flatMap(({ swipe, edge }) => (swipe && edge ? [edge] : []));
+  const edges = (screen?.pinned ?? []).flatMap(({ drawer, edge }) => (drawer && edge ? [edge] : []));
   const turn = (by: 1 | -1) => {
     const to = next(pages, shown?.id, by);
     if (to) void source.touch({ page: to.id });

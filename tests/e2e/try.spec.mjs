@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { giveToken, ownServer } from "./server.mjs";
+import { giveToken, ownServer, SAVED } from "./server.mjs";
 
 let server;
 
@@ -166,7 +166,7 @@ test("Preview sends nothing whatever is touched, and a copy for another size is 
   await expect(studio).toHaveURL(/#edit\/desk-upright/);
   await expect(display.locator(".card:not([data-pinned])")).toHaveCount(4);
   const saved = async (id) => (await api("GET", `/api/files/screens/${id}`)).json();
-  expect(await saved("desk")).toEqual(screen);
+  expect(await saved("desk")).toEqual({ ...screen, ...SAVED });
   const copy = await saved("desk-upright");
   expect(copy.size).toEqual({ width: 1080, height: 1920 });
   expect(copy.rules).toEqual(screen.rules);

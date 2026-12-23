@@ -13,7 +13,7 @@
       "$ref": "../value-name.schema.json",
       "description": "A time, such as now."
     },
-    "seconds": {
+    "showSeconds": {
       "$ref": "../switch-or-name.schema.json",
       "description": "Shows a hand for the seconds."
     },

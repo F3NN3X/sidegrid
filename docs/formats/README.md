@@ -4,7 +4,7 @@
 
 A package is a folder of small JSON files, and these pages say what each file may hold: what every field takes, what it does, and whether it is needed.
 
-Start with [the guide to widgets](guide-widgets.md) or [the guide to themes](guide-themes.md). `sidegrid new` makes a folder that is ready to fill in, `sidegrid check` reads it and says what is wrong, and `sidegrid picture` draws it with made-up values.
+Start with [the guide to widgets](guide-widgets.md) or [the guide to themes](guide-themes.md). `sidegrid new` makes a folder that is ready to fill in, with the guide for it and all it may hold in one file, `AGENTS.md`, `sidegrid check` reads it and says what is wrong, and `sidegrid picture` draws it with made-up values.
 
 ## The pages
 
@@ -35,6 +35,8 @@ Start with [the guide to widgets](guide-widgets.md) or [the guide to themes](gui
 - A field in `code` is written as it is; a word in `code` in the second column is written as text in quotes, such as `"center"`.
 - A field that is needed has to be there. One that is not needed can be left out, and what it does then is said in its row.
 - Everything that has fields of its own is described once, and linked where it is used.
+- A file with `"format": 2`, or a package that `needs` a later Sidegrid, is not broken: an older Sidegrid says so, as in "this needs Sidegrid 2.1", and touches nothing. So a package that uses what came with a later version names that version under `needs`.
+- `savedBy` is Sidegrid's own word, in every file it saves: the version that did. When an older one can't read such a file it leaves it as it is, and says which version to go back to. In a package it says nothing, so leave it out.
 - The settings of the app itself (`state/settings.json`, `state/connections.json` and `state/displays.json`) are written by the app and are not described here.
 
 ## Small types
@@ -81,7 +83,7 @@ It takes number (1 to 43200) or [ValueName](#valuename).
 
 Everything a theme can style.
 
-The words: `screen`, `card`, `heading`, `index`, `title`, `rule`, `note`, `icon`, `number`, `decimals`, `unit`, `digit`, `ghost`, `cue`, `lamp`, `avatar`, `spectrum`, `label`, `text`, `chip`, `list`, `row`, `row-head`, `time`, `cell`, `bar`, `bar-fill`, `button`, `toggle`, `fader`, `tab`, `divider`, `cover`, `art`, `tile`, `block`, `now`, `heat`, `trend`, `alert`, `island`.
+The words: `screen`, `card`, `heading`, `index`, `title`, `rule`, `note`, `icon`, `number`, `decimals`, `unit`, `lamp`, `avatar`, `spectrum`, `label`, `text`, `chip`, `list`, `row`, `row-head`, `bar`, `bar-fill`, `button`, `toggle`, `fader`, `tab`, `divider`, `cover`, `art`, `tile`, `block`, `now`, `heat`, `trend`, `alert`, `island`.
 
 ### PartName
 
@@ -96,6 +98,10 @@ The words: `normal`, `big`, `dial`, `icon`, `ok`, `up`, `down`, `info`, `warning
 ### Picture
 
 A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value, with a file's ending after it if you like: {media.cover}.png. Sidegrid fetches what is at an address and keeps it, so a display never goes there: a PNG, JPEG or WebP, by a public name, and with no value in the address.
+
+### SavedBy
+
+The version of Sidegrid that saved the file. Sidegrid writes it: an older one that can't read the file leaves it as it is, and says so.
 
 ### SeriesRole
 
@@ -127,9 +133,9 @@ It takes number or `{option}`.
 
 ### Unit
 
-The base unit of a number. Always this one, never a multiple: B/s and not KB/s. B counts in thousands, iB in 1024.
+The base unit of a number. Always this one, never a multiple: B/s and not KB/s, m and not km, Wh and not kWh. What is large or small is written in a unit that fits: 1500 m as 1.5 km, 0.4 m as 40 cm. B counts in thousands, iB in 1024. mm stays mm, as for rain.
 
-The words: `%`, `°C`, `W`, `V`, `A`, `Hz`, `rpm`, `fps`, `B`, `iB`, `B/s`, `bit/s`, `s`, `ms`, `m/s`, `mm`, `hPa`, `usd`, `dB`.
+The words: `%`, `°C`, `W`, `V`, `A`, `Hz`, `rpm`, `fps`, `B`, `iB`, `B/s`, `bit/s`, `s`, `ms`, `m/s`, `m`, `mm`, `g`, `l`, `Wh`, `ppm`, `lx`, `hPa`, `usd`, `dB`.
 
 ### ValueFormat
 

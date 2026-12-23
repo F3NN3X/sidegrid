@@ -11,7 +11,8 @@
       "title": "UnderlineStyle",
       "properties": {
         "color": {
-          "$ref": "color.schema.json"
+          "$ref": "color.schema.json",
+          "description": "Its colour. Left out: the text's own."
         },
         "width": {
           "anyOf": [
@@ -24,7 +25,8 @@
               "type": "string",
               "pattern": "^\\{[a-z0-9-]+\\}$"
             }
-          ]
+          ],
+          "description": "How thick it is, in px."
         },
         "style": {
           "type": "string",
@@ -33,7 +35,8 @@
             "double",
             "wavy",
             "dotted"
-          ]
+          ],
+          "description": "What kind of line. solid when left out."
         }
       },
       "additionalProperties": false

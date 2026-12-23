@@ -92,10 +92,12 @@
       "with": {
         "deck": {
           "type": "text",
+          "required": true,
           "about": "The deck, by its id."
         },
         "key": {
           "type": "text",
+          "required": true,
           "about": "The key's place: 0 is the first, and they go on row by row."
         }
       }
@@ -105,10 +107,12 @@
       "with": {
         "deck": {
           "type": "text",
+          "required": true,
           "about": "The deck, by its id."
         },
         "to": {
           "type": "text",
+          "required": true,
           "about": "next, previous, or the number of the page."
         }
       }

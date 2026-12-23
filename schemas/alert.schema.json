@@ -5,7 +5,8 @@
   "type": "object",
   "properties": {
     "id": {
-      "$ref": "id.schema.json"
+      "$ref": "id.schema.json",
+      "description": "What the history and the studio call it. Never change it."
     },
     "title": {
       "type": "string",
@@ -15,7 +16,8 @@
       "pattern": "\\S"
     },
     "severity": {
-      "$ref": "severity.schema.json"
+      "$ref": "severity.schema.json",
+      "description": "How serious it is. It gives the alert its colour, and quiet hours go by it."
     },
     "when": {
       "$ref": "condition.schema.json",

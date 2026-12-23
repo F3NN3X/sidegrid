@@ -42,7 +42,8 @@
       "description": "A colour from the data for the tile, such as a team's. Without a box what is in it takes the colour, and nothing is behind it."
     },
     "backdrop": {
-      "$ref": "backdrop.schema.json"
+      "$ref": "backdrop.schema.json",
+      "description": "A picture from the data, behind what is in it."
     }
   }
 }

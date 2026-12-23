@@ -67,7 +67,6 @@
     "row": { "box": { "line": { "color": "accent/22", "sides": ["bottom"] }, "corners": 0 } },
     "row:current": { "box": { "fill": [{ "pattern": "lines", "color": "ink/10", "size": 3 }, "{now}"], "corners": ["square", "square", "notch 8", "square"], "line": null }, "text": { "fill": "ink", "weight": 700 } },
     "row:danger": { "box": { "fill": "danger/18" } },
-    "cell": { "text": { "case": "upper", "spacing": 0.08, "font": "mono" } },
     "chip": { "box": { "corners": ["square", "square", "cut 5", "square"], "fill": "track", "line": "lit/55" }, "text": { "case": "upper", "spacing": 0.08, "weight": 700 } },
     "chip:ok": { "box": { "fill": ["ok/14", "card"], "line": "ok/60" }, "text": { "fill": "ok" } },
     "chip:warning": { "box": { "fill": [{ "pattern": "lines", "color": "ink/10", "size": 3 }, "warning"], "line": null }, "text": { "fill": "ink" } },
@@ -92,9 +91,9 @@
     "trend": { "box": { "line": { "color": "accent/30", "sides": ["bottom"] } } }
   },
   "elements": { "gauge": { "style": "hex" }, "trend": { "style": "area", "width": 1.5, "fill": 12, "grid": "dashed", "lead": "square" }, "lamp": { "pulse": ["ok", "on", "warning", "danger"], "seconds": 1.8 }, "spectrum": { "style": "segments", "width": 18, "gap": 4, "peak": true, "off": "accent/14" } },
-  "motion": { "arrival": { "style": "scan", "ms": 480, "stagger": 60 }, "titles": "decode", "rows": { "style": "slide" }, "value": { "style": "glitch" }, "page": { "style": "wipe" } },
+  "motion": { "arrival": { "stagger": 60 }, "page": { "style": "wipe" } },
   "effects": {
-    "scanlines": { "strength": "{scan}", "every": 3 }, "vignette": { "strength": 0.2 }, "glitch": { "every": 24 },
+    "scanlines": { "strength": "{scan}", "pitch": 3 }, "vignette": { "strength": 0.2 }, "glitch": { "every": 24 },
     "own": [{ "name": "Scan bar and traces", "file": "hud.js", "layer": "over" }]
   }
 }

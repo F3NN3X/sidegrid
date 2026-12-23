@@ -3,8 +3,8 @@ use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
-use sidegrid_formats::Known;
 use sidegrid_formats::worn::{Files, Held, palettes, worn};
+use sidegrid_formats::{Example, Helper, Known, examples};
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -188,6 +188,28 @@ pub struct Package<'a> {
     pub root: &'a Path,
     pub id: &'a str,
     known: Known,
+    /// The other packages its screens can name parts of.
+    others: Vec<Other>,
+    /// What its plugin and theirs give for their saved answers, by the package.
+    examples: Vec<(String, Vec<Example>)>,
+}
+
+struct Other {
+    root: PathBuf,
+    known: Known,
+}
+
+/// What is given beside the package: folders of other packages, and how a plugin's script is run.
+#[derive(Clone, Copy)]
+pub struct Beside<'a> {
+    pub with: &'a [PathBuf],
+    pub helper: &'a Helper,
+}
+
+/// Whether a name a plugin gave is this one of plugin.json, where a * stands for one part.
+fn fits(pattern: &str, name: &str) -> bool {
+    let (p, n): (Vec<&str>, Vec<&str>) = (pattern.split('.').collect(), name.split('.').collect());
+    p.len() == n.len() && p.iter().zip(&n).all(|(p, n)| *p == "*" || p == n)
 }
 
 fn text<'a>(value: &'a Value, key: &str) -> &'a str {
@@ -195,12 +217,50 @@ fn text<'a>(value: &'a Value, key: &str) -> &'a str {
 }
 
 impl<'a> Package<'a> {
-    pub fn read(root: &'a Path, id: &'a str) -> Self {
+    pub fn read(root: &'a Path, id: &'a str, beside: Beside<'_>) -> Self {
+        let folders = beside.with.iter().flat_map(|path| Known::folders(path));
+        let folders = folders.filter(|(other, _)| other != id);
+        let others: Vec<Other> = folders
+            .map(|(id, root)| Other {
+                known: Known::read(&root, &id),
+                root,
+            })
+            .collect();
+        let own = [(id, root)].into_iter();
+        let all = own.chain(
+            others
+                .iter()
+                .map(|o| (o.known.id.as_str(), o.root.as_path())),
+        );
+        let examples = all.map(|(id, root)| (id.to_string(), examples(root, beside.helper)));
         Self {
             root,
             id,
             known: Known::read(root, id),
+            examples: examples.collect(),
+            others,
         }
+    }
+
+    /// It and the others, each with its folder.
+    fn all(&self) -> impl Iterator<Item = (&Path, &Known)> {
+        let others = self.others.iter();
+        [(self.root, &self.known)]
+            .into_iter()
+            .chain(others.map(|one| (one.root.as_path(), &one.known)))
+    }
+
+    /// What a plugin gave, by name. Of two files of answers the first one counts, unless it has nothing for the name.
+    fn given(&self, id: &str) -> Map<String, Value> {
+        let mut given = Map::new();
+        let of = self.examples.iter().filter(|(of, _)| of == id);
+        for (name, value) in of.flat_map(|(_, all)| all).flat_map(|one| &one.values) {
+            let held = given.entry(name.clone()).or_insert(Value::Null);
+            if held.is_null() {
+                *held = value.clone();
+            }
+        }
+        given
     }
 
     fn folder(&self, kind: Kind, name: &str) -> PathBuf {
@@ -234,22 +294,23 @@ impl<'a> Package<'a> {
     fn job(&self, kind: Kind, name: &str, rows: Vec<Vec<Frame>>) -> Job {
         // A widget needs none of the others, and there are many jobs.
         let is_drawn = |one: &str| kind != Kind::Widget || one == name;
-        let widgets = self.known.widgets.iter().filter(|(one, _)| is_drawn(one));
-        let widgets: Map<_, _> = widgets
-            .map(|(name, doc)| (format!("{}/{name}", self.id), doc.clone()))
-            .collect();
-        let names = self.known.widgets.keys().filter(|one| is_drawn(one));
-        let scripts = names.filter_map(|name| {
-            let file = self.folder(Kind::Widget, name).join("view.js");
-            Some((
-                format!("{}/{name}", self.id),
-                fs::read_to_string(file).ok()?.into(),
-            ))
-        });
+        let (mut widgets, mut scripts) = (Map::new(), Map::new());
+        // Only a screen names what is in another package.
+        let many = if kind == Kind::Screen { usize::MAX } else { 1 };
+        for (root, known) in self.all().take(many) {
+            for (one, doc) in known.widgets.iter().filter(|(one, _)| is_drawn(one)) {
+                let whole = format!("{}/{one}", known.id);
+                let file = root.join("widgets").join(one).join("view.js");
+                if let Ok(script) = fs::read_to_string(file) {
+                    scripts.insert(whole.clone(), script.into());
+                }
+                widgets.insert(whole, doc.clone());
+            }
+        }
         let given = json!({
-            "widgets": widgets, "scripts": scripts.collect::<Map<_, _>>(), "sources": self.sources(&BTreeSet::new()), "own": self.own_sources(), "themes": {}, "chosen": [], "files": {},
+            "widgets": widgets, "scripts": scripts, "own": self.own_sources(), "themes": {}, "chosen": [], "files": {},
         });
-        Job {
+        let mut job = Job {
             kind,
             name: name.to_string(),
             file: format!("{}-{name}.png", kind.word()),
@@ -257,7 +318,9 @@ impl<'a> Package<'a> {
             swept: false,
             layouts: Vec::new(),
             given: given.as_object().cloned().unwrap_or_default(),
-        }
+        };
+        self.values(&mut job, &BTreeSet::new());
+        job
     }
 
     /// The files of Sidegrid's own sources as they are now, and not as they were when the page that draws was built: a value that came since
@@ -273,41 +336,29 @@ impl<'a> Package<'a> {
             .collect()
     }
 
-    /// The values of its plugin: those of no connection, and those of each one that is named.
-    fn sources(&self, connections: &BTreeSet<String>) -> Value {
-        let file = self.root.join("plugin/plugin.json");
-        let plugin = fs::read_to_string(file).ok();
-        let plugin =
-            plugin.and_then(|t| serde_json::from_str(t.trim_start_matches('\u{feff}')).ok());
-        let plugin: Value = plugin.unwrap_or_default();
-        let Some(values) = plugin["values"].as_object() else {
-            return json!([]);
-        };
-        let of = |source: String| {
-            let named = values.iter().map(|(name, value)| {
-                let mut value = value.clone();
-                for end in ["min", "max"] {
-                    if let Some(other) = value[end].as_str().and_then(|n| n.strip_prefix("this.")) {
-                        value[end] = format!("{source}.{other}").into();
-                    }
-                }
-                (format!("{source}.{name}"), value)
-            });
-            json!({ "values": named.collect::<Map<_, _>>() })
-        };
-        let own = format!("pkg.{}", self.id);
-        let all = connections.iter().map(|one| of(format!("{own}.{one}")));
-        all.chain([of(own.clone())]).collect()
+    /// The values of its plugin and of the others: what each is, and what it is on the pictures with the usual ones.
+    fn values(&self, job: &mut Job, connections: &BTreeSet<String>) {
+        let (mut sources, mut examples) = (Vec::new(), Map::new());
+        for (root, known) in self.all() {
+            let given = self.given(&known.id);
+            sources.extend(sources_of(root, &known.id, connections, &given));
+            let own = format!("pkg.{}", known.id);
+            let each = connections.iter().map(|one| format!("{own}.{one}"));
+            for source in each.chain([own.clone()]) {
+                let named = given
+                    .iter()
+                    .map(|(name, v)| (format!("{source}.{name}"), v.clone()));
+                examples.extend(named);
+            }
+        }
+        job.given.insert("sources".to_string(), sources.into());
+        job.given.insert("examples".to_string(), examples.into());
     }
 
-    /// Puts a theme of the package into what the page is given.
-    fn wear(&self, job: &mut Job, name: &str) -> Result<(), String> {
-        let (whole, folder) = (
-            format!("{}/{name}", self.id),
-            self.folder(Kind::Theme, name),
-        );
-        let (themes, files) = dressed(&whole, folder)?;
-        put_on(job, &whole, themes, files);
+    /// Puts a theme of a package into what the page is given.
+    fn wear(&self, job: &mut Job, whole: &str, folder: PathBuf) -> Result<(), String> {
+        let (themes, files) = dressed(whole, folder)?;
+        put_on(job, whole, themes, files);
         Ok(())
     }
 
@@ -368,7 +419,7 @@ impl<'a> Package<'a> {
         }
         let mut job = self.job(Kind::Theme, name, rows);
         if whole != "sidegrid/classic" {
-            self.wear(&mut job, name)?;
+            self.wear(&mut job, &whole, self.folder(Kind::Theme, name))?;
         }
         job.given.insert("about".to_string(), whole.into());
         Ok(job)
@@ -429,7 +480,7 @@ impl<'a> Package<'a> {
     fn choices(&self, name: &str) -> Vec<(String, Value)> {
         let presets = self.known.widgets[name]["presets"].as_array();
         let chosen = presets.into_iter().flatten();
-        let chosen = chosen.map(|one| (text(one, "title").to_string(), one["set"].clone()));
+        let chosen = chosen.map(|one| (text(one, "title").to_string(), one["settings"].clone()));
         [(String::new(), json!({}))]
             .into_iter()
             .chain(chosen)
@@ -447,7 +498,7 @@ impl<'a> Package<'a> {
         };
         let named = |(title, set): &(String, Value)| {
             let title = if title.is_empty() { "as it is" } else { title };
-            json!({ "title": title, "set": set })
+            json!({ "title": title, "settings": set })
         };
         let part = |presets: &[(String, Value)]| {
             let mut job = self.job(Kind::Widget, name, Vec::new());
@@ -514,7 +565,8 @@ impl<'a> Package<'a> {
         }
         let mut job = self.job(Kind::Widget, name, rows);
         if let Some(theme) = theme {
-            self.wear(&mut job, theme)?;
+            let whole = format!("{}/{theme}", self.id);
+            self.wear(&mut job, &whole, self.folder(Kind::Theme, theme))?;
         }
         self.files(&mut job, &self.folder(Kind::Widget, name));
         Ok(job)
@@ -531,8 +583,10 @@ impl<'a> Package<'a> {
         let pages = || doc["pages"].as_array().into_iter().flatten();
         let choices = pages().chain([&doc]).map(|one| &one["theme"]);
         let choices: Vec<&Value> = choices.filter(|choice| !choice.is_null()).collect();
-        let mut connections = BTreeSet::new();
-        for card in pages().flat_map(|p| p["cards"].as_array().into_iter().flatten()) {
+        let (mut connections, mut used) = (BTreeSet::new(), BTreeSet::new());
+        let cards = pages().flat_map(|p| p["cards"].as_array().into_iter().flatten());
+        for card in cards.chain(doc["pinned"].as_array().into_iter().flatten()) {
+            used.extend(card["widget"].as_str());
             let several = card["connections"].as_array().into_iter().flatten();
             let named = several
                 .chain([&card["connection"]])
@@ -557,8 +611,18 @@ impl<'a> Package<'a> {
             let mut job = self.job(Kind::Screen, name, rows);
             // A name can't have a dot, so no two pages get the same file.
             job.file = format!("screen-{name}.{id}.png");
-            job.given
-                .insert("sources".to_string(), self.sources(&connections));
+            self.values(&mut job, &connections);
+            for (root, known) in self.all() {
+                let own = |name: &&&str| name.split_once('/').is_some_and(|(id, _)| id == known.id);
+                for widget in used
+                    .iter()
+                    .filter(own)
+                    .filter_map(|name| name.split_once('/'))
+                {
+                    self.files(&mut job, &root.join("widgets").join(widget.1));
+                }
+            }
+            // Its own go before those of a widget that are called the same.
             self.files(&mut job, &folder);
             for choice in &choices {
                 self.choose(&mut job, choice)?;
@@ -568,23 +632,27 @@ impl<'a> Package<'a> {
         pages().map(one).collect()
     }
 
-    /// The theme that a screen or a page of it says, when it is one of the package's.
+    /// The theme that a screen or a page of it says, when it is there and not Classic, which the page has.
     fn choose(&self, job: &mut Job, choice: &Value) -> Result<(), String> {
         let named = choice.as_str().unwrap_or_else(|| text(choice, "use"));
-        let own = named.split_once('/').filter(|(from, _)| *from == self.id);
-        let Some((_, name)) = own.filter(|(_, name)| self.known.themes.contains_key(*name)) else {
+        let found = named.split_once('/').and_then(|(from, name)| {
+            let mut all = self.all();
+            let (root, _) = all.find(|(_, k)| k.id == from && k.themes.contains_key(name))?;
+            Some(root.join("themes").join(name))
+        });
+        let Some(own) = found else {
             return Ok(());
         };
         if named == "sidegrid/classic" {
             return Ok(());
         }
         if job.given["themes"][named].is_null() {
-            self.wear(job, name)?;
+            self.wear(job, named, own.clone())?;
         }
         let Some(options) = choice["options"].as_object().filter(|all| !all.is_empty()) else {
             return Ok(());
         };
-        let held = Held::read(&Files::Folder(self.folder(Kind::Theme, name)));
+        let held = Held::read(&Files::Folder(own));
         let held = held.ok_or("the theme can't be read")?;
         let theme = worn(held, choice["palette"].as_str(), options)?.told("1");
         if let Some(chosen) = job.given["chosen"].as_array_mut() {
@@ -592,6 +660,47 @@ impl<'a> Package<'a> {
         }
         Ok(())
     }
+}
+
+/// The values of the plugin in this folder: those of no connection, and those of each one that is named. What stands for any name is
+/// there by the names it was `given`, too.
+fn sources_of(
+    root: &Path,
+    id: &str,
+    connections: &BTreeSet<String>,
+    given: &Map<String, Value>,
+) -> Vec<Value> {
+    let plugin = fs::read_to_string(root.join("plugin/plugin.json")).ok();
+    let plugin = plugin.and_then(|t| serde_json::from_str(t.trim_start_matches('\u{feff}')).ok());
+    let plugin: Value = plugin.unwrap_or_default();
+    let Some(values) = plugin["values"].as_object() else {
+        return Vec::new();
+    };
+    let mut values = values.clone();
+    for name in given
+        .keys()
+        .filter(|name| !plugin["values"][*name].is_object())
+    {
+        let mut all = plugin["values"].as_object().into_iter().flatten();
+        if let Some((_, value)) = all.find(|(pattern, _)| fits(pattern, name)) {
+            values.insert(name.clone(), value.clone());
+        }
+    }
+    let of = |source: String| {
+        let named = values.iter().map(|(name, value)| {
+            let mut value = value.clone();
+            for end in ["min", "max"] {
+                if let Some(other) = value[end].as_str().and_then(|n| n.strip_prefix("this.")) {
+                    value[end] = format!("{source}.{other}").into();
+                }
+            }
+            (format!("{source}.{name}"), value)
+        });
+        json!({ "values": named.collect::<Map<_, _>>() })
+    };
+    let own = format!("pkg.{id}");
+    let all = connections.iter().map(|one| of(format!("{own}.{one}")));
+    all.chain([of(own.clone())]).collect()
 }
 
 /// So many sizes from the least to the largest, each larger than the one before by the same share.

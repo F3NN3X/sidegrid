@@ -5,10 +5,12 @@
   "type": "object",
   "properties": {
     "box": {
-      "$ref": "box.schema.json"
+      "$ref": "box.schema.json",
+      "description": "The surface."
     },
     "text": {
-      "$ref": "text-style.schema.json"
+      "$ref": "text-style.schema.json",
+      "description": "The letters."
     },
     "vary": {
       "type": "array",

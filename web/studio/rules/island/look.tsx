@@ -54,7 +54,7 @@ function stripOf({ screen, page }: { screen: Screen; page: Page }, island: Islan
     theme: page.theme ?? theme,
     ...(font && { font }),
     ...((page.background ?? background) && { background: page.background ?? background }),
-    island: { ...rest, idle: ["time", "date"], turn: 0, edge: "top", size: "L", scale: 1, offset: 20 },
+    island: { ...rest, idle: ["time", "date"], every: 0, edge: "top", size: "L", scale: 1, inset: 20 },
     pages: [{ id: "one", title: "One", cards: [] }],
   } as Screen;
 }

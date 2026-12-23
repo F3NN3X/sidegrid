@@ -63,7 +63,8 @@
       "pattern": "^$|\\S"
     },
     "icon": {
-      "$ref": "any-icon.schema.json"
+      "$ref": "any-icon.schema.json",
+      "description": "Another icon."
     },
     "colors": {
       "type": "object",
@@ -94,7 +95,8 @@
       "type": "object",
       "properties": {
         "picture": {
-          "$ref": "picture.schema.json"
+          "$ref": "picture.schema.json",
+          "description": "A picture of your own, in place of the widget's."
         },
         "dim": {
           "type": "number",

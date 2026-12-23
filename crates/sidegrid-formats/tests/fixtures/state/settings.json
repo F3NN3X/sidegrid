@@ -1,15 +1,15 @@
 {
   "format": 1,
-  "start": { "login": true, "open": true, "server": true, "tray": true, "bounds": true, "studio": "window" },
-  "look": { "mode": "dark", "zoom": 100, "language": "en-GB", "quiet": false, "free": 10, "refresh": "night" },
-  "units": { "temperature": "C", "wind": "m/s", "clock": "24", "seconds": false, "date": "en-GB", "week": "monday" },
+  "start": { "login": true, "open": true, "tray": true, "bounds": true },
+  "look": { "mode": "dark", "zoom": 100 },
+  "units": { "temperature": "C", "wind": "m/s", "clock": "24", "showSeconds": false, "date": "en-GB", "week": "monday" },
   "network": {
     "others": true,
     "port": 3932,
     "names": ["desk.example"],
     "edit": false,
     "restart": true,
-    "data": { "address": "http://127.0.0.1:8085", "source": "infopanel" }
+    "data": { "address": "http://127.0.0.1:8085" }
   },
   "updates": { "channel": "stable", "check": true, "download": true, "packages": false },
   "safety": {

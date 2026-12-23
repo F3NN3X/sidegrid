@@ -94,10 +94,10 @@ export function changeSetting(widget: Widget, id: string, to: (now: Setting) => 
   const next = whole(to(before));
   const settings = (widget.settings ?? []).map((one) => (one === before ? next : one));
   const presets = (widget.presets ?? []).map((preset): Preset => {
-    const set = preset.set as Record<string, unknown>;
+    const set = preset.settings as Record<string, unknown>;
     if (!Object.hasOwn(set, id)) return preset;
     const value = fitting(next, set[id]);
-    return same(value, set[id]) ? preset : ({ ...preset, set: putField(set, id, value) } as Preset);
+    return same(value, set[id]) ? preset : ({ ...preset, settings: putField(set, id, value) } as Preset);
   });
   return withPresets(withSettings(widget, settings), presets);
 }
@@ -351,9 +351,12 @@ export function withoutSetting(widget: Widget, id: string): Gone | Not {
     if (all.some(([name, one]) => one !== next.layouts?.[name as string]))
       next = { ...next, layouts: Object.fromEntries(all) };
   }
-  if (presets.some(({ set }) => Object.hasOwn(set, id))) {
-    const left = presets.map((one) => ({ ...one, set: putField(one.set as Record<string, unknown>, id, undefined) }));
-    next = withPresets(next, left.filter(({ set }) => Object.keys(set).length > 0) as Preset[]);
+  if (presets.some(({ settings }) => Object.hasOwn(settings, id))) {
+    const left = presets.map((one) => ({
+      ...one,
+      settings: putField(one.settings as Record<string, unknown>, id, undefined),
+    }));
+    next = withPresets(next, left.filter(({ settings }) => Object.keys(settings).length > 0) as Preset[]);
   }
   const count = (of: Widget) => partsOf(of).filter(({ spec }) => !isBox(spec)).length;
   return { widget: next, parts: count(widget) - count(next) };
@@ -368,7 +371,7 @@ function stuck(widget: Widget, id: string): Not {
 export function newPreset(widget: Widget, chosen: Chosen | undefined, called: string): Preset {
   const { presets = [] } = widget;
   const title = called.slice(0, LONGEST.preset);
-  return { id: nextId(idFor(title, new Set(), "look"), idsOf(presets)), title, set: ofPreset(widget, chosen) };
+  return { id: nextId(idFor(title, new Set(), "look"), idsOf(presets)), title, settings: ofPreset(widget, chosen) };
 }
 /** What of these choices a preset can have: nothing that can't be chosen any more, and no picture, as those are the user's own. */
 export const ofPreset = ({ settings = [] }: Widget, chosen: Chosen = {}): Chosen => shared(settings, chosen);

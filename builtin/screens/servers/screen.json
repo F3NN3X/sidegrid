@@ -15,7 +15,7 @@
         { "id": "ping", "widget": "sidegrid/ping", "at": [0, 0, 12, 7] },
         { "id": "drives", "widget": "sidegrid/drives", "at": [0, 7, 12, 6] },
         { "id": "network", "widget": "sidegrid/traffic", "at": [0, 13, 12, 7], "settings": { "graph": true } },
-        { "id": "uptime", "widget": "sidegrid/uptime", "at": [0, 20, 12, 4], "settings": { "seconds": false } }
+        { "id": "uptime", "widget": "sidegrid/uptime", "at": [0, 20, 12, 4], "settings": { "show-seconds": false } }
       ]
     },
     {

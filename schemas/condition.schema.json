@@ -10,7 +10,8 @@
       "type": "object",
       "properties": {
         "value": {
-          "$ref": "value-name.schema.json"
+          "$ref": "value-name.schema.json",
+          "description": "The value that is looked at."
         },
         "is": {
           "$ref": "#/$defs/one-or-more",

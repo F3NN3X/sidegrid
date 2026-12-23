@@ -95,7 +95,7 @@ export const addItems =
   };
 
 /** What only something pinned has, and what means something else on a card. */
-const ONLY = ["edge", "mode", "size", "inset", "swipe", "pages", "name", "at"] as const;
+const ONLY = ["edge", "mode", "size", "inset", "drawer", "pages", "name", "at"] as const;
 /** What of an item is the widget and how it looks. */
 export const bare = (item: Pinned): Pinned => {
   const rest: Partial<Pinned> = { ...item };
@@ -145,7 +145,7 @@ export const moveTo = (id: string, where: Where): Change<Screen> =>
       return { ...put(item, "at", undefined), ...where };
     }
     if (item.at) return item;
-    const rest = (["edge", "size", "inset", "swipe"] as const).reduce((now, key) => put(now, key, undefined), item);
+    const rest = (["edge", "size", "inset", "drawer"] as const).reduce((now, key) => put(now, key, undefined), item);
     return settled(doc, { ...rest, ...where });
   });
 
@@ -154,7 +154,7 @@ export const setFloats = (id: string, isOver: boolean): Change<Screen> =>
   onItem(id, (item) => {
     if (floats(item) === isOver) return item;
     // Only what lies over the page can hide until it is swiped in.
-    return isOver ? { ...item, mode: "float" } : put(put(item, "swipe", undefined), "mode", undefined);
+    return isOver ? { ...item, mode: "float" } : put(put(item, "drawer", undefined), "mode", undefined);
   });
 
 /** Whether that page has what is pinned. What would take the room from cards that are there floats from then on. */
@@ -221,7 +221,7 @@ function opensOf(node: unknown): string[] {
 
 /** What of a rail works on a screen with these pages. */
 const railOn = (rail: NonNullable<Pinned["rail"]>, pages: ReadonlySet<string>): RailItem[] =>
-  rail.map((one) => withoutLost(one, pages)).filter((one) => !("key" in one) || one.tap !== undefined);
+  rail.map((one) => withoutLost(one, pages)).filter((one) => !("title" in one) || one.tap !== undefined);
 
 /** Whether it is on any page that this screen has. */
 export const hasPage = ({ pages: on }: Pinned, { pages }: Screen): boolean =>

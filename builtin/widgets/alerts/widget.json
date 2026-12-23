@@ -59,7 +59,7 @@
     },
     {
       "type": "number",
-      "id": "lines",
+      "id": "limit",
       "title": "At most",
       "min": 1,
       "max": 50,
@@ -74,7 +74,7 @@
     {
       "id": "newest",
       "title": "Only the newest",
-      "set": {
+      "settings": {
         "view": "newest"
       }
     }
@@ -103,7 +103,7 @@
         "sort": "-item.since",
         "grow": 1,
         "empty": "Nothing now",
-        "limit": "set.lines",
+        "limit": "set.limit",
         "gap": 8,
         "as": {
           "row": [
@@ -147,7 +147,7 @@
         "sort": "-item.since",
         "grow": 1,
         "empty": "Nothing yet",
-        "limit": "set.lines",
+        "limit": "set.limit",
         "gap": 8,
         "as": {
           "row": [

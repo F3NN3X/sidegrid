@@ -70,9 +70,14 @@ it("takes away what opens a page with that page, and leaves everything else", ()
     { title: "Out", do: to("gone"), hold: to("here") },
     { title: "In", do: to("here") },
   ];
-  const settings = { list: [], rows: [[1], []], own: [{ page: "gone", keys: "ctrl" }, { set: to("gone") }], buttons };
+  const settings = {
+    list: [],
+    rows: [[1], []],
+    own: [{ page: "gone", keys: "ctrl" }, { remember: to("gone") }],
+    buttons,
+  };
   const left = { ...settings, buttons: [{ title: "Out", hold: to("here") }, buttons[1]] };
-  const rail = [{ pages: true }, { id: "a", key: "A", tap: to("gone") }, { id: "b", key: "B", tap: { keys } }];
+  const rail = [{ pages: true }, { id: "a", title: "A", tap: to("gone") }, { id: "b", title: "B", tap: { keys } }];
   const card = { id: "c", widget: "sidegrid/clock", at: [0, 0, 1, 1], settings };
   const more = { tap: to("gone"), hold: to("here"), swipe: { left: to("gone"), right: to("here") } };
   const screen = {

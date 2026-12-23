@@ -95,22 +95,23 @@ widget.json: which values to show and how they belong together. No colours, no s
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `format` | `1` | The version of the format. | yes |
+| `savedBy` | [SavedBy](README.md#savedby) | The version of Sidegrid that saved it. Sidegrid writes it. | no |
 | `title` | text | The name people see. | yes |
 | `about` | text | What it shows, in a sentence. | no |
-| `icon` | [IconName](README.md#iconname) | The icons that come with Sidegrid. | yes |
-| `size` | [WidgetSize](#widgetsize) | How large a card with this widget is, in px, edges included. | no |
+| `icon` | [IconName](README.md#iconname) | Its icon in the studio and in front of the title. | yes |
+| `size` | [WidgetSize](#widgetsize) | How large a card with it is. | no |
 | `needs` | [Condition](conditions-and-actions.md#condition) | Until this holds, the widget shows its idle text. | no |
 | `idle` | [Template](README.md#template) | What to say when there's nothing to show. | no |
 | `hint` | [Template](README.md#template) | What to do about it. | no |
 | `source` | text | A source of Sidegrid's own that can have several places, such as weather. Its values are then read as this. A copy of a package's widget has its package here: pkg.f3nn3x.proxmox. | no |
 | `several` | `true` or `false` | The card can show several connections at once. Lists are joined. | no |
-| `backdrop` | [Backdrop](#backdrop) | A picture from the data, behind the content. | no |
+| `backdrop` | [Backdrop](#backdrop) | A picture from the data, behind the whole widget. | no |
 | `settings` | list of [Setting](#setting) | What the user can choose. | no |
 | `presets` | list of [Preset](#preset) | Ready-made choices of settings. | no |
 | `my` | object of text, number or `true` or `false`, by name | The widget's own memory, with what it starts as. Read it as my. and its name. | no |
 | `rest` | number (5 to 3600) | Seconds without a touch before my goes back to the start. | no |
 | `view` | [Element](elements.md#element) | What the widget shows. | no |
-| `layouts` | object of [Element](elements.md#element), by name | Other arrangements, by name. pick or a theme chooses them. | no |
+| `layouts` | object of [Element](elements.md#element), by name | Other arrangements, by name. pick chooses them, or the card. | no |
 | `pick` | list of [Pick](#pick) | Which arrangement to use. The first that fits counts, otherwise view. | no |
 | `details` | [Details](#details) | More about one item of a list. The app decides whether it opens in the card or over the page. | no |
 | `script` | `view.js` | The view comes from this script instead. | no |
@@ -159,7 +160,7 @@ Every one of them also has:
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `id` | [Id](README.md#id) | A name: small letters, digits and dashes, at most 48, not starting with a dash. | yes |
+| `id` | [Id](README.md#id) | What stands after set. where it is read. Never change it once it is shared. | yes |
 | `title` | text | The name people see. | yes |
 | `hint` | text | A sentence more. | no |
 | `if` | [Condition](conditions-and-actions.md#condition) | Only shown while this holds. | no |
@@ -170,8 +171,8 @@ On or off.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `type` | `switch` | Always `switch`. | yes |
-| `default` | `true` or `false` | — | yes |
+| `type` | `switch` | Which kind of setting. | yes |
+| `default` | `true` or `false` | Whether it is on until somebody changes it. | yes |
 
 It also has the fields every form of [Setting](#setting) has.
 
@@ -181,7 +182,7 @@ A number.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `type` | `number` | Always `number`. | yes |
+| `type` | `number` | Which kind of setting. | yes |
 | `default` | number | What it is until somebody changes it. | yes |
 | `min` | number | The lowest it can be. | no |
 | `max` | number | The highest it can be. | no |
@@ -197,7 +198,7 @@ One of several, or several with many. Either written here, or taken from a list.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `type` | `choice` | Always `choice`. | yes |
+| `type` | `choice` | Which kind of setting. | yes |
 | `default` | text or number or list of text or number | What is chosen until somebody changes it. | yes |
 | `options` | list of [SettingOption](#settingoption) | What there is to choose from. | no |
 | `from` | [ValueName](README.md#valuename) | A list to choose from, such as the graphics cards. | no |
@@ -210,8 +211,8 @@ It also has the fields every form of [Setting](#setting) has.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `value` | text or number | — | yes |
-| `title` | text | — | yes |
+| `value` | text or number | What the setting is when this is chosen. | yes |
+| `title` | text | The name people see. | yes |
 
 ## TextSetting
 
@@ -219,8 +220,8 @@ Text.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `type` | `text` | Always `text`. | yes |
-| `default` | text | — | yes |
+| `type` | `text` | Which kind of setting. | yes |
+| `default` | text | What it says until somebody changes it. | yes |
 | `max` | whole number (1 to 2000) | At most this many letters. | no |
 
 It also has the fields every form of [Setting](#setting) has.
@@ -231,7 +232,7 @@ A date and a time.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `type` | `time` | Always `time`. | yes |
+| `type` | `time` | Which kind of setting. | yes |
 | `default` | text | Such as 2027-01-01T00:00, in this PC's time, or empty. | yes |
 
 It also has the fields every form of [Setting](#setting) has.
@@ -242,7 +243,7 @@ A value the user picks.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `type` | `value` | Always `value`. | yes |
+| `type` | `value` | Which kind of setting. | yes |
 | `default` | text | A value's name, or empty. | yes |
 | `only` | list of `number`, `text`, `word`, `bool`, `time`, `list`, `series`, `picture`, `video`, `color` or `meter` | Only values of these types. | no |
 
@@ -254,8 +255,8 @@ Several values the user picks.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `type` | `values` | Always `values`. | yes |
-| `default` | list of [ValueName](README.md#valuename) | — | yes |
+| `type` | `values` | Which kind of setting. | yes |
+| `default` | list of [ValueName](README.md#valuename) | Which values are there until somebody changes them. | yes |
 | `max` | whole number (1 to 60) | At most this many. | no |
 
 It also has the fields every form of [Setting](#setting) has.
@@ -266,8 +267,8 @@ An icon.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `type` | `icon` | Always `icon`. | yes |
-| `default` | [IconName](README.md#iconname) or `""` | — | yes |
+| `type` | `icon` | Which kind of setting. | yes |
+| `default` | [IconName](README.md#iconname) or `""` | The icon until somebody changes it. "" is none. | yes |
 
 It also has the fields every form of [Setting](#setting) has.
 
@@ -277,7 +278,7 @@ A picture of the user's own.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `type` | `picture` | Always `picture`. | yes |
+| `type` | `picture` | Which kind of setting. | yes |
 
 It also has the fields every form of [Setting](#setting) has.
 
@@ -287,8 +288,8 @@ What a touch does.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `type` | `action` | Always `action`. | yes |
-| `default` | [Actions](conditions-and-actions.md#actions) | One action, several that follow each other, or the name of a setting or field that holds them. | no |
+| `type` | `action` | Which kind of setting. | yes |
+| `default` | [Actions](conditions-and-actions.md#actions) | What it does until somebody changes it. | no |
 
 It also has the fields every form of [Setting](#setting) has.
 
@@ -298,11 +299,11 @@ A list the user fills in, such as keys.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `type` | `list` | Always `list`. | yes |
+| `type` | `list` | Which kind of setting. | yes |
 | `fields` | list of [ListField](#listfield) | What each item has. | yes |
 | `max` | whole number (1 to 100) | At most this many. | no |
 | `key` | [Id](README.md#id) | The field that names an item. One of them is then read by it: set.icons.{item.id}.icon. | no |
-| `default` | list of object | — | yes |
+| `default` | list of object | The items until somebody changes them. | yes |
 
 It also has the fields every form of [Setting](#setting) has.
 
@@ -329,9 +330,9 @@ A name for a set of settings.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `id` | [Id](README.md#id) | A name: small letters, digits and dashes, at most 48, not starting with a dash. | yes |
+| `id` | [Id](README.md#id) | What the studio calls it. Never change it once it is shared. | yes |
 | `title` | text | The name people see. | yes |
-| `set` | object | Settings and their values. | yes |
+| `settings` | object | Settings and their values. | yes |
 
 ## Swipe
 
@@ -410,7 +411,7 @@ More about one item of a list. The app decides whether it opens in the card or o
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `id` | [Id](README.md#id) | A name: small letters, digits and dashes, at most 48, not starting with a dash. | yes |
+| `id` | [Id](README.md#id) | What a card calls it, to switch it off. | yes |
 | `title` | text | The name people see, to switch it off. | yes |
 | `when` | [Condition](conditions-and-actions.md#condition) | Opens each item this starts to hold for. | yes |
-| `for` | number (5 to 120) | Seconds it stays open. 20 when left out. | no |
+| `seconds` | number (5 to 120) | How many seconds it stays open. 20 when left out. | no |

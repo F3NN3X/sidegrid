@@ -75,7 +75,7 @@ export function VideoElement({ spec, scope }: { spec: Video; scope: Scope }) {
       className="video"
       {...common(spec)}
       data-fit={fit}
-      data-wanted={name || undefined}
+      data-wanted={(isSeen && name) || undefined}
       data-there={isThere ? "" : undefined}
       ref={node}
       {...touched}

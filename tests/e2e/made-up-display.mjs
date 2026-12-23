@@ -4,7 +4,7 @@ import { extname, join } from "node:path";
 import { listen } from "./server.mjs";
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
-const UNITS = { temperature: "C", wind: "m/s", clock: "24", seconds: true, date: "en-GB" };
+const UNITS = { temperature: "C", wind: "m/s", clock: "24", showSeconds: true, date: "en-GB" };
 
 /**
  * A server that has only what the test says, and says it when the test wants: for lists whose rows come and go, and for what comes 20 times

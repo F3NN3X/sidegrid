@@ -26,7 +26,7 @@
       "if": { "value": "set.view", "is": "one" }
     }
   ],
-  "presets": [{ "id": "one", "title": "One drive", "set": { "view": "one" } }],
+  "presets": [{ "id": "one", "title": "One drive", "settings": { "view": "one" } }],
   "pick": [
     { "below": { "width": 400 }, "if": { "value": "set.view", "is": "one" }, "use": "one-narrow" },
     { "if": { "value": "set.view", "is": "one" }, "use": "one" }

@@ -169,12 +169,12 @@
     }
   ],
   "presets": [
-    { "id": "graphs", "title": "Graphs", "set": { "view": "graphs" } },
-    { "id": "gauges", "title": "Gauges", "set": { "view": "gauges" } },
+    { "id": "graphs", "title": "Graphs", "settings": { "view": "graphs" } },
+    { "id": "gauges", "title": "Gauges", "settings": { "view": "gauges" } },
     {
       "id": "everything",
       "title": "Everything",
-      "set": { "sections": ["CPU", "GPU", "Memory", "GPU memory", "Drives", "Network"] }
+      "settings": { "sections": ["CPU", "GPU", "Memory", "GPU memory", "Drives", "Network"] }
     }
   ],
   "pick": [

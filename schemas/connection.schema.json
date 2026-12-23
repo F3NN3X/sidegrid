@@ -5,7 +5,8 @@
   "type": "object",
   "properties": {
     "id": {
-      "$ref": "id.schema.json"
+      "$ref": "id.schema.json",
+      "description": "What asks, commands and saved connections call this kind. Never change it once it is shared."
     },
     "title": {
       "type": "string",
@@ -51,18 +52,20 @@
       "description": "What else the user fills in. Secrets are only used for signing in.",
       "maxItems": 20
     },
-    "limit": {
+    "rate": {
       "type": "object",
       "properties": {
         "requests": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 10000
+          "maximum": 10000,
+          "description": "At most this many requests."
         },
         "seconds": {
           "type": "number",
           "minimum": 1,
-          "maximum": 86400
+          "maximum": 86400,
+          "description": "In so many seconds."
         }
       },
       "required": [
@@ -71,7 +74,7 @@
       ],
       "additionalProperties": false,
       "title": "RequestLimit",
-      "description": "How much the service allows. The app holds the rest back."
+      "description": "How many requests the service allows in what time. The app holds the rest back."
     },
     "setup": {
       "type": "array",

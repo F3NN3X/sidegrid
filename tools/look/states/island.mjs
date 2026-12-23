@@ -113,7 +113,7 @@ const files = {
   "screens/look-island": screen("Desk", { rules }),
   "screens/look-island-none": screen("Kitchen"),
   "screens/look-island-many": screen(LONG.slice(0, 58), { rules: many }),
-  "screens/look-island-values": screen("Values", { idle: ["time", "values"], values, turn: 5 }),
+  "screens/look-island-values": screen("Values", { idle: ["time", "values"], values, every: 5 }),
   "screens/look-island-left": screen("Left", { edge: "left", shape: "notch", colors: "black", rules }),
   "screens/look-island-tall": screen("Tall", { edge: "bottom", rules }, { size: { width: 720, height: 1280 } }),
 };

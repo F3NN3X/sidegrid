@@ -126,7 +126,9 @@ fn stored(store: &Store, kind: Kind, id: &str) -> Result<Option<Value>, Refused>
 fn now(store: &Store, doc: &Doc) -> Result<Option<Value>, Refused> {
     match store.read(doc) {
         Ok(read) => Ok(serde_json::from_slice(&read.json).ok()),
-        Err(Refused::Missing | Refused::NoTheme | Refused::Broken(..)) => Ok(None),
+        Err(Refused::Missing | Refused::NoTheme | Refused::Broken(..) | Refused::OfLater(..)) => {
+            Ok(None)
+        }
         Err(why) => Err(why),
     }
 }

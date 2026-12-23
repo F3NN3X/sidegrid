@@ -13,14 +13,14 @@
       "$ref": "../value-name.schema.json",
       "description": "A list."
     },
-    "by": {
+    "of": {
       "$ref": "../id.schema.json",
       "description": "The field that is each one's part."
     }
   },
   "required": [
     "share",
-    "by"
+    "of"
   ],
   "unevaluatedProperties": false
 }

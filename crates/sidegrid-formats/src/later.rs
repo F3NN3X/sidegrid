@@ -1,0 +1,65 @@
+//! Files of a later version. They aren't broken: they say who saved them or what they need, and nobody touches them.
+use serde_json::Value;
+
+/// This version. Every document of the app says under `savedBy` which one saved it.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+fn numbers(version: &str) -> Option<[u64; 3]> {
+    let mut parts = version.split(['-', '+']).next()?.split('.');
+    let mut next = || parts.next()?.parse().ok();
+    Some([next()?, next()?, next()?])
+}
+
+/// The version in this place as people say it, when it comes after this one: `2.1`.
+fn after(doc: &Value, at: &str) -> Option<String> {
+    let said = doc.pointer(at)?.as_str().and_then(numbers)?;
+    let [major, minor, patch] = said;
+    (Some(said) > numbers(VERSION)).then(|| match patch {
+        0 => format!("{major}.{minor}"),
+        _ => format!("{major}.{minor}.{patch}"),
+    })
+}
+
+/// The later version that saved this document. This one can often read it all the same.
+pub fn saved_by_later(doc: &Value) -> Option<String> {
+    after(doc, "/savedBy")
+}
+
+/// What to say of one that a later version saved, when this one can't read it.
+pub fn cannot_read(by: &str) -> String {
+    format!("Sidegrid {by} saved it, and this version can't read it")
+}
+
+/// Why a document of this format can't be read here, when it says itself that it is of a later version: a package by what it needs, and
+/// everything by its format.
+pub fn later(title: &str, doc: &Value) -> Option<String> {
+    let needs = after(doc, "/needs/sidegrid").filter(|_| title == "Package");
+    if let Some(needs) = needs {
+        return Some(format!("this needs Sidegrid {needs}"));
+    }
+    let format = doc.get("format").and_then(Value::as_u64);
+    format.filter(|format| *format > 1).map(|_| {
+        let by = saved_by_later(doc);
+        by.map_or("this needs a later Sidegrid".into(), |by| cannot_read(&by))
+    })
+}
+
+#[test]
+fn what_is_of_a_later_one_says_so_and_nothing_else_does() {
+    use serde_json::json;
+    let says = |title, doc| later(title, &doc);
+    let needs = |version| json!({ "format": 1, "needs": { "sidegrid": version }, "new": 1 });
+    let said = Some("this needs Sidegrid 2.1".to_string());
+    assert_eq!(says("Package", needs("2.1.0")), said);
+    assert_eq!(says("Package", needs("2.0.0")), None);
+    assert_eq!(says("Widget", needs("2.1.0")), None);
+    let said = Some("this needs a later Sidegrid".to_string());
+    assert_eq!(says("Widget", json!({ "format": 2 })), said);
+    assert_eq!(says("Theme", json!({ "format": 1 })), None);
+    let by = |version| saved_by_later(&json!({ "savedBy": version }));
+    assert_eq!(by("99.1.2").as_deref(), Some("99.1.2"));
+    assert_eq!(by("99.1.0-beta.1").as_deref(), Some("99.1"));
+    assert_eq!((by(VERSION), by("later")), (None, None));
+    let said = says("Theme", json!({ "format": 2, "savedBy": "99.0.0" }));
+    assert_eq!(said, Some(cannot_read("99.0")));
+}

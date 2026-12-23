@@ -16,7 +16,8 @@
   ],
   "properties": {
     "bar": {
-      "$ref": "../value-name.schema.json"
+      "$ref": "../value-name.schema.json",
+      "description": "The value that fills it."
     },
     "upright": {
       "type": "boolean",

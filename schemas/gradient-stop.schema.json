@@ -4,7 +4,8 @@
   "type": "object",
   "properties": {
     "color": {
-      "$ref": "color.schema.json"
+      "$ref": "color.schema.json",
+      "description": "The colour there."
     },
     "at": {
       "anyOf": [
@@ -25,5 +26,6 @@
     "color",
     "at"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "description": "One colour of a gradient, with its place."
 }

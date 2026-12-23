@@ -41,8 +41,8 @@
     }
   ],
   "presets": [
-    { "id": "numbers", "title": "Numbers", "set": { "values": "on" } },
-    { "id": "speed", "title": "Speed", "set": { "metric": "Speed" } }
+    { "id": "numbers", "title": "Numbers", "settings": { "values": "on" } },
+    { "id": "speed", "title": "Speed", "settings": { "metric": "Speed" } }
   ],
   "pick": [
     { "if": { "value": "set.values", "is": "on" }, "use": "numbers" },

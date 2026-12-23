@@ -366,7 +366,7 @@ fn what_a_widget_reaches_is_found_however_it_is_written() {
             &mut doc,
             "/presets",
             Some(
-                json!([{ "id": "p", "title": "P", "set": { "addr": "https://preset.example/x" } }]),
+                json!([{ "id": "p", "title": "P", "settings": { "addr": "https://preset.example/x" } }]),
             ),
         );
         let dir = package(601, Widget, &doc.to_string());
@@ -692,7 +692,7 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
         ),
         mistake(
             Widget,
-            vec![("/format", Some(json!(2)))],
+            vec![("/format", Some(json!(0)))],
             "format",
             "exactly 1",
         ),
@@ -1018,8 +1018,8 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
         ),
         mistake(
             Everything,
-            vec![("/presets/0/set/rows", Some(json!(99)))],
-            "presets[0].set.rows",
+            vec![("/presets/0/settings/rows", Some(json!(99)))],
+            "presets[0].settings.rows",
             "above the highest",
         ),
         mistake(
@@ -1422,20 +1422,20 @@ fn a_plugin_that_does_not_fit_itself_is_told_so() {
         ),
         slip(
             "plugin/plugin.json",
-            vec![("/asks/slow/needs", Some(json!("stats")))],
-            "asks.slow.needs",
+            vec![("/asks/slow/after", Some(json!("stats")))],
+            "asks.slow.after",
             "did you mean \"status\"",
         ),
         slip(
             "plugin/plugin.json",
-            vec![("/asks/status/needs", Some(json!("slow")))],
-            "asks.status.needs",
-            "needs itself",
+            vec![("/asks/status/after", Some(json!("slow")))],
+            "asks.status.after",
+            "comes after itself",
         ),
         slip(
             "plugin/plugin.json",
-            vec![("/commands/restart/then", Some(json!("satus")))],
-            "commands.restart.then",
+            vec![("/commands/restart/refresh", Some(json!("satus")))],
+            "commands.restart.refresh",
             "did you mean \"status\"",
         ),
         slip(
@@ -1803,7 +1803,7 @@ fn long_chains_and_long_words_finish_quickly() {
     });
     // Past the schema's size caps, so the walk itself is what is being tried.
     let mut sink = Sink::new("theme.json");
-    sidegrid_formats::theme::check(&doc, Path::new("."), None, &[], &mut sink);
+    sidegrid_formats::theme::check(&doc, Path::new("."), None, &mut sink);
     assert!(sink.findings.len() <= 201);
     assert!(
         sink.findings
@@ -2122,6 +2122,62 @@ fn a_package_opens_no_screen_that_it_does_not_have() {
         .iter()
         .find(|f| f.at.ends_with("tap.screen"));
     assert_eq!(found.map(|f| f.level), Some(Level::Error));
+}
+
+/// As a word, or with only a type, a parameter can be missing without its author having thought of it.
+#[test]
+fn a_command_says_what_it_can_do_without_where_it_sends_it() {
+    let root = std::env::temp_dir().join(format!("sidegrid-without-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    let dir = root.join("f3nn3x.everything");
+    copy_all(&everything(), &dir);
+    let path = dir.join("plugin/plugin.json");
+    let old = read(&path);
+    let sent = [
+        (json!({ "path": "api/{word}/restart" }), "send.path"),
+        (json!({ "path": "api/restart?box={word}" }), "send.path"),
+        (
+            json!({ "path": "api", "body": { "a": [{ "id": "{word}" }] } }),
+            "send.body.a[0].id",
+        ),
+        (
+            json!({ "path": "api", "body": { "id": "a{word}" } }),
+            "send.body.id",
+        ),
+        (
+            json!({ "path": "api", "form": { "id": "{word}" } }),
+            "send.form.id",
+        ),
+    ];
+    let cases = [
+        (json!("text"), true),
+        (json!({ "type": "text", "about": "A word." }), true),
+        (json!({ "type": "text", "required": false }), false),
+        (json!({ "type": "text", "required": true }), false),
+    ];
+    for (send, at) in sent {
+        for (word, warns) in &cases {
+            let mut doc = old.clone();
+            doc["commands"]["pause"]["with"] = json!({ "word": word, "unused": "text" });
+            doc["commands"]["pause"]["send"] = send.clone();
+            doc["commands"]["pause"]["send"]["method"] = json!("POST");
+            fs::write(&path, doc.to_string()).expect("changed");
+            let report = check_package_with(&dir, &lab(), &setup());
+            let of_command = |f: &&sidegrid_formats::Finding| f.at.starts_with("commands.pause");
+            let found: Vec<_> = report.findings.iter().filter(of_command).collect();
+            let found: Vec<_> = found.iter().map(|f| (f.at.as_str(), f.level)).collect();
+            let at = format!("commands.pause.{at}");
+            // Nothing in the address can be left out, whatever is said.
+            let is_needed = at.ends_with("send.path") && word["required"] == false;
+            let wanted = (*warns || is_needed).then_some((at.as_str(), Level::Warning));
+            assert_eq!(
+                found,
+                wanted.into_iter().collect::<Vec<_>>(),
+                "{word} {doc}"
+            );
+        }
+    }
+    let _ = fs::remove_dir_all(&root);
 }
 
 /// A theme can go, or lose a palette or an option, after the user chose it: that may not keep their screen from being saved. Nobody

@@ -47,7 +47,8 @@ fn distance(a: &str, b: &str) -> usize {
 /// `a, b and c` as the text of a fix.
 pub fn list<'a>(words: impl IntoIterator<Item = &'a str>) -> String {
     let words: Vec<&str> = words.into_iter().collect();
-    const SHOWN: usize = 24;
+    /// All icons and all widgets fit. A longer list, such as that of all values, is read in the guide.
+    const SHOWN: usize = 100;
     let mut text = words
         .iter()
         .take(SHOWN)
@@ -55,7 +56,8 @@ pub fn list<'a>(words: impl IntoIterator<Item = &'a str>) -> String {
         .collect::<Vec<_>>()
         .join(", ");
     if words.len() > SHOWN {
-        text.push_str(", ...");
+        let more = words.len() - SHOWN;
+        text.push_str(&format!(" and {more} more: the guide has them all"));
     }
     text
 }

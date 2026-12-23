@@ -12,10 +12,12 @@
       "type": "object",
       "properties": {
         "from": {
-          "$ref": "free-color.schema.json"
+          "$ref": "free-color.schema.json",
+          "description": "The first colour."
         },
         "to": {
-          "$ref": "free-color.schema.json"
+          "$ref": "free-color.schema.json",
+          "description": "The last colour."
         },
         "angle": {
           "type": "number",
@@ -29,7 +31,8 @@
         "to"
       ],
       "additionalProperties": false,
-      "title": "BackgroundGradient"
+      "title": "BackgroundGradient",
+      "description": "Two colours that go over into each other."
     },
     "picture": {
       "$ref": "picture.schema.json",
@@ -85,7 +88,8 @@
       "type": "object",
       "properties": {
         "color": {
-          "$ref": "free-color.schema.json"
+          "$ref": "free-color.schema.json",
+          "description": "Which colour."
         },
         "by": {
           "type": "number",
@@ -99,7 +103,8 @@
         "by"
       ],
       "additionalProperties": false,
-      "title": "Tint"
+      "title": "Tint",
+      "description": "A colour over the picture."
     }
   },
   "additionalProperties": false,

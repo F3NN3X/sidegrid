@@ -70,6 +70,21 @@ pub struct Info {
     pub by_key: bool,
     /// For a list: what each item has. None for a list of picked values or words.
     pub fields: Option<Vec<(String, Info)>>,
+    /// For a word: what is written for each of those it says it can be.
+    pub words: Vec<String>,
+}
+
+fn words(def: &Value) -> Vec<String> {
+    let all = |key: &str| {
+        def.get(key)
+            .and_then(Value::as_object)
+            .into_iter()
+            .flatten()
+    };
+    let named = all("map").filter_map(|(_, label)| Some(label.as_str()?.to_string()));
+    let is_named = |word: &String| all("map").any(|(named, _)| named == word);
+    let plain = all("states").map(|(word, _)| word.clone());
+    named.chain(plain.filter(|word| !is_named(word))).collect()
 }
 
 impl Info {
@@ -81,6 +96,7 @@ impl Info {
             together: false,
             by_key: false,
             fields: None,
+            words: Vec::new(),
         }
     }
 
@@ -107,6 +123,11 @@ impl Info {
                 fields.or(Some(Vec::new()))
             } else {
                 None
+            },
+            words: if kind == Kind::Word {
+                words(def)
+            } else {
+                Vec::new()
             },
         }
     }

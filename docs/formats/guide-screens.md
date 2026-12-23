@@ -4,10 +4,10 @@ A screen is a set of pages made for one shape of display: which widgets lie wher
 
 ## How to work
 
-1. `sidegrid new screen acme.overview` makes a package folder that already passes `sidegrid check`. The name is `publisher.name`: small letters, digits and dashes, with a dot between.
-2. Change `screens/<name>/screen.json`. The widgets it uses are named `publisher.name/widget`, or `sidegrid/widget` for the ones that come with Sidegrid.
-3. Run `sidegrid check <folder>` after every change. It says what is wrong, where, and how to fix it. Run `sidegrid check <folder> --strict` before you share: it fails on warnings too.
-4. Run `sidegrid picture <folder>` and look at `pictures/screen-<name>.<page>.png`: each page with made-up values, usual ones and long ones. It also lists what has no room on its card or is hard to read. It uses the Microsoft Edge on your PC, without a network, and `--only <name>` draws one of them.
+1. `sidegrid new screen acme.overview` makes a package folder that already passes `sidegrid check`. The name is `publisher.name`: small letters, digits and dashes, with a dot between. Run it where the folder is to lie, and not inside another package. In it is `AGENTS.md`: this guide with everything a screen may hold.
+2. Change `screens/<name>/screen.json`. The widgets it uses are named `publisher.name/widget`, or `sidegrid/widget` for the ones that come with Sidegrid, which are listed in the reference.
+3. Run `sidegrid check <folder>` after every change. It says what is wrong, where, and how to fix it. Run `sidegrid check <folder> --strict` before you share: it fails on warnings too. When the screen uses widgets or themes of other packages, give their folders, as in `sidegrid check acme.overview --with acme.demo acme.dusk`: without them nothing of those is checked, and that is a warning.
+4. Run `sidegrid picture <folder>` and look at `pictures/screen-<name>.<page>.png`: each page with made-up values, usual ones and long ones. It also lists what has no room on its card or is hard to read. It uses the Microsoft Edge on your PC, without a network, and `--only <name>` draws one of them. It takes `--with` like `check` does, and only then draws what is in other packages.
 5. Look at it in Sidegrid, on a display of the shape you made it for and on another one.
 
 ## A small screen
@@ -49,6 +49,8 @@ Two pages on a display of 1920 by 480 pixels, on a grid of 12 columns and 6 rows
 ```
 
 A card is a widget on a page. `at` is the column, the row, the number of columns and the number of rows, counting from 0. `settings` change what the widget offers. A rule shows its page while its `when` holds; the first rule that holds wins.
+
+A rule can read a value of a plugin too. A ready-made screen knows no connection, so a `*` stands in its place: `"when": { "value": "pkg.acme.status.*.cpu", "above": 90 }` is the value `cpu` of the plugin in `acme.status`.
 
 ## What makes a good screen
 

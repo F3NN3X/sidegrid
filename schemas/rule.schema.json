@@ -5,10 +5,12 @@
   "type": "object",
   "properties": {
     "id": {
-      "$ref": "id.schema.json"
+      "$ref": "id.schema.json",
+      "description": "What the log and the studio call it."
     },
     "when": {
-      "$ref": "condition.schema.json"
+      "$ref": "condition.schema.json",
+      "description": "What has to hold."
     },
     "page": {
       "$ref": "id.schema.json",

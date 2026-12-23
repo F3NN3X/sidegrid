@@ -77,7 +77,7 @@
     },
     {
       "type": "switch",
-      "id": "seconds",
+      "id": "show-seconds",
       "title": "Seconds",
       "default": false,
       "if": {
@@ -90,21 +90,21 @@
     {
       "id": "tiles",
       "title": "Tiles",
-      "set": {
+      "settings": {
         "view": "tiles"
       }
     },
     {
       "id": "big",
       "title": "One large number",
-      "set": {
+      "settings": {
         "view": "big"
       }
     },
     {
       "id": "line",
       "title": "One line",
-      "set": {
+      "settings": {
         "view": "line"
       }
     }
@@ -216,7 +216,7 @@
             "justify": "center",
             "gap": 2,
             "drop": 3,
-            "if": "set.seconds"
+            "if": "set.show-seconds"
           }
         ],
         "gap": 8,
@@ -467,7 +467,7 @@
               "gap": 2,
               "box": "tile",
               "drop": 3,
-              "if": "set.seconds"
+              "if": "set.show-seconds"
             }
           ],
           "gap": 8,
@@ -794,7 +794,7 @@
           "size": "M",
           "if": {
             "all": [
-              "set.seconds",
+              "set.show-seconds",
               {
                 "any": [
                   {
@@ -828,7 +828,7 @@
           "size": "M",
           "if": {
             "all": [
-              "!set.seconds",
+              "!set.show-seconds",
               {
                 "any": [
                   {

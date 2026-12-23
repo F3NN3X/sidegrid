@@ -342,7 +342,7 @@ export function OwnSettings({ work, onChoose }: Pick<Props, "work" | "onChoose">
     if (isNot(gone)) return setWhy(`“${title}” stays. ${gone.why}.`);
     const { parts, others } = usesOf(widget, id);
     const names = [...new Set([...parts.map(({ name }) => name), ...others])];
-    const inPresets = presets.filter(({ set }) => Object.hasOwn(set, id)).length;
+    const inPresets = presets.filter(({ settings }) => Object.hasOwn(settings, id)).length;
     const says = [
       names.length > 0 && `It is used by: ${names.join(", ")}. There it is from now on what it was at first.`,
       gone.parts > 0 &&
@@ -439,7 +439,7 @@ export function Presets({ work, chosen, onChosen }: Omit<Props, "onChoose">) {
         items={presets}
         isChanged={(a, b) => (a as Preset).id === (b as Preset).id}
         say={(one) => {
-          const count = Object.keys((one as Preset).set).length;
+          const count = Object.keys((one as Preset).settings).length;
           return { title: (one as Preset).title, about: `${count} ${count === 1 ? "setting" : "settings"}` };
         }}
         onChange={(to) => changePresets(to)}
@@ -459,7 +459,7 @@ export function Presets({ work, chosen, onChosen }: Omit<Props, "onChoose">) {
                 <Button onClick={() => onChosen((now) => wear(settings, presets, one as Preset, now))}>Try it</Button>
                 <Button
                   disabled={!isAny}
-                  onClick={() => setOne(id, (now, widget) => ({ ...now, set: ofPreset(widget, chosen) }))}
+                  onClick={() => setOne(id, (now, widget) => ({ ...now, settings: ofPreset(widget, chosen) }))}
                 >
                   Make it what is chosen now
                 </Button>

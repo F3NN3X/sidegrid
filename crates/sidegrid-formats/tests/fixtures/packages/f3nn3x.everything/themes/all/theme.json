@@ -126,24 +126,16 @@
     "gauge": { "style": "ring", "vary": ["dial", "knob"] },
     "bar": { "style": "cells" },
     "trend": { "style": "steps", "width": 2, "fill": 30, "grid": "dashed", "lead": "dot", "color": "accent", "pitch": 8 },
-    "fader": { "style": "plain" },
-    "toggle": { "style": "switch" },
-    "number": { "cells": true, "ghost": true },
     "lamp": { "pulse": ["ok", "danger"], "seconds": 2 },
-    "avatar": { "ratio": 1.5 },
     "spectrum": { "style": "mirror", "width": 10, "gap": 2, "color": "accent", "off": "line", "peak": true }
   },
-  "layouts": { "forecast": "narrow" },
   "motion": {
-    "arrival": { "style": "stamp", "ms": 300, "stagger": 40 },
-    "titles": "decode",
-    "rows": { "style": "slide" },
-    "value": { "style": "roll" },
+    "arrival": { "stagger": 40 },
     "page": { "style": "wipe" }
   },
   "effects": {
-    "scanlines": { "strength": 0.2, "every": 3, "size": 1 },
-    "vignette": { "strength": "{fade}", "every": "{depth}", "size": "{depth}" },
+    "scanlines": { "strength": 0.2, "pitch": 3, "size": 1 },
+    "vignette": { "strength": "{fade}", "size": "{depth}" },
     "grain": { "strength": 0.1 },
     "glitch": { "strength": 0.1 },
     "flicker": { "strength": 0.1 },

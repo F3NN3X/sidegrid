@@ -18,7 +18,7 @@
           "at": [0, 0, 13, 12],
           "layout": "hands",
           "surface": "none",
-          "settings": { "face": "hands", "seconds": false }
+          "settings": { "face": "hands", "show-seconds": false }
         },
         {
           "id": "weather",

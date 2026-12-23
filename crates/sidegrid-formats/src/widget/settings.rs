@@ -240,12 +240,12 @@ impl Check<'_> {
             .flatten()
             .enumerate()
         {
-            let set: &Map<String, Value> = match preset.get("set").and_then(Value::as_object) {
+            let set: &Map<String, Value> = match preset.get("settings").and_then(Value::as_object) {
                 Some(set) => set,
                 None => continue,
             };
             for (id, value) in set {
-                let here = format!("presets[{i}].set.{id}");
+                let here = format!("presets[{i}].settings.{id}");
                 self.chosen(all, id, value, &here);
                 let setting = all
                     .iter()

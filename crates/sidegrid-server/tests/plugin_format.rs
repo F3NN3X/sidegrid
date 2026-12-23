@@ -240,7 +240,7 @@ fn a_session_can_be_a_value_and_an_empty_token_is_not_sent() {
         json!({ "size": {} }),
     );
     brings["connections"][0]["auth"] = json!({ "session": { "path": "auth", "body": { "passwd": "{password}" }, "at": "data.sid",
-        "query": { "_sid": "{session}" }, "headers": { "X-Session": "is {session}" }, "over": { "at": "error.code", "is": [106, 119] } } });
+        "query": { "_sid": "{session}" }, "headers": { "X-Session": "is {session}" }, "ended": { "at": "error.code", "is": [106, 119] } } });
     let mut open = brings["connections"][0].clone();
     (open["id"], open["auth"]) = ("open".into(), json!({ "bearer": "password" }));
     brings["connections"]
@@ -302,7 +302,7 @@ fn a_pattern_a_question_that_is_sent_a_form_and_what_pages_show() {
             "covers": { "type": "list", "key": "id", "fields": { "id": { "type": "id" }, "cover": { "type": "picture" } } } }),
     );
     brings["pictures"] = json!(["api/items/*/cover?size=300"]);
-    brings["commands"] = json!({ "pause": { "title": "Pause", "with": { "item": "text", "why": { "type": "text", "optional": true } },
+    brings["commands"] = json!({ "pause": { "title": "Pause", "with": { "item": { "type": "text", "required": true }, "why": "text" },
         "send": { "method": "POST", "path": "api/pause", "form": { "ids": "{item}", "why": "{why}" } },
         "done": { "at": "status", "is": true, "why": "error" } } });
     let named = [

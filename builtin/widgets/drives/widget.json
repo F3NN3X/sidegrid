@@ -65,9 +65,9 @@
     }
   ],
   "presets": [
-    { "id": "bars", "title": "Bars", "set": { "view": "bars" } },
-    { "id": "blocks", "title": "Blocks", "set": { "view": "blocks" } },
-    { "id": "one", "title": "One drive", "set": { "view": "one" } }
+    { "id": "bars", "title": "Bars", "settings": { "view": "bars" } },
+    { "id": "blocks", "title": "Blocks", "settings": { "view": "blocks" } },
+    { "id": "one", "title": "One drive", "settings": { "view": "one" } }
   ],
   "pick": [
     { "below": { "width": 330 }, "if": { "value": "set.view", "is": "list" }, "use": "small" },

@@ -26,6 +26,7 @@ export interface Problem {
     // Only for the command: an element with an empty place or a card that says why it can't be drawn, what became of an effect, and a
     // drawing that takes long.
     | "not drawn"
+    | "no icon"
     | "effect"
     | "slow"
     // A picture or a drawing that never came.
@@ -221,16 +222,24 @@ function lookAtDrawings(card: Element): Problem[] {
   for (const [selector, size, side] of least)
     for (const node of card.querySelectorAll(selector)) {
       const has = node.getBoundingClientRect()[side];
-      if (isSeen(node) && has < size) said.push({ what: "hard to read", of: `${selector} ${side} ${has.toFixed(0)}` });
+      if (isSeen(node) && has < size)
+        said.push({
+          what: "hard to read",
+          of: `${wordOf(node.classList.contains("plot") ? (node.closest(".trend") ?? node) : node)}: ${has.toFixed(0)} px ${side === "width" ? "wide" : "high"}`,
+        });
     }
   return said;
 }
+
+/** What the format calls an element. A chart is drawn as a trend is, and a range as a bar. */
+const wordOf = ({ classList }: Element) =>
+  ["chart", "range"].find((word) => classList.contains(word)) ?? classList[0] ?? "part";
 
 /** What was dropped, the highest number first. */
 function goneFrom(card: Element): Problem[] {
   const all = [...card.querySelectorAll("[data-dropped]")].map((node) => ({
     order: Number(node.getAttribute("data-drop")),
-    of: node.classList[0] ?? "part",
+    of: wordOf(node),
   }));
   const said = all.sort((a, b) => b.order - a.order).map(({ order, of }) => `${of} ${order}`);
   return [...new Set(said)].map((of) => ({ what: "dropped", of }));

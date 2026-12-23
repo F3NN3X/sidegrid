@@ -34,7 +34,7 @@
         "gap": 24,
         "if": { "value": "steam.recent.time", "above": -1 }
       },
-      { "share": "steam.recent", "by": "two", "size": "M", "if": "steam.recent" },
+      { "share": "steam.recent", "of": "two", "size": "M", "if": "steam.recent" },
       {
         "table": "steam.recent",
         "grow": 1,

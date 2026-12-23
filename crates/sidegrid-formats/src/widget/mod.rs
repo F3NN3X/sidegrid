@@ -322,7 +322,7 @@ impl Check<'_> {
             .flatten()
         {
             for (id, value) in preset
-                .get("set")
+                .get("settings")
                 .and_then(Value::as_object)
                 .into_iter()
                 .flatten()

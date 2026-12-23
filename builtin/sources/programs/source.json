@@ -9,6 +9,7 @@
       "with": {
         "program": {
           "type": "text",
+          "required": true,
           "about": "Its id on that list, written out: it can't come from a value."
         }
       }

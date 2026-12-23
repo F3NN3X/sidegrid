@@ -70,10 +70,10 @@ function own({ type, id, ...rest }: Setting): [string, unknown] {
 it.each(widgets)("%s: a preset has nothing that can't be saved in one", (_, widget) => {
   const { settings = [] } = widget;
   const written = settings.filter((one) => one.type !== "choice" || one.options);
-  const { title, set } = newPreset(widget, Object.fromEntries(written.map(own)), "Long ".repeat(12));
+  const { title, settings: set } = newPreset(widget, Object.fromEntries(written.map(own)), "Long ".repeat(12));
   expect(title.length).toBeLessThanOrEqual(schema.properties.presets.items.properties.title.maxLength);
   // With nothing chosen there is nothing to put in one.
-  expect(newPreset(widget, undefined, "A").set).toEqual({});
+  expect(newPreset(widget, undefined, "A").settings).toEqual({});
   // An option of a list that is asked for then can't be told to be gone.
   const text = JSON.stringify(set, (key, value) =>
     settings.some(
@@ -136,8 +136,8 @@ const settings = [
 const widget = {
   ...{ format: 1, title: "One", icon: "cpu", settings },
   presets: [
-    { id: "two", title: "Two", set: { card: "b", graph: true } },
-    { id: "one", title: "One", set: { card: "b" } },
+    { id: "two", title: "Two", settings: { card: "b", graph: true } },
+    { id: "one", title: "One", settings: { card: "b" } },
   ],
   view: {
     col: [
@@ -158,7 +158,7 @@ it("puts what it was at first where it was read, and takes along what was only t
   });
   const card = without("card");
   expect(card.widget.view).toMatchObject({ col: [{}, {}, { gauge: "gpus.a.load" }] });
-  expect(card.widget.presets).toEqual([{ id: "two", title: "Two", set: { graph: true } }]);
+  expect(card.widget.presets).toEqual([{ id: "two", title: "Two", settings: { graph: true } }]);
 });
 
 it("keeps a setting right when what it can be is another, and its presets with it", () => {
@@ -189,15 +189,15 @@ it("keeps a setting right when what it can be is another, and its presets with i
         }) as typeof now,
     )?.presets,
   ).toEqual([
-    { id: "two", title: "Two", set: { graph: true } },
-    { id: "one", title: "One", set: {} },
+    { id: "two", title: "Two", settings: { graph: true } },
+    { id: "one", title: "One", settings: {} },
   ]);
   const made = newSetting("number", widget.settings ?? [], { default: 5, max: 10 }, "Name");
   expect(made).toMatchObject({ id: "name-2", title: "Name 2", default: 5 });
   expect(newPreset(widget, { graph: true, gone: 1 }, "Two")).toEqual({
     id: "two-2",
     title: "Two",
-    set: { graph: true },
+    settings: { graph: true },
   });
 });
 

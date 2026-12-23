@@ -24,7 +24,7 @@ export function Look<T extends RailPages | RailKey>({ item, setOne }: { item: T;
   const { labels = false, shape = "as-is", plate = "none" } = item;
   return (
     <>
-      <Line label={"key" in item ? "Show its name" : "Show their names"}>
+      <Line label={"title" in item ? "Show its name" : "Show their names"}>
         <Switch
           checked={labels}
           onChange={({ target }) => setOne((now) => put(now, "labels", (target.checked || undefined) as T["labels"]))}

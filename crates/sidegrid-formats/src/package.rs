@@ -471,6 +471,10 @@ impl Run<'_> {
                     self.manifest = doc;
                 }
                 self.take(sink);
+                if crate::later("Package", &self.manifest).is_some() {
+                    // What else is in it has fields that only that one knows.
+                    return;
+                }
             }
             (_, true) => {
                 let mut sink = Sink::new("sidegrid.json");
@@ -567,7 +571,6 @@ impl Run<'_> {
         if kind != Root::Builtin {
             packages.push(embedded_known());
         }
-        let widgets = packages.clone();
         let others = self
             .given
             .iter()
@@ -605,7 +608,7 @@ impl Run<'_> {
                 .pointer("/effects/own")
                 .and_then(Value::as_array)
                 .is_some_and(|own| !own.is_empty());
-            theme::check(doc, dir, credited, &widgets, sink)
+            theme::check(doc, dir, credited, sink)
         });
         for (theme, doc) in themes.iter().take_while(|_| !limit::is_over()) {
             let dir = self.root.join("themes").join(theme);
@@ -706,7 +709,7 @@ impl Run<'_> {
         self.take(sink);
         if let Some(doc) = doc.as_ref().filter(|_| valid) {
             let sinks = if self.setup.answers {
-                plugin_run::run(self.root, doc, &self.setup.helper)
+                plugin_run::run(self.root, doc, &self.setup.helper).0
             } else if plugin_run::is_there(self.root) {
                 vec![plugin_run::look(self.root)]
             } else {

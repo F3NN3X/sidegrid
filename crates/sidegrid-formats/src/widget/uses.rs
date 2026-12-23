@@ -161,7 +161,7 @@ fn remembered(check: &mut Check<'_>, doc: &Value) {
         let mut names: Vec<String> = Vec::new();
         names.extend(start.and_then(Value::as_str).map(str::to_string));
         objects(doc, &mut |object| {
-            let set = object.get("set").and_then(|set| set.get(id));
+            let set = object.get("remember").and_then(|set| set.get(id));
             names.extend(set.and_then(Value::as_str).map(str::to_string));
         });
         for name in names.iter().filter(|name| !name.contains('{')) {

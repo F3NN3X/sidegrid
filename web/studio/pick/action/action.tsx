@@ -141,7 +141,7 @@ function RememberStep({ set, onValue }: { set: Words; onValue: Say<Action> }) {
           <Choice
             options={Object.keys(memory).map((id) => ({ value: id, title: inWords(id) }))}
             value={only}
-            onChange={({ target }) => onValue({ set: { [target.value]: memory[target.value] as Word } })}
+            onChange={({ target }) => onValue({ remember: { [target.value]: memory[target.value] as Word } })}
           />
         </Line>
       )}
@@ -156,7 +156,7 @@ function RememberStep({ set, onValue }: { set: Words; onValue: Say<Action> }) {
             value={word}
             onValue={(next, how) =>
               next !== undefined &&
-              onValue({ set: { ...set, [id]: next } }, { ...how, as: how?.as && `${id} ${how.as}` })
+              onValue({ remember: { ...set, [id]: next } }, { ...how, as: how?.as && `${id} ${how.as}` })
             }
           />
         );
@@ -277,7 +277,7 @@ function StepFields(props: { step: unknown; depth: number; onValue: Say<Action> 
       return <ToLine label="Screen" to={screen} all={screens} onValue={(to) => onValue({ screen: to })} />;
     case "do":
       return <CommandStep step={step as { do: string }} onValue={onValue} />;
-    case "set":
+    case "remember":
       return <RememberStep set={set} onValue={onValue} />;
     case "keys":
       return <KeysStep keys={keys} depth={depth} onValue={onValue} />;
@@ -323,9 +323,9 @@ function AddStep({ title, depth, onAdd }: { title: string; depth: number; onAdd:
       ? []
       : [
           {
-            id: "set",
+            id: "remember",
             title: "Change what the widget remembers",
-            onChoose: () => onAdd({ set: { [first]: memory[first] as Word } }),
+            onChoose: () => onAdd({ remember: { [first]: memory[first] as Word } }),
           },
         ]),
   ];

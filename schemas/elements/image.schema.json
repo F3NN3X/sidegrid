@@ -10,7 +10,8 @@
   ],
   "properties": {
     "image": {
-      "$ref": "../value-name.schema.json"
+      "$ref": "../value-name.schema.json",
+      "description": "The value with the picture."
     },
     "letters": {
       "$ref": "../template.schema.json",

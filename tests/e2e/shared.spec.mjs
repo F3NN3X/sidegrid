@@ -102,7 +102,7 @@ async function save(page, give) {
 
 test("what can't go stays here and is said, and what somebody got can be passed on", async ({ page }) => {
   test.setTimeout(180_000);
-  const key = (id, tap) => ({ id, key: "Go", icon: "play", tap });
+  const key = (id, tap) => ({ id, title: "Go", icon: "play", tap });
   const card = (id, widget, x, more) => ({ id, widget, at: [x, 0, 3, 6], ...more });
   const rack = {
     ...screen,

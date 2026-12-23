@@ -57,8 +57,8 @@ const ready = {
     },
   ],
   presets: [
-    { id: "calm", title: "Calm", set: { way: "none" } },
-    { id: "all", title: LIST, set: { way: "graph", what: "gpu.load" } },
+    { id: "calm", title: "Calm", settings: { way: "none" } },
+    { id: "all", title: LIST, settings: { way: "graph", what: "gpu.load" } },
   ],
   view: {
     col: [
@@ -79,7 +79,7 @@ const full = {
   ...gauge,
   title: "My everything",
   settings: many(60, (n) => ({ id: `s${n}`, type: "switch", title: `Setting ${n}`, default: true })),
-  presets: many(24, (n) => ({ id: `p${n}`, title: `Preset ${n}`, set: { s1: false } })),
+  presets: many(24, (n) => ({ id: `p${n}`, title: `Preset ${n}`, settings: { s1: false } })),
   layouts: Object.fromEntries(many(12, (n) => [`way-${n}`, { number: "cpu.load" }])),
   pick: many(12, (n) => ({ use: `way-${n}`, below: { width: 20 + n } })),
 };

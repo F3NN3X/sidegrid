@@ -1,6 +1,6 @@
 {
   "now": "2026-03-04T14:05:09",
-  "units": { "temperature": "C", "wind": "m/s", "clock": "24", "seconds": true, "date": "en-GB" },
+  "units": { "temperature": "C", "wind": "m/s", "clock": "24", "showSeconds": true, "date": "en-GB" },
   "cases": [
     { "value": 42.4, "way": { "unit": "%" }, "is": "42 %" },
     { "value": 1234.6, "way": { "unit": "rpm" }, "is": "1,235 rpm" },
@@ -12,6 +12,19 @@
     { "value": -0.04, "way": { "unit": "°C", "format": "1" }, "is": "0.0°C" },
     { "value": -0.4, "way": { "format": "compact" }, "is": "0" },
     { "value": 10, "way": { "unit": "m/s" }, "units": { "wind": "km/h" }, "is": "36 km/h" },
+    { "value": 1.24, "way": { "unit": "m" }, "is": "1.2 m" },
+    { "value": 1.24, "way": { "unit": "m", "format": "2" }, "is": "1.24 m" },
+    { "value": 0.4, "way": { "unit": "m" }, "is": "40 cm" },
+    { "value": -0.05, "way": { "unit": "m" }, "is": "-5 cm" },
+    { "value": 0, "way": { "unit": "m" }, "is": "0 m" },
+    { "value": 8300, "way": { "unit": "m" }, "is": "8.3 km" },
+    { "value": 1250, "way": { "unit": "mm" }, "is": "1,250 mm" },
+    { "value": 350, "way": { "unit": "g" }, "is": "350 g" },
+    { "value": 72400, "way": { "unit": "g" }, "is": "72.4 kg" },
+    { "value": 0.4, "way": { "unit": "Wh" }, "is": "0.4 Wh" },
+    { "value": 640.4, "way": { "unit": "Wh" }, "is": "640 Wh" },
+    { "value": 12800, "way": { "unit": "Wh" }, "is": "12.8 kWh" },
+    { "value": 612.4, "way": { "unit": "ppm" }, "is": "612 ppm" },
     { "value": 4650000000, "way": { "unit": "Hz" }, "is": "4.65 GHz" },
     { "value": 800000000, "way": { "unit": "Hz" }, "is": "800 MHz" },
     { "value": 144, "way": { "unit": "Hz" }, "is": "144 Hz" },
@@ -50,7 +63,7 @@
     {
       "value": "2026-03-04T00:05:07",
       "way": { "type": "time", "format": "seconds" },
-      "units": { "seconds": false },
+      "units": { "showSeconds": false },
       "is": "00:05:07"
     },
     { "value": "2026-03-04T12:05:09", "way": { "type": "time", "format": "ago" }, "is": "2h 0m" },

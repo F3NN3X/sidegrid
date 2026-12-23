@@ -10,7 +10,7 @@ export function ClockElement({ spec, scope }: { spec: Clock; scope: Scope }) {
   const start = (node: HTMLDivElement) => {
     const read = scope.raw(spec.clock);
     const zone = zoneOf(spec.zone, scope);
-    const seconds = typeof spec.seconds === "string" ? scope.raw(spec.seconds) : undefined;
+    const seconds = typeof spec.showSeconds === "string" ? scope.raw(spec.showSeconds) : undefined;
     const hands = [...node.querySelectorAll<SVGElement>(".hand")];
     let stood = "";
     return (look: Look) => {
@@ -19,7 +19,7 @@ export function ClockElement({ spec, scope }: { spec: Clock; scope: Scope }) {
       const at = typeof value === "number" && Number.isFinite(value) ? value : undefined;
       const time = at === undefined || where === undefined ? undefined : timeIn(at, where);
       const [h, m, s] = time ?? [0, 0, 0];
-      const isSecond = seconds ? Boolean(seconds(look).value) : spec.seconds === true;
+      const isSecond = seconds ? Boolean(seconds(look).value) : spec.showSeconds === true;
       const turns = [(h % 12) * 30 + m / 2, m * 6 + (isSecond ? s / 10 : 0), isSecond ? s * 6 : 0];
       const stands = time ? turns.join() : "";
       if (stands !== stood || stands === "") {

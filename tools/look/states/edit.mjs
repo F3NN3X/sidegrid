@@ -160,7 +160,7 @@ const layered = screen(
         mode: "float",
         size: 90,
         inset: 8,
-        swipe: true,
+        drawer: true,
         pages: ["main"],
       },
       { id: "fans", widget: "sidegrid/temps", at: [9, 8, 3, 4], pages: ["main", "game"] },
@@ -192,7 +192,7 @@ const railed = screen(
           { pages: true, shape: "circle", plate: "card" },
           {
             id: "mic",
-            key: "Microphone",
+            title: "Microphone",
             icon: "mic",
             tint: true,
             tap: { do: "audio.mute", with: { channel: "{audio.channels.input-one.id}" } },
@@ -209,10 +209,10 @@ const railed = screen(
         edge: "bottom",
         size: 64,
         rail: [
-          { id: "lock", key: "Lock", icon: "lock", labels: true, tap: { do: "screen.lock" }, badge: "clock.day" },
+          { id: "lock", title: "Lock", icon: "lock", labels: true, tap: { do: "screen.lock" }, badge: "clock.day" },
           {
             id: "long",
-            key: LONG.slice(0, 40),
+            title: LONG.slice(0, 40),
             icon: { letters: "LG" },
             labels: true,
             plate: "contrast",

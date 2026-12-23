@@ -7,6 +7,7 @@ use crate::explain::join;
 use crate::finding::Rule;
 use crate::levels;
 use crate::limit::is_over;
+use crate::names::{Slot, slots};
 use serde_json::{Map, Value};
 use std::sync::OnceLock;
 
@@ -94,10 +95,8 @@ impl Check<'_> {
                 }
             }
         }
-        for key in ["minutes", "every"] {
-            if let Some(Value::String(name)) = object.get(key) {
-                self.number_name(name, &join(at, key));
-            }
+        if let Some(Value::String(name)) = object.get("minutes") {
+            self.number_name(name, &join(at, "minutes"));
         }
         let lines = object.get("lines").and_then(Value::as_array);
         for (i, line) in lines.into_iter().flatten().enumerate() {
@@ -114,8 +113,7 @@ impl Check<'_> {
         if !LISTS.contains(&kind) {
             self.state(object, at);
         }
-        // On these, "hold" is about the loudest and not about a finger.
-        if kind != "table" && !is_sound {
+        if kind != "table" {
             for key in ["tap", "hold"] {
                 if let Some(action) = object.get(key) {
                     self.action(action, &join(at, key));
@@ -136,6 +134,34 @@ impl Check<'_> {
             self.backdrop(backdrop, &join(at, "backdrop"));
         }
         self.identity(object, at);
+    }
+
+    /// An icon whose name a value gives. Whether a text is one is only seen when it is there, as on the picture.
+    fn icon_named(&mut self, text: &str, at: &str) {
+        let name = match slots(text).as_deref() {
+            Ok([Slot::Value { name, format: None }]) if text == format!("{{{name}}}") => {
+                name.clone()
+            }
+            _ => return self.template(text, at),
+        };
+        let Some(info) = self.name(&name, at) else {
+            return;
+        };
+        let icons = bundle::at("/$defs/IconName/enum").and_then(Value::as_array);
+        let is_icon = |word: &&String| icons.is_some_and(|all| all.iter().any(|i| i == *word));
+        let wrong = info.words.iter().find(|word| !is_icon(word));
+        let problem = match info.kind {
+            Kind::Text | Kind::Id | Kind::Any => return,
+            Kind::Word => match wrong {
+                Some(word) => {
+                    format!("\"{name}\" can be \"{word}\", and there is no icon of that name")
+                }
+                None => return,
+            },
+            kind => format!("\"{name}\" is a {}, and no name of an icon", kind.word()),
+        };
+        let fix = "have it give the name of an icon, or use a symbol with \"if\" for each";
+        self.sink.warning(Rule::Visible, at, problem, fix);
     }
 
     /// What the one thing the element is about has to be.
@@ -160,7 +186,7 @@ impl Check<'_> {
             }
             "symbol" => {
                 if let Some(text) = text.filter(|t| t.contains('{')) {
-                    self.template(text, &here);
+                    self.icon_named(text, &here);
                 }
                 self.of_kind(
                     object,
@@ -212,7 +238,14 @@ impl Check<'_> {
             "clock" => {
                 wants(&TIMES, "shows a time", self);
                 let bool = [Kind::Bool];
-                self.of_kind(object, "seconds", &bool, "switches true or false", kind, at);
+                self.of_kind(
+                    object,
+                    "showSeconds",
+                    &bool,
+                    "switches true or false",
+                    kind,
+                    at,
+                );
             }
             "trend" | "blocks" => self.history(kind, object, &here),
             "rings" | "range" => {
@@ -242,7 +275,7 @@ impl Check<'_> {
     /// How a meter or a spectrum follows the sound: numbers, a switch and a word, each of which can be a setting too.
     fn sound(&mut self, kind: &str, object: &Object, at: &str) {
         for key in [
-            "min", "max", "bands", "tilt", "rise", "fall", "hold", "gain",
+            "min", "max", "bands", "tilt", "rise", "fall", "linger", "gain",
         ] {
             if let Some(name) = object.get(key).and_then(Value::as_str) {
                 self.number_name(name, &join(at, key));
@@ -255,7 +288,7 @@ impl Check<'_> {
             }
         }
         let bool = [Kind::Bool];
-        for key in ["scale", "boost"] {
+        for key in ["axis", "boost"] {
             self.of_kind(object, key, &bool, "switches true or false", kind, at);
         }
         let of_words = [
@@ -477,8 +510,7 @@ impl Check<'_> {
                 field(self, "icons", None);
                 field(self, "shade", Some(&[Kind::Bool]));
             }
-            "heat" => field(self, "of", Some(&NUMBERS)),
-            "share" => field(self, "by", Some(&NUMBERS)),
+            "heat" | "share" => field(self, "of", Some(&NUMBERS)),
             "timeline" => {
                 field(self, "at", Some(&TIMES));
                 field(self, "to", Some(&TIMES));

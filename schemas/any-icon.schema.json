@@ -15,7 +15,8 @@
         "letters": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 3
+          "maxLength": 3,
+          "description": "One to three letters."
         }
       },
       "required": [

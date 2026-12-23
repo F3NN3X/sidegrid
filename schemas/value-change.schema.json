@@ -21,16 +21,20 @@
     "decimals": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 4
+      "maximum": 4,
+      "description": "How many digits stand after the point."
     },
     "min": {
-      "type": "number"
+      "type": "number",
+      "description": "Where its scale begins."
     },
     "max": {
-      "type": "number"
+      "type": "number",
+      "description": "Where its scale ends."
     },
     "levels": {
-      "$ref": "levels.schema.json"
+      "$ref": "levels.schema.json",
+      "description": "When it is worth a colour."
     }
   },
   "additionalProperties": false,

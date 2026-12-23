@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { giveToken, ownServer } from "./server.mjs";
+import { giveToken, ownServer, SAVED } from "./server.mjs";
 
 let server;
 
@@ -64,7 +64,7 @@ test("five cards go to another page in one go, and one undo brings them back", a
 
   await studio.keyboard.press("Control+z");
   await expect.poll(() => idsOn(1)).toEqual(["there"]);
-  expect(await saved()).toEqual(screen);
+  expect(await saved()).toEqual({ ...screen, ...SAVED });
   await expect(own("five")).toBeVisible();
 
   // Asked for on another card while it is open, the keys are the menu's and move no card.
@@ -73,11 +73,11 @@ test("five cards go to another page in one go, and one undo brings them back", a
   await studio.keyboard.press("ArrowDown");
   await expect(studio.getByRole("menuitem", { name: /^Copy Ctrl/ })).toBeFocused();
   await studio.keyboard.press("Escape");
-  expect(await saved()).toEqual(screen);
+  expect(await saved()).toEqual({ ...screen, ...SAVED });
 
   // The locked one stays, also by a key.
   await own("rest").click();
   await studio.keyboard.press("Delete");
   await expect(studio.getByText("rest is locked, so it isn't removed. Ctrl+L unlocks.")).toBeVisible();
-  expect(await saved()).toEqual(screen);
+  expect(await saved()).toEqual({ ...screen, ...SAVED });
 });

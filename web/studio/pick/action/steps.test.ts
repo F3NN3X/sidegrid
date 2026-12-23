@@ -17,7 +17,7 @@ const OTHERS = [
 ];
 
 // A command in `do` is a word, and one of a source's own is no action.
-const KINDS = ["page", "screen", "set", "do", "keys"];
+const KINDS = ["page", "screen", "remember", "do", "keys"];
 const FIELDS = ["tap", "hold", "left", "right", "do"];
 const files = allIn((key, value, of) => {
   if (key === "default") return of.type === "action";
@@ -106,7 +106,7 @@ it("shows nothing that it would lose a part of", () => {
 it("takes over to another command what both need", () => {
   const command = {
     title: "Set",
-    with: { channel: "text", value: "number", more: { type: "bool", optional: true } },
+    with: { channel: { type: "text", required: true }, value: { type: "number", required: true }, more: "bool" },
   } as const;
   const words = (before: Record<string, Word>) =>
     (begin("a.b", { command }, { do: "a.c", with: before }) as { with: Words }).with;

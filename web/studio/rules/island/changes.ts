@@ -17,10 +17,10 @@ export const MOMENT = 5;
 /** What the engine takes where nobody says anything. What isn't here is as the theme or the settings have it. */
 export const FIRST = {
   idle: ["time"],
-  turn: 0,
+  every: 0,
   edge: "top",
   shape: "pill",
-  offset: 8,
+  inset: 8,
   size: "M",
   scale: 1,
   reserve: false,

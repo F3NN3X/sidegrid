@@ -30,7 +30,8 @@
       "description": "Left out, it's a number. time is milliseconds since 1970."
     },
     "unit": {
-      "$ref": "unit.schema.json"
+      "$ref": "unit.schema.json",
+      "description": "What the number is in."
     },
     "min": {
       "$ref": "bound.schema.json",
@@ -41,10 +42,12 @@
       "description": "The highest it can be. A gauge or a bar needs one."
     },
     "levels": {
-      "$ref": "levels.schema.json"
+      "$ref": "levels.schema.json",
+      "description": "When it is worth a colour."
     },
     "format": {
-      "$ref": "value-format.schema.json"
+      "$ref": "value-format.schema.json",
+      "description": "How it is written."
     },
     "states": {
       "type": "object",

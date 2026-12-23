@@ -52,8 +52,8 @@ export const isCardOn = (card: Card, page: string): boolean => isOn(of(card), pa
 export function seen(screen: Screen, chosen: readonly string[], whole?: string): Screen {
   const pages = screen.pages.map((page) => (page.pinned === undefined ? page : put(page, "pinned", undefined)));
   const pinned = screen.pinned?.map((item): Pinned => {
-    if (item.id === whole) return { ...item, swipe: undefined, off: undefined, pages: undefined };
-    return item.swipe && chosen.includes(item.id) ? put(item, "swipe", undefined) : item;
+    if (item.id === whole) return { ...item, drawer: undefined, off: undefined, pages: undefined };
+    return item.drawer && chosen.includes(item.id) ? put(item, "drawer", undefined) : item;
   });
   return { ...screen, pages: pages as Screen["pages"], ...(pinned && { pinned }) };
 }

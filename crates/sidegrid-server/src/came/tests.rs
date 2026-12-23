@@ -5,6 +5,7 @@ use crate::folder;
 use crate::{clock, store};
 use serde_json::{Value, json};
 use sidegrid_build::{Build, PREVIEW};
+use sidegrid_formats::VERSION;
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::ErrorKind;
@@ -176,7 +177,7 @@ fn is_whole(world: &World) {
     assert_eq!(has.get(studio), had.get(studio));
     assert!(!has.contains_key("cache/webview/EBWebView/Default/Cache"));
 
-    let settings = json!({ "format": 1, "start": { "login": true }, "network": { "port": PORT } });
+    let settings = json!({ "format": 1, "savedBy": VERSION, "start": { "login": true }, "network": { "port": PORT } });
     assert_eq!(world.json("state/settings.json"), settings);
     let good = world.json("state/last-good/settings.json");
     assert_eq!(good["network"]["port"], PORT);
@@ -424,6 +425,6 @@ fn a_backup_that_was_being_put_back_comes_whole_or_the_copy_waits() {
     let settings = world.json("state/settings.json");
     assert_eq!(
         settings,
-        json!({ "format": 1, "network": { "port": PORT } })
+        json!({ "format": 1, "savedBy": VERSION, "network": { "port": PORT } })
     );
 }

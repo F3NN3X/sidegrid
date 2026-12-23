@@ -65,10 +65,12 @@
             "dots",
             "grid",
             "checks"
-          ]
+          ],
+          "description": "Which pattern."
         },
         "color": {
-          "$ref": "color.schema.json"
+          "$ref": "color.schema.json",
+          "description": "The colour of its lines, dots or squares."
         },
         "size": {
           "anyOf": [
@@ -81,7 +83,8 @@
               "type": "string",
               "pattern": "^\\{[a-z0-9-]+\\}$"
             }
-          ]
+          ],
+          "description": "From one line, dot or square to the next, in px. 8 when left out."
         },
         "width": {
           "anyOf": [
@@ -94,7 +97,8 @@
               "type": "string",
               "pattern": "^\\{[a-z0-9-]+\\}$"
             }
-          ]
+          ],
+          "description": "How thick a line is, or how far a dot reaches from its middle, in px. 1 when left out. checks has none."
         }
       },
       "required": [

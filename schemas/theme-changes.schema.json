@@ -8,6 +8,10 @@
       "const": 1,
       "description": "The version of the format."
     },
+    "savedBy": {
+      "$ref": "saved-by.schema.json",
+      "description": "The version of Sidegrid that saved it. Sidegrid writes it."
+    },
     "theme": {
       "$ref": "part-name.schema.json",
       "description": "The theme they belong to."
@@ -80,7 +84,8 @@
         }
       },
       "additionalProperties": false,
-      "title": "EffectChanges"
+      "title": "EffectChanges",
+      "description": "What is changed about its effects."
     },
     "hide": {
       "type": "array",

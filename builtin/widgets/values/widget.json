@@ -44,7 +44,7 @@
     },
     {
       "type": "number",
-      "id": "most",
+      "id": "limit",
       "title": "At most",
       "hint": "0 shows all of them.",
       "min": 0,
@@ -62,9 +62,9 @@
     }
   ],
   "presets": [
-    { "id": "tiles", "title": "Tiles", "set": { "view": "tiles" } },
-    { "id": "rows", "title": "Rows", "set": { "view": "rows" } },
-    { "id": "graphs", "title": "Tiles with a graph", "set": { "view": "graphs" } }
+    { "id": "tiles", "title": "Tiles", "settings": { "view": "tiles" } },
+    { "id": "rows", "title": "Rows", "settings": { "view": "rows" } },
+    { "id": "graphs", "title": "Tiles with a graph", "settings": { "view": "graphs" } }
   ],
   "pick": [
     {
@@ -83,7 +83,7 @@
   ],
   "view": {
     "repeat": "set.values",
-    "limit": "set.most",
+    "limit": "set.limit",
     "fill": true,
     "gap": 8,
     "grow": 1,
@@ -135,7 +135,7 @@
   "layouts": {
     "rows": {
       "repeat": "set.values",
-      "limit": "set.most",
+      "limit": "set.limit",
       "fill": true,
       "gap": 6,
       "grow": 1,
@@ -189,7 +189,7 @@
     },
     "graphs": {
       "repeat": "set.values",
-      "limit": "set.most",
+      "limit": "set.limit",
       "fill": true,
       "gap": 8,
       "grow": 1,
@@ -248,7 +248,7 @@
     },
     "small-tiles": {
       "repeat": "set.values",
-      "limit": "set.most",
+      "limit": "set.limit",
       "fill": true,
       "gap": 6,
       "grow": 1,
@@ -308,7 +308,7 @@
     },
     "small-graphs": {
       "repeat": "set.values",
-      "limit": "set.most",
+      "limit": "set.limit",
       "fill": true,
       "gap": 6,
       "grow": 1,

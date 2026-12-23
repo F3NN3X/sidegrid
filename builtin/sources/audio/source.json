@@ -201,26 +201,26 @@
     "audio.level": {
       "title": "Set a volume",
       "with": {
-        "channel": "text",
-        "value": "number"
+        "channel": { "type": "text", "required": true },
+        "value": { "type": "number", "required": true }
       }
     },
     "audio.mute": {
       "title": "Mute or unmute",
       "with": {
-        "channel": "text"
+        "channel": { "type": "text", "required": true }
       }
     },
     "audio.solo": {
       "title": "Mute everything else",
       "with": {
-        "channel": "text"
+        "channel": { "type": "text", "required": true }
       }
     },
     "audio.use": {
       "title": "Use this output",
       "with": {
-        "channel": "text"
+        "channel": { "type": "text", "required": true }
       }
     }
   }

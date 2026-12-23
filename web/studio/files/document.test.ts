@@ -374,7 +374,7 @@ it("takes what a closed window left only once, whichever window does it", async 
   expect(cards(server.doc)).toEqual(["cpu", "gpu"]);
 });
 
-it("leaves what was changed since a window with unsaved work was closed", async () => {
+it("leaves what was changed since a window with unsaved work was closed, and keeps that work until it is dropped", async () => {
   const doc = await opened();
   server.isGone = true;
   doc.change(named("one", "Mine"));
@@ -387,8 +387,34 @@ it("leaves what was changed since a window with unsaved work was closed", async 
   again.takeOld();
   await stands(again, "saved");
   expect(titles(server.doc)).toEqual(["Theirs", "Mine"]);
-  expect(again.state().said?.about).toBe("left");
+  expect(again.state()).toMatchObject({ hasOld: true, said: { about: "kept" } });
+  // It is there for the next window too, and what is in the document already isn't put on twice.
+  const next = await opened();
+  expect(next.state().hasOld).toBe(true);
+  next.takeOld();
+  expect(next.state()).toMatchObject({ is: "saved", hasOld: true, canUndo: false, said: { about: "kept" } });
+  next.dropOld();
+  expect(next.state().hasOld).toBe(false);
   expect(Object.keys(storage)).toEqual([]);
+});
+
+it("keeps unsaved work on a field that has another name by now", async () => {
+  const pinned = (fields: object) => (now: Screen) =>
+    ({ ...now, pinned: [{ id: "side", edge: "left", ...fields }] }) as Screen;
+  server.put(pinned({ swipe: true }));
+  const doc = await opened();
+  server.isGone = true;
+  doc.change(pinned({ swipe: false }));
+  doc.change(named("one", "Mine"));
+  await stands(doc, "gone");
+  server.isGone = false;
+  server.put(pinned({ drawer: true }));
+  const next = await opened();
+  next.takeOld();
+  await stands(next, "saved");
+  expect(server.doc).toMatchObject({ pinned: [{ drawer: true }], pages: [{ title: "Mine" }, {}] });
+  expect(next.state()).toMatchObject({ hasOld: true, said: { about: "kept" } });
+  expect(Object.keys(storage)).toHaveLength(1);
 });
 
 it("adds nothing twice when the save arrived without an answer, and was changed since", async () => {
@@ -686,4 +712,22 @@ it("takes a change back that was done again on somebody else's file, and leaves 
   again.takeBack();
   expect(await again.save()).toBe(true);
   expect(titles(server.doc)).toEqual(["Chosen there", "Second"]);
+});
+
+it("goes on with the names of now when it had some from before an update, and says nothing of it", async () => {
+  const doc = await opened();
+  type Old = Screen & { island?: { turn?: number; every?: number } };
+  server.next = (save) => {
+    save();
+    const now = server.doc as Old;
+    server.doc = { ...now, island: { every: now.island?.turn } } as Screen;
+    return answer(200, { version: server.version(), findings: [], doc: server.doc });
+  };
+  doc.change((now) => ({ ...now, island: { turn: 9 } }) as unknown as Screen);
+  await stands(doc, "saved");
+  expect(doc.state().doc?.island).toEqual({ every: 9 });
+  expect(doc.state().said).toBeUndefined();
+  doc.change((now) => ({ ...now, island: { ...now.island, every: 4 } }));
+  await stands(doc, "saved");
+  expect(server.doc?.island).toEqual({ every: 4 });
 });

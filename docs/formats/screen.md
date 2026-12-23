@@ -142,6 +142,76 @@
 
 From `builtin/screens/starter/screen.json`.
 
+## The widgets Sidegrid brings
+
+The least size is in px. The settings are those a card can give.
+
+| Name | What it shows | Least size | Settings |
+| --- | --- | --- | --- |
+| `sidegrid/achievements` | Achievements: How many achievements of the game you have, and the latest one. | 220 x 110 | `view` |
+| `sidegrid/adapters` | Network adapters: Each network adapter of this PC with its speed and its addresses, which can be left out. | 260 x 80 | `away`, `hide` |
+| `sidegrid/agenda` | Agenda: Your appointments of the next two weeks, the first one on top. | 240 x 120 | none |
+| `sidegrid/agents` | Coding agents: Claude Code and Codex: what each session does, how much of the limits is used, and the tokens with what they went to. | 300 x 220 | `view`, `agents`, `plan`, `sessions`, `tokens`, `made`, `style`, `percent`, `days` |
+| `sidegrid/alerts` | Alerts: The alerts and Windows' notifications that are there now and those that were, the newest first. | 240 x 110 | `view`, `history`, `limit` |
+| `sidegrid/batteries` | Batteries: How full the batteries of your mouse, keyboard and other devices are. | 150 x 130 | `view`, `device`, `icon`, `charge`, `percent`, `name`, `note`, `bolt`, `heading`, `devices`, `without`, `away`, `order` |
+| `sidegrid/buttons` | Buttons: Your own keys for touch: open a page, play music, press a Stream Deck key, switch OBS. | 180 x 120 | `buttons`, `columns` |
+| `sidegrid/chat-feed` | Chat: The newest messages of your stream chat, with who is who and those that name you picked out. | 220 x 160 | `source`, `highlight`, `limit`, `colors` |
+| `sidegrid/clock` | Clock: The time and the date, here or in another time zone. | 160 x 100 | `face`, `show-seconds`, `zone` |
+| `sidegrid/cores` | Cores: The load, speed, power or voltage of every processor core, as a field of colour or as numbers. | 180 x 90 | `device`, `metric`, `values` |
+| `sidegrid/countdown` | Countdown: How long until a day you choose, or how long it has been since. | 220 x 120 | `name`, `at`, `view`, `after`, `show-seconds` |
+| `sidegrid/cpu` | CPU: How busy the processor is, with its temperature, power, speed and every core. | 220 x 130 | `device`, `cores`, `metric`, `warm`, `hot` |
+| `sidegrid/day` | Day planner: Your appointments on a time scale, with a line for now. | 240 x 200 | `hours`, `way` |
+| `sidegrid/deck` | Stream Deck: The keys of your Stream Deck, to press from the screen, page by page. | 340 x 230 | `deck`, `titles`, `pages`, `swipe` |
+| `sidegrid/drive-health` | Drive health: What each drive has left, how warm it is, how long it has been on and how much was written. | 220 x 130 | `view`, `drive` |
+| `sidegrid/drive-speed` | Drive speed: How fast the drives read and write now, all together and each by itself, or one of them. | 180 x 100 | `drive` |
+| `sidegrid/drives` | Drives: How full each drive is and how much is free. | 200 x 120 | `view`, `drive`, `drives`, `order`, `icons` |
+| `sidegrid/fans` | Fans: How fast each fan turns. | 190 x 100 | `spin` |
+| `sidegrid/forecast` | Weather: The weather now, the next hours and the coming days, with wind, rain, UV index without clouds and the sun. | 220 x 120 | `view`, `days`, `hours` |
+| `sidegrid/fps` | Frame rate: How many frames a second the game makes, with its lows, the time of a frame and a graph. | 140 x 80 | `view`, `graph`, `shows`, `minutes`, `line` |
+| `sidegrid/frame-spread` | Frame times, sorted: How many of the frames took how long. | 200 x 100 | `window` |
+| `sidegrid/frametime` | Frame time: How long the frames of the game take, with lines at the frame rates you choose: every frame of the last 10 seconds, or one reading a second for longer. | 180 x 120 | `shows`, `line`, `other`, `own`, `minutes` |
+| `sidegrid/friends` | Friends: Your Steam friends, with what they play and when they were last online. | 180 x 100 | `view`, `playing`, `online`, `seen`, `counts`, `order` |
+| `sidegrid/game` | Game: The game you play on Steam, or played last, with the time in it and the achievements. | 220 x 120 | `picture`, `art` |
+| `sidegrid/game-news` | Game news: The latest headlines about the games you play. | 200 x 100 | none |
+| `sidegrid/glance` | At a glance: Load, temperature and network speed as one tile each. | 280 x 72 | none |
+| `sidegrid/gpu` | GPU: How busy the graphics card is, with its memory, temperatures, power, speed and fan. | 220 x 130 | `view`, `device`, `outer`, `inner`, `warm`, `hot` |
+| `sidegrid/held-back` | What holds it back: What keeps the game from being faster: the processor, the graphics card, its memory, heat or power. | 180 x 80 | `gpu`, `cpu`, `memory` |
+| `sidegrid/history` | History: A graph of one value. | 420 x 160 | `minutes` |
+| `sidegrid/levels` | Wave Link levels: How loud each Wave Link channel is, live: only to look at. | 340 x 100 | `hide` |
+| `sidegrid/library` | Steam library: How many games you have, how long you played, what you played lately, and the news about it. | 240 x 110 | `news` |
+| `sidegrid/memory` | Memory: How full the memory is, with a graph and the page file. | 170 x 110 | none |
+| `sidegrid/mix` | Wave Link mixer: The channels and mixes of Elgato Wave Link, each with a fader, a mute key and its sound level. | 240 x 180 | `view`, `show`, `channels`, `mixes`, `others`, `value`, `names`, `sub`, `icons`, `mute`, `badge`, `meter`, `response`, `linger`, `floor`, `top`, `amber`, `red`, `curve`, `axis` |
+| `sidegrid/month` | Calendar: Today's date, the days of this month with the week number, and your next appointment. | 220 x 140 | none |
+| `sidegrid/now-playing` | Now playing: The track with its cover, how far it is, and keys for the music: a player for touch. | 240 x 140 | `look`, `art`, `artist`, `album`, `behind`, `colors`, `progress`, `timeline`, `times`, `keys`, `devices`, `bands`, `marks`, `gain`, `boost`, `floor`, `top`, `tilt`, `rise`, `fall` |
+| `sidegrid/numbers` | Lowest and highest: What values are now, with their lowest, average and highest of the last day. | 220 x 100 | `values` |
+| `sidegrid/on-air` | On air: Whether OBS is live, recording or neither, large enough for the whole room, and for how long. | 120 x 56 | `elapsed`, `show-seconds` |
+| `sidegrid/one-sound` | One sound: One output, microphone, app, Wave Link channel or mix: a large fader, a key that mutes it or leaves only it on, or keys for the output to use. | 170 x 120 | `view`, `of`, `does`, `pc`, `channels`, `mixes`, `outputs`, `name`, `icon`, `value` |
+| `sidegrid/page-keys` | Page keys: A key for each of your pages, with the one that is shown marked. | 120 x 72 | `pages`, `names`, `columns` |
+| `sidegrid/picture` | Picture: A picture of your own, or one from the internet. | 80 x 60 | `picture`, `fit`, `position`, `caption` |
+| `sidegrid/ping` | Ping: How long a host takes to answer, such as your router or a website, and how many tries are lost. | 160 x 90 | none |
+| `sidegrid/playing` | Current track: The track that is playing, over its cover: only to look at. | — | none |
+| `sidegrid/playtime` | Last two weeks: The games you played in the last two weeks, and how much of the time each one took. | 220 x 120 | none |
+| `sidegrid/power` | Power: What the processor and the graphics card draw together, and each one's part of it. | 180 x 110 | none |
+| `sidegrid/sound` | Sound: The sound that is playing, by pitch, as large as the card. | 120 x 60 | `devices`, `bands`, `marks`, `gain`, `boost`, `floor`, `top`, `tilt`, `rise`, `fall`, `names`, `track` |
+| `sidegrid/sound-bridge` | Meter bridge: How loud each output and microphone of this PC is, live: several beside or below each other, or one of them large. | 200 x 120 | `view`, `device`, `flow`, `devices`, `current`, `name`, `axis`, `details`, `volume`, `mute`, `floor`, `response`, `linger` |
+| `sidegrid/sources` | Data sources: Everything Sidegrid gets its values from, and whether it answers. | 200 x 100 | `view` |
+| `sidegrid/spotlight` | Game spotlight: The game you play, over its own picture. | 240 x 120 | `look`, `picture`, `logo`, `progress`, `figures`, `news` |
+| `sidegrid/steam-profile` | Steam profile: Your picture, status and level on Steam, and how many friends are there. | 220 x 110 | none |
+| `sidegrid/stream` | Stream control: OBS under your finger: its scenes, going live, recording, the microphone and the replay, with how long you have been on and who watches. | 220 x 120 | `mic`, `replay` |
+| `sidegrid/stream-stats` | Stream stats: How your stream does: who watches on Twitch and YouTube, and the speed, frame rate and lost frames from OBS. | 300 x 130 | `viewers`, `trend` |
+| `sidegrid/strip` | Status bar: A thin bar, lying or standing, with what you choose at its start, in its middle and at its end. | 300 x 48 | `left`, `middle`, `right`, `display`, `above`, `dividers`, `shape`, `shown`, `show-seconds` |
+| `sidegrid/system` | System: Processor, graphics card, memory, drives and network in one card: those you choose, in your order. | 220 x 130 | `view`, `sections`, `cpu`, `gpu`, `more`, `rings`, `cores`, `graph`, `minutes`, `drives`, `drive`, `shows`, `adapter`, `direction`, `warm`, `hot` |
+| `sidegrid/temps` | Temperatures: Every temperature Sidegrid knows of this PC, the hottest first. | 200 x 110 | `view`, `order`, `limits`, `fans`, `warm`, `hot` |
+| `sidegrid/time-rings` | Time rings: How far the day and the year or the week are, as rings around the time, with your next appointment and a value you choose. | 160 x 160 | `span`, `third`, `value` |
+| `sidegrid/timer` | Timer: A timer to start with a touch, and focus rounds with breaks between them. | 300 x 76 | `times`, `focus`, `work`, `rest` |
+| `sidegrid/tracker` | Status tracker: How values have been lately, one block for each stretch of time, green when all was well. | 200 x 100 | `tracks`, `minutes` |
+| `sidegrid/traffic` | Network: How fast this PC downloads and uploads, with a graph and the totals since it started. | 210 x 110 | `adapter`, `graph`, `chart` |
+| `sidegrid/uptime` | Uptime: How long the PC has been on. | 240 x 80 | `show-seconds` |
+| `sidegrid/value` | Value: One value, any way you like: a number, a gauge, a bar, a graph or a line. | 120 x 90 | `value`, `name`, `style`, `inside`, `place`, `minutes` |
+| `sidegrid/values` | Values: Several values of your choice, as tiles, as rows, or as tiles with a graph. | 180 x 120 | `values`, `view`, `columns`, `bars`, `limit`, `minutes` |
+| `sidegrid/volumes` | Volumes: The volume of this PC's outputs, microphones and apps, to change and mute with a finger. | 220 x 160 | `view`, `show`, `channels`, `others`, `value`, `loud`, `names`, `sub`, `icons`, `mute`, `badge`, `meter`, `response`, `linger`, `floor`, `top`, `amber`, `red`, `curve` |
+| `sidegrid/web-page` | Web page: A page from the internet in a closed frame. | 160 x 120 | `url`, `minutes` |
+
 Back to [the index](README.md).
 
 ## Screen
@@ -151,20 +221,21 @@ screen.json: a set of pages made for one shape of display.
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `format` | `1` | The version of the format. | yes |
+| `savedBy` | [SavedBy](README.md#savedby) | The version of Sidegrid that saved it. Sidegrid writes it. | no |
 | `title` | text | The name people see. | yes |
 | `about` | text | What it's for, in a sentence. | no |
 | `size` | [ScreenSize](#screensize) | The display it was made for. | yes |
 | `grid` | [Grid](#grid) | What the cards are laid out on: columns and rows of the same size. | yes |
 | `fit` | `fill` or `keep` | On a display of another shape: fill stretches the cells, keep leaves empty edges. fill when left out. | no |
-| `theme` | [ThemeChoice](#themechoice) | A theme, with the palette and options chosen for it. | yes |
-| `background` | [ScreenBackground](#screenbackground) | What lies behind the cards, over the theme's own background. | no |
+| `theme` | [ThemeChoice](#themechoice) | How the whole screen looks. | yes |
+| `background` | [ScreenBackground](#screenbackground) | What lies behind the cards of every page. | no |
 | `cards` | [AllCards](#allcards) | What holds for every card of the screen, unless the card says otherwise. | no |
 | `font` | text | A font of your own for all text: a name from your library. | no |
 | `template` | `true` or `false` | Offered as a start for new screens. | no |
 | `pages` | list of [Page](#page) | The pages, in order. | yes |
 | `rules` | list of [Rule](#rule) | Which page is shown by itself, and when. The first that holds wins. | no |
 | `pinned` | list of [Pinned](#pinned) | What stays while the pages change. | no |
-| `island` | [Island](#island) | The Dynamic Island of a screen: a small sign that opens when something happens. | no |
+| `island` | [Island](#island) | The sign for alerts and the time. Left out: there is none. | no |
 | `alerts` | list of [Alert](alerts.md#alert) | Only in a package: alerts that go with the screen. Whoever uses it is asked, and then they are among their own. One for this screen alone names it in screens. | no |
 
 ## ScreenSize
@@ -211,7 +282,7 @@ What lies behind the cards, over the theme's own background.
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `color` | [FreeColor](README.md#freecolor) | One colour. | no |
-| `gradient` | [BackgroundGradient](#backgroundgradient) | — | no |
+| `gradient` | [BackgroundGradient](#backgroundgradient) | Two colours that go over into each other. | no |
 | `picture` | [Picture](README.md#picture) | A picture or a video. A video plays over and over, without sound, while somebody can see it. | no |
 | `fit` | `cover` or `contain` | cover fills the display, contain shows all of it. | no |
 | `middle` | list of number (0 to 100) | The point of the picture that stays in view when it is cut off, in per cent from its left and from its top. [50, 50] when left out. | no |
@@ -219,21 +290,25 @@ What lies behind the cards, over the theme's own background.
 | `speed` | number (0.1 to 2) | Of a video. 1 is as it was made. | no |
 | `dim` | number (0 to 100) | How much darker, in per cent. | no |
 | `blur` | number (0 to 60) | In px. | no |
-| `tint` | [Tint](#tint) | — | no |
+| `tint` | [Tint](#tint) | A colour over the picture. | no |
 
 ## BackgroundGradient
 
+Two colours that go over into each other.
+
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `from` | [FreeColor](README.md#freecolor) | A colour the user picks: a role of the theme, or #rrggbb. | yes |
-| `to` | [FreeColor](README.md#freecolor) | A colour the user picks: a role of the theme, or #rrggbb. | yes |
+| `from` | [FreeColor](README.md#freecolor) | The first colour. | yes |
+| `to` | [FreeColor](README.md#freecolor) | The last colour. | yes |
 | `angle` | number (0 to 360) | In degrees. 180 is downwards. | no |
 
 ## Tint
 
+A colour over the picture.
+
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `color` | [FreeColor](README.md#freecolor) | A colour the user picks: a role of the theme, or #rrggbb. | yes |
+| `color` | [FreeColor](README.md#freecolor) | Which colour. | yes |
 | `by` | number (0 to 100) | How strong, in per cent. | yes |
 
 ## AllCards
@@ -252,9 +327,9 @@ One page of a screen.
 | --- | --- | --- | --- |
 | `id` | [Id](README.md#id) | What rules, keys and the rail call it. | yes |
 | `title` | text | The name people see. | yes |
-| `icon` | [AnyIcon](#anyicon) | An icon by name, a picture, or a few letters. | no |
+| `icon` | [AnyIcon](#anyicon) | Its icon in the rail. | no |
 | `theme` | [ThemeChoice](#themechoice) | Another theme for this page. It also dresses the rail and the island. | no |
-| `background` | [ScreenBackground](#screenbackground) | What lies behind the cards, over the theme's own background. | no |
+| `background` | [ScreenBackground](#screenbackground) | What lies behind the cards of this page. | no |
 | `rail` | `true` or `false` | false: no item in the rail. A swipe, and next and back, still come to it. | no |
 | `badge` | [Condition](conditions-and-actions.md#condition) | A mark on its item in the rail while this holds. | no |
 | `pinned` | `true` or `false` | false: the pinned layer isn't shown on this page. | no |
@@ -275,7 +350,7 @@ An icon by name, a picture, or a few letters.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `letters` | text | — | yes |
+| `letters` | text | One to three letters. | yes |
 
 ## Card
 
@@ -291,7 +366,7 @@ A widget on a page: where it lies, and what was chosen for it.
 | `settings` | object | The widget's settings, where they differ from its defaults. | no |
 | `layout` | [Id](README.md#id) | One of the widget's arrangements, instead of the one it would pick. | no |
 | `title` | text | Another title. Empty for none. | no |
-| `icon` | [AnyIcon](#anyicon) | An icon by name, a picture, or a few letters. | no |
+| `icon` | [AnyIcon](#anyicon) | Another icon. | no |
 | `colors` | object of [FreeColor](README.md#freecolor), by name | Colours for this card, by role. | no |
 | `surface` | `theme`, `plain` or `none` | theme as the theme draws it, plain without its lines and ornaments, none without a surface. | no |
 | `opacity` | number (0 to 100) | How solid the card is, in per cent, within what the theme allows. | no |
@@ -314,7 +389,7 @@ The picture behind the card. Without picture it is about the widget's own.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `picture` | [Picture](README.md#picture) | A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value, with a file's ending after it if you like: {media.cover}.png. | no |
+| `picture` | [Picture](README.md#picture) | A picture of your own, in place of the widget's. | no |
 | `dim` | number (0 to 100) | How much of the picture the card covers, in per cent. 80 when left out. | no |
 | `blur` | number (0 to 60) | In px. | no |
 | `middle` | list of number (0 to 100) | The point of the picture that stays in view when it is cut off, in per cent from its left and from its top. [50, 50] when left out. | no |
@@ -325,8 +400,8 @@ When a page is shown by itself. The first rule in the list that holds wins.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `id` | [Id](README.md#id) | A name: small letters, digits and dashes, at most 48, not starting with a dash. | yes |
-| `when` | [Condition](conditions-and-actions.md#condition) | Something that is true or not. | yes |
+| `id` | [Id](README.md#id) | What the log and the studio call it. | yes |
+| `when` | [Condition](conditions-and-actions.md#condition) | What has to hold. | yes |
 | `page` | [Id](README.md#id) | The page to show. | yes |
 | `for` | number (0 to 3600) | Seconds it has to hold first. 3 when left out. | no |
 | `off` | `true` or `false` | Kept, but not used. | no |
@@ -344,7 +419,7 @@ Something that stays while the pages change: on an edge, or in place on the grid
 | `settings` | object | The widget's settings, where they differ from its defaults. | no |
 | `layout` | [Id](README.md#id) | One of the widget's arrangements, instead of the one it would pick. | no |
 | `title` | text | Another title. Empty for none. | no |
-| `icon` | [AnyIcon](#anyicon) | An icon by name, a picture, or a few letters. | no |
+| `icon` | [AnyIcon](#anyicon) | Another icon. | no |
 | `colors` | object of [FreeColor](README.md#freecolor), by name | Colours for this card, by role. | no |
 | `surface` | `theme`, `plain` or `none` | theme as the theme draws it, plain without its lines and ornaments, none without a surface. | no |
 | `opacity` | number (0 to 100) | How solid the card is, in per cent, within what the theme allows. | no |
@@ -365,7 +440,7 @@ Something that stays while the pages change: on an edge, or in place on the grid
 | `mode` | `room` or `float` | room (when left out) takes its place off the page, float lies over it. | no |
 | `size` | number (16 to 800) | Across the edge, in px. | no |
 | `inset` | number (0 to 96) | The space to the edge, in px. | no |
-| `swipe` | `true` or `false` | With float: hidden until it's swiped in from its edge. | no |
+| `drawer` | `true` or `false` | With float: hidden until it's swiped in from its edge. | no |
 | `at` | list of whole number (0 to 96) | Instead of an edge: a place on the grid, which it keeps on its pages. | no |
 | `pages` | list of [Id](README.md#id) | Only on these pages. Left out: on all. | no |
 
@@ -377,7 +452,7 @@ One thing in the rail.
 | --- | --- | --- |
 | `pages` | [RailPages](#railpages) | An object with `pages`. |
 | `space` | [RailSpace](#railspace) | An object with `space`. |
-| `id` | [RailKey](#railkey) | An object with `id`, `key`, `icon` and `tap`. |
+| `id` | [RailKey](#railkey) | An object with `id`, `title`, `icon` and `tap`. |
 | `id` | [RailWidget](#railwidget) | An object with `id` and `widget`. |
 
 ## RailPages
@@ -399,13 +474,13 @@ One thing in the rail.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `id` | [Id](README.md#id) | A name: small letters, digits and dashes, at most 48, not starting with a dash. | yes |
-| `key` | text | The name of the key. | yes |
-| `icon` | [AnyIcon](#anyicon) | An icon by name, a picture, or a few letters. | yes |
+| `id` | [Id](README.md#id) | What the studio calls it. | yes |
+| `title` | text | The text on the key. | yes |
+| `icon` | [AnyIcon](#anyicon) | The icon on it. | yes |
 | `labels` | `true` or `false` | Shows its name. | no |
 | `tint` | `true` or `false` | Drawn in the theme's colour. | no |
-| `tap` | [Actions](conditions-and-actions.md#actions) | One action, several that follow each other, or the name of a setting or field that holds them. | yes |
-| `hold` | [Actions](conditions-and-actions.md#actions) | One action, several that follow each other, or the name of a setting or field that holds them. | no |
+| `tap` | [Actions](conditions-and-actions.md#actions) | What a touch does. | yes |
+| `hold` | [Actions](conditions-and-actions.md#actions) | What holding a finger on it does. | no |
 | `badge` | [Condition](conditions-and-actions.md#condition) | A mark on it while this holds. | no |
 | `shape` | `as-is`, `rounded` or `circle` | Of the icon. | no |
 | `plate` | `none`, `card` or `contrast` | What lies behind the icon. | no |
@@ -435,10 +510,10 @@ The Dynamic Island of a screen: a small sign that opens when something happens. 
 | `off` | `true` or `false` | Whether it is off. Left out: false. | no |
 | `idle` | `line` or `hidden` or list of `time`, `date`, `values` or `next` | What it shows when nothing happens: line (a line), hidden (nothing at all until something happens), or a list of what to show. Left out: [time]. | no |
 | `values` | list of [IslandValue](#islandvalue) | With values: which. Left out: none. | no |
-| `turn` | number (0 to 60) | Seconds each of them is shown. 0 or left out: side by side. | no |
+| `every` | number (0 to 60) | With values: seconds until the next of them is shown. 0 or left out: all side by side. | no |
 | `edge` | `top`, `bottom`, `left` or `right` | Which edge it sits on. Left out: top. | no |
 | `shape` | `pill` or `notch` | notch sits on the edge, pill floats. Left out: pill. | no |
-| `offset` | number (0 to 64) | From the edge, in px, for a pill. Left out: 8. | no |
+| `inset` | number (0 to 64) | The space to the edge, in px, for a pill. Left out: 8. | no |
 | `size` | `S`, `M` or `L` | How big it is. Left out: M. | no |
 | `scale` | number (0.8 to 1.5) | Finer than size. Left out: 1. | no |
 | `reserve` | `true` or `false` | Makes room for it, so nothing lies under it. Left out: false. | no |
@@ -448,7 +523,7 @@ The Dynamic Island of a screen: a small sign that opens when something happens. 
 | `shadow` | `true` or `false` | Whether it casts a shadow. Left out: true. | no |
 | `font` | text | A font of your own. Left out: the theme's. | no |
 | `weight` | number (100 to 900) | How heavy the letters are. Left out: 600. | no |
-| `seconds` | `true` or `false` | Seconds in the clock. Left out: as everywhere else. | no |
+| `showSeconds` | `true` or `false` | Seconds in the clock. Left out: as everywhere else. | no |
 | `clock` | `12` or `24` | The hours of its clock. Left out: as everywhere else. | no |
 | `motion` | `lively`, `smooth` or `none` | How it moves. Left out: lively. | no |
 | `group` | `true` or `false` | Notices of one kind become one, with a number. Left out: false. | no |
@@ -459,7 +534,7 @@ The Dynamic Island of a screen: a small sign that opens when something happens. 
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `value` | [ValueName](README.md#valuename) | The name of a value: this.cpu, cpu.load, item.name, set.hot, my.open. | yes |
+| `value` | [ValueName](README.md#valuename) | Which value. | yes |
 | `label` | text | Left out: the value's own name. | no |
 | `icon` | [AnyIcon](#anyicon) | Left out: the value's own. | no |
 | `levels` | [Levels](values.md#levels) | Left out: the value's own. | no |
@@ -468,16 +543,16 @@ The Dynamic Island of a screen: a small sign that opens when something happens. 
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `back` | [FreeColor](README.md#freecolor) | A colour the user picks: a role of the theme, or #rrggbb. | yes |
-| `text` | [FreeColor](README.md#freecolor) | A colour the user picks: a role of the theme, or #rrggbb. | yes |
+| `back` | [FreeColor](README.md#freecolor) | What it is filled with. | yes |
+| `text` | [FreeColor](README.md#freecolor) | What is written on it. | yes |
 
 ## IslandRule
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `id` | [Id](README.md#id) | A name: small letters, digits and dashes, at most 48, not starting with a dash. | yes |
-| `title` | text | — | yes |
-| `when` | [Condition](conditions-and-actions.md#condition) | Something that is true or not. | yes |
+| `id` | [Id](README.md#id) | What the log and the studio call it. | yes |
+| `title` | text | The name people see. | yes |
+| `when` | [Condition](conditions-and-actions.md#condition) | What has to hold. | yes |
 | `for` | number (0 to 3600) | Seconds it has to hold first. Left out: 0. | no |
 | `seconds` | number (1 to 600) | How long it shows, then it's gone, also when it still holds. Needed with "changes", which is true for a moment only. | no |
 | `show` | [Template](README.md#template) | What it says. | yes |

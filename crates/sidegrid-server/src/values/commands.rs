@@ -69,7 +69,7 @@ pub fn check_with(
     for (key, param) in needs {
         let kind = param.get("type").unwrap_or(param).as_str();
         let Some(value) = with.get(key) else {
-            if param.get("optional") == Some(&Value::Bool(true)) {
+            if param.get("required") != Some(&Value::Bool(true)) {
                 continue;
             }
             return wrong(format!("{command} needs \"{key}\"."));

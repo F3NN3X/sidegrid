@@ -10,7 +10,8 @@
   ],
   "properties": {
     "meter": {
-      "$ref": "../value-name.schema.json"
+      "$ref": "../value-name.schema.json",
+      "description": "The value with the sound, of the type meter."
     },
     "upright": {
       "type": "boolean",
@@ -108,7 +109,7 @@
       ],
       "description": "How its dB are spread. even has the same room for each, and is what it does when this is left out. console has more room near 0 dB, where it matters, as on a mixer."
     },
-    "hold": {
+    "linger": {
       "anyOf": [
         {
           "type": "number",
@@ -121,7 +122,7 @@
       ],
       "description": "How many seconds a line stays where it was loudest, before it falls. 0 or left out: no line."
     },
-    "scale": {
+    "axis": {
       "$ref": "../switch-or-name.schema.json",
       "description": "Shows the numbers of its scale beside it, in dB."
     }

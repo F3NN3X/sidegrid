@@ -4,24 +4,28 @@ mod picture;
 
 use serde::Serialize;
 use sidegrid_formats::{
-    Helper, Kind, Known, Level, Packed, Reading, Refused, Report, Setup, check_file, check_state,
-    check_with, create, pack, read_file,
+    Example, Helper, Kind, Known, Level, Packed, Reading, Refused, Report, Setup, check_file,
+    check_state, check_with, create, examples, pack, read_file,
 };
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 const HELP: &str = "sidegrid: checks, packs and starts packages for Sidegrid.
 
-  sidegrid check <folder|file.sidegrid> [--with <folder>...] [--json] [--strict]
+  sidegrid check <folder|file.sidegrid> [--with <folder>...] [--values] [--json] [--strict]
       Says what is wrong with a package folder, or a packed file, or the state/ of a data folder.
       Exits 0 when there are no errors (with --strict: no warnings either), 1 when there are, 2 when it could not look.
-      --with gives other packages a screen may name parts of.
+      --with gives other packages a screen may name parts of. What it uses of one that isn't given is not checked, which is a warning.
+      --values shows what the plugin gives for the answers in dev/: each value, and the first rows of a list. With --json all of them,
+      under \"examples\".
   sidegrid check <file.sidegrid> --read [--json] [--strict]
       Reads a packed file and runs none of its scripts, which it says. With --json that is what Themely is told of a package: its id,
       title and version, what it needs, what lies in it and may move, what it may do, the number of its folder, and the findings.
-  sidegrid picture <folder> [--in <theme folder>]... [--only <name>] [--out <folder>] [--sweep]
+  sidegrid picture <folder> [--with <folder>...] [--in <theme folder>]... [--only <name>] [--out <folder>] [--sweep]
       Draws every theme, every widget and every page of a screen with made-up values, one picture each, and lists what is wrong
       on them: no room, hard to read, not drawn, slow, stopped. It checks the folder first, and uses the Edge of this PC.
+      With dev/answer.json the pictures called \"usual\" show what the plugin gives for it.
+      --with gives other packages, so that a screen is drawn with their widgets and themes.
       The pictures go into a folder called pictures where you are, or dev/pictures when that is the package.
       While another command draws into that folder they go into one beside it, such as pictures-2.
       --only draws one theme, widget or screen.
@@ -38,7 +42,7 @@ const HELP: &str = "sidegrid: checks, packs and starts packages for Sidegrid.
       Makes a folder for a package that already passes the check, with a README and a guide for whoever writes it.
   sidegrid --help, sidegrid --version";
 
-const USAGE: &str = "usage: sidegrid check <folder|file.sidegrid> [--with <folder>...] [--json] [--strict]\n       sidegrid check <file.sidegrid> --read [--json] [--strict]\n       sidegrid picture <folder> [--in <theme folder>]... [--only <name>] [--out <folder>] [--sweep]\n       sidegrid pack <folder> [--out <file>]\n       sidegrid new <plugin|widget|theme|screen> <publisher.name>\n       sidegrid --help";
+const USAGE: &str = "usage: sidegrid check <folder|file.sidegrid> [--with <folder>...] [--values] [--json] [--strict]\n       sidegrid check <file.sidegrid> --read [--json] [--strict]\n       sidegrid picture <folder> [--with <folder>...] [--in <theme folder>]... [--only <name>] [--out <folder>] [--sweep]\n       sidegrid pack <folder> [--out <file>]\n       sidegrid new <plugin|widget|theme|screen> <publisher.name>\n       sidegrid --help";
 
 /// What the command is started with when it is the helper that runs a plugin's script. Nobody types it.
 const SCRIPT_HELPER: &str = "--script-helper";
@@ -79,6 +83,7 @@ fn setup() -> Result<Setup, ExitCode> {
 
 fn check(args: &[String]) -> ExitCode {
     let (mut target, mut json, mut strict, mut read) = (None, false, false, false);
+    let mut values = false;
     let mut with: Vec<&String> = Vec::new();
     let mut giving = false;
     for arg in args {
@@ -86,6 +91,7 @@ fn check(args: &[String]) -> ExitCode {
             "--json" => json = true,
             "--strict" => strict = true,
             "--read" => read = true,
+            "--values" => values = true,
             "--with" => giving = true,
             flag if flag.starts_with("--") => {
                 return cannot(&format!("no option called {flag}\n{USAGE}"));
@@ -105,6 +111,11 @@ fn check(args: &[String]) -> ExitCode {
     if !path.exists() {
         return cannot(&format!("{target} is not there"));
     }
+    if values && (read || !path.is_dir()) {
+        return cannot(
+            "--values takes the folder of a package with a plugin: the answers in dev/ are in no packed file",
+        );
+    }
     if read {
         if giving || !path.is_file() {
             return cannot("--read takes one packed file, and no --with: sidegrid pack makes one");
@@ -118,21 +129,31 @@ fn check(args: &[String]) -> ExitCode {
             Err(why) => cannot(&why.could_not_look),
         };
     }
-    let mut given = Vec::new();
-    for other in with {
-        if !Path::new(other).is_dir() {
-            return cannot(&format!("{other} is not a folder"));
-        }
-        given.extend(Known::load(Path::new(other)));
-    }
+    let given = match given_by(&with) {
+        Ok(given) => given,
+        Err(code) => return code,
+    };
     let setup = match setup() {
         Ok(setup) => setup,
         Err(code) => return code,
     };
     match report_of(target, &given, &setup) {
+        Ok(report) if values => show_values(&report, &examples(path, &setup.helper), json, strict),
         Ok(report) => show(&report, json, strict),
         Err(code) => code,
     }
+}
+
+/// The packages in the folders after --with.
+fn given_by(with: &[&String]) -> Result<Vec<Known>, ExitCode> {
+    let mut given = Vec::new();
+    for other in with {
+        if !Path::new(other).is_dir() {
+            return Err(cannot(&format!("{other} is not a folder")));
+        }
+        given.extend(Known::load(Path::new(other)));
+    }
+    Ok(given)
 }
 
 /// Everything wrong with what is at this place, or the exit code when it is nothing to look at.
@@ -169,6 +190,28 @@ fn show(report: &Report, json: bool, strict: bool) -> ExitCode {
     printed(json.then_some(report), || report.to_text(), is_wrong)
 }
 
+/// The same with what the plugin gives for its saved answers.
+fn show_values(report: &Report, examples: &[Example], json: bool, strict: bool) -> ExitCode {
+    #[derive(Serialize)]
+    struct Both<'a> {
+        #[serde(flatten)]
+        report: &'a Report,
+        examples: &'a [Example],
+    }
+    let is_wrong = report.errors() > 0 || (strict && report.warnings() > 0);
+    let text = || {
+        let all: Vec<String> = examples.iter().map(Example::to_text).collect();
+        let none = "There are no answers in dev/ that a plugin could be run on.\n";
+        let all = if all.is_empty() {
+            none.to_string()
+        } else {
+            all.join("\n")
+        };
+        format!("{all}\n{}", report.to_text())
+    };
+    printed(json.then_some(&Both { report, examples }), text, is_wrong)
+}
+
 fn show_reading(reading: &Reading, json: bool, strict: bool) -> ExitCode {
     let count = |level| reading.count(level);
     let is_wrong = count(Level::Error) > 0 || (strict && count(Level::Warning) > 0);
@@ -191,13 +234,17 @@ fn printed(json: Option<&impl Serialize>, text: impl Fn() -> String, is_wrong: b
 
 fn picture_command(args: &[String]) -> ExitCode {
     let (mut target, mut only, mut out) = (None, None, None);
-    let mut themes = Vec::new();
-    let mut is_sweep = false;
+    let (mut themes, mut with) = (Vec::new(), Vec::new());
+    let (mut is_sweep, mut giving, mut needs_with) = (false, false, false);
     let mut rest = args.iter();
     while let Some(arg) = rest.next() {
         let into = match arg.as_str() {
             "--sweep" => {
                 is_sweep = true;
+                continue;
+            }
+            "--with" => {
+                (giving, needs_with) = (true, true);
                 continue;
             }
             "--only" => &mut only,
@@ -209,12 +256,17 @@ fn picture_command(args: &[String]) -> ExitCode {
             flag if flag.starts_with("--") => {
                 return cannot(&format!("no option called {flag}\n{USAGE}"));
             }
+            _ if giving => {
+                with.push(arg);
+                continue;
+            }
             _ if target.is_none() => {
                 target = Some(arg);
                 continue;
             }
             _ => return cannot(&format!("one at a time\n{USAGE}")),
         };
+        giving = false;
         match rest.next().filter(|value| !value.starts_with("--")) {
             Some(value) => *into = Some(value),
             None => return cannot(&format!("{arg} needs a name\n{USAGE}")),
@@ -241,7 +293,14 @@ fn picture_command(args: &[String]) -> ExitCode {
         Ok(setup) => setup,
         Err(code) => return code,
     };
-    let checked = match report_of(target, &[], &setup) {
+    if needs_with && with.is_empty() {
+        return cannot(&format!("--with needs a folder\n{USAGE}"));
+    }
+    let given = match given_by(&with) {
+        Ok(given) => given,
+        Err(code) => return code,
+    };
+    let checked = match report_of(target, &given, &setup) {
         Ok(report) => report,
         Err(code) => return code,
     };
@@ -258,8 +317,14 @@ fn picture_command(args: &[String]) -> ExitCode {
     let out = PathBuf::from(out.map_or(usual, String::as_str));
     let only = only.map(String::as_str);
     let themes: Vec<&Path> = themes.into_iter().flatten().map(Path::new).collect();
+    let with: Vec<PathBuf> = with.into_iter().map(PathBuf::from).collect();
+    let helper = &setup.helper;
+    let beside = picture::Beside {
+        with: &with,
+        helper,
+    };
     if is_sweep {
-        return match picture::sweep(path, &checked.package, only, &themes) {
+        return match picture::sweep(path, &checked.package, beside, only, &themes) {
             Ok(list) => {
                 print!("{list}");
                 ExitCode::SUCCESS
@@ -268,7 +333,7 @@ fn picture_command(args: &[String]) -> ExitCode {
         };
     }
     if !themes.is_empty() {
-        return match picture::report(path, &checked.package, only, &themes, &out) {
+        return match picture::report(path, &checked.package, beside, only, &themes, &out) {
             Ok((list, out)) => {
                 print!("{list}");
                 let folder = std::path::absolute(&out).unwrap_or(out);
@@ -278,7 +343,7 @@ fn picture_command(args: &[String]) -> ExitCode {
             Err(why) => cannot(&why),
         };
     }
-    match picture::picture(path, &checked.package, only, &out) {
+    match picture::picture(path, &checked.package, beside, only, &out) {
         Ok((report, files, out)) => {
             let code = show(&report, false, false);
             let folder = std::path::absolute(&out).unwrap_or(out);

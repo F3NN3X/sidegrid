@@ -45,7 +45,7 @@ export const draw = {
       if (keyOf(one) === w.my.picked) g.rect(at.x, at.y, at.w, at.h, { stroke: "accent", width: 2, round: 4 });
       const texts = [{ text: said(one, "name") }, { text: said(one, "memory"), style: "label" }].slice(0, at.h < 44 ? 1 : 2);
       const view = at.w < 64 || at.h < 24 ? null : { col: texts, gap: 0, justify: "center", align: "center" };
-      return { ...at, on: "track", view, tap: { set: { picked: keyOf(one) } } };
+      return { ...at, on: "track", view, tap: { remember: { picked: keyOf(one) } } };
     });
   },
 };

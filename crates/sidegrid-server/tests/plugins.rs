@@ -384,7 +384,7 @@ fn a_display_sees_and_does_only_what_its_connection_has() {
         json!({ "load": { "max": "this.most" }, "most": {}, "other": {}, "cam": { "type": "picture" }, "live": { "type": "video" } }),
     );
     brings["pictures"] = json!(["api/cam.png", "api/live"]);
-    brings["commands"] = json!({ "set": { "title": "Set", "with": { "level": "number" }, "confirm": "hold", "then": "now",
+    brings["commands"] = json!({ "set": { "title": "Set", "with": { "level": "number" }, "confirm": "hold", "refresh": "now",
         "send": { "method": "PUT", "path": "api/{folder}/{level}", "body": { "level": "{level}" } } } });
     let script = "export const now = ({ now }) => ({ load: now.n, most: 9, other: 1, cam: 'api/cam.png', live: 'api/live' });";
     made.package("acme.box", "acme", "1.0.0", (&brings, script));

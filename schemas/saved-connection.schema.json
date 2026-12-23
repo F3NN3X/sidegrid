@@ -5,7 +5,8 @@
   "type": "object",
   "properties": {
     "id": {
-      "$ref": "id.schema.json"
+      "$ref": "id.schema.json",
+      "description": "What the names of its values have in them."
     },
     "title": {
       "type": "string",
@@ -22,7 +23,8 @@
     "address": {
       "type": "string",
       "pattern": "^https?://\\S+$",
-      "maxLength": 300
+      "maxLength": 300,
+      "description": "Where it is."
     },
     "fields": {
       "type": "object",

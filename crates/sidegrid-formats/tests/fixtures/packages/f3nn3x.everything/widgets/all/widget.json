@@ -235,7 +235,7 @@
     {
       "id": "small",
       "title": "Small",
-      "set": {
+      "settings": {
         "big": false,
         "rows": 3,
         "league": "nba",
@@ -411,8 +411,8 @@
         },
         "response": "quick",
         "curve": "console",
-        "hold": 1.5,
-        "scale": "set.big"
+        "linger": 1.5,
+        "axis": "set.big"
       },
       {
         "spectrum": "lab.wave",
@@ -422,7 +422,7 @@
         "tilt": 3,
         "rise": 0.06,
         "fall": 0.3,
-        "hold": 1,
+        "linger": 1,
         "boost": true,
         "gain": 1.4
       },
@@ -495,7 +495,7 @@
       },
       {
         "share": "lab.items",
-        "by": "share"
+        "of": "share"
       },
       {
         "repeat": "lab.items",
@@ -555,7 +555,7 @@
           },
           "tap": [
             {
-              "set": {
+              "remember": {
                 "open": "{item.key}"
               }
             }
@@ -656,12 +656,12 @@
       },
       {
         "clock": "lab.now",
-        "seconds": "lab.on",
+        "showSeconds": "lab.on",
         "zone": "Europe/Oslo"
       },
       {
         "clock": "lab.now",
-        "seconds": true
+        "showSeconds": true
       },
       {
         "image": "lab.cover",
@@ -764,7 +764,7 @@
         "screen": "main"
       },
       {
-        "set": {
+        "remember": {
           "open": "a",
           "page": 1,
           "flag": true
@@ -858,7 +858,7 @@
           "value": "item.temp",
           "above": 80
         },
-        "for": 20
+        "seconds": 20
       }
     ]
   }

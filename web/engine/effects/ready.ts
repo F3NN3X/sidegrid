@@ -26,10 +26,10 @@ export function veils({ scanlines, vignette, grain }: Omit<Effects, "own">): HTM
   const images: string[] = [];
   if (scanlines) {
     // As far from one to the next, and as thick, in px.
-    const every = within(scanlines.every ?? 3, 2, 100) ?? 3;
-    const thick = Math.min(within(scanlines.size ?? 1, 0.5, 50) ?? 1, every);
+    const pitch = within(scanlines.pitch ?? 3, 2, 100) ?? 3;
+    const thick = Math.min(within(scanlines.size ?? 1, 0.5, 50) ?? 1, pitch);
     const dark = shade(within(scanlines.strength ?? 0.15, 0, 1) ?? 0);
-    images.push(`repeating-linear-gradient(0deg, ${dark} 0 ${thick}px, transparent ${thick}px ${every}px)`);
+    images.push(`repeating-linear-gradient(0deg, ${dark} 0 ${thick}px, transparent ${thick}px ${pitch}px)`);
   }
   if (vignette) {
     // How far it reaches in from the edge, in per cent of the way to the middle.

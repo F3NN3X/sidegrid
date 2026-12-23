@@ -5,10 +5,12 @@
   "type": "object",
   "properties": {
     "type": {
-      "const": "choice"
+      "const": "choice",
+      "description": "Which kind of setting."
     },
     "id": {
-      "$ref": "../id.schema.json"
+      "$ref": "../id.schema.json",
+      "description": "What stands after set. where it is read. Never change it once it is shared."
     },
     "title": {
       "type": "string",
@@ -55,13 +57,15 @@
             "type": [
               "string",
               "number"
-            ]
+            ],
+            "description": "What the setting is when this is chosen."
           },
           "title": {
             "type": "string",
             "minLength": 1,
             "maxLength": 60,
-            "pattern": "\\S"
+            "pattern": "\\S",
+            "description": "The name people see."
           }
         },
         "required": [

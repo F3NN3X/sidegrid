@@ -34,7 +34,7 @@ export function Where({ edit, id }: { edit: Editing; id: string }) {
   const { file, screen, page } = edit;
   const item = screen.pinned?.find((one) => one.id === id);
   if (!item) return null;
-  const { edge, size, inset = 0, swipe, pages, at } = item;
+  const { edge, size, inset = 0, drawer, pages, at } = item;
   const isOver = floats(item);
   const change = (does: Change<Pick<Editing, "screen">["screen"]>, next: Pinned, as?: string) => {
     const before = file.state().doc;
@@ -94,10 +94,10 @@ export function Where({ edit, id }: { edit: Editing; id: string }) {
           {isOver && (
             <Line label="Hidden until it's swiped in">
               <Switch
-                checked={swipe === true}
+                checked={drawer === true}
                 onChange={({ target }) =>
                   change(
-                    onItem(id, (now) => put(now, "swipe", target.checked || undefined)),
+                    onItem(id, (now) => put(now, "drawer", target.checked || undefined)),
                     item,
                   )
                 }

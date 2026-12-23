@@ -219,7 +219,7 @@ fn it_is_found_what_stands_where() {
         .way(&map(&json!({ "id": "a" })))
         .expect("one")
         .at("rail");
-    let key = json!({ "id": "a", "key": "Go", "icon": "play", "tap": { "page": "x" } });
+    let key = json!({ "id": "a", "title": "Go", "icon": "play", "tap": { "page": "x" } });
     let items = rail.items().0;
     let key = items.way(&map(&key)).expect("a key");
     assert!(!key.can_miss("tap", 3) && key.can_miss("badge", 3));

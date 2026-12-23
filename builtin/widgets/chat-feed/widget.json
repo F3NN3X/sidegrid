@@ -46,7 +46,7 @@
     },
     {
       "type": "number",
-      "id": "max",
+      "id": "limit",
       "title": "Messages at most",
       "min": 5,
       "max": 60,
@@ -91,7 +91,7 @@
           ]
         },
         "sort": "-item.at",
-        "limit": "set.max",
+        "limit": "set.limit",
         "empty": "It's quiet in here",
         "grow": 1,
         "gap": 6,

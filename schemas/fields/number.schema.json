@@ -5,10 +5,12 @@
   "type": "object",
   "properties": {
     "type": {
-      "const": "number"
+      "const": "number",
+      "description": "Which kind of field."
     },
     "id": {
-      "$ref": "../id.schema.json"
+      "$ref": "../id.schema.json",
+      "description": "What braces and the plugin call it. Never change it once it is shared."
     },
     "title": {
       "type": "string",
@@ -23,16 +25,20 @@
       "maxLength": 200
     },
     "default": {
-      "type": "number"
+      "type": "number",
+      "description": "What it is until somebody changes it."
     },
     "min": {
-      "type": "number"
+      "type": "number",
+      "description": "The lowest it can be."
     },
     "max": {
-      "type": "number"
+      "type": "number",
+      "description": "The highest it can be."
     },
     "unit": {
-      "$ref": "../unit.schema.json"
+      "$ref": "../unit.schema.json",
+      "description": "Shown after the number."
     }
   },
   "required": [

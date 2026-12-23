@@ -15,7 +15,7 @@
       "options": [{ "value": "list", "title": "List" }, { "value": "pills", "title": "Pills" }]
     }
   ],
-  "presets": [{ "id": "pills", "title": "Pills", "set": { "view": "pills" } }],
+  "presets": [{ "id": "pills", "title": "Pills", "settings": { "view": "pills" } }],
   "pick": [{ "if": { "value": "set.view", "is": "pills" }, "use": "pills" }],
   "view": {
     "col": [

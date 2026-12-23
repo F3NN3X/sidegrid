@@ -114,7 +114,7 @@ fn a_broken_file_is_put_aside_and_never_written_over() {
     let scratch = Scratch::new("broken");
     let broken = "{ \"format\": 1, \"displays\": [";
     scratch.put("state/displays.json", broken);
-    scratch.put("mine/screens/desk/screen.json", "{ \"format\": 2 }");
+    scratch.put("mine/screens/desk/screen.json", "{ \"format\": 1 }");
     scratch.put("mine/screens/desk/files/a.png", "a picture");
     // This names a screen that is gone: no reason to lose the display.
     let settings_text = r#"{ "format": 1, "screen": "mine/gone" }"#;
@@ -350,6 +350,7 @@ fn a_secret_is_never_told_and_a_save_keeps_it() {
     assert_eq!(now["connections"][1]["title"].take(), "Cellar");
     let mut was: Value = serde_json::from_str(WITH_SECRETS).expect("JSON");
     was["connections"][1]["title"].take();
+    was["savedBy"] = sidegrid_formats::VERSION.into();
     assert_eq!(now, was, "nothing else is another");
 
     // One that is new and says something is kept.
@@ -1211,4 +1212,145 @@ fn a_script_is_written_only_over_the_one_it_was_made_from_and_that_stays() {
     store.restore(&backup, false).expect("restored");
     assert!(matches!(write("late"), Err(Refused::Stale(Some(_)))));
     assert!(store.script(&widget).expect("read").restored.is_some());
+}
+
+/// Every document of the user's, as a version to come could save it.
+const OF_LATER: [(&str, &str); 9] = [
+    (
+        "state/settings.json",
+        r#""network":{"port":4100,"new":1},"safety":{"scripts":false},"new":1"#,
+    ),
+    (
+        "state/displays.json",
+        r#""displays":[{"id":"desk","title":"Desk","new":1}]"#,
+    ),
+    ("state/connections.json", r#""connections":[],"new":1"#),
+    ("state/alerts.json", r#""alerts":[],"new":1"#),
+    ("state/library.json", r#""files":[],"new":1"#),
+    ("mine/screens/desk/screen.json", r#""title":"Desk","new":1"#),
+    ("mine/widgets/own/widget.json", r#""title":"Own","new":1"#),
+    ("mine/themes/own/theme.json", r#""title":"Own","new":1"#),
+    ("mine/changes/mine/own.json", r#""new":1"#),
+];
+
+#[test]
+fn what_a_later_version_saved_stays_where_it_is_and_is_never_written_over() {
+    let scratch = Scratch::new("later");
+    let of = |rest: &str| format!(r#"{{"format":1,"savedBy":"99.1.0",{rest}}}"#);
+    for (file, rest) in OF_LATER {
+        scratch.put(file, &of(rest));
+    }
+    let store = scratch.open();
+    let (now, _) = store.settings(Duration::ZERO);
+    let network = now.network.and_then(|network| network.port);
+    let scripts = now.safety.and_then(|safety| safety.scripts);
+    assert_eq!(
+        (network, scripts),
+        (Some(4100), Some(false)),
+        "what is known holds"
+    );
+    for (file, _) in OF_LATER {
+        let doc = Doc::at(file).expect("a document");
+        let Err(Refused::OfLater(why, version)) = store.read(&doc) else {
+            panic!("{file} can be read");
+        };
+        let what = doc.kind.said();
+        assert_eq!(
+            why,
+            format!(
+                "Sidegrid 99.1 saved {what} ({file}), and this version can't read that file. Update Sidegrid, or put back a backup from before the update."
+            )
+        );
+        let over = doc
+            .default()
+            .unwrap_or_else(|| json!({ "format": 1 }))
+            .to_string();
+        for from in [MadeFrom::Version(version), MadeFrom::Nothing] {
+            assert!(store.write(&doc, over.as_bytes(), &from).is_err(), "{file}");
+        }
+        assert!(store.amend(&doc, &|_| {}).is_err(), "{file}");
+    }
+    assert!(store.last_good_back().is_err());
+    assert!(
+        store
+            .change_settings(&|doc| doc["start"] = json!({}))
+            .is_err()
+    );
+    let told: Vec<_> = store
+        .later()
+        .into_iter()
+        .map(|one| (one.file, one.by))
+        .collect();
+    for (file, rest) in OF_LATER {
+        assert_eq!(scratch.text(file), of(rest));
+        assert!(told.contains(&(file.into(), Some("99.1".into()))), "{file}");
+    }
+    assert!(store.aside().is_empty());
+}
+
+/// A page can have kept changes in its browser since before an update.
+#[test]
+fn what_is_saved_by_names_from_before_gets_those_of_now_and_is_told() {
+    let scratch = Scratch::new("saved-old");
+    let store = scratch.open();
+    let mut doc: Value = serde_json::from_slice(&a_screen("Desk")).expect("JSON");
+    let save = |doc: &Value, from: &MadeFrom| {
+        let saved = store.write(&screen("desk"), doc.to_string().as_bytes(), from);
+        saved.expect("saved")
+    };
+    let saved = save(&doc, &MadeFrom::Nothing);
+    assert_eq!(saved.renamed, None);
+    // The file has the new name by then, and what was kept puts the old one beside it.
+    doc["island"] = json!({ "every": 5, "turn": 9 });
+    let saved = save(&doc, &MadeFrom::Version(saved.version));
+    let text = scratch.text("mine/screens/desk/screen.json");
+    assert_eq!(saved.renamed.as_deref(), Some(text.as_bytes()));
+    assert_eq!(saved.version, disk::version(text.as_bytes()));
+    let now: Value = serde_json::from_str(&text).expect("JSON");
+    assert_eq!(now["island"], json!({ "every": 9 }));
+}
+
+#[test]
+fn what_is_saved_says_which_version_did_and_what_a_later_one_saved_can_be_used() {
+    let scratch = Scratch::new("saved-by");
+    let mut doc: Value = serde_json::from_slice(&a_screen("Desk")).expect("JSON");
+    doc["savedBy"] = json!("99.1.0");
+    scratch.put("mine/screens/desk/screen.json", &doc.to_string());
+    let store = scratch.open();
+    let read = store.read(&screen("desk")).expect("it can be used");
+    assert!(store.later().is_empty());
+    let from = MadeFrom::Version(read.version.expect("there is one"));
+    let saved = store.write(&screen("desk"), &read.json, &from);
+    let text = scratch.text("mine/screens/desk/screen.json");
+    assert_eq!(
+        saved.expect("saved").version,
+        disk::version(text.as_bytes())
+    );
+    let by = |file: &str| {
+        let doc: Value = serde_json::from_str(&scratch.text(file)).expect("JSON");
+        doc["savedBy"].as_str().map(str::to_string)
+    };
+    let own = Some(sidegrid_formats::VERSION.to_string());
+    assert_eq!(by("mine/screens/desk/screen.json"), own);
+    let draft = br#"{"doc":{"title":""}}"#;
+    store.keep_draft(&screen("desk"), draft).expect("kept");
+    assert_eq!(by("drafts/screens/desk.json"), own);
+
+    // Unsaved work is nowhere else, so a later version's isn't written over, whichever part of it says whose it is.
+    for later in [
+        r#"{"doc":{"title":""},"savedBy":"99.1.0"}"#,
+        r#"{"doc":{"savedBy":"99.1.0"}}"#,
+    ] {
+        scratch.put("drafts/screens/desk.json", later);
+        let Err(Refused::OfLater(why, _)) = store.keep_draft(&screen("desk"), draft) else {
+            panic!("it is written over");
+        };
+        assert!(
+            why.starts_with(
+                "Sidegrid 99.1 saved work that isn't finished (drafts/screens/desk.json), "
+            ),
+            "{why}"
+        );
+        assert_eq!(scratch.text("drafts/screens/desk.json"), later);
+    }
 }

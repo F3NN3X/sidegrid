@@ -23,7 +23,10 @@ A source with two values and a command.
     }
   },
   "commands": {
-    "media.seek": { "title": "Go to a place in the track", "with": { "value": "number" } }
+    "media.seek": {
+      "title": "Go to a place in the track",
+      "with": { "value": { "type": "number", "required": true } }
+    }
   }
 }
 ```
@@ -57,11 +60,11 @@ What is known about a value before it has been read: its type, unit, scale and n
 | --- | --- | --- | --- |
 | `label` | text | The name people see when they choose a value. | no |
 | `type` | `number`, `text`, `word`, `bool`, `time`, `list`, `series`, `picture`, `video`, `color`, `meter` or `id` | Left out, it's a number. time is milliseconds since 1970. Default: `number`. | no |
-| `unit` | [Unit](README.md#unit) | The base unit of a number. | no |
+| `unit` | [Unit](README.md#unit) | What the number is in. | no |
 | `min` | number, `auto` or [ValueName](README.md#valuename) | The lowest it can be. | no |
 | `max` | number, `auto` or [ValueName](README.md#valuename) | The highest it can be. A gauge or a bar needs one. | no |
-| `levels` | [Levels](#levels) | When a number is worth a colour. | no |
-| `format` | [ValueFormat](README.md#valueformat) | How a value is written. | no |
+| `levels` | [Levels](#levels) | When it is worth a colour. | no |
+| `format` | [ValueFormat](README.md#valueformat) | How it is written. | no |
 | `states` | object of [StateWord](README.md#stateword), by name | What each word means. | no |
 | `map` | object of text, by name | What people read for each word. | no |
 | `history` | `true` or `false` | Keeps its readings, for graphs and for @min, @mean and @max. On a field of a list it keeps them for each item, by the item's key, such as gpus.\<key>.load. | no |

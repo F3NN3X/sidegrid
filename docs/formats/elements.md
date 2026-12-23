@@ -116,7 +116,7 @@ What an element that holds others may have.
 | `justify` | `start`, `center`, `end` or `between` | Along the direction they lie in. | no |
 | `box` | `tile` or `plain` | A surface of its own. plain shows it only while it has a state, such as today in a month. | no |
 | `tint` | [ValueName](README.md#valuename) | A colour from the data for the tile, such as a team's. Without a box what is in it takes the colour, and nothing is behind it. | no |
-| `backdrop` | [Backdrop](widget.md#backdrop) | A picture from the data, behind the content. | no |
+| `backdrop` | [Backdrop](widget.md#backdrop) | A picture from the data, behind what is in it. | no |
 
 ## ElementTouch
 
@@ -148,8 +148,8 @@ It starts with the word `heading`.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `heading` | [Template](README.md#template) | The title line of a widget. | yes |
-| `icon` | [IconName](README.md#iconname) or text | An icon's name, or "{item.kind}" for one that follows a value. | no |
+| `heading` | [Template](README.md#template) | The title. | yes |
+| `icon` | [IconName](README.md#iconname) or text | The icon in front of it. | no |
 | `note` | [Template](README.md#template) | Small, at the end of the line. | no |
 
 It also takes everything in [ElementCommon](#elementcommon).
@@ -162,7 +162,7 @@ It starts with the word `text`.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `text` | [Template](README.md#template) | A line of text. | yes |
+| `text` | [Template](README.md#template) | The text. | yes |
 | `style` | `text`, `title`, `label` or `chip` | What kind of text it is. A label is quieter, a chip has a surface. | no |
 | `lines` | whole number (1 to 12) | How many lines it may take. | no |
 | `zone` | [Template](README.md#template) | The times in it are those of another time zone, such as Europe/Oslo. Empty: this PC's. | no |
@@ -178,7 +178,7 @@ It starts with the word `number`.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `number` | [ValueName](README.md#valuename) | A value with its unit. | yes |
+| `number` | [ValueName](README.md#valuename) | The value. | yes |
 | `bare` | `true` or `false` | Without the unit. | no |
 | `align` | `start`, `center` or `end` | Where it stands. | no |
 
@@ -190,11 +190,11 @@ How a value is read, when it differs from what the value itself says.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `min` | number, `auto` or [ValueName](README.md#valuename) | An end of a scale: a number, the name of another value, or auto for one that follows the readings. | no |
-| `max` | number, `auto` or [ValueName](README.md#valuename) | An end of a scale: a number, the name of another value, or auto for one that follows the readings. | no |
-| `levels` | [ElementLevels](widget.md#elementlevels) | When a number is worth a colour. | no |
-| `format` | [ValueFormat](README.md#valueformat) | How a value is written. | no |
-| `unit` | [Unit](README.md#unit) | The base unit of a number. | no |
+| `min` | number, `auto` or [ValueName](README.md#valuename) | Where its scale begins, in the unit of the value. | no |
+| `max` | number, `auto` or [ValueName](README.md#valuename) | Where its scale ends, in the unit of the value. | no |
+| `levels` | [ElementLevels](widget.md#elementlevels) | When it is worth a colour. | no |
+| `format` | [ValueFormat](README.md#valueformat) | How it is written. | no |
+| `unit` | [Unit](README.md#unit) | Another unit than the value has. | no |
 
 ## Stat
 
@@ -204,9 +204,9 @@ It starts with the word `stat`.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `stat` | [ValueName](README.md#valuename) | A value with its name on the same line. | yes |
+| `stat` | [ValueName](README.md#valuename) | The value. | yes |
 | `label` | [Template](README.md#template) | Left out, the value's own name. | no |
-| `icon` | [IconName](README.md#iconname) or text | An icon's name, or "{item.kind}" for one that follows a value. | no |
+| `icon` | [IconName](README.md#iconname) or text | An icon in front of the name. | no |
 | `zone` | [Template](README.md#template) | A time in it is that of another time zone, such as Europe/Oslo. Empty: this PC's. | no |
 | `over` | `true` or `false` | The name above the value. | no |
 
@@ -220,7 +220,7 @@ It starts with the word `symbol`.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `symbol` | [IconName](README.md#iconname) or text | An icon by itself. | yes |
+| `symbol` | [IconName](README.md#iconname) or text | The icon, or a value with the name of one: "{item.kind}". A name that no icon has draws nothing. | yes |
 | `fill` | [ValueName](README.md#valuename) | Fills it from below as far as this value has come, in the value's colour. The value needs a top. | no |
 | `spin` | number (0 to 6000) or [ValueName](README.md#valuename) | Turns it: a speed in rpm, or a value that is on. | no |
 
@@ -234,7 +234,7 @@ It starts with the word `lamp`.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `lamp` | [ValueName](README.md#valuename) | A light for a state. | yes |
+| `lamp` | [ValueName](README.md#valuename) | The value with the state. | yes |
 
 It also takes everything in [ElementCommon](#elementcommon).
 
@@ -246,7 +246,7 @@ It starts with the word `gauge`.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `gauge` | [ValueName](README.md#valuename) | The theme's gauge. The value needs a top. | yes |
+| `gauge` | [ValueName](README.md#valuename) | The value it shows. | yes |
 | `label` | [Template](README.md#template) | Left out, the value's own name. | no |
 | `icon` | [IconName](README.md#iconname) or text | Stands in the middle, in the place of the number and the label. A number beside it can say the value. | no |
 
@@ -275,7 +275,7 @@ It starts with the word `bar`.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `bar` | [ValueName](README.md#valuename) | How full something is. The value needs a top. | yes |
+| `bar` | [ValueName](README.md#valuename) | The value that fills it. | yes |
 | `upright` | `true` or `false` | Stands instead of lies. | no |
 | `blocks` | whole number (2 to 20) | Made of so many blocks. The last one that is filled can be so in part. | no |
 | `wave` | `true` or `false` | Drawn as a wave of sound, for the place in a track. | no |
@@ -312,15 +312,15 @@ It starts with the word `meter`.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `meter` | [ValueName](README.md#valuename) | How loud something is, left and right, live. | yes |
+| `meter` | [ValueName](README.md#valuename) | The value with the sound, of the type meter. | yes |
 | `upright` | `true` or `false` | Stands instead of lies. | no |
 | `min` | number (-60 to -10) or [ValueName](README.md#valuename) | Where it begins, in dB. -60 when left out, and no meter says less. | no |
 | `max` | number (-30 to 6) or [ValueName](README.md#valuename) | Where it ends, in dB. 0 when left out, which is as loud as sound gets. | no |
 | `levels` | [SoundLevels](widget.md#soundlevels) | From how many dB on it is amber, and red. | no |
 | `response` | `instant`, `quick` or `smooth` or [ValueName](README.md#valuename) | How it follows the sound. instant shows each reading as it comes, and is what it does when this is left out. quick is up at once and down slowly, as on a mixer. smooth is slow both ways, as an old meter with a needle. | no |
 | `curve` | `even` or `console` or [ValueName](README.md#valuename) | How its dB are spread. even has the same room for each, and is what it does when this is left out. console has more room near 0 dB, where it matters, as on a mixer. | no |
-| `hold` | number (0 to 10) or [ValueName](README.md#valuename) | How many seconds a line stays where it was loudest, before it falls. 0 or left out: no line. | no |
-| `scale` | [SwitchOrName](README.md#switchorname) | Shows the numbers of its scale beside it, in dB. | no |
+| `linger` | number (0 to 10) or [ValueName](README.md#valuename) | How many seconds a line stays where it was loudest, before it falls. 0 or left out: no line. | no |
+| `axis` | [SwitchOrName](README.md#switchorname) | Shows the numbers of its scale beside it, in dB. | no |
 
 It also takes everything in [ElementCommon](#elementcommon).
 
@@ -332,14 +332,14 @@ It starts with the word `spectrum`.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `spectrum` | [ValueName](README.md#valuename) | Sound by pitch, live, in the theme's own style. | yes |
+| `spectrum` | [ValueName](README.md#valuename) | The value with the sound, of the type meter. | yes |
 | `bands` | whole number (0 to 32) or [ValueName](README.md#valuename) | How many bars it has. 0 or left out: as many as there is room for. | no |
 | `min` | number (-70 to -10) or [ValueName](README.md#valuename) | Where a bar begins, in dB. -70 when left out, and nothing says less. | no |
 | `max` | number (-40 to 0) or [ValueName](README.md#valuename) | Where a bar is full, in dB. 0 when left out, which is as loud as sound gets. | no |
 | `tilt` | number (0 to 6) or [ValueName](README.md#valuename) | Lifts high pitches and lowers deep ones, by so many dB for each octave from 1 kHz. Music looks even with 3. 0 when left out. | no |
 | `rise` | number (0 to 2) or [ValueName](README.md#valuename) | How many seconds a bar takes for most of its way up. 0 when left out: at once. | no |
 | `fall` | number (0 to 5) or [ValueName](README.md#valuename) | How many seconds a bar takes for most of its way down. 0 when left out: at once. | no |
-| `hold` | number (0 to 10) or [ValueName](README.md#valuename) | How many seconds a mark stays where a bar was highest, before it falls. 0: no marks. Left out, the theme decides. | no |
+| `linger` | number (0 to 10) or [ValueName](README.md#valuename) | How many seconds a mark stays where a bar was highest, before it falls. 0: no marks. Left out, the theme decides. | no |
 | `boost` | [SwitchOrName](README.md#switchorname) | Makes quiet sound larger, up to four times, so that the highest bar comes near the top. | no |
 | `gain` | number (0.1 to 4) or [ValueName](README.md#valuename) | Makes every bar so many times as high, after boost. 1 when left out. | no |
 
@@ -407,7 +407,7 @@ It starts with the word `blocks`.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `blocks` | [ValueName](README.md#valuename) | A value's past as blocks, each in the colour of its level. | yes |
+| `blocks` | [ValueName](README.md#valuename) | The value whose past is shown. | yes |
 | `minutes` | [Minutes](README.md#minutes) | How far back. 30 when left out. | no |
 | `count` | whole number (5 to 120) | How many blocks. 40 when left out. | no |
 | `well` | [Template](README.md#template) | For a value that is a word or on and off: what it says when all is well. Each block then is ok or danger. Words are only known from when the card is shown. | no |
@@ -423,7 +423,7 @@ It starts with the word `share`.
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `share` | [ValueName](README.md#valuename) | A list. | yes |
-| `by` | [Id](README.md#id) | The field that is each one's part. | yes |
+| `of` | [Id](README.md#id) | The field that is each one's part. | yes |
 
 It also takes everything in [ElementCommon](#elementcommon).
 
@@ -526,7 +526,7 @@ It starts with the word `clock`.
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `clock` | [ValueName](README.md#valuename) | A time, such as now. | yes |
-| `seconds` | [SwitchOrName](README.md#switchorname) | Shows a hand for the seconds. | no |
+| `showSeconds` | [SwitchOrName](README.md#switchorname) | Shows a hand for the seconds. | no |
 | `zone` | [Template](README.md#template) | Another time zone, such as Europe/Oslo. Empty: this PC's. | no |
 
 It also takes everything in [ElementCommon](#elementcommon).
@@ -539,7 +539,7 @@ It starts with the word `image`.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `image` | [ValueName](README.md#valuename) | A picture. | yes |
+| `image` | [ValueName](README.md#valuename) | The value with the picture. | yes |
 | `letters` | [Template](README.md#template) | A name. Its first letters are shown when there's no picture. | no |
 | `style` | `plain`, `cover`, `avatar` or `disc` | plain, in the theme's frame for covers or portraits, or as a record. | no |
 | `fit` | `contain` or `cover` | contain shows all of it, cover fills the space. | no |
@@ -557,7 +557,7 @@ It starts with the word `video`.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `video` | [ValueName](README.md#valuename) | A camera or a clip that a value of a plugin names: MP4, WebM, or a stream of pictures (MJPEG). It starts without sound, and stops while nobody sees it. A page plays four at a time. | yes |
+| `video` | [ValueName](README.md#valuename) | The value with the video. | yes |
 | `still` | [ValueName](README.md#valuename) | A picture until it plays. | no |
 | `sound` | `true` or `false` | A touch turns the sound on. | no |
 | `fit` | `contain` or `cover` | contain shows all of it, cover fills the space. | no |
@@ -584,8 +584,8 @@ It starts with the word `web`.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `web` | [Template](README.md#template) | A web page in a closed frame. Its scripts and forms work, but it has no sign-in of yours, no camera, microphone or sound of its own, opens no window and can't reach the page around it. Only https, or an address on your own network that is listed in settings.json under network.pages. Of what this PC knows nothing can be in the address, only what the user types or chooses in a setting. Some sites refuse to be shown in a frame. | yes |
-| `every` | number (0 to 1440) or [ValueName](README.md#valuename) | Loads it again after so many minutes. 0, or left out: never. | no |
+| `web` | [Template](README.md#template) | The address, such as https://example.com or {set.address}. | yes |
+| `minutes` | number (0 to 1440) or [ValueName](README.md#valuename) | Loads the page again after so many minutes: a number or a setting. 0 or left out: never. | no |
 
 It also takes everything in [ElementCommon](#elementcommon).
 
@@ -598,7 +598,7 @@ It starts with the word `button`.
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `button` | [Template](README.md#template) | The text on it. Empty when it only has an icon. | yes |
-| `icon` | [IconName](README.md#iconname) or text | An icon's name, or "{item.kind}" for one that follows a value. | no |
+| `icon` | [IconName](README.md#iconname) or text | The icon on it. | no |
 
 It also takes everything in [ElementCommon](#elementcommon) and [ElementTouch](#elementtouch).
 
@@ -610,7 +610,7 @@ It starts with the word `fader`.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `fader` | [ValueName](README.md#valuename) | A slider that sends a command. | yes |
+| `fader` | [ValueName](README.md#valuename) | The value it shows and changes. | yes |
 | `label` | [Template](README.md#template) | Left out, the value's own name. | no |
 
 It also takes everything in [ElementCommon](#elementcommon), [ElementReading](#elementreading) and [ElementCommand](#elementcommand).
@@ -623,7 +623,7 @@ It starts with the word `toggle`.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `toggle` | [ValueName](README.md#valuename) | A switch that sends a command. | yes |
+| `toggle` | [ValueName](README.md#valuename) | The value it shows and changes. | yes |
 | `label` | [Template](README.md#template) | Left out, the value's own name. | no |
 
 It also takes everything in [ElementCommon](#elementcommon) and [ElementCommand](#elementcommand).
@@ -636,7 +636,7 @@ It starts with the word `divider`.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `divider` | `true` | A thin line between two elements. | yes |
+| `divider` | `true` | Always true. | yes |
 
 It also takes everything in [ElementCommon](#elementcommon).
 
@@ -661,7 +661,7 @@ How one value is shown on one card, when it differs from what the value says its
 | `label` | text | Another name. | no |
 | `unit` | text | Another unit, as text. | no |
 | `times` | number | Multiplied by this first. | no |
-| `decimals` | whole number (0 to 4) | — | no |
-| `min` | number | — | no |
-| `max` | number | — | no |
-| `levels` | [Levels](values.md#levels) | When a number is worth a colour. | no |
+| `decimals` | whole number (0 to 4) | How many digits stand after the point. | no |
+| `min` | number | Where its scale begins. | no |
+| `max` | number | Where its scale ends. | no |
+| `levels` | [Levels](values.md#levels) | When it is worth a colour. | no |

@@ -39,7 +39,7 @@ function other(setting: Setting): unknown {
 }
 
 it.each(widgets)("%s is the same after it was opened, changed and put back", (_, { settings = [], presets = [] }) => {
-  for (const set of [{}, ...presets.map((preset) => preset.set)]) {
+  for (const set of [{}, ...presets.map((preset) => preset.settings)]) {
     const said = settings.reduce<Chosen | undefined>((now, one) => put(now, one, nowOf(one, set)), undefined);
     const file: Chosen = { ...said, ...NEWER };
     expect(unknownIn(settings, file)).toEqual(Object.keys(NEWER));
@@ -65,7 +65,7 @@ it.each(widgets)("%s wears each of its presets, and none again", (_, { settings 
     // What the user filled in stays with a preset that says nothing of it.
     for (const setting of settings) {
       if (setting.type !== "list" && setting.type !== "values" && setting.type !== "text") continue;
-      if (Object.hasOwn(preset.set, setting.id)) continue;
+      if (Object.hasOwn(preset.settings, setting.id)) continue;
       const own = { [setting.id]: other(setting) };
       expect(wear(settings, presets, preset, own)).toMatchObject(own);
     }
@@ -112,7 +112,7 @@ it("follows each item of a list to where it is after a change, and takes no othe
 it.each(widgets)("%s has room for each of its defaults and presets", (_, { settings = [], presets = [] }) => {
   for (const setting of settings) {
     expect(fits(setting, defaultOf(setting))).toBe(true);
-    for (const { set } of presets) expect(fits(setting, (set as Chosen)[setting.id])).toBe(true);
+    for (const { settings: set } of presets) expect(fits(setting, (set as Chosen)[setting.id])).toBe(true);
   }
 });
 

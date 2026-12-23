@@ -28,7 +28,7 @@ const REACH = ["fill", "weight", "shadow", "glow", "underline"];
 /** Parts whose fill is what they are, and not what something stands on. */
 const NO_GROUND = new Set("bar bar-fill divider rule now lamp spectrum heat screen cover fader toggle".split(" "));
 /** These have a look of their own wherever they stand. */
-const INSIDE = ':is([data-part], [data-room]):not([data-part="chip"], [data-part="digit"], [data-part="ghost"])';
+const INSIDE = ':is([data-part], [data-room]):not([data-part="chip"])';
 
 /** The order in which the rules stand. Each wins over those before it. */
 const [BASE, WHERE, REACHED, LOUD, WITHIN, ISLAND] = [0, 1, 2, 3, 4, 5];

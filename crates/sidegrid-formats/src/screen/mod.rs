@@ -460,12 +460,13 @@ impl<'r> Run<'r> {
                     format!("add {id} to \"needs\": {{ \"packages\": ... }}, or leave it out"),
                 );
             } else if !around.packages.iter().any(|k| k.id == id) {
-                self.sink.add(
-                    Level::Note,
+                self.sink.warning(
                     Rule::Names,
                     "",
-                    format!("{id} is not checked: it was not given"),
-                    "give its folder with --with to check what the screen names in it",
+                    format!(
+                        "what the screen uses of {id} is not checked: that package was not given"
+                    ),
+                    "give its folder with --with",
                 );
             }
         }

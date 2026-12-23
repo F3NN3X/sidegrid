@@ -5,19 +5,24 @@
   "type": "object",
   "properties": {
     "min": {
-      "$ref": "bound.schema.json"
+      "$ref": "bound.schema.json",
+      "description": "Where its scale begins, in the unit of the value."
     },
     "max": {
-      "$ref": "bound.schema.json"
+      "$ref": "bound.schema.json",
+      "description": "Where its scale ends, in the unit of the value."
     },
     "levels": {
-      "$ref": "element-levels.schema.json"
+      "$ref": "element-levels.schema.json",
+      "description": "When it is worth a colour."
     },
     "format": {
-      "$ref": "value-format.schema.json"
+      "$ref": "value-format.schema.json",
+      "description": "How it is written."
     },
     "unit": {
-      "$ref": "unit.schema.json"
+      "$ref": "unit.schema.json",
+      "description": "Another unit than the value has."
     }
   }
 }

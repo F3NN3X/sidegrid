@@ -4,7 +4,7 @@ The app decides what is shown, where it sits and what it means. A theme decides 
 
 ## How to work
 
-1. `sidegrid new theme acme.dusk` makes a package folder that already passes `sidegrid check`. The name is `publisher.name`: small letters, digits and dashes, with a dot between.
+1. `sidegrid new theme acme.dusk` makes a package folder that already passes `sidegrid check`. The name is `publisher.name`: small letters, digits and dashes, with a dot between. Run it where the folder is to lie, and not inside another package. In it is `AGENTS.md`: this guide with everything a theme may hold.
 2. Change `themes/<name>/theme.json`. Files of your own lie beside it: `fonts/` (woff2), `images/`, `drawings/` and `effects/`.
 3. Run `sidegrid check <folder>` after every change. It says what is wrong, where, and how to fix it. Run `sidegrid check <folder> --strict` before you share: it fails on warnings too.
 4. Run `sidegrid picture <folder>` and look at `pictures/theme-<name>.png`: every element and state with made-up values, with the effects on and off, in trouble, with nothing known, and in each palette. It also lists what is hard to read, what takes long to draw and which effect was stopped. It uses the Microsoft Edge on your PC, without a network, and `--only <name>` draws one of them.
@@ -30,7 +30,7 @@ Only `format`, `title` and four colours are needed: `screen` (behind the cards),
     {
       "id": "paper",
       "title": "Paper",
-      "colors": { "screen": "#ece6dc", "card": "#fbf8f2", "text": "#2a2622", "accent": "#b4571b" }
+      "colors": { "screen": "#ece6dc", "card": "#fbf8f2", "text": "#2a2622", "accent": "#1f6478", "my-glow": "#174b5a" }
     }
   ],
   "styles": {
@@ -47,7 +47,7 @@ Only `format`, `title` and four colours are needed: `screen` (behind the cards),
     "number": { "text": { "fill": "my-glow", "weight": 700 } },
     "number:danger": { "text": { "fill": "danger" } }
   },
-  "motion": { "arrival": { "style": "rise", "ms": 300 } }
+  "motion": { "page": { "style": "slide" } }
 }
 ```
 

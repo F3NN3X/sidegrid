@@ -105,7 +105,8 @@ fn a_font_from_google_is_fetched_once_and_only_when_it_is_one() {
     let asked = || google.asked.lock().expect("kept").len();
 
     assert_eq!(get("Rajdhani&family=Roboto").0, 502);
-    assert_eq!(asked(), 0, "it isn't in the list");
+    let heard = google.asked.lock().expect("kept").clone();
+    assert_eq!(heard, Vec::<String>::new(), "it isn't in the list");
     for (gives, why) in [
         (Gives::Page, "no font"),
         (Gives::TooMuch, "too large"),

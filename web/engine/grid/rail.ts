@@ -98,7 +98,7 @@ export function spotsOf(
       }));
     }
     const spot = { id: item.id, item } as Part["spot"];
-    if ("key" in item) return [{ spot, ...key(item.labels) }];
+    if ("title" in item) return [{ spot, ...key(item.labels) }];
     const short = wide * SHORTEST;
     return [{ spot, long: Math.max((least(item.widget) ?? 0) * px, short), least: short }];
   });

@@ -11,7 +11,7 @@ const tiles = (c) =>
   mine(
     {
       col: [
-        { col: [{ text: "Four" }], tap: { set: { c: 4 } } },
+        { col: [{ text: "Four" }], tap: { remember: { c: 4 } } },
         { repeat: "made.rows", across: "my.c", fill: true, gap: 4, grow: 1, as: tile },
       ],
     },
@@ -72,7 +72,7 @@ const screen = {
   theme: "sidegrid/classic",
   pages,
 };
-const UNITS = { temperature: "C", wind: "m/s", clock: "24", seconds: true, date: "en-GB" };
+const UNITS = { temperature: "C", wind: "m/s", clock: "24", showSeconds: true, date: "en-GB" };
 const known = {
   "made.rows": { type: "list", key: "id", fields: { name: { type: "text" }, temp: { unit: "°C", max: 100 } } },
   "made.chat": { type: "list", key: "id", fields: { text: { type: "text" } } },

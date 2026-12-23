@@ -8,6 +8,10 @@
       "const": 1,
       "description": "The version of the format."
     },
+    "savedBy": {
+      "$ref": "saved-by.schema.json",
+      "description": "The version of Sidegrid that saved it. Sidegrid writes it."
+    },
     "start": {
       "type": "object",
       "properties": {
@@ -19,10 +23,6 @@
           "type": "boolean",
           "description": "Opens the studio at start. Left out: true."
         },
-        "server": {
-          "type": "boolean",
-          "description": "Starts the displays' server at start. Left out: true."
-        },
         "tray": {
           "type": "boolean",
           "description": "Closing the window leaves it running in the tray. Left out: true."
@@ -30,19 +30,11 @@
         "bounds": {
           "type": "boolean",
           "description": "Remembers the size and place of its windows. Left out: true."
-        },
-        "studio": {
-          "type": "string",
-          "enum": [
-            "window",
-            "edge",
-            "browser"
-          ],
-          "description": "Where the studio opens. Left out: window."
         }
       },
       "additionalProperties": false,
-      "title": "StartSettings"
+      "title": "StartSettings",
+      "description": "What happens when Windows and the app start."
     },
     "look": {
       "type": "object",
@@ -61,34 +53,11 @@
           "description": "In per cent. Left out: 100.",
           "minimum": 50,
           "maximum": 200
-        },
-        "language": {
-          "type": "string",
-          "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
-          "description": "Left out: the language of Windows."
-        },
-        "quiet": {
-          "type": "boolean",
-          "description": "Less movement in the studio when it isn't in front. Left out: true."
-        },
-        "free": {
-          "type": "number",
-          "description": "Minutes until a hidden studio is closed to free memory. 0: never. Left out: 10.",
-          "minimum": 0,
-          "maximum": 1440
-        },
-        "refresh": {
-          "type": "string",
-          "enum": [
-            "idle",
-            "night",
-            "never"
-          ],
-          "description": "When the studio loads again to free memory. Left out: idle."
         }
       },
       "additionalProperties": false,
-      "title": "LookSettings"
+      "title": "LookSettings",
+      "description": "How Sidegrid's own windows look."
     },
     "units": {
       "type": "object",
@@ -99,7 +68,7 @@
             "C",
             "F"
           ],
-          "description": "Left out: C."
+          "description": "Celsius or Fahrenheit. Left out: C."
         },
         "wind": {
           "type": "string",
@@ -109,7 +78,7 @@
             "mph",
             "kn"
           ],
-          "description": "Left out: m/s."
+          "description": "The unit of wind. Left out: m/s."
         },
         "clock": {
           "type": "string",
@@ -120,7 +89,7 @@
           ],
           "description": "Left out: windows, as Windows has it."
         },
-        "seconds": {
+        "showSeconds": {
           "type": "boolean",
           "description": "Whether the time on the island shows seconds, where the island doesn't say. A clock on a card has a setting of its own. Left out: true."
         },
@@ -141,7 +110,8 @@
         }
       },
       "additionalProperties": false,
-      "title": "UnitSettings"
+      "title": "UnitSettings",
+      "description": "How values are written."
     },
     "network": {
       "type": "object",
@@ -188,16 +158,8 @@
             "address": {
               "type": "string",
               "pattern": "^https?://[^\\s@?#]+$",
-              "maxLength": 300
-            },
-            "source": {
-              "type": "string",
-              "enum": [
-                "rust-panel",
-                "infopanel",
-                "other"
-              ],
-              "description": "What it is. Left out: Sidegrid finds out by asking it."
+              "maxLength": 300,
+              "description": "Where the program with the readings answers."
             }
           },
           "required": [
@@ -209,7 +171,8 @@
         }
       },
       "additionalProperties": false,
-      "title": "NetworkSettings"
+      "title": "NetworkSettings",
+      "description": "Who may connect, and where readings come from."
     },
     "names": {
       "type": "object",
@@ -236,7 +199,7 @@
             "stable",
             "beta"
           ],
-          "description": "Left out: stable."
+          "description": "stable has what is tried, beta what comes next. Left out: stable."
         },
         "check": {
           "type": "boolean",
@@ -252,7 +215,8 @@
         }
       },
       "additionalProperties": false,
-      "title": "UpdateSettings"
+      "title": "UpdateSettings",
+      "description": "New versions of the app and of packages."
     },
     "safety": {
       "type": "object",
@@ -267,13 +231,15 @@
             "type": "object",
             "properties": {
               "id": {
-                "$ref": "id.schema.json"
+                "$ref": "id.schema.json",
+                "description": "What a key calls it."
               },
               "title": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 60,
-                "pattern": "\\S"
+                "pattern": "\\S",
+                "description": "The name people see."
               },
               "run": {
                 "type": "string",
@@ -300,7 +266,7 @@
             "title": "Program"
           },
           "maxItems": 200,
-          "description": "Left out: none."
+          "description": "The programs a key may start. Left out: none."
         },
         "try": {
           "type": "boolean",
@@ -320,7 +286,8 @@
         }
       },
       "additionalProperties": false,
-      "title": "SafetySettings"
+      "title": "SafetySettings",
+      "description": "What a display and a package may do."
     },
     "notices": {
       "type": "object",
@@ -381,7 +348,8 @@
           "description": "Minutes before an appointment from which it counts as near. Left out: 15."
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "What counts as soon in the calendar."
     },
     "debug": {
       "type": "boolean",

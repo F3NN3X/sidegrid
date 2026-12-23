@@ -20,7 +20,7 @@
       ]
     }
   ],
-  "presets": [{ "id": "news", "title": "With news", "set": { "news": "on" } }],
+  "presets": [{ "id": "news", "title": "With news", "settings": { "news": "on" } }],
   "pick": [
     { "if": { "value": "set.news", "is": "on" }, "use": "news" },
     { "below": { "height": 380 }, "use": "view" },

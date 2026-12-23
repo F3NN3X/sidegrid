@@ -16,11 +16,12 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 500,
-          "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$"
+          "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$",
+          "description": "Where it goes: a path under the address of the connection. Fields and names in braces are filled in."
         },
-        "optional": {
+        "mayFail": {
           "type": "boolean",
-          "description": "Fine when it's not there. The answer is then null."
+          "description": "true: the plugin goes on without its answer, which is null then. Left out: the whole ask fails with it."
         },
         "as": {
           "type": "string",

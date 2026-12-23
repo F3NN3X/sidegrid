@@ -72,7 +72,7 @@ pub async fn send(
     if let Some(done) = def.get("done") {
         was_done(done, &said, one)?;
     }
-    if let Some(ask) = def["then"].as_str() {
+    if let Some(ask) = def["refresh"].as_str() {
         one.do_again(ask);
     }
     Ok(())

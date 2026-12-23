@@ -20,7 +20,7 @@ export function written(value: unknown, info: Info, units: WireUnits, clock: () 
 }
 
 /** Until the user's own are there. */
-const USUAL: WireUnits = { temperature: "C", wind: "m/s", clock: "24", seconds: false, date: "en-GB" };
+const USUAL: WireUnits = { temperature: "C", wind: "m/s", clock: "24", showSeconds: false, date: "en-GB" };
 
 /** The same for who has the value already. What isn't there has a sign. */
 export function useWritten() {

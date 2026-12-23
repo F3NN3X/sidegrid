@@ -115,7 +115,7 @@
         "fall": "set.fall",
         "boost": "set.boost",
         "gain": "set.gain",
-        "hold": 1,
+        "linger": 1,
         "if": { "all": ["!set.devices", "set.marks"] }
       },
       {
@@ -129,7 +129,7 @@
         "fall": "set.fall",
         "boost": "set.boost",
         "gain": "set.gain",
-        "hold": 0,
+        "linger": 0,
         "if": { "all": ["!set.devices", "!set.marks"] }
       },
       {
@@ -156,7 +156,7 @@
               "fall": "set.fall",
               "boost": "set.boost",
               "gain": "set.gain",
-              "hold": 1,
+              "linger": 1,
               "if": "set.marks"
             },
             {
@@ -170,7 +170,7 @@
               "fall": "set.fall",
               "boost": "set.boost",
               "gain": "set.gain",
-              "hold": 0,
+              "linger": 0,
               "if": "!set.marks"
             }
           ],

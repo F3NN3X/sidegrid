@@ -3,16 +3,10 @@ import schema from "../../../schemas/settings.schema.json";
 import { ROWS, search } from "./rows.ts";
 import { valueAt, withValue } from "./values.ts";
 
-/** What is in settings.json and isn't shown in Settings, and why. A setting that nothing reads belongs here until something does. */
+/** What is in settings.json and isn't shown in Settings, and why. */
 const LEFT_OUT: Record<string, string> = {
   format: "the version of the file",
-  "start.server": "nothing reads it: the server always starts",
-  "start.studio": "nothing reads it: the studio is always a window",
-  "look.language": "nothing reads it: Sidegrid has English only",
-  "look.quiet": "nothing reads it",
-  "look.free": "nothing reads it",
-  "look.refresh": "nothing reads it",
-  "network.data.source": "nothing reads it: Sidegrid finds it out by asking",
+  savedBy: "the server writes it at each save",
   names: "a value has its name changed where the value is, in Data sources",
   "notices.apps": "it is about one source, and belongs where that is",
   "notices.every": "it is about one source, and belongs where that is",

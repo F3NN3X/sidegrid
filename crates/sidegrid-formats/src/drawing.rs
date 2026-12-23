@@ -241,7 +241,7 @@ const MARKS: [&str; 13] = [
 const LOOPS: [&str; 9] = [
     "spin", "sway", "bob", "drift", "pulse", "breathe", "stream", "blink", "fall",
 ];
-const SLOTS: [&str; 4] = ["number", "label", "unit", "icon"];
+const SLOTS: [&str; 3] = ["number", "label", "icon"];
 
 /// The weather art of every theme: `art-<word>`.
 pub const WEATHER: [&str; 12] = [
@@ -2032,7 +2032,7 @@ impl Check<'_, '_> {
                     Rule::Complete,
                     "",
                     *problem,
-                    "see the list of drawings in the guide",
+                    "see \"A drawing of your own\" in the guide to themes",
                 );
             }
         }

@@ -86,6 +86,9 @@ pub fn check(doc: &Value, known: &dyn Fn(&str) -> bool, sink: &mut Sink) {
         .map(Vec::as_slice)
         .unwrap_or_default();
     let kinds = Kinds::of(connections, sink);
+    if !connections.is_empty() {
+        joined_fit(doc, sink);
+    }
     for (i, address) in doc
         .get("hosts")
         .and_then(Value::as_array)
@@ -171,6 +174,24 @@ pub fn check(doc: &Value, known: &dyn Fn(&str) -> bool, sink: &mut Sink) {
         .flatten()
     {
         self::command(name, command, asks, &kinds, sink);
+    }
+}
+
+/// A card can show several connections, and then each row of a list says which one it is from.
+fn joined_fit(doc: &Value, sink: &mut Sink) {
+    let values = doc.get("values").and_then(Value::as_object);
+    for (name, value) in values.into_iter().flatten() {
+        let fields = value.get("fields").and_then(Value::as_object);
+        for field in ["key", "from"] {
+            if fields.is_some_and(|fields| fields.contains_key(field)) {
+                sink.warning(
+                    Rule::Meaning,
+                    &join(&join(&join("values", name), "fields"), field),
+                    format!("on a card with several connections Sidegrid writes its own \"{field}\" in every row, over this one"),
+                    "call the field something else",
+                );
+            }
+        }
     }
 }
 
@@ -623,19 +644,19 @@ fn ask(
             }
         }
     }
-    if let Some(needs) = ask.get("needs").and_then(Value::as_str) {
-        match asks.and_then(|a| a.get(needs)) {
+    if let Some(before) = ask.get("after").and_then(Value::as_str) {
+        match asks.and_then(|a| a.get(before)) {
             None => sink.error(
                 Rule::Names,
-                &join(&at, "needs"),
-                format!("\"{needs}\" is not one of the asks"),
-                ask_fix(needs, asks),
+                &join(&at, "after"),
+                format!("\"{before}\" is not one of the asks"),
+                ask_fix(before, asks),
             ),
             Some(_) if circle(name, asks) => sink.error(
                 Rule::Meaning,
-                &join(&at, "needs"),
-                format!("\"{name}\" needs itself, through the asks it needs"),
-                "an ask can only need one that comes before it",
+                &join(&at, "after"),
+                format!("\"{name}\" comes after itself, through the asks it comes after"),
+                "an ask can only come after one that does not wait for it",
             ),
             Some(_) => {}
         }
@@ -680,13 +701,13 @@ fn watches_fit(ask: &Value, values: Option<&Map<String, Value>>, at: &str, sink:
     }
 }
 
-/// Whether following `needs` from an ask leads back to it.
+/// Whether following `after` from an ask leads back to it.
 fn circle(start: &str, asks: Option<&Map<String, Value>>) -> bool {
     let mut at = start;
     for _ in 0..=asks.map_or(0, Map::len) {
         let Some(next) = asks
             .and_then(|a| a.get(at))
-            .and_then(|a| a.get("needs"))
+            .and_then(|a| a.get("after"))
             .and_then(Value::as_str)
         else {
             return false;
@@ -716,14 +737,14 @@ fn command(
 ) {
     let at = join("commands", name);
     let connection = kinds.pick(command.get("connection").and_then(Value::as_str), &at, sink);
-    if let Some(then) = command.get("then").and_then(Value::as_str)
-        && !asks.is_some_and(|a| a.contains_key(then))
+    if let Some(again) = command.get("refresh").and_then(Value::as_str)
+        && !asks.is_some_and(|a| a.contains_key(again))
     {
         sink.error(
             Rule::Names,
-            &join(&at, "then"),
-            format!("\"{then}\" is not one of the asks"),
-            ask_fix(then, asks),
+            &join(&at, "refresh"),
+            format!("\"{again}\" is not one of the asks"),
+            ask_fix(again, asks),
         );
     }
     let (Some(connection), Some(send)) = (connection, command.get("send")) else {
@@ -754,7 +775,38 @@ fn command(
             "give it another name",
         );
     }
+    let with = command.get("with").and_then(Value::as_object);
+    // A field of a body or a form that has nothing to say is left out, and in a longer text nothing is written there. Whether the server
+    // still does what was meant only its author knows, so they say it.
+    let unsaid: BTreeSet<&str> = with
+        .into_iter()
+        .flatten()
+        .filter(|(_, parameter)| parameter.get("required").is_none())
+        .map(|(name, _)| name.as_str())
+        .collect();
+    // Nothing in an address can be left out, also after its ?: without it the command isn't sent, whatever the parameter says.
+    let path = send.get("path").and_then(Value::as_str).unwrap_or_default();
+    let needed: BTreeSet<&str> = braces(path).into_iter().collect();
+    for (name, parameter) in with.into_iter().flatten() {
+        if needed.contains(name.as_str()) && parameter.get("required") != Some(&Value::Bool(true)) {
+            sink.warning(
+                Rule::Meaning,
+                &join(&at, "send.path"),
+                format!("the address needs \"{name}\", so the command isn't sent without it"),
+                format!("give \"{name}\" \"required\": true, so that a widget without it is told"),
+            );
+        }
+    }
     for (here, text) in texts {
         filled(text, &fields, &given, &here, sink);
+        let is_unsaid = |name: &&str| unsaid.contains(name) && !needed.contains(name);
+        for name in braces(text).into_iter().filter(is_unsaid) {
+            sink.warning(
+                Rule::Meaning,
+                &here,
+                format!("\"{name}\" doesn't say whether the command can do without it, so it is also sent with nothing there"),
+                format!("give \"{name}\" \"required\": true, or false when the server does the right thing without it"),
+            );
+        }
     }
 }

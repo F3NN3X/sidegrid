@@ -39,7 +39,7 @@
         {
           "type": "object",
           "properties": {
-            "set": {
+            "remember": {
               "type": "object",
               "minProperties": 1,
               "propertyNames": {
@@ -56,7 +56,7 @@
             }
           },
           "required": [
-            "set"
+            "remember"
           ],
           "additionalProperties": false,
           "title": "Remember",
@@ -101,10 +101,12 @@
                     "description": "The text on the key."
                   },
                   "icon": {
-                    "$ref": "#/$defs/Icon"
+                    "$ref": "#/$defs/Icon",
+                    "description": "The icon on the key."
                   },
                   "tap": {
-                    "$ref": "#/$defs/Actions"
+                    "$ref": "#/$defs/Actions",
+                    "description": "What the key does."
                   }
                 },
                 "required": [
@@ -133,10 +135,12 @@
       "type": "object",
       "properties": {
         "type": {
-          "const": "action"
+          "const": "action",
+          "description": "Which kind of setting."
         },
         "id": {
-          "$ref": "#/$defs/Id"
+          "$ref": "#/$defs/Id",
+          "description": "What stands after set. where it is read. Never change it once it is shared."
         },
         "title": {
           "type": "string",
@@ -155,7 +159,8 @@
           "description": "Only shown while this holds."
         },
         "default": {
-          "$ref": "#/$defs/Actions"
+          "$ref": "#/$defs/Actions",
+          "description": "What it does until somebody changes it."
         }
       },
       "required": [
@@ -192,7 +197,8 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "#/$defs/Id"
+          "$ref": "#/$defs/Id",
+          "description": "What the history and the studio call it. Never change it."
         },
         "title": {
           "type": "string",
@@ -202,7 +208,8 @@
           "pattern": "\\S"
         },
         "severity": {
-          "$ref": "#/$defs/Severity"
+          "$ref": "#/$defs/Severity",
+          "description": "How serious it is. It gives the alert its colour, and quiet hours go by it."
         },
         "when": {
           "$ref": "#/$defs/Condition",
@@ -389,6 +396,10 @@
           "const": 1,
           "description": "The version of the format."
         },
+        "savedBy": {
+          "$ref": "#/$defs/SavedBy",
+          "description": "The version of Sidegrid that saved it. Sidegrid writes it."
+        },
         "off": {
           "type": "boolean",
           "description": "No alerts at all. Left out: false."
@@ -428,7 +439,8 @@
           "items": {
             "$ref": "#/$defs/Alert"
           },
-          "maxItems": 300
+          "maxItems": 300,
+          "description": "Every alert."
         }
       },
       "required": [
@@ -489,7 +501,8 @@
             "letters": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 3
+              "maxLength": 3,
+              "description": "One to three letters."
             }
           },
           "required": [
@@ -590,10 +603,10 @@
           "minimum": 1,
           "maximum": 604800
         },
-        "needs": {
+        "after": {
           "type": "string",
           "pattern": "^[a-z][A-Za-z0-9]{0,47}$",
-          "description": "Another ask that has to come first."
+          "description": "The ask that has to be done before this one, by its name."
         },
         "connection": {
           "$ref": "#/$defs/Id",
@@ -787,7 +800,7 @@
                   },
                   "description": "With at: words in the address that hold it, as {session}."
                 },
-                "over": {
+                "ended": {
                   "type": "object",
                   "properties": {
                     "at": {
@@ -934,19 +947,24 @@
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "min": {
-          "$ref": "#/$defs/Bound"
+          "$ref": "#/$defs/Bound",
+          "description": "Where its scale begins, in the unit of the value."
         },
         "max": {
-          "$ref": "#/$defs/Bound"
+          "$ref": "#/$defs/Bound",
+          "description": "Where its scale ends, in the unit of the value."
         },
         "levels": {
-          "$ref": "#/$defs/ElementLevels"
+          "$ref": "#/$defs/ElementLevels",
+          "description": "When it is worth a colour."
         },
         "format": {
-          "$ref": "#/$defs/ValueFormat"
+          "$ref": "#/$defs/ValueFormat",
+          "description": "How it is written."
         },
         "unit": {
-          "$ref": "#/$defs/Unit"
+          "$ref": "#/$defs/Unit",
+          "description": "Another unit than the value has."
         },
         "do": {
           "$ref": "#/$defs/ValueName",
@@ -964,7 +982,8 @@
           "description": "What else the command needs to know."
         },
         "bar": {
-          "$ref": "#/$defs/ValueName"
+          "$ref": "#/$defs/ValueName",
+          "description": "The value that fills it."
         },
         "upright": {
           "type": "boolean",
@@ -1050,22 +1069,28 @@
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "min": {
-          "$ref": "#/$defs/Bound"
+          "$ref": "#/$defs/Bound",
+          "description": "Where its scale begins, in the unit of the value."
         },
         "max": {
-          "$ref": "#/$defs/Bound"
+          "$ref": "#/$defs/Bound",
+          "description": "Where its scale ends, in the unit of the value."
         },
         "levels": {
-          "$ref": "#/$defs/ElementLevels"
+          "$ref": "#/$defs/ElementLevels",
+          "description": "When it is worth a colour."
         },
         "format": {
-          "$ref": "#/$defs/ValueFormat"
+          "$ref": "#/$defs/ValueFormat",
+          "description": "How it is written."
         },
         "unit": {
-          "$ref": "#/$defs/Unit"
+          "$ref": "#/$defs/Unit",
+          "description": "Another unit than the value has."
         },
         "blocks": {
-          "$ref": "#/$defs/ValueName"
+          "$ref": "#/$defs/ValueName",
+          "description": "The value whose past is shown."
         },
         "minutes": {
           "$ref": "#/$defs/Minutes",
@@ -1113,10 +1138,12 @@
           "description": "Starts from one of your boxes. What's written beside it is added."
         },
         "fill": {
-          "$ref": "#/$defs/Fill"
+          "$ref": "#/$defs/Fill",
+          "description": "What it is filled with."
         },
         "line": {
-          "$ref": "#/$defs/Line"
+          "$ref": "#/$defs/Line",
+          "description": "The line at its edge."
         },
         "corners": {
           "anyOf": [
@@ -1135,10 +1162,12 @@
           "description": "One for all, or four from the top left, clockwise."
         },
         "shadow": {
-          "$ref": "#/$defs/Shadows"
+          "$ref": "#/$defs/Shadows",
+          "description": "Its shadow, or several."
         },
         "glow": {
-          "$ref": "#/$defs/Glow"
+          "$ref": "#/$defs/Glow",
+          "description": "Light round it."
         },
         "pad": {
           "anyOf": [
@@ -1311,7 +1340,8 @@
           "description": "The text on it. Empty when it only has an icon."
         },
         "icon": {
-          "$ref": "#/$defs/Icon"
+          "$ref": "#/$defs/Icon",
+          "description": "The icon on it."
         }
       },
       "required": [
@@ -1384,7 +1414,8 @@
           "pattern": "^$|\\S"
         },
         "icon": {
-          "$ref": "#/$defs/AnyIcon"
+          "$ref": "#/$defs/AnyIcon",
+          "description": "Another icon."
         },
         "colors": {
           "type": "object",
@@ -1415,7 +1446,8 @@
           "type": "object",
           "properties": {
             "picture": {
-              "$ref": "#/$defs/Picture"
+              "$ref": "#/$defs/Picture",
+              "description": "A picture of your own, in place of the widget's."
             },
             "dim": {
               "type": "number",
@@ -1585,19 +1617,24 @@
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "min": {
-          "$ref": "#/$defs/Bound"
+          "$ref": "#/$defs/Bound",
+          "description": "Where its scale begins, in the unit of the value."
         },
         "max": {
-          "$ref": "#/$defs/Bound"
+          "$ref": "#/$defs/Bound",
+          "description": "Where its scale ends, in the unit of the value."
         },
         "levels": {
-          "$ref": "#/$defs/ElementLevels"
+          "$ref": "#/$defs/ElementLevels",
+          "description": "When it is worth a colour."
         },
         "format": {
-          "$ref": "#/$defs/ValueFormat"
+          "$ref": "#/$defs/ValueFormat",
+          "description": "How it is written."
         },
         "unit": {
-          "$ref": "#/$defs/Unit"
+          "$ref": "#/$defs/Unit",
+          "description": "Another unit than the value has."
         },
         "chart": {
           "$ref": "#/$defs/ValueName",
@@ -1670,10 +1707,12 @@
       "type": "object",
       "properties": {
         "type": {
-          "const": "choice"
+          "const": "choice",
+          "description": "Which kind of field."
         },
         "id": {
-          "$ref": "#/$defs/Id"
+          "$ref": "#/$defs/Id",
+          "description": "What braces and the plugin call it. Never change it once it is shared."
         },
         "title": {
           "type": "string",
@@ -1688,7 +1727,8 @@
           "maxLength": 200
         },
         "default": {
-          "type": "string"
+          "type": "string",
+          "description": "The value that is chosen until somebody changes it."
         },
         "options": {
           "type": "array",
@@ -1696,13 +1736,15 @@
             "type": "object",
             "properties": {
               "value": {
-                "type": "string"
+                "type": "string",
+                "description": "What the plugin gets."
               },
               "title": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 60,
-                "pattern": "\\S"
+                "pattern": "\\S",
+                "description": "The name people see."
               }
             },
             "required": [
@@ -1713,7 +1755,8 @@
             "title": "FieldOption"
           },
           "minItems": 2,
-          "maxItems": 60
+          "maxItems": 60,
+          "description": "What there is to choose from."
         }
       },
       "required": [
@@ -1731,10 +1774,12 @@
       "type": "object",
       "properties": {
         "type": {
-          "const": "choice"
+          "const": "choice",
+          "description": "Which kind of setting."
         },
         "id": {
-          "$ref": "#/$defs/Id"
+          "$ref": "#/$defs/Id",
+          "description": "What stands after set. where it is read. Never change it once it is shared."
         },
         "title": {
           "type": "string",
@@ -1781,13 +1826,15 @@
                 "type": [
                   "string",
                   "number"
-                ]
+                ],
+                "description": "What the setting is when this is chosen."
               },
               "title": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 60,
-                "pattern": "\\S"
+                "pattern": "\\S",
+                "description": "The name people see."
               }
             },
             "required": [
@@ -1896,7 +1943,7 @@
           "$ref": "#/$defs/ValueName",
           "description": "A time, such as now."
         },
-        "seconds": {
+        "showSeconds": {
           "$ref": "#/$defs/SwitchOrName",
           "description": "Shows a hand for the seconds."
         },
@@ -2011,7 +2058,8 @@
           "description": "A colour from the data for the tile, such as a team's. Without a box what is in it takes the colour, and nothing is behind it."
         },
         "backdrop": {
-          "$ref": "#/$defs/Backdrop"
+          "$ref": "#/$defs/Backdrop",
+          "description": "A picture from the data, behind what is in it."
         },
         "tap": {
           "$ref": "#/$defs/Actions",
@@ -2226,7 +2274,7 @@
     },
     "CommandParameter": {
       "title": "CommandParameter",
-      "description": "One thing a command needs to know: its type as a word, or the type with more.",
+      "description": "One thing a command needs to know: its type as a word, or the type with more. As a word it can be left out.",
       "anyOf": [
         {
           "type": "string",
@@ -2245,11 +2293,12 @@
                 "text",
                 "number",
                 "bool"
-              ]
+              ],
+              "description": "What it takes."
             },
-            "optional": {
+            "required": {
               "type": "boolean",
-              "description": "Fine without."
+              "description": "true: the command isn't sent without it. false: it does without. Left out: the same as false, and the checker asks about it when send uses it."
             },
             "about": {
               "type": "string",
@@ -2276,7 +2325,8 @@
           "type": "object",
           "properties": {
             "value": {
-              "$ref": "#/$defs/ValueName"
+              "$ref": "#/$defs/ValueName",
+              "description": "The value that is looked at."
             },
             "is": {
               "$ref": "#/$defs/ConditionOneOrMore",
@@ -2385,7 +2435,8 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "#/$defs/Id"
+          "$ref": "#/$defs/Id",
+          "description": "What asks, commands and saved connections call this kind. Never change it once it is shared."
         },
         "title": {
           "type": "string",
@@ -2431,18 +2482,20 @@
           "description": "What else the user fills in. Secrets are only used for signing in.",
           "maxItems": 20
         },
-        "limit": {
+        "rate": {
           "type": "object",
           "properties": {
             "requests": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 10000
+              "maximum": 10000,
+              "description": "At most this many requests."
             },
             "seconds": {
               "type": "number",
               "minimum": 1,
-              "maximum": 86400
+              "maximum": 86400,
+              "description": "In so many seconds."
             }
           },
           "required": [
@@ -2451,7 +2504,7 @@
           ],
           "additionalProperties": false,
           "title": "RequestLimit",
-          "description": "How much the service allows. The app holds the rest back."
+          "description": "How many requests the service allows in what time. The app holds the rest back."
         },
         "setup": {
           "type": "array",
@@ -2509,49 +2562,17 @@
           "const": 1,
           "description": "The version of the format."
         },
+        "savedBy": {
+          "$ref": "#/$defs/SavedBy",
+          "description": "The version of Sidegrid that saved it. Sidegrid writes it."
+        },
         "connections": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/SavedConnection"
           },
-          "maxItems": 300
-        },
-        "values": {
-          "type": "object",
-          "propertyNames": {
-            "$ref": "#/$defs/ValueName"
-          },
-          "additionalProperties": {
-            "type": "object",
-            "properties": {
-              "label": {
-                "type": "string",
-                "maxLength": 60
-              },
-              "hidden": {
-                "type": "boolean"
-              },
-              "levels": {
-                "$ref": "#/$defs/Levels"
-              },
-              "unit": {
-                "$ref": "#/$defs/Unit"
-              },
-              "type": {
-                "type": "string",
-                "enum": [
-                  "number",
-                  "text",
-                  "word",
-                  "bool",
-                  "time"
-                ]
-              }
-            },
-            "additionalProperties": false,
-            "title": "ValueNote"
-          },
-          "description": "What the user changed about a value everywhere: its name, its limits."
+          "maxItems": 300,
+          "description": "Every connection."
         }
       },
       "required": [
@@ -2585,13 +2606,15 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "#/$defs/Id"
+          "$ref": "#/$defs/Id",
+          "description": "What the address and the log call it."
         },
         "title": {
           "type": "string",
           "minLength": 1,
           "maxLength": 60,
-          "pattern": "\\S"
+          "pattern": "\\S",
+          "description": "The name people see."
         },
         "kind": {
           "type": "string",
@@ -2685,12 +2708,14 @@
             "minutes": {
               "type": "number",
               "minimum": 1,
-              "maximum": 1440
+              "maximum": 1440,
+              "description": "Minutes without a touch until it dims."
             },
             "brightness": {
               "type": "number",
               "minimum": 0,
-              "maximum": 100
+              "maximum": 100,
+              "description": "How bright it is then, in per cent. 0 is dark."
             }
           },
           "required": [
@@ -2826,12 +2851,17 @@
           "const": 1,
           "description": "The version of the format."
         },
+        "savedBy": {
+          "$ref": "#/$defs/SavedBy",
+          "description": "The version of Sidegrid that saved it. Sidegrid writes it."
+        },
         "displays": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/Display"
           },
-          "maxItems": 100
+          "maxItems": 100,
+          "description": "Every display."
         }
       },
       "required": [
@@ -2904,7 +2934,8 @@
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "divider": {
-          "const": true
+          "const": true,
+          "description": "Always true."
         }
       },
       "required": [
@@ -3133,7 +3164,8 @@
           "description": "A colour from the data for the tile, such as a team's. Without a box what is in it takes the colour, and nothing is behind it."
         },
         "backdrop": {
-          "$ref": "#/$defs/Backdrop"
+          "$ref": "#/$defs/Backdrop",
+          "description": "A picture from the data, behind what is in it."
         }
       }
     },
@@ -3338,19 +3370,24 @@
       "type": "object",
       "properties": {
         "min": {
-          "$ref": "#/$defs/Bound"
+          "$ref": "#/$defs/Bound",
+          "description": "Where its scale begins, in the unit of the value."
         },
         "max": {
-          "$ref": "#/$defs/Bound"
+          "$ref": "#/$defs/Bound",
+          "description": "Where its scale ends, in the unit of the value."
         },
         "levels": {
-          "$ref": "#/$defs/ElementLevels"
+          "$ref": "#/$defs/ElementLevels",
+          "description": "When it is worth a colour."
         },
         "format": {
-          "$ref": "#/$defs/ValueFormat"
+          "$ref": "#/$defs/ValueFormat",
+          "description": "How it is written."
         },
         "unit": {
-          "$ref": "#/$defs/Unit"
+          "$ref": "#/$defs/Unit",
+          "description": "Another unit than the value has."
         }
       }
     },
@@ -3371,11 +3408,13 @@
               "description": "A line after the title."
             },
             "icon": {
-              "type": "boolean"
+              "type": "boolean",
+              "description": "false: no icon in front of the titles. Left out: true."
             }
           },
           "additionalProperties": false,
-          "title": "HeadingStyle"
+          "title": "HeadingStyle",
+          "description": "The title line of a card."
         },
         "gauge": {
           "type": "object",
@@ -3386,7 +3425,8 @@
                 "arc",
                 "ring",
                 "hex"
-              ]
+              ],
+              "description": "The form of a gauge that the theme has no drawing for: arc is open at the foot, ring is closed, hex has six sides."
             },
             "vary": {
               "type": "array",
@@ -3394,13 +3434,14 @@
                 "type": "string",
                 "pattern": "^[A-Za-z0-9_{}-]{1,48}$"
               },
-              "description": "Several of your drawings, dealt out.",
+              "description": "Two to six of your drawings, dealt out gauge by gauge. One that all gauges have needs no word here: it is the file drawings/gauge.svg.",
               "minItems": 2,
               "maxItems": 6
             }
           },
           "additionalProperties": false,
-          "title": "GaugeStyle"
+          "title": "GaugeStyle",
+          "description": "Every gauge."
         },
         "bar": {
           "type": "object",
@@ -3410,7 +3451,8 @@
               "enum": [
                 "solid",
                 "cells"
-              ]
+              ],
+              "description": "solid is one piece, cells is many small blocks."
             },
             "thick": {
               "type": "number",
@@ -3424,7 +3466,8 @@
             }
           },
           "additionalProperties": false,
-          "title": "BarStyle"
+          "title": "BarStyle",
+          "description": "Every bar."
         },
         "trend": {
           "type": "object",
@@ -3439,16 +3482,18 @@
                 "dots",
                 "hand",
                 "segments"
-              ]
+              ],
+              "description": "How the values are drawn: a line, with or without what is under it (area, line), in steps, as columns (bars), as dots, as if drawn by hand, or as columns of short pieces (segments)."
             },
             "width": {
               "type": "number",
               "minimum": 0.5,
-              "maximum": 8
+              "maximum": 8,
+              "description": "How thick the line is, in px."
             },
             "fill": {
               "type": "number",
-              "description": "How strong, 0 to 100.",
+              "description": "How strong the colour under the line is, in per cent.",
               "minimum": 0,
               "maximum": 100
             },
@@ -3458,7 +3503,8 @@
                 "none",
                 "lines",
                 "dashed"
-              ]
+              ],
+              "description": "Three thin lines behind it."
             },
             "lead": {
               "type": "string",
@@ -3466,7 +3512,8 @@
                 "none",
                 "dot",
                 "square"
-              ]
+              ],
+              "description": "A mark at the last value."
             },
             "color": {
               "$ref": "#/$defs/LineColor",
@@ -3474,54 +3521,14 @@
             },
             "pitch": {
               "type": "number",
-              "description": "For segments: px a step.",
+              "description": "With segments: from one piece to the next, in px.",
               "minimum": 2,
               "maximum": 40
             }
           },
           "additionalProperties": false,
-          "title": "TrendStyle"
-        },
-        "fader": {
-          "type": "object",
-          "properties": {
-            "style": {
-              "type": "string",
-              "enum": [
-                "plain"
-              ]
-            }
-          },
-          "additionalProperties": false,
-          "title": "FaderStyle"
-        },
-        "toggle": {
-          "type": "object",
-          "properties": {
-            "style": {
-              "type": "string",
-              "enum": [
-                "switch"
-              ]
-            }
-          },
-          "additionalProperties": false,
-          "title": "ToggleStyle"
-        },
-        "number": {
-          "type": "object",
-          "properties": {
-            "cells": {
-              "type": "boolean",
-              "description": "Every digit in a box of its own, that turns over."
-            },
-            "ghost": {
-              "type": "boolean",
-              "description": "Unlit digits behind it, as on an LCD."
-            }
-          },
-          "additionalProperties": false,
-          "title": "NumberStyle"
+          "title": "TrendStyle",
+          "description": "Every graph over time, and the charts of lists."
         },
         "lamp": {
           "type": "object",
@@ -3537,30 +3544,19 @@
                   "danger"
                 ]
               },
-              "description": "When it pulses.",
+              "description": "In which states it pulses.",
               "uniqueItems": true
             },
             "seconds": {
               "type": "number",
               "minimum": 1,
-              "maximum": 10
+              "maximum": 10,
+              "description": "How many seconds one pulse takes. 1.8 when left out."
             }
           },
           "additionalProperties": false,
-          "title": "LampStyle"
-        },
-        "avatar": {
-          "type": "object",
-          "properties": {
-            "ratio": {
-              "type": "number",
-              "description": "Width over height.",
-              "minimum": 0.5,
-              "maximum": 2
-            }
-          },
-          "additionalProperties": false,
-          "title": "AvatarStyle"
+          "title": "LampStyle",
+          "description": "Every lamp."
         },
         "spectrum": {
           "type": "object",
@@ -3573,30 +3569,37 @@
                 "dots",
                 "line",
                 "mirror"
-              ]
+              ],
+              "description": "How it is drawn. mirror has the bars up and down from the middle."
             },
             "width": {
               "type": "number",
               "minimum": 1,
-              "maximum": 60
+              "maximum": 60,
+              "description": "How wide a bar is, in px. 14 when left out."
             },
             "gap": {
               "type": "number",
               "minimum": 0,
-              "maximum": 30
+              "maximum": 30,
+              "description": "Between two bars, in px. 3 when left out."
             },
             "color": {
-              "$ref": "#/$defs/LineColor"
+              "$ref": "#/$defs/LineColor",
+              "description": "The colour of the bars."
             },
             "off": {
-              "$ref": "#/$defs/Color"
+              "$ref": "#/$defs/Color",
+              "description": "The colour of what is not lit. Left out: it is not drawn."
             },
             "peak": {
-              "type": "boolean"
+              "type": "boolean",
+              "description": "A mark where a bar was highest, when the widget doesn't say."
             }
           },
           "additionalProperties": false,
-          "title": "SpectrumStyle"
+          "title": "SpectrumStyle",
+          "description": "Every spectrum of sound."
         }
       },
       "additionalProperties": false
@@ -3680,19 +3683,24 @@
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "min": {
-          "$ref": "#/$defs/Bound"
+          "$ref": "#/$defs/Bound",
+          "description": "Where its scale begins, in the unit of the value."
         },
         "max": {
-          "$ref": "#/$defs/Bound"
+          "$ref": "#/$defs/Bound",
+          "description": "Where its scale ends, in the unit of the value."
         },
         "levels": {
-          "$ref": "#/$defs/ElementLevels"
+          "$ref": "#/$defs/ElementLevels",
+          "description": "When it is worth a colour."
         },
         "format": {
-          "$ref": "#/$defs/ValueFormat"
+          "$ref": "#/$defs/ValueFormat",
+          "description": "How it is written."
         },
         "unit": {
-          "$ref": "#/$defs/Unit"
+          "$ref": "#/$defs/Unit",
+          "description": "Another unit than the value has."
         },
         "do": {
           "$ref": "#/$defs/ValueName",
@@ -3710,7 +3718,8 @@
           "description": "What else the command needs to know."
         },
         "fader": {
-          "$ref": "#/$defs/ValueName"
+          "$ref": "#/$defs/ValueName",
+          "description": "The value it shows and changes."
         },
         "label": {
           "$ref": "#/$defs/Template",
@@ -3809,10 +3818,12 @@
                 "dots",
                 "grid",
                 "checks"
-              ]
+              ],
+              "description": "Which pattern."
             },
             "color": {
-              "$ref": "#/$defs/Color"
+              "$ref": "#/$defs/Color",
+              "description": "The colour of its lines, dots or squares."
             },
             "size": {
               "anyOf": [
@@ -3825,7 +3836,8 @@
                   "type": "string",
                   "pattern": "^\\{[a-z0-9-]+\\}$"
                 }
-              ]
+              ],
+              "description": "From one line, dot or square to the next, in px. 8 when left out."
             },
             "width": {
               "anyOf": [
@@ -3838,7 +3850,8 @@
                   "type": "string",
                   "pattern": "^\\{[a-z0-9-]+\\}$"
                 }
-              ]
+              ],
+              "description": "How thick a line is, or how far a dot reaches from its middle, in px. 1 when left out. checks has none."
             }
           },
           "required": [
@@ -4061,22 +4074,28 @@
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "min": {
-          "$ref": "#/$defs/Bound"
+          "$ref": "#/$defs/Bound",
+          "description": "Where its scale begins, in the unit of the value."
         },
         "max": {
-          "$ref": "#/$defs/Bound"
+          "$ref": "#/$defs/Bound",
+          "description": "Where its scale ends, in the unit of the value."
         },
         "levels": {
-          "$ref": "#/$defs/ElementLevels"
+          "$ref": "#/$defs/ElementLevels",
+          "description": "When it is worth a colour."
         },
         "format": {
-          "$ref": "#/$defs/ValueFormat"
+          "$ref": "#/$defs/ValueFormat",
+          "description": "How it is written."
         },
         "unit": {
-          "$ref": "#/$defs/Unit"
+          "$ref": "#/$defs/Unit",
+          "description": "Another unit than the value has."
         },
         "gauge": {
-          "$ref": "#/$defs/ValueName"
+          "$ref": "#/$defs/ValueName",
+          "description": "The value it shows."
         },
         "label": {
           "$ref": "#/$defs/Template",
@@ -4114,10 +4133,12 @@
                   "type": "string",
                   "pattern": "^\\{[a-z0-9-]+\\}$"
                 }
-              ]
+              ],
+              "description": "How far it reaches, in px."
             },
             "color": {
-              "$ref": "#/$defs/Color"
+              "$ref": "#/$defs/Color",
+              "description": "Its colour."
             }
           },
           "required": [
@@ -4133,7 +4154,8 @@
       "type": "object",
       "properties": {
         "color": {
-          "$ref": "#/$defs/Color"
+          "$ref": "#/$defs/Color",
+          "description": "The colour there."
         },
         "at": {
           "anyOf": [
@@ -4154,7 +4176,8 @@
         "color",
         "at"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "One colour of a gradient, with its place."
     },
     "Heading": {
       "title": "Heading",
@@ -4220,10 +4243,12 @@
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "heading": {
-          "$ref": "#/$defs/Template"
+          "$ref": "#/$defs/Template",
+          "description": "The title."
         },
         "icon": {
-          "$ref": "#/$defs/Icon"
+          "$ref": "#/$defs/Icon",
+          "description": "The icon in front of it."
         },
         "note": {
           "$ref": "#/$defs/Template",
@@ -4299,19 +4324,24 @@
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "min": {
-          "$ref": "#/$defs/Bound"
+          "$ref": "#/$defs/Bound",
+          "description": "Where its scale begins, in the unit of the value."
         },
         "max": {
-          "$ref": "#/$defs/Bound"
+          "$ref": "#/$defs/Bound",
+          "description": "Where its scale ends, in the unit of the value."
         },
         "levels": {
-          "$ref": "#/$defs/ElementLevels"
+          "$ref": "#/$defs/ElementLevels",
+          "description": "When it is worth a colour."
         },
         "format": {
-          "$ref": "#/$defs/ValueFormat"
+          "$ref": "#/$defs/ValueFormat",
+          "description": "How it is written."
         },
         "unit": {
-          "$ref": "#/$defs/Unit"
+          "$ref": "#/$defs/Unit",
+          "description": "Another unit than the value has."
         },
         "heat": {
           "$ref": "#/$defs/ValueName",
@@ -4455,10 +4485,12 @@
       "type": "object",
       "properties": {
         "type": {
-          "const": "icon"
+          "const": "icon",
+          "description": "Which kind of setting."
         },
         "id": {
-          "$ref": "#/$defs/Id"
+          "$ref": "#/$defs/Id",
+          "description": "What stands after set. where it is read. Never change it once it is shared."
         },
         "title": {
           "type": "string",
@@ -4484,7 +4516,8 @@
             {
               "const": ""
             }
-          ]
+          ],
+          "description": "The icon until somebody changes it. \"\" is none."
         }
       },
       "required": [
@@ -4565,7 +4598,8 @@
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "image": {
-          "$ref": "#/$defs/ValueName"
+          "$ref": "#/$defs/ValueName",
+          "description": "The value with the picture."
         },
         "letters": {
           "$ref": "#/$defs/Template",
@@ -4664,7 +4698,8 @@
             "type": "object",
             "properties": {
               "value": {
-                "$ref": "#/$defs/ValueName"
+                "$ref": "#/$defs/ValueName",
+                "description": "Which value."
               },
               "label": {
                 "type": "string",
@@ -4689,9 +4724,9 @@
           "description": "With values: which. Left out: none.",
           "maxItems": 3
         },
-        "turn": {
+        "every": {
           "type": "number",
-          "description": "Seconds each of them is shown. 0 or left out: side by side.",
+          "description": "With values: seconds until the next of them is shown. 0 or left out: all side by side.",
           "minimum": 0,
           "maximum": 60
         },
@@ -4713,9 +4748,9 @@
           ],
           "description": "notch sits on the edge, pill floats. Left out: pill."
         },
-        "offset": {
+        "inset": {
           "type": "number",
-          "description": "From the edge, in px, for a pill. Left out: 8.",
+          "description": "The space to the edge, in px, for a pill. Left out: 8.",
           "minimum": 0,
           "maximum": 64
         },
@@ -4751,10 +4786,12 @@
               "type": "object",
               "properties": {
                 "back": {
-                  "$ref": "#/$defs/FreeColor"
+                  "$ref": "#/$defs/FreeColor",
+                  "description": "What it is filled with."
                 },
                 "text": {
-                  "$ref": "#/$defs/FreeColor"
+                  "$ref": "#/$defs/FreeColor",
+                  "description": "What is written on it."
                 }
               },
               "required": [
@@ -4797,7 +4834,7 @@
           "maximum": 900,
           "description": "How heavy the letters are. Left out: 600."
         },
-        "seconds": {
+        "showSeconds": {
           "type": "boolean",
           "description": "Seconds in the clock. Left out: as everywhere else."
         },
@@ -4834,16 +4871,19 @@
             "type": "object",
             "properties": {
               "id": {
-                "$ref": "#/$defs/Id"
+                "$ref": "#/$defs/Id",
+                "description": "What the log and the studio call it."
               },
               "title": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 60,
-                "pattern": "\\S"
+                "pattern": "\\S",
+                "description": "The name people see."
               },
               "when": {
-                "$ref": "#/$defs/Condition"
+                "$ref": "#/$defs/Condition",
+                "description": "What has to hold."
               },
               "for": {
                 "type": "number",
@@ -4961,7 +5001,8 @@
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "lamp": {
-          "$ref": "#/$defs/ValueName"
+          "$ref": "#/$defs/ValueName",
+          "description": "The value with the state."
         }
       },
       "required": [
@@ -5015,6 +5056,10 @@
           "const": 1,
           "description": "The version of the format."
         },
+        "savedBy": {
+          "$ref": "#/$defs/SavedBy",
+          "description": "The version of Sidegrid that saved it. Sidegrid writes it."
+        },
         "files": {
           "type": "array",
           "items": {
@@ -5036,7 +5081,8 @@
                   "pattern": "\\S"
                 },
                 "uniqueItems": true,
-                "maxItems": 30
+                "maxItems": 30,
+                "description": "Words to find it by."
               }
             },
             "required": [
@@ -5045,7 +5091,8 @@
             ],
             "additionalProperties": false
           },
-          "maxItems": 20000
+          "maxItems": 20000,
+          "description": "Every file that has tags."
         }
       },
       "required": [
@@ -5068,7 +5115,8 @@
           "type": "object",
           "properties": {
             "color": {
-              "$ref": "#/$defs/LineColor"
+              "$ref": "#/$defs/LineColor",
+              "description": "One colour, or a gradient."
             },
             "width": {
               "anyOf": [
@@ -5081,7 +5129,8 @@
                   "type": "string",
                   "pattern": "^\\{[a-z0-9-]+\\}$"
                 }
-              ]
+              ],
+              "description": "How thick it is, in px. 1 when left out."
             },
             "style": {
               "type": "string",
@@ -5090,7 +5139,8 @@
                 "dashed",
                 "dotted",
                 "double"
-              ]
+              ],
+              "description": "What kind of line. solid when left out."
             },
             "sides": {
               "type": "array",
@@ -5104,7 +5154,8 @@
                 ]
               },
               "minItems": 1,
-              "maxItems": 4
+              "maxItems": 4,
+              "description": "Only on these sides. Left out: on all."
             }
           },
           "required": [
@@ -5206,10 +5257,12 @@
       "type": "object",
       "properties": {
         "type": {
-          "const": "list"
+          "const": "list",
+          "description": "Which kind of setting."
         },
         "id": {
-          "$ref": "#/$defs/Id"
+          "$ref": "#/$defs/Id",
+          "description": "What stands after set. where it is read. Never change it once it is shared."
         },
         "title": {
           "type": "string",
@@ -5251,7 +5304,8 @@
           "items": {
             "type": "object"
           },
-          "maxItems": 100
+          "maxItems": 100,
+          "description": "The items until somebody changes them."
         }
       },
       "required": [
@@ -5327,7 +5381,8 @@
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "meter": {
-          "$ref": "#/$defs/ValueName"
+          "$ref": "#/$defs/ValueName",
+          "description": "The value with the sound, of the type meter."
         },
         "upright": {
           "type": "boolean",
@@ -5425,7 +5480,7 @@
           ],
           "description": "How its dB are spread. even has the same room for each, and is what it does when this is left out. console has more room near 0 dB, where it matters, as on a mixer."
         },
-        "hold": {
+        "linger": {
           "anyOf": [
             {
               "type": "number",
@@ -5438,7 +5493,7 @@
           ],
           "description": "How many seconds a line stays where it was loudest, before it falls. 0 or left out: no line."
         },
-        "scale": {
+        "axis": {
           "$ref": "#/$defs/SwitchOrName",
           "description": "Shows the numbers of its scale beside it, in dB."
         }
@@ -5526,22 +5581,28 @@
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "min": {
-          "$ref": "#/$defs/Bound"
+          "$ref": "#/$defs/Bound",
+          "description": "Where its scale begins, in the unit of the value."
         },
         "max": {
-          "$ref": "#/$defs/Bound"
+          "$ref": "#/$defs/Bound",
+          "description": "Where its scale ends, in the unit of the value."
         },
         "levels": {
-          "$ref": "#/$defs/ElementLevels"
+          "$ref": "#/$defs/ElementLevels",
+          "description": "When it is worth a colour."
         },
         "format": {
-          "$ref": "#/$defs/ValueFormat"
+          "$ref": "#/$defs/ValueFormat",
+          "description": "How it is written."
         },
         "unit": {
-          "$ref": "#/$defs/Unit"
+          "$ref": "#/$defs/Unit",
+          "description": "Another unit than the value has."
         },
         "number": {
-          "$ref": "#/$defs/ValueName"
+          "$ref": "#/$defs/ValueName",
+          "description": "The value."
         },
         "bare": {
           "type": "boolean",
@@ -5568,10 +5629,12 @@
       "type": "object",
       "properties": {
         "type": {
-          "const": "number"
+          "const": "number",
+          "description": "Which kind of field."
         },
         "id": {
-          "$ref": "#/$defs/Id"
+          "$ref": "#/$defs/Id",
+          "description": "What braces and the plugin call it. Never change it once it is shared."
         },
         "title": {
           "type": "string",
@@ -5586,16 +5649,20 @@
           "maxLength": 200
         },
         "default": {
-          "type": "number"
+          "type": "number",
+          "description": "What it is until somebody changes it."
         },
         "min": {
-          "type": "number"
+          "type": "number",
+          "description": "The lowest it can be."
         },
         "max": {
-          "type": "number"
+          "type": "number",
+          "description": "The highest it can be."
         },
         "unit": {
-          "$ref": "#/$defs/Unit"
+          "$ref": "#/$defs/Unit",
+          "description": "Shown after the number."
         }
       },
       "required": [
@@ -5611,10 +5678,12 @@
       "type": "object",
       "properties": {
         "type": {
-          "const": "number"
+          "const": "number",
+          "description": "Which kind of setting."
         },
         "id": {
-          "$ref": "#/$defs/Id"
+          "$ref": "#/$defs/Id",
+          "description": "What stands after set. where it is read. Never change it once it is shared."
         },
         "title": {
           "type": "string",
@@ -5702,7 +5771,7 @@
               "pattern": "^\\{[a-z0-9-]+\\}$"
             }
           ],
-          "description": "Inwards from that place."
+          "description": "Inwards from that place, in px."
         },
         "y": {
           "anyOf": [
@@ -5716,7 +5785,7 @@
               "pattern": "^\\{[a-z0-9-]+\\}$"
             }
           ],
-          "description": "Inwards from that place."
+          "description": "Inwards from that place, in px."
         },
         "w": {
           "anyOf": [
@@ -5743,10 +5812,12 @@
           "description": "In px, or 50%, or 100%-20."
         },
         "fill": {
-          "$ref": "#/$defs/Fill"
+          "$ref": "#/$defs/Fill",
+          "description": "What it is filled with."
         },
         "line": {
-          "$ref": "#/$defs/Line"
+          "$ref": "#/$defs/Line",
+          "description": "The line at its edge."
         },
         "corners": {
           "anyOf": [
@@ -5798,7 +5869,8 @@
           "description": "Of the text, in px."
         },
         "color": {
-          "$ref": "#/$defs/Color"
+          "$ref": "#/$defs/Color",
+          "description": "Of the text. Left out: the text of the box."
         },
         "spacing": {
           "anyOf": [
@@ -5904,11 +5976,6 @@
           "minLength": 1,
           "maxLength": 60
         },
-        "homepage": {
-          "type": "string",
-          "description": "Where to read more.",
-          "pattern": "^https://\\S+$"
-        },
         "credits": {
           "type": "array",
           "items": {
@@ -5949,7 +6016,8 @@
               "maxProperties": 32
             }
           },
-          "additionalProperties": false
+          "additionalProperties": false,
+          "description": "What has to be there for it to work."
         }
       },
       "required": [
@@ -5978,14 +6046,16 @@
           "pattern": "\\S"
         },
         "icon": {
-          "$ref": "#/$defs/AnyIcon"
+          "$ref": "#/$defs/AnyIcon",
+          "description": "Its icon in the rail."
         },
         "theme": {
           "$ref": "#/$defs/ThemeChoice",
           "description": "Another theme for this page. It also dresses the rail and the island."
         },
         "background": {
-          "$ref": "#/$defs/ScreenBackground"
+          "$ref": "#/$defs/ScreenBackground",
+          "description": "What lies behind the cards of this page."
         },
         "rail": {
           "type": "boolean",
@@ -6035,9 +6105,6 @@
         "number",
         "decimals",
         "unit",
-        "digit",
-        "ghost",
-        "cue",
         "lamp",
         "avatar",
         "spectrum",
@@ -6047,8 +6114,6 @@
         "list",
         "row",
         "row-head",
-        "time",
-        "cell",
         "bar",
         "bar-fill",
         "button",
@@ -6109,10 +6174,12 @@
       "type": "object",
       "properties": {
         "type": {
-          "const": "picture"
+          "const": "picture",
+          "description": "Which kind of setting."
         },
         "id": {
-          "$ref": "#/$defs/Id"
+          "$ref": "#/$defs/Id",
+          "description": "What stands after set. where it is read. Never change it once it is shared."
         },
         "title": {
           "type": "string",
@@ -6191,7 +6258,8 @@
           "pattern": "\\S"
         },
         "icon": {
-          "$ref": "#/$defs/AnyIcon"
+          "$ref": "#/$defs/AnyIcon",
+          "description": "Another icon."
         },
         "colors": {
           "type": "object",
@@ -6222,7 +6290,8 @@
           "type": "object",
           "properties": {
             "picture": {
-              "$ref": "#/$defs/Picture"
+              "$ref": "#/$defs/Picture",
+              "description": "A picture of your own, in place of the widget's."
             },
             "dim": {
               "type": "number",
@@ -6360,7 +6429,7 @@
           "minimum": 0,
           "maximum": 96
         },
-        "swipe": {
+        "drawer": {
           "type": "boolean",
           "description": "With float: hidden until it's swiped in from its edge."
         },
@@ -6518,13 +6587,15 @@
                 "PUT",
                 "PATCH",
                 "DELETE"
-              ]
+              ],
+              "description": "How it is sent."
             },
             "path": {
               "type": "string",
               "minLength": 1,
               "maxLength": 500,
-              "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$"
+              "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$",
+              "description": "Where it goes: a path under the address of the connection. Names in braces are filled in."
             },
             "body": {
               "type": "object",
@@ -6547,10 +6618,10 @@
           "$ref": "#/$defs/Id",
           "description": "Which kind of connection this is for, when there are several kinds."
         },
-        "then": {
+        "refresh": {
           "type": "string",
           "pattern": "^[a-z][A-Za-z0-9]{0,47}$",
-          "description": "An ask to do again right after, so the change is seen at once."
+          "description": "The ask that is done again right after, by its name, so the change is seen at once."
         },
         "done": {
           "type": "object",
@@ -6663,16 +6734,18 @@
           "type": "object",
           "properties": {
             "id": {
-              "$ref": "#/$defs/Id"
+              "$ref": "#/$defs/Id",
+              "description": "What the studio calls it."
             },
-            "key": {
+            "title": {
               "type": "string",
-              "description": "The name of the key.",
+              "description": "The text on the key.",
               "minLength": 1,
               "maxLength": 40
             },
             "icon": {
-              "$ref": "#/$defs/AnyIcon"
+              "$ref": "#/$defs/AnyIcon",
+              "description": "The icon on it."
             },
             "labels": {
               "type": "boolean",
@@ -6683,10 +6756,12 @@
               "description": "Drawn in the theme's colour."
             },
             "tap": {
-              "$ref": "#/$defs/Actions"
+              "$ref": "#/$defs/Actions",
+              "description": "What a touch does."
             },
             "hold": {
-              "$ref": "#/$defs/Actions"
+              "$ref": "#/$defs/Actions",
+              "description": "What holding a finger on it does."
             },
             "badge": {
               "$ref": "#/$defs/Condition",
@@ -6713,7 +6788,7 @@
           },
           "required": [
             "id",
-            "key",
+            "title",
             "icon",
             "tap"
           ],
@@ -7075,11 +7150,12 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 500,
-              "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$"
+              "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$",
+              "description": "Where it goes: a path under the address of the connection. Fields and names in braces are filled in."
             },
-            "optional": {
+            "mayFail": {
               "type": "boolean",
-              "description": "Fine when it's not there. The answer is then null."
+              "description": "true: the plugin goes on without its answer, which is null then. Left out: the whole ask fails with it."
             },
             "as": {
               "type": "string",
@@ -7177,19 +7253,24 @@
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "min": {
-          "$ref": "#/$defs/Bound"
+          "$ref": "#/$defs/Bound",
+          "description": "Where its scale begins, in the unit of the value."
         },
         "max": {
-          "$ref": "#/$defs/Bound"
+          "$ref": "#/$defs/Bound",
+          "description": "Where its scale ends, in the unit of the value."
         },
         "levels": {
-          "$ref": "#/$defs/ElementLevels"
+          "$ref": "#/$defs/ElementLevels",
+          "description": "When it is worth a colour."
         },
         "format": {
-          "$ref": "#/$defs/ValueFormat"
+          "$ref": "#/$defs/ValueFormat",
+          "description": "How it is written."
         },
         "unit": {
-          "$ref": "#/$defs/Unit"
+          "$ref": "#/$defs/Unit",
+          "description": "Another unit than the value has."
         },
         "rings": {
           "type": "array",
@@ -7334,7 +7415,8 @@
           "description": "A colour from the data for the tile, such as a team's. Without a box what is in it takes the colour, and nothing is behind it."
         },
         "backdrop": {
-          "$ref": "#/$defs/Backdrop"
+          "$ref": "#/$defs/Backdrop",
+          "description": "A picture from the data, behind what is in it."
         },
         "tap": {
           "$ref": "#/$defs/Actions",
@@ -7368,10 +7450,12 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "#/$defs/Id"
+          "$ref": "#/$defs/Id",
+          "description": "What the log and the studio call it."
         },
         "when": {
-          "$ref": "#/$defs/Condition"
+          "$ref": "#/$defs/Condition",
+          "description": "What has to hold."
         },
         "page": {
           "$ref": "#/$defs/Id",
@@ -7395,13 +7479,21 @@
       ],
       "additionalProperties": false
     },
+    "SavedBy": {
+      "title": "SavedBy",
+      "description": "The version of Sidegrid that saved the file. Sidegrid writes it: an older one that can't read the file leaves it as it is, and says so.",
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+([-+][0-9A-Za-z.+-]+)?$",
+      "maxLength": 40
+    },
     "SavedConnection": {
       "title": "SavedConnection",
       "description": "A connection the user has made. Secrets are kept elsewhere, sealed.",
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "#/$defs/Id"
+          "$ref": "#/$defs/Id",
+          "description": "What the names of its values have in them."
         },
         "title": {
           "type": "string",
@@ -7418,7 +7510,8 @@
         "address": {
           "type": "string",
           "pattern": "^https?://\\S+$",
-          "maxLength": 300
+          "maxLength": 300,
+          "description": "Where it is."
         },
         "fields": {
           "type": "object",
@@ -7459,6 +7552,10 @@
         "format": {
           "const": 1,
           "description": "The version of the format."
+        },
+        "savedBy": {
+          "$ref": "#/$defs/SavedBy",
+          "description": "The version of Sidegrid that saved it. Sidegrid writes it."
         },
         "title": {
           "type": "string",
@@ -7541,10 +7638,12 @@
           "description": "On a display of another shape: fill stretches the cells, keep leaves empty edges. fill when left out."
         },
         "theme": {
-          "$ref": "#/$defs/ThemeChoice"
+          "$ref": "#/$defs/ThemeChoice",
+          "description": "How the whole screen looks."
         },
         "background": {
-          "$ref": "#/$defs/ScreenBackground"
+          "$ref": "#/$defs/ScreenBackground",
+          "description": "What lies behind the cards of every page."
         },
         "cards": {
           "type": "object",
@@ -7595,7 +7694,8 @@
           "maxItems": 40
         },
         "island": {
-          "$ref": "#/$defs/Island"
+          "$ref": "#/$defs/Island",
+          "description": "The sign for alerts and the time. Left out: there is none."
         },
         "alerts": {
           "type": "array",
@@ -7629,10 +7729,12 @@
           "type": "object",
           "properties": {
             "from": {
-              "$ref": "#/$defs/FreeColor"
+              "$ref": "#/$defs/FreeColor",
+              "description": "The first colour."
             },
             "to": {
-              "$ref": "#/$defs/FreeColor"
+              "$ref": "#/$defs/FreeColor",
+              "description": "The last colour."
             },
             "angle": {
               "type": "number",
@@ -7646,7 +7748,8 @@
             "to"
           ],
           "additionalProperties": false,
-          "title": "BackgroundGradient"
+          "title": "BackgroundGradient",
+          "description": "Two colours that go over into each other."
         },
         "picture": {
           "$ref": "#/$defs/Picture",
@@ -7702,7 +7805,8 @@
           "type": "object",
           "properties": {
             "color": {
-              "$ref": "#/$defs/FreeColor"
+              "$ref": "#/$defs/FreeColor",
+              "description": "Which colour."
             },
             "by": {
               "type": "number",
@@ -7716,7 +7820,8 @@
             "by"
           ],
           "additionalProperties": false,
-          "title": "Tint"
+          "title": "Tint",
+          "description": "A colour over the picture."
         }
       },
       "additionalProperties": false,
@@ -7728,10 +7833,12 @@
       "type": "object",
       "properties": {
         "type": {
-          "const": "secret"
+          "const": "secret",
+          "description": "Which kind of field."
         },
         "id": {
-          "$ref": "#/$defs/Id"
+          "$ref": "#/$defs/Id",
+          "description": "What braces and the plugin call it. Never change it once it is shared."
         },
         "title": {
           "type": "string",
@@ -7819,6 +7926,10 @@
           "const": 1,
           "description": "The version of the format."
         },
+        "savedBy": {
+          "$ref": "#/$defs/SavedBy",
+          "description": "The version of Sidegrid that saved it. Sidegrid writes it."
+        },
         "start": {
           "type": "object",
           "properties": {
@@ -7830,10 +7941,6 @@
               "type": "boolean",
               "description": "Opens the studio at start. Left out: true."
             },
-            "server": {
-              "type": "boolean",
-              "description": "Starts the displays' server at start. Left out: true."
-            },
             "tray": {
               "type": "boolean",
               "description": "Closing the window leaves it running in the tray. Left out: true."
@@ -7841,19 +7948,11 @@
             "bounds": {
               "type": "boolean",
               "description": "Remembers the size and place of its windows. Left out: true."
-            },
-            "studio": {
-              "type": "string",
-              "enum": [
-                "window",
-                "edge",
-                "browser"
-              ],
-              "description": "Where the studio opens. Left out: window."
             }
           },
           "additionalProperties": false,
-          "title": "StartSettings"
+          "title": "StartSettings",
+          "description": "What happens when Windows and the app start."
         },
         "look": {
           "type": "object",
@@ -7872,34 +7971,11 @@
               "description": "In per cent. Left out: 100.",
               "minimum": 50,
               "maximum": 200
-            },
-            "language": {
-              "type": "string",
-              "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
-              "description": "Left out: the language of Windows."
-            },
-            "quiet": {
-              "type": "boolean",
-              "description": "Less movement in the studio when it isn't in front. Left out: true."
-            },
-            "free": {
-              "type": "number",
-              "description": "Minutes until a hidden studio is closed to free memory. 0: never. Left out: 10.",
-              "minimum": 0,
-              "maximum": 1440
-            },
-            "refresh": {
-              "type": "string",
-              "enum": [
-                "idle",
-                "night",
-                "never"
-              ],
-              "description": "When the studio loads again to free memory. Left out: idle."
             }
           },
           "additionalProperties": false,
-          "title": "LookSettings"
+          "title": "LookSettings",
+          "description": "How Sidegrid's own windows look."
         },
         "units": {
           "type": "object",
@@ -7910,7 +7986,7 @@
                 "C",
                 "F"
               ],
-              "description": "Left out: C."
+              "description": "Celsius or Fahrenheit. Left out: C."
             },
             "wind": {
               "type": "string",
@@ -7920,7 +7996,7 @@
                 "mph",
                 "kn"
               ],
-              "description": "Left out: m/s."
+              "description": "The unit of wind. Left out: m/s."
             },
             "clock": {
               "type": "string",
@@ -7931,7 +8007,7 @@
               ],
               "description": "Left out: windows, as Windows has it."
             },
-            "seconds": {
+            "showSeconds": {
               "type": "boolean",
               "description": "Whether the time on the island shows seconds, where the island doesn't say. A clock on a card has a setting of its own. Left out: true."
             },
@@ -7952,7 +8028,8 @@
             }
           },
           "additionalProperties": false,
-          "title": "UnitSettings"
+          "title": "UnitSettings",
+          "description": "How values are written."
         },
         "network": {
           "type": "object",
@@ -7999,16 +8076,8 @@
                 "address": {
                   "type": "string",
                   "pattern": "^https?://[^\\s@?#]+$",
-                  "maxLength": 300
-                },
-                "source": {
-                  "type": "string",
-                  "enum": [
-                    "rust-panel",
-                    "infopanel",
-                    "other"
-                  ],
-                  "description": "What it is. Left out: Sidegrid finds out by asking it."
+                  "maxLength": 300,
+                  "description": "Where the program with the readings answers."
                 }
               },
               "required": [
@@ -8020,7 +8089,8 @@
             }
           },
           "additionalProperties": false,
-          "title": "NetworkSettings"
+          "title": "NetworkSettings",
+          "description": "Who may connect, and where readings come from."
         },
         "names": {
           "type": "object",
@@ -8047,7 +8117,7 @@
                 "stable",
                 "beta"
               ],
-              "description": "Left out: stable."
+              "description": "stable has what is tried, beta what comes next. Left out: stable."
             },
             "check": {
               "type": "boolean",
@@ -8063,7 +8133,8 @@
             }
           },
           "additionalProperties": false,
-          "title": "UpdateSettings"
+          "title": "UpdateSettings",
+          "description": "New versions of the app and of packages."
         },
         "safety": {
           "type": "object",
@@ -8078,13 +8149,15 @@
                 "type": "object",
                 "properties": {
                   "id": {
-                    "$ref": "#/$defs/Id"
+                    "$ref": "#/$defs/Id",
+                    "description": "What a key calls it."
                   },
                   "title": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 60,
-                    "pattern": "\\S"
+                    "pattern": "\\S",
+                    "description": "The name people see."
                   },
                   "run": {
                     "type": "string",
@@ -8111,7 +8184,7 @@
                 "title": "Program"
               },
               "maxItems": 200,
-              "description": "Left out: none."
+              "description": "The programs a key may start. Left out: none."
             },
             "try": {
               "type": "boolean",
@@ -8131,7 +8204,8 @@
             }
           },
           "additionalProperties": false,
-          "title": "SafetySettings"
+          "title": "SafetySettings",
+          "description": "What a display and a package may do."
         },
         "notices": {
           "type": "object",
@@ -8192,7 +8266,8 @@
               "description": "Minutes before an appointment from which it counts as near. Left out: 15."
             }
           },
-          "additionalProperties": false
+          "additionalProperties": false,
+          "description": "What counts as soon in the calendar."
         },
         "debug": {
           "type": "boolean",
@@ -8241,7 +8316,8 @@
               "type": "string",
               "pattern": "^\\{[a-z0-9-]+\\}$"
             }
-          ]
+          ],
+          "description": "How far to the right, in px. Below 0: to the left."
         },
         "y": {
           "anyOf": [
@@ -8254,7 +8330,8 @@
               "type": "string",
               "pattern": "^\\{[a-z0-9-]+\\}$"
             }
-          ]
+          ],
+          "description": "How far down, in px. Below 0: up."
         },
         "blur": {
           "anyOf": [
@@ -8267,7 +8344,8 @@
               "type": "string",
               "pattern": "^\\{[a-z0-9-]+\\}$"
             }
-          ]
+          ],
+          "description": "How soft its edge is, in px."
         },
         "spread": {
           "anyOf": [
@@ -8280,10 +8358,12 @@
               "type": "string",
               "pattern": "^\\{[a-z0-9-]+\\}$"
             }
-          ]
+          ],
+          "description": "How much larger than the box, in px. Below 0: smaller."
         },
         "color": {
-          "$ref": "#/$defs/Color"
+          "$ref": "#/$defs/Color",
+          "description": "Its colour. A share makes it lighter, such as shadow/40."
         },
         "inside": {
           "type": "boolean",
@@ -8382,14 +8462,14 @@
           "$ref": "#/$defs/ValueName",
           "description": "A list."
         },
-        "by": {
+        "of": {
           "$ref": "#/$defs/Id",
           "description": "The field that is each one's part."
         }
       },
       "required": [
         "share",
-        "by"
+        "of"
       ],
       "additionalProperties": false
     },
@@ -8620,7 +8700,8 @@
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "spectrum": {
-          "$ref": "#/$defs/ValueName"
+          "$ref": "#/$defs/ValueName",
+          "description": "The value with the sound, of the type meter."
         },
         "bands": {
           "anyOf": [
@@ -8700,7 +8781,7 @@
           ],
           "description": "How many seconds a bar takes for most of its way down. 0 when left out: at once."
         },
-        "hold": {
+        "linger": {
           "anyOf": [
             {
               "type": "number",
@@ -8800,29 +8881,36 @@
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "min": {
-          "$ref": "#/$defs/Bound"
+          "$ref": "#/$defs/Bound",
+          "description": "Where its scale begins, in the unit of the value."
         },
         "max": {
-          "$ref": "#/$defs/Bound"
+          "$ref": "#/$defs/Bound",
+          "description": "Where its scale ends, in the unit of the value."
         },
         "levels": {
-          "$ref": "#/$defs/ElementLevels"
+          "$ref": "#/$defs/ElementLevels",
+          "description": "When it is worth a colour."
         },
         "format": {
-          "$ref": "#/$defs/ValueFormat"
+          "$ref": "#/$defs/ValueFormat",
+          "description": "How it is written."
         },
         "unit": {
-          "$ref": "#/$defs/Unit"
+          "$ref": "#/$defs/Unit",
+          "description": "Another unit than the value has."
         },
         "stat": {
-          "$ref": "#/$defs/ValueName"
+          "$ref": "#/$defs/ValueName",
+          "description": "The value."
         },
         "label": {
           "$ref": "#/$defs/Template",
           "description": "Left out, the value's own name."
         },
         "icon": {
-          "$ref": "#/$defs/Icon"
+          "$ref": "#/$defs/Icon",
+          "description": "An icon in front of the name."
         },
         "zone": {
           "$ref": "#/$defs/Template",
@@ -8860,10 +8948,12 @@
       "type": "object",
       "properties": {
         "box": {
-          "$ref": "#/$defs/Box"
+          "$ref": "#/$defs/Box",
+          "description": "The surface."
         },
         "text": {
-          "$ref": "#/$defs/TextStyle"
+          "$ref": "#/$defs/TextStyle",
+          "description": "The letters."
         },
         "vary": {
           "type": "array",
@@ -8978,10 +9068,12 @@
       "type": "object",
       "properties": {
         "type": {
-          "const": "switch"
+          "const": "switch",
+          "description": "Which kind of field."
         },
         "id": {
-          "$ref": "#/$defs/Id"
+          "$ref": "#/$defs/Id",
+          "description": "What braces and the plugin call it. Never change it once it is shared."
         },
         "title": {
           "type": "string",
@@ -8996,7 +9088,8 @@
           "maxLength": 200
         },
         "default": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "Whether it is on until somebody changes it."
         }
       },
       "required": [
@@ -9025,10 +9118,12 @@
       "type": "object",
       "properties": {
         "type": {
-          "const": "switch"
+          "const": "switch",
+          "description": "Which kind of setting."
         },
         "id": {
-          "$ref": "#/$defs/Id"
+          "$ref": "#/$defs/Id",
+          "description": "What stands after set. where it is read. Never change it once it is shared."
         },
         "title": {
           "type": "string",
@@ -9047,7 +9142,8 @@
           "description": "Only shown while this holds."
         },
         "default": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "Whether it is on until somebody changes it."
         }
       },
       "required": [
@@ -9122,7 +9218,8 @@
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "symbol": {
-          "$ref": "#/$defs/Icon"
+          "$ref": "#/$defs/Icon",
+          "description": "The icon, or a value with the name of one: \"{item.kind}\". A name that no icon has draws nothing."
         },
         "fill": {
           "$ref": "#/$defs/ValueName",
@@ -9351,7 +9448,8 @@
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "text": {
-          "$ref": "#/$defs/Template"
+          "$ref": "#/$defs/Template",
+          "description": "The text."
         },
         "style": {
           "type": "string",
@@ -9394,10 +9492,12 @@
       "type": "object",
       "properties": {
         "type": {
-          "const": "text"
+          "const": "text",
+          "description": "Which kind of field."
         },
         "id": {
-          "$ref": "#/$defs/Id"
+          "$ref": "#/$defs/Id",
+          "description": "What braces and the plugin call it. Never change it once it is shared."
         },
         "title": {
           "type": "string",
@@ -9412,7 +9512,8 @@
           "maxLength": 200
         },
         "default": {
-          "type": "string"
+          "type": "string",
+          "description": "What it is until somebody changes it."
         },
         "required": {
           "type": "boolean",
@@ -9432,10 +9533,12 @@
       "type": "object",
       "properties": {
         "type": {
-          "const": "text"
+          "const": "text",
+          "description": "Which kind of setting."
         },
         "id": {
-          "$ref": "#/$defs/Id"
+          "$ref": "#/$defs/Id",
+          "description": "What stands after set. where it is read. Never change it once it is shared."
         },
         "title": {
           "type": "string",
@@ -9454,7 +9557,8 @@
           "description": "Only shown while this holds."
         },
         "default": {
-          "type": "string"
+          "type": "string",
+          "description": "What it says until somebody changes it."
         },
         "max": {
           "type": "integer",
@@ -9501,7 +9605,8 @@
             "upper",
             "lower",
             "normal"
-          ]
+          ],
+          "description": "All in capitals, all in small letters, or as it is written."
         },
         "spacing": {
           "anyOf": [
@@ -9536,7 +9641,8 @@
           "description": "Its size against the other texts, 0.4 to 1.3. Under 0.8 only for decimals and units."
         },
         "fill": {
-          "$ref": "#/$defs/Fill"
+          "$ref": "#/$defs/Fill",
+          "description": "The colour of the letters, a gradient too."
         },
         "outline": {
           "type": "object",
@@ -9552,10 +9658,12 @@
                   "type": "string",
                   "pattern": "^\\{[a-z0-9-]+\\}$"
                 }
-              ]
+              ],
+              "description": "How thick it is, in px."
             },
             "color": {
-              "$ref": "#/$defs/Color"
+              "$ref": "#/$defs/Color",
+              "description": "Its colour."
             }
           },
           "required": [
@@ -9563,16 +9671,20 @@
             "color"
           ],
           "additionalProperties": false,
-          "title": "Outline"
+          "title": "Outline",
+          "description": "A line round each letter."
         },
         "shadow": {
-          "$ref": "#/$defs/Shadows"
+          "$ref": "#/$defs/Shadows",
+          "description": "Its shadow, or several."
         },
         "glow": {
-          "$ref": "#/$defs/Glow"
+          "$ref": "#/$defs/Glow",
+          "description": "Light round the letters."
         },
         "underline": {
-          "$ref": "#/$defs/Underline"
+          "$ref": "#/$defs/Underline",
+          "description": "A line under the text."
         }
       },
       "additionalProperties": false
@@ -9585,6 +9697,10 @@
         "format": {
           "const": 1,
           "description": "The version of the format."
+        },
+        "savedBy": {
+          "$ref": "#/$defs/SavedBy",
+          "description": "The version of Sidegrid that saved it. Sidegrid writes it."
         },
         "title": {
           "type": "string",
@@ -9612,13 +9728,15 @@
             "type": "object",
             "properties": {
               "id": {
-                "$ref": "#/$defs/Id"
+                "$ref": "#/$defs/Id",
+                "description": "What a screen calls it. Never change it once it is shared."
               },
               "title": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 40,
-                "pattern": "\\S"
+                "pattern": "\\S",
+                "description": "The name people see."
               },
               "colors": {
                 "$ref": "#/$defs/Colors",
@@ -9652,7 +9770,8 @@
             "type": "object",
             "properties": {
               "name": {
-                "$ref": "#/$defs/Id"
+                "$ref": "#/$defs/Id",
+                "description": "What font calls it."
               },
               "file": {
                 "type": "string",
@@ -9702,7 +9821,8 @@
           "type": "object",
           "properties": {
             "fill": {
-              "$ref": "#/$defs/Fill"
+              "$ref": "#/$defs/Fill",
+              "description": "What the page is filled with. Left out: the colour screen."
             },
             "drawing": {
               "anyOf": [
@@ -9719,24 +9839,27 @@
                   "minItems": 1,
                   "maxItems": 4
                 }
-              ]
+              ],
+              "description": "One of your drawings over the whole page, or several with the first at the back."
             }
           },
           "additionalProperties": false,
-          "title": "Background"
+          "title": "Background",
+          "description": "What lies behind the cards."
         },
         "icons": {
           "type": "object",
           "properties": {
             "width": {
               "type": "number",
-              "description": "The width of the lines.",
+              "description": "The width of their lines, for icons of 24 by 24. 2 when left out.",
               "minimum": 0.5,
               "maximum": 4
             }
           },
           "additionalProperties": false,
-          "title": "IconStyle"
+          "title": "IconStyle",
+          "description": "How icons are drawn."
         },
         "cards": {
           "type": "object",
@@ -9753,17 +9876,8 @@
           "description": "What the user may choose for the cards."
         },
         "elements": {
-          "$ref": "#/$defs/ElementStyles"
-        },
-        "layouts": {
-          "type": "object",
-          "propertyNames": {
-            "$ref": "#/$defs/Id"
-          },
-          "additionalProperties": {
-            "$ref": "#/$defs/Id"
-          },
-          "description": "Picks an arrangement a widget offers."
+          "$ref": "#/$defs/ElementStyles",
+          "description": "Ready-made choices for the elements you don't draw yourself."
         },
         "motion": {
           "type": "object",
@@ -9771,72 +9885,16 @@
             "arrival": {
               "type": "object",
               "properties": {
-                "style": {
-                  "type": "string",
-                  "enum": [
-                    "fade",
-                    "rise",
-                    "drop",
-                    "scan",
-                    "unfold",
-                    "stamp",
-                    "float",
-                    "none"
-                  ]
-                },
-                "ms": {
-                  "type": "number",
-                  "minimum": 0,
-                  "maximum": 2000
-                },
                 "stagger": {
                   "type": "number",
-                  "description": "Between one card and the next.",
+                  "description": "Between one card and the next, in ms.",
                   "minimum": 0,
                   "maximum": 400
                 }
               },
               "additionalProperties": false,
-              "title": "Arrival"
-            },
-            "titles": {
-              "type": "string",
-              "enum": [
-                "decode",
-                "none"
-              ]
-            },
-            "rows": {
-              "type": "object",
-              "properties": {
-                "style": {
-                  "type": "string",
-                  "enum": [
-                    "slide",
-                    "fade",
-                    "none"
-                  ]
-                }
-              },
-              "additionalProperties": false,
-              "title": "RowMotion"
-            },
-            "value": {
-              "type": "object",
-              "properties": {
-                "style": {
-                  "type": "string",
-                  "enum": [
-                    "none",
-                    "pop",
-                    "roll",
-                    "glitch",
-                    "float"
-                  ]
-                }
-              },
-              "additionalProperties": false,
-              "title": "ValueMotion"
+              "title": "Arrival",
+              "description": "How the cards of a page come, for the effects of your own that are told of it."
             },
             "page": {
               "type": "object",
@@ -9850,15 +9908,18 @@
                     "turn",
                     "float",
                     "none"
-                  ]
+                  ],
+                  "description": "fade and float come in softly, slide from the side, wipe from edge to edge, turn like a leaf, none at once. It takes a third of a second."
                 }
               },
               "additionalProperties": false,
-              "title": "PageMotion"
+              "title": "PageMotion",
+              "description": "How another page comes in."
             }
           },
           "additionalProperties": false,
-          "title": "Motion"
+          "title": "Motion",
+          "description": "What moves when a page changes."
         },
         "effects": {
           "type": "object",
@@ -9880,7 +9941,7 @@
                   ],
                   "description": "0 to 1."
                 },
-                "every": {
+                "pitch": {
                   "anyOf": [
                     {
                       "type": "number",
@@ -9892,7 +9953,7 @@
                       "pattern": "^\\{[a-z0-9-]+\\}$"
                     }
                   ],
-                  "description": "Seconds between."
+                  "description": "From one line to the next, in px, 2 to 100. 3 when left out."
                 },
                 "size": {
                   "anyOf": [
@@ -9905,11 +9966,13 @@
                       "type": "string",
                       "pattern": "^\\{[a-z0-9-]+\\}$"
                     }
-                  ]
+                  ],
+                  "description": "How thick a line is, in px, 0.5 to 50. 1 when left out."
                 }
               },
               "additionalProperties": false,
-              "title": "ScanlinesEffect"
+              "title": "ScanlinesEffect",
+              "description": "Thin dark lines over the page."
             },
             "vignette": {
               "type": "object",
@@ -9928,20 +9991,6 @@
                   ],
                   "description": "0 to 1."
                 },
-                "every": {
-                  "anyOf": [
-                    {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 600
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^\\{[a-z0-9-]+\\}$"
-                    }
-                  ],
-                  "description": "Seconds between."
-                },
                 "size": {
                   "anyOf": [
                     {
@@ -9953,11 +10002,13 @@
                       "type": "string",
                       "pattern": "^\\{[a-z0-9-]+\\}$"
                     }
-                  ]
+                  ],
+                  "description": "How far it reaches in from the edge, in per cent of the way to the middle. 45 when left out."
                 }
               },
               "additionalProperties": false,
-              "title": "VignetteEffect"
+              "title": "VignetteEffect",
+              "description": "The page is darker at its edges."
             },
             "grain": {
               "type": "object",
@@ -9976,20 +10027,6 @@
                   ],
                   "description": "0 to 1."
                 },
-                "every": {
-                  "anyOf": [
-                    {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 600
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^\\{[a-z0-9-]+\\}$"
-                    }
-                  ],
-                  "description": "Seconds between."
-                },
                 "size": {
                   "anyOf": [
                     {
@@ -10001,11 +10038,13 @@
                       "type": "string",
                       "pattern": "^\\{[a-z0-9-]+\\}$"
                     }
-                  ]
+                  ],
+                  "description": "How large a grain is, in px, 0.5 to 10. 1 when left out."
                 }
               },
               "additionalProperties": false,
-              "title": "GrainEffect"
+              "title": "GrainEffect",
+              "description": "Fine noise over the page."
             },
             "glitch": {
               "type": "object",
@@ -10036,24 +10075,12 @@
                       "pattern": "^\\{[a-z0-9-]+\\}$"
                     }
                   ],
-                  "description": "Seconds between."
-                },
-                "size": {
-                  "anyOf": [
-                    {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 100
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^\\{[a-z0-9-]+\\}$"
-                    }
-                  ]
+                  "description": "Seconds between two of them. 20 when left out."
                 }
               },
               "additionalProperties": false,
-              "title": "GlitchEffect"
+              "title": "GlitchEffect",
+              "description": "One card breaks up for a moment."
             },
             "flicker": {
               "type": "object",
@@ -10084,24 +10111,12 @@
                       "pattern": "^\\{[a-z0-9-]+\\}$"
                     }
                   ],
-                  "description": "Seconds between."
-                },
-                "size": {
-                  "anyOf": [
-                    {
-                      "type": "number",
-                      "minimum": 0,
-                      "maximum": 100
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^\\{[a-z0-9-]+\\}$"
-                    }
-                  ]
+                  "description": "Seconds between two of them. 20 when left out."
                 }
               },
               "additionalProperties": false,
-              "title": "FlickerEffect"
+              "title": "FlickerEffect",
+              "description": "One card goes darker for a moment."
             },
             "own": {
               "type": "array",
@@ -10146,7 +10161,8 @@
             }
           },
           "additionalProperties": false,
-          "title": "Effects"
+          "title": "Effects",
+          "description": "What lies over the page, or happens to a card now and then."
         },
         "options": {
           "type": "array",
@@ -10154,20 +10170,23 @@
             "type": "object",
             "properties": {
               "id": {
-                "$ref": "#/$defs/Id"
+                "$ref": "#/$defs/Id",
+                "description": "What stands in braces where it is used."
               },
               "title": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 60,
-                "pattern": "\\S"
+                "pattern": "\\S",
+                "description": "The name people see."
               },
               "default": {
                 "type": [
                   "string",
                   "number"
                 ],
-                "maxLength": 80
+                "maxLength": 80,
+                "description": "What it is until somebody chooses."
               },
               "choices": {
                 "type": "array",
@@ -10179,13 +10198,15 @@
                         "string",
                         "number"
                       ],
-                      "maxLength": 80
+                      "maxLength": 80,
+                      "description": "What stands where the option is used."
                     },
                     "title": {
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 40,
-                      "pattern": "\\S"
+                      "pattern": "\\S",
+                      "description": "The name people see."
                     }
                   },
                   "required": [
@@ -10196,7 +10217,8 @@
                   "title": "Choice"
                 },
                 "minItems": 2,
-                "maxItems": 12
+                "maxItems": 12,
+                "description": "What there is to choose from. Left out: a number is typed in."
               },
               "hidden": {
                 "type": "boolean",
@@ -10230,6 +10252,10 @@
         "format": {
           "const": 1,
           "description": "The version of the format."
+        },
+        "savedBy": {
+          "$ref": "#/$defs/SavedBy",
+          "description": "The version of Sidegrid that saved it. Sidegrid writes it."
         },
         "theme": {
           "$ref": "#/$defs/PartName",
@@ -10303,7 +10329,8 @@
             }
           },
           "additionalProperties": false,
-          "title": "EffectChanges"
+          "title": "EffectChanges",
+          "description": "What is changed about its effects."
         },
         "hide": {
           "type": "array",
@@ -10369,10 +10396,12 @@
       "type": "object",
       "properties": {
         "type": {
-          "const": "time"
+          "const": "time",
+          "description": "Which kind of setting."
         },
         "id": {
-          "$ref": "#/$defs/Id"
+          "$ref": "#/$defs/Id",
+          "description": "What stands after set. where it is read. Never change it once it is shared."
         },
         "title": {
           "type": "string",
@@ -10611,7 +10640,8 @@
           "description": "What else the command needs to know."
         },
         "toggle": {
-          "$ref": "#/$defs/ValueName"
+          "$ref": "#/$defs/ValueName",
+          "description": "The value it shows and changes."
         },
         "label": {
           "$ref": "#/$defs/Template",
@@ -10746,19 +10776,24 @@
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "min": {
-          "$ref": "#/$defs/Bound"
+          "$ref": "#/$defs/Bound",
+          "description": "Where its scale begins, in the unit of the value."
         },
         "max": {
-          "$ref": "#/$defs/Bound"
+          "$ref": "#/$defs/Bound",
+          "description": "Where its scale ends, in the unit of the value."
         },
         "levels": {
-          "$ref": "#/$defs/ElementLevels"
+          "$ref": "#/$defs/ElementLevels",
+          "description": "When it is worth a colour."
         },
         "format": {
-          "$ref": "#/$defs/ValueFormat"
+          "$ref": "#/$defs/ValueFormat",
+          "description": "How it is written."
         },
         "unit": {
-          "$ref": "#/$defs/Unit"
+          "$ref": "#/$defs/Unit",
+          "description": "Another unit than the value has."
         },
         "trend": {
           "anyOf": [
@@ -10879,7 +10914,8 @@
           "title": "UnderlineStyle",
           "properties": {
             "color": {
-              "$ref": "#/$defs/Color"
+              "$ref": "#/$defs/Color",
+              "description": "Its colour. Left out: the text's own."
             },
             "width": {
               "anyOf": [
@@ -10892,7 +10928,8 @@
                   "type": "string",
                   "pattern": "^\\{[a-z0-9-]+\\}$"
                 }
-              ]
+              ],
+              "description": "How thick it is, in px."
             },
             "style": {
               "type": "string",
@@ -10901,7 +10938,8 @@
                 "double",
                 "wavy",
                 "dotted"
-              ]
+              ],
+              "description": "What kind of line. solid when left out."
             }
           },
           "additionalProperties": false
@@ -10910,7 +10948,7 @@
     },
     "Unit": {
       "title": "Unit",
-      "description": "The base unit of a number. Always this one, never a multiple: B/s and not KB/s. B counts in thousands, iB in 1024.",
+      "description": "The base unit of a number. Always this one, never a multiple: B/s and not KB/s, m and not km, Wh and not kWh. What is large or small is written in a unit that fits: 1500 m as 1.5 km, 0.4 m as 40 cm. B counts in thousands, iB in 1024. mm stays mm, as for rain.",
       "type": "string",
       "enum": [
         "%",
@@ -10928,7 +10966,13 @@
         "s",
         "ms",
         "m/s",
+        "m",
         "mm",
+        "g",
+        "l",
+        "Wh",
+        "ppm",
+        "lx",
         "hPa",
         "usd",
         "dB"
@@ -10965,7 +11009,8 @@
           "description": "Left out, it's a number. time is milliseconds since 1970."
         },
         "unit": {
-          "$ref": "#/$defs/Unit"
+          "$ref": "#/$defs/Unit",
+          "description": "What the number is in."
         },
         "min": {
           "$ref": "#/$defs/Bound",
@@ -10976,10 +11021,12 @@
           "description": "The highest it can be. A gauge or a bar needs one."
         },
         "levels": {
-          "$ref": "#/$defs/Levels"
+          "$ref": "#/$defs/Levels",
+          "description": "When it is worth a colour."
         },
         "format": {
-          "$ref": "#/$defs/ValueFormat"
+          "$ref": "#/$defs/ValueFormat",
+          "description": "How it is written."
         },
         "states": {
           "type": "object",
@@ -11052,16 +11099,20 @@
         "decimals": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 4
+          "maximum": 4,
+          "description": "How many digits stand after the point."
         },
         "min": {
-          "type": "number"
+          "type": "number",
+          "description": "Where its scale begins."
         },
         "max": {
-          "type": "number"
+          "type": "number",
+          "description": "Where its scale ends."
         },
         "levels": {
-          "$ref": "#/$defs/Levels"
+          "$ref": "#/$defs/Levels",
+          "description": "When it is worth a colour."
         }
       },
       "additionalProperties": false,
@@ -11110,10 +11161,12 @@
       "type": "object",
       "properties": {
         "type": {
-          "const": "value"
+          "const": "value",
+          "description": "Which kind of setting."
         },
         "id": {
-          "$ref": "#/$defs/Id"
+          "$ref": "#/$defs/Id",
+          "description": "What stands after set. where it is read. Never change it once it is shared."
         },
         "title": {
           "type": "string",
@@ -11171,10 +11224,12 @@
       "type": "object",
       "properties": {
         "type": {
-          "const": "values"
+          "const": "values",
+          "description": "Which kind of setting."
         },
         "id": {
-          "$ref": "#/$defs/Id"
+          "$ref": "#/$defs/Id",
+          "description": "What stands after set. where it is read. Never change it once it is shared."
         },
         "title": {
           "type": "string",
@@ -11197,7 +11252,8 @@
           "items": {
             "$ref": "#/$defs/ValueName"
           },
-          "maxItems": 60
+          "maxItems": 60,
+          "description": "Which values are there until somebody changes them."
         },
         "max": {
           "type": "integer",
@@ -11278,7 +11334,8 @@
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "video": {
-          "$ref": "#/$defs/ValueName"
+          "$ref": "#/$defs/ValueName",
+          "description": "The value with the video."
         },
         "still": {
           "$ref": "#/$defs/ValueName",
@@ -11366,9 +11423,10 @@
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "web": {
-          "$ref": "#/$defs/Template"
+          "$ref": "#/$defs/Template",
+          "description": "The address, such as https://example.com or {set.address}."
         },
-        "every": {
+        "minutes": {
           "anyOf": [
             {
               "type": "number",
@@ -11379,7 +11437,7 @@
               "$ref": "#/$defs/ValueName"
             }
           ],
-          "description": "Loads it again after so many minutes. 0, or left out: never."
+          "description": "Loads the page again after so many minutes: a number or a setting. 0 or left out: never."
         }
       },
       "required": [
@@ -11396,6 +11454,10 @@
           "const": 1,
           "description": "The version of the format."
         },
+        "savedBy": {
+          "$ref": "#/$defs/SavedBy",
+          "description": "The version of Sidegrid that saved it. Sidegrid writes it."
+        },
         "title": {
           "type": "string",
           "description": "The name people see.",
@@ -11409,10 +11471,12 @@
           "maxLength": 300
         },
         "icon": {
-          "$ref": "#/$defs/IconName"
+          "$ref": "#/$defs/IconName",
+          "description": "Its icon in the studio and in front of the title."
         },
         "size": {
-          "$ref": "#/$defs/WidgetSize"
+          "$ref": "#/$defs/WidgetSize",
+          "description": "How large a card with it is."
         },
         "needs": {
           "$ref": "#/$defs/Condition",
@@ -11436,7 +11500,8 @@
           "description": "The card can show several connections at once. Lists are joined."
         },
         "backdrop": {
-          "$ref": "#/$defs/Backdrop"
+          "$ref": "#/$defs/Backdrop",
+          "description": "A picture from the data, behind the whole widget."
         },
         "settings": {
           "type": "array",
@@ -11452,7 +11517,8 @@
             "type": "object",
             "properties": {
               "id": {
-                "$ref": "#/$defs/Id"
+                "$ref": "#/$defs/Id",
+                "description": "What the studio calls it. Never change it once it is shared."
               },
               "title": {
                 "type": "string",
@@ -11461,7 +11527,7 @@
                 "description": "The name people see.",
                 "pattern": "\\S"
               },
-              "set": {
+              "settings": {
                 "type": "object",
                 "description": "Settings and their values."
               }
@@ -11469,7 +11535,7 @@
             "required": [
               "id",
               "title",
-              "set"
+              "settings"
             ],
             "additionalProperties": false,
             "title": "Preset",
@@ -11512,7 +11578,7 @@
             "$ref": "#/$defs/Element"
           },
           "maxProperties": 12,
-          "description": "Other arrangements, by name. pick or a theme chooses them."
+          "description": "Other arrangements, by name. pick chooses them, or the card."
         },
         "pick": {
           "type": "array",
@@ -11583,7 +11649,8 @@
                 "type": "object",
                 "properties": {
                   "id": {
-                    "$ref": "#/$defs/Id"
+                    "$ref": "#/$defs/Id",
+                    "description": "What a card calls it, to switch it off."
                   },
                   "title": {
                     "type": "string",
@@ -11596,9 +11663,9 @@
                     "$ref": "#/$defs/Condition",
                     "description": "Opens each item this starts to hold for."
                   },
-                  "for": {
+                  "seconds": {
                     "type": "number",
-                    "description": "Seconds it stays open. 20 when left out.",
+                    "description": "How many seconds it stays open. 20 when left out.",
                     "minimum": 5,
                     "maximum": 120
                   }
@@ -13238,6 +13305,10 @@
         "doc": {
           "type": "object",
           "description": "The document as it is now, finished or not."
+        },
+        "savedBy": {
+          "$ref": "#/$defs/SavedBy",
+          "description": "The version of Sidegrid that kept it. The server writes it."
         }
       },
       "required": [
@@ -16671,6 +16742,10 @@
           "type": "string",
           "description": "The document was changed by hand while it was saved: where that text is now, in the data folder. Left out when it was not."
         },
+        "doc": {
+          "type": "object",
+          "description": "The document as it is saved, when it was sent with names from before 2.0: those have the names of now. Left out otherwise."
+        },
         "say": {
           "type": "string",
           "description": "Of a copy: what the user has to know of it, such as which of its alerts are switched off."
@@ -17034,6 +17109,28 @@
                 ],
                 "additionalProperties": false
               }
+            },
+            "later": {
+              "type": "array",
+              "description": "Files that a later Sidegrid saved and this one can't read. They stay as they are.",
+              "items": {
+                "type": "object",
+                "title": "WireLater",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "description": "Where it is in the data folder."
+                  },
+                  "by": {
+                    "type": "string",
+                    "description": "The version that saved it, or what it needs. Left out when it doesn't say."
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "additionalProperties": false
+              }
             }
           },
           "required": [
@@ -17041,7 +17138,8 @@
             "folder",
             "notes",
             "aside",
-            "copies"
+            "copies",
+            "later"
           ],
           "additionalProperties": false
         }
@@ -17546,7 +17644,7 @@
             "12"
           ]
         },
-        "seconds": {
+        "showSeconds": {
           "type": "boolean",
           "description": "Whether a clock shows seconds."
         },
@@ -17559,7 +17657,7 @@
         "temperature",
         "wind",
         "clock",
-        "seconds",
+        "showSeconds",
         "date"
       ],
       "additionalProperties": false
@@ -17798,10 +17896,12 @@
       "type": "object",
       "properties": {
         "type": {
-          "const": "words"
+          "const": "words",
+          "description": "Which kind of field."
         },
         "id": {
-          "$ref": "#/$defs/Id"
+          "$ref": "#/$defs/Id",
+          "description": "What braces and the plugin call it. Never change it once it is shared."
         },
         "title": {
           "type": "string",
@@ -17820,7 +17920,8 @@
           "items": {
             "type": "string",
             "maxLength": 60
-          }
+          },
+          "description": "Which words are there until somebody changes them."
         },
         "max": {
           "type": "integer",

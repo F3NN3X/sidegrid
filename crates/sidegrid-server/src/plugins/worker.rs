@@ -36,7 +36,7 @@ struct Due {
     name: String,
     every: Duration,
     keep: Duration,
-    needs: Option<String>,
+    after: Option<String>,
     /// The names it watches, and what stood for their `*` when it was done last, at `began`.
     watches: Vec<String>,
     watched: Watched,
@@ -68,7 +68,7 @@ fn all(plugin: &Value, kind: &str, now: Instant) -> Vec<Due> {
             name: name.clone(),
             every,
             keep: seconds(ask, "keep").unwrap_or(every * 10),
-            needs: ask["needs"].as_str().map(str::to_string),
+            after: ask["after"].as_str().map(str::to_string),
             watches: names(&ask["watches"]),
             watched: Watched::new(),
             began: None,
@@ -87,14 +87,14 @@ pub fn tried(plugin: &Value, kind: &str) -> Vec<String> {
     let all = all(plugin, kind, Instant::now());
     let is_sure = |due: &&Due| {
         let get = plugin["asks"][&due.name]["get"].as_object();
-        get.is_none_or(|get| get.is_empty() || get.values().any(|r| r["optional"] != true))
+        get.is_none_or(|get| get.is_empty() || get.values().any(|r| r["mayFail"] != true))
     };
     let mut next = all.iter().find(is_sure).or(all.first());
     let mut tried = Vec::new();
     while let Some(due) = next.filter(|due| !tried.contains(&due.name)) {
         tried.insert(0, due.name.clone());
-        let needs = due.needs.as_ref();
-        next = needs.and_then(|needs| all.iter().find(|due| due.name == *needs));
+        let after = due.after.as_ref();
+        next = after.and_then(|after| all.iter().find(|due| due.name == *after));
     }
     tried
 }
@@ -176,8 +176,8 @@ impl Worker {
     /// The ask that is due first, and when. One that needs another waits until that has worked.
     fn next(&self) -> Option<(usize, Instant)> {
         let is_free = |due: &Due| {
-            let needs = due.needs.as_ref();
-            needs.is_none_or(|needs| self.last.contains_key(needs))
+            let after = due.after.as_ref();
+            after.is_none_or(|after| self.last.contains_key(after))
         };
         let all = self.due.iter().enumerate();
         all.filter(|(_, due)| is_free(due))

@@ -6,7 +6,7 @@ The app decides what is shown, where it sits and what it means. A theme decides 
 
 ## How to work
 
-1. `sidegrid new theme acme.dusk` makes a package folder that already passes `sidegrid check`. The name is `publisher.name`: small letters, digits and dashes, with a dot between.
+1. `sidegrid new theme acme.dusk` makes a package folder that already passes `sidegrid check`. The name is `publisher.name`: small letters, digits and dashes, with a dot between. Run it where the folder is to lie, and not inside another package. In it is `AGENTS.md`: this guide with everything a theme may hold.
 2. Change `themes/<name>/theme.json`. Files of your own lie beside it: `fonts/` (woff2), `images/`, `drawings/` and `effects/`.
 3. Run `sidegrid check <folder>` after every change. It says what is wrong, where, and how to fix it. Run `sidegrid check <folder> --strict` before you share: it fails on warnings too.
 4. Run `sidegrid picture <folder>` and look at `pictures/theme-<name>.png`: every element and state with made-up values, with the effects on and off, in trouble, with nothing known, and in each palette. It also lists what is hard to read, what takes long to draw and which effect was stopped. It uses the Microsoft Edge on your PC, without a network, and `--only <name>` draws one of them.
@@ -32,7 +32,7 @@ Only `format`, `title` and four colours are needed: `screen` (behind the cards),
     {
       "id": "paper",
       "title": "Paper",
-      "colors": { "screen": "#ece6dc", "card": "#fbf8f2", "text": "#2a2622", "accent": "#b4571b" }
+      "colors": { "screen": "#ece6dc", "card": "#fbf8f2", "text": "#2a2622", "accent": "#1f6478", "my-glow": "#174b5a" }
     }
   ],
   "styles": {
@@ -49,7 +49,7 @@ Only `format`, `title` and four colours are needed: `screen` (behind the cards),
     "number": { "text": { "fill": "my-glow", "weight": 700 } },
     "number:danger": { "text": { "fill": "danger" } }
   },
-  "motion": { "arrival": { "style": "rise", "ms": 300 } }
+  "motion": { "page": { "style": "slide" } }
 }
 ```
 
@@ -98,6 +98,7 @@ Everything a file of this kind may hold. Each thing is described once and linked
 theme.json: how everything looks. Only four colours are needed: screen, card, text and accent. What's left out comes from Classic.
 
 - `format` (`1`, needed): The version of the format.
+- `savedBy` (SavedBy): The version of Sidegrid that saved it. Sidegrid writes it.
 - `title` (text, needed): The name people see.
 - `about` (text): One sentence.
 - `colors` (Colors, needed): The only place where colours are written.
@@ -106,13 +107,12 @@ theme.json: how everything looks. Only four colours are needed: screen, card, te
 - `fonts` (list of Font): body is used for everything you don't give another font.
 - `boxes` (object of Box, by name): Boxes used in several places, by name.
 - `styles` (object of Style, by name): By part, or part:state, or part:state:state. A state only says what differs.
-- `background` (Background): —
-- `icons` (IconStyle): —
+- `background` (Background): What lies behind the cards.
+- `icons` (IconStyle): How icons are drawn.
 - `cards` (ThemeCards): What the user may choose for the cards.
-- `elements` (ElementStyles): Ready-made choices for the elements a theme doesn't draw itself.
-- `layouts` (object of Id, by name): Picks an arrangement a widget offers.
-- `motion` (Motion): —
-- `effects` (Effects): —
+- `elements` (ElementStyles): Ready-made choices for the elements you don't draw yourself.
+- `motion` (Motion): What moves when a page changes.
+- `effects` (Effects): What lies over the page, or happens to a card now and then.
 - `options` (list of Option): Settings the theme offers. Use one as "{depth}" anywhere.
 
 ## Colors
@@ -140,14 +140,14 @@ It is one of:
 
 ## Palette
 
-- `id` (Id, needed): A name: small letters, digits and dashes, at most 48, not starting with a dash.
-- `title` (text, needed): —
+- `id` (Id, needed): What a screen calls it. Never change it once it is shared.
+- `title` (text, needed): The name people see.
 - `colors` (Colors): Only what changes.
 - `values` (object of text or number, by name): Values for options, so a palette can change a drawing too.
 
 ## Font
 
-- `name` (Id, needed): A name: small letters, digits and dashes, at most 48, not starting with a dash.
+- `name` (Id, needed): What font calls it.
 - `file` (text, needed): A woff2 in fonts/.
 - `weight` (text): 400, or 100 900 for one with every weight.
 - `slant` (`true` or `false`): The leaning version.
@@ -157,10 +157,10 @@ It is one of:
 How a surface looks.
 
 - `use` (Id): Starts from one of your boxes. What's written beside it is added.
-- `fill` (Fill): What a surface is filled with.
-- `line` (Line): The edge of a box.
+- `fill` (Fill): What it is filled with.
+- `line` (Line): The line at its edge.
 - `corners` (Corner or list of Corner): One for all, or four from the top left, clockwise.
-- `shadow` (Shadows): One, or several with the top one first.
+- `shadow` (Shadows): Its shadow, or several.
 - `glow` (Glow): Light round it.
 - `pad` (number (0 to 200), `{option}` or list of number (0 to 200) or `{option}`): The space inside: one number, or top, right, bottom and left.
 - `hand` (number (0 to 3) or `{option}`): How unsteadily it's drawn: 0 is steady, up to 3.
@@ -196,15 +196,17 @@ One layer of a fill.
 
 ## GradientStop
 
-- `color` (Color, needed): A role, one of your own names (my-brass), or either at a share: accent/40.
+One colour of a gradient, with its place.
+
+- `color` (Color, needed): The colour there.
 - `at` (number (0 to 100) or `{option}`, needed): Where, in per cent.
 
 ## Pattern
 
-- `pattern` (`hatch`, `lines`, `columns`, `dots`, `grid` or `checks`, needed): —
-- `color` (Color, needed): A role, one of your own names (my-brass), or either at a share: accent/40.
-- `size` (number (1 to 400) or `{option}`): —
-- `width` (number (0 to 100) or `{option}`): —
+- `pattern` (`hatch`, `lines`, `columns`, `dots`, `grid` or `checks`, needed): Which pattern.
+- `color` (Color, needed): The colour of its lines, dots or squares.
+- `size` (number (1 to 400) or `{option}`): From one line, dot or square to the next, in px. 8 when left out.
+- `width` (number (0 to 100) or `{option}`): How thick a line is, or how far a dot reaches from its middle, in px. 1 when left out. checks has none.
 
 ## ImageFill
 
@@ -232,10 +234,10 @@ It is one of:
 
 ## LineStyle
 
-- `color` (LineColor, needed): What a line is drawn in: one colour, or a gradient.
-- `width` (number (0 to 40) or `{option}`): —
-- `style` (`solid`, `dashed`, `dotted` or `double`): —
-- `sides` (list of `top`, `right`, `bottom` or `left`): —
+- `color` (LineColor, needed): One colour, or a gradient.
+- `width` (number (0 to 40) or `{option}`): How thick it is, in px. 1 when left out.
+- `style` (`solid`, `dashed`, `dotted` or `double`): What kind of line. solid when left out.
+- `sides` (list of `top`, `right`, `bottom` or `left`): Only on these sides. Left out: on all.
 
 ## LineColor
 
@@ -263,11 +265,11 @@ It is one of:
 
 A shadow outside the box, or inside it.
 
-- `x` (number (-200 to 200) or `{option}`): —
-- `y` (number (-200 to 200) or `{option}`): —
-- `blur` (number (0 to 200) or `{option}`): —
-- `spread` (number (-100 to 100) or `{option}`): —
-- `color` (Color, needed): A role, one of your own names (my-brass), or either at a share: accent/40.
+- `x` (number (-200 to 200) or `{option}`): How far to the right, in px. Below 0: to the left.
+- `y` (number (-200 to 200) or `{option}`): How far down, in px. Below 0: up.
+- `blur` (number (0 to 200) or `{option}`): How soft its edge is, in px.
+- `spread` (number (-100 to 100) or `{option}`): How much larger than the box, in px. Below 0: smaller.
+- `color` (Color, needed): Its colour. A share makes it lighter, such as shadow/40.
 - `inside` (`true` or `false`): Falls inward, for a sunken surface or a light upper edge.
 
 ## Glow
@@ -281,8 +283,8 @@ It is one of:
 
 ## GlowStyle
 
-- `size` (number (0 to 100) or `{option}`, needed): —
-- `color` (Color, needed): A role, one of your own names (my-brass), or either at a share: accent/40.
+- `size` (number (0 to 100) or `{option}`, needed): How far it reaches, in px.
+- `color` (Color, needed): Its colour.
 
 ## Ornament
 
@@ -290,19 +292,19 @@ Something small on a box.
 
 - `name` (Id): Then the user can hide it, and that survives your updates.
 - `at` (`tl`, `t`, `tr`, `l`, `c`, `r`, `bl`, `b` or `br`, needed): Which place of the box it starts from.
-- `x` (number (-2000 to 2000) or `{option}`): Inwards from that place.
-- `y` (number (-2000 to 2000) or `{option}`): Inwards from that place.
+- `x` (number (-2000 to 2000) or `{option}`): Inwards from that place, in px.
+- `y` (number (-2000 to 2000) or `{option}`): Inwards from that place, in px.
 - `w` (number or text): In px, or 50%, or 100%-20.
 - `h` (number or text): In px, or 50%, or 100%-20.
-- `fill` (Fill): What a surface is filled with.
-- `line` (Line): The edge of a box.
+- `fill` (Fill): What it is filled with.
+- `line` (Line): The line at its edge.
 - `corners` (Corner or list of Corner): As for a box.
 - `box` (Box): A whole box of its own. Needs w and h.
 - `drawing` (text): One of your drawings.
 - `text` (text): A few words. {widget} is the card's name.
 - `font` (text): A name from fonts, or mono.
 - `size` (number (4 to 200) or `{option}`): Of the text, in px.
-- `color` (Color): A role, one of your own names (my-brass), or either at a share: accent/40.
+- `color` (Color): Of the text. Left out: the text of the box.
 - `spacing` (number (-0.2 to 2) or `{option}`): Between the letters, in em.
 - `turn` (number (-360 to 360) or `{option}`): In degrees.
 - `alpha` (number (0 to 1) or `{option}`): 0 to 1.
@@ -314,8 +316,8 @@ Something small on a box.
 
 How a part looks.
 
-- `box` (Box): How a surface looks.
-- `text` (TextStyle): How text looks.
+- `box` (Box): The surface.
+- `text` (TextStyle): The letters.
 - `vary` (list of Box): For card: variants dealt out card by card, each added to box.
 
 ## TextStyle
@@ -324,20 +326,22 @@ How text looks. The app decides how large it is.
 
 - `font` (text): A name from fonts, or mono. What you change in a theme can also name a font of your library, as mine/ and its name there.
 - `weight` (number (100 to 900) or `{option}`): 100 to 900.
-- `case` (`upper`, `lower` or `normal`): —
+- `case` (`upper`, `lower` or `normal`): All in capitals, all in small letters, or as it is written.
 - `spacing` (number (-0.2 to 2) or `{option}`): Between the letters, in em.
 - `slant` (`true` or `false`): Leaning.
 - `scale` (number (0.4 to 1.3) or `{option}`): Its size against the other texts, 0.4 to 1.3. Under 0.8 only for decimals and units.
-- `fill` (Fill): What a surface is filled with.
-- `outline` (Outline): —
-- `shadow` (Shadows): One, or several with the top one first.
-- `glow` (Glow): Light round it.
+- `fill` (Fill): The colour of the letters, a gradient too.
+- `outline` (Outline): A line round each letter.
+- `shadow` (Shadows): Its shadow, or several.
+- `glow` (Glow): Light round the letters.
 - `underline` (Underline): A line under the text.
 
 ## Outline
 
-- `width` (number (0 to 10) or `{option}`, needed): —
-- `color` (Color, needed): A role, one of your own names (my-brass), or either at a share: accent/40.
+A line round each letter.
+
+- `width` (number (0 to 10) or `{option}`, needed): How thick it is, in px.
+- `color` (Color, needed): Its colour.
 
 ## Underline
 
@@ -350,18 +354,22 @@ It is one of:
 
 ## UnderlineStyle
 
-- `color` (Color): A role, one of your own names (my-brass), or either at a share: accent/40.
-- `width` (number (0 to 20) or `{option}`): —
-- `style` (`solid`, `double`, `wavy` or `dotted`): —
+- `color` (Color): Its colour. Left out: the text's own.
+- `width` (number (0 to 20) or `{option}`): How thick it is, in px.
+- `style` (`solid`, `double`, `wavy` or `dotted`): What kind of line. solid when left out.
 
 ## Background
 
-- `fill` (Fill): What a surface is filled with.
-- `drawing` (text or list of text): —
+What lies behind the cards.
+
+- `fill` (Fill): What the page is filled with. Left out: the colour screen.
+- `drawing` (text or list of text): One of your drawings over the whole page, or several with the first at the back.
 
 ## IconStyle
 
-- `width` (number (0.5 to 4)): The width of the lines.
+How icons are drawn.
+
+- `width` (number (0.5 to 4)): The width of their lines, for icons of 24 by 24. 2 when left out.
 
 ## ThemeCards
 
@@ -373,139 +381,131 @@ What the user may choose for the cards.
 
 Ready-made choices for the elements a theme doesn't draw itself.
 
-- `heading` (HeadingStyle): —
-- `gauge` (GaugeStyle): —
-- `bar` (BarStyle): —
-- `trend` (TrendStyle): —
-- `fader` (FaderStyle): —
-- `toggle` (ToggleStyle): —
-- `number` (NumberStyle): —
-- `lamp` (LampStyle): —
-- `avatar` (AvatarStyle): —
-- `spectrum` (SpectrumStyle): —
+- `heading` (HeadingStyle): The title line of a card.
+- `gauge` (GaugeStyle): Every gauge.
+- `bar` (BarStyle): Every bar.
+- `trend` (TrendStyle): Every graph over time, and the charts of lists.
+- `lamp` (LampStyle): Every lamp.
+- `spectrum` (SpectrumStyle): Every spectrum of sound.
 
 ## HeadingStyle
 
+The title line of a card.
+
 - `number` (`true` or `false`): 01, 02 … in front of each title.
 - `rule` (`true` or `false`): A line after the title.
-- `icon` (`true` or `false`): —
+- `icon` (`true` or `false`): false: no icon in front of the titles. Left out: true.
 
 ## GaugeStyle
 
-- `style` (`arc`, `ring` or `hex`): —
-- `vary` (list of text): Several of your drawings, dealt out.
+Every gauge.
+
+- `style` (`arc`, `ring` or `hex`): The form of a gauge that the theme has no drawing for: arc is open at the foot, ring is closed, hex has six sides.
+- `vary` (list of text): Two to six of your drawings, dealt out gauge by gauge. One that all gauges have needs no word here: it is the file drawings/gauge.svg.
 
 ## BarStyle
 
-- `style` (`solid` or `cells`): —
+Every bar.
+
+- `style` (`solid` or `cells`): solid is one piece, cells is many small blocks.
 - `thick` (number (0.3 to 2)): How thick it is against the usual: 0.5 is half as thick.
 - `reveal` (`true` or `false`): The fill lies still over the whole bar, and the value reveals it from its start: half full shows the first half of a gradient. Left out, the fill moves along with the value, so its end is always seen.
 
 ## TrendStyle
 
-- `style` (`area`, `line`, `steps`, `bars`, `dots`, `hand` or `segments`): —
-- `width` (number (0.5 to 8)): —
-- `fill` (number (0 to 100)): How strong, 0 to 100.
-- `grid` (`none`, `lines` or `dashed`): —
-- `lead` (`none`, `dot` or `square`): —
+Every graph over time, and the charts of lists.
+
+- `style` (`area`, `line`, `steps`, `bars`, `dots`, `hand` or `segments`): How the values are drawn: a line, with or without what is under it (area, line), in steps, as columns (bars), as dots, as if drawn by hand, or as columns of short pieces (segments).
+- `width` (number (0.5 to 8)): How thick the line is, in px.
+- `fill` (number (0 to 100)): How strong the colour under the line is, in per cent.
+- `grid` (`none`, `lines` or `dashed`): Three thin lines behind it.
+- `lead` (`none`, `dot` or `square`): A mark at the last value.
 - `color` (LineColor): While nothing is wrong. Also for what is under the line, and for the first line of a chart.
-- `pitch` (number (2 to 40)): For segments: px a step.
-
-## FaderStyle
-
-- `style` (`plain`): —
-
-## ToggleStyle
-
-- `style` (`switch`): —
-
-## NumberStyle
-
-- `cells` (`true` or `false`): Every digit in a box of its own, that turns over.
-- `ghost` (`true` or `false`): Unlit digits behind it, as on an LCD.
+- `pitch` (number (2 to 40)): With segments: from one piece to the next, in px.
 
 ## LampStyle
 
-- `pulse` (list of `ok`, `on`, `warning` or `danger`): When it pulses.
-- `seconds` (number (1 to 10)): —
+Every lamp.
 
-## AvatarStyle
-
-- `ratio` (number (0.5 to 2)): Width over height.
+- `pulse` (list of `ok`, `on`, `warning` or `danger`): In which states it pulses.
+- `seconds` (number (1 to 10)): How many seconds one pulse takes. 1.8 when left out.
 
 ## SpectrumStyle
 
-- `style` (`bars`, `segments`, `dots`, `line` or `mirror`): —
-- `width` (number (1 to 60)): —
-- `gap` (number (0 to 30)): —
-- `color` (LineColor): What a line is drawn in: one colour, or a gradient.
-- `off` (Color): A role, one of your own names (my-brass), or either at a share: accent/40.
-- `peak` (`true` or `false`): —
+Every spectrum of sound.
+
+- `style` (`bars`, `segments`, `dots`, `line` or `mirror`): How it is drawn. mirror has the bars up and down from the middle.
+- `width` (number (1 to 60)): How wide a bar is, in px. 14 when left out.
+- `gap` (number (0 to 30)): Between two bars, in px. 3 when left out.
+- `color` (LineColor): The colour of the bars.
+- `off` (Color): The colour of what is not lit. Left out: it is not drawn.
+- `peak` (`true` or `false`): A mark where a bar was highest, when the widget doesn't say.
 
 ## Motion
 
-- `arrival` (Arrival): —
-- `titles` (`decode` or `none`): —
-- `rows` (RowMotion): —
-- `value` (ValueMotion): —
-- `page` (PageMotion): —
+What moves when a page changes.
+
+- `arrival` (Arrival): How the cards of a page come, for the effects of your own that are told of it.
+- `page` (PageMotion): How another page comes in.
 
 ## Arrival
 
-- `style` (`fade`, `rise`, `drop`, `scan`, `unfold`, `stamp`, `float` or `none`): —
-- `ms` (number (0 to 2000)): —
-- `stagger` (number (0 to 400)): Between one card and the next.
+How the cards of a page come, for the effects of your own that are told of it.
 
-## RowMotion
-
-- `style` (`slide`, `fade` or `none`): —
-
-## ValueMotion
-
-- `style` (`none`, `pop`, `roll`, `glitch` or `float`): —
+- `stagger` (number (0 to 400)): Between one card and the next, in ms.
 
 ## PageMotion
 
-- `style` (`fade`, `slide`, `wipe`, `turn`, `float` or `none`): —
+How another page comes in.
+
+- `style` (`fade`, `slide`, `wipe`, `turn`, `float` or `none`): fade and float come in softly, slide from the side, wipe from edge to edge, turn like a leaf, none at once. It takes a third of a second.
 
 ## Effects
 
-- `scanlines` (ScanlinesEffect): —
-- `vignette` (VignetteEffect): —
-- `grain` (GrainEffect): —
-- `glitch` (GlitchEffect): —
-- `flicker` (FlickerEffect): —
+What lies over the page, or happens to a card now and then.
+
+- `scanlines` (ScanlinesEffect): Thin dark lines over the page.
+- `vignette` (VignetteEffect): The page is darker at its edges.
+- `grain` (GrainEffect): Fine noise over the page.
+- `glitch` (GlitchEffect): One card breaks up for a moment.
+- `flicker` (FlickerEffect): One card goes darker for a moment.
 - `own` (list of OwnEffect): Your own, as scripts.
 
 ## ScanlinesEffect
 
+Thin dark lines over the page.
+
 - `strength` (number (0 to 1) or `{option}`): 0 to 1.
-- `every` (number (0 to 600) or `{option}`): Seconds between.
-- `size` (number (0 to 100) or `{option}`): —
+- `pitch` (number (0 to 600) or `{option}`): From one line to the next, in px, 2 to 100. 3 when left out.
+- `size` (number (0 to 100) or `{option}`): How thick a line is, in px, 0.5 to 50. 1 when left out.
 
 ## VignetteEffect
 
+The page is darker at its edges.
+
 - `strength` (number (0 to 1) or `{option}`): 0 to 1.
-- `every` (number (0 to 600) or `{option}`): Seconds between.
-- `size` (number (0 to 100) or `{option}`): —
+- `size` (number (0 to 100) or `{option}`): How far it reaches in from the edge, in per cent of the way to the middle. 45 when left out.
 
 ## GrainEffect
 
+Fine noise over the page.
+
 - `strength` (number (0 to 1) or `{option}`): 0 to 1.
-- `every` (number (0 to 600) or `{option}`): Seconds between.
-- `size` (number (0 to 100) or `{option}`): —
+- `size` (number (0 to 100) or `{option}`): How large a grain is, in px, 0.5 to 10. 1 when left out.
 
 ## GlitchEffect
 
+One card breaks up for a moment.
+
 - `strength` (number (0 to 1) or `{option}`): 0 to 1.
-- `every` (number (0 to 600) or `{option}`): Seconds between.
-- `size` (number (0 to 100) or `{option}`): —
+- `every` (number (0 to 600) or `{option}`): Seconds between two of them. 20 when left out.
 
 ## FlickerEffect
 
+One card goes darker for a moment.
+
 - `strength` (number (0 to 1) or `{option}`): 0 to 1.
-- `every` (number (0 to 600) or `{option}`): Seconds between.
-- `size` (number (0 to 100) or `{option}`): —
+- `every` (number (0 to 600) or `{option}`): Seconds between two of them. 20 when left out.
 
 ## OwnEffect
 
@@ -516,16 +516,16 @@ Ready-made choices for the elements a theme doesn't draw itself.
 
 ## Option
 
-- `id` (Id, needed): A name: small letters, digits and dashes, at most 48, not starting with a dash.
-- `title` (text, needed): —
-- `default` (text or number, needed): —
-- `choices` (list of Choice): —
+- `id` (Id, needed): What stands in braces where it is used.
+- `title` (text, needed): The name people see.
+- `default` (text or number, needed): What it is until somebody chooses.
+- `choices` (list of Choice): What there is to choose from. Left out: a number is typed in.
 - `hidden` (`true` or `false`): The user doesn't see it: only palettes set it, with values.
 
 ## Choice
 
-- `value` (text or number, needed): —
-- `title` (text, needed): —
+- `value` (text or number, needed): What stands where the option is used.
+- `title` (text, needed): The name people see.
 
 ## Names and words
 
@@ -548,3 +548,52 @@ It takes number (0 to 1000), `{option}` or text.
 ### Id
 
 A name: small letters, digits and dashes, at most 48, not starting with a dash.
+
+### SavedBy
+
+The version of Sidegrid that saved the file. Sidegrid writes it: an older one that can't read the file leaves it as it is, and says so.
+
+## A drawing of your own
+
+A file in `drawings/` with one of these names is drawn in the place of what Sidegrid draws, wherever a widget has one. Nothing in `theme.json` names it. What it needs is what makes it show anything at all.
+
+| File | In the place of | It needs | Words of `data-show` |
+| --- | --- | --- | --- |
+| `gauge.svg` | every gauge | something that moves with the value, and a slot for the number | `normal`, `warning`, `danger`, `missing`, `lit` |
+| `bar.svg` | every bar | a group with `data-repeat`, and something that shows how full it is | `lit`, `part`, `unlit`, `peak`, `normal`, `warning`, `danger`, `missing` |
+| `fader.svg` | every fader | a handle with `data-move` | `normal`, `warning`, `danger`, `missing`, `pressed`, `idle` |
+| `toggle.svg` | every switch | on and off that look different | `on`, `off`, `pressed`, `idle` |
+| `lamp.svg` | every lamp | states that look different | `ok`, `on`, `off`, `warning`, `danger`, `missing` |
+| `card.svg` | the frame of every card | `data-slice` on its `<svg>` | `normal`, `warning`, `danger` |
+
+The weather is `art-<word>.svg`, with these words: `clear`, `clear-night`, `partly`, `partly-night`, `cloud`, `fog`, `drizzle`, `rain`, `sleet`, `snow`, `storm`, `wind`. Any other name is a drawing of yours, which a `fill`, an ornament or `vary` names. `vary` deals out two or more gauges among the cards; for one that is on all of them, call it `gauge.svg`.
+
+Colours are the names of colours, such as `fill="accent"`. A drawing moves by marks on its shapes:
+
+| Mark | What it does |
+| --- | --- |
+| `data-stroke` | always `"value"`: the line of this shape is drawn from its start as far as the value has come |
+| `data-fill` | only the full part of this shape is seen, and it fills `"up"`, `"down"`, `"left"` or `"right"` |
+| `data-rotate` | turns from the first angle to the second, in degrees, about `data-at`: `"-120 120"` |
+| `data-at` | the point a turn or a size starts from, in the numbers of the `viewBox`: `"60 60"` |
+| `data-move` | moves by so much at the full value, across and down: `"0 -140"` |
+| `data-scale` | grows from the first size to the second, about `data-at`: `"0.2 1"` |
+| `data-show` | is only seen in these states: the words of the drawing, with a space between |
+| `data-slot` | a `<rect>` that isn't drawn: the app writes in its place |
+| `data-on` | on a slot: the name of the colour that lies behind it, so that its text can be read there |
+| `data-loop` | moves by itself: `"spin 8"`, see "What moves in a drawing" on the page of the theme file |
+| `data-repeat` | `"cell"`, on the `<g>` that is one cell of a bar: it is drawn once for each |
+| `data-slice` | on the `<svg>` of a card: how far in from each side its corners reach, such as `"24"`. `data-out` beside it says how far the frame reaches outside the card |
+| `data-sides` | `"repeat"`, beside `data-slice`: the sides repeat and are not stretched |
+
+The slots of a gauge are `number`, `label`, `icon`. A gauge with a needle, `drawings/gauge.svg`:
+
+```xml
+<svg viewBox="0 0 120 120">
+  <path d="M24 96A50 50 0 1 1 96 96" fill="none" stroke="track" stroke-width="8"/>
+  <path d="M24 96A50 50 0 1 1 96 96" fill="none" stroke="lit" stroke-width="8" data-stroke="value"/>
+  <path d="M58 60L60 20L62 60Z" fill="accent" data-rotate="-134 134" data-at="60 60"/>
+  <rect data-slot="number" x="30" y="66" width="60" height="26"/>
+  <rect data-slot="label" x="30" y="94" width="60" height="14"/>
+</svg>
+```

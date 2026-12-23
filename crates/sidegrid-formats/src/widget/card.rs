@@ -225,7 +225,7 @@ impl Check<'_> {
         objects(widget, &mut |o| {
             for (kind, keys) in [
                 ("heat", &["of"][..]),
-                ("share", &["by"]),
+                ("share", &["of"]),
                 ("chart", &["of", "bars"]),
             ] {
                 for named in keys

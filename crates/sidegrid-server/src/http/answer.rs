@@ -143,7 +143,9 @@ impl From<Refused> for Wrong {
             ),
             Refused::Used(say) => (Is::CONFLICT, "used", say.as_str()),
             Refused::Unusable(why) => (Is::UNPROCESSABLE_ENTITY, "unusable", why.as_str()),
-            Refused::Broken(why, _) => (Is::UNPROCESSABLE_ENTITY, "broken", why.as_str()),
+            Refused::Broken(why, _) | Refused::OfLater(why, _) => {
+                (Is::UNPROCESSABLE_ENTITY, "broken", why.as_str())
+            }
             Refused::LeavesOut(_) => (
                 Is::CONFLICT,
                 "leaves-out",
@@ -178,7 +180,9 @@ impl From<Refused> for Wrong {
         let mut wrong = Self::new(status, code, say);
         match refused {
             Refused::Stale(version) => wrong.version = version,
-            Refused::Broken(_, version) => wrong.version = Some(version),
+            Refused::Broken(_, version) | Refused::OfLater(_, version) => {
+                wrong.version = Some(version)
+            }
             Refused::LeavesOut(left) => wrong.left = left,
             Refused::Wrong(findings) => wrong.findings = findings,
             _ => {}

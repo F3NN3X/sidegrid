@@ -19,6 +19,10 @@
       "type": "string",
       "description": "The document was changed by hand while it was saved: where that text is now, in the data folder. Left out when it was not."
     },
+    "doc": {
+      "type": "object",
+      "description": "The document as it is saved, when it was sent with names from before 2.0: those have the names of now. Left out otherwise."
+    },
     "say": {
       "type": "string",
       "description": "Of a copy: what the user has to know of it, such as which of its alerts are switched off."

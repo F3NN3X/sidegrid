@@ -9,7 +9,7 @@ import { onItem } from "../changes.ts";
 /** As many things as can be on one rail. */
 export const MOST = 40;
 
-export const isKey = (item: RailItem): item is RailKey => "key" in item;
+export const isKey = (item: RailItem): item is RailKey => "title" in item;
 export const isPages = (item: RailItem): item is RailPages => "pages" in item;
 export const isWidget = (item: RailItem): item is RailWidget => "widget" in item;
 

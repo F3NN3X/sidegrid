@@ -15,6 +15,7 @@ import { namesIn } from "../engine/logic/condition";
 import type { Drawn, Source } from "../engine/source";
 import { Stage } from "../engine/stage";
 import type { Outfit } from "../engine/theme/wardrobe";
+import { UNKNOWN } from "../engine/values/format";
 import { Known } from "../engine/values/known";
 import { Names, within } from "../engine/values/names";
 import type { Screen, Source as SourceFile, ThemeChoice, Widget, WireOwnScreen } from "../formats/types";
@@ -22,7 +23,19 @@ import { boardOf, boardWidgets } from "./board";
 import { at, type Frame, fileOf, given, heard, tell } from "./given";
 import { look, lookAtRail, type Problem } from "./look";
 import "./picture.css";
-import { CHOSEN, historyOf, knownOf, NOW, nowOf, pictureOf, playedOf, SAMPLES, type Sample, valuesOf } from "./samples";
+import {
+  CHOSEN,
+  historyOf,
+  knownOf,
+  NOW,
+  nowOf,
+  pictureOf,
+  playedOf,
+  SAMPLES,
+  type Sample,
+  symbols,
+  valuesOf,
+} from "./samples";
 import { slowIn } from "./slow";
 import { sweep } from "./sweep";
 import { themeFile, themeOf, themes } from "./themes";
@@ -104,12 +117,15 @@ declare global {
   }
 }
 
+for (const [, name] of JSON.stringify(widgets).matchAll(/"symbol":"\{(?:[^{}"]*\.)?([\w-]+)\}"/g)) symbols.add(name);
+
 /** Those without which a widget only says that there is nothing to show. */
 const needs = Object.values(widgets).flatMap(({ needs }) => (needs === undefined ? [] : namesIn(needs)));
 const valued = new Map<Sample, Map<string, unknown>>();
 /** The values of a kind: the same ones for all pictures. */
 function valuesFor(sample: Sample) {
-  const values = valued.get(sample) ?? new Map([...valuesOf(sources, sample, needs), ...own]);
+  const examples = sample === "usual" ? Object.entries(given?.examples ?? {}) : [];
+  const values = valued.get(sample) ?? new Map([...valuesOf(sources, sample, needs), ...examples, ...own]);
   valued.set(sample, values);
   return values;
 }
@@ -189,7 +205,7 @@ function drawnOf(picture: Picture): Drawn {
     changes: {},
     ...lacking(screen),
     values: known.map(({ id }) => id),
-    units: { temperature: "C", wind: "m/s", clock: "24", seconds: true, date: "en-GB" },
+    units: { temperature: "C", wind: "m/s", clock: "24", showSeconds: true, date: "en-GB" },
   };
   return { own, known, units: own.units };
 }
@@ -377,6 +393,8 @@ const isDone = (card: Element) =>
 
 /** Milliseconds a picture or a drawing is waited for once all else is there. One that comes at all is there much sooner. */
 const COMES = 5000;
+/** Frames until a video knows whether it is seen. */
+const SEEN = 3;
 /** What of a card never came. */
 type Late = Map<Element, Pick<Problem, "what" | "of">[]>;
 
@@ -388,6 +406,8 @@ function lateOn(card: Element): Pick<Problem, "what" | "of">[] {
 /** When every card has its size, and what was asked for has come or never will; and what didn't. */
 export async function ready(all: Made[]): Promise<[hosts: Element[], late: Late]> {
   let since: number | undefined;
+  // A video is only wanted once it is known that somebody can see it, which is a frame or two later.
+  let quiet = 0;
   let waiting: Element[] = [];
   const hosts = () => [...document.querySelectorAll(".host")];
   const madeFor = (card: Element) => all[hosts().indexOf(hostOf(card))];
@@ -402,7 +422,9 @@ export async function ready(all: Made[]): Promise<[hosts: Element[], late: Late]
     const cards = now.flatMap(cardsIn);
     if (now.length !== all.length || !now.every((host) => cardsIn(host).length > 0) || !cards.every(isDone)) continue;
     waiting = cards.filter(isWaiting);
-    if (waiting.length === 0) break;
+    quiet = waiting.length === 0 ? quiet + 1 : 0;
+    if (quiet > SEEN) break;
+    if (quiet > 0) continue;
     since ??= performance.now();
     if (performance.now() - since > COMES) break;
   }
@@ -426,10 +448,15 @@ async function still() {
   }
 }
 
-/** What the engine says on a card itself. */
+/** What the engine says on a card itself, and the icons that nothing is drawn for. */
 function emptyIn(card: Element): Pick<Problem, "what" | "of">[] {
   const trouble = [...card.querySelectorAll(".trouble")].map(({ textContent }) => textContent ?? "");
-  return [...new Set(trouble)].map((of) => ({ what: "not drawn", of }));
+  const icons = [...card.querySelectorAll('[data-icon]:not([data-icon=""]):empty')];
+  const named = icons.map((node) => node.getAttribute("data-icon") ?? "").filter((name) => name !== UNKNOWN);
+  return [
+    ...[...new Set(trouble)].map((of) => ({ what: "not drawn" as const, of })),
+    ...[...new Set(named)].map((of) => ({ what: "no icon" as const, of })),
+  ];
 }
 
 function saidOf(hosts: Element[], late: Late): Said[] {

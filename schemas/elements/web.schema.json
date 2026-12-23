@@ -10,9 +10,10 @@
   ],
   "properties": {
     "web": {
-      "$ref": "../template.schema.json"
+      "$ref": "../template.schema.json",
+      "description": "The address, such as https://example.com or {set.address}."
     },
-    "every": {
+    "minutes": {
       "anyOf": [
         {
           "type": "number",
@@ -23,7 +24,7 @@
           "$ref": "../value-name.schema.json"
         }
       ],
-      "description": "Loads it again after so many minutes. 0, or left out: never."
+      "description": "Loads the page again after so many minutes: a number or a setting. 0 or left out: never."
     }
   },
   "required": [

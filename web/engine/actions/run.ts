@@ -54,12 +54,14 @@ function listed(given: Actions | Action[] | undefined, scope: Scope): Action[] {
   const all = found === undefined || found === null ? [] : [found].flat();
   return all
     .filter((one): one is Action => one !== null && typeof one === "object")
-    .map((one) => ("set" in one ? { set: settled(one.set, scope) } : one));
+    .map((one) => ("remember" in one ? { remember: settled(one.remember, scope) } : one));
 }
 
 /** What a script says there now: it can say something else before this is done, and that isn't what was touched. */
-const settled = (set: Record<string, Word>, scope: Scope): Record<string, Word> =>
-  Object.fromEntries(Object.entries(set).map(([id, word]) => [id, typeof word === "string" ? scope.said(word) : word]));
+const settled = (words: Record<string, Word>, scope: Scope): Record<string, Word> =>
+  Object.fromEntries(
+    Object.entries(words).map(([id, word]) => [id, typeof word === "string" ? scope.said(word) : word]),
+  );
 
 /**
  * A command with what it needs to know as that is now, ready to be sent. `value`: what an element that was moved adds, when the command
@@ -97,8 +99,8 @@ const valued = (value: number | boolean, kind: Kind | undefined): Word => {
 
 async function step(action: Action, scope: Scope, isSure: boolean, title?: string): Promise<Went> {
   const { source } = scope;
-  if ("set" in action) {
-    for (const [id, word] of Object.entries(action.set)) {
+  if ("remember" in action) {
+    for (const [id, word] of Object.entries(action.remember)) {
       const now = fill(word, scope);
       if (now === undefined) return not("What this needs isn't known now.");
       scope.remember(id, now);

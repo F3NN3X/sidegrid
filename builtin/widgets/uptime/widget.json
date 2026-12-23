@@ -6,7 +6,7 @@
   "size": { "min": { "width": 240, "height": 80 }, "usual": { "width": 380, "height": 140 } },
   "needs": "pc.uptime",
   "idle": "Nobody knows how long the PC has been on",
-  "settings": [{ "type": "switch", "id": "seconds", "title": "Seconds", "default": true }],
+  "settings": [{ "type": "switch", "id": "show-seconds", "title": "Seconds", "default": true }],
   "view": {
     "col": [
       { "heading": "Uptime", "icon": "clock", "note": "{pc.name}", "id": "heading", "optional": "Heading", "drop": 2 },
@@ -52,7 +52,7 @@
             "justify": "center",
             "grow": 1,
             "gap": 2,
-            "if": "set.seconds",
+            "if": "set.show-seconds",
             "drop": 1
           }
         ],

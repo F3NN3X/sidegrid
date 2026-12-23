@@ -218,7 +218,7 @@ impl Plugins {
     }
 
     fn limit(&self, id: &str, kind: &Value) -> Option<Arc<Limit>> {
-        let new = Limit::read(&kind["limit"])?;
+        let new = Limit::read(&kind["rate"])?;
         let mut limits = lock(&self.limits);
         if let Some(own) = limits.get(id).filter(|own| own.is(&new)) {
             return Some(Arc::clone(own));

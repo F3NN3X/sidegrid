@@ -125,7 +125,7 @@ const ALL = [
     title: "Seconds on the island",
     hint: "Where the island has no choice of its own. A clock on a card has its own setting for it.",
     words: "time clock",
-    path: "units.seconds",
+    path: "units.showSeconds",
   },
   {
     id: "date",

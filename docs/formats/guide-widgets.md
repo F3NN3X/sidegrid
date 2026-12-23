@@ -4,8 +4,8 @@ A widget says which values to show and how they belong together. The theme decid
 
 ## How to work
 
-1. `sidegrid new widget acme.demo` makes a package folder that already passes `sidegrid check`. The name is `publisher.name`: small letters, digits and dashes, with a dot between.
-2. Change `widgets/<name>/widget.json`. A package may hold several widgets, one folder each. Make several small widgets rather than one that fills a page.
+1. `sidegrid new widget acme.demo` makes a package folder that already passes `sidegrid check`. The name is `publisher.name`: small letters, digits and dashes, with a dot between. Run it where the folder is to lie, and not inside another package. In it is `AGENTS.md`: this guide with everything a widget may hold.
+2. Change `widgets/<name>/widget.json`. A package may hold several widgets, one folder each. To add one, also to a package with a plugin, make `widgets/<name>/widget.json` by hand. Make several small widgets rather than one that fills a page.
 3. Run `sidegrid check <folder>` after every change. It reads every file and says what is wrong, where, and how to fix it. Run `sidegrid check <folder> --strict` before you share: it fails on warnings too.
 4. Run `sidegrid picture <folder>` and look at `pictures/widget-<name>.png`: the widget in its least and its usual size, in Classic and in the package's own theme, with usual, bad, missing, long and very large values. It also lists what has no room, is cut, is hard to read or isn't drawn. It uses Microsoft Edge without a network. `--only <name>` draws one of them. Each `--in <theme folder>` adds a theme and draws every preset in it and in Classic: one picture for each widget and theme, and all that was found in `pictures/list.txt`.
 5. Look at the widget in Sidegrid, with your own values. It isn't done before that.
@@ -65,6 +65,7 @@ Until `needs` holds, the widget shows `idle` instead. `repeat` draws its `as` on
 
 - An element that shows a value takes the bare name: `"number": "cpu.load"`.
 - In a text a value stands in braces: `"{item.name}"`, `"{temps:count}"`. Write no unit and no rounding yourself: a value is written with its own unit.
+- The icon of a `symbol` can come from a value too: `"symbol": "{item.icon}"`. The value then has to be the name of one of the icons in the reference. For two or three states, use a symbol with `if` for each.
 - When the name itself comes from a setting or an item, it stands in braces: `"number": "{set.value}"`.
 - `this.` is a value of the plugin in the same package, `set.` a setting, `my.` the widget's own memory, `item.` one item of a list. Sidegrid's own values are listed in the reference.
 
@@ -150,7 +151,7 @@ export const draw = {
       if (keyOf(one) === w.my.picked) g.rect(at.x, at.y, at.w, at.h, { stroke: "accent", width: 2, round: 4 });
       const texts = [{ text: said(one, "name") }, { text: said(one, "memory"), style: "label" }].slice(0, at.h < 44 ? 1 : 2);
       const view = at.w < 64 || at.h < 24 ? null : { col: texts, gap: 0, justify: "center", align: "center" };
-      return { ...at, on: "track", view, tap: { set: { picked: keyOf(one) } } };
+      return { ...at, on: "track", view, tap: { remember: { picked: keyOf(one) } } };
     });
   },
 };
@@ -169,6 +170,41 @@ export const draw = {
 ## Touch
 
 `tap` and `hold` on an element, and a backdrop, need `"box": "tile"` on that element: only a tile has a place on the card for a finger or a picture to land. `check` says so when it is missing. A `tint` on a tile colours its surface too; without a box only what is in it takes the colour.
+
+A button is a tile already.
+
+## Details
+
+A list can open one of its items in the place of the whole card. The tile of an item remembers which one was touched, and `details` shows it as long as that is an item of the list:
+
+```json
+{
+  "format": 1,
+  "title": "Drives",
+  "icon": "disk",
+  "needs": "drives",
+  "idle": "No drives",
+  "my": { "open": "" },
+  "view": {
+    "repeat": "drives",
+    "as": {
+      "row": [{ "text": "{item.name}", "grow": 1 }, { "number": "item.load" }],
+      "box": "tile",
+      "tap": { "remember": { "open": "{item.name}" } }
+    }
+  },
+  "details": {
+    "open": "my.open",
+    "from": "drives",
+    "title": "{item.name}",
+    "view": { "col": [{ "bar": "item.load" }, { "stat": "item.temp", "label": "Temperature" }], "gap": 8 }
+  }
+}
+```
+
+- `my.open` holds the field that the list has as its `key`, which is `name` here. Of a list in your own `plugin.json` you say it yourself, and the lists of Sidegrid say it in the reference.
+- Sidegrid draws the title with a key that closes it, and `item.` in the view is the open item.
+- `sidegrid picture` draws the details of the first item, too.
 
 ## Common mistakes
 

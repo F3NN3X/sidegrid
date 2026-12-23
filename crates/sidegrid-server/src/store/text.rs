@@ -1,16 +1,22 @@
 //! JSON as it is kept: one thing to a line, in the order it was written in, so a person can read and change it.
 use serde_json::Value;
-use sidegrid_formats::{bundle, explain};
+use sidegrid_formats::{bundle, cannot_read, explain, saved_by_later};
 
 /// The document, when the program can use it: it is JSON, and has the shape of its format. A name in it that is not there is no
 /// reason to call it broken: the thing it names can come back.
 pub fn usable(bytes: &[u8], format: &str) -> Result<Value, String> {
     let doc: Value = serde_json::from_slice(without_mark(bytes))
         .map_err(|e| format!("this is not valid JSON: {e}"))?;
+    if let Some(why) = sidegrid_formats::later(format, &doc) {
+        return Err(why);
+    }
     let validator = bundle::validator(format).ok_or("there is no such format")?;
     let Some(error) = validator.iter_errors(&doc).next() else {
         return Ok(doc);
     };
+    if let Some(by) = saved_by_later(&doc) {
+        return Err(cannot_read(&by));
+    }
     // The place and the rule, and not what is there: that can be a password.
     let at = explain::readable(error.instance_path());
     let path = error.schema_path().to_string();
@@ -22,13 +28,21 @@ pub fn usable(bytes: &[u8], format: &str) -> Result<Value, String> {
     })
 }
 
+/// Whether one that can't be used is of a later version. Then it is nobody's to put aside, and nobody's to write over.
+pub(super) fn is_later(bytes: &[u8], format: &str) -> bool {
+    let doc = serde_json::from_slice(without_mark(bytes)).ok();
+    doc.is_some_and(|doc| {
+        sidegrid_formats::later(format, &doc).is_some() || saved_by_later(&doc).is_some()
+    })
+}
+
 /// What a rule of a schema asks.
 fn broken(rule: &str) -> &'static str {
     match rule {
         "type" => "this is another kind of value than it has to be",
         "required" => "something that is needed isn't there",
         "additionalProperties" | "unevaluatedProperties" => {
-            "there is a field the format doesn't have"
+            "there is a field this version of Sidegrid doesn't know"
         }
         "const" | "enum" => "this is none of the values it can have",
         "pattern" => "this is not written the way it has to be",
