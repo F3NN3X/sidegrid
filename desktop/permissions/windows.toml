@@ -19,6 +19,11 @@ description = "Shows the folder of one of the user's own widgets."
 commands.allow = ["open_widget"]
 
 [[permission]]
+identifier = "number-monitors"
+description = "Shows on each monitor of this PC for a moment which one it is."
+commands.allow = ["number_monitors"]
+
+[[permission]]
 identifier = "closing"
 description = "Says how far a page is with saving, when its own window is to close."
 commands.allow = ["closing"]

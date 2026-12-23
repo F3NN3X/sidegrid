@@ -14,6 +14,7 @@ import { Name } from "../form/name.tsx";
 import { remove, set } from "./changes.ts";
 import { wordsOf } from "./display-card.tsx";
 import { More, Turn } from "./display-more.tsx";
+import { Where } from "./window/where.tsx";
 
 /** What they are when nothing is said: see schemas/display.schema.json. */
 const [REST, BRIGHT] = [5, 100];
@@ -57,15 +58,18 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
   });
   const { idle } = own;
   const isPaired = display.paired;
+  /** A window is sent away also before it was ever open, as when it came with a backup: else it would open some day. */
+  const isWindow = own.kind === "window";
+  const goesAway = isPaired || isWindow;
   const done = () => {
     setAsks(undefined);
-    if (asks !== (isPaired ? "away" : "remove")) return;
-    if (isPaired) return more.onSendAway();
+    if (asks !== (goesAway ? "away" : "remove")) return;
+    if (goesAway) return more.onSendAway();
     more.onClose();
     file.change(remove(id));
   };
   return (
-    <Details title={own.title} about={wordsOf(display)[1]} onClose={more.onClose}>
+    <Details title={own.title} about={wordsOf(display, isWindow)[1]} onClose={more.onClose}>
       <Group>
         <Name
           title={own.title}
@@ -73,9 +77,11 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
         />
         {asks ? (
           <Ask by={by} yes={asks === "away" ? "Send away" : "Remove"} onYes={done} onNo={() => setAsks(undefined)}>
-            {asks === "away"
-              ? "It shows nothing any more until it is let in again with a new code. Its settings stay."
-              : "Its settings go too."}
+            {asks === "remove"
+              ? "Its settings go too."
+              : isWindow
+                ? "Its window closes. Its settings stay."
+                : "It shows nothing any more until it is let in again with a new code. Its settings stay."}
           </Ask>
         ) : (
           <Buttons>
@@ -84,13 +90,14 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
                 Edit its screen
               </Button>
             )}
-            {!isPaired && <Button onClick={more.onLetIn}>Let in again</Button>}
-            <Button ref={by} onClick={() => setAsks(isPaired ? "away" : "remove")}>
-              {isPaired ? "Send away" : "Remove"}
+            {!goesAway && <Button onClick={more.onLetIn}>Let in again</Button>}
+            <Button ref={by} onClick={() => setAsks(goesAway ? "away" : "remove")}>
+              {goesAway ? "Send away" : "Remove"}
             </Button>
           </Buttons>
         )}
       </Group>
+      <Where own={own} isPaired={isPaired} file={file} />
       <Group title="What it shows">
         <Field label="Screen">
           <Choice

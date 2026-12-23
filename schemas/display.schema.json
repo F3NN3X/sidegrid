@@ -26,6 +26,12 @@
       "description": "With window: which monitor, by the name Windows gives it. Needed with window.",
       "maxLength": 200
     },
+    "path": {
+      "type": "string",
+      "description": "With window: Windows' own path of that monitor. Two of the same make have the same name, and this tells them apart. Left out: the only monitor with that name.",
+      "minLength": 1,
+      "maxLength": 400
+    },
     "screen": {
       "$ref": "part-name.schema.json",
       "description": "What it shows. Left out: the one the settings say."

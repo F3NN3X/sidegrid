@@ -14,6 +14,18 @@
             "type": "string",
             "description": "The name its maker gave it. Empty: Windows knows none."
           },
+          "path": {
+            "type": "string",
+            "description": "Windows' own path of it, which no other one has. Empty: Windows doesn't say."
+          },
+          "main": {
+            "type": "boolean",
+            "description": "It is the main one."
+          },
+          "shared": {
+            "type": "boolean",
+            "description": "Another one shows the same picture, as with Windows' Duplicate. No window opens on it: it would cover both."
+          },
           "width": {
             "type": "integer",
             "minimum": 1,
@@ -26,6 +38,9 @@
         },
         "required": [
           "title",
+          "path",
+          "main",
+          "shared",
           "width",
           "height"
         ],

@@ -4,13 +4,13 @@ use super::answer::{Answer, Wrong, json};
 use super::table::given;
 use super::{Shared, said};
 use crate::displays::pairing::{Fetched, Given, LASTS, Refused};
-use crate::displays::{Displays, NotAway, NotIn, Remote};
+use crate::displays::{Displays, NotAway, NotIn, Place, Remote};
 use axum::body::Bytes;
 use axum::extract::{ConnectInfo, Path, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::IntoResponse;
 use serde_json::json as value;
-use sidegrid_formats::types::{WireLetIn, WirePairing};
+use sidegrid_formats::types::{WireLetIn, WireNewKey, WirePairing};
 use std::net::SocketAddr;
 use std::sync::Arc;
 
@@ -22,6 +22,11 @@ impl From<NotIn> for Wrong {
         let (status, code, say) = match why {
             NotIn::Files(why) => return why.into(),
             NotIn::Missing => return Self::missing(),
+            NotIn::NoWindow => (
+                Is::CONFLICT,
+                "no-window",
+                "This display is no window on a monitor.",
+            ),
             NotIn::Pairing(Refused::Failed) => return Self::failed(),
             NotIn::Most => (
                 Is::CONFLICT,
@@ -99,6 +104,22 @@ pub async fn display(State(shared): App, body: Bytes) -> Answer {
     };
     let id = write(&shared, pair).await?;
     Ok(json(StatusCode::CREATED, &WireLetIn { id }))
+}
+
+/// Another key for a display on this PC, without a code. The answer is the only place where it is ever said.
+async fn new_key(shared: &Arc<Shared>, id: String, place: Place) -> Answer {
+    let key = write(shared, move |shared| shared.displays.new_key(&id, place)).await?;
+    Ok(json(StatusCode::CREATED, &WireNewKey { key }))
+}
+
+/// For the app's own window, each time it opens one.
+pub async fn window(State(shared): App, Path(id): Path<String>) -> Answer {
+    new_key(&shared, id, Place::Window).await
+}
+
+/// For an address that the user copies into another program.
+pub async fn address(State(shared): App, Path(id): Path<String>) -> Answer {
+    new_key(&shared, id, Place::Address).await
 }
 
 pub async fn remote(State(shared): App, body: Bytes) -> Answer {

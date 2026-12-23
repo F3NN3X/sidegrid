@@ -80,6 +80,35 @@ const answers = (displays, screens, more) => ({
 const usual = answers(three, own, {
   "/api/remotes": { remotes: [{ id: "phone", title: "Phone", since: "2026-01-31T18:30:00Z" }] },
 });
+const monitors = [
+  { title: "Example 32", path: "a", main: true, shared: false, width: 3840, height: 2160 },
+  { title: "Example 27", path: "b", main: false, shared: false, width: 2560, height: 1440 },
+  { title: "", path: "c", main: false, shared: false, width: 1920, height: 550 },
+];
+const lots = range(40).map((i) => ({
+  ...monitors[i % 3],
+  title: i % 2 ? LONG : "Example 27",
+  path: `${i}`,
+  main: i === 0,
+}));
+/** The second and the third show the same, and Windows doesn't say what the first one is. */
+const useless = monitors.map((one, i) => ({ ...one, path: i ? one.path : "", shared: i > 0 }));
+/** The first one is a window on the second monitor. */
+const onMonitor = {
+  ...usual,
+  "/api/monitors": { monitors },
+  "/api/files/displays": (() => {
+    const doc = documentOf(three);
+    const [first, ...others] = doc.displays;
+    return { ...doc, displays: [{ ...first, kind: "window", monitor: "Example 27", path: "b" }, ...others] };
+  })(),
+};
+/** Another display has the monitor of the first one, and stands before it. */
+const twoOnOne = (() => {
+  const doc = onMonitor["/api/files/displays"];
+  const [first, second, ...others] = doc.displays;
+  return { ...doc, displays: [{ ...second, kind: "window", monitor: "Example 27", path: "b" }, first, ...others] };
+})();
 /** Their port was left, and one was sent away. */
 const left = answers(
   three.map((one, i) => ({ ...one, connections: 0, paired: false, left: i === 2 ? undefined : 4000 })),
@@ -193,11 +222,92 @@ export const states = [
   { name: "delete", at: "screens/screen/desk", answers: named, until, open, act: (p) => button(p, "Delete").click() },
   { name: "status", answers: usual, until, open: (p) => button(p, "Live on 1 display").click() },
   {
+    name: "add",
+    answers: usual,
+    until,
+    open: (p) => button(p, "Add a display").click(),
+  },
+  ...["none", "one", "used", "main", "forty", "shared", "nameless"].map((which) => ({
+    name: `monitor-${which}`,
+    isInApp: true,
+    answers: {
+      ...onMonitor,
+      "/api/monitors": { monitors: { none: [], forty: lots, shared: useless, nameless: useless }[which] ?? monitors },
+    },
+    until,
+    act: async (p) => {
+      await button(p, "Add a display").click();
+      await p.getByRole("menuitem", { name: "On a monitor of this PC" }).click();
+      const at = { one: 2, used: 1, main: 0, forty: 2, shared: 2, nameless: 0 }[which];
+      if (at !== undefined) await p.getByRole("dialog").getByRole("radio").nth(at).check();
+    },
+  })),
+  { name: "window", at: "screens/display/desk", answers: onMonitor, until, open },
+  {
+    name: "window-away",
+    at: "screens/display/desk",
+    answers: { ...onMonitor, "/api/monitors": { monitors: [] } },
+    until,
+    open,
+  },
+  {
+    name: "window-shared",
+    at: "screens/display/desk",
+    answers: { ...onMonitor, "/api/monitors": { monitors: useless } },
+    until,
+    open,
+  },
+  {
+    name: "window-second",
+    at: "screens/display/desk",
+    answers: { ...onMonitor, "/api/files/displays": twoOnOne },
+    until,
+    open,
+  },
+  {
+    name: "window-send-away",
+    at: "screens/display/desk",
+    answers: onMonitor,
+    until,
+    open,
+    act: (p) => button(p, "Send away").click(),
+  },
+  {
+    name: "window-brought",
+    at: "screens/display/desk",
+    answers: {
+      ...answers([{ ...three[0], connections: 0, paired: false }, ...three.slice(1)], own),
+      "/api/monitors": { monitors: [] },
+      "/api/files/displays": onMonitor["/api/files/displays"],
+    },
+    until,
+    open,
+  },
+  {
+    name: "address",
+    at: "screens/display/desk",
+    answers: { ...usual, "/api/displays/desk/address": { key: "0123456789abcdef".repeat(4) } },
+    until,
+    act: async (p) => {
+      await button(p, "In InfoPanel or Rust Panel").click();
+      await button(p, "Make the address").click();
+      await p.getByLabel("Address").waitFor();
+    },
+  },
+  {
+    name: "address-ends",
+    at: "screens/display/desk",
+    answers: usual,
+    until,
+    act: (p) => button(p, "In InfoPanel or Rust Panel").click(),
+  },
+  {
     name: "wrong-code",
     answers: none,
     until: text("No display yet"),
     act: async (p) => {
       await button(p, "Add a display").click();
+      await p.getByRole("menuitem", { name: "A browser or another device" }).click();
       await p.getByLabel("Code").fill("bcdfgh");
       await button(p, "Let in").click();
       await p.getByRole("alert").waitFor();

@@ -54,6 +54,7 @@ test("a display is let in by its code, and shows what the rules, a finger and th
   await studio.goto(server.studio("screens"));
   await giveToken(studio, token);
   await studio.getByRole("button", { name: "Add a display" }).click();
+  await studio.getByRole("menuitem", { name: "A browser or another device" }).click();
   await studio.getByLabel("Code").fill(typed.toLowerCase());
   await studio.getByLabel("Name").fill("Tablet");
   await studio.getByRole("button", { name: "Let in" }).click();
@@ -89,4 +90,36 @@ test("a display is let in by its code, and shows what the rules, a finger and th
   await details.getByText("Its settings stay.").waitFor();
   await details.getByRole("button", { name: "Send away" }).click();
   await expect(page.getByRole("heading", { name: /^[A-Z]{6}$/ })).toBeVisible();
+});
+
+test("a copied address opens the display in a fresh browser without a code, and another one ends it", async ({
+  page: studio,
+  browser,
+}) => {
+  await server.kill();
+  const token = await server.start();
+  await studio.goto(server.studio("screens"));
+  await giveToken(studio, token);
+  await studio.getByRole("button", { name: "Add a display" }).click();
+  await studio.getByRole("menuitem", { name: "In InfoPanel or Rust Panel" }).click();
+  const dialog = studio.getByRole("dialog", { name: "In InfoPanel or Rust Panel" });
+  await dialog.getByLabel("Name").fill("Panel");
+  await dialog.getByRole("button", { name: "Make the address" }).click();
+  const address = await dialog.getByLabel("Address").inputValue();
+  await dialog.getByRole("button", { name: "Done" }).click();
+  const fresh = await browser.newContext();
+  const display = await fresh.newPage();
+  await display.goto(address);
+  const code = display.getByRole("heading", { name: /^[A-Z]{6}$/ });
+  await expect(display.locator(".stage")).toBeVisible();
+  await expect(code).toBeHidden();
+
+  const details = studio.getByRole("complementary", { name: "Details" });
+  await expect(details).toContainText("Connected");
+  await details.getByRole("button", { name: "In InfoPanel or Rust Panel" }).click();
+  await expect(dialog).toContainText("is over with that");
+  await dialog.getByRole("button", { name: "Make the address" }).click();
+  expect(await dialog.getByLabel("Address").inputValue()).not.toBe(address);
+  await expect(code).toBeVisible();
+  await fresh.close();
 });

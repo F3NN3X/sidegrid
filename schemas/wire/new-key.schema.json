@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireNewKey",
+  "description": "The answer to POST /api/displays/{id}/window and POST /api/displays/{id}/address. Only the app and the studio on this PC get it.",
+  "type": "object",
+  "properties": {
+    "key": {
+      "type": "string",
+      "description": "The display's new key. It is told once, and the one before is good for nothing any more."
+    }
+  },
+  "required": [
+    "key"
+  ],
+  "additionalProperties": false
+}

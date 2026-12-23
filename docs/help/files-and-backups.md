@@ -30,7 +30,7 @@ Sidegrid first makes a backup of how it is now, so you can go back.
 ## Not in a backup
 
 - Passwords and keys. A connection asks for its key again on another PC.
-- The keys of your displays. Those that are let in on this PC stay so. On another PC each one is let in again with a new code.
+- The keys of your displays. Those that are let in on this PC stay so, and where each one is stays as it is now. On another PC each one is let in again with a new code.
 - What you have allowed on this PC, under Safety.
 - Installed packages. Those on this PC stay. On another PC, install them again in [Marketplace](studio:marketplace).
 - The history of values.

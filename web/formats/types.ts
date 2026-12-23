@@ -3901,6 +3901,10 @@ export interface Display {
    * With window: which monitor, by the name Windows gives it. Needed with window.
    */
   monitor?: string;
+  /**
+   * With window: Windows' own path of that monitor. Two of the same make have the same name, and this tells them apart. Left out: the only monitor with that name.
+   */
+  path?: string;
   screen?: PartName;
   page?: Id;
   /**
@@ -8993,6 +8997,18 @@ export interface WireMonitor {
    */
   title: string;
   /**
+   * Windows' own path of it, which no other one has. Empty: Windows doesn't say.
+   */
+  path: string;
+  /**
+   * It is the main one.
+   */
+  main: boolean;
+  /**
+   * Another one shows the same picture, as with Windows' Duplicate. No window opens on it: it would cover both.
+   */
+  shared: boolean;
+  /**
    * In px, as it stands: one that is turned is higher than it is wide.
    */
   width: number;
@@ -9032,6 +9048,18 @@ export interface WireNetwork {
    */
   usual: number;
   next?: WireMove;
+}
+/**
+ * The answer to POST /api/displays/{id}/window and POST /api/displays/{id}/address. Only the app and the studio on this PC get it.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireNewKey".
+ */
+export interface WireNewKey {
+  /**
+   * The display's new key. It is told once, and the one before is good for nothing any more.
+   */
+  key: string;
 }
 /**
  * The answer to POST /api/packages, with the file of a package or a screen, a theme or a widget by itself, and to POST /api/package-folder: what the user has to know. Nothing is installed yet.

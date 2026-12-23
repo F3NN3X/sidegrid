@@ -77,6 +77,19 @@ pub fn back_up(run: &Run) -> Result<(), String> {
     Err(say.unwrap_or("the server doesn't say why.").to_string())
 }
 
+/// Another key for the window of this display. What went wrong is said without anything of the answer.
+pub fn window_key(run: &Run, id: &str) -> Result<String, String> {
+    let token = format!("Bearer {}", run.token);
+    let headers = [("Authorization", token.as_str())];
+    let path = format!("/api/displays/{id}/window");
+    let reply = client::ask(run.port, "POST", &path, &headers, b"", ANSWER);
+    let reply = reply.map_err(|e| format!("the server doesn't answer: {e}"))?;
+    let said: Option<serde_json::Value> = serde_json::from_slice(&reply.body).ok();
+    let key = said.as_ref().and_then(|said| said["key"].as_str());
+    let key = key.filter(|_| reply.status == 201).map(str::to_string);
+    key.ok_or_else(|| format!("the server gives it no key ({})", reply.status))
+}
+
 /// Asks the server to stop, and ends it when it doesn't.
 pub fn stop(process: &Process, run: Option<&Run>) {
     let asked = run.is_some_and(|run| ask(run, "/api/stop", b"").is_ok());

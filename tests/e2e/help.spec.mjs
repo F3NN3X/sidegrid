@@ -81,6 +81,7 @@ test("a link in Help asks before it takes a dialog away that is filled in", asyn
 
   await studio.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: "Screens" }).click();
   await studio.getByRole("button", { name: "Add a display" }).click();
+  await studio.getByRole("menuitem", { name: "A browser or another device" }).click();
   await studio.getByRole("dialog", { name: "Add a display" }).getByLabel("Code").fill("ABC");
   await studio.keyboard.press("F1");
   await studio.getByRole("dialog", { name: "Help" }).getByRole("link", { name: "Settings › Network" }).waitFor();

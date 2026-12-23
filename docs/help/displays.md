@@ -1,12 +1,33 @@
 # Displays
 
-A display is whatever shows a screen. It is a page in a browser, so any monitor, tablet or old phone will do.
+A display is whatever shows a screen: a monitor of this PC, a page in InfoPanel or Rust Panel, or any browser, also one on a tablet or an old phone. Press **Add a display** under [Screens](studio:screens), and choose where it is.
+
+## On a monitor of this PC
+
+Choose the monitor and press **Open it there**. **Show the numbers** shows on each monitor for a moment which one it is. Sidegrid opens a window that fills the monitor, without a code. It lies over the taskbar and under the programs you open there. It never takes the focus, and it isn't among the windows you can switch to.
+
+The window is back after a restart, and when the monitor was off or unplugged. Meanwhile it is nowhere else. On another socket Windows takes a monitor for another one: press the display, then **Another monitor**, and choose it again.
+
+To close the window, press the display, and then **Send away** on the right.
+
+On a PC with one monitor the window lies over the studio too when you have just opened it. Press the Windows key and start Sidegrid again: that brings the studio to the front.
+
+When Windows shows the same picture on two monitors (**Duplicate these displays**), no window opens on them, as it would cover both. Choose **Extend these displays** in Windows.
+
+## In InfoPanel or Rust Panel
+
+1. Give the display a name and press **Make the address**.
+2. Press **Copy**. The address is shown only this once.
+3. In InfoPanel or Rust Panel, make a profile for the display, turn on **Web Page**, and paste the address as its URL.
+4. Turn on **Interactive** there, so touches get to the page.
+
+If you lose the address, press the display, and then **In InfoPanel or Rust Panel**: you get another one, and the one before is over.
 
 ## Let a display in
 
-1. On a monitor of this PC, open a browser. Under [Screens](studio:screens), **Add a display** says which address to go to.
+1. Open a browser, on this PC or on another device. **A browser or another device** says which address to go to.
 2. The page shows a code of six letters.
-3. Type that code in **Add a display**, give the display a name, and press **Let in**.
+3. Type that code, give the display a name, and press **Let in**.
 4. Press `F11` in that browser, so the page fills the monitor.
 
 The address in that browser then has the key of the display in it. Make a bookmark of it: opened from there it is let in, also after a restart. The address without a key shows a new code each time.
@@ -64,4 +85,4 @@ What few displays need is under **More**:
 
 ## Take one away
 
-Press the display under [Screens](studio:screens), and then **Send away** on the right. That takes back its key. It shows nothing any more until it is let in again with a new code. Its settings stay. Its address is another one then, so make the bookmark anew.
+Press the display under [Screens](studio:screens), and then **Send away** on the right. That takes back its key, and its settings stay. A window on a monitor of this PC closes, and opens again when you choose a monitor for it. Any other display shows nothing any more until it is let in again with a new code. Its address is another one then, so make the bookmark anew.

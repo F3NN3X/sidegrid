@@ -4,6 +4,7 @@
 
 mod browser;
 mod closing;
+mod displays;
 mod engine;
 mod fault;
 mod install;
@@ -17,12 +18,14 @@ mod releases;
 mod rescue;
 mod running;
 mod server;
+mod still;
 mod terminal;
 mod tray;
 mod updater;
 mod windows;
 
 use closing::Closing;
+use displays::Displays;
 use engine::Engine;
 use places::Places;
 use rescue::Rescue;
@@ -105,7 +108,11 @@ fn main() -> ExitCode {
         .manage(Updates::after(note))
         .manage(Rescue::default())
         .manage(windows::Making::default())
+        .manage(Displays::default())
         .register_uri_scheme_protocol(rescue::SCHEME, |_, asked| rescue::file(asked.uri().path()))
+        .register_uri_scheme_protocol(displays::SCHEME, |_, asked| {
+            displays::number(asked.uri().path())
+        })
         .invoke_handler(tauri::generate_handler![
             windows::open_settings,
             windows::open_help,
@@ -114,6 +121,7 @@ fn main() -> ExitCode {
             windows::settings_changed,
             windows::open_tools,
             windows::restart_server,
+            displays::number_monitors,
             browser::open_folder,
             browser::open_widget,
             closing::closing,
@@ -142,18 +150,27 @@ fn main() -> ExitCode {
             );
             let handle = app.handle().clone();
             updater::keep(&handle);
+            let own = handle.clone();
+            std::thread::spawn(move || displays::keep(&own));
             std::thread::spawn(move || handle.state::<Keeper>().keep(&handle));
             Ok(())
         })
         .build(context())
         .expect("the app could not start");
     app.run(|app, event| match event {
-        // The last window closed: the app and the server go on in the tray, unless the user wants it otherwise.
+        // The last window closed: the app and the server go on in the tray, unless the user wants it otherwise. Also for a window on a
+        // monitor that isn't there now.
         RunEvent::ExitRequested {
             code: None, api, ..
-        } if stays_in_tray(app) || app.state::<Engine>().is_coming() => api.prevent_exit(),
+        } if stays_in_tray(app)
+            || app.state::<Engine>().is_coming()
+            || app.state::<Displays>().is_needed() =>
+        {
+            api.prevent_exit();
+        }
         // Quit, the end of the session, or an installer that closes the app: the server is not to start it again.
         RunEvent::Exit => {
+            app.state::<Displays>().end();
             app.state::<Places>().write();
             app.state::<Keeper>().stop();
         }
@@ -211,10 +228,11 @@ fn a_page_only_calls_what_its_window_may() {
     const BUTTONS: [&str; 4] = ["minimize", "toggle_maximize", "is_maximized", "close"];
     let buttons = BUTTONS.map(|button| format!("plugin:window|{button}"));
     // Settings has a window of its own already, and Help leads into the studio.
-    let opens: [(&str, &[&str]); 4] = [
+    let opens: [(&str, &[&str]); 5] = [
         ("open_settings", &["studio", "help"]),
         ("open_help", &["studio", "settings"]),
         ("open_widget", &["studio"]),
+        ("number_monitors", &["studio"]),
         ("open_place", &["help"]),
     ];
     let own = [
@@ -289,8 +307,6 @@ fn a_page_only_calls_what_its_window_may() {
             assert!(all().all(|cmd| !may(window, page, cmd)), "{page}");
         }
     }
-    assert!(all().all(|cmd| !may("display", PAGE, cmd)));
-
     // What helps when nothing else is there: only that window's own page, which is in the app.
     const HELPS: &str = "http://rescue.localhost/";
     let helps = [
@@ -323,5 +339,39 @@ fn a_page_only_calls_what_its_window_may() {
         "closing",
     ] {
         assert!(!may("rescue", HELPS, cmd), "{cmd}");
+    }
+
+    // A display's window can have a stranger's page in it: whatever is in there, and whatever the display is called, it has no command.
+    let engine = [
+        "plugin:window|destroy",
+        "plugin:window|set_focus",
+        "plugin:webview|create_webview_window",
+        "plugin:event|listen",
+        "plugin:event|emit",
+        "plugin:app|version",
+        "plugin:path|resolve_directory",
+        "plugin:updater|check",
+        "plugin:updater|download_and_install",
+    ];
+    for window in [
+        "display-desk",
+        "display-studio",
+        "display-rescue",
+        "number-1",
+    ] {
+        assert!(displays::is_one(window));
+        for page in [
+            "http://localhost:3932/",
+            "http://127.0.0.1:3932/",
+            "http://number.localhost/1",
+            "https://example.com/",
+            "tauri://localhost/",
+            PAGE,
+            HELPS,
+        ] {
+            for cmd in all().chain(helps).chain(engine) {
+                assert!(!may(window, page, cmd), "{window} {page} {cmd}");
+            }
+        }
     }
 }

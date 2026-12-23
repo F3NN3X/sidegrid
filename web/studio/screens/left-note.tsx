@@ -3,9 +3,16 @@ import { Note } from "../../ui/note.tsx";
 import { PAGE } from "../pick/display/let-in.tsx";
 import styles from "./cards.module.css";
 
+interface Props {
+  displays: readonly WireDisplay[];
+  /** The ids of those that are a window of the app: that opens again by itself. */
+  windows: ReadonlySet<string>;
+  others: boolean;
+}
+
 /** Why displays have to be let in again though nobody sent them away, and how. */
-export function LeftNote({ displays, others }: { displays: readonly WireDisplay[]; others: boolean }) {
-  const left = displays.filter(({ paired, left }) => !paired && left !== undefined);
+export function LeftNote({ displays, windows, others }: Props) {
+  const left = displays.filter(({ id, paired, left }) => !paired && left !== undefined && !windows.has(id));
   if (left.length === 0) return null;
   const now = Number(location.port);
   const before = left.find((display) => display.left !== now)?.left;

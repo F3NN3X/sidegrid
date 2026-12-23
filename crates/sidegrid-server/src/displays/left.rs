@@ -82,7 +82,7 @@ impl Displays {
         let had_some = self.without_gone(&mut all);
         if had_some {
             self.put(all);
-            if let Err(why) = self.change(&|all| _ = self.without_gone(all)) {
+            if let Err(why) = self.change(&|_| ()) {
                 log::say(&format!(
                     "keys that were left are still in the file: {why:?}"
                 ));

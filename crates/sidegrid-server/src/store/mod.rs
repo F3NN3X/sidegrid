@@ -709,7 +709,7 @@ impl Store {
         }
     }
 
-    /// `old_doc`: what is wrong in this too stops nothing.
+    /// `old_doc`: what is wrong in this too stops nothing. With it, it is the server itself that changes the document.
     fn save(
         &self,
         doc: &Doc,
@@ -723,6 +723,12 @@ impl Store {
         if old.is_none() && doc.is_of_no_theme(&self.root) {
             return Err(Refused::NoTheme);
         }
+        let known = if doc.kind == Kind::Displays && old_doc.is_none() {
+            keys::only_known(&parsed(json)?, old.as_deref()).map(|known| known.to_string())
+        } else {
+            None
+        };
+        let json = known.as_ref().map_or(json, String::as_bytes);
         let (json, kept) = self.with_kept(doc, json, old.as_deref())?;
         let findings = self.check(doc, &json, &kept, old_doc)?;
 

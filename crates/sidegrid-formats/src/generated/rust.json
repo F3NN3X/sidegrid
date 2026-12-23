@@ -2467,6 +2467,12 @@
           "description": "With window: which monitor, by the name Windows gives it. Needed with window.",
           "maxLength": 200
         },
+        "path": {
+          "type": "string",
+          "description": "With window: Windows' own path of that monitor. Two of the same make have the same name, and this tells them apart. Left out: the only monitor with that name.",
+          "minLength": 1,
+          "maxLength": 400
+        },
         "screen": {
           "$ref": "#/$defs/PartName",
           "description": "What it shows. Left out: the one the settings say."
@@ -13787,6 +13793,18 @@
                 "type": "string",
                 "description": "The name its maker gave it. Empty: Windows knows none."
               },
+              "path": {
+                "type": "string",
+                "description": "Windows' own path of it, which no other one has. Empty: Windows doesn't say."
+              },
+              "main": {
+                "type": "boolean",
+                "description": "It is the main one."
+              },
+              "shared": {
+                "type": "boolean",
+                "description": "Another one shows the same picture, as with Windows' Duplicate. No window opens on it: it would cover both."
+              },
               "width": {
                 "type": "integer",
                 "minimum": 1,
@@ -13799,6 +13817,9 @@
             },
             "required": [
               "title",
+              "path",
+              "main",
+              "shared",
               "width",
               "height"
             ],
@@ -13866,6 +13887,21 @@
         "others",
         "pc",
         "usual"
+      ],
+      "additionalProperties": false
+    },
+    "WireNewKey": {
+      "title": "WireNewKey",
+      "description": "The answer to POST /api/displays/{id}/window and POST /api/displays/{id}/address. Only the app and the studio on this PC get it.",
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "The display's new key. It is told once, and the one before is good for nothing any more."
+        }
+      },
+      "required": [
+        "key"
       ],
       "additionalProperties": false
     },

@@ -11,7 +11,7 @@ use keys::Wrong;
 use left::{Left, Ports};
 use pairing::{Fetched, Given, Pairing};
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use std::collections::{HashMap, HashSet};
 use std::net::IpAddr;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -44,6 +44,8 @@ pub enum NotIn {
     Pairing(pairing::Refused),
     /// There is no such display.
     Missing,
+    /// It is no window of the app.
+    NoWindow,
     /// There are as many remotes as there can be.
     Most,
     Files(Refused),
@@ -63,6 +65,8 @@ struct Known {
     /// The keys, as they are kept, of whoever was sent away while a file could not be written. They are good for nothing, whatever
     /// the file says once it can be read.
     gone: HashSet<String>,
+    /// The windows that were sent away, as they were, until their file says so too: else the app opens them again.
+    sent: Vec<Value>,
     /// The port where the server is, all that are its own by now, and the one where each key was shown last, as it is kept.
     port: u16,
     ours: HashSet<u16>,
@@ -124,6 +128,28 @@ fn id_of(display: &Value) -> &str {
     display["id"].as_str().unwrap_or_default()
 }
 
+/// Where a display is that gets another key.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Place {
+    /// The app's own window. Only for a display that is one.
+    Window,
+    /// A page anywhere, by an address with the key in it.
+    Address,
+}
+
+/// Its key is with a page from here on, or with nobody: the app has no window for it any more.
+pub fn to_page(display: &mut Map<String, Value>) {
+    display.insert("kind".into(), "page".into());
+    display.remove("monitor");
+    display.remove("path");
+}
+
+/// Whether this is that window still, and wasn't put on a monitor anew.
+fn is_same_window(a: &Value, b: &Value) -> bool {
+    let names = ["id", "kind", "key", "monitor", "path"];
+    names.iter().all(|name| a[*name] == b[*name])
+}
+
 fn list(doc: &Value) -> Vec<Value> {
     let found = doc.get("displays").and_then(Value::as_array);
     found.cloned().unwrap_or_default()
@@ -170,7 +196,11 @@ impl Displays {
                 }
             });
             // Said when it was sent away. It is tried again at the next look.
-            let _ = written;
+            if written.is_ok() {
+                lock(&self.known).sent.clear();
+            }
+        } else {
+            lock(&self.known).sent.clear();
         }
         let differs = *lock(&self.known).displays != displays;
         if differs {
@@ -181,15 +211,23 @@ impl Displays {
         differs
     }
 
-    /// Takes the keys away that are gone. Whether there were any.
+    /// Takes the keys away that are gone, and makes a page of each window that was sent away. Whether there were any.
     fn without_gone(&self, displays: &mut [Value]) -> bool {
         let known = lock(&self.known);
-        let is_gone = |d: &&mut Value| d["key"].as_str().is_some_and(|k| known.gone.contains(k));
         let mut differs = false;
-        for display in displays.iter_mut().filter(is_gone) {
-            differs |= display
-                .as_object_mut()
-                .is_some_and(|d| d.remove("key").is_some());
+        for display in displays {
+            let is_gone = display["key"]
+                .as_str()
+                .is_some_and(|k| known.gone.contains(k));
+            let is_sent = known.sent.iter().any(|sent| is_same_window(sent, display));
+            let Some(own) = display.as_object_mut().filter(|_| is_gone || is_sent) else {
+                continue;
+            };
+            own.remove("key");
+            if is_sent {
+                to_page(own);
+            }
+            differs = true;
         }
         differs
     }
@@ -320,6 +358,7 @@ impl Displays {
             self.change(&|all| {
                 if let Some(own) = all.iter_mut().find(|d| id_of(d) == id) {
                     own["key"] = hash.into();
+                    own.as_object_mut().into_iter().for_each(to_page);
                     return;
                 }
                 let mut new = json!({ "id": id, "title": title, "kind": "page", "key": hash });
@@ -329,11 +368,41 @@ impl Displays {
                 all.push(new);
             })?;
             // Whoever waits for it waits there.
-            let mut known = lock(&self.known);
-            let port = known.port;
-            known.ports.insert(hash.to_string(), port);
+            self.is_here(hash);
             Ok(id)
         })
+    }
+
+    /// Whoever has the key with this hash is where the server is now.
+    fn is_here(&self, hash: &str) {
+        let mut known = lock(&self.known);
+        let port = known.port;
+        known.ports.insert(hash.to_string(), port);
+    }
+
+    /// Another key for a display that needs no code: the app on this PC asks for it. It is told once, and whoever had the last one is sent
+    /// away.
+    pub fn new_key(&self, id: &str, place: Place) -> Result<String, NotIn> {
+        let key = keys::new().ok_or(NotIn::Pairing(pairing::Refused::Failed))?;
+        let hash = keys::hash(&key);
+        let _files = lock(&self.files);
+        let mut all = list(&self.stored()?);
+        self.without_gone(&mut all);
+        let own = all.iter().find(|d| id_of(d) == id).ok_or(NotIn::Missing)?;
+        if place == Place::Window && own["kind"] != "window" {
+            return Err(NotIn::NoWindow);
+        }
+        self.change(&|all| {
+            let own = all.iter_mut().find(|d| id_of(d) == id);
+            if let Some(own) = own.and_then(Value::as_object_mut) {
+                own.insert("key".into(), hash.as_str().into());
+                if place == Place::Address {
+                    to_page(own);
+                }
+            }
+        })?;
+        self.is_here(&hash);
+        Ok(key)
     }
 
     /// The display's key is good for nothing any more, and its connections end, whatever its file is like. Its settings stay.
@@ -341,8 +410,13 @@ impl Displays {
         let _files = lock(&self.files);
         let mut all = self.all().to_vec();
         let own = all.iter_mut().find(|d| id_of(d) == id);
-        let own = own.and_then(Value::as_object_mut);
-        let key = own.ok_or(NotAway::Missing)?.remove("key");
+        let own = own.ok_or(NotAway::Missing)?;
+        if own["kind"] == "window" {
+            lock(&self.known).sent.push(own.clone());
+        }
+        let own = own.as_object_mut().ok_or(NotAway::Missing)?;
+        let key = own.remove("key");
+        to_page(own);
         if let Some(Value::String(key)) = key {
             lock(&self.known).gone.insert(key);
         }
@@ -351,6 +425,7 @@ impl Displays {
             let own = all.iter_mut().find(|d| id_of(d) == id);
             if let Some(own) = own.and_then(Value::as_object_mut) {
                 own.remove("key");
+                to_page(own);
             }
         })
         .map_err(NotAway::NotWritten)
@@ -366,9 +441,11 @@ impl Displays {
     fn change(&self, change: &dyn Fn(&mut Vec<Value>)) -> Result<(), Refused> {
         self.store.amend(&doc(), &|doc| {
             if let Some(all) = doc.get_mut("displays").and_then(Value::as_array_mut) {
+                self.without_gone(all);
                 change(all);
             }
         })?;
+        lock(&self.known).sent.clear();
         // It is written, so it counts, also when the file can't be read again right now.
         let mut now = self.stored().map(|doc| list(&doc)).unwrap_or_else(|_| {
             let mut all = self.all().to_vec();

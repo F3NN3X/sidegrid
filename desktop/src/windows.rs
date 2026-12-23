@@ -2,6 +2,7 @@
 //! time they are loaded: no route gives it out, and a page keeps it nowhere. What a page may ask of the app is in `capabilities/`.
 use crate::browser;
 use crate::closing::{self, Closing};
+use crate::displays;
 use crate::engine::{self, Engine};
 use crate::fault::{self, Fault};
 use crate::login;
@@ -17,7 +18,8 @@ use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
 use tauri::{
-    AppHandle, LogicalSize, Manager, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent, Wry,
+    AppHandle, LogicalSize, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
+    WindowEvent, Wry,
 };
 
 /// How often a window is tried, and how long is waited in between.
@@ -149,10 +151,17 @@ pub fn settings_changed(app: AppHandle) {
     updater::follow(&app);
 }
 
+/// All windows but those on monitors, which only show a display.
+pub fn ours(app: &AppHandle) -> Vec<WebviewWindow> {
+    let all = app.webview_windows().into_values();
+    all.filter(|window| !displays::is_one(window.label()))
+        .collect()
+}
+
 /// How large everything in our own windows is, as the settings say.
 pub fn zoom(app: &AppHandle) {
     let scale = scale(app);
-    for window in app.webview_windows().values() {
+    for window in ours(app) {
         let _ = window.set_zoom(scale);
     }
 }
@@ -386,7 +395,7 @@ pub fn say(app: &AppHandle, wrong: Option<&str>) {
     let detail = wrong.map_or_else(|| "undefined".to_string(), quoted);
     let script =
         format!("dispatchEvent(new CustomEvent('sidegrid-wrong', {{ detail: {detail} }}));");
-    for window in app.webview_windows().values() {
+    for window in ours(app) {
         let _ = window.eval(&script);
     }
 }
