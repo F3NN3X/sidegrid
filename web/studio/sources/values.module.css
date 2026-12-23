@@ -1,5 +1,10 @@
+/* As high as the window: the rows scroll in it, and what is over them stays. The room under them in other sections is the rows' too. */
 .all {
+  display: flex;
+  flex-direction: column;
   max-width: 1200px;
+  height: calc(100% + 48px);
+  margin-bottom: -48px;
 }
 
 .all > h2 {
@@ -7,38 +12,66 @@
 }
 
 .values {
-  width: 100%;
-  border-spacing: 0;
-  table-layout: fixed;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 }
 
-.values th {
-  position: sticky;
-  z-index: 1;
-  top: -24px;
-  padding: 8px 12px;
+.values tr {
+  display: grid;
+  grid-template-columns: minmax(0, 38fr) minmax(0, 27fr) 84px minmax(0, 27fr);
+  align-items: center;
+}
+
+.values thead {
+  display: block;
+  flex: none;
+  /* A bar that isn't seen, as wide as that of the rows below. */
+  overflow-y: scroll;
+  scrollbar-color: transparent transparent;
   border-bottom: 1px solid var(--line);
-  background: var(--desk);
   color: var(--dim);
   font-size: 12px;
   font-weight: 500;
+}
+
+.values th {
+  padding: 8px 12px;
+  font-weight: inherit;
   text-align: left;
 }
 
-.values th:nth-child(1) {
-  width: 38%;
+/* What scrolls. The rows stand in it at places of their own. */
+.values tbody {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: scroll;
+  overflow-anchor: none;
+  /* With nothing shining through, the engine moves the rows as a whole. Without it every other picture was left out over Remote Desktop. */
+  background: var(--desk);
 }
 
-.values th:nth-child(3) {
-  width: 84px;
+.values tbody::before {
+  display: block;
+  height: var(--high);
+  content: "";
 }
 
 /* A row is 34 px high: values.tsx counts on it. */
-.values td {
+.values tbody > tr {
+  position: absolute;
+  right: 0;
+  left: 0;
   height: 34px;
+  border-bottom: 1px solid var(--hair);
+  contain: strict;
+}
+
+.values td {
   padding: 0 12px;
   overflow: hidden;
-  border-bottom: 1px solid var(--hair);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -70,11 +103,11 @@
   outline-offset: -2px;
 }
 
-.values tr:hover > td {
+.values tbody > tr:hover {
   background: var(--tray);
 }
 
-.values tr[aria-current] > td {
+.values tbody > tr[aria-current] {
   background: var(--on);
 }
 
@@ -84,18 +117,22 @@
 }
 
 @container (max-width: 560px) {
-  .values :is(th, td):nth-child(4) {
+  .values tr {
+    grid-template-columns: minmax(0, 38fr) minmax(0, 40fr) 84px;
+  }
+
+  .values tr > :nth-child(4) {
     display: none;
   }
 }
 
 /* Beside the details in a small window: the name is what matters. */
 @container (max-width: 400px) {
-  .values :is(th, td):nth-child(3) {
-    display: none;
+  .values tr {
+    grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
   }
 
-  .values th:nth-child(1) {
-    width: 62%;
+  .values tr > :nth-child(3) {
+    display: none;
   }
 }

@@ -1,35 +1,38 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { theLive } from "../live.ts";
 
 /** How many more are drawn over and under what is in view at least, so there is something when it is scrolled fast. */
-const MORE = 20;
-/** They come and go so many at once: most steps of the wheel then draw nothing new. */
-const STEP = 20;
+const MORE = 16;
+/** They come and go so many at once: a gentle step of the wheel then mostly draws nothing new. */
+const STEP = 4;
 
-/** Which of many rows are in view: from the first to before the last. `rows` holds them, and each is `height` high. */
-export function useInView(rows: RefObject<HTMLElement | null>, count: number, height: number): [number, number] {
-  const [[first, last], setView] = useState<[number, number]>([0, 0]);
+/**
+ * Which of many rows are in view: from the first to before the last. `list` is what scrolls, with nothing over the rows, and each of them
+ * is `height` high.
+ */
+export function useInView(list: RefObject<HTMLElement | null>, count: number, height: number): [number, number] {
+  const [[first, last], setView] = useState<[number, number]>([0, MORE + STEP]);
   useLayoutEffect(() => {
-    const own = rows.current;
-    const middle = own?.closest("main");
-    if (!own || !middle) return;
+    const own = list.current;
+    if (!own) return;
     const look = () => {
-      const over = middle.getBoundingClientRect().top - own.getBoundingClientRect().top;
-      const from = Math.floor((over / height - MORE) / STEP) * STEP;
-      const to = Math.ceil(((over + middle.clientHeight) / height + MORE) / STEP) * STEP;
-      const first = Math.min(Math.max(from, 0), count);
-      const last = Math.min(Math.max(to, first), count);
+      const { scrollTop, clientHeight } = own;
+      const first = Math.floor(Math.max(scrollTop / height - MORE, 0) / STEP) * STEP;
+      const last = Math.ceil(((scrollTop + clientHeight) / height + MORE) / STEP) * STEP;
       setView((now) => (now[0] === first && now[1] === last ? now : [first, last]));
     };
     look();
-    middle.addEventListener("scroll", look, { passive: true });
+    // In the very frame that is scrolled. Left to React it comes one later, and the rows are seen to follow.
+    const scrolled = () => flushSync(look);
+    own.addEventListener("scroll", scrolled, { passive: true });
     const size = new ResizeObserver(look);
-    size.observe(middle);
+    size.observe(own);
     return () => {
-      middle.removeEventListener("scroll", look);
+      own.removeEventListener("scroll", scrolled);
       size.disconnect();
     };
-  }, [rows, count, height]);
+  }, [list, height]);
   return [Math.min(first, count), Math.min(last, count)];
 }
 
