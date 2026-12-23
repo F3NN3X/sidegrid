@@ -93,6 +93,7 @@ screen.json: a set of pages made for one shape of display.
 - `rules` (list of Rule): Which page is shown by itself, and when. The first that holds wins.
 - `pinned` (list of Pinned): What stays while the pages change.
 - `island` (Island): The Dynamic Island of a screen: a small sign that opens when something happens.
+- `alerts` (list of Alert): Only in a package: alerts that go with the screen. Whoever uses it is asked, and then they are among their own. One for this screen alone names it in screens.
 
 ## ScreenSize
 
@@ -164,7 +165,7 @@ One page of a screen.
 - `icon` (AnyIcon): An icon by name, a picture, or a few letters.
 - `theme` (ThemeChoice): Another theme for this page. It also dresses the rail and the island.
 - `background` (ScreenBackground): What lies behind the cards, over the theme's own background.
-- `rail` (`true` or `false`): false: no item in the rail.
+- `rail` (`true` or `false`): false: no item in the rail. A swipe, and next and back, still come to it.
 - `badge` (Condition): A mark on its item in the rail while this holds.
 - `pinned` (`true` or `false`): false: the pinned layer isn't shown on this page.
 - `cards` (list of Card, needed): The widgets on it.
@@ -490,6 +491,51 @@ The Dynamic Island of a screen: a small sign that opens when something happens. 
 - `tap` (Actions): What a tap does. Left out: nothing.
 - `hold` (Actions): What a hold does. Left out: nothing.
 - `off` (`true` or `false`): Whether it is off. Left out: false.
+
+## Alert
+
+Something that calls for attention when it happens.
+
+- `id` (Id, needed): A name: small letters, digits and dashes, at most 48, not starting with a dash.
+- `title` (text, needed): Its name, and what it says when there's no text.
+- `severity` (`info`, `warning` or `danger`, needed): How serious it is.
+- `when` (Condition): What has to hold.
+- `notice` (NoticeFilter): Instead of when: a Windows notification.
+- `for` (number (0 to 86400)): Seconds it has to hold first. Left out: 0, it comes at once.
+- `until` (Condition): Over when this holds. Left out: as soon as when no longer does. Keeps an alert from going on and off round a limit.
+- `again` (number (0 to 86400)): Seconds after it's over before it may come back. Left out: 0, it may come back at once.
+- `text` (Template): What it says. {alert.value}, {alert.title}, and for a notification {notice.app}, {notice.title} and {notice.text}. Left out: the title.
+- `look` (AlertLook): Where it differs from the usual. Left out: the usual one of all alerts.
+- `highlight` (`auto` or list of Id): Cards that light up: those that show the value (auto), or these. Left out: nothing lights up.
+- `go` (AlertPage): The page the displays go to when it comes. Left out: the displays stay where they are.
+- `screens` (list of PartName): Only on these screens. Left out: on all.
+- `off` (`true` or `false`): Kept, but not used. Left out: false, it is used.
+
+## NoticeFilter
+
+Instead of when: a Windows notification.
+
+- `apps` (list of text): Only from these programs. Left out: all that are allowed.
+- `without` (list of text): Never from these. Left out: none are left out.
+- `has` (text): The title or the text contains this. Left out: any.
+
+## AlertLook
+
+How an alert is shown.
+
+- `style` (`auto`, `island`, `card`, `banner` or `full`): auto takes the island where there is one, and a card elsewhere. Left out: auto.
+- `at` (`tl`, `t`, `tr`, `l`, `c`, `r`, `bl`, `b` or `br`): Where a card or a banner stands. Left out: t, the top middle.
+- `behind` (`nothing`, `dim` or `blur`): What happens to the page behind it. Left out: nothing.
+- `size` (`S`, `M` or `L`): How big it is. Left out: M.
+- `seconds` (number (0 to 3600)): How long it stays. 0: until somebody has seen it. Left out: 8.
+
+## AlertPage
+
+The page the displays go to when it comes. Left out: the displays stay where they are.
+
+- `page` (Id, needed): The page to open.
+- `screen` (PartName): Another screen, shown on the display for this. Left out: the page of the screen a display shows, where that has one.
+- `back` (`true` or `false`): Goes back to where the display was once the alert is over or somebody has seen it.
 
 ## Names and words
 

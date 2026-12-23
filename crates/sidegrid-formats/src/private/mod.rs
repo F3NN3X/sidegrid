@@ -48,6 +48,8 @@ pub enum Left {
     RailKey,
     /// A rule of the island or of the pages, without which it can't be told when it holds or what it shows.
     Rule,
+    /// An alert that would come at another time without it.
+    Alert,
 }
 
 /// What was left out, and where: the pages and cards by what people call them.
@@ -55,6 +57,8 @@ pub type LeftOut = BTreeMap<Left, BTreeSet<String>>;
 
 /// The parts of a condition: with one less it asks for something else.
 const ASKS: [&str; 4] = ["all", "any", "is", "not"];
+/// Without one of these an alert would come at another time.
+const COMES: [&str; 3] = ["when", "until", "notice"];
 /// What is only so when that is so.
 const ONLY_THEN: [&str; 2] = ["if", "when"];
 
@@ -204,8 +208,8 @@ impl<'a> Cleaner<'a> {
             self.place.push(name.unwrap_or_else(|| widget.clone()));
         } else if at == "rail" {
             self.place.extend(text(map, "key"));
-        } else if at == "rules" {
-            // Those of the pages have none.
+        } else if at == "rules" || way.is("Alert") {
+            // Rules of the pages have none.
             self.place.extend(text(map, "title"));
         }
         let mut stays = self.inside(&way, map, at, widget.as_deref());
@@ -216,6 +220,8 @@ impl<'a> Cleaner<'a> {
             self.leave(Left::RailKey);
         } else if !stays && at == "rules" {
             self.leave(Left::Rule);
+        } else if !stays && way.is("Alert") {
+            self.leave(Left::Alert);
         }
         self.place.truncate(depth);
         stays
@@ -300,6 +306,7 @@ impl<'a> Cleaner<'a> {
             }
             let is_needed = way.is("Condition")
                 || (ONLY_THEN.contains(&key.as_str()) && !is_setting)
+                || (way.is("Alert") && COMES.contains(&key.as_str()))
                 || (at, key.as_str()) == ("backdrop", "picture")
                 || !way.can_miss(&key, map.len());
             if is_needed {

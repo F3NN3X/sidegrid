@@ -44,7 +44,7 @@ pub mod worn;
 
 pub use access::{Access, asks_again};
 pub use baked::{MOST_FONTS, baked};
-pub use copied::copied;
+pub use copied::{OnPages, copied};
 pub use document::{Place, check_document, written_twice};
 pub use finding::{Finding, Level, Report, Rule, Sink};
 pub use known::Known;

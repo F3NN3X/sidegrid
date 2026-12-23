@@ -18,6 +18,7 @@ const LEFT_OUT: Record<string, string> = {
   "updates.packages": "nothing reads it: packages have no updates by themselves yet",
   "safety.signers": "nothing reads it: no signature is checked yet",
   "notices.apps": "it is about one source, and belongs where that is",
+  "notices.every": "it is about one source, and belongs where that is",
   "pc.cpu": "the same",
   "pc.gpu": "the same",
   "pc.adapter": "the same",

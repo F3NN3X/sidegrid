@@ -46,6 +46,35 @@ const touched = screen("Touched", [
   card("clock", [0, 0, 6, 6], { tap: { do: "pkg.acme.nas.main.restart", with: { box: "one" } } }),
 ]);
 
+/** What is added when the user has its alerts too: one of a card, and one that shows notifications. */
+const alerts = [
+  {
+    id: "hot",
+    title: "Processor is hot",
+    severity: "warning",
+    when: { value: "cpu.temp", above: 85 },
+    highlight: ["cpu"],
+  },
+  { id: "mail", title: "Mail", severity: "info", notice: { apps: ["Mail"], has: "invoice" }, text: "{notice.title}" },
+  { id: "full", title: "Memory is almost full", severity: "danger", when: { value: "mem.load", above: 90 } },
+];
+const places = {
+  "/api/connections": {
+    connections: ["Oslo", LONG.slice(0, 40)].map((title, i) => ({
+      ...{ id: `place-${i}`, title, for: "weather", state: "ok", fields: {}, secrets: [], version: "1" },
+    })),
+  },
+};
+const outside = {
+  ...loose("Outside"),
+  pages: ["Morning", "Evening"].map((title) => ({
+    id: title.toLowerCase(),
+    title,
+    cards: [{ ...card("forecast", [0, 0, 6, 6]), id: `weather-${title}`.toLowerCase() }],
+  })),
+  alerts: [{ ...alerts[0], highlight: undefined }, { ...alerts[1], notice: { has: "invoice" } }, alerts[2]],
+};
+
 const crossed = screen("Crossed", [card("clock", [0, 0, 6, 6]), card("cpu", [3, 0, 6, 6])]);
 
 export const states = [
@@ -72,6 +101,17 @@ export const states = [
     act: async (p) => {
       await file("Export this screen…")(p);
       await text("Left out")(p).waitFor();
+    },
+  },
+  {
+    name: "export-alerts",
+    at: "edit/workshop/main",
+    files: { alerts: { format: 1, alerts } },
+    until: drawn,
+    act: async (p) => {
+      await file("Export this screen…")(p);
+      await p.getByRole("radio", { name: "All", exact: true }).click();
+      await p.getByRole("region", { name: "In the file" }).getByText("Memory is almost full").waitFor();
     },
   },
   {
@@ -127,6 +167,22 @@ export const states = [
       await install.or(add).waitFor();
       if (await install.isVisible()) await install.click();
       await add.waitFor();
+    },
+  },
+  {
+    name: "open-pages",
+    at,
+    until,
+    answers: places,
+    act: async (p) => {
+      await drop(p, "outside.json", JSON.stringify(outside));
+      // It is there already the second time.
+      const install = button(p, "Install");
+      const add = button(p, "Add Outside to my screens");
+      await install.or(add).waitFor();
+      if (await install.isVisible()) await install.click();
+      await add.waitFor();
+      await p.getByRole("checkbox", { name: "Choose it for each page" }).click();
     },
   },
   {

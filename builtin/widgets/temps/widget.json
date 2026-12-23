@@ -29,7 +29,27 @@
       "default": true,
       "hint": "A part that says how hot it may get is marked when it is hotter."
     },
-    { "type": "switch", "id": "fans", "title": "Fans", "default": true, "if": { "value": "set.view", "is": "gauges" } }
+    { "type": "switch", "id": "fans", "title": "Fans", "default": true, "if": { "value": "set.view", "is": "gauges" } },
+    {
+      "type": "number",
+      "id": "warm",
+      "title": "Temperature is a warning from",
+      "min": 0,
+      "max": 150,
+      "default": 75,
+      "unit": "°C",
+      "more": true
+    },
+    {
+      "type": "number",
+      "id": "hot",
+      "title": "Temperature is danger from",
+      "min": 0,
+      "max": 150,
+      "default": 88,
+      "unit": "°C",
+      "more": true
+    }
   ],
   "presets": [{ "id": "gauges", "title": "Gauges", "set": { "view": "gauges" } }],
   "pick": [
@@ -68,7 +88,7 @@
           },
           {
             "cell": {
-              "bar": "item.temp",
+              "bar": "item.temp", "levels": { "warning": "set.warm", "danger": "set.hot" },
               "size": "S",
               "state": { "danger": { "all": ["set.limits", { "value": "item.temp", "above": "item.limit" }] } }
             },
@@ -79,7 +99,7 @@
           },
           {
             "cell": {
-              "number": "item.temp",
+              "number": "item.temp", "levels": { "warning": "set.warm", "danger": "set.hot" },
               "state": { "danger": { "all": ["set.limits", { "value": "item.temp", "above": "item.limit" }] } }
             },
             "align": "end"
@@ -103,7 +123,7 @@
           "as": {
             "col": [
               {
-                "gauge": "item.temp",
+                "gauge": "item.temp", "levels": { "warning": "set.warm", "danger": "set.hot" },
                 "label": "",
                 "state": { "danger": { "all": ["set.limits", { "value": "item.temp", "above": "item.limit" }] } },
                 "grow": 1

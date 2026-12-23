@@ -38,6 +38,7 @@ import {
   type Reading,
   reading,
   type Scale,
+  startsOf,
   widest,
 } from "./values/reading";
 import type { Stats } from "./values/stats";
@@ -306,7 +307,7 @@ export class Scope {
         known = { name, how: manner(this.names.info(name), differs, change(name)) };
         [least, most] = [0, 0];
       }
-      const { how } = known;
+      const how = startsOf(known.how, (start) => this.names.get(this.names.whole(start)(look), look));
       const given = this.names.get(name, look);
       const value = mine?.() ?? given;
       this.wonder(name, value);
@@ -362,7 +363,8 @@ export class Scope {
       const list = this.names.get(name, look);
       this.wonder(name, list);
       const change = own(this.card.values, `item.${field}`);
-      const how = manner(own(this.names.frame(name).fields, field) ?? {}, differs, change);
+      const read = manner(own(this.names.frame(name).fields, field) ?? {}, differs, change);
+      const how = startsOf(read, (start) => this.names.get(this.names.whole(start)(look), look));
       const all = Array.isArray(list) ? list.map((item) => within(item, field.split("."), "id")) : [];
       const numbers = all.filter((one): one is number => typeof one === "number").map((one) => one * how.times);
       const known = endsOf(how, (bound) => this.names.get(this.names.whole(bound)(look), look));

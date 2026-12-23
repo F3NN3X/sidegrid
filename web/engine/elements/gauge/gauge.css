@@ -43,7 +43,8 @@
 }
 .gauge .number {
   justify-content: center;
-  font-size: calc(min(24, 110 / var(--length, 4)) * 1cqmin);
+  /* It is never lower than its least, which the browser tells as none where that is just the height of a row in a grid. */
+  font-size: calc(min(24, 110 / var(--length, 4)) * max(1cqmin, 0.72px));
 }
 .gauge .number > .value {
   justify-self: center;

@@ -7,6 +7,7 @@ mod connections;
 mod control;
 mod copies;
 mod copy;
+mod copy_alerts;
 mod decks;
 mod display;
 mod displays;

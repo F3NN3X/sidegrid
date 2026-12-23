@@ -7,6 +7,7 @@ mod screens;
 mod secret;
 mod settings;
 
+pub(crate) use alerts::with_screen;
 pub use connections::{hide_secrets, keep_secrets};
 pub(crate) use secret::{Sign, sign};
 

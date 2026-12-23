@@ -1,20 +1,21 @@
 // A screen of a package is used as a copy: that is the user's own, and shows what they connected.
-import { useEffect, useState } from "react";
-import type { Screen, WireConnectionKind, WireConnectionKinds } from "../../../formats/types.ts";
+import { Fragment, useEffect, useState } from "react";
+import type { Alert, Screen, WireConnectionKind, WireConnectionKinds } from "../../../formats/types.ts";
 import { Button, Buttons } from "../../../ui/button.tsx";
 import { Choice } from "../../../ui/choice.tsx";
 import { Field } from "../../../ui/field.tsx";
 import { Note } from "../../../ui/note.tsx";
+import { Tick } from "../../../ui/switch.tsx";
 import { type Around, useAround } from "../../draw/around.ts";
 import { ownOf } from "../../draw/own.ts";
-import { copy, idFor } from "../../files/whole.ts";
+import { copySaying, idFor } from "../../files/whole.ts";
 import { ask } from "../../server.ts";
 import { go } from "../address.ts";
 import { say } from "../messages.tsx";
 import styles from "./package-question.module.css";
 
 /** What it reads, the plugin of a package as pkg.acme.box or a source of Sidegrid's own, each with the widgets that do. */
-function sourcesOf(screen: Screen, { widgets }: Around): Map<string, Set<string>> {
+function sourcesOf(part: unknown, { widgets }: Around): Map<string, Set<string>> {
   const found = new Map<string, Set<string>>();
   const add = (source: string, title?: string) => {
     const titles = found.get(source) ?? new Set();
@@ -37,13 +38,15 @@ function sourcesOf(screen: Screen, { widgets }: Around): Map<string, Set<string>
     Object.keys(value).forEach(look);
     Object.values(value).forEach(look);
   };
-  look(screen);
+  look(part);
   return found;
 }
 
 /** The kinds of connection it shows something of, each with what the user has of it. */
 function wantedBy(screen: Screen, around: Around, kinds: WireConnectionKind[]) {
   const sources = sourcesOf(screen, around);
+  const pages = screen.pages.map((page) => ({ page, sources: sourcesOf(page, around) }));
+  const rest = sourcesOf({ ...screen, pages: [] }, around);
   return kinds.flatMap((kind) => {
     const [from, own] = kind.for.split("/");
     const source = own === undefined ? kind.for : `pkg.${from}`;
@@ -53,11 +56,29 @@ function wantedBy(screen: Screen, around: Around, kinds: WireConnectionKind[]) {
       own === undefined
         ? around.places.filter((one) => one.of === source)
         : around.connections.filter((one) => one.of === source && one.kind === own);
-    return [{ kind, all, by: listed.format(titles) }];
+    return [
+      {
+        kind,
+        all,
+        by: listed.format(titles),
+        /** The pages that show one, and whether anything beside the pages does. */
+        pages: pages.flatMap(({ page, sources }) => (sources.has(source) ? [page] : [])),
+        isBeside: rest.has(source),
+      },
+    ];
   });
 }
 
 const listed = new Intl.ListFormat("en", { type: "conjunction" });
+
+/** Where it comes, and what it would read. */
+const aboutOf = ({ screens, notice }: Alert) =>
+  [
+    screens ? "On this screen." : "On all your screens.",
+    notice && "It shows notifications of Windows, so it is added switched off.",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
 /** For the button that is next once what had the focus is gone. */
 export const takeFocus = (button: HTMLButtonElement | null) => button?.focus();
@@ -76,6 +97,10 @@ export function UseScreen({ name, isNext, onDone }: Props) {
   const around = useAround();
   const [kinds, setKinds] = useState<WireConnectionKind[]>();
   const [chosen, setChosen] = useState<Record<string, string>>({});
+  /** For which kinds each page has one of its own, and which. */
+  const [split, setSplit] = useState<Record<string, boolean>>({});
+  const [onPages, setOnPages] = useState<Record<string, Record<string, string>>>({});
+  const [isWithAlerts, setWithAlerts] = useState(false);
   const [isBusy, setBusy] = useState(false);
   const [why, setWhy] = useState<string>();
   useEffect(() => {
@@ -89,6 +114,8 @@ export function UseScreen({ name, isNext, onDone }: Props) {
   const wanted = wantedBy(screen, around, kinds);
   const missing = wanted.filter(({ all }) => all.length === 0);
   const pick = ({ kind, all }: (typeof wanted)[number]) => chosen[kind.for] ?? all[0]?.id;
+  const pickOn = (page: string, one: (typeof wanted)[number]) => onPages[page]?.[one.kind.for] ?? pick(one);
+  const { alerts = [] } = screen;
   const make = async () => {
     setBusy(true);
     setWhy(undefined);
@@ -99,10 +126,18 @@ export function UseScreen({ name, isNext, onDone }: Props) {
         return id ? [[one.kind.for, id]] : [];
       }),
     );
-    const not = await copy("screens", id, { from: name, connections });
+    const pages: Record<string, Record<string, string>> = {};
+    for (const one of wanted.filter(({ kind, all }) => split[kind.for] && all.length > 0))
+      for (const { id } of one.pages) pages[id] = { ...pages[id], [one.kind.for]: pickOn(id, one) as string };
+    const { not, say: more } = await copySaying("screens", id, {
+      from: name,
+      connections,
+      pages,
+      alerts: isWithAlerts,
+    });
     setBusy(false);
-    if (not) return setWhy(not.say);
-    say(`“${screen.title}” is one of your screens now.`);
+    if (not && not.code !== "alerts") return setWhy(not.say);
+    say([`“${screen.title}” is one of your screens now.`, not?.say ?? more].filter(Boolean).join(" "));
     onDone();
     go("edit", id);
   };
@@ -115,21 +150,60 @@ export function UseScreen({ name, isNext, onDone }: Props) {
       <h3>{screen.title}</h3>
       {wanted
         .filter(({ all }) => all.length > 0)
-        .map((one) => (
-          <Field key={one.kind.for} label={one.by ? `${one.kind.title} for ${one.by}` : one.kind.title}>
-            <Choice
-              value={pick(one)}
-              options={one.all.map(({ id, name }) => ({ value: id, title: name }))}
-              onChange={({ target }) => setChosen({ ...chosen, [one.kind.for]: target.value })}
-            />
-          </Field>
-        ))}
+        .map((one) => {
+          const { kind, all, by, pages, isBeside } = one;
+          const field = (key: string, label: string, value: string | undefined, onValue: (id: string) => void) => (
+            <Field key={key} label={label}>
+              <Choice
+                value={value}
+                options={all.map(({ id, name }) => ({ value: id, title: name }))}
+                onChange={({ target }) => onValue(target.value)}
+              />
+            </Field>
+          );
+          const isSplit = split[kind.for] === true;
+          const forAll = (label: string) =>
+            field("all", label, pick(one), (id) => setChosen({ ...chosen, [kind.for]: id }));
+          return (
+            <Fragment key={kind.for}>
+              {isSplit
+                ? pages.map((page) =>
+                    field(page.id, `${kind.title} on ${page.title}`, pickOn(page.id, one), (id) =>
+                      setOnPages({ ...onPages, [page.id]: { ...onPages[page.id], [kind.for]: id } }),
+                    ),
+                  )
+                : forAll(by ? `${kind.title} for ${by}` : kind.title)}
+              {isSplit && isBeside && forAll(`${kind.title} beside the pages`)}
+              {all.length > 1 && pages.length > 1 && (
+                <Tick checked={isSplit} onChange={({ target }) => setSplit({ ...split, [kind.for]: target.checked })}>
+                  Choose it for each page
+                </Tick>
+              )}
+            </Fragment>
+          );
+        })}
       {missing.map(({ kind, by }) => (
         <Note key={kind.for}>
           <p>{`For ${by || "some of it"} you have no connection yet: ${kind.title}. Until then that stays empty.`}</p>
           <Button onClick={() => connect(kind.for)}>{`Connect: ${kind.title}`}</Button>
         </Note>
       ))}
+      {alerts.length > 0 && (
+        <div className={styles.alerts}>
+          <Tick checked={isWithAlerts} onChange={({ target }) => setWithAlerts(target.checked)}>
+            Add its alerts to mine too
+          </Tick>
+          <ul>
+            {alerts.map((alert) => (
+              <li key={alert.id}>
+                {alert.title}
+                <small>{aboutOf(alert)}</small>
+              </li>
+            ))}
+          </ul>
+          <small>One that needs something you don't have is added switched off too. You find them under Rules.</small>
+        </div>
+      )}
       {why && (
         <Note kind="alert">
           <p>{why}</p>

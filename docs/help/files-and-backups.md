@@ -10,9 +10,12 @@ Drop it on the studio, or in Edit press **File** and then **Open a file…**. Si
 
 1. In Edit, press **File**, then **Export this page…** or **Export this screen…**. For a theme, press **File** in Theme, then **Export this theme…**. For a widget of your own, choose it in [Widgets](studio:widgets) and press **Export this widget…**, which is also under **File** where you change it.
 2. Type a **Name**. **Made by** can be left empty.
-3. Read what is **In the file** and what is **Left out**, and press **Save the file**. It goes with your downloads.
+3. For a page or a screen, choose under **With its alerts** whether alerts go along: **None**, those **Of this screen**, which name it or a page or a card in it, or **All**.
+4. Read what is **In the file** and what is **Left out**, and press **Save the file**. It goes with your downloads.
 
 Sidegrid leaves out the addresses, keys and names of yours that it recognises. It can't recognise them all, so check your titles, texts and pictures before you give it away.
+
+An alert that shows notifications goes without the programs it is for. What you allowed on this PC never goes along.
 
 **Save as template**, under **File** in Edit, keeps a screen as something new screens can start from.
 

@@ -41,6 +41,12 @@
 .rows[data-across="auto"] {
   grid-template-columns: repeat(auto-fit, minmax(min(var(--wide, 120px), 100%), 1fr));
 }
+/* Four never lie as three and one: all beside each other, or two and two. The large number is what is lacking for four, or below 0. */
+.list[data-rows="4"] > .rows[data-fill][data-across="auto"] {
+  --four: calc((var(--wide, 120px) * 4 + var(--gap) * 3 - 100%) * 999);
+  --least: max(var(--wide, 120px), min((100% - var(--gap)) / 2, var(--four)));
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--least), 100%), 1fr));
+}
 .rows[data-across="all"] {
   flex: 1;
   grid-template-columns: none;
@@ -52,6 +58,24 @@
   flex: 1;
   align-content: stretch;
   grid-auto-rows: minmax(min-content, 1fr);
+}
+/* Each item has two rows, and shares them with those beside it: the first is as high in all of them. */
+.rows[data-aligned] {
+  grid-auto-rows: minmax(min-content, 2fr) minmax(min-content, 3fr);
+}
+.rows[data-aligned] > .item,
+.rows[data-aligned] > .item > .col,
+.rows[data-aligned] > .item > .col > .col:only-child {
+  display: grid;
+  grid-row: span 2;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: subgrid;
+  row-gap: 4px;
+}
+/* It takes the room there is, and never makes the two rows higher for the others. */
+.rows[data-aligned] > .item > .col > .col:only-child > :only-child {
+  grid-row: span 2;
+  contain: size;
 }
 [data-overflow="scroll"] > .rows {
   overflow-y: auto;

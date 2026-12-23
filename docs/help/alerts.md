@@ -78,3 +78,7 @@ An alert can also show a notification of a program, such as a message.
 The alert is for the programs you tick. With **Any you allow** it also shows those you allow later, for another alert.
 
 Sidegrid reads no notification until you allow a program, and then only those of the programs you allowed. What you allow in a new alert counts once you add it. The cross beside a program ends that for all alerts. Windows has to allow it too: when it doesn't, that stands here.
+
+### Every program
+
+To name none of them, press and hold **Hold to allow** beside **Every program**. Then Sidegrid reads the notifications of all programs, those you install later too, and what they say can be read on your displays: private messages and codes to sign in as well. **Only those I allow** ends it. It is off until you hold that, and no file and no backup switches it on. While it is on, the field above only chooses programs for this alert, or leaves them out.

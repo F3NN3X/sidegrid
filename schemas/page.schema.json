@@ -27,7 +27,7 @@
     },
     "rail": {
       "type": "boolean",
-      "description": "false: no item in the rail."
+      "description": "false: no item in the rail. A swipe, and next and back, still come to it."
     },
     "badge": {
       "$ref": "condition.schema.json",

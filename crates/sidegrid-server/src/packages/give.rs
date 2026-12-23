@@ -1,8 +1,11 @@
 //! What the user gives away: a page, a screen, a widget or a theme of theirs as a package, with everything of theirs it uses. What is only theirs
 //! stays here, and they are told what that is before anything is saved.
+mod alerts;
 mod own;
 mod pictures;
 mod theme;
+
+pub use alerts::Which;
 
 use super::Not;
 use super::wrap::{Wrapped, errors, short, texts};
@@ -37,6 +40,8 @@ pub struct Wanted {
     pub name: String,
     /// A screen, a theme or a widget.
     pub kind: Kind,
+    /// The alerts that go with a screen. None: none do.
+    pub alerts: Option<Which>,
     pub title: Option<String>,
     pub author: Option<String>,
 }
@@ -192,7 +197,11 @@ fn take_away(doc: &mut Value, is_gone: &dyn Fn(&str) -> bool) {
 
 impl Making<'_> {
     fn doc(&self, kind: Kind, id: &str) -> Result<Value, Not> {
-        let read = self.store.read(&Doc::new(kind, Some(id))?)?;
+        self.parsed(&Doc::new(kind, Some(id))?)
+    }
+
+    fn parsed(&self, doc: &Doc) -> Result<Value, Not> {
+        let read = self.store.read(doc)?;
         let json = read
             .json
             .strip_prefix(b"\xef\xbb\xbf")
@@ -311,6 +320,7 @@ impl Making<'_> {
             }
         });
         take_away(&mut doc, &|widget| self.without.contains_key(widget));
+        self.bring_alerts(&mut doc)?;
         neutral_ids(&mut doc, &self.own, &self.parts);
         let only = self.wanted.page.as_ref();
         let only = only.and_then(|_| Some(doc["pages"][0]["id"].as_str()?.to_string()));
@@ -392,6 +402,7 @@ impl Making<'_> {
             ),
         };
         made.inside.insert(0, Line(line, None));
+        self.tell_alerts(made, &mut doc, &new);
         made.all.docs.insert(format!("{folder}/screen.json"), doc);
         Ok(())
     }
@@ -547,6 +558,7 @@ fn say(what: Left) -> &'static str {
         Left::Page => "Touches that open another page",
         Left::RailKey => "Keys of the rail, with the touch that was left out",
         Left::Rule => "Rules that need something that was left out",
+        Left::Alert => "Alerts that need something that was left out",
     }
 }
 

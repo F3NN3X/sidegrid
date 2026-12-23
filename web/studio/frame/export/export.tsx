@@ -1,11 +1,12 @@
 // A page, a screen, a theme or a widget of the user's own as one file, for somebody else. What is in it and what isn't is seen before it is saved.
 import { useEffect, useId, useRef, useState } from "react";
-import type { WireExport, WireMakeExport, WireMay } from "../../../formats/types.ts";
+import type { Alerts, WireExport, WireMakeExport, WireMay } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
 import { Field, Text } from "../../../ui/field.tsx";
 import { Note } from "../../../ui/note.tsx";
-import { files } from "../../files/use.ts";
+import { Segments } from "../../../ui/segments.tsx";
+import { files, useFile } from "../../files/use.ts";
 import { ask, send } from "../../server.ts";
 import { say } from "../messages.tsx";
 import { type Said, whyNot } from "../open/offer.ts";
@@ -24,6 +25,9 @@ const UNSAVED = "Your last changes aren't saved yet, so they wouldn't be in it. 
 /** What it says of itself, but for what it is called: the user has just written that. */
 const saysOf = ({ title, inside, left }: WireExport) =>
   JSON.stringify([inside.map(({ say, more }) => [say.replace(`“${title}”`, "“”"), more]), left]);
+
+const NO_ALERTS: Alerts = { format: 1, alerts: [] };
+type With = NonNullable<WireMakeExport["alerts"]> | "none";
 
 const said = (say: string): Said => ({ code: "", say, problems: [], more: 0 });
 
@@ -49,22 +53,28 @@ export default function Export({ what, onClose }: { what: What; onClose: () => v
   const [author, setAuthor] = useState("");
   const [why, setWhy] = useState<Said>();
   const [isBusy, setBusy] = useState(true);
+  const [alerts, setAlerts] = useState<With>("none");
+  const { doc: { alerts: mine } = NO_ALERTS } = useFile("alerts", undefined, NO_ALERTS);
   /** What the one that is made was called, and by whom. */
   const as = useRef("");
   const form = useId();
   /** What it is called where it comes from. */
   const first = useRef<string>(undefined);
   const isSaved = useUnsaved("export", () => author !== "" || title !== first.current);
-  const asked = JSON.stringify([title?.trim(), author.trim()]);
+  const asked = JSON.stringify([title?.trim(), author.trim(), alerts]);
 
   /** Has the server make it. Undefined: it didn't, and that is said. */
   const make = async (): Promise<WireExport | undefined> => {
     if (!(await files.flush())) return void setWhy(said(UNSAVED));
     const more = { title: title?.trim() || undefined, author: author.trim() || undefined };
-    const answer = await send("POST", "/api/export", { ...what, ...more });
+    const answer = await send("POST", "/api/export", {
+      ...what,
+      ...more,
+      alerts: alerts === "none" ? undefined : alerts,
+    });
     if (!answer.ok) return void setWhy(await whyNot(answer));
     const now = (await answer.json()) as WireExport;
-    as.current = JSON.stringify([title?.trim() ?? now.title, author.trim()]);
+    as.current = JSON.stringify([title?.trim() ?? now.title, author.trim(), alerts]);
     first.current ??= now.title;
     setTitle((typed) => typed ?? now.title);
     setMade(now);
@@ -76,8 +86,8 @@ export default function Export({ what, onClose }: { what: What; onClose: () => v
     await doing().catch(() => setWhy(said(GONE)));
     setBusy(false);
   };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: once, when it opens.
-  useEffect(() => void during(make), []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: when it opens, and with other alerts: what is in it is seen before it is saved.
+  useEffect(() => void during(make), [alerts]);
 
   const save = async () => {
     const now = made && asked === as.current ? made : await make();
@@ -133,6 +143,22 @@ export default function Export({ what, onClose }: { what: What; onClose: () => v
             <Field label="Made by" hint="Everybody who gets the file can read this. Left empty, it names nobody.">
               <Text value={author} maxLength={LONGEST} onChange={(event) => setAuthor(event.target.value)} />
             </Field>
+            {what.kind === "screen" && mine.length > 0 && (
+              <Field
+                label="With its alerts"
+                hint={`Of this ${word} are those that name it, or a page or a card in it. The programs whose notifications one shows never go along.`}
+              >
+                <Segments
+                  options={[
+                    { value: "none", title: "None", off: isBusy },
+                    { value: "own", title: `Of this ${word}`, off: isBusy },
+                    { value: "all", title: "All", off: isBusy },
+                  ]}
+                  value={alerts}
+                  onValue={setAlerts}
+                />
+              </Field>
+            )}
             <List title={`In the file (${inWords(made.bytes)})`} lines={made.inside} />
             {made.left.length > 0 && <List title="Left out" lines={made.left} />}
             <Note>

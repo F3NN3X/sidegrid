@@ -44,6 +44,10 @@
       "type": "boolean",
       "description": "Shares all the height there is."
     },
+    "aligned": {
+      "type": "boolean",
+      "description": "With fill: the first part of each item, such as a ring, is as high as that of those beside it, and what follows begins on the same line. as is a column of two parts then, or of such a column for each kind of item. A column with one part has the room of both."
+    },
     "gap": {
       "type": "number",
       "description": "The space between them.",

@@ -13,6 +13,7 @@ import type { Editing } from "../editing.ts";
 import { LONGEST_TITLE } from "../pages/changes.ts";
 import { OnPage } from "../pinned/panel.tsx";
 import { onPage, put, setGrid, takenBy } from "./changes.ts";
+import { CommonConnection } from "./common-connection.tsx";
 import styles from "./shown.module.css";
 
 /** What a grid has when it doesn't say, and the most of each. */
@@ -71,6 +72,7 @@ export function PagePanel({ edit }: { edit: Editing }) {
         </Line>
         {cards.length > 0 && <Tip name="choose">Choose a widget on the page to change it.</Tip>}
       </Group>
+      <CommonConnection edit={edit} cards={cards} />
       <Group title="Shown by itself">
         <Rules key={id} {...{ id: edit.id, file, screen, is: edit.is, drawn: edit.drawn }} only={id} />
         <Buttons>

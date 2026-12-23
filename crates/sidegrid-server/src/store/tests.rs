@@ -863,7 +863,7 @@ fn a_backup_from_a_file_allows_nothing_and_has_no_key() {
     scratch.put("state/displays.json", &here.to_string());
     let store = scratch.open();
     let settings = br#"{ "format": 1, "units": { "wind": "kn" }, "safety": { "agents": true, "stream": true },
-        "network": { "others": true, "port": 4002, "pages": ["http://192.168.1.20"] }, "notices": { "apps": ["Mail"] }, "start": { "login": true }, "updates": { "packages": true } }"#;
+        "network": { "others": true, "port": 4002, "pages": ["http://192.168.1.20"] }, "notices": { "apps": ["Mail"], "every": true }, "start": { "login": true }, "updates": { "packages": true } }"#;
     let theirs = |id: &str| json!({ "id": id, "title": id, "kind": "page", "press": true, "answer": true, "panel": { "port": "there" }, "key": format!("sha256:{}", "0".repeat(64)) });
     let window = |id: &str, path: Option<&str>| {
         let mut one = json!({ "id": id, "title": id, "kind": "window", "monitor": "Example 27" });
@@ -940,6 +940,24 @@ fn a_backup_from_a_file_allows_nothing_and_has_no_key() {
     store.restore(&made, true).expect("restored");
     let now = read("state/settings.json");
     assert_eq!(now, json!({ "format": 1, "debug": true }));
+
+    // That every program may be read is held for each time, also when the backup is one of this PC.
+    let notices = |notices: Value| json!({ "format": 1, "notices": notices }).to_string();
+    let [every, some] = [
+        json!({ "apps": ["Mail"], "every": true }),
+        json!({ "apps": ["Chat"] }),
+    ];
+    scratch.put("state/settings.json", &notices(every));
+    let with = store.back_up().expect("a backup").name;
+    scratch.put("state/settings.json", &notices(some));
+    let without = store.back_up().expect("a backup").name;
+    store.restore(&with, false).expect("restored");
+    let now = read("state/settings.json");
+    assert_eq!(now["notices"], json!({ "apps": ["Mail"] }));
+    scratch.put("state/settings.json", &notices(json!({ "every": true })));
+    store.restore(&without, false).expect("restored");
+    let now = read("state/settings.json");
+    assert_eq!(now["notices"], json!({ "apps": ["Chat"], "every": true }));
 
     // One that was made here brings back which touchscreen it had.
     scratch.put("state/displays.json", &here.to_string());

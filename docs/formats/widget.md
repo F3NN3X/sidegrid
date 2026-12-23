@@ -187,6 +187,7 @@ A number.
 | `max` | number | The highest it can be. | no |
 | `step` | number | How far one press goes. | no |
 | `unit` | [Unit](README.md#unit) | Shown after the number. | no |
+| `more` | `true` or `false` | Folded away under More settings. Left out: false. | no |
 
 It also has the fields every form of [Setting](#setting) has.
 
@@ -342,6 +343,22 @@ What a finger does that swipes across. One that begins here never turns the disp
 | `right` | [Actions](conditions-and-actions.md#actions) | What a swipe to the right does, as back to the page before. | no |
 | `if` | [Condition](conditions-and-actions.md#condition) | Only while this holds. Otherwise the swipe is the display's. | no |
 
+## ElementLevels
+
+When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit: a number, or the setting that has it, such as set.hot. Without any of them it never has a colour.
+
+It is one of:
+
+- `load`, `temp`, `drive-temp` or `full`
+- an object, with the fields below
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `lit` | number or [ValueName](README.md#valuename) | Worth a look. | no |
+| `warning` | number or [ValueName](README.md#valuename) | Not good. | no |
+| `danger` | number or [ValueName](README.md#valuename) | Wrong. | no |
+| `low` | `true` | Low is what's bad: each level starts at its number and goes down. | no |
+
 ## SoundLevels
 
 From how many dB on it is amber, and red.
@@ -357,7 +374,7 @@ A level line across a graph.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `at` | number or [ValueName](README.md#valuename) | Where it lies: a number in the unit of the first value, or a value. The scale reaches as far as it, unless min or max say where that ends. | yes |
+| `at` | number or [ValueName](README.md#valuename) | Where it lies: a number in the unit of the first value, or a value. The scale reaches up to it, also above max. One at the very bottom or below isn't drawn. | yes |
 | `role` | `dim`, `lit`, `ok`, `info`, `warning` or `danger` | Its colour. dim when left out. | no |
 
 ## Pick

@@ -11,7 +11,9 @@ import { type Becomes, FormField } from "./field.tsx";
 import { Fold } from "./fold.tsx";
 import { type Chosen, fits, GONE, isDefault, nowOf, put } from "./settings.ts";
 
-/** More than so many are too many to look through: the first ones stay, and the others are folded. */
+/**
+ * More than so many are too many to look through: the first ones stay, and the others are folded. So are those that say it of themselves.
+ */
 const [MANY, FIRST] = [11, 7];
 
 interface Props {
@@ -79,8 +81,9 @@ export function Form({ title, id, settings, chosen, hidden = [], onChange, child
   const isShown = (one: Setting) =>
     (!off.includes(one.id) && !hidden.includes(one.id)) || !fits(one, values.get(one.id));
   const shown = settings.filter(isShown);
-  const first = shown.length > MANY ? shown.slice(0, FIRST) : shown;
-  const rest = shown.slice(first.length);
+  const usual = shown.filter((one) => !("more" in one && one.more));
+  const first = usual.length > MANY ? usual.slice(0, FIRST) : usual;
+  const rest = shown.filter((one) => !first.includes(one));
   const field = (setting: Setting) => (
     <FormField key={setting.id} setting={setting} value={values.get(setting.id)} onChange={change} />
   );

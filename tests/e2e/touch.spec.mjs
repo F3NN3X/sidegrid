@@ -242,7 +242,8 @@ test("a key is down at once, does what its command asks for, and says how it wen
 
 test("a pointer that goes up outside the page leaves the swipes after it", async ({ page }) => {
   const { display, touch, turned } = await opened(page, {
-    screen: { ...screen, pages: [screen.pages[1], screen.pages[0]] },
+    // One that the rail leaves out is reached as any other.
+    screen: { ...screen, pages: [screen.pages[1], { ...screen.pages[0], rail: false }] },
   });
   try {
     await page.mouse.move(500, 450);

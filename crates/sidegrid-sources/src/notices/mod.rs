@@ -1,5 +1,5 @@
-//! Windows' notifications, of the apps that a person has chosen. It is off until `notices.apps` has something in it, asks only for
-//! Windows' status until then, and asks for nothing by itself: when Windows has not allowed it, it says so and waits. What a
+//! Windows' notifications, of the apps that a person has chosen, or of every one. It is off until `notices.apps` has something in it or
+//! `notices.every` is on, asks only for Windows' status until then, and asks for nothing by itself: when Windows has not allowed it, it says so and waits. What a
 //! notification says is handed to the host and never logged. The ones that were there before it started are not handed over.
 #[cfg(test)]
 mod tests;
@@ -25,6 +25,28 @@ pub enum Access {
     NotAllowed,
 }
 
+/// Whose notifications are read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Apps {
+    /// Also of those that are installed later.
+    Every,
+    /// As they are written in the settings, lowercase.
+    These(Vec<String>),
+}
+
+impl Apps {
+    fn is_none(&self) -> bool {
+        matches!(self, Self::These(all) if all.is_empty())
+    }
+
+    pub fn has(&self, app: &str) -> bool {
+        match self {
+            Self::Every => true,
+            Self::These(all) => all.contains(&app.to_lowercase()),
+        }
+    }
+}
+
 /// Windows' own listener.
 pub trait Listener: Send + Sync + 'static {
     fn access(&self) -> Access;
@@ -33,8 +55,8 @@ pub trait Listener: Send + Sync + 'static {
     fn watch(&self, wake: Box<dyn Fn() + Send + Sync>) -> bool;
     /// Takes the event off.
     fn unwatch(&self);
-    /// The notifications that are there now, and what they say only of the apps given (lowercase); None when Windows cannot say.
-    fn list(&self, apps: &[String]) -> Option<Vec<Notice>>;
+    /// The notifications that are there now, and what they say only of the apps given; None when Windows cannot say.
+    fn list(&self, apps: &Apps) -> Option<Vec<Notice>>;
 }
 
 #[cfg(windows)]
@@ -52,7 +74,7 @@ impl Listener for System {
         false
     }
     fn unwatch(&self) {}
-    fn list(&self, _apps: &[String]) -> Option<Vec<Notice>> {
+    fn list(&self, _apps: &Apps) -> Option<Vec<Notice>> {
         None
     }
 }
@@ -84,16 +106,20 @@ impl<L: Listener> Notices<L> {
     }
 }
 
-/// The apps that were chosen, as they are written in the settings, lowercase; none when nothing is.
-fn chosen(context: &Context) -> Vec<String> {
-    context
+/// The apps that were chosen; none when nothing is.
+fn chosen(context: &Context) -> Apps {
+    if context.setting("notices.every").and_then(|v| v.as_bool()) == Some(true) {
+        return Apps::Every;
+    }
+    let apps = context
         .setting("notices.apps")
         .and_then(|v| v.as_array().cloned())
         .into_iter()
         .flatten()
         .filter_map(|v| v.as_str().map(str::to_lowercase))
         .filter(|a| !a.is_empty())
-        .collect()
+        .collect();
+    Apps::These(apps)
 }
 
 /// What it has done, so that it can be undone: also when the source is stopped in the middle of a wait, which drops this.
@@ -161,12 +187,12 @@ impl<L: Listener> Source for Notices<L> {
             loop {
                 let apps = chosen(context);
                 // Whether Windows allows it is asked at each look; nothing is asked while nothing is chosen.
-                let access = if apps.is_empty() {
+                let access = if apps.is_none() {
                     None
                 } else {
                     self.ask(|l| l.access()).await
                 };
-                let state = match (apps.is_empty(), access) {
+                let state = match (apps.is_none(), access) {
                     (true, _) => Some(State::Ok {
                         note: Some("Off until apps are chosen.".into()),
                     }),
@@ -180,7 +206,7 @@ impl<L: Listener> Source for Notices<L> {
                 };
                 if let Some(state) = state {
                     // A call that has not come back leaves what was handed over as it is; anything else lets it go.
-                    if !(access.is_none() && !apps.is_empty()) {
+                    if !(access.is_none() && !apps.is_none()) {
                         self.let_go(&mut held).await;
                     }
                     if said.as_ref() != Some(&state) {
@@ -213,7 +239,7 @@ impl<L: Listener> Source for Notices<L> {
                         None => {}
                         Some(known) => {
                             for n in list.iter().filter(|n| !known.contains(&n.id)) {
-                                if apps.contains(&n.app.to_lowercase()) {
+                                if apps.has(&n.app) {
                                     held.handed.insert(n.id.clone(), n.app.to_lowercase());
                                     context.notice(n.clone());
                                 }
@@ -224,7 +250,7 @@ impl<L: Listener> Source for Notices<L> {
                     let gone: Vec<String> = held
                         .handed
                         .iter()
-                        .filter(|(id, app)| !there.contains(id.as_str()) || !apps.contains(app))
+                        .filter(|(id, app)| !there.contains(id.as_str()) || !apps.has(app))
                         .map(|(id, _)| id.clone())
                         .collect();
                     for id in gone {

@@ -22,7 +22,7 @@ To leave a page without all of this, go to **Page**, press beside the widgets, a
 
 Most screens that are ready to start with have a rail already. Press it in **Pinned**. **What is on it** lists its keys in their order, from the top or from the left. The arrows move one, the cross takes it away, and a press opens it.
 
-- **The pages** has a key for each page, and a new page gets its own by itself. Open it to leave a page off the rail, or to give it a mark.
+- **The pages** has a key for each page, and a new page gets its own by itself. Open it to leave a page off the rail, or to give it a mark. A page without a key is still there: a swipe comes to it, and so do **Next page** and **Previous page** of a key or a remote.
 - **Add to the rail** has the rest: a key of your own, a small widget, a space, and keys that are ready to use.
 - **A space** pushes what comes after it to the other end.
 

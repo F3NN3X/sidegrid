@@ -49,6 +49,26 @@
         { "value": "temp", "title": "Temp" }
       ],
       "if": { "value": "set.view", "is": "rings" }
+    },
+    {
+      "type": "number",
+      "id": "warm",
+      "title": "Temperature is a warning from",
+      "min": 0,
+      "max": 150,
+      "default": 75,
+      "unit": "°C",
+      "more": true
+    },
+    {
+      "type": "number",
+      "id": "hot",
+      "title": "Temperature is danger from",
+      "min": 0,
+      "max": 150,
+      "default": 88,
+      "unit": "°C",
+      "more": true
     }
   ],
   "presets": [{ "id": "rings", "title": "Rings", "set": { "view": "rings" } }],
@@ -73,7 +93,7 @@
           {
             "col": [
               {
-                "stat": "gpus.{set.device}.temp",
+                "stat": "gpus.{set.device}.temp", "levels": { "warning": "set.warm", "danger": "set.hot" },
                 "label": "Temp",
                 "if": { "value": "gpus.{set.device}.temp", "above": -1 }
               },
@@ -94,7 +114,7 @@
                 "drop": 3
               },
               {
-                "stat": "gpus.{set.device}.hotspot",
+                "stat": "gpus.{set.device}.hotspot", "levels": { "warning": "set.warm", "danger": "set.hot" },
                 "label": "Hot spot",
                 "if": { "value": "gpus.{set.device}.hotspot", "above": -1 },
                 "id": "gpu-hotspot",
@@ -174,7 +194,7 @@
         { "gauge": "gpus.{set.device}.load", "label": "", "grow": 1 },
         {
           "col": [
-            { "number": "gpus.{set.device}.temp", "size": "L", "if": "gpus.{set.device}.temp" },
+            { "number": "gpus.{set.device}.temp", "levels": { "warning": "set.warm", "danger": "set.hot" }, "size": "L", "if": "gpus.{set.device}.temp" },
             { "number": "gpus.{set.device}.power", "size": "M", "if": "gpus.{set.device}.power", "drop": 1 }
           ],
           "grow": 1,
@@ -190,7 +210,7 @@
           "rings": ["gpus.{set.device}.{set.outer}", "gpus.{set.device}.{set.inner}"],
           "roles": ["series-1", "series-2"],
           "grow": 1,
-          "middle": { "number": "gpus.{set.device}.temp", "align": "center" }
+          "middle": { "number": "gpus.{set.device}.temp", "levels": { "warning": "set.warm", "danger": "set.hot" }, "align": "center" }
         },
         {
           "col": [
@@ -226,7 +246,7 @@
                   "if": { "value": "set.outer", "is": "power-share" }
                 },
                 {
-                  "stat": "gpus.{set.device}.temp",
+                  "stat": "gpus.{set.device}.temp", "levels": { "warning": "set.warm", "danger": "set.hot" },
                   "label": "Temp",
                   "grow": 1,
                   "if": { "value": "set.outer", "is": "temp" }
@@ -256,7 +276,7 @@
                   "if": { "value": "set.inner", "is": "power-share" }
                 },
                 {
-                  "stat": "gpus.{set.device}.temp",
+                  "stat": "gpus.{set.device}.temp", "levels": { "warning": "set.warm", "danger": "set.hot" },
                   "label": "Temp",
                   "grow": 1,
                   "if": { "value": "set.inner", "is": "temp" }

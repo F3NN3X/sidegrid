@@ -224,26 +224,26 @@ export type Request = string | RequestOptions;
  */
 export type Auth = BearerAuth | BasicAuth | HeaderAuth | QueryAuth;
 /**
- * When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit. Without any of them it never has a colour.
+ * When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit: a number, or the setting that has it, such as set.hot. Without any of them it never has a colour.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
- * via the `definition` "Levels".
+ * via the `definition` "ElementLevels".
  */
-export type Levels =
+export type ElementLevels =
   | ("load" | "temp" | "drive-temp" | "full")
   | {
       /**
        * Worth a look.
        */
-      lit?: number;
+      lit?: number | ValueName;
       /**
        * Not good.
        */
-      warning?: number;
+      warning?: number | ValueName;
       /**
        * Wrong.
        */
-      danger?: number;
+      danger?: number | ValueName;
       /**
        * Low is what's bad: each level starts at its number and goes down.
        */
@@ -385,6 +385,32 @@ export type Glow = null | GlowStyle;
  * via the `definition` "FreeColor".
  */
 export type FreeColor = string;
+/**
+ * When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit. Without any of them it never has a colour.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Levels".
+ */
+export type Levels =
+  | ("load" | "temp" | "drive-temp" | "full")
+  | {
+      /**
+       * Worth a look.
+       */
+      lit?: number;
+      /**
+       * Not good.
+       */
+      warning?: number;
+      /**
+       * Wrong.
+       */
+      danger?: number;
+      /**
+       * Low is what's bad: each level starts at its number and goes down.
+       */
+      low?: true;
+    };
 /**
  * The colour of a line in a graph.
  *
@@ -1066,7 +1092,7 @@ export interface Bar {
       };
   min?: Bound;
   max?: Bound;
-  levels?: Levels;
+  levels?: ElementLevels;
   format?: ValueFormat;
   unit?: Unit;
   do?: ValueName;
@@ -1126,7 +1152,7 @@ export interface Blocks {
       };
   min?: Bound;
   max?: Bound;
-  levels?: Levels;
+  levels?: ElementLevels;
   format?: ValueFormat;
   unit?: Unit;
   blocks: ValueName;
@@ -1713,7 +1739,7 @@ export interface Chart {
       };
   min?: Bound;
   max?: Bound;
-  levels?: Levels;
+  levels?: ElementLevels;
   format?: ValueFormat;
   unit?: Unit;
   chart: ValueName;
@@ -2119,7 +2145,7 @@ export interface Number {
       };
   min?: Bound;
   max?: Bound;
-  levels?: Levels;
+  levels?: ElementLevels;
   format?: ValueFormat;
   unit?: Unit;
   number: ValueName;
@@ -2168,7 +2194,7 @@ export interface Stat {
       };
   min?: Bound;
   max?: Bound;
-  levels?: Levels;
+  levels?: ElementLevels;
   format?: ValueFormat;
   unit?: Unit;
   stat: ValueName;
@@ -2293,7 +2319,7 @@ export interface Gauge {
       };
   min?: Bound;
   max?: Bound;
-  levels?: Levels;
+  levels?: ElementLevels;
   format?: ValueFormat;
   unit?: Unit;
   gauge: ValueName;
@@ -2336,7 +2362,7 @@ export interface Rings {
       };
   min?: Bound;
   max?: Bound;
-  levels?: Levels;
+  levels?: ElementLevels;
   format?: ValueFormat;
   unit?: Unit;
   /**
@@ -2605,7 +2631,7 @@ export interface Trend {
       };
   min?: Bound;
   max?: Bound;
-  levels?: Levels;
+  levels?: ElementLevels;
   format?: ValueFormat;
   unit?: Unit;
   /**
@@ -2671,7 +2697,7 @@ export interface Trend {
  */
 export interface TrendLine {
   /**
-   * Where it lies: a number in the unit of the first value, or a value. The scale reaches as far as it, unless min or max say where that ends.
+   * Where it lies: a number in the unit of the first value, or a value. The scale reaches up to it, also above max. One at the very bottom or below isn't drawn.
    */
   at: number | ValueName;
   /**
@@ -2715,7 +2741,7 @@ export interface Heat {
       };
   min?: Bound;
   max?: Bound;
-  levels?: Levels;
+  levels?: ElementLevels;
   format?: ValueFormat;
   unit?: Unit;
   heat: ValueName;
@@ -2864,6 +2890,10 @@ export interface Repeat {
    * Shares all the height there is.
    */
   fill?: boolean;
+  /**
+   * With fill: the first part of each item, such as a ring, is as high as that of those beside it, and what follows begins on the same line. as is a column of two parts then, or of such a column for each kind of item. A column with one part has the room of both.
+   */
+  aligned?: boolean;
   /**
    * The space between them.
    */
@@ -3240,7 +3270,7 @@ export interface Fader {
       };
   min?: Bound;
   max?: Bound;
-  levels?: Levels;
+  levels?: ElementLevels;
   format?: ValueFormat;
   unit?: Unit;
   do: ValueName;
@@ -4211,7 +4241,7 @@ export interface ElementList {
 export interface ElementReading {
   min?: Bound;
   max?: Bound;
-  levels?: Levels;
+  levels?: ElementLevels;
   format?: ValueFormat;
   unit?: Unit;
 }
@@ -4570,6 +4600,10 @@ export interface NumberSetting {
    */
   step?: number;
   unit?: Unit;
+  /**
+   * Folded away under More settings. Left out: false.
+   */
+  more?: boolean;
 }
 /**
  * Text.
@@ -4853,7 +4887,7 @@ export interface Page {
   theme?: ThemeChoice;
   background?: ScreenBackground;
   /**
-   * false: no item in the rail.
+   * false: no item in the rail. A swipe, and next and back, still come to it.
    */
   rail?: boolean;
   badge?: Condition;
@@ -5660,6 +5694,12 @@ export interface Screen {
    */
   pinned?: Pinned[];
   island?: Island;
+  /**
+   * Only in a package: alerts that go with the screen. Whoever uses it is asked, and then they are among their own. One for this screen alone names it in screens.
+   *
+   * @maxItems 300
+   */
+  alerts?: Alert[];
 }
 /**
  * The display it was made for.
@@ -6211,6 +6251,10 @@ export interface NoticeSettings {
    * @maxItems 60
    */
   apps?: string[];
+  /**
+   * Of every program, also of those that are installed later. It never comes from a file or a backup of another PC. Left out: false.
+   */
+  every?: boolean;
 }
 /**
  * Which part of this PC the values of one processor, graphics card and network card are of.
@@ -9195,6 +9239,18 @@ export interface WireMakeCopy {
   connections?: {
     [k: string]: Id;
   };
+  /**
+   * The same for single pages, by their ids, where they show another one than the rest of the screen. Left out: every page as connections says.
+   */
+  pages?: {
+    [k: string]: {
+      [k: string]: Id;
+    };
+  };
+  /**
+   * The alerts that go with a screen of a package are added to the user's, each switched off that needs something that isn't here. When that can't be done the screen is made all the same, and the refusal has the code alerts. Left out: false.
+   */
+  alerts?: boolean;
 }
 /**
  * For a screen: the display it is for. Left out: as it was.
@@ -9222,6 +9278,10 @@ export interface WireMakeExport {
    */
   name: string;
   page?: Id;
+  /**
+   * Which alerts go with a screen or a page. own: those that name it, or a page or a card in it. all: every one. Left out: none. The programs that one about notifications is for never go.
+   */
+  alerts?: "own" | "all";
   /**
    * What people see. Left out: as it is called.
    */
@@ -10084,6 +10144,10 @@ export interface WireSaved {
    * The document was changed by hand while it was saved: where that text is now, in the data folder. Left out when it was not.
    */
   copy?: string;
+  /**
+   * Of a copy: what the user has to know of it, such as which of its alerts are switched off.
+   */
+  say?: string;
 }
 /**
  * That the user has seen a text that was written by hand.

@@ -269,7 +269,8 @@ fn the_monitors_of_this_pc_are_told() {
 
 /// Installs a package that has the widgets, the theme and the screen of the test package.
 fn install(server: &Server, id: &str, change: impl FnOnce(&Path)) {
-    let made = std::env::temp_dir().join(format!("sidegrid-made-parts-{}", std::process::id()));
+    // Two tests can make one at the same time.
+    let made = server.root.with_extension("made");
     let _ = fs::remove_dir_all(&made);
     let folder = made.join(id);
     all_files(&Path::new(FIXTURES).join(id), &folder);
@@ -425,6 +426,10 @@ fn everything_there_is_can_be_copied_and_still_names_the_same() {
     let from = json!({ "from": "f3nn3x.everything/all", "connections": other });
     assert_eq!(post(server, "/api/files/screens/no/copy", &from).0, 422);
     of_screen("rack", json!({ "f3nn3x.everything/box": "home" }));
+    assert!(
+        !server.root.join("state/alerts.json").exists(),
+        "nobody asked for them"
+    );
     let rack = read(server, "mine/screens/rack/screen.json");
     assert!(!rack.to_string().contains("box.local"), "no address");
     let now = server.as_app("GET", "/api/files/screens/rack", &[], b"");
@@ -461,7 +466,7 @@ fn everything_there_is_can_be_copied_and_still_names_the_same() {
         rack["rules"][0]["when"]["all"][0]["value"],
         "pkg.f3nn3x.everything.home.cpu"
     );
-    assert!(rack.get("template").is_none());
+    assert!(rack.get("template").is_none() && rack.get("alerts").is_none());
     let picture = "/api/screens/mine/rack/files/desk.webp";
     let of_package = server.as_app(
         "GET",
@@ -792,4 +797,84 @@ fn every_change_is_told_once_whoever_made_it_and_never_to_a_display() {
         heard.contains("event: pair") && !heard.contains("event: files"),
         "{heard}"
     );
+}
+
+#[test]
+fn the_alerts_of_a_screen_come_when_they_are_asked_for_and_each_page_has_its_own_connection() {
+    let server = Server::start("alerts-come");
+    install(&server, "f3nn3x.everything", |folder| {
+        for widget in ["all", "drawn"] {
+            fs::remove_dir_all(folder.join("widgets").join(widget)).expect("away");
+        }
+        let file = folder.join("screens/all/screen.json");
+        let mut doc: Value = serde_json::from_slice(&fs::read(&file).expect("read")).expect("JSON");
+        let shows = json!({ "value": "pkg.f3nn3x.everything.*.cpu" });
+        for page in 0..2 {
+            doc["pages"][page]["cards"] = json!([{
+                "id": format!("card-{page}"), "widget": "sidegrid/value", "at": [0, 0, 6, 6], "settings": shows
+            }]);
+        }
+        // It lights a card of the second page, and another one says nothing of where it is.
+        let of_box = |id: &str, more: &str| {
+            let when = json!({ "value": "pkg.f3nn3x.everything.*.cpu", "above": 90 });
+            json!({ "id": id, "title": id, "severity": "info", "when": when, "highlight": [more] })
+        };
+        let alerts = doc["alerts"].as_array_mut().expect("a list");
+        alerts.push(of_box("lights", "card-1"));
+        let mut unsure = of_box("unsure", "");
+        unsure.as_object_mut().map(|own| own.remove("highlight"));
+        alerts.push(unsure);
+        fs::write(file, doc.to_string()).expect("written");
+        let file = folder.join("sidegrid.json");
+        let mut doc: Value = serde_json::from_slice(&fs::read(&file).expect("read")).expect("JSON");
+        doc["needs"] = json!({ "sidegrid": "2.0.0" });
+        fs::write(file, doc.to_string()).expect("written");
+    });
+    let state = |file: &str, doc: Value| {
+        fs::write(server.root.join("state").join(file), doc.to_string()).expect("written");
+    };
+    let of = "f3nn3x.everything/box";
+    let boxed =
+        |id: &str| json!({ "id": id, "title": id, "for": of, "address": "https://box.local:8006" });
+    state(
+        "connections.json",
+        json!({ "format": 1, "connections": [boxed("one"), boxed("two")] }),
+    );
+    let mine =
+        json!({ "id": "alert-1", "title": "Mine", "severity": "info", "when": "game.running" });
+    state("alerts.json", json!({ "format": 1, "alerts": [mine] }));
+    let asked = json!({
+        "from": "f3nn3x.everything/all", "connections": { of: "one" }, "pages": { "extra": { of: "two" } }, "alerts": true
+    });
+    // What the user lets their own alerts read says nothing of one that comes along.
+    let allowed = json!({ "format": 1, "notices": { "apps": ["Mail"], "every": true } });
+    state("settings.json", allowed.clone());
+    let said = copy(&server, "screens", "rack", &asked);
+    let rack = read(&server, "mine/screens/rack/screen.json");
+    let shown = [0, 1].map(|page| rack["pages"][page]["cards"][0]["settings"]["value"].clone());
+    assert_eq!(
+        shown,
+        ["one", "two"].map(|id| format!("pkg.f3nn3x.everything.{id}.cpu"))
+    );
+    let alerts = read(&server, "state/alerts.json")["alerts"].clone();
+    assert_eq!(alerts[0], mine);
+    let busy = &alerts[1];
+    // It goes to the second page.
+    assert_eq!(busy["when"]["value"], "pkg.f3nn3x.everything.two.cpu");
+    assert_eq!(
+        (&busy["screens"][0], &busy["go"]["screen"]),
+        (&json!("mine/rack"), &json!("mine/rack"))
+    );
+    // It shows notifications, there is no OBS, and nobody can tell which box the last one is about.
+    let off = [1, 2, 3, 4, 5].map(|at| alerts[at]["off"] == true);
+    assert_eq!(off, [false, true, true, false, true], "{alerts}");
+    assert_eq!(alerts[4]["when"]["value"], "pkg.f3nn3x.everything.two.cpu");
+    let say = said["say"].as_str().expect("it is said");
+    assert!(
+        say.contains("“A message”") && say.ends_with("about: “unsure”."),
+        "{say}"
+    );
+    // Nothing that comes along allows anything.
+    let now = read(&server, "state/settings.json");
+    assert_eq!(now["notices"], allowed["notices"]);
 }

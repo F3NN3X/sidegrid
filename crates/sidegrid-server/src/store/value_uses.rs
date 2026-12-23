@@ -54,6 +54,13 @@ fn has_at(at: &str, value: &Value, source: Option<&str>, is: Is<'_>) -> bool {
     }
 }
 
+/// Whether an alert that came with a screen asks about one, or says it.
+pub fn names(alert: &Value, is: Is<'_>) -> bool {
+    ["when", "until", "text"]
+        .iter()
+        .any(|key| has_at(key, &alert[*key], None, is))
+}
+
 /// Whether what a display with this screen is given or may do has one.
 fn shows(root: &Path, doc: Value, is: Is<'_>) -> bool {
     let uses = screen::shown(root, doc).uses;

@@ -4,6 +4,7 @@ import { Button } from "../../../ui/button.tsx";
 import { Details, Group } from "../../../ui/details.tsx";
 import { same } from "../../files/parts.ts";
 import { keysOf } from "../../frame/keys/list.ts";
+import { CommonConnection } from "../card/common-connection.tsx";
 import { Dress } from "../card/dress.tsx";
 import type { SetCard } from "../card/panel.tsx";
 import { type Editing, nameOfAll } from "../editing.ts";
@@ -77,6 +78,7 @@ export function SeveralPanel({ edit }: { edit: Editing }) {
           </Button>
         </div>
       </Group>
+      <CommonConnection edit={edit} cards={picked} />
       <Dress edit={edit} widget={undefined} setCard={setCard} {...commonOf(picked)} />
       {menu}
     </Details>

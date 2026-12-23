@@ -38,7 +38,9 @@ export function scaleOf({ ends, how }: Pick<Shown, "ends" | "how">, drawn: Drawn
     return { low: least - room, high: ends.high ?? most + room };
   }
   const { low, high } = isEmpty ? about(0, 0) : about(least, most);
-  return { low: ends.low ?? low, high: ends.high ?? high };
+  // A level line above where the value ends is still to be seen.
+  const above = Math.max(...at.filter(Number.isFinite), Number.NEGATIVE_INFINITY);
+  return { low: ends.low ?? low, high: ends.high === undefined ? high : Math.max(ends.high, above) };
 }
 
 /** Where a reading stands in the drawing. */
@@ -162,8 +164,9 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
         if (i === 0 && !spec.roles) mark(drawings[i], "data-role", givenRole(given) ?? one.now.role);
       });
       const { y } = placing(all[0], scale, spec.scale === "log");
+      // One on the very bottom says nothing, and a setting can so be none.
       levelsNow.forEach((at, i) => {
-        mark(levels[i], "d", at >= scale.low && at <= scale.high ? `M0 ${y(at)}H${WIDTH}` : undefined);
+        mark(levels[i], "d", at > scale.low && at <= scale.high ? `M0 ${y(at)}H${WIDTH}` : undefined);
       });
       mark(node, "data-old", first.isOld ? "" : undefined);
       // With roles those decide the colours: an alarm that nothing on the graph shows would not be one.

@@ -121,6 +121,25 @@ const several = screen("Living room", [
   { id: "music", title: "Music", cards: [card("playing", "now-playing", [0, 0, 12, 6])] },
   { id: "full", title: "Full", cards: [card("all", "now-playing", [0, 0, 12, 12])] },
 ]);
+/** Three of the same source, and two places it can be of. */
+const weather = screen("Porch", [
+  {
+    id: "main",
+    title: "Main",
+    cards: [
+      card("one", "forecast", [0, 0, 4, 12]),
+      { ...card("two", "forecast", [4, 0, 4, 12]), connection: "place-1" },
+      card("clock", "clock", [8, 0, 4, 12]),
+    ],
+  },
+]);
+const places = {
+  "/api/connections": {
+    connections: ["Oslo", LONG.slice(0, 40)].map((title, i) => ({
+      ...{ id: `place-${i}`, title, for: "weather", state: "ok", fields: {}, secrets: [], version: "1" },
+    })),
+  },
+};
 /** On each edge, in place, over the page, on one page only and hidden. The island is where something is pinned. */
 const layered = screen(
   "Study",
@@ -518,6 +537,15 @@ export const states = [
     until: drawn,
     open: three,
   },
+  {
+    name: "several-connection",
+    at: "edit/porch/main",
+    files: { "screens/porch": weather },
+    answers: places,
+    until: drawn,
+    open: chooseAll("one", "two"),
+  },
+  { name: "page-connection", at: "edit/porch/main", answers: places, until: drawn, open: rest },
   {
     name: "several-look",
     at: "edit/several-look/main",

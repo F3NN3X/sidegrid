@@ -179,6 +179,9 @@ export const states = [
   one("one-look", "hot", { act: unfold("How it looks") }),
   one("one-more", "all", { act: unfold("More") }),
   one("one-notice", "mail", { answers: { ...answers(usual), ...displays, ...allowed } }),
+  one("one-notice-every", "mail", {
+    answers: { ...answers(usual), ...displays, "/api/files/settings": { format: 1, notices: { every: true } } },
+  }),
   one("odd", "newer", { answers: { ...answers(odd), ...displays } }),
   one("odd-gone", "gone", { answers: { ...answers(odd), ...displays } }),
   one("odd-no-history", "agents", { answers: { ...answers(odd), ...displays } }),

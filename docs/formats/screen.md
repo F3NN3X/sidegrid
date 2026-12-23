@@ -165,6 +165,7 @@ screen.json: a set of pages made for one shape of display.
 | `rules` | list of [Rule](#rule) | Which page is shown by itself, and when. The first that holds wins. | no |
 | `pinned` | list of [Pinned](#pinned) | What stays while the pages change. | no |
 | `island` | [Island](#island) | The Dynamic Island of a screen: a small sign that opens when something happens. | no |
+| `alerts` | list of [Alert](alerts.md#alert) | Only in a package: alerts that go with the screen. Whoever uses it is asked, and then they are among their own. One for this screen alone names it in screens. | no |
 
 ## ScreenSize
 
@@ -254,7 +255,7 @@ One page of a screen.
 | `icon` | [AnyIcon](#anyicon) | An icon by name, a picture, or a few letters. | no |
 | `theme` | [ThemeChoice](#themechoice) | Another theme for this page. It also dresses the rail and the island. | no |
 | `background` | [ScreenBackground](#screenbackground) | What lies behind the cards, over the theme's own background. | no |
-| `rail` | `true` or `false` | false: no item in the rail. | no |
+| `rail` | `true` or `false` | false: no item in the rail. A swipe, and next and back, still come to it. | no |
 | `badge` | [Condition](conditions-and-actions.md#condition) | A mark on its item in the rail while this holds. | no |
 | `pinned` | `true` or `false` | false: the pinned layer isn't shown on this page. | no |
 | `cards` | list of [Card](#card) | The widgets on it. | yes |
@@ -485,3 +486,23 @@ The Dynamic Island of a screen: a small sign that opens when something happens. 
 | `tap` | [Actions](conditions-and-actions.md#actions) | What a tap does. Left out: nothing. | no |
 | `hold` | [Actions](conditions-and-actions.md#actions) | What a hold does. Left out: nothing. | no |
 | `off` | `true` or `false` | Whether it is off. Left out: false. | no |
+
+## NoticeFilter
+
+Instead of when: a Windows notification.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `apps` | list of text | Only from these programs. Left out: all that are allowed. | no |
+| `without` | list of text | Never from these. Left out: none are left out. | no |
+| `has` | text | The title or the text contains this. Left out: any. | no |
+
+## AlertPage
+
+The page the displays go to when it comes. Left out: the displays stay where they are.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `page` | [Id](README.md#id) | The page to open. | yes |
+| `screen` | [PartName](README.md#partname) | Another screen, shown on the display for this. Left out: the page of the screen a display shows, where that has one. | no |
+| `back` | `true` or `false` | Goes back to where the display was once the alert is over or somebody has seen it. | no |

@@ -38,6 +38,22 @@
       "max": 30,
       "default": 1,
       "if": { "any": [{ "value": "set.view", "is": "figures" }, "set.graph"] }
+    },
+    {
+      "type": "number",
+      "id": "line",
+      "title": "A line in the graph at",
+      "hint": "Such as what your display can show. 0 is no line.",
+      "min": 0,
+      "max": 1000,
+      "default": 0,
+      "unit": "fps",
+      "if": {
+        "all": [
+          { "value": "set.shows", "is": "rate" },
+          { "any": [{ "value": "set.view", "is": "figures" }, "set.graph"] }
+        ]
+      }
     }
   ],
   "presets": [
@@ -95,6 +111,7 @@
       {
         "trend": "game.fps",
         "minutes": "set.minutes",
+        "lines": [{ "at": "set.line", "role": "info" }],
         "axis": true,
         "grow": 1,
         "if": { "all": [{ "value": "set.shows", "is": "rate" }, { "value": "game.fps", "above": -1 }] },
@@ -129,6 +146,7 @@
         {
           "trend": "game.fps",
           "minutes": "set.minutes",
+          "lines": [{ "at": "set.line", "role": "info" }],
           "grow": 2,
           "drop": 2,
           "if": {
@@ -166,6 +184,7 @@
         {
           "trend": "game.fps",
           "minutes": "set.minutes",
+          "lines": [{ "at": "set.line", "role": "info" }],
           "grow": 2,
           "drop": 2,
           "if": { "all": [{ "value": "set.shows", "is": "rate" }, { "value": "game.fps", "above": -1 }] },
@@ -255,6 +274,7 @@
         {
           "trend": "game.fps",
           "minutes": "set.minutes",
+          "lines": [{ "at": "set.line", "role": "info" }],
           "axis": true,
           "grow": 1,
           "if": { "all": [{ "value": "set.shows", "is": "rate" }, { "value": "game.fps", "above": -1 }, "set.graph"] },

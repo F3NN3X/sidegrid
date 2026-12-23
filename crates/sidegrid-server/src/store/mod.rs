@@ -44,6 +44,7 @@ pub use library::{Face, LARGEST_FONT, LARGEST_SIDE, Listed as InLibrary, Use, ba
 pub use replaced::Copy;
 pub use rescue::{Before, Lost, lost_settings};
 pub use settings::{settings, written};
+pub use value_uses::names;
 pub use watch::{EVERY as LOOKS_EVERY, Hears, Name};
 
 use crate::{clock, log};

@@ -86,6 +86,16 @@ async fn write(shared: Arc<Shared>, doc: Doc, headers: &HeaderMap, body: Bytes) 
 
 /// Has the displays told of what was saved, and says so.
 pub(super) async fn saved(shared: &Shared, status: StatusCode, saved: Saved) -> Answer {
+    saved_saying(shared, status, saved, None).await
+}
+
+/// The same, with something the user has to know of it.
+pub(super) async fn saved_saying(
+    shared: &Shared,
+    status: StatusCode,
+    saved: Saved,
+    say: Option<String>,
+) -> Answer {
     let Saved {
         version,
         findings: found,
@@ -96,6 +106,7 @@ pub(super) async fn saved(shared: &Shared, status: StatusCode, saved: Saved) -> 
         version: version.clone(),
         findings: findings(found),
         copy,
+        say,
     };
     Ok(versioned(json(status, &saved), Some(version)))
 }

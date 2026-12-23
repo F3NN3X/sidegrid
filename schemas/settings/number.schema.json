@@ -46,6 +46,10 @@
     "unit": {
       "$ref": "../unit.schema.json",
       "description": "Shown after the number."
+    },
+    "more": {
+      "type": "boolean",
+      "description": "Folded away under More settings. Left out: false."
     }
   },
   "required": [
