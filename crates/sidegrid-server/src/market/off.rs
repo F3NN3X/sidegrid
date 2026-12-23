@@ -10,6 +10,7 @@ use crate::store::{Refused, Store, disk};
 use serde_json::Value;
 use sidegrid_formats::installed::Record;
 use sidegrid_formats::signed::{self, About, Catalog, Keys, MARKET, Market, Off, State, Statement};
+use sidegrid_sources::asking::Pace;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
@@ -26,6 +27,11 @@ fn about<'a>(id: &'a str, own: &'a Record) -> About<'a> {
     }
 }
 
+fn is_pulled(catalog: &Catalog, id: &str, own: &Record) -> bool {
+    let listed = catalog.package(id);
+    listed.is_some_and(|all| all.pulled(&own.version).is_some())
+}
+
 /// Whether this one is off, by the newest that is known. `was`: what was said of this very file before.
 fn is_off(
     word: &Word,
@@ -37,8 +43,12 @@ fn is_off(
     let is_listed = catalog.is_some_and(|all| all.package(id).is_some());
     match word {
         Word::Nobodys => None,
+        // That it was pulled is known without what was said of it.
+        Word::Damaged if catalog.is_some_and(|all| is_pulled(all, id, own)) => {
+            signed::off(&about(id, own), b"", keys, catalog)
+        }
         // Nobody can say now, so it stays as it was.
-        Word::Unread => was.cloned(),
+        Word::Unread | Word::Damaged => was.cloned(),
         // What was pulled stays so when Themely says nothing of it any more.
         Word::Theirs(_) if !is_listed && was.is_some_and(|off| off.state == State::Pulled) => {
             was.cloned()
@@ -121,24 +131,22 @@ pub fn note(
     done
 }
 
-/// One whose word a key signed that doesn't count any more.
+/// One whose word a key signed that doesn't count any more, or whose word is damaged.
 struct Lost {
     id: String,
     own: Record,
 }
 
 fn lost(root: &Path, keys: &Keys, catalog: Option<&Catalog>) -> Vec<Lost> {
-    let is_pulled = |id: &str, own: &Record| {
-        let listed = catalog.and_then(|all| all.package(id));
-        listed.is_some_and(|all| all.pulled(&own.version).is_some())
-    };
+    let is_pulled = |id: &str, own: &Record| catalog.is_some_and(|all| is_pulled(all, id, own));
     let list = installed_now(root).unwrap_or_default().packages.into_iter();
     let here = list.filter(|(id, own)| own.was_here() && !is_pulled(id, own));
     let is_lost = |(id, own): &(String, Record)| match whose_word(root, id, own) {
         Word::Theirs(word) => {
             Statement::read(word.to_string().as_bytes(), keys, &about(id, own)).is_err()
         }
-        _ => false,
+        Word::Damaged => true,
+        Word::Nobodys | Word::Unread => false,
     };
     here.filter(is_lost)
         .map(|(id, own)| Lost { id, own })
@@ -147,7 +155,8 @@ fn lost(root: &Path, keys: &Keys, catalog: Option<&Catalog>) -> Vec<Lost> {
 
 impl Shop {
     /// Asks for the same versions signed again, of those whose word doesn't hold any more. What isn't there, or isn't believed, is left:
-    /// that one is off then. True: Themely couldn't be asked for all of them.
+    /// that one is off then. One that can't be had keeps nobody from the next. True: Themely couldn't be asked for all of them. The next
+    /// look begins behind the one that was asked for last, so those at the end have their turn too.
     pub(super) async fn signed_again(
         &self,
         keys: &Arc<Keys>,
@@ -157,14 +166,28 @@ impl Shop {
         let (store, by, all) = (Arc::clone(&self.store), Arc::clone(keys), seen.cloned());
         let look = move || store.within(|root| lost(root, &by, all.as_ref().map(|s| &s.catalog)));
         let lost = tokio::task::spawn_blocking(look).await;
+        let mut lost = lost.unwrap_or_default();
+        if let Some(last) = &*lock(&self.last_again) {
+            let first = lost.partition_point(|one| one.id <= *last);
+            lost.rotate_left(first);
+        }
         let ask = async {
-            for one in lost.unwrap_or_default() {
-                self.one_again(one, keys, seen, how).await?;
+            let mut is_left = false;
+            for one in lost {
+                *lock(&self.last_again) = Some(one.id.clone());
+                match self.one_again(one, keys, seen, how).await {
+                    Ok(()) => {}
+                    Err(why) if why.is_of_all() => return true,
+                    Err(why) => {
+                        log::say(&format!("a package isn't signed again: {why:?}"));
+                        is_left = true;
+                    }
+                }
             }
-            Ok::<_, Not>(())
+            is_left
         };
         let done = tokio::time::timeout(LONGEST, ask).await;
-        !matches!(done, Ok(Ok(())))
+        done.unwrap_or(true)
     }
 
     async fn one_again(
@@ -180,6 +203,8 @@ impl Shop {
             |version| version.statement.clone(),
         );
         let how = How {
+            // One that failed is asked for again at each look, and only a wait that Themely asked for counts.
+            pace: Pace::Own,
             largest: LARGEST_STATEMENT,
             ..how
         };

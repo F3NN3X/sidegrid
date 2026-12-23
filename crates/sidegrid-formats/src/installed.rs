@@ -339,6 +339,22 @@ pub fn all(root: &Path) -> Result<BTreeMap<String, String>, Use> {
         .collect())
 }
 
+/// The same, each with something that is another one when its folder is, and when it goes off or can be used again.
+pub fn marks(root: &Path) -> Result<BTreeMap<String, String>, Use> {
+    let written = written(root)?;
+    let one = |(id, own): (&String, &Record)| {
+        let off = written.market.off(id, &own.file).map(|off| off.state);
+        let mark = match off {
+            None => own.folder.clone(),
+            Some(State::Pulled) => format!("{}-pulled", own.folder),
+            Some(State::Unvouched) => format!("{}-unvouched", own.folder),
+        };
+        (id.clone(), mark)
+    };
+    let here = written.list.packages.iter();
+    Ok(here.filter(|(_, own)| own.was_here()).map(one).collect())
+}
+
 /// The plugin of a package, from the very bytes that are held against what was installed: nothing is read again after that, so nothing
 /// else can be run. None when the package has no plugin.
 pub fn plugin(root: &Path, id: &str) -> Result<Option<Brought>, Use> {

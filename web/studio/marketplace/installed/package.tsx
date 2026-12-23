@@ -152,8 +152,8 @@ export function Package({
     >
       <div ref={place} className={styles.about}>
         {own.say && <p>{own.say}</p>}
-        {paid && <p>{paid}</p>}
-        {update?.say && !(own.state === "changed" && update.state === "changed") && (
+        {paid && update?.state !== "account" && <p>{paid}</p>}
+        {update?.say && update.state !== "unbought" && !(own.state === "changed" && update.state === "changed") && (
           <p>{update.version ? `Version ${update.version} is there. ${update.say}` : update.say}</p>
         )}
         {update?.state === "failed" && update.version && (

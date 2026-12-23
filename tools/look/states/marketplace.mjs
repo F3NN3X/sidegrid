@@ -183,6 +183,7 @@ const updates = {
   looking: false,
   current: false,
   waits: 1,
+  stopped: 0,
   asked: market.asked,
   packages: [
     { id: "acme.box", state: "asks", version: "1.3.0", say: "It asks for something first, so it waits for your yes." },
@@ -381,7 +382,7 @@ export const states = [
     at: INSTALLED,
     answers: {
       ...there,
-      [UPDATES]: { ...fine, current: false },
+      [UPDATES]: { ...fine, current: false, stopped: 2 },
       "/api/packages": {
         packages: [
           { ...packages[0], state: "unvouched", say: unvouched },

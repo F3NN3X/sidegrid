@@ -25,9 +25,10 @@ use sidegrid_formats::signed::{
     self, About, Catalog, Keys, Listed, Market, Pulled, Reviewed, State, Timestamp, Version, What,
     Wrong,
 };
-use sidegrid_sources::asking::Pace;
+use sidegrid_sources::asking::{Pace, is_no_host};
 use std::collections::BTreeSet;
 use std::fmt;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 use tokio::sync::{Notify, Semaphore};
@@ -79,6 +80,17 @@ pub enum Not {
     /// What was got can't be installed.
     Package(packages::Not),
     Failed,
+}
+
+impl Not {
+    /// Whether all else that Themely is asked now would go the same way.
+    fn is_of_all(&self) -> bool {
+        match self {
+            Self::Often | Self::Wait => true,
+            Self::Away(why) => is_no_host(why),
+            _ => false,
+        }
+    }
 }
 
 impl From<packages::Not> for Not {
@@ -152,6 +164,11 @@ pub struct Shop {
     updates: Arc<Updates>,
     /// Something is installed or off that wasn't before, and nobody who asked for it tells the displays.
     changed: Notify,
+    /// The package that Themely was asked last to sign again, by its id.
+    last_again: Mutex<Option<String>>,
+    /// Not all of those could be asked for at the last look, so the next one comes sooner.
+    is_left: AtomicBool,
+    left: Notify,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -209,6 +226,9 @@ impl Shop {
             account: Account::open(Arc::clone(&store), saved),
             updates: Arc::new(Updates::new(Arc::clone(&store))),
             changed: Notify::new(),
+            last_again: Mutex::default(),
+            is_left: AtomicBool::default(),
+            left: Notify::new(),
             store,
             is_on,
             seen: Arc::default(),
@@ -290,7 +310,12 @@ impl Shop {
         // Whatever came of that, the keys count from now on: what one signed that was taken back isn't believed any more.
         let seen = kept.believed(numbers).ok().map(Arc::new);
         (*lock(&self.seen)).clone_from(&seen);
-        let is_away = self.signed_again(&keys, seen.as_ref(), how).await;
+        // It is no reason to believe the rest any less, or to have it wait.
+        let is_left = self.signed_again(&keys, seen.as_ref(), how).await;
+        self.is_left.store(is_left, Ordering::Release);
+        if is_left {
+            self.left.notify_one();
+        }
         let (store, kept, numbers) = (Arc::clone(&self.store), kept.clone(), numbers.clone());
         let write = move || {
             let catalog = seen.as_ref().map(|seen| &seen.catalog);
@@ -307,10 +332,6 @@ impl Shop {
         let noted = noted.map_err(|_| Not::Failed)?;
         if noted.map_err(packages::Not::from)? {
             self.changed.notify_one();
-        }
-        if is_away {
-            // It is asked again soon, and not only when the catalog is old.
-            return Err(Not::Away("it gave no new word for a package".into()));
         }
         done
     }
@@ -436,6 +457,11 @@ impl Shop {
     /// Waits until something of the packages is another one than the displays and the plugins know.
     pub async fn has_changed(&self) {
         self.changed.notified().await;
+    }
+
+    /// Waits until the next look has to come sooner than usual.
+    pub async fn has_more_to_ask(&self) {
+        self.left.notified().await;
     }
 
     /// Whether nothing of this offer was taken back while the user thought about it, by what was heard last. When something was, it is gone.

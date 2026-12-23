@@ -9,7 +9,7 @@ import { whenHeard } from "../words.ts";
 import styles from "./news.module.css";
 
 /** How all of them stand together. What is wrong with one is said at that one. */
-function sentence({ looking, current, waits, say, asked, packages }: WireMarketUpdates): string {
+function sentence({ looking, current, waits, stopped, say, asked, packages }: WireMarketUpdates): string {
   if (looking) return "Looking for newer versions…";
   if (say) return say;
   const theirs = packages.filter(({ state }) => state !== "own");
@@ -17,18 +17,26 @@ function sentence({ looking, current, waits, say, asked, packages }: WireMarketU
   if (current)
     return theirs.length < packages.length ? "Everything from Themely is up to date." : "Everything is up to date.";
   if (waits > 0) return waits === 1 ? "One waits for you." : `${waits} wait for you.`;
-  return asked === undefined ? "Themely wasn't asked yet." : "Not everything is up to date.";
+  if (asked === undefined) return "Themely wasn't asked yet.";
+  // That is said already.
+  return stopped > 0 ? "" : "Not everything is up to date.";
 }
 
 /** Whether there are newer versions, and whether they go in by themselves. */
 export function News({ told }: { told: WireMarketUpdates }) {
   const { doc, file } = useFile("settings");
-  const { looking, asked, done } = told;
+  const { looking, stopped, asked, done } = told;
+  const how = sentence(told);
   return (
     <section className={styles.news} aria-label="Newer versions" data-help="packages/a-newer-one">
       <div className={styles.now}>
         <div role="status">
-          <p>{sentence(told)}</p>
+          {stopped > 0 && (
+            <p>
+              <strong>{`Themely stopped ${stopped === 1 ? "one" : stopped} of these.`}</strong>
+            </p>
+          )}
+          {how && <p>{how}</p>}
           {asked !== undefined && <small>{`Themely was last heard on ${whenHeard(asked)}.`}</small>}
         </div>
         <Button disabled={looking} onClick={() => void lookNow()}>

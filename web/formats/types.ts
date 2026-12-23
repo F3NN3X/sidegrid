@@ -10321,6 +10321,10 @@ export interface WireMarketUpdates {
    */
   waits: number;
   /**
+   * So many are off, because Themely took them back or doesn't vouch for them any more.
+   */
+  stopped: number;
+  /**
    * When Themely was heard last, in milliseconds since 1970. Left out: never.
    */
   asked?: number;
@@ -10337,9 +10341,9 @@ export interface WireMarketUpdates {
 export interface WireMarketUpdate {
   id: string;
   /**
-   * newest: there is none newer. newer: there is, and nobody has tried it. asks: it wants something that the user has to say yes to. account: it costs something, and nobody is signed in. failed: it couldn't be put in. later: it needs a newer Sidegrid. gone: Themely doesn't have the package any more. changed: the user changed the files of the one that is here. own: nobody signed the one that is here.
+   * newest: there is none newer. newer: there is, and nobody has tried it. asks: it wants something that the user has to say yes to. account: it costs something, and nobody is signed in. unbought: it costs something, and isn't this account's. failed: it couldn't be put in. later: it needs a newer Sidegrid. gone: Themely doesn't have the package any more. changed: the user changed the files of the one that is here. own: nobody signed the one that is here.
    */
-  state: "newest" | "newer" | "asks" | "account" | "failed" | "later" | "gone" | "changed" | "own";
+  state: "newest" | "newer" | "asks" | "account" | "unbought" | "failed" | "later" | "gone" | "changed" | "own";
   /**
    * The newer one.
    */

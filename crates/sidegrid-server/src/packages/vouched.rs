@@ -29,9 +29,10 @@ fn file(root: &Path, id: &str) -> PathBuf {
 
 /// What Themely said of what is installed under this name.
 pub fn word(root: &Path, id: &str, own: &Record) -> Option<Value> {
-    let word = disk::read(root, &file(root, id)).ok()??;
-    let word: Value = serde_json::from_slice(&word).ok()?;
-    (own.was_here() && word["statement"]["sourceHash"] == own.file.as_str()).then_some(word)
+    match whose(root, id, own) {
+        Word::Theirs(word) => Some(word),
+        _ => None,
+    }
 }
 
 /// Whose word there is for what is installed.
@@ -39,14 +40,21 @@ pub enum Word {
     Theirs(Value),
     /// It isn't from Themely: from a folder, a file that nobody signed, or changed by the user, who said yes to that.
     Nobodys,
-    /// It can't be read now, or is about another file.
+    /// It was read, and is damaged or about another file. So nobody knows what was said of this one.
+    Damaged,
+    /// It can't be read now.
     Unread,
 }
 
 pub fn whose(root: &Path, id: &str, own: &Record) -> Word {
     match disk::read(root, &file(root, id)) {
         Ok(None) => Word::Nobodys,
-        Ok(Some(_)) => word(root, id, own).map_or(Word::Unread, Word::Theirs),
+        Ok(Some(bytes)) => match serde_json::from_slice::<Value>(&bytes) {
+            Ok(word) if own.was_here() && word["statement"]["sourceHash"] == own.file.as_str() => {
+                Word::Theirs(word)
+            }
+            _ => Word::Damaged,
+        },
         Err(_) => Word::Unread,
     }
 }

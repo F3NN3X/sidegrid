@@ -1,6 +1,8 @@
-//! What is asked of Themely. By https, of its own two hosts and no other, and no redirect is followed. Each answer has a size and a time. Only
-//! the whole catalog is asked for, so nothing says what is installed here. The user's token goes along only where [`How::token`] has it, and
-//! never to another host than Themely's own.
+//! What is asked of Themely. By https, of its own two hosts and no other, and no redirect is followed. Each answer has a size and a time.
+//!
+//! What there is is asked for as a whole: the keys, the catalog and the shelf say nothing of what is installed here. A file and Themely's word
+//! for it are asked for one by one, and that names the package: when it is got, when it is updated, and when it has to be signed again. So do
+//! its pictures. The user's token goes along only where [`How::token`] has it, and never to another host than Themely's own.
 use super::Not;
 use sidegrid_formats::signed::{What, Wrong};
 use sidegrid_sources::asking::{Ask, Fail, KNOWN, Pace, Said, Sent, is_stand_in};

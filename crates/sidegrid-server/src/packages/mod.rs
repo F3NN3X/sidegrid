@@ -101,6 +101,8 @@ pub enum Updated {
     Asks,
     /// What it would replace was changed by the user, so it stays.
     Changed,
+    /// Nothing may go in by itself any more.
+    Off,
 }
 
 /// `what`: "installed" or "removed".
@@ -298,8 +300,8 @@ impl Packages {
     }
 
     /// Puts in what came from Themely without a question, when there is nothing to ask: all of it wants no more than what is here. The
-    /// question that the user looks at now stays as it is.
-    pub fn update(&self, all: &[Signed]) -> Result<Updated, Not> {
+    /// question that the user looks at now stays as it is. `may`: asked last of all.
+    pub fn update(&self, all: &[Signed], may: impl Fn() -> bool) -> Result<Updated, Not> {
         let (offer, _) = self.signed(all)?;
         if offer.ask != Ask::No {
             return Ok(Updated::Asks);
@@ -313,6 +315,9 @@ impl Packages {
                 }
                 Err(_) => return Ok(Updated::Asks),
             }
+        }
+        if !may() {
+            return Ok(Updated::Off);
         }
         self.put_in(offer).map_err(|(_, why)| why)?;
         Ok(Updated::Yes)

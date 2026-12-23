@@ -80,6 +80,11 @@ impl Shown {
             .filter(|address| is_picture(address))
     }
 
+    /// Whether it says that it costs nothing.
+    pub fn is_free(&self) -> bool {
+        self.price.as_ref().is_some_and(|own| own.amount == 0.0)
+    }
+
     /// As `WireMarketShown`.
     pub fn told(&self) -> Value {
         let line = |text: &str| short(text, LONGEST_LINE);

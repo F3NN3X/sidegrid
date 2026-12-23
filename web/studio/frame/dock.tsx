@@ -15,13 +15,14 @@ export function Dock({ here, joined }: { here: string; joined: boolean }) {
   const isHelp = useHelpIs() !== "shut";
   const on = SECTIONS.find(({ id }) => id === here)?.of ?? here;
   const wrong = useAlertsOn();
-  const waits = useUpdates()?.waits ?? 0;
+  const { waits = 0, stopped = 0 } = useUpdates() ?? {};
+  const market = [stopped && `${stopped} stopped`, waits && `${waits} to update`].filter(Boolean).join(", ");
   return (
     <nav className={joined ? `${styles.dock} ${styles.joined}` : styles.dock} aria-label="Sections">
       {SECTIONS.filter(({ id, of }) => !of && !isShut(id)).map(({ id, title, icon }) => {
         const isMarket = id === "marketplace";
-        const count = id === "rules" ? wrong : isMarket ? waits : 0;
-        const name = count ? `${title}, ${count} ${isMarket ? "to update" : "wrong now"}` : title;
+        const count = id === "rules" ? wrong : isMarket ? stopped + waits : 0;
+        const name = count ? `${title}, ${isMarket ? market : `${count} wrong now`}` : title;
         return (
           <button
             key={id}
@@ -34,7 +35,7 @@ export function Dock({ here, joined }: { here: string; joined: boolean }) {
           >
             <Icon name={icon} />
             {count > 0 && (
-              <b className={isMarket ? `${styles.badge} ${styles.quiet}` : styles.badge} aria-hidden="true">
+              <b className={isMarket && !stopped ? `${styles.badge} ${styles.quiet}` : styles.badge} aria-hidden="true">
                 {count > 99 ? "99+" : count}
               </b>
             )}

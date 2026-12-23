@@ -339,17 +339,17 @@ impl Store {
                 found.insert(Name::of(&doc), now);
             }
         }
-        match installed::all(root) {
+        match installed::marks(root) {
             Err(_) => _ = unread.insert(PACKAGES),
-            Ok(all) => found.extend(all.into_iter().map(|(id, folder)| {
+            Ok(all) => found.extend(all.into_iter().map(|(id, mark)| {
                 let name = Name {
                     kind: PACKAGES,
                     id,
                     file: String::new(),
                 };
                 let now = Now {
-                    mark: folder.clone(),
-                    version: Some(folder),
+                    mark: mark.clone(),
+                    version: Some(mark),
                     doc: None,
                 };
                 (name, now)

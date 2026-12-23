@@ -10,6 +10,7 @@ mod themely;
 
 use plugin_stand_ins::{Made, Reply, StandIn, file_of, no, plugin, yes};
 use serde_json::{Value, json};
+use sidegrid_formats::signed::SIGNED;
 use sidegrid_formats::{Kind, create, types};
 use sidegrid_server::client;
 use std::fs;
@@ -620,6 +621,7 @@ fn an_account_gets_what_it_bought_and_its_token_goes_nowhere_else() {
             && own.path.ends_with(".zip");
         assert!(is_its, "{}", own.path);
     }
+}
 
 /// How one of them stands to what is on Themely.
 fn stands(told: &Value, id: &str) -> Value {
@@ -865,4 +867,110 @@ fn what_is_taken_back_stops_and_stays_so_without_a_network() {
         (json!("ok"), json!("ok"))
     );
     shop.display_says(NOTE, &Value::Null);
+}
+
+#[test]
+fn one_that_cant_be_signed_again_holds_up_nobody() {
+    const WORD: &str = "acme.box/0.1.0/themely.json";
+    let shop = Shop::open("market-again");
+    shop.market();
+    shop.install(WALL);
+    shop.install(BOX);
+    shop.themely.press("newer", NOTE);
+    shop.themely.press("revoke", NOTE);
+    shop.themely.press("again", NOTE);
+    // It is the first that is asked for.
+    let fails = |shop: &Shop| spoil(shop, WORD, |_, _| no("500 Broken"));
+    fails(&shop);
+    let told = shop.update();
+    assert_eq!(told.get("say"), None, "{told}");
+    assert_eq!(
+        (&told["stopped"], &told["current"]),
+        (&json!(1), &json!(false)),
+        "{told}"
+    );
+    assert_eq!(
+        json!([shop.state(BOX), shop.state(NOTE), shop.state(WALL)]),
+        json!(["unvouched", "ok", "ok"])
+    );
+    assert_eq!(shop.installed()[NOTE], "0.1.1", "{told}");
+    assert_eq!(shop.offer(WALL).0, 201);
+    shop.themely.is_right_again();
+    let told = shop.update();
+    assert_eq!(
+        (&told["stopped"], &told["current"]),
+        (&json!(0), &json!(true)),
+        "{told}"
+    );
+    assert_eq!(shop.state(BOX), "ok");
+
+    // What Themely said of it is damaged here: it is got again, and without that a version that is pulled stops all the same.
+    let root = &shop.studio.server.root;
+    let word = root.join(SIGNED).join("acme.box.json");
+    let was = fs::read(&word).expect("there");
+    fs::write(&word, "{").expect("written");
+    shop.update();
+    assert!(fs::read(&word).expect("there") == was, "it is there again");
+    fs::write(&word, "{").expect("written");
+    fails(&shop);
+    shop.update();
+    assert_eq!(shop.state(BOX), "ok");
+    shop.themely.press("pull", BOX);
+    shop.update();
+    assert_eq!(shop.state(BOX), "pulled");
+}
+
+#[test]
+fn what_costs_something_is_updated_when_it_is_bought() {
+    let shop = Shop::open("market-paid");
+    shop.market();
+    shop.install(NOTE);
+    shop.install(BOX);
+    shop.themely.press("price", NOTE);
+    shop.themely.press("newer", NOTE);
+    shop.signs_in();
+    let stands_so = |state: &str, waits: u64, version: &str| {
+        let told = shop.update();
+        assert_eq!(
+            json!([stands(&told, NOTE), told["waits"], shop.installed()[NOTE]]),
+            json!([state, waits, version]),
+            "{told}"
+        );
+    };
+    let sent = |file: &str| {
+        let asked = shop.between.asked();
+        let mut files = asked.iter().filter(|own| own.path.ends_with(file));
+        files.any(|own| own.header("authorization").is_some())
+    };
+    // Not bought: it waits quietly, and Themely isn't told who has it.
+    stands_so("unbought", 0, "0.1.0");
+    assert!(!sent(".zip"));
+    shop.themely.press("buy", NOTE);
+    stands_so("newest", 0, "0.1.1");
+    assert!(sent("acme.note/0.1.1.zip"));
+
+    // For what is free the token never goes along, also when Themely wants one.
+    shop.themely.press("newer", BOX);
+    spoil(&shop, "acme.box/0.1.1.zip", |_, _| {
+        Some((
+            "401 No".into(),
+            json!({ "error": { "code": "no" } })
+                .to_string()
+                .into_bytes(),
+        ))
+    });
+    assert_eq!(stands(&shop.update(), BOX), "failed");
+    assert!(shop.between.count("acme.box/0.1.1.zip") > 0 && !sent("acme.box/0.1.1.zip"));
+    shop.themely.is_right_again();
+
+    // The sign-in was taken back there. After a new one it goes on.
+    shop.themely.press("newer", NOTE);
+    shop.themely.press("forget", NOTE);
+    stands_so("account", 1, "0.1.1");
+    shop.signs_in();
+    assert_eq!(stands(&shop.studio.get(UPDATES), NOTE), "newer");
+    stands_so("newest", 0, "0.1.2");
+    shop.themely.press("refund", NOTE);
+    shop.themely.press("newer", NOTE);
+    stands_so("unbought", 0, "0.1.2");
 }

@@ -10,7 +10,7 @@ A package brings widgets, themes, screens or a new data source that somebody els
 
 **Recommended** has first what you have and can update, and then what was downloaded most. The other orders are beside the search.
 
-Pictures, stars, prices and descriptions are what Themely shows. What may be installed is decided by what Themely signed. Sidegrid always asks Themely for the whole list.
+Pictures, stars, prices and descriptions are what Themely shows. What may be installed is decided by what Themely signed. Sidegrid asks Themely for the whole list, which says nothing of what you have. Themely hears which package it is when you look at its pictures, when one is installed or updated, and when Sidegrid asks to have one signed again.
 
 A package that costs something says its price. See [Buy one](#buy-one).
 
@@ -67,7 +67,9 @@ When the screen brings alerts, tick **Add its alerts to mine too** if you want t
 
 Packages from Themely update by themselves. Sidegrid looks two minutes after it starts, and then every six hours. A newer version goes in when it does nothing more than the one you have, and your displays show the old one until the new one is there. **What was updated** under [Installed](studio:marketplace/installed) lists them.
 
-A version that does more waits for you, and [Marketplace](studio:marketplace) has a number on its icon. Press **Update to** beside the package, and read what is new. So does one that costs something while you aren't signed in.
+A version that does more waits for you, and [Marketplace](studio:marketplace) has a number on its icon. Press **Update to** beside the package, and read what is new.
+
+What you bought updates by itself too while you are signed in. When you aren't, or your sign-in ran out, it says **Sign in to update**. One that this account hasn't bought, or that you were paid back for, stays as it is.
 
 - **Look now** looks at once.
 - **Everything is up to date** stands there only when Themely could be asked about each one.
@@ -80,7 +82,7 @@ When the files of an installed package were changed, it isn't used until you pre
 
 ## One that was taken back
 
-Themely can take a version back, such as when it did harm. Sidegrid then stops using it: its data source stops, and a display says so where its widgets, theme or screen were. The package says **Taken back by Themely**, and why. It stays so without a network and after a restart. When Themely has a newer one, that takes its place or is offered.
+Themely can take a version back, such as when it did harm. Sidegrid then stops using it: its data source stops, and a display says so where its widgets, theme or screen were. The package says **Taken back by Themely**, and why. The number on the icon of [Marketplace](studio:marketplace) turns red, and [Installed](studio:marketplace/installed) says how many Themely stopped. It stays so without a network and after a restart. When Themely has a newer one, that takes its place or is offered.
 
 **Themely doesn't vouch for it any more** means that the key it was signed with doesn't count now. Sidegrid asks Themely for the same version signed again, and uses it as soon as it has that.
 

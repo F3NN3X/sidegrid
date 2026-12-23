@@ -1,17 +1,19 @@
 //! Newer versions of what came from Themely. What wants nothing more than the one that is here goes in by itself, one after the other. What
 //! wants more, or can't be had without the user, waits and says so. What isn't from Themely, or was changed by the user, is left alone.
+use super::account::Token;
+use super::get::By;
 use super::{Not, Seen, Shop, get, is_good, lock};
 use crate::http::answer::Wrong;
 use crate::packages::{
-    Named, Packages, Signed, Updated, Word, compare, installed_now, own_version, whose_word,
+    self, Named, Packages, Signed, Updated, Word, compare, installed_now, own_version, whose_word,
 };
 use crate::stop::Stop;
 use crate::store::{Store, disk};
 use crate::{clock, log};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use sidegrid_formats::installed::{self, Record};
-use sidegrid_formats::signed::{Listed, Timestamp, Version};
+use sidegrid_formats::installed::{self, Record, Use};
+use sidegrid_formats::signed::{Listed, Timestamp, Version, Wrong as Unsound};
 use sidegrid_sources::asking::Pace;
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
@@ -40,8 +42,12 @@ enum Held {
     Asks,
     /// It costs something, and nobody is signed in.
     Account,
+    /// It costs something, and isn't bought with this account, or was paid back. Nobody is reminded of that.
+    Unbought,
     /// The user changed the one that is here.
     Changed,
+    /// Something is wrong in the package itself, so the same file goes no better the next time.
+    Broken,
     Failed,
 }
 
@@ -144,10 +150,19 @@ fn newest<'a>(seen: &'a Seen, id: &str, own: &Record) -> Newest<'a> {
 
 /// What the user is told of why it isn't in. This is the one place that says what a package that costs something needs.
 fn held(why: Not) -> (Held, String) {
-    match why {
-        Not::SignIn => (Held::Account, "Sign in to update.".into()),
-        why => (Held::Failed, Wrong::from(why).into_say()),
-    }
+    use packages::Not as In;
+    let held = match &why {
+        Not::SignIn(_) | Not::SignInAgain(_) => {
+            return (Held::Account, "Sign in to update.".into());
+        }
+        Not::Buy(_) | Not::Back(_) => Held::Unbought,
+        Not::Wrong(Unsound::Folder)
+        | Not::Package(
+            In::Package(..) | In::Loose(..) | In::Export(..) | In::Unsigned { .. } | In::Say(_),
+        ) => Held::Broken,
+        _ => Held::Failed,
+    };
+    (held, Wrong::from(why).into_say())
 }
 
 impl Updates {
@@ -189,16 +204,21 @@ impl Updates {
         own.unwrap_or(true)
     }
 
-    /// Those that a look has to go on with: there is a newer one, and nobody has to do anything first, as far as is known.
-    fn wanted(&self, seen: &Seen) -> Vec<String> {
+    /// Those that a look has to go on with: there is a newer one, and nobody has to do anything first, as far as is known. `is_pressed`:
+    /// somebody wants it tried again.
+    fn wanted(&self, seen: &Seen, is_pressed: bool) -> Vec<String> {
         let (all, noted) = (self.store.within(all_here), self.noted());
         let is_wanted = |here: &&Here| {
             let Newest::Newer(_, version) = newest(seen, &here.id, &here.own) else {
                 return false;
             };
             let tried = tried(&noted, here, version);
-            let is_asked = tried.is_some_and(|own| own.held == Held::Asks);
-            matches!(here.word, Word::Theirs(_)) && !is_asked
+            let is_over = tried.is_some_and(|own| match own.held {
+                Held::Asks => true,
+                Held::Broken => !is_pressed,
+                _ => false,
+            });
+            matches!(here.word, Word::Theirs(_)) && !is_over
         };
         all.iter()
             .filter(is_wanted)
@@ -206,16 +226,18 @@ impl Updates {
             .collect()
     }
 
-    /// This one as it is now, when it may still be updated by itself.
-    fn one(&self, id: &str) -> Option<Here> {
+    /// This one as it is now, when it may still be updated by itself, and whether its files are what was installed.
+    fn one(&self, id: &str) -> Option<(Here, Result<bool, Use>)> {
         let mut all = self.store.within(all_here).into_iter();
         let own = all.find(|here| here.id == id)?;
         let is_theirs = matches!(own.word, Word::Theirs(_));
-        (is_theirs && self.is_by_itself()).then_some(own)
+        let own = (is_theirs && self.is_by_itself()).then_some(own)?;
+        let is_untouched = self.store.within(|root| installed::is_untouched(root, id));
+        Some((own, is_untouched))
     }
 
-    /// How each of them stands, as `WireMarketUpdates`.
-    fn told(&self, seen: Option<&Seen>) -> Value {
+    /// How each of them stands, as `WireMarketUpdates`. `is_in`: somebody is signed in.
+    fn told(&self, seen: Option<&Seen>, is_in: bool) -> Value {
         let (all, noted) = (self.store.within(all_here), self.noted());
         let (is_by_itself, say) = (self.is_by_itself(), lock(&self.said).clone());
         // One that is off or was changed isn't as it should be, whatever its version is.
@@ -226,7 +248,7 @@ impl Updates {
             && !all.iter().any(|here| here.is_off || here.is_changed);
         let (mut waits, mut packages) = (0, Vec::new());
         for here in &all {
-            let Some((state, version, say)) = standing(seen, here, &noted) else {
+            let Some((state, version, say)) = standing(seen, here, &noted, is_in) else {
                 is_whole = false;
                 continue;
             };
@@ -244,6 +266,7 @@ impl Updates {
         }
         let mut told = json!({
             "looking": self.is_looking.load(Order::Acquire), "current": is_whole, "waits": waits,
+            "stopped": all.iter().filter(|here| here.is_off).count(),
             "packages": packages, "done": noted.done,
         });
         if let Some(seen) = seen {
@@ -264,13 +287,18 @@ fn tried<'a>(noted: &'a Noted, here: &Here, version: &Version) -> Option<&'a Tri
 type Standing<'a> = (&'static str, Option<&'a Version>, String);
 
 /// None: nobody can say, because nothing was ever heard.
-fn standing<'a>(seen: Option<&'a Seen>, here: &Here, noted: &Noted) -> Option<Standing<'a>> {
+fn standing<'a>(
+    seen: Option<&'a Seen>,
+    here: &Here,
+    noted: &Noted,
+    is_in: bool,
+) -> Option<Standing<'a>> {
     match here.word {
         Word::Nobodys => {
             let say = "Themely hasn't signed it as it is here, so it doesn't update by itself.";
             return Some(("own", None, say.into()));
         }
-        Word::Unread => {
+        Word::Unread | Word::Damaged => {
             let say = "What Themely said of it can't be read, so it doesn't update by itself.";
             return Some(("failed", None, say.into()));
         }
@@ -293,12 +321,17 @@ fn standing<'a>(seen: Option<&'a Seen>, here: &Here, noted: &Noted) -> Option<St
         }
         Newest::Newer(_, version) => match tried(noted, here, version) {
             None => ("newer", Some(version), String::new()),
+            // Somebody has signed in since, and the next look tries it.
+            Some(own) if own.held == Held::Account && is_in => {
+                ("newer", Some(version), String::new())
+            }
             Some(own) => {
                 let state = match own.held {
                     Held::Asks => "asks",
                     Held::Account => "account",
                     Held::Changed => "changed",
-                    Held::Failed => "failed",
+                    Held::Unbought => "unbought",
+                    Held::Broken | Held::Failed => "failed",
                 };
                 (state, Some(version), own.say.clone())
             }
@@ -317,12 +350,13 @@ impl Shop {
     /// How the packages stand, as `WireMarketUpdates`. Themely isn't asked for this.
     pub async fn updates(&self) -> Result<Value, Not> {
         let (own, seen) = (Arc::clone(&self.updates), self.kept().await);
-        let told = tokio::task::spawn_blocking(move || own.told(seen.as_deref()));
+        let is_in = matches!(self.account.token().await, Ok(Token::In(_)));
+        let told = tokio::task::spawn_blocking(move || own.told(seen.as_deref(), is_in));
         told.await.map_err(|_| Not::Failed)
     }
 
     /// Looks for newer versions, and puts in those that nobody has to be asked about, one after the other. False: Themely couldn't be
-    /// asked, or isn't believed, so it is to be tried again before long.
+    /// asked for all of it, or isn't believed, so it is to be tried again before long.
     pub async fn update(
         &self,
         packages: &Arc<Packages>,
@@ -342,34 +376,57 @@ impl Shop {
         let Some(seen) = seen.filter(|_| is_fine) else {
             return false;
         };
-        let own = Arc::clone(&self.updates);
-        let wanted = tokio::task::spawn_blocking(move || own.wanted(&seen)).await;
-        for id in wanted.unwrap_or_default() {
+        let (own, all) = (Arc::clone(&self.updates), Arc::clone(&seen));
+        let is_pressed = pace == Pace::Person;
+        let wanted = tokio::task::spawn_blocking(move || own.wanted(&all, is_pressed)).await;
+        let wanted = wanted.unwrap_or_default();
+        let is_free = |id: &String| seen.shelf.get(id).is_some_and(|own| own.is_free());
+        if !wanted.iter().all(is_free) {
+            // What was bought since the last time goes in too.
+            self.account.look(pace).await;
+        }
+        for id in wanted {
             if stop.begun() {
                 break;
             }
-            self.update_one(packages, id).await;
+            if !self.update_one(packages, id).await {
+                return false;
+            }
         }
-        true
+        !self.is_left.load(Order::Acquire)
     }
 
-    async fn update_one(&self, packages: &Arc<Packages>, id: String) {
+    /// False: Themely can't be asked for the others either.
+    async fn update_one(&self, packages: &Arc<Packages>, id: String) -> bool {
         // Another one can have brought it along, and the user can have done anything meanwhile.
         let Some(seen) = self.kept().await else {
-            return;
+            return true;
         };
         let own = Arc::clone(&self.updates);
         let here = tokio::task::spawn_blocking(move || own.one(&id)).await;
-        let Ok(Some(here)) = here else {
-            return;
+        let Ok(Some((here, is_untouched))) = here else {
+            return true;
         };
         let Newest::Newer(listed, version) = newest(&seen, &here.id, &here.own) else {
-            return;
+            return true;
         };
-        let came = self.bring(packages, &seen, (listed, version)).await;
+        // Before anything is downloaded for it.
+        let came = match is_untouched {
+            Ok(true) => self.bring(packages, &seen, (listed, version)).await,
+            Ok(false) => Ok(Updated::Changed),
+            Err(Use::Later) => {
+                let say = "Another program holds its files. It is tried again at the next look.";
+                Err(Not::Say(say.into()))
+            }
+            // It is gone.
+            Err(_) => return true,
+        };
+        let goes_on = !matches!(&came, Err(why) if why.is_of_all());
         let is_in = matches!(came, Ok(Updated::Yes));
         let (title, before) = (here.own.title.clone(), here.own.version.clone());
         let held = match came {
+            // The user switched it off meanwhile.
+            Ok(Updated::Off) => return true,
             Ok(Updated::Yes) => None,
             Ok(Updated::Asks) => Some((Held::Asks, ASKS.into())),
             Ok(Updated::Changed) => Some((Held::Changed, CHANGED.into())),
@@ -407,6 +464,7 @@ impl Shop {
         self.judge().await;
         // Also when it didn't go to its end: one that it needs can be in.
         self.changed.notify_one();
+        goes_on
     }
 
     /// Gets it with what it needs, and puts all of that in when there is nothing to ask.
@@ -416,12 +474,13 @@ impl Shop {
         seen: &Seen,
         chosen: (&Listed, &Version),
     ) -> Result<Updated, Not> {
-        let got = self.got(packages, seen, chosen, None).await?;
+        let got = self.got(packages, (seen, By::Itself), chosen, None).await?;
         // It can have taken minutes.
         let named: Vec<_> = got.iter().map(named).collect();
         is_good(self.kept().await.as_ref(), &named)?;
-        let packages = Arc::clone(packages);
-        let done = tokio::task::spawn_blocking(move || packages.update(&got)).await;
+        let (packages, own) = (Arc::clone(packages), Arc::clone(&self.updates));
+        let update = move || packages.update(&got, || own.is_by_itself());
+        let done = tokio::task::spawn_blocking(update).await;
         done.map_err(|_| Not::Failed)?.map_err(Not::Package)
     }
 }

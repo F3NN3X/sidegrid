@@ -2,7 +2,7 @@
 //! Themely's word for it is about that file, before any of it is unpacked.
 use super::account::Token;
 use super::ask::{self, How};
-use super::{Account, Not, Seen, Shop};
+use super::{Account, Not, Seen, Shop, away};
 use crate::packages::{Packages, Signed, is_new_enough, own_version};
 use serde_json::Value;
 use sidegrid_formats::LARGEST_FILE;
@@ -76,9 +76,36 @@ fn add<'a>(
     Ok(())
 }
 
+/// Whether the token may go along when nobody pressed for it: only for what this account is known to have bought.
+fn may_send(account: &Account, listed: &Listed, is_free: bool) -> Result<(), Not> {
+    let title = || listed.title.clone();
+    if is_free {
+        return Err(away("it wants a sign-in for what is free"));
+    }
+    match account.has_bought(&listed.id) {
+        Some(true) => Ok(()),
+        Some(false) if account.is_back(&listed.id) => Err(Not::Back(title())),
+        Some(false) => Err(Not::Buy(title())),
+        None => Err(away("it didn't say what was bought")),
+    }
+}
+
+/// Who wants a file.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum By {
+    /// Somebody pressed for it.
+    Person,
+    /// It is an update that goes in by itself.
+    Itself,
+}
+
 /// The file of this version. What is refused says why. The user's token goes along only when Themely wants one for it: it hears of nobody
 /// who gets what is free.
-async fn file(account: &Arc<Account>, listed: &Listed, version: &Version) -> Result<Vec<u8>, Not> {
+async fn file(
+    account: &Arc<Account>,
+    (seen, by): (&Seen, By),
+    (listed, version): (&Listed, &Version),
+) -> Result<Vec<u8>, Not> {
     let title = || listed.title.clone();
     if version.size > LARGEST_FILE {
         let title = title();
@@ -96,11 +123,15 @@ async fn file(account: &Arc<Account>, listed: &Listed, version: &Version) -> Res
     };
     let mut said = ask::any(&version.download, how).await?;
     if said.status == 401 {
+        let is_free = seen.shelf.get(&listed.id).is_some_and(|own| own.is_free());
         let token = match account.token().await? {
             Token::Out => return Err(Not::SignIn(title())),
             Token::Over => return Err(Not::SignInAgain(title())),
             Token::In(token) => token,
         };
+        if by == By::Itself {
+            may_send(account, listed, is_free)?;
+        }
         let how = How {
             // It isn't asked too often: this belongs to what was asked just now.
             pace: Pace::Own,
@@ -138,12 +169,14 @@ async fn file(account: &Arc<Account>, listed: &Listed, version: &Version) -> Res
     }
 }
 
-/// What Themely says of this file, and it is believed. `bytes` is the file.
-async fn signed(
-    seen: &Seen,
-    (listed, version): (&Listed, &Version),
-    bytes: Vec<u8>,
-) -> Result<Signed, Not> {
+/// What Themely says of a file, and it is believed.
+struct Said {
+    word: Value,
+    /// The number of the folder that has to come out of it.
+    folder: String,
+}
+
+async fn said(seen: &Seen, (listed, version): (&Listed, &Version)) -> Result<Said, Not> {
     let how = How {
         pace: Pace::Person,
         largest: LARGEST_STATEMENT,
@@ -158,11 +191,7 @@ async fn signed(
         file: &version.sha256,
     };
     let statement = Statement::read(&word, &seen.keys, &about).map_err(Not::Wrong)?;
-    Ok(Signed {
-        id: listed.id.clone(),
-        version: version.version.clone(),
-        publisher: listed.author.login.clone(),
-        bytes,
+    Ok(Said {
         word: serde_json::from_slice(&word).unwrap_or_default(),
         folder: statement.folder,
     })
@@ -180,7 +209,7 @@ impl Shop {
         if !self.is_on {
             return Err(self.is_off());
         }
-        let got = self.got(packages, seen, chosen, own).await?;
+        let got = self.got(packages, (seen, By::Person), chosen, own).await?;
         let packages = Arc::clone(packages);
         let looked = tokio::task::spawn_blocking(move || packages.offer_signed(&got)).await;
         looked.map_err(|_| Not::Failed)?.map_err(Not::Package)
@@ -190,7 +219,7 @@ impl Shop {
     pub(super) async fn got(
         &self,
         packages: &Arc<Packages>,
-        seen: &Seen,
+        (seen, by): (&Seen, By),
         chosen: (&Listed, &Version),
         own: Option<Vec<u8>>,
     ) -> Result<Vec<Signed>, Not> {
@@ -199,11 +228,27 @@ impl Shop {
         let (mut own, mut got) = (own, Vec::new());
         for (listed, version) in all {
             let is_chosen = listed.id == chosen.0.id;
+            // Before the file: one that can't go in isn't downloaded each time.
+            let first = match by {
+                By::Itself => Some(said(seen, (listed, version)).await?),
+                By::Person => None,
+            };
             let bytes = match own.take_if(|_| is_chosen) {
                 Some(bytes) => bytes,
-                None => file(&self.account, listed, version).await?,
+                None => file(&self.account, (seen, by), (listed, version)).await?,
             };
-            got.push(signed(seen, (listed, version), bytes).await?);
+            let Said { word, folder } = match first {
+                Some(said) => said,
+                None => said(seen, (listed, version)).await?,
+            };
+            got.push(Signed {
+                id: listed.id.clone(),
+                version: version.version.clone(),
+                publisher: listed.author.login.clone(),
+                bytes,
+                word,
+                folder,
+            });
         }
         Ok(got)
     }

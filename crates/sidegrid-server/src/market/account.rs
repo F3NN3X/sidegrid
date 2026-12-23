@@ -248,6 +248,12 @@ impl Account {
         lock(&self.now).bought.back.contains(id)
     }
 
+    /// Whether it was bought, by what Themely said last. None: it said nothing of this account yet.
+    pub fn has_bought(&self, id: &str) -> Option<bool> {
+        let now = lock(&self.now);
+        now.bought.asked.map(|_| now.bought.packages.contains(id))
+    }
+
     /// Asks for a code, and from then on whether it was typed in. One that was given out before counts no more.
     pub async fn sign_in(self: &Arc<Self>) -> Result<(), Not> {
         let number = {

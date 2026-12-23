@@ -339,20 +339,28 @@ async fn tell_of_market(shared: Arc<Shared>) {
 
 /// Looks for newer packages now and then. Nobody waits for it, least of all the start.
 async fn look_at_market(shared: Arc<Shared>) {
-    let mut wait = market::FIRST;
+    let mut next = tokio::time::Instant::now() + market::FIRST;
     loop {
-        tokio::time::sleep(wait).await;
+        tokio::select! {
+            () = tokio::time::sleep_until(next) => {}
+            // Somebody looked at the Marketplace meanwhile, and there is more to ask than could be asked then.
+            () = shared.market.has_more_to_ask() => {
+                next = next.min(tokio::time::Instant::now() + market::AGAIN);
+                continue;
+            }
+        }
         let Some(looking) = shared.market.begins_to_look() else {
             // Somebody has pressed for it just now.
-            wait = market::AGAIN;
+            next = tokio::time::Instant::now() + market::AGAIN;
             continue;
         };
         let (market, packages) = (&shared.market, &shared.packages);
         let is_done = market.update(packages, Pace::Waits, &shared.stop, looking);
-        wait = match is_done.await {
+        let wait = match is_done.await {
             true => market::EVERY,
             false => market::AGAIN,
         };
+        next = tokio::time::Instant::now() + wait;
     }
 }
 
