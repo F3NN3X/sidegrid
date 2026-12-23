@@ -419,6 +419,7 @@ fn what_a_widget_reaches_is_found_however_it_is_written() {
         "https://example.com/{{set.site}}",
         "https://example.com/{set.which}",
         "https://example.com/{my.x}",
+        "https://example.com/{set.site:label}",
         "https://example.com/{set.site}{memory.used of memory.total}",
     ] {
         let (_, said) = page(text);

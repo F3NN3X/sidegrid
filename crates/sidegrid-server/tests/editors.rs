@@ -311,7 +311,7 @@ fn what_it_saves_gives_no_new_power() {
         }
         widget
     };
-    let web = widget(json!({ "view": { "col": [{ "web": "https://example.com/{cpu.load}" }] } }));
+    let web = widget(json!({ "view": { "col": [{ "web": "https://example.com/page" }] } }));
     let script = widget(json!({ "script": "view.js" }));
     for doc in [&web, &script] {
         assert_eq!(

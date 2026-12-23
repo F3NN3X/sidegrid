@@ -94,7 +94,12 @@ impl Check<'_> {
             .into_iter()
             .flatten()
             .find_map(|slot| match slot {
-                Slot::Value { name, .. } => (!is_own(&name)).then_some(name),
+                // With a format it can be another thing than what was typed: a label is the name of what is meant.
+                Slot::Value {
+                    name,
+                    format: Some(format),
+                } => Some(format!("{name}:{format}")),
+                Slot::Value { name, format: None } => (!is_own(&name)).then_some(name),
                 Slot::Of(a, b) => Some(format!("{a} of {b}")),
             });
         let Some(other) = other else {
