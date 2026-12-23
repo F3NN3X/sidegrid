@@ -8,6 +8,7 @@ export const OF_SECTION: Readonly<Record<string, string>> = {
   "screens/new": "first-screen",
   "first-run": "first-screen",
   edit: "edit",
+  "edit/pinned": "pinned",
   theme: "themes",
   widgets: "widgets",
   builder: "own-widgets",
@@ -50,5 +51,8 @@ export function whereNow(): string {
   if (said?.dataset.help) return said.dataset.help;
   const { section, rest } = address();
   if (windowIs === "settings") return OF_SETTINGS[section] ?? "settings";
-  return OF_SECTION[`${section}/${rest[0]}`] ?? OF_SECTION[section] ?? "";
+  // The screen and the page come first there.
+  const [first, , part] = rest;
+  if (section === "edit") return OF_SECTION[`edit/${part}`] ?? OF_SECTION.edit ?? "";
+  return OF_SECTION[`${section}/${first}`] ?? OF_SECTION[section] ?? "";
 }

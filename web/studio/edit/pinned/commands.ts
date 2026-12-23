@@ -43,6 +43,15 @@ export const onThe = (edit: Editing, edge: Edge, widget: string | undefined): Wh
   size: acrossOf(edit.screen, edge, widget === undefined ? undefined : leastOf(edit, widget)),
 });
 
+/** Says which of these have a swipe that they lose when they are pinned. */
+function lostSwipe(edit: Editing, cards: Cards): string {
+  const swiped = cards.filter(({ swipe }) => typeof swipe === "object");
+  if (swiped.length === 0) return "";
+  const whose =
+    cards.length === 1 ? "Its swipe" : `The swipe of ${swiped.map((card) => titleOf(card, edit)).join(", ")}`;
+  return `${whose} goes: what is pinned has none.`;
+}
+
 /** Pins cards of the page to an edge, or where they lie, and goes on with them there. */
 function pin(edit: Editing, cards: Cards, to: Edge | undefined) {
   const { screen, page } = edit;
@@ -54,11 +63,8 @@ function pin(edit: Editing, cards: Cards, to: Edge | undefined) {
   const isOver = next.pinned?.some((item) => ids.includes(item.id) && item.at && floats(item));
   const how = to ? ON[to] : "in place";
   const over = isOver ? " Other pages have widgets there, so it lies over them." : "";
-  const swiped = cards.filter(({ swipe }) => swipe);
-  const whose =
-    cards.length === 1 ? "Its swipe" : `The swipe of ${swiped.map((card) => titleOf(card, edit)).join(", ")}`;
-  const lost = swiped.length > 0 ? ` ${whose} goes: what is pinned has none.` : "";
-  if (run(edit, change, `${nameOfAll(cards, edit)} pinned ${how}, on every page.${over}${lost} ${BACK}`))
+  const lost = lostSwipe(edit, cards);
+  if (run(edit, change, `${nameOfAll(cards, edit)} pinned ${how}, on every page.${over}${lost && ` ${lost}`} ${BACK}`))
     edit.toLayer(true, ids);
 }
 
@@ -119,8 +125,9 @@ function asItem(card: Card, { pages }: Screen): Pinned {
 
 /** Pins copies, and goes on with those. */
 export function bringPinned(edit: Editing, cards: Cards) {
-  const words = cards.length === 1 ? "" : `${cards.length} widgets are pinned. ${BACK}`;
-  choose(edit, addItems(cards.map((card) => asItem(card, edit.screen))), words);
+  const lost = lostSwipe(edit, cards);
+  const words = [cards.length > 1 && `${cards.length} widgets are pinned.`, lost].filter(Boolean).join(" ");
+  choose(edit, addItems(cards.map((card) => asItem(card, edit.screen))), words && `${words} ${BACK}`);
 }
 
 /** Does it, and chooses what is new. */

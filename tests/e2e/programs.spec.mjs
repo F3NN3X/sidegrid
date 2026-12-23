@@ -44,7 +44,7 @@ test("a program is allowed at a key, pressed on a display, and seen in the log",
   await giveToken(studio, token);
   await studio.locator("[data-card]").first().click();
   const details = studio.getByRole("complementary", { name: "Details" });
-  await details.locator("summary", { hasText: "Tap and hold" }).click();
+  await details.locator("summary", { hasText: "Tap, hold and swipe" }).click();
   await details.getByRole("button", { name: "Choose what it does" }).first().click();
   await studio.getByRole("menuitem", { name: "Start a program" }).click();
   const dialog = studio.getByRole("dialog");

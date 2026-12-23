@@ -150,7 +150,63 @@ const layered = screen(
     ],
   },
 );
-const layers = { "screens/layer": layered, "screens/layer-two": { ...usual, title: "Attic" } };
+/** Everything a rail can have, on one that stands and on one that lies. */
+const railed = screen(
+  "Hallway",
+  [
+    { ...main, badge: "clock.day" },
+    { ...usual.pages[1], rail: false },
+    {
+      ...usual.pages[2],
+      title: LONG.slice(0, 40),
+      badge: { all: ["clock.day", { value: "agents.waiting", above: 0 }] },
+    },
+  ],
+  {
+    pinned: [
+      {
+        id: "rail",
+        name: "Pages",
+        edge: "left",
+        size: 80,
+        rail: [
+          { pages: true, shape: "circle", plate: "card" },
+          {
+            id: "mic",
+            key: "Microphone",
+            icon: "mic",
+            tint: true,
+            tap: { do: "audio.mute", with: { channel: "{audio.channels.input-one.id}" } },
+            hold: [{ page: "game" }],
+            badge: "audio.channels.input-one.muted",
+          },
+          { space: true },
+          { id: "small-clock", widget: "sidegrid/clock", settings: { face: "narrow" } },
+        ],
+      },
+      {
+        id: "low",
+        name: "Keys",
+        edge: "bottom",
+        size: 64,
+        rail: [
+          { id: "lock", key: "Lock", icon: "lock", labels: true, tap: { do: "screen.lock" }, badge: "clock.day" },
+          {
+            id: "long",
+            key: LONG.slice(0, 40),
+            icon: { letters: "LG" },
+            labels: true,
+            plate: "contrast",
+            tap: { page: "game" },
+          },
+          { space: true },
+          { id: "load", widget: "sidegrid/value", settings: { value: "clock.day" } },
+        ],
+      },
+    ],
+  },
+);
+const layers = { "screens/rails": railed, "screens/layer": layered, "screens/layer-two": { ...usual, title: "Attic" } };
 /** The same widget on several pages. */
 const alike = screen(
   "Values",
@@ -239,6 +295,15 @@ const chooseAll =
     await rest(p);
     await p.keyboard.press("Escape");
     for (const id of ids) await p.locator(cardOf(id)).click({ modifiers: ["Control"] });
+  };
+/** Chooses a rail, and opens what is on it: one thing, and then something in that. */
+const onRail =
+  (id, ...names) =>
+  async (p) => {
+    await chooseAll(id)(p);
+    const details = p.getByRole("complementary", { name: "Details" });
+    for (const name of names) await details.locator("button[aria-expanded=false]", { hasText: name }).first().click();
+    if (names.length > 0) await details.locator("button[aria-expanded=true]").last().scrollIntoViewIfNeeded();
   };
 const three = chooseAll("system", "clock", "cpu");
 const item = (p, name) => p.getByRole("menuitem", { name });
@@ -580,6 +645,34 @@ export const states = [
   { name: "layer-edge", at: "edit/layer/main/pinned", until: drawn, open: chooseAll("playing-bar") },
   { name: "layer-place", at: "edit/layer/main/pinned", until: drawn, open: chooseAll("fans") },
   { name: "layer-rail", at: "edit/layer/main/pinned", until: drawn, open: chooseAll("rail") },
+  { name: "layer-rail-list", at: "edit/rails/main/pinned", until: drawn, open: chooseAll("rail") },
+  { name: "layer-rail-pages", at: "edit/rails/main/pinned", until: drawn, open: onRail("rail", "The pages", "Main") },
+  { name: "layer-rail-key", at: "edit/rails/main/pinned", until: drawn, open: onRail("rail", "Microphone") },
+  { name: "layer-rail-low", at: "edit/rails/main/pinned", until: drawn, open: onRail("low", LONG.slice(0, 40)) },
+  { name: "layer-rail-widget", at: "edit/rails/main/pinned", until: drawn, open: onRail("rail", "Clock") },
+  {
+    name: "layer-rail-add",
+    at: "edit/rails/main/pinned",
+    until: drawn,
+    async open(p) {
+      await onRail("rail")(p);
+      await button(p, "Add to the rail").click();
+      await item(p, "Lock the page").waitFor();
+    },
+  },
+  {
+    name: "layer-rail-choose",
+    at: "edit/rails/main/pinned",
+    until: drawn,
+    async open(p) {
+      if (await p.getByRole("dialog").isVisible()) return;
+      await onRail("rail")(p);
+      await button(p, "Add to the rail").click();
+      await item(p, "A widget…").click();
+      await p.getByRole("dialog").getByText("Processor").first().waitFor();
+      await p.waitForTimeout(1500);
+    },
+  },
   { name: "layer-several", at: "edit/layer/main/pinned", until: drawn, open: chooseAll("rail", "fans") },
   {
     name: "layer-order",

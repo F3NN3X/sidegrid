@@ -27,6 +27,7 @@ Choose it, and look on the right.
 - **Presets** are ready-made ways to show it. Choose one first, and change the rest after.
 - **Settings** are what this widget asks. They are listed for each in [Widgets](widgets.md).
 - **Title** and **Icon** are at the top of the card. What is grey in **Title** stands there by itself, and with **None** the widget has no such line until you type one. Take all letters of the title away, and the card has none.
+- **Tap, hold and swipe** is what a finger on the whole card does. With a swipe of its own, a swipe that begins on it doesn't turn the page.
 - **Look of the card** has its colours and its edge, only for this one.
 - **Units, limits and names of values** says when a value counts as too high, and what it is called here.
 
@@ -42,6 +43,8 @@ A **locked** widget isn't moved by accident. A **hidden** one is on no display, 
 ## Pages
 
 At the top are the pages of the screen. The plus beside them adds one, and the button after it shows them all. Press a page to go to it: then `F2` renames it, and `Ctrl+←` and `Ctrl+→` move it among the others. The right mouse button on it has the rest.
+
+What is there on every page, such as the page rail, is under **Pinned** beside them: see [What stays on every page](pinned.md).
 
 [Rules](sidegrid.md#rules) say which page is shown by itself, and when.
 

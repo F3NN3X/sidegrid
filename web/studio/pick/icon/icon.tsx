@@ -162,7 +162,7 @@ type From = "set" | "own" | "programs";
 interface ListProps {
   by: Element;
   chosen: string;
-  none: string;
+  none?: string;
   /** What the letters would be. Undefined: it can only be one that comes with Sidegrid. */
   letters: string | undefined;
   onChoose: (icon: AnyIcon | "") => void;
@@ -201,9 +201,11 @@ function IconList({ by, chosen, none, letters, onChoose, onClose }: ListProps) {
               onValue={setFrom}
             />
           )}
-          <Button aria-pressed={chosen === ""} onClick={() => choose("")}>
-            {none}
-          </Button>
+          {none && (
+            <Button aria-pressed={chosen === ""} onClick={() => choose("")}>
+              {none}
+            </Button>
+          )}
           {letters !== undefined && (
             <Button aria-pressed={chosen === LETTERS} onClick={() => choose({ letters })}>
               Letters
@@ -237,8 +239,8 @@ function IconList({ by, chosen, none, letters, onChoose, onClose }: ListProps) {
 interface Props {
   /** Empty: none. */
   value: AnyIcon | "";
-  /** What it is called when there is none. */
-  none: string;
+  /** What it is called when there is none. Left out: there has to be one. */
+  none?: string;
   /** What the first letters are taken from. Left out: it can't have letters, nor a picture of the user's. */
   letters?: string;
   onValue: (value: AnyIcon | "", isTyped?: boolean) => void;

@@ -1,5 +1,5 @@
 // What is done with what is pinned. Each finds its items by id, is one step to undo, and is done whole or not at all.
-import type { Card, Pinned, Screen } from "../../../formats/types.ts";
+import type { Card, Pinned, RailItem, Screen } from "../../../formats/types.ts";
 import { onPage } from "../../draw/cards.ts";
 import { idsOf, newId } from "../../draw/ids.ts";
 import type { Change } from "../../files/document.ts";
@@ -203,7 +203,7 @@ export const railItem: Pinned = {
   rail: [{ pages: true }],
 };
 
-/** What opens a page that isn't on that screen would have it refused. */
+/** What opens a page that isn't on that screen would have it refused. A key of a rail with nothing to do isn't one: see `railOn`. */
 function withoutLost<T extends object>(one: T, pages: ReadonlySet<string>): T {
   let next = one;
   for (const key of ["tap", "hold"] as const) {
@@ -218,6 +218,10 @@ function opensOf(node: unknown): string[] {
     key === "page" && typeof one === "string" ? [one] : opensOf(one),
   );
 }
+
+/** What of a rail works on a screen with these pages. */
+const railOn = (rail: NonNullable<Pinned["rail"]>, pages: ReadonlySet<string>): RailItem[] =>
+  rail.map((one) => withoutLost(one, pages)).filter((one) => !("key" in one) || one.tap !== undefined);
 
 /** Whether it is on any page that this screen has. */
 export const hasPage = ({ pages: on }: Pinned, { pages }: Screen): boolean =>
@@ -234,7 +238,11 @@ export function layerOn({ pinned = [], grid }: Screen, doc: Screen): { next?: Sc
   for (const item of pinned.filter((one) => hasPage(one, doc))) {
     const on = item.pages?.filter((page) => pages.has(page));
     const own = withoutLost(on ? put(item, "pages", on as Pinned["pages"]) : item, pages);
-    const rail = own.rail?.map((one) => withoutLost(one, pages)) as Pinned["rail"];
+    const rail = own.rail && (railOn(own.rail, pages) as Pinned["rail"]);
+    if (rail?.length === 0) {
+      left.push(item);
+      continue;
+    }
     const at = own.at && inGrid(own.at, grid, doc.grid);
     const more = addItems([{ ...own, ...(rail && { rail }), ...(at && { at }) }])(next);
     if (more) next = more;

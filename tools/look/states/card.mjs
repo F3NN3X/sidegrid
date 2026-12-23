@@ -52,6 +52,7 @@ const screen = {
     page("touch", [
       card("clock", [0, 0, 3, 4], {
         id: "touch",
+        swipe: { left: { do: "obs.stream" }, if: "clock.day" },
         tap: [{ page: "mix" }, { do: "obs.stream" }],
         hold: {
           keys: [
@@ -144,11 +145,11 @@ export const states = [
     },
   }),
   at("value", { name: "list", open: (p) => label(p).locator('[aria-haspopup="listbox"]').first().click() }),
-  at("touch", { act: unfold("Tap and hold") }),
+  at("touch", { act: unfold("Tap, hold and swipe") }),
   at("touch", {
     name: "touch-page",
     async act(p) {
-      await unfold("Tap and hold")(p);
+      await unfold("Tap, hold and swipe")(p);
       await steps(p, "When tapped")
         .getByRole("button", { name: /Opens Mix/ })
         .first()
@@ -158,7 +159,7 @@ export const states = [
   at("touch", {
     name: "touch-command",
     async act(p) {
-      await unfold("Tap and hold")(p);
+      await unfold("Tap, hold and swipe")(p);
       await steps(p, "When tapped")
         .getByRole("button", { name: /Start or stop/ })
         .first()
@@ -169,7 +170,7 @@ export const states = [
   at("touch", {
     name: "touch-commands",
     async act(p) {
-      await unfold("Tap and hold")(p);
+      await unfold("Tap, hold and swipe")(p);
       await steps(p, "When tapped")
         .getByRole("button", { name: /Start or stop/ })
         .first()
@@ -185,7 +186,7 @@ export const states = [
       name,
       answers: programs,
       async act(p) {
-        await unfold("Tap and hold")(p);
+        await unfold("Tap, hold and swipe")(p);
         await steps(p, "When tapped").getByRole("button", { name: step }).first().click();
       },
       open: down,
@@ -195,7 +196,7 @@ export const states = [
     name: "program-chooser",
     answers: programs,
     async act(p) {
-      await unfold("Tap and hold")(p);
+      await unfold("Tap, hold and swipe")(p);
       await button(label(p), "And then").first().click();
       await p.getByRole("menuitem", { name: "Start a program" }).click();
       await p.getByRole("list", { name: "Known on this PC" }).waitFor();
@@ -203,13 +204,13 @@ export const states = [
   }),
   at("touch", {
     name: "touch-kinds",
-    act: unfold("Tap and hold"),
+    act: unfold("Tap, hold and swipe"),
     open: (p) => button(label(p), "And then").first().click(),
   }),
   at("touch", {
     name: "touch-keys",
     async act(p) {
-      await unfold("Tap and hold")(p);
+      await unfold("Tap, hold and swipe")(p);
       await steps(p, "When held")
         .getByRole("button", { name: /Opens 3 more/ })
         .first()
@@ -225,7 +226,7 @@ export const states = [
   at("touch", {
     name: "touch-deep",
     async act(p) {
-      await unfold("Tap and hold")(p);
+      await unfold("Tap, hold and swipe")(p);
       await steps(p, "When held")
         .getByRole("button", { name: /Opens 3 more/ })
         .first()
@@ -241,7 +242,14 @@ export const states = [
     },
     open: down,
   }),
-  at("clock", { name: "touch-none", at: "edit/cards/system", act: unfold("Tap and hold") }),
+  at("touch", {
+    name: "touch-swipe",
+    async act(p) {
+      await unfold("Tap, hold and swipe")(p);
+      await steps(p, "When swiped to the left").scrollIntoViewIfNeeded();
+    },
+  }),
+  at("clock", { name: "touch-none", at: "edit/cards/system", act: unfold("Tap, hold and swipe") }),
   at("touch", { name: "icons", open: (p) => iconOf(p).click() }),
   at("touch", {
     name: "icons-search",
