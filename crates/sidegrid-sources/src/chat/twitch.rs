@@ -110,6 +110,7 @@ async fn listen(
             names.insert((name, channel)).clone()
         }
     };
+    room.change(|window| window.me(From::Twitch, Some(&name)));
     room.call(From::Twitch, Some(channel.clone()));
     let token = context.token("twitch", id, refused.as_ref()).await?;
     *refused = None;

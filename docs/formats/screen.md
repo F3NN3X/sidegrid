@@ -55,7 +55,6 @@
   ],
   "island": {
     "shape": "notch",
-    "reserve": true,
     "rules": [
       {
         "id": "ready-timer-done",

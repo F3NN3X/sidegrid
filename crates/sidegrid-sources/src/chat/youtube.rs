@@ -10,6 +10,7 @@ use crate::youtube::api::{Live, call};
 use crate::youtube::{Stage, until};
 use jiff::Timestamp;
 use serde_json::Value;
+use std::sync::PoisonError;
 use std::time::Duration;
 
 const EVERY: Duration = Duration::from_secs(10);
@@ -63,6 +64,11 @@ async fn call_it(room: &Room, stage: &Stage) {
     let mut names = stage.channel.subscribe();
     loop {
         let name = names.borrow_and_update().clone();
+        let me = name.as_ref().map(|name| {
+            let handle = stage.handle.lock().unwrap_or_else(PoisonError::into_inner);
+            handle.clone().unwrap_or_else(|| name.clone())
+        });
+        room.change(|window| window.me(From::YouTube, me.as_deref()));
         room.call(From::YouTube, name);
         if names.changed().await.is_err() {
             return;
@@ -156,6 +162,13 @@ fn take(window: &mut Window, item: &Value) {
                 name: text(&by["displayName"]),
                 text: if shown.is_empty() { typed } else { shown },
                 tint: None,
+                badge: [
+                    ("isChatOwner", "broadcaster"),
+                    ("isChatModerator", "mod"),
+                    ("isChatSponsor", "sub"),
+                ]
+                .into_iter()
+                .find_map(|(theirs, ours)| (by[theirs] == true).then_some(ours)),
                 at: at.unwrap_or_else(Timestamp::now).as_millisecond(),
             });
         }

@@ -24,7 +24,12 @@ async fn ready(listener: &TcpListener) -> Socket {
     send(&mut socket, json!({"op":2,"d":{"negotiatedRpcVersion":1}}))
         .await
         .unwrap();
-    for expected in ["GetStreamStatus", "GetRecordStatus", "GetSceneList"] {
+    for expected in [
+        "GetStreamStatus",
+        "GetRecordStatus",
+        "GetSceneList",
+        "GetReplayBufferStatus",
+    ] {
         assert_eq!(
             receive(&mut socket).await.unwrap()["d"]["requestType"],
             expected

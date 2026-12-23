@@ -8,6 +8,7 @@ use crate::net::service::Ask;
 use crate::net::{Net, Pace};
 use crate::words::{NAME, clean};
 use serde_json::Value;
+use std::sync::PoisonError;
 use url::Url;
 
 /// A page of the chat has at most 200 messages.
@@ -88,12 +89,15 @@ fn own(value: &Value) -> Option<String> {
     value.as_str().filter(|t| !t.is_empty()).map(str::to_string)
 }
 
-/// The name of the user's channel.
+/// The name of the user's channel. Its handle goes on the stage.
 pub(super) async fn channel(context: &Context, stage: &Stage, id: &str) -> Result<String, Not> {
     let query = [("part", "snippet"), ("mine", "true")];
     let answer = call(context, stage, id, "channels", &query).await?;
     let no = || Not::Said("This Google account has no YouTube channel.".into());
-    let title = answer["items"][0]["snippet"]["title"].as_str();
+    let snippet = &answer["items"][0]["snippet"];
+    let handle = snippet["customUrl"].as_str().and_then(|h| clean(h, NAME));
+    *stage.handle.lock().unwrap_or_else(PoisonError::into_inner) = handle;
+    let title = snippet["title"].as_str();
     title.and_then(|t| clean(t, NAME)).ok_or_else(no)
 }
 

@@ -33,7 +33,6 @@
   ],
   "island": {
     "shape": "notch",
-    "reserve": true,
     "idle": ["time", "date"],
     "rules": [
       {

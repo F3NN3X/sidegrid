@@ -1,0 +1,1171 @@
+{
+  "format": 1,
+  "title": "Stream control",
+  "icon": "scene",
+  "about": "OBS under your finger: its scenes, going live, recording, the microphone and the replay, with how long you have been on and who watches.",
+  "size": {
+    "min": {
+      "width": 220,
+      "height": 120
+    },
+    "usual": {
+      "width": 520,
+      "height": 340
+    }
+  },
+  "needs": "obs.connected",
+  "idle": "OBS isn't running",
+  "hint": "Connect it under Connections",
+  "settings": [
+    {
+      "type": "switch",
+      "id": "mic",
+      "title": "Microphone",
+      "hint": "Its name in OBS is set under Connections.",
+      "default": true
+    },
+    {
+      "type": "switch",
+      "id": "replay",
+      "title": "Save the replay",
+      "hint": "The replay buffer is turned on in OBS.",
+      "default": true
+    }
+  ],
+  "pick": [
+    {
+      "below": {
+        "width": 300,
+        "height": 220
+      },
+      "use": "tiny"
+    },
+    {
+      "below": {
+        "height": 220
+      },
+      "use": "low"
+    },
+    {
+      "below": {
+        "width": 620
+      },
+      "use": "narrow"
+    }
+  ],
+  "view": {
+    "col": [
+      {
+        "row": [
+          {
+            "text": "{obs.state}",
+            "style": "chip",
+            "state": "obs.state"
+          },
+          {
+            "text": "Paused",
+            "style": "chip",
+            "state": "warning",
+            "if": "obs.paused"
+          },
+          {
+            "text": "{obs.since:h}:{obs.since:m}:{obs.since:s}",
+            "style": "title",
+            "size": "L",
+            "if": "obs.since"
+          },
+          {
+            "text": "TW {twitch.viewers}",
+            "if": {
+              "all": [
+                "twitch.live",
+                {
+                  "value": "twitch.viewers",
+                  "above": -1
+                }
+              ]
+            },
+            "drop": 8
+          },
+          {
+            "text": "YT {youtube.viewers}",
+            "if": {
+              "all": [
+                "youtube.live",
+                {
+                  "value": "youtube.viewers",
+                  "above": -1
+                }
+              ]
+            },
+            "drop": 8
+          },
+          {
+            "text": "{obs.bitrate}",
+            "style": "label",
+            "if": {
+              "all": [
+                "obs.streaming",
+                {
+                  "value": "obs.bitrate",
+                  "above": -1
+                }
+              ]
+            },
+            "drop": 10
+          },
+          {
+            "text": "{obs.fps}",
+            "style": "label",
+            "if": {
+              "all": [
+                "obs.streaming",
+                {
+                  "value": "obs.fps",
+                  "above": -1
+                }
+              ]
+            },
+            "drop": 11
+          },
+          {
+            "text": "{obs.dropped} lost",
+            "style": "label",
+            "state": {
+              "warning": {
+                "value": "obs.dropped",
+                "above": 5
+              }
+            },
+            "if": {
+              "all": [
+                "obs.streaming",
+                {
+                  "value": "obs.dropped",
+                  "above": -1
+                }
+              ]
+            },
+            "drop": 9
+          }
+        ],
+        "gap": 10,
+        "align": "center"
+      },
+      {
+        "trend": [
+          "twitch.viewers",
+          "youtube.viewers"
+        ],
+        "names": [
+          "Twitch",
+          "YouTube"
+        ],
+        "min": 0,
+        "minutes": 30,
+        "grow": 1,
+        "drop": 12,
+        "id": "trend",
+        "optional": "Viewers over time",
+        "if": {
+          "any": [
+            {
+              "all": [
+                "twitch.live",
+                {
+                  "value": "twitch.viewers",
+                  "above": -1
+                }
+              ]
+            },
+            {
+              "all": [
+                "youtube.live",
+                {
+                  "value": "youtube.viewers",
+                  "above": -1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "if": "obs.scenes",
+        "repeat": "obs.scenes",
+        "across": "auto",
+        "wide": 110,
+        "fill": true,
+        "gap": 8,
+        "grow": 3,
+        "as": {
+          "col": [
+            {
+              "text": "{item.name}",
+              "align": "center",
+              "lines": 2
+            },
+            {
+              "text": "On air",
+              "style": "chip",
+              "size": "XS",
+              "state": "danger",
+              "align": "center",
+              "if": {
+                "all": [
+                  "obs.streaming",
+                  {
+                    "value": "item.state",
+                    "is": "on"
+                  }
+                ]
+              },
+              "drop": 1
+            }
+          ],
+          "box": "tile",
+          "justify": "center",
+          "align": "center",
+          "gap": 4,
+          "state": "item.state",
+          "tap": [
+            {
+              "do": "obs.scene",
+              "with": {
+                "scene": "{item.id}"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "bar": "obs.level",
+        "size": "XS",
+        "drop": 7,
+        "id": "level",
+        "optional": "Microphone level",
+        "if": {
+          "all": [
+            "set.mic",
+            {
+              "value": "obs.muted",
+              "is": false
+            },
+            {
+              "value": "obs.level",
+              "above": -1
+            }
+          ]
+        }
+      },
+      {
+        "row": [
+          {
+            "button": "End stream",
+            "icon": "close",
+            "tap": [
+              {
+                "do": "obs.stream"
+              }
+            ],
+            "grow": 1,
+            "if": "obs.streaming",
+            "state": "danger"
+          },
+          {
+            "button": "Go live",
+            "icon": "video",
+            "tap": [
+              {
+                "do": "obs.stream"
+              }
+            ],
+            "grow": 1,
+            "if": {
+              "value": "obs.streaming",
+              "is": false
+            }
+          },
+          {
+            "button": "Muted",
+            "icon": "mute",
+            "tap": [
+              {
+                "do": "obs.mic"
+              }
+            ],
+            "grow": 1,
+            "if": {
+              "all": [
+                "set.mic",
+                {
+                  "any": [
+                    "obs.muted",
+                    {
+                      "value": "obs.muted",
+                      "is": false
+                    }
+                  ]
+                },
+                "obs.muted"
+              ]
+            },
+            "state": "danger",
+            "drop": 1
+          },
+          {
+            "button": "Mic",
+            "icon": "mic",
+            "tap": [
+              {
+                "do": "obs.mic"
+              }
+            ],
+            "grow": 1,
+            "if": {
+              "all": [
+                "set.mic",
+                {
+                  "any": [
+                    "obs.muted",
+                    {
+                      "value": "obs.muted",
+                      "is": false
+                    }
+                  ]
+                },
+                {
+                  "value": "obs.muted",
+                  "is": false
+                }
+              ]
+            },
+            "drop": 1
+          },
+          {
+            "button": "Stop rec",
+            "icon": "close",
+            "tap": [
+              {
+                "do": "obs.record"
+              }
+            ],
+            "grow": 1,
+            "if": "obs.recording",
+            "state": "warning",
+            "drop": 3
+          },
+          {
+            "button": "Record",
+            "icon": "record",
+            "tap": [
+              {
+                "do": "obs.record"
+              }
+            ],
+            "grow": 1,
+            "if": {
+              "value": "obs.recording",
+              "is": false
+            },
+            "drop": 3
+          },
+          {
+            "button": "Resume",
+            "icon": "play",
+            "tap": [
+              {
+                "do": "obs.pause"
+              }
+            ],
+            "grow": 1,
+            "if": {
+              "all": [
+                "obs.recording",
+                "obs.paused"
+              ]
+            },
+            "state": "warning",
+            "drop": 4
+          },
+          {
+            "button": "Pause",
+            "icon": "pause",
+            "tap": [
+              {
+                "do": "obs.pause"
+              }
+            ],
+            "grow": 1,
+            "if": {
+              "all": [
+                "obs.recording",
+                {
+                  "value": "obs.paused",
+                  "is": false
+                }
+              ]
+            },
+            "drop": 4
+          },
+          {
+            "button": "Save replay",
+            "icon": "refresh",
+            "tap": [
+              {
+                "do": "obs.replay"
+              }
+            ],
+            "grow": 1,
+            "if": {
+              "all": [
+                "set.replay",
+                {
+                  "any": [
+                    "obs.buffer",
+                    {
+                      "value": "obs.buffer",
+                      "is": false
+                    }
+                  ]
+                },
+                "obs.buffer"
+              ]
+            },
+            "drop": 2
+          },
+          {
+            "button": "Buffer off",
+            "icon": "refresh",
+            "tap": [
+              {
+                "do": "obs.replay"
+              }
+            ],
+            "grow": 1,
+            "if": {
+              "all": [
+                "set.replay",
+                {
+                  "any": [
+                    "obs.buffer",
+                    {
+                      "value": "obs.buffer",
+                      "is": false
+                    }
+                  ]
+                },
+                {
+                  "value": "obs.buffer",
+                  "is": false
+                }
+              ]
+            },
+            "state": "off",
+            "drop": 2
+          }
+        ],
+        "gap": 8
+      }
+    ],
+    "gap": 8
+  },
+  "layouts": {
+    "tiny": {
+      "col": [
+        {
+          "row": [
+            {
+              "text": "{obs.state}",
+              "style": "chip",
+              "state": "obs.state",
+              "if": "!obs.paused"
+            },
+            {
+              "text": "Paused",
+              "style": "chip",
+              "state": "warning",
+              "if": "obs.paused"
+            },
+            {
+              "text": "{obs.since:h}:{obs.since:m}:{obs.since:s}",
+              "style": "title",
+              "size": "L",
+              "if": "obs.since"
+            }
+          ],
+          "gap": 8,
+          "align": "center",
+          "justify": "center",
+          "drop": 3
+        },
+        {
+          "row": [
+            {
+              "button": "End stream",
+              "icon": "close",
+              "tap": [
+                {
+                  "do": "obs.stream"
+                }
+              ],
+              "grow": 1,
+              "if": "obs.streaming",
+              "state": "danger"
+            },
+            {
+              "button": "Go live",
+              "icon": "video",
+              "tap": [
+                {
+                  "do": "obs.stream"
+                }
+              ],
+              "grow": 1,
+              "if": {
+                "value": "obs.streaming",
+                "is": false
+              }
+            },
+            {
+              "button": "",
+              "icon": "mute",
+              "tap": [
+                {
+                  "do": "obs.mic"
+                }
+              ],
+              "grow": 0,
+              "if": {
+                "all": [
+                  "set.mic",
+                  {
+                    "any": [
+                      "obs.muted",
+                      {
+                        "value": "obs.muted",
+                        "is": false
+                      }
+                    ]
+                  },
+                  "obs.muted"
+                ]
+              },
+              "state": "danger",
+              "drop": 1
+            },
+            {
+              "button": "",
+              "icon": "mic",
+              "tap": [
+                {
+                  "do": "obs.mic"
+                }
+              ],
+              "grow": 0,
+              "if": {
+                "all": [
+                  "set.mic",
+                  {
+                    "any": [
+                      "obs.muted",
+                      {
+                        "value": "obs.muted",
+                        "is": false
+                      }
+                    ]
+                  },
+                  {
+                    "value": "obs.muted",
+                    "is": false
+                  }
+                ]
+              },
+              "drop": 1
+            }
+          ],
+          "gap": 8,
+          "grow": 1
+        }
+      ],
+      "gap": 6
+    },
+    "narrow": {
+      "col": [
+        {
+          "row": [
+            {
+              "text": "{obs.state}",
+              "style": "chip",
+              "state": "obs.state"
+            },
+            {
+              "text": "Paused",
+              "style": "chip",
+              "state": "warning",
+              "if": "obs.paused"
+            },
+            {
+              "text": "{obs.since:h}:{obs.since:m}:{obs.since:s}",
+              "style": "title",
+              "size": "L",
+              "if": "obs.since"
+            }
+          ],
+          "gap": 8,
+          "align": "center"
+        },
+        {
+          "if": "obs.scenes",
+          "repeat": "obs.scenes",
+          "across": "auto",
+          "wide": 90,
+          "fill": true,
+          "gap": 8,
+          "grow": 3,
+          "as": {
+            "col": [
+              {
+                "text": "{item.name}",
+                "align": "center",
+                "lines": 2
+              },
+              {
+                "text": "On air",
+                "style": "chip",
+                "size": "XS",
+                "state": "danger",
+                "align": "center",
+                "if": {
+                  "all": [
+                    "obs.streaming",
+                    {
+                      "value": "item.state",
+                      "is": "on"
+                    }
+                  ]
+                },
+                "drop": 1
+              }
+            ],
+            "box": "tile",
+            "justify": "center",
+            "align": "center",
+            "gap": 4,
+            "state": "item.state",
+            "tap": [
+              {
+                "do": "obs.scene",
+                "with": {
+                  "scene": "{item.id}"
+                }
+              }
+            ]
+          },
+          "drop": 2
+        },
+        {
+          "bar": "obs.level",
+          "size": "XS",
+          "drop": 7,
+          "id": "level",
+          "optional": "Microphone level",
+          "if": {
+            "all": [
+              "set.mic",
+              {
+                "value": "obs.muted",
+                "is": false
+              },
+              {
+                "value": "obs.level",
+                "above": -1
+              }
+            ]
+          }
+        },
+        {
+          "row": [
+            {
+              "button": "End stream",
+              "icon": "close",
+              "tap": [
+                {
+                  "do": "obs.stream"
+                }
+              ],
+              "grow": 1,
+              "if": "obs.streaming",
+              "state": "danger"
+            },
+            {
+              "button": "Go live",
+              "icon": "video",
+              "tap": [
+                {
+                  "do": "obs.stream"
+                }
+              ],
+              "grow": 1,
+              "if": {
+                "value": "obs.streaming",
+                "is": false
+              }
+            },
+            {
+              "button": "Muted",
+              "icon": "mute",
+              "tap": [
+                {
+                  "do": "obs.mic"
+                }
+              ],
+              "grow": 1,
+              "if": {
+                "all": [
+                  "set.mic",
+                  {
+                    "any": [
+                      "obs.muted",
+                      {
+                        "value": "obs.muted",
+                        "is": false
+                      }
+                    ]
+                  },
+                  "obs.muted"
+                ]
+              },
+              "state": "danger",
+              "drop": 1
+            },
+            {
+              "button": "Mic",
+              "icon": "mic",
+              "tap": [
+                {
+                  "do": "obs.mic"
+                }
+              ],
+              "grow": 1,
+              "if": {
+                "all": [
+                  "set.mic",
+                  {
+                    "any": [
+                      "obs.muted",
+                      {
+                        "value": "obs.muted",
+                        "is": false
+                      }
+                    ]
+                  },
+                  {
+                    "value": "obs.muted",
+                    "is": false
+                  }
+                ]
+              },
+              "drop": 1
+            }
+          ],
+          "gap": 8
+        },
+        {
+          "row": [
+            {
+              "button": "Stop rec",
+              "icon": "close",
+              "tap": [
+                {
+                  "do": "obs.record"
+                }
+              ],
+              "grow": 1,
+              "if": "obs.recording",
+              "state": "warning",
+              "drop": 3
+            },
+            {
+              "button": "Record",
+              "icon": "record",
+              "tap": [
+                {
+                  "do": "obs.record"
+                }
+              ],
+              "grow": 1,
+              "if": {
+                "value": "obs.recording",
+                "is": false
+              },
+              "drop": 3
+            },
+            {
+              "button": "Resume",
+              "icon": "play",
+              "tap": [
+                {
+                  "do": "obs.pause"
+                }
+              ],
+              "grow": 1,
+              "if": {
+                "all": [
+                  "obs.recording",
+                  "obs.paused"
+                ]
+              },
+              "state": "warning",
+              "drop": 4
+            },
+            {
+              "button": "Pause",
+              "icon": "pause",
+              "tap": [
+                {
+                  "do": "obs.pause"
+                }
+              ],
+              "grow": 1,
+              "if": {
+                "all": [
+                  "obs.recording",
+                  {
+                    "value": "obs.paused",
+                    "is": false
+                  }
+                ]
+              },
+              "drop": 4
+            },
+            {
+              "button": "Save replay",
+              "icon": "refresh",
+              "tap": [
+                {
+                  "do": "obs.replay"
+                }
+              ],
+              "grow": 1,
+              "if": {
+                "all": [
+                  "set.replay",
+                  {
+                    "any": [
+                      "obs.buffer",
+                      {
+                        "value": "obs.buffer",
+                        "is": false
+                      }
+                    ]
+                  },
+                  "obs.buffer"
+                ]
+              },
+              "drop": 2
+            },
+            {
+              "button": "Buffer off",
+              "icon": "refresh",
+              "tap": [
+                {
+                  "do": "obs.replay"
+                }
+              ],
+              "grow": 1,
+              "if": {
+                "all": [
+                  "set.replay",
+                  {
+                    "any": [
+                      "obs.buffer",
+                      {
+                        "value": "obs.buffer",
+                        "is": false
+                      }
+                    ]
+                  },
+                  {
+                    "value": "obs.buffer",
+                    "is": false
+                  }
+                ]
+              },
+              "state": "off",
+              "drop": 2
+            }
+          ],
+          "gap": 8,
+          "drop": 3
+        }
+      ],
+      "gap": 8
+    },
+    "low": {
+      "col": [
+        {
+          "row": [
+            {
+              "text": "{obs.state}",
+              "style": "chip",
+              "state": "obs.state"
+            },
+            {
+              "text": "{obs.since:h}:{obs.since:m}:{obs.since:s}",
+              "style": "title",
+              "size": "L",
+              "if": "obs.since"
+            },
+            {
+              "text": "Paused",
+              "style": "chip",
+              "state": "warning",
+              "if": "obs.paused"
+            },
+            {
+              "button": "End stream",
+              "icon": "close",
+              "tap": [
+                {
+                  "do": "obs.stream"
+                }
+              ],
+              "grow": 1,
+              "if": "obs.streaming",
+              "state": "danger"
+            },
+            {
+              "button": "Go live",
+              "icon": "video",
+              "tap": [
+                {
+                  "do": "obs.stream"
+                }
+              ],
+              "grow": 1,
+              "if": {
+                "value": "obs.streaming",
+                "is": false
+              }
+            },
+            {
+              "button": "Muted",
+              "icon": "mute",
+              "tap": [
+                {
+                  "do": "obs.mic"
+                }
+              ],
+              "grow": 1,
+              "if": {
+                "all": [
+                  "set.mic",
+                  {
+                    "any": [
+                      "obs.muted",
+                      {
+                        "value": "obs.muted",
+                        "is": false
+                      }
+                    ]
+                  },
+                  "obs.muted"
+                ]
+              },
+              "state": "danger",
+              "drop": 1
+            },
+            {
+              "button": "Mic",
+              "icon": "mic",
+              "tap": [
+                {
+                  "do": "obs.mic"
+                }
+              ],
+              "grow": 1,
+              "if": {
+                "all": [
+                  "set.mic",
+                  {
+                    "any": [
+                      "obs.muted",
+                      {
+                        "value": "obs.muted",
+                        "is": false
+                      }
+                    ]
+                  },
+                  {
+                    "value": "obs.muted",
+                    "is": false
+                  }
+                ]
+              },
+              "drop": 1
+            },
+            {
+              "button": "Stop rec",
+              "icon": "close",
+              "tap": [
+                {
+                  "do": "obs.record"
+                }
+              ],
+              "grow": 1,
+              "if": "obs.recording",
+              "state": "warning",
+              "drop": 3
+            },
+            {
+              "button": "Record",
+              "icon": "record",
+              "tap": [
+                {
+                  "do": "obs.record"
+                }
+              ],
+              "grow": 1,
+              "if": {
+                "value": "obs.recording",
+                "is": false
+              },
+              "drop": 3
+            },
+            {
+              "button": "Resume",
+              "icon": "play",
+              "tap": [
+                {
+                  "do": "obs.pause"
+                }
+              ],
+              "grow": 1,
+              "if": {
+                "all": [
+                  "obs.recording",
+                  "obs.paused"
+                ]
+              },
+              "state": "warning",
+              "drop": 4
+            },
+            {
+              "button": "Pause",
+              "icon": "pause",
+              "tap": [
+                {
+                  "do": "obs.pause"
+                }
+              ],
+              "grow": 1,
+              "if": {
+                "all": [
+                  "obs.recording",
+                  {
+                    "value": "obs.paused",
+                    "is": false
+                  }
+                ]
+              },
+              "drop": 4
+            },
+            {
+              "button": "Save replay",
+              "icon": "refresh",
+              "tap": [
+                {
+                  "do": "obs.replay"
+                }
+              ],
+              "grow": 1,
+              "if": {
+                "all": [
+                  "set.replay",
+                  {
+                    "any": [
+                      "obs.buffer",
+                      {
+                        "value": "obs.buffer",
+                        "is": false
+                      }
+                    ]
+                  },
+                  "obs.buffer"
+                ]
+              },
+              "drop": 2
+            },
+            {
+              "button": "Buffer off",
+              "icon": "refresh",
+              "tap": [
+                {
+                  "do": "obs.replay"
+                }
+              ],
+              "grow": 1,
+              "if": {
+                "all": [
+                  "set.replay",
+                  {
+                    "any": [
+                      "obs.buffer",
+                      {
+                        "value": "obs.buffer",
+                        "is": false
+                      }
+                    ]
+                  },
+                  {
+                    "value": "obs.buffer",
+                    "is": false
+                  }
+                ]
+              },
+              "state": "off",
+              "drop": 2
+            }
+          ],
+          "gap": 6,
+          "align": "center"
+        },
+        {
+          "if": "obs.scenes",
+          "repeat": "obs.scenes",
+          "across": "all",
+          "wide": 110,
+          "fill": true,
+          "gap": 8,
+          "grow": 3,
+          "as": {
+            "col": [
+              {
+                "text": "{item.name}",
+                "align": "center",
+                "lines": 2
+              }
+            ],
+            "box": "tile",
+            "justify": "center",
+            "align": "center",
+            "gap": 4,
+            "state": "item.state",
+            "tap": [
+              {
+                "do": "obs.scene",
+                "with": {
+                  "scene": "{item.id}"
+                }
+              }
+            ]
+          },
+          "overflow": "cut",
+          "drop": 5
+        }
+      ],
+      "gap": 6
+    }
+  }
+}

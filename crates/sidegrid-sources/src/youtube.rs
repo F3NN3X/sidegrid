@@ -32,6 +32,8 @@ pub(crate) struct Stage {
     counted: watch::Sender<()>,
     pub live: watch::Sender<Option<Live>>,
     pub channel: watch::Sender<Option<String>>,
+    /// What others call the channel in a chat: @handle. Known as soon as `channel` is, if it has one.
+    pub handle: Mutex<Option<String>>,
 }
 
 impl Stage {

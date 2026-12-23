@@ -1,12 +1,75 @@
 {
   "format": 1,
   "title": "Chat",
-  "about": "The newest messages of your stream chat.",
+  "about": "The newest messages of your stream chat, with who is who and those that name you picked out.",
   "icon": "chat",
-  "size": { "min": { "width": 220, "height": 160 }, "usual": { "width": 360, "height": 420 } },
+  "size": {
+    "min": {
+      "width": 220,
+      "height": 160
+    },
+    "usual": {
+      "width": 360,
+      "height": 420
+    }
+  },
   "needs": "chat",
   "idle": "It's quiet in here",
   "hint": "Twitch and YouTube are connected under Connections",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "source",
+      "title": "Chat",
+      "default": "",
+      "options": [
+        {
+          "value": "",
+          "title": "Twitch and YouTube"
+        },
+        {
+          "value": "twitch",
+          "title": "Twitch"
+        },
+        {
+          "value": "youtube",
+          "title": "YouTube"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "highlight",
+      "title": "Pick out messages with",
+      "hint": "A word or a name, such as @yourname. Empty: those that name you.",
+      "default": ""
+    },
+    {
+      "type": "number",
+      "id": "max",
+      "title": "Messages at most",
+      "min": 5,
+      "max": 60,
+      "step": 5,
+      "default": 60
+    },
+    {
+      "type": "choice",
+      "id": "colors",
+      "title": "Name colours",
+      "default": "own",
+      "options": [
+        {
+          "value": "own",
+          "title": "Their own"
+        },
+        {
+          "value": "theme",
+          "title": "The theme's"
+        }
+      ]
+    }
+  ],
   "view": {
     "col": [
       {
@@ -15,21 +78,97 @@
       },
       {
         "repeat": "chat",
+        "where": {
+          "any": [
+            {
+              "value": "set.source",
+              "is": ""
+            },
+            {
+              "value": "item.service",
+              "is": "{set.source}"
+            }
+          ]
+        },
         "sort": "-item.at",
+        "limit": "set.max",
+        "empty": "It's quiet in here",
         "grow": 1,
         "gap": 6,
         "as": {
           "col": [
             {
-              "text": "{item.name}",
-              "style": "label"
+              "row": [
+                {
+                  "text": "{item.badge}",
+                  "style": "chip",
+                  "size": "XS",
+                  "state": "item.badge",
+                  "if": "item.badge"
+                },
+                {
+                  "text": "{item.service}",
+                  "style": "label",
+                  "size": "XS",
+                  "if": {
+                    "all": [
+                      "item.service",
+                      {
+                        "value": "set.source",
+                        "is": ""
+                      }
+                    ]
+                  }
+                },
+                {
+                  "swatch": "item.tint",
+                  "if": {
+                    "all": [
+                      {
+                        "value": "set.colors",
+                        "is": "own"
+                      },
+                      "item.tint"
+                    ]
+                  }
+                },
+                {
+                  "text": "{item.name}",
+                  "style": "label",
+                  "grow": 1
+                }
+              ],
+              "gap": 6,
+              "align": "center"
             },
             {
               "text": "{item.text}",
               "lines": 6
             }
           ],
-          "gap": 0
+          "gap": 0,
+          "box": "plain",
+          "state": {
+            "info": {
+              "any": [
+                {
+                  "all": [
+                    "set.highlight",
+                    {
+                      "value": "item.text",
+                      "has": "{set.highlight}"
+                    }
+                  ]
+                },
+                {
+                  "all": [
+                    "!set.highlight",
+                    "item.mention"
+                  ]
+                }
+              ]
+            }
+          }
         }
       }
     ]

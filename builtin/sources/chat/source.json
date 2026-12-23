@@ -11,8 +11,33 @@
         "id": {
           "type": "id"
         },
+        "service": {
+          "type": "word",
+          "map": {
+            "twitch": "TW",
+            "youtube": "YT"
+          }
+        },
         "name": {
           "type": "text"
+        },
+        "badge": {
+          "type": "word",
+          "states": {
+            "broadcaster": "danger",
+            "mod": "ok",
+            "vip": "warning",
+            "sub": "info"
+          },
+          "map": {
+            "broadcaster": "Host",
+            "mod": "Mod",
+            "vip": "VIP",
+            "sub": "Sub"
+          }
+        },
+        "mention": {
+          "type": "bool"
         },
         "text": {
           "type": "text"

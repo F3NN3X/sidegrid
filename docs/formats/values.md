@@ -245,7 +245,7 @@ The messages of your stream chat.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
-| `chat` | Chat messages | list of items with id, name, text, tint, at |
+| `chat` | Chat messages | list of items with id, service, name, badge, mention, text, tint, at |
 | `chat.channel` | Chat channel | text |
 
 ### Clock
@@ -344,6 +344,9 @@ OBS Studio: whether you are on air, with the scenes and the speed of the stream.
 | `obs.fps` | Stream frame rate | number, fps |
 | `obs.dropped` | Frames lost | number, % |
 | `obs.muted` | Microphone muted in OBS | bool |
+| `obs.paused` | Recording paused | bool |
+| `obs.buffer` | Replay buffer running | bool |
+| `obs.level` | Microphone level in OBS | number, % |
 | `obs.scenes` | Scenes | list of items with id, name, state |
 
 | Command | What it does | Needs |
@@ -351,6 +354,8 @@ OBS Studio: whether you are on air, with the scenes and the speed of the stream.
 | `obs.scene` | Show a scene | scene (text) |
 | `obs.mic` | Mute the microphone in OBS | nothing |
 | `obs.replay` | Save the replay | nothing |
+| `obs.record` | Start or stop recording | nothing |
+| `obs.pause` | Pause or go on recording | nothing |
 | `obs.stream` | Start or stop the stream | nothing |
 
 ### This PC

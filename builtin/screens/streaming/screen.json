@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Streaming",
-  "about": "Whether you are live, who watches and what they say, with the keys for OBS under your thumb.",
+  "about": "Whether you are live, who watches and what they say, with OBS's scenes and keys under your thumb.",
   "size": { "width": 1080, "height": 1920 },
   "grid": { "columns": 12, "rows": 24, "gap": 12, "pad": 12 },
   "theme": "sidegrid/classic",
@@ -14,21 +14,8 @@
       "cards": [
         { "id": "on-air", "widget": "sidegrid/on-air", "at": [0, 0, 12, 4], "surface": "none" },
         { "id": "stats", "widget": "sidegrid/stream-stats", "at": [0, 4, 12, 5] },
-        { "id": "chat", "widget": "sidegrid/chat-feed", "at": [0, 9, 12, 11] },
-        {
-          "id": "keys",
-          "widget": "sidegrid/buttons",
-          "at": [0, 20, 12, 4],
-          "settings": {
-            "columns": 4,
-            "buttons": [
-              { "title": "Stream", "icon": "video", "obs": "stream", "do": { "do": "obs.stream" } },
-              { "title": "Mute", "icon": "mute", "obs": "mic", "do": { "do": "obs.mic" } },
-              { "title": "Save replay", "icon": "refresh", "obs": "replay", "do": { "do": "obs.replay" } },
-              { "title": "Music", "icon": "music", "do": { "do": "media.play" } }
-            ]
-          }
-        }
+        { "id": "chat", "widget": "sidegrid/chat-feed", "at": [0, 9, 12, 9] },
+        { "id": "stream", "widget": "sidegrid/stream", "at": [0, 18, 12, 6] }
       ]
     },
     {
@@ -59,7 +46,6 @@
   ],
   "island": {
     "shape": "notch",
-    "reserve": true,
     "rules": [
       {
         "id": "ready-muted",

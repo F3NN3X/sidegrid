@@ -24,6 +24,8 @@ pub(super) struct Message {
     pub name: String,
     pub text: String,
     pub tint: Option<String>,
+    /// What they are in this chat: `broadcaster`, `mod`, `vip`, `sub` or nothing.
+    pub badge: Option<&'static str>,
     /// Milliseconds since 1970.
     pub at: i64,
 }
@@ -32,6 +34,8 @@ pub(super) struct Message {
 pub(super) struct Window {
     all: Vec<Message>,
     seen: VecDeque<(From, String)>,
+    /// What the signed-in user is called in each, in small letters.
+    me: [Option<String>; 2],
 }
 
 /// A colour as `#rrggbb`, or none.
@@ -70,6 +74,12 @@ impl Window {
         }
     }
 
+    /// Who is signed in, so that a message that names them says so.
+    pub fn me(&mut self, from: From, name: Option<&str>) {
+        let name = name.map(|n| n.trim_start_matches('@').to_lowercase());
+        self.me[from as usize] = name.filter(|n| !n.is_empty()).map(|n| format!("@{n}"));
+    }
+
     /// One that a moderator took away, also when it only comes later.
     pub fn take(&mut self, from: From, id: &str) {
         self.is_new(from, id);
@@ -97,7 +107,13 @@ impl Window {
                 From::YouTube => "youtube",
             };
             let id = format!("{from}:{}", m.id);
-            json!({ "id": id, "name": m.name, "text": m.text, "tint": m.tint, "at": m.at })
+            let mention = self.me[m.from as usize]
+                .as_ref()
+                .is_some_and(|me| m.text.to_lowercase().contains(me));
+            json!({
+                "id": id, "service": from, "name": m.name, "text": m.text, "tint": m.tint,
+                "badge": m.badge, "mention": mention, "at": m.at,
+            })
         };
         self.all.iter().map(row).collect()
     }
@@ -115,6 +131,7 @@ mod tests {
             name: "A\u{202e}b\n".into(),
             text: format!("<b>{id}</b>\u{1}"),
             tint: Some("#FF4500".into()),
+            badge: None,
             at: id,
         }
     }
@@ -146,5 +163,11 @@ mod tests {
         assert_eq!(ids(&window, [0, 1]).0, 2, "a stream began");
         window.take_by(From::Twitch, "a");
         assert_eq!(window.rows(), json!([]));
+        window.me(From::Twitch, Some("Me"));
+        window.add(Message {
+            text: "hi @ME".into(),
+            ..message(200)
+        });
+        assert_eq!(window.rows()[0]["mention"], true);
     }
 }
