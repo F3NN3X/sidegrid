@@ -36,7 +36,7 @@ Settings are what each card chooses for itself. Press **Let each card choose thi
 
 A part can show a web page. Its address starts with `https://` and has no name before an `@`. A page on your own network is shown only when [Settings](settings:network) lists it under **Pages in your own network**. Such a page may start with `http://`: give the widget a setting for the address, and type it in there. Sidegrid doesn't show its own pages there.
 
-An address can have settings in it that you type or choose, such as `https://example.com/?city={set.city}`. The site is then told what they are. A reading of this PC can't be in it. In a package, write the name of the site out: with a setting in or before it, the question before installing says **Can show any web page**. When a setting is the whole address, it says **Web pages you choose**, or names the site the setting starts with.
+An address can have settings in it that you type in or pick from its own choices, such as `https://example.com/?city={set.city}`. The site is then told what they are. A reading of this PC can't be in it. In a package, write the name of the site out: with a setting in or before it, the question before installing says **Can show any web page**. When a setting is the whole address, it says **Shows web pages that you or the package choose**, or names the site the setting starts with.
 
 ## Its file as text
 

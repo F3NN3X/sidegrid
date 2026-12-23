@@ -28,7 +28,7 @@ What stays on your PC:
 
 - Your connections and their keys, and what you allowed on this PC.
 - The addresses, keys, places of files and names of yours that Sidegrid recognises. It can't recognise them all, so read what is **In the file** and what is **Left out**, and look at your texts and pictures.
-- What belongs to a package, such as its widgets and themes. Whoever opens your file needs that package too. Only what came in a file somebody shared with you goes along. To give away a theme from a package, first save it as a theme of your own.
+- What belongs to a package, such as its widgets and themes. Whoever opens your file needs that package too. Only what is listed under **Shared files** goes along. To give away a theme from a package, first save it as a theme of your own.
 
 A data source can't be exported.
 
