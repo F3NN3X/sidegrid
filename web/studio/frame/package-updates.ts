@@ -1,6 +1,7 @@
 // How the installed packages stand to what is on Themely, as the server says it.
 import { useSyncExternalStore } from "react";
 import type { WireMarketUpdates } from "../../formats/types.ts";
+import { isEditor } from "../editor.ts";
 import { ask, onServer, whyNot } from "../server.ts";
 import { say } from "./messages.tsx";
 
@@ -52,6 +53,8 @@ function begin() {
 }
 
 const listen = (call: () => void) => {
+  // Another PC isn't told which packages there are.
+  if (isEditor) return () => {};
   listeners.add(call);
   end ??= begin();
   return () => {
