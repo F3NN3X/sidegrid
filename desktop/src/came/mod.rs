@@ -6,13 +6,14 @@ use crate::fault::{Fault, Kind};
 use crate::one::Only;
 use crate::{HIDDEN, installed, login, quit, running, terminal};
 use ask::Then;
+use serde_json::json;
 use sidegrid_build::{IS_REAL, PREVIEW, THIS};
 use sidegrid_server::came::Came;
 use sidegrid_server::came::copy::{self, Step, Why};
 use sidegrid_server::folder::{self, Taken};
 use sidegrid_server::listen::{self, Spot};
 use sidegrid_server::log;
-use sidegrid_server::store::{self, disk};
+use sidegrid_server::store::{self, Store, disk};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -164,6 +165,26 @@ pub fn settle(root: &Path) {
     };
     if let Err(e) = settled.write(root) {
         log::say(&format!("that it is done can't be written down: {e}"));
+    }
+}
+
+/// At the first start: where Windows started Sidegrid 1.4, it starts this one, which came in its place. Before the server does what the
+/// settings say, which takes the line out.
+pub fn starts_as_1(root: &Path) {
+    if !is_at_home() || !login::was_with_1(THIS.name) {
+        return;
+    }
+    let chosen = Store::open(root, env!("CARGO_PKG_VERSION")).change_settings(&|settings| {
+        let Some(settings) = settings.as_object_mut() else {
+            return;
+        };
+        let start = settings.entry("start").or_insert_with(|| json!({}));
+        if let Some(start) = start.as_object_mut() {
+            start.insert("login".into(), true.into());
+        }
+    });
+    if chosen.is_err() {
+        log::say("the start with Windows that Sidegrid 1.4 had can't be kept");
     }
 }
 

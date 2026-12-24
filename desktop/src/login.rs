@@ -45,6 +45,33 @@ fn only_its_own_line_is_the_previews() {
     }
 }
 
+/// The line that Sidegrid 1.4 wrote for a program at this place, which is this one now: it left out the quotes.
+fn is_from_1(line: &[u16], program: &Path) -> bool {
+    let its = format!("{} {HIDDEN}", program.display());
+    String::from_utf16_lossy(line).to_lowercase() == its.to_lowercase()
+}
+
+/// Whether Windows started Sidegrid 1.4, in whose place this one came.
+pub fn was_with_1(name: &str) -> bool {
+    let line = registry::read(KEY, name).ok().flatten();
+    let program = std::env::current_exe();
+    line.is_some_and(|line| program.is_ok_and(|own| is_from_1(&line.units, &own)))
+}
+
+#[test]
+fn the_line_of_1_is_told_from_our_own() {
+    let program = Path::new(r"C:\Local\Sidegrid\sidegrid.exe");
+    let is_its = |line: &str| is_from_1(&Text::plain(line).units, program);
+    assert!(is_its(r"c:\local\Sidegrid\sidegrid.exe --hidden"));
+    for other in [
+        r#""C:\Local\Sidegrid\sidegrid.exe" --hidden"#,
+        r"C:\Other\sidegrid.exe --hidden",
+        "",
+    ] {
+        assert!(!is_its(other), "{other}");
+    }
+}
+
 /// Makes Windows do what the settings say. `name` is the program's.
 pub fn follow(root: &Path, name: &str) {
     // On a folder of its own it is a try, and Windows would start it on the real one.
