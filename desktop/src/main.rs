@@ -80,11 +80,15 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     };
     // Before anything is written there: then it wouldn't be the first start any more.
+    let is_first = store::disk::is_missing(&root);
     if !came::first(&root) {
         return ExitCode::SUCCESS;
     }
     log::open(&root, "app");
     came::settle(&root);
+    if is_first {
+        came::starts_as_1(&root);
+    }
     // Only to know of it: what is gone at the end of the session is not started again.
     session::watch(|| {});
 
