@@ -21,6 +21,12 @@ mod embedded {
     include!(concat!(env!("OUT_DIR"), "/catalog.rs"));
 }
 
+/// Whether this is the drawing of this name that Classic has, whichever way its lines end.
+pub(crate) fn is_classics(name: &str, text: &str) -> bool {
+    let own = embedded::CLASSIC_DRAWINGS.iter().find(|(n, _)| *n == name);
+    own.is_some_and(|(_, own)| own.lines().eq(text.lines()))
+}
+
 /// Files bigger than this are not read.
 const LARGEST_FILE: u64 = 4 * 1024 * 1024;
 /// Folders nested deeper than this are an error.

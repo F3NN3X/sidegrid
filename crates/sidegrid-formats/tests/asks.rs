@@ -357,6 +357,13 @@ fn a_theme_with_something_that_moves_says_so() {
     let drawing = r#"<svg viewBox="0 0 9 9"><circle data-loop="pulse 2" cx="4" cy="4" r="3" fill="lit"/></svg>"#;
     fs::write(theme.join("drawings/art-clear.svg"), drawing).expect("a drawing");
     assert!(moves(), "a loop");
+    let classics = include_str!("../../../builtin/themes/classic/drawings/art-clear.svg");
+    let doc = include_str!("../../../builtin/themes/classic/theme.json");
+    let own = fs::read(theme.join("theme.json")).expect("a theme");
+    fs::write(theme.join("theme.json"), doc).expect("a theme");
+    fs::write(theme.join("drawings/art-clear.svg"), classics).expect("a drawing");
+    assert!(!moves(), "the one that every theme has when it brings none");
+    fs::write(theme.join("theme.json"), own).expect("a theme");
     // How many seconds one is ahead is a number in its bounds, and nothing else.
     for (loops, fits) in [
         ("blink 2.4 0.6", true),
