@@ -205,8 +205,8 @@ test("a screen goes to somebody else, and asks for a connection of theirs", asyn
   await expect(open.getByRole("region", { name: "Install Desk" })).toContainText("1 screen");
   await open.getByRole("button", { name: "Install", exact: true }).click();
   const done = page.getByRole("dialog", { name: "Desk is installed" });
-  await expect(done).toContainText("For Weather you have no connection yet: Place.");
-  await done.getByRole("button", { name: "Connect: Place" }).click();
+  await expect(done).toContainText("For Weather you have no connection yet: Weather place.");
+  await done.getByRole("button", { name: "Connect: Weather place" }).click();
   await expect(done).toBeHidden();
   // The address only leads there, and is another one as soon as the form is open.
   await expect(page.getByRole("form", { name: "Place" })).toBeVisible();
