@@ -4,13 +4,13 @@ Give a page, screen, theme or widget to somebody else as a file, bring one in, a
 
 ## Bring in a file
 
-Drop it on the studio, or in Edit press **File** and then **Open a file…**. Sidegrid says what is in it before anything happens. A `.sidegrid` file holds a screen, a theme, a widget or a [package](own-packages.md#from-a-file-or-a-folder). A widget somebody gave you is under **Your own** in [Widgets](studio:widgets) then. Pictures, videos and fonts go to your [library](library.md).
+Drop it on the studio, or in Edit press **File** and then **Open a file…**. Sidegrid says what is in it before anything happens. A `.sidegrid` file holds a screen, a theme, a widget or a [package](own-packages.md#from-a-file-or-a-folder). A widget somebody gave you is under **Your own** in [Widgets](studio:widgets) then, and a theme is under **From packages** in the list of [Theme](studio:theme). Pictures, videos and fonts go to your [library](library.md).
 
 ## Give something away
 
 1. In Edit, press **File**, then **Export this page…** or **Export this screen…**. For a theme, press **File** in Theme, then **Export this theme…**. For a widget of your own, choose it in [Widgets](studio:widgets) and press **Export this widget…**, which is also under **File** where you change it.
 2. Type a **Name**. **Made by** can be left empty.
-3. For a page or a screen, choose under **With its alerts** whether alerts go along: **None**, those **Of this screen**, which name it or a page or a card in it, or **All**.
+3. For a page or a screen, choose under **With its alerts** whether alerts go along: **None**, those **Of this page** or **Of this screen**, which name it or something in it, or **All**.
 4. Read what is **In the file** and what is **Left out**, and press **Save the file**. It goes with your downloads.
 
 An alert that shows notifications goes without the programs it is for. What you allowed on this PC never goes along.
@@ -46,4 +46,4 @@ What is set under **Start**, **Network**, **Updates** and **Safety**, which prog
 
 ## Reset everything
 
-**Reset everything…**, in [Settings › Troubleshoot](settings:trouble), takes away your screens, widgets, themes, library, settings, rules, displays, other PCs that may edit, and connections. It makes a backup first, and if that can't be made nothing is changed. Installed packages and remotes stay, and so does your sign-in to Themely. Sign out in the [Marketplace](studio:marketplace).
+**Reset everything…**, in [Settings › Troubleshoot](settings:trouble), takes away your screens, widgets, themes, library, settings, rules, displays, other PCs that may edit, and connections. It makes a backup first, and if that can't be made nothing is changed. Installed packages and remotes stay, and so do the keys of your connections, for when you put the backup back, and your sign-in to Themely. Sign out in the [Marketplace](studio:marketplace).
