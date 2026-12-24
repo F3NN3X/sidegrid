@@ -18,6 +18,20 @@ A package that costs something says its price. See [Buy one](#buy-one).
 
 When Themely can't be reached, you see the list from before, and what is installed goes on. When the list is past its date, nothing is installed from it until there is a newer one. Press **Look again** to ask once more.
 
+## Your favourites and downloads
+
+While you are signed in to Themely, there is a choice beside the search:
+
+- **Favourites** has the packages whose heart you pressed on Themely, the last one first. They have a small heart in every list. To add or take away one, open its page on Themely: **Change that on Themely** leads there from a favourite.
+- **My downloads** has what you downloaded on Themely, and what you installed here while you were signed in.
+- **Bought** has what you bought there.
+
+To sign in, press **Sign in to Themely** at the top right, and then **Get a code**. When Sidegrid says **Sign in again to see your favourites**, you signed in before it could ask for them.
+
+What you install while you are signed in is added to your downloads on Themely, also when it is free. An update of what is free tells Themely nothing of your account. Sign out if you don't want that.
+
+What was withdrawn on Themely is in none of the lists. Without a network they are as Themely said them last. Press **Look again** to ask once more.
+
 ## Try one first
 
 A free theme, or a free widget, can be seen in the studio before you install it.
@@ -60,7 +74,7 @@ What you bought says **Bought** in the list, also on another PC where you are si
 - When Themely can't be reached, what is installed goes on too. A new purchase shows once it can be reached again.
 - When you have downloaded a package as often as Themely allows for one purchase, Sidegrid says so. What is installed goes on.
 
-The sign-in stays on this PC, sealed by Windows. It is in no backup, and is sent to Themely only, when Sidegrid asks what you bought or when Themely wants it for a package that you install or update. To sign out, open your account and press **Sign out**. Sidegrid forgets it at once. To take it back on Themely as well, open Account settings, Security, Connected apps there.
+The sign-in stays on this PC, sealed by Windows. It is in no backup, and is sent to Themely only: when Sidegrid asks what you bought, like and downloaded, when you install something, and when Themely wants it for an update. To sign out, open your account and press **Sign out**. Sidegrid forgets it at once. To take it back on Themely as well, open Account settings, Security, Connected apps there.
 
 ## Its screens
 

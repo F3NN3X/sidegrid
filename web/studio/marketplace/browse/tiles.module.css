@@ -69,6 +69,17 @@
   min-width: 0;
 }
 
+.liked {
+  display: flex;
+  flex: none;
+  color: var(--dim);
+  --icon: 15px;
+}
+
+.liked path {
+  fill: currentColor;
+}
+
 .names > b,
 .names > small > span:first-child {
   overflow: hidden;

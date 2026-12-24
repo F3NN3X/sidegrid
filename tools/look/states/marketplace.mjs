@@ -219,7 +219,23 @@ const unvouched =
 const choose = (id) => (p) => p.locator(`[data-package="${id}"]`).click();
 const one = (id) => ({ answers: there, until: text("Hall"), act: choose(`acme.${id}`) });
 /** The same with an account there. */
-const account = { state: "in", packages: [], back: [], asked: Date.UTC(2027, 0, 10, 12) };
+const account = {
+  state: "in",
+  packages: [],
+  back: [],
+  asked: Date.UTC(2027, 0, 10, 12),
+  library: { favorites: ["acme.steel", "acme.long", "acme.hall", "acme.gone"], downloads: ["acme.tile", "acme.box"] },
+};
+/** One of the lists beside the search. */
+const list = (name, more, act) => ({
+  answers: withAccount(more),
+  until: text("Hall"),
+  act: async (p) => {
+    await p.getByRole("radio", { name }).click();
+    await act?.(p);
+  },
+});
+const lists = (favorites, downloads) => ({ library: { favorites, downloads } });
 const withAccount = (more) => ({ ...there, "/api/market-account": { ...account, ...more } });
 const waiting = {
   state: "out",
@@ -380,17 +396,17 @@ export const states = [
   },
   {
     name: "account-buy",
-    ...paid({ state: "out", asked: undefined }),
+    ...paid({ state: "out", asked: undefined, library: undefined }),
     act: async (p) => {
       await choose("acme.holo")(p);
       await button(p, "Buy on Themely for $4.50").click();
     },
   },
-  { name: "account-out", ...opened({ state: "out" }, "Sign in to Themely") },
+  { name: "account-out", ...opened({ state: "out", library: undefined }, "Sign in to Themely") },
   { name: "account-code", ...opened(waiting, "Sign in to Themely") },
   {
     name: "account-no",
-    ...opened({ state: "out", say: "The code ran out. Get a new one." }, "Sign in to Themely"),
+    ...opened({ state: "out", library: undefined, say: "The code ran out. Get a new one." }, "Sign in to Themely"),
   },
   {
     name: "account",
@@ -398,6 +414,20 @@ export const states = [
   },
   { name: "account-nothing", ...opened({}, "Signed in to Themely") },
   { name: "account-again", ...opened({ state: "again" }, "Sign in to Themely again") },
+  { name: "account-narrow", ...opened({ library: undefined, noLibrary: true }, "Signed in to Themely") },
+  { name: "favourites", ...list("Favourites", {}, choose("acme.steel")) },
+  { name: "favourites-none", ...list("Favourites", lists([], [])) },
+  { name: "favourites-gone", ...list("Favourites", lists(["acme.gone"], [])) },
+  { name: "favourites-again", ...list("Favourites", { library: undefined, noLibrary: true }) },
+  { name: "favourites-unknown", ...list("Favourites", { library: undefined }) },
+  {
+    name: "favourites-search-none",
+    ...list("Favourites", {}, (p) => p.getByLabel("Search the Marketplace").fill("nothing like that")),
+  },
+  { name: "downloads", ...list("My downloads", {}) },
+  { name: "downloads-none", ...list("My downloads", lists([], [])) },
+  { name: "bought", ...list("Bought", { packages: ["acme.holo", "acme.long"] }) },
+  { name: "bought-none", ...list("Bought", {}) },
   { name: "unfit", ...one("later") },
   { name: "long", ...one("long") },
   {

@@ -16,8 +16,9 @@ import { ask } from "../server.ts";
 import { AccountButton, AccountDialog } from "./account/account.tsx";
 import { canGet } from "./account/standing.ts";
 import { useAccount } from "./account/use-account.ts";
-import { type Asked, Browse } from "./browse/browse.tsx";
+import { type Asked, Browse, EVERYTHING } from "./browse/browse.tsx";
 import { PackageDetails } from "./browse/details.tsx";
+import { idsOf } from "./browse/own.ts";
 import { Installed } from "./installed/installed.tsx";
 import { useMarket } from "./market.ts";
 import { usePackages } from "./packages.ts";
@@ -27,6 +28,8 @@ import { KINDS } from "./words.ts";
 
 const INSTALLED = "installed";
 const TRY = "try";
+/** What Themely said of the account is new enough for so long. */
+const JUST = 60_000;
 
 /**
  * What others made: what there is on Themely, and what is installed here. The address says what is shown: `#marketplace`, one of its kinds
@@ -46,7 +49,7 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
   useEffect(() => {
     if (isBehind) void look();
   }, [isBehind, heard, look]);
-  const [filter, setFilter] = useState<Asked>({ typed: "", sort: "recommended" });
+  const [filter, setFilter] = useState<Asked>(EVERYTHING);
   const [chosen, choose] = useState<string>();
   /** The one that is being installed. */
   const [got, setGot] = useState<{ one: WireMarketPackage; isUpdate: boolean; tried?: string }>();
@@ -67,7 +70,7 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
   useEffect(() => {
     if (brought === undefined || !isKnown) return;
     if (isOnThemely) {
-      setFilter((before) => ({ ...before, typed: "" }));
+      setFilter((before) => ({ ...before, typed: "", of: "all" }));
       choose(brought);
       replace("marketplace");
     } else if (isHere) replace("marketplace", INSTALLED, brought);
@@ -135,6 +138,17 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
     </>
   );
 
+  const onAsked = (next: Asked) => {
+    // It can have become another one on Themely since.
+    const { now, isBusy } = account;
+    if (next.of !== filter.of && next.of !== "all" && !isBusy) {
+      // The library can still have been on its way when the account was told.
+      const isKnown = idsOf(next.of, now) !== undefined || now?.noLibrary;
+      if (!isKnown || Date.now() - (now?.asked ?? 0) > JUST) void account.look(true);
+    }
+    setFilter(next);
+  };
+
   const body = () => {
     if (isInstalled)
       return packages ? (
@@ -152,13 +166,17 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
     if (!market || !packages) return <Waiting />;
     return (
       <Browse
-        {...{ market, mine, kind, isAsking, chosen }}
+        {...{ market, mine, kind, chosen, onAsked }}
+        isAsking={isAsking || (filter.of !== "all" && account.isBusy)}
         account={account.now}
         asked={filter}
-        onAsked={setFilter}
         onAgain={() => {
           void look(true);
           if (account.now?.state === "in") void account.look(true);
+        }}
+        onSignIn={() => {
+          setSigning({});
+          void account.signIn();
         }}
         onChoose={choose}
       >

@@ -115,11 +115,12 @@ fn is_unbought(said: &asking::Said) -> bool {
     said.status == 403 && said.json()["error"]["code"] == "not_purchased"
 }
 
-/// The file of this version. What is refused says why. The user's token goes along only when Themely wants one for it. When somebody
+/// The file of this version. What is refused says why. The user's token goes along when Themely wants one for it. When somebody
 /// pressed, that is so for each file that Themely wants one for, whatever the shelf says it costs. An update by itself asks [`may_send`] first.
+/// It goes along at once with what is free and `is_new` here, when the user was told that this is among their downloads then.
 async fn file(
     account: &Arc<Account>,
-    (seen, by): (&Seen, By),
+    (seen, by, is_new): (&Seen, By, bool),
     (listed, version): (&Listed, &Version),
 ) -> Result<Vec<u8>, Not> {
     let title = || listed.title.clone();
@@ -137,7 +138,26 @@ async fn file(
         token: None,
         is_file: true,
     };
+    let is_free = seen.shelf.get(&listed.id).is_some_and(|own| own.is_free());
+    // It isn't asked too often: this belongs to what was asked just now.
+    let again = How {
+        pace: Pace::Own,
+        ..how
+    };
+    let mut with = match by {
+        By::Person if is_free && is_new => account.for_free().await,
+        _ => None,
+    };
+    let how = How {
+        token: with.as_ref(),
+        ..how
+    };
     let mut said = ask::any(&version.download, how).await?;
+    if let Some(token) = with.take_if(|_| ask::is_no_token(&said)) {
+        account.over(&token).await;
+        // Nobody needs a sign-in for what is free.
+        said = ask::any(&version.download, again).await?;
+    }
     // Nobody's token goes along and nobody's purchases are asked for, so whatever it is, it isn't bought.
     if by == By::Trying && (said.status == 401 || is_unbought(&said)) {
         return Err(Not::Say(format!(
@@ -146,7 +166,6 @@ async fn file(
         )));
     }
     if said.status == 401 {
-        let is_free = seen.shelf.get(&listed.id).is_some_and(|own| own.is_free());
         let token = match account.token().await? {
             Token::Out => return Err(Not::SignIn(title())),
             Token::Over => return Err(Not::SignInAgain(title())),
@@ -156,20 +175,22 @@ async fn file(
             may_send(account, listed, is_free)?;
         }
         let how = How {
-            // It isn't asked too often: this belongs to what was asked just now.
-            pace: Pace::Own,
             token: Some(&token),
-            ..how
+            ..again
         };
         said = ask::any(&version.download, how).await?;
         if ask::is_no_token(&said) {
             account.over(&token).await;
             return Err(Not::SignInAgain(title()));
         }
+        with = Some(token);
     }
     match said.status {
         200 => {
             version.check(&said.body).map_err(Not::Wrong)?;
+            if let Some(token) = &with {
+                account.got(token, &listed.id).await;
+            }
             Ok(said.body)
         }
         403 if said.json()["error"]["code"] == "download_limit" => Err(Not::Limit(title())),
@@ -254,7 +275,10 @@ impl Shop {
             };
             let bytes = match own.take_if(|_| is_chosen) {
                 Some(bytes) => bytes,
-                None => file(&self.account, (seen, by), (listed, version)).await?,
+                None => {
+                    let is_new = !packages.is_here(&listed.id)?;
+                    file(&self.account, (seen, by, is_new), (listed, version)).await?
+                }
             };
             let Said { word, folder } = match first {
                 Some(said) => said,

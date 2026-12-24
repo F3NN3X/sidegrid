@@ -23,13 +23,14 @@ interface TileProps {
   one: WireMarketPackage;
   own: WirePackage | undefined;
   isBought: boolean;
+  isLiked: boolean;
   isOn: boolean;
   /** Tab leads to it. */
   isFirst: boolean;
   onChoose: () => void;
 }
 
-function Tile({ one, own, isBought, isOn, isFirst, onChoose }: TileProps) {
+function Tile({ one, own, isBought, isLiked, isOn, isFirst, onChoose }: TileProps) {
   const { id, title, publisher, verified, shown } = one;
   const state = stateOf(own, one);
   const cover = shown?.pictures[0];
@@ -51,6 +52,16 @@ function Tile({ one, own, isBought, isOn, isFirst, onChoose }: TileProps) {
               )}
             </small>
           </span>
+          {isLiked && (
+            <span
+              className={styles.liked}
+              role="img"
+              aria-label="one of your favourites"
+              data-tip="One of your favourites on Themely"
+            >
+              <Icon name="heart" />
+            </span>
+          )}
         </span>
         {shown?.about && <span className={styles.about}>{shown.about}</span>}
         <small className={styles.facts}>
@@ -89,6 +100,7 @@ export function Tiles({ label, all, mine, account, chosen, onChoose }: Props) {
           one={one}
           own={mine.get(one.id)}
           isBought={isPaid(one) && account?.packages.includes(one.id) === true}
+          isLiked={account?.library?.favorites.includes(one.id) === true}
           isOn={one.id === chosen}
           isFirst={one.id === first}
           onChoose={() => onChoose(one.id)}

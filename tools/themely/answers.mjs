@@ -53,10 +53,21 @@ function picture(name, width, height) {
   return { status: 200, headers: { "content-type": "image/png", "cache-control": MINUTE }, body };
 }
 
-const unauthorized = () => {
-  const headers = { "www-authenticate": 'Bearer realm="themely", scope="download"' };
+const unauthorized = (scope = "download") => {
+  const headers = { "www-authenticate": `Bearer realm="themely", scope="${scope}"` };
   return no(401, "unauthorized", "Sign in to Themely first.", {}, headers);
 };
+
+/** What the account marked as a favourite and what it downloaded, for a sign-in that may see that. */
+function library(themely, headers) {
+  const scope = "download library";
+  if (!token(themely, headers)) return unauthorized(scope);
+  if (!themely.maySeeLibrary(headers.authorization.replace(/^Bearer /, ""))) {
+    const more = { "www-authenticate": `Bearer realm="themely", error="insufficient_scope", scope="${scope}"` };
+    return no(403, "insufficient_scope", "Sign in again to let the app see your favorites and downloads.", {}, more);
+  }
+  return json({ format: 1, ...themely.library() }, 200, { "cache-control": "private, no-store" });
+}
 
 /** The token that came along: true when it is a good one, false when it isn't, undefined when there is none. */
 function token(themely, { authorization }) {
@@ -73,16 +84,18 @@ function download(themely, headers, id, version) {
   if (own.price > 0 && !themely.mayGet(own)) return no(403, "not_purchased", "You haven't bought this.");
   if (own.price > 0 && own.isUsedUp) return no(403, "download_limit", "You downloaded this as often as you may.");
   own.downloads += 1;
+  if (isGood) themely.got.set(id, new Date());
   const more = { "x-package-sha256": found.sha256, "cache-control": "private, no-store" };
   return { status: 200, headers: { "content-type": "application/zip", ...more }, body: found.bytes };
 }
 
 function newCode(themely, form, here) {
   if (form.get("client_id") !== "sidegrid") return json({ error: "invalid_client" }, 401);
-  if ((form.get("scope") ?? "download") !== "download") return json({ error: "invalid_scope" }, 400);
+  const scope = form.get("scope") ?? "download";
+  if (!["download", "download library"].includes(scope)) return json({ error: "invalid_scope" }, 400);
   const letters = [...randomBytes(8)].map((byte) => "BCDFGHJKLMNPQRSTVWXZ"[byte % 20]).join("");
   const [device, user] = [randomBytes(32).toString("base64url"), `${letters.slice(0, 4)}-${letters.slice(4)}`];
-  themely.codes.set(device, { user, said: "authorization_pending", until: Date.now() + 600_000 });
+  themely.codes.set(device, { user, scope, said: "authorization_pending", until: Date.now() + 600_000 });
   return json({
     device_code: device,
     user_code: user,
@@ -107,8 +120,8 @@ function askToken(themely, form) {
   if (code.said !== "yes") return refused(code.said);
   themely.codes.delete(device);
   const own = `thm_app_${randomBytes(32).toString("base64url")}`;
-  themely.tokens.add(own);
-  return json({ access_token: own, token_type: "Bearer", scope: "download", expires_in: 31536000 });
+  themely.tokens.set(own, code.scope);
+  return json({ access_token: own, token_type: "Bearer", scope: code.scope, expires_in: 31536000 });
 }
 
 /** What the app asks. Undefined: it is none of these. `here`: where this Themely is. */
@@ -133,6 +146,7 @@ export function answer(themely, { method, path, headers, form, here }) {
     });
   if (path === "/api/v2/purchases")
     return token(themely, headers) ? json({ packages: themely.purchases() }) : unauthorized();
+  if (path === "/api/v2/library") return library(themely, headers);
   const [, id, version, isStatement] =
     /^\/api\/v1\/packages\/([^/]+)\/([^/]+?)(\/themely\.json|\.zip)$/.exec(path) ?? [];
   if (id && isStatement === ".zip") return download(themely, headers, id, version);

@@ -35,6 +35,7 @@ Its page has a button for each thing that can happen. A test presses them with `
 | `pull`                   | The newest version is pulled                                                                          |
 | `worded`                 | A new version that does the same, said in other words, looked at by a person                          |
 | `price`, `buy`, `refund` | It costs something, or nothing again. It is bought. It is paid back                                   |
+| `like`                   | It is a favourite of the account, or isn't any more                                                   |
 | `mine`                   | The account is its author's, or isn't                                                                 |
 | `limit`                  | It was downloaded as often as one purchase allows, or can be again                                    |
 | `rotate`                 | Another key signs from now on. The one before is retired, and what it signed holds                    |
@@ -44,6 +45,7 @@ Its page has a button for each thing that can happen. A test presses them with `
 | `away`                   | The app gets no answer, or gets one again. The buttons go on working                                  |
 | `late`                   | The codes that nobody said yes to run out                                                             |
 | `forget`                 | The sign-in is taken back                                                                             |
+| `narrow`                 | The sign-in may only download, as one from before there was a library                                 |
 
 Sidegrid believes the real root key only. A build with the feature `stand-in` of `sidegrid-formats` can be given another one, by its
 program and not by a setting. No build that anybody gets has that.
@@ -283,19 +285,36 @@ Themely takes files of 8 MB, with 256 files of 4 MB each in them.
 
 ## The account
 
-Signing in is RFC 8628, as in 1.x, with `client_id=sidegrid` and the scope `download`:
+Signing in is RFC 8628, as in 1.x, with `client_id=sidegrid` and the scope `download library`. `download` is for the files and the
+purchases, `library` for the favorites and downloads. It can be left out, but not asked for alone. The page where the user says yes names
+each:
 
 1. `POST /api/v1/device/code` gives `device_code`, `user_code`, `verification_uri`, `verification_uri_complete`, `expires_in` (600) and
    `interval` (5).
 2. The user says yes on Themely's page.
 3. `POST /api/v1/device/token` with `grant_type=urn:ietf:params:oauth:grant-type:device_code` and the `device_code`, every `interval`
-   seconds, gives `{ "access_token": "thm_app_…", "token_type": "Bearer", "scope": "download", "expires_in": 31536000 }`. Until then it is
-   `400` with `error`: `authorization_pending`, `slow_down`, `access_denied`, `expired_token` or `invalid_grant`.
+   seconds, gives `{ "access_token": "thm_app_…", "token_type": "Bearer", "scope": "download library", "expires_in": 31536000 }`. Until
+   then it is `400` with `error`: `authorization_pending`, `slow_down`, `access_denied`, `expired_token` or `invalid_grant`.
 
-The token goes along as `Authorization: Bearer thm_app_…`.
+The token goes along as `Authorization: Bearer thm_app_…`. What it may do is settled when the user says yes: one with `download` alone
+stays as good as it was, and never gets more by itself. A file that is got with a token is in the account's downloads, a free one too.
 
 `GET /api/v2/purchases` with it gives `{ "packages": ["f3nn3x.anime"] }`: what this account bought and wasn't paid back, and what it may
 download without buying: an author's own that cost something, and all of those for an admin. `401` without a good token.
+
+`GET /api/v2/library` with a token that has `library`:
+
+```json
+{
+  "format": 1,
+  "favorites": [{ "id": "f3nn3x.anime", "at": "2027-01-10T12:00:00Z" }],
+  "downloads": [{ "id": "f3nn3x.minimal", "at": "2027-01-09T08:30:00Z" }]
+}
+```
+
+What the account marked as a favorite, and what it downloaded, with when that was last. Only packages for Sidegrid 2 that everybody can
+get now, each once, the newest first, at most 500 of each. `403` with `insufficient_scope` for a good token without that scope: the user
+has to sign in again. `401` without a good token.
 
 Buying is on Themely, at the shelf's `url`. No money and no card is ever in the app.
 

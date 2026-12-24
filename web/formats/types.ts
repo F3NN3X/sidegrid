@@ -10550,7 +10550,7 @@ export interface WireMarketChange {
   at: string;
 }
 /**
- * GET /api/market-account: the user's account on Themely, as it was heard of last. With ?now=true Themely is asked what it bought. POST /api/market-account/sign-in begins a sign-in with a code, and DELETE /api/market-account signs out: both answer with this. The sign-in itself is in none of them.
+ * GET /api/market-account: the user's account on Themely, as it was heard of last. With ?now=true Themely is asked what it bought, likes and downloaded. POST /api/market-account/sign-in begins a sign-in with a code, and DELETE /api/market-account signs out: both answer with this. The sign-in itself is in none of them.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireMarketAccount".
@@ -10572,11 +10572,23 @@ export interface WireMarketAccount {
    * When Themely said so, in milliseconds since 1970. Left out: it didn't yet.
    */
   asked?: number;
+  library?: WireMarketLibrary;
+  /**
+   * true: this sign-in is good, and may not see the library. A new one may.
+   */
+  noLibrary?: boolean;
   /**
    * Why the last sign-in didn't work, or why it can't be told now what was bought, in a sentence.
    */
   say?: string;
   signIn?: WireMarketSignIn;
+}
+/**
+ * What it marked as a favourite on Themely, and what it downloaded: ids, the newest first. Left out: Themely didn't say it, or this sign-in may not see it.
+ */
+export interface WireMarketLibrary {
+  favorites: string[];
+  downloads: string[];
 }
 /**
  * There while Sidegrid waits for the code to be typed in.

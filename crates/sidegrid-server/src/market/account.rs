@@ -1,9 +1,11 @@
-//! The user's account on Themely: signing in with a code, what it bought, and signing out. No money and no card is ever here.
+//! The user's account on Themely: signing in with a code, what it bought, likes and downloaded, and signing out. No money and no card is
+//! ever here.
 //!
-//! The token goes to Themely's own host and nowhere else, and only with what needs it: the question what was bought, and the file of a
-//! package that Themely wants a sign-in for. No page is ever told it, and nothing here says it: not in an error, and not in the log.
+//! The token goes to Themely's own host and nowhere else, and only with what needs it: the questions what was bought and what is in the
+//! library, the file of a package that Themely wants a sign-in for, and that of a free one which is installed, so that it is among the user's
+//! downloads there. No page is ever told it, and nothing here says it: not in an error, and not in the log.
 use super::ask::{self, How};
-use super::kept::{self, Bought};
+use super::kept::{self, Bought, Library};
 use super::{Not, away};
 use crate::connections::Saved;
 use crate::store::{Refused, Store};
@@ -11,26 +13,33 @@ use crate::{clock, log, packages};
 use serde_json::{Value, json};
 use sidegrid_formats::names::is_package;
 use sidegrid_sources::Secret;
-use sidegrid_sources::asking::Pace;
-use std::collections::BTreeSet;
+use sidegrid_sources::asking::{Pace, Said};
+use std::collections::{BTreeSet, HashSet};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 const CODE: &str = "/api/v1/device/code";
 const TOKEN: &str = "/api/v1/device/token";
 const PURCHASES: &str = "/api/v2/purchases";
+const LIBRARY: &str = "/api/v2/library";
 const GRANT: &str = "urn:ietf:params:oauth:grant-type:device_code";
-/// What Sidegrid is called there, and all that it wants: to download what the user bought.
+/// What Sidegrid is called there.
 const CLIENT: (&str, &str) = ("client_id", "sidegrid");
-const SCOPE: (&str, &str) = ("scope", "download");
+/// All that it wants: to download what the user bought, and to see their favourites and downloads. A Themely that doesn't know the second is
+/// asked for the first alone.
+const SCOPES: [&str; 2] = ["download library", "download"];
 /// What each token for that begins with.
 const FRONT: &str = "thm_app_";
 /// Kept in the place of a token that Themely takes no more, so the user is told that also after a restart. It is no token.
 const OVER: &str = "over";
 const LARGEST: usize = 1024 * 1024;
+/// So many of each Themely says.
+const MOST: usize = 500;
 const LONGEST: usize = 512;
 /// Themely says itself how many seconds its code is good for, but never longer than this.
 const CODE_LASTS: u64 = 30 * 60;
+/// Who asked what was bought waits so long for the library too. After that it comes by itself.
+const SOON: Duration = Duration::from_secs(3);
 /// So long it is said why something didn't work.
 const LATELY: Duration = Duration::from_secs(5 * 60);
 
@@ -110,7 +119,11 @@ fn is_token(text: &str) -> bool {
 
 impl Code {
     async fn get() -> Result<Self, Not> {
-        let said = ask::form(CODE, &[CLIENT, SCOPE], Pace::Person).await?;
+        let [both, first] = SCOPES.map(|scope| [CLIENT, ("scope", scope)]);
+        let mut said = ask::form(CODE, &both, Pace::Person).await?;
+        if said.status == 400 && said.json()["error"] == "invalid_scope" {
+            said = ask::form(CODE, &first, Pace::Own).await?;
+        }
         let answer = said.json();
         let text = |name: &str| answer[name].as_str().unwrap_or_default().to_string();
         let seconds = |name: &str| answer[name].as_u64().unwrap_or_default();
@@ -164,6 +177,50 @@ fn purchases(answer: &Value) -> Option<BTreeSet<String>> {
     let all = answer["packages"].as_array()?.iter();
     let all = all.filter_map(Value::as_str).filter(|id| is_package(id));
     Some(all.map(str::to_string).collect())
+}
+
+/// The library, as Themely says it. None: that is no answer to this.
+fn library(answer: &Value) -> Option<Library> {
+    if answer["format"] != 1 {
+        return None;
+    }
+    let ids = |name: &str| {
+        let all = answer[name].as_array()?.iter();
+        let all = all.filter_map(|own| own["id"].as_str());
+        let mut seen = HashSet::new();
+        let all = all.filter(|id| is_package(id) && seen.insert(*id));
+        Some(all.take(MOST).map(str::to_string).collect())
+    };
+    Some(Library {
+        favorites: ids("favorites")?,
+        downloads: ids("downloads")?,
+    })
+}
+
+/// What came of asking for the library. When nothing did, what was known stays.
+enum Heard {
+    Library(Library),
+    /// This sign-in is good, and may not see it.
+    MayNot,
+    Nothing,
+}
+
+fn heard(said: Result<Said, Not>) -> Heard {
+    let why = match said {
+        Ok(said) if said.status == 200 => match library(&said.json()) {
+            Some(all) => return Heard::Library(all),
+            None => away("its answer can't be used"),
+        },
+        // Any other 403 can be from somebody between.
+        Ok(said) if said.status == 403 && said.json()["error"]["code"] == "insufficient_scope" => {
+            return Heard::MayNot;
+        }
+        // Whether the sign-in is good at all is for the other question to say.
+        Ok(said) => away(&format!("HTTP {}", said.status)),
+        Err(why) => why,
+    };
+    log::say(&format!("the library on Themely isn't known: {why:?}"));
+    Heard::Nothing
 }
 
 impl Account {
@@ -228,10 +285,18 @@ impl Account {
             packages,
             back,
             asked,
+            library,
+            no_library,
         } = &now.bought;
         let mut told = json!({ "state": state, "packages": packages, "back": back });
         if let Some(asked) = asked {
             told["asked"] = (*asked).into();
+        }
+        if let Some(own) = library {
+            told["library"] = json!({ "favorites": own.favorites, "downloads": own.downloads });
+        }
+        if *no_library {
+            told["noLibrary"] = true.into();
         }
         if let Some((_, say)) = now.said.as_ref().filter(|(at, _)| at.elapsed() < LATELY) {
             told["say"] = say.as_str().into();
@@ -252,6 +317,29 @@ impl Account {
     pub fn has_bought(&self, id: &str) -> Option<bool> {
         let now = lock(&self.now);
         now.bought.asked.map(|_| now.bought.packages.contains(id))
+    }
+
+    /// What goes along with a file that is free, so that it is among the user's downloads on Themely. None: nobody is signed in, or it wasn't
+    /// said to them that this is so.
+    pub async fn for_free(self: &Arc<Self>) -> Option<Secret> {
+        let Ok(Token::In(token)) = self.token().await else {
+            return None;
+        };
+        let is_said = lock(&self.now).bought.library.is_some();
+        is_said.then_some(token)
+    }
+
+    /// This was downloaded just now with this token, so it is the first of the downloads there.
+    pub async fn got(self: &Arc<Self>, token: &Secret, id: &str) {
+        let id = id.to_string();
+        self.change(token.clone(), move |own| {
+            if let Some(library) = &mut own.bought.library {
+                library.downloads.retain(|one| *one != id);
+                library.downloads.insert(0, id);
+                library.downloads.truncate(MOST);
+            }
+        })
+        .await;
     }
 
     /// Asks for a code, and from then on whether it was typed in. One that was given out before counts no more.
@@ -372,7 +460,8 @@ impl Account {
         }
     }
 
-    /// Asks Themely what was bought, when somebody is signed in. What was known stays when that doesn't work.
+    /// Asks Themely what was bought and what is in the library, when somebody is signed in. What was known stays when that doesn't work. When
+    /// only the library can't be had, nothing is said of that but in the log. What was bought counts before the library is asked for.
     pub async fn look(self: &Arc<Self>, pace: Pace) {
         let came = Instant::now();
         let mut last = self.asking.lock().await;
@@ -394,14 +483,19 @@ impl Account {
         let why = match ask::any(PURCHASES, how).await {
             Ok(said) if said.status == 200 => match purchases(&said.json()) {
                 Some(all) => {
-                    self.know(token.clone(), all).await;
+                    let know = |now: &mut Now| {
+                        now.said = None;
+                        now.bought.now_has(all);
+                    };
+                    self.change(token.clone(), know).await;
                     None
                 }
                 None => Some(away("its answer can't be used")),
             },
             Ok(said) if ask::is_no_token(&said) => {
                 self.over(&token).await;
-                None
+                *last = Some(began);
+                return;
             }
             Ok(said) => Some(away(&format!("HTTP {}", said.status))),
             Err(why) => Some(why),
@@ -411,13 +505,40 @@ impl Account {
             log::say(&format!("what was bought on Themely isn't known: {why:?}"));
             let mut now = lock(&self.now);
             // Somebody can have signed out meanwhile, or in with another account.
-            if now.token == Some(Token::In(token)) {
+            if now.token == Some(Token::In(token.clone())) {
                 now.said = Some((Instant::now(), why.to_string()));
             }
         }
+        let own = Arc::clone(self);
+        let library = tokio::spawn(async move { own.look_in_library(token, pace).await });
+        let _ = tokio::time::timeout(SOON, library).await;
     }
 
-    async fn know(self: &Arc<Self>, token: Secret, all: BTreeSet<String>) {
+    async fn look_in_library(self: &Arc<Self>, token: Secret, pace: Pace) {
+        let how = How {
+            pace,
+            largest: LARGEST,
+            known: None,
+            token: Some(&token),
+            is_file: false,
+        };
+        let (library, no_library) = match heard(ask::any(LIBRARY, how).await) {
+            Heard::Library(own) => (Some(own), false),
+            Heard::MayNot => (None, true),
+            Heard::Nothing => return,
+        };
+        let know = move |now: &mut Now| {
+            (now.bought.library, now.bought.no_library) = (library, no_library)
+        };
+        self.change(token, know).await;
+    }
+
+    /// Changes what is known of the account that this token is of, and keeps it.
+    async fn change(
+        self: &Arc<Self>,
+        token: Secret,
+        change: impl FnOnce(&mut Now) + Send + 'static,
+    ) {
         let _ = self
             .with_files(move |own| {
                 let bought = {
@@ -426,8 +547,7 @@ impl Account {
                     if now.token != Some(Token::In(token)) {
                         return Ok(());
                     }
-                    now.said = None;
-                    now.bought.now_has(all);
+                    change(&mut now);
                     now.bought.clone()
                 };
                 own.store.within(|root| kept::keep_bought(root, &bought));
@@ -438,7 +558,7 @@ impl Account {
 }
 
 #[test]
-fn only_a_token_for_downloads_is_one_and_only_names_of_packages_are_bought() {
+fn only_a_token_for_downloads_is_one_and_only_names_of_packages_count() {
     assert!(is_token("thm_app_A-z_9"));
     for no in [
         "",
@@ -452,4 +572,13 @@ fn only_a_token_for_downloads_is_one_and_only_names_of_packages_are_bought() {
     let said = json!({ "packages": ["acme.box", "../x", 3, "acme.box"] });
     assert_eq!(purchases(&said), Some(["acme.box".to_string()].into()));
     assert_eq!(purchases(&json!({ "error": "no" })), None);
+
+    let ids = |all: &[&str]| all.iter().map(|id| json!({ "id": id })).collect::<Value>();
+    let some = ids(&["acme.wall", "../x", "acme.box", "acme.wall"]);
+    let mut said = json!({ "format": 1, "favorites": some, "downloads": [3] });
+    let known = library(&said).expect("an answer");
+    assert_eq!(known.favorites, ["acme.wall", "acme.box"]);
+    assert_eq!(known.downloads, [""; 0]);
+    said["format"] = 2.into();
+    assert_eq!(library(&said), None);
 }

@@ -36,7 +36,7 @@ interface Props {
   onClose: () => void;
 }
 
-/** Signing in to Themely with a code, what this account bought, and signing out. */
+/** Signing in to Themely with a code, what Sidegrid sees of the account, what it bought, and signing out. */
 export function AccountDialog({ account, wanted, packages, onGet, onShow, onClose }: Props) {
   const { now, said, isBusy, signIn, signOut, look, buy } = account;
   const [isLeft, setLeft] = useState(false);
@@ -93,6 +93,25 @@ export function AccountDialog({ account, wanted, packages, onGet, onShow, onClos
       return (
         <>
           <p role="status">You are signed in on this PC.</p>
+          {!wanted && now.library && (
+            <p>
+              Sidegrid sees what you bought, your favourites and your downloads. What you install while you are signed
+              in is added to your downloads on Themely.
+            </p>
+          )}
+          {!wanted && now.noLibrary && (
+            <>
+              <p>
+                Sidegrid sees what you bought. You signed in before it could ask for your favourites and downloads too:
+                sign in again to have them here.
+              </p>
+              <div>
+                <Button disabled={isBusy} onClick={begin}>
+                  Sign in again
+                </Button>
+              </div>
+            </>
+          )}
           {wanted && (
             <p>
               {isBought
@@ -124,12 +143,13 @@ export function AccountDialog({ account, wanted, packages, onGet, onShow, onClos
         <p>
           {wanted
             ? `${wanted.title} costs ${priceOf(wanted)}. Before you buy it, Sidegrid has to know which account is yours, so that it can install what you paid for.`
-            : "Sign in to install what you bought on Themely."}
+            : "Sign in to install what you bought on Themely, and to have your favourites and downloads here."}
         </p>
         <p>
-          You sign in on Themely's own page, in your browser. Sidegrid can then download what you bought, and nothing
-          else. It never sees your password or a card.
+          You sign in on Themely's own page, in your browser. Sidegrid can then download what you bought, and see your
+          favourites and what you downloaded. It can't buy anything, and never sees your password or a card.
         </p>
+        <p>What you install while you are signed in is added to your downloads on Themely.</p>
       </>
     );
   };

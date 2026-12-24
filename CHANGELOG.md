@@ -1,5 +1,9 @@
 # What is new in Sidegrid
 
+## Being made
+
+- Signed in, the Marketplace has your favourites, your downloads and what you bought on Themely, each as a list of its own.
+
 ## 2.2026.1224-beta.1, 24 December 2026
 
 Sidegrid is written anew, and this is its first public beta. It comes in the place of Sidegrid 1.4. What you made with 1.4 stays on your disk, but isn't opened: don't uninstall 1.4 first, and read "New since 1.4" before you install it, also for the way back: https://github.com/F3NN3X/sidegrid/blob/main/docs/help/new-in-2.md

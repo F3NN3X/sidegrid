@@ -139,7 +139,9 @@ impl Shop {
         self.themely.press("approve", code);
         self.studio.wait("it is signed in", || {
             let told = self.account("GET", "");
-            (told["state"] == "in" && told["asked"].is_u64()).then_some(())
+            // One that is signed in already can sign in anew.
+            let is_done = told["state"] == "in" && told["signIn"].is_null();
+            (is_done && told["asked"].is_u64()).then_some(())
         });
     }
 
@@ -647,11 +649,103 @@ fn an_account_gets_what_it_bought_and_its_token_goes_nowhere_else() {
         assert_eq!(own.header("x-meant"), Some("themely.dev"));
         let is_its = matches!(
             own.path.as_str(),
-            "/api/v1/device/token" | "/api/v2/purchases"
-        ) || own.path.starts_with("/api/v1/packages/acme.note/")
-            && own.path.ends_with(".zip");
+            "/api/v1/device/token" | "/api/v2/purchases" | "/api/v2/library"
+        ) || own.path.starts_with("/api/v1/packages/") && own.path.ends_with(".zip");
         assert!(is_its, "{}", own.path);
     }
+}
+
+#[test]
+fn favourites_and_downloads_come_along_and_are_in_the_way_of_nothing() {
+    let mut shop = Shop::open("market-library");
+    let of = |told: Value| {
+        let own = &told["library"];
+        json!([own["favorites"], own["downloads"], told["noLibrary"]])
+    };
+    let sent = |shop: &Shop, file: &str| {
+        let asked = shop.between.asked();
+        let own = asked.iter().rfind(|own| own.path.ends_with(file));
+        let own = own.expect("it was asked for");
+        own.header("authorization").is_some()
+    };
+    let nothing = json!([null, null, null]);
+    // Without a sign-in nobody is asked, and nobody hears who installs something.
+    shop.market();
+    assert_eq!(of(shop.account("GET", "?now=true")), nothing);
+    assert_eq!(shop.between.count("library"), 0);
+    shop.install(BOX);
+    shop.themely.press("like", WALL);
+    shop.themely.press("price", BOX);
+    shop.themely.press("buy", BOX);
+
+    // A Themely from before there was a library: the sign-in and what was bought are as they were then.
+    let is_first = Mutex::new(true);
+    shop.themely.spoil(move |path, _, said| match path {
+        "/api/v1/device/code" if std::mem::take(&mut *is_first.lock().expect("kept")) => {
+            let no = json!({ "error": "invalid_scope" }).to_string();
+            Some(("400 No".into(), no.into_bytes()))
+        }
+        "/api/v2/library" => no("404 Missing"),
+        _ => whole(&said),
+    });
+    shop.signs_in();
+    assert_eq!(of(shop.account("GET", "")), nothing);
+    assert_eq!(shop.bought(), json!(["in", [BOX], []]));
+    // The same sign-in may not see it there later either, and nothing is sent that the user wasn't told of.
+    shop.themely.is_right_again();
+    assert_eq!(
+        of(shop.account("GET", "?now=true")),
+        json!([null, null, true])
+    );
+    assert_eq!(shop.bought(), json!(["in", [BOX], []]));
+    assert_eq!(shop.offer(NOTE).0, 201);
+    assert!(!sent(&shop, "acme.note/0.1.0.zip"));
+
+    // With a new one it comes, and what is installed is in it at once. An update tells nobody who has it.
+    shop.signs_in();
+    assert_eq!(
+        of(shop.account("GET", "?now=true")),
+        json!([[WALL], [], null])
+    );
+    shop.install(NOTE);
+    assert!(sent(&shop, "acme.note/0.1.0.zip"));
+    let known = json!([[WALL], [NOTE], null]);
+    assert_eq!(of(shop.account("GET", "")), known);
+    assert_eq!(of(shop.account("GET", "?now=true")), known);
+    shop.themely.press("newer", NOTE);
+    shop.market();
+    shop.install(NOTE);
+    assert!(!sent(&shop, "acme.note/0.1.1.zip"));
+    // One whose folder is gone isn't updated but installed.
+    fs::remove_dir_all(shop.studio.server.root.join("packages").join(NOTE)).expect("gone");
+    assert_eq!(shop.offer(NOTE).0, 201);
+    assert!(sent(&shop, "acme.note/0.1.1.zip"));
+    // It is there without a network, and after a restart.
+    shop.themely.press("away", NOTE);
+    shop.restart();
+    assert_eq!(of(shop.account("GET", "?now=true")), known);
+    shop.themely.press("away", NOTE);
+
+    // What was known goes when the sign-in may not see it any more, and so does the reason to send it.
+    shop.themely.press("narrow", NOTE);
+    assert_eq!(
+        of(shop.account("GET", "?now=true")),
+        json!([null, null, true])
+    );
+    assert_eq!(shop.offer(WALL).0, 201);
+    assert!(!sent(&shop, "acme.wall/0.1.0.zip"));
+    shop.signs_in();
+    assert_eq!(of(shop.account("GET", "?now=true")), known);
+
+    // The sign-in was taken back: what is free is installed all the same.
+    shop.themely.press("forget", NOTE);
+    let (status, offer) = shop.offer(WALL);
+    assert_eq!((status, shop.say_yes(&offer)), (201, 204), "{offer}");
+    assert_eq!(shop.account("GET", "")["state"], "again");
+    // Signed out, nothing of it is left.
+    assert_eq!(of(shop.account("DELETE", "")), nothing);
+    let kept = "cache/market/bought.json";
+    assert!(!shop.studio.server.root.join(kept).exists());
 }
 
 /// How one of them stands to what is on Themely.

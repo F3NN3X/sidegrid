@@ -3,6 +3,7 @@ import type { WireMarket, WireMarketPackage, WirePackage } from "../../../format
 import { Button, Buttons } from "../../../ui/button.tsx";
 import { Details, Group } from "../../../ui/details.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
+import { Icon } from "../../../ui/icon.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { go } from "../../frame/address.ts";
 import { Inside } from "../../frame/open/inside.tsx";
@@ -140,6 +141,13 @@ export function PackageDetails({ one, market, mine, account, onGet, onTry, onSig
         {title.length > 30 && <b className={styles.whole}>{title}</b>}
         {shown?.about && <p className={styles.whole}>{shown.about}</p>}
         {facts.length > 0 && <p className={styles.dim}>{facts.join(", ")}</p>}
+        {account.now?.library?.favorites.includes(id) && (
+          <p className={styles.liked}>
+            <Icon name="heart" />
+            <span>One of your favourites.</span>
+            {shown?.url && <Out to={shown.url}>Change that on Themely</Out>}
+          </p>
+        )}
         {own?.say && (
           <Note kind="alert">
             <p>{own.say}</p>

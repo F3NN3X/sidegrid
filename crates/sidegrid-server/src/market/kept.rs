@@ -76,6 +76,18 @@ pub struct Bought {
     pub back: BTreeSet<String>,
     /// When that was, in milliseconds since 1970. None: never.
     pub asked: Option<u64>,
+    /// None: Themely didn't say it yet, or this sign-in may not see it.
+    pub library: Option<Library>,
+    /// Themely said that this sign-in may not see it. A new one may.
+    #[serde(default)]
+    pub no_library: bool,
+}
+
+/// What the account marked as a favourite on Themely, and what it downloaded, by their ids with the newest first.
+#[derive(Clone, Default, PartialEq, Debug, Serialize, Deserialize)]
+pub struct Library {
+    pub favorites: Vec<String>,
+    pub downloads: Vec<String>,
 }
 
 impl Bought {
