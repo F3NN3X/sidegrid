@@ -29,7 +29,7 @@ const [ACROSS, ACROSS_WIDE] = [330, 640];
 const FIRST = 12;
 
 /** The size a widget is drawn at here: its shape as it usually is. */
-function sizeOf(around: Around, name: string): { width: number; height: number } {
+export function sizeOf(around: Pick<Around, "widgets">, name: string): { width: number; height: number } {
   const { usual, min } = around.widgets.get(name)?.doc?.size ?? {};
   const { width, height } = usual ?? min ?? USUAL;
   const most = width / height > WIDE ? ACROSS_WIDE : ACROSS;

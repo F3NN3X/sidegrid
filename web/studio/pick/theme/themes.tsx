@@ -1,9 +1,10 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
-import type { Screen, Theme, ThemeChoice, WireValue } from "../../../formats/types.ts";
+import type { Theme, ThemeChoice, WireValue } from "../../../formats/types.ts";
 import type { Part } from "../../draw/around.ts";
 import { useRested } from "../../draw/rested.ts";
 import { useMistake } from "../../draw/worn.ts";
 import { Pictures } from "../../form/pictures.tsx";
+import { mockUp, readBy } from "./mock-up.ts";
 import styles from "./themes.module.css";
 
 interface Props {
@@ -29,43 +30,17 @@ function Broken({ name }: { name: string }) {
   return <p>{`${name.slice(name.indexOf("/") + 1)} can't be used now. ${more}`}</p>;
 }
 
-/** Windows itself says it, so it is there with no program that reads sensors. */
-const MEMORY = (style: string, name: string) => ({ settings: { value: "mem.load", style, name } });
-/** What every theme is shown on: a gauge, bars, a graph and a clock, the same for all, so that they can be told apart and are drawn quickly. */
-const MOCK_UP: Screen = {
-  format: 1,
-  title: "Theme",
-  size: { width: 640, height: 360 },
-  grid: { columns: 2, rows: 5, gap: 10, pad: 10 },
-  theme: "",
-  pages: [
-    {
-      id: "one",
-      title: "One",
-      cards: [
-        { id: "clock", widget: "sidegrid/clock", at: [0, 0, 1, 2] },
-        { id: "memory", widget: "sidegrid/memory", at: [0, 2, 1, 3] },
-        { id: "gauge", widget: "sidegrid/value", at: [1, 0, 1, 3], ...MEMORY("gauge", "Gauge") },
-        { id: "graph", widget: "sidegrid/value", at: [1, 3, 1, 2], ...MEMORY("graph", "Graph") },
-      ],
-    },
-  ],
-};
-/** The sources its widgets read. Values are made up only for these. */
-const READS = ["mem", "now"];
-
 /** All themes there are, each on the same mock-up. The one that is chosen is seen on the page itself. */
 export function Themes({ themes, known, shown, worn, onTheme }: Props) {
-  const read = useMemo(() => known.filter(({ id }) => READS.includes(id.split(".")[0])), [known]);
+  const read = useMemo(() => readBy(known), [known]);
   const now = useRested(shown);
   // Each stays the same object when another one is chosen, so that only the chosen one is drawn again.
   const plain = useMemo(
-    () =>
-      [...themes.values()].map(({ name: id, doc }) => ({ id, title: doc?.title, screen: { ...MOCK_UP, theme: id } })),
+    () => [...themes.values()].map(({ name: id, doc }) => ({ id, title: doc?.title, screen: mockUp(id) })),
     [themes],
   );
   const all = useMemo(
-    () => plain.map((one) => (one.id === now.use ? { ...one, screen: { ...MOCK_UP, theme: now } } : one)),
+    () => plain.map((one) => (one.id === now.use ? { ...one, screen: mockUp(now) } : one)),
     [plain, now],
   );
   const list = useRef<HTMLDivElement>(null);
