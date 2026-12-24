@@ -91,13 +91,17 @@ fn what_one_kept_is_no_gift_to_the_next_of_its_name() {
 fn the_same_author_gets_back_what_was_only_connected() {
     let scratch = Scratch::new("kept-connected");
     let packages = scratch.open();
-    let offered = || {
-        let told = packages.offer(&by(&scratch, "Acme", "1.0.0"));
+    let offered = |author: &str| {
+        let told = packages.offer(&by(&scratch, author, "1.0.0"));
         told.expect("a package")
     };
-    let told = offered();
-    let name = told["offer"].as_str().expect("a name");
-    packages.install(name, true, None).expect("installed");
+    let install = |told: Value| {
+        let name = told["offer"].as_str().expect("a name");
+        packages
+            .install(name, true, Some(false))
+            .expect("installed");
+    };
+    install(offered("Acme"));
     let one = json!({ "format": 1, "connections": [{ "id": "home", "title": "Home", "for": format!("{ID}/box") }] });
     fs::create_dir_all(scratch.data().join("state")).expect("made");
     fs::write(
@@ -106,9 +110,26 @@ fn the_same_author_gets_back_what_was_only_connected() {
     )
     .expect("written");
     packages.remove(ID, false).expect("removed");
-    let told = offered();
-    let acmes = json!({ "title": "Dial", "author": "Acme", "delete": false });
-    assert_eq!(told["kept"], acmes);
+    let acmes = |delete: bool| json!({ "title": "Dial", "author": "Acme", "delete": delete });
+    assert_eq!(offered("Acme")["kept"], acmes(false));
+    assert_eq!(offered("Somebody")["kept"], acmes(true));
+
+    // Anybody can say that they are Acme: what a signed one kept is only for the next signed one.
+    let themelys = || {
+        let own = signed(&scratch, (ID, "1.0.0"), by(&scratch, "Acme", "1.0.0"));
+        packages.offer_signed(&[own]).expect("a package")
+    };
+    install(themelys());
+    packages.remove(ID, false).expect("removed");
+    assert_eq!(offered("Acme")["kept"], acmes(true));
+    assert_eq!(themelys()["kept"], acmes(false));
+    // A list from before says nothing of that.
+    let list = scratch.data().join(INSTALLED);
+    let mut old = parsed(&list);
+    let own = old["kept"][ID].as_object_mut().expect("what was kept");
+    assert_eq!(own.remove("signed"), Some(true.into()));
+    fs::write(&list, old.to_string()).expect("written");
+    assert_eq!(offered("Acme")["kept"], acmes(true));
 }
 
 /// The question was asked before there was anything to keep, so it never said whose that is.

@@ -91,8 +91,10 @@ pub fn notes_in(id: &str) -> String {
 }
 
 /// Whose the things are that a package with this record kept.
-pub fn whose(record: &Record) -> Kept {
+pub fn whose(root: &Path, id: &str, record: &Record) -> Kept {
     Kept {
+        // While nobody can say, it counts as signed: then what is kept is no gift to one that nobody signed.
+        signed: !matches!(vouched::whose(root, id, record), vouched::Word::Nobodys),
         title: record.title.clone(),
         author: record.author.clone(),
     }
@@ -257,7 +259,7 @@ fn go(
             if !keeps(root, id).unwrap_or(true) {
                 list.kept.remove(id);
             } else if let Some(was) = was {
-                list.kept.insert(id.clone(), whose(was));
+                list.kept.insert(id.clone(), whose(root, id, was));
             }
         }
     }

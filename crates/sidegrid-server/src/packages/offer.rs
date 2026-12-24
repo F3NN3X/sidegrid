@@ -266,7 +266,9 @@ pub fn look(
         });
     }
     let kept = store.within(|root| kept(root, list, &id, &new))?;
-    let goes = kept.as_ref().map(|kept| kept.author != new.author);
+    // Who made it is only the package's own word, so what a signed one kept isn't for one that nobody signed.
+    let is_others = |kept: &Kept| kept.author != new.author || (kept.signed && !signed.now);
+    let goes = kept.as_ref().map(is_others);
     if let Some(kept) = &kept {
         told["kept"] = json!({ "title": kept.title, "author": kept.author, "delete": goes });
     }
@@ -380,8 +382,11 @@ pub fn kept(root: &Path, list: &List, id: &str, new: &Record) -> Result<Option<K
     let nobody = || Kept {
         title: String::new(),
         author: String::new(),
+        signed: true,
     };
-    let known = before.map(whose).or_else(|| list.kept.get(id).cloned());
+    let known = before
+        .map(|before| whose(root, id, before))
+        .or_else(|| list.kept.get(id).cloned());
     Ok(Some(known.unwrap_or_else(nobody)))
 }
 
