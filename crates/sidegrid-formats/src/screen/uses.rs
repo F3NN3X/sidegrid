@@ -334,7 +334,8 @@ impl Walk<'_> {
     /// What a card shows and does with the source its widget reads: of the place the card names, and of no other.
     fn of_source(&mut self, card: &Value, found: &Value) {
         let source = text(found, "source");
-        let place = card.get("connection").filter(|_| !source.is_empty());
+        let is_named = |place: &&Value| !source.is_empty() && !place.is_null() && *place != "";
+        let place = card.get("connection").filter(is_named);
         let Some(place) = place.map(|place| place.as_str().unwrap_or_default()) else {
             widget::uses(found, card, None, self.scope, self.scene, &mut self.used);
             return;
