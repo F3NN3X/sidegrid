@@ -265,8 +265,10 @@ impl Files<'_> {
                 Ok(text) => {
                     let kind = Kind::of(stem, &self.gauges);
                     let has_loop = drawing::check(&text, kind, &self.colours, &mut sink);
-                    // A theme without this drawing is drawn with Classic's too, and nothing is said of that one.
-                    self.moves |= has_loop && !is_classics(&entry.name, &text);
+                    // A theme without this drawing is drawn with Classic's too, and nothing is said of that one. In a place the theme
+                    // gives it, such as the background, it is the theme's.
+                    let is_usual = is_classics(&entry.name, &text) && !self.used.contains(stem);
+                    self.moves |= has_loop && !is_usual;
                 }
                 Err(why) => sink.error(Rule::Format, "", why, "save it as UTF-8"),
             }
