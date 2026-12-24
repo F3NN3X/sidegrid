@@ -2,7 +2,7 @@
 
 ## 2.2026.1224-beta.1, 24 December 2026
 
-Sidegrid is written anew, and this is its first public beta. It comes in the place of Sidegrid 1.4. What you made with 1.4 stays on your disk, but isn't opened: read "New since 1.4" in Help before you install it, also for the way back.
+Sidegrid is written anew, and this is its first public beta. It comes in the place of Sidegrid 1.4. What you made with 1.4 stays on your disk, but isn't opened: don't uninstall 1.4 first, and read "New since 1.4" before you install it, also for the way back: https://github.com/F3NN3X/sidegrid/blob/main/docs/help/new-in-2.md
 
 What you make with this beta may still change its form as long as it is a beta. Sidegrid brings your own screens, widgets, themes and settings along at each update, after a backup. Widgets, themes and plugins of others may then need a new version from who made them.
 
