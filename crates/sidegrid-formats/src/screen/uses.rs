@@ -326,9 +326,30 @@ impl Walk<'_> {
                 self.of_plugin(card, known, &own);
             }
             Some(known) => self.of_plugin(card, known, found),
-            None => widget::uses(found, card, None, self.scope, self.scene, &mut self.used),
+            None => self.of_source(card, found),
         }
         self.widgets.insert(name.to_string(), found.clone());
+    }
+
+    /// What a card shows and does with the source its widget reads: of the place the card names, and of no other.
+    fn of_source(&mut self, card: &Value, found: &Value) {
+        let source = text(found, "source");
+        let is_named = |place: &&Value| !source.is_empty() && !place.is_null() && *place != "";
+        let place = card.get("connection").filter(is_named);
+        let Some(place) = place.map(|place| place.as_str().unwrap_or_default()) else {
+            widget::uses(found, card, None, self.scope, self.scene, &mut self.used);
+            return;
+        };
+        let mut used = Used::default();
+        let scope = self.scope.keeping_this();
+        widget::uses(found, card, None, &scope, self.scene, &mut used);
+        self.used
+            .take_in(used, |name| match name.strip_prefix("this.") {
+                // What can't be a place is none, and the general one isn't on this card.
+                Some(_) if !crate::names::is_id(place) => Vec::new(),
+                Some(own) => vec![format!("{source}.{place}.{own}")],
+                None => vec![name.to_string()],
+            });
     }
 
     /// What a card shows and does with the plugin of its widget's package: with the connections the card names, and no other.

@@ -141,6 +141,16 @@ impl Check<'_> {
         Some(words.into_iter().filter(|w| !w.is_empty()).collect())
     }
 
+    /// The words that are chosen in a setting, just as they are written there.
+    fn picked(&self, id: &str) -> Vec<String> {
+        let value = self.chosen.as_ref().and_then(|chosen| chosen.get(id));
+        match value.filter(|_| !self.autos.contains(id)) {
+            Some(Value::Array(all)) => all.iter().map(super::plain).collect(),
+            Some(value) => vec![super::plain(value)],
+            None => Vec::new(),
+        }
+    }
+
     /// A value of the plugin is one for each connection. A card that shows several says how they are joined, or draws one for each.
     fn joined(&mut self, info: &Info, name: &str, at: &str) {
         let one_each = self.own_plugin
@@ -495,6 +505,13 @@ impl Check<'_> {
         }
         if self.chosen.is_some() {
             if parts.as_slice() == [(0, raw.len())] {
+                // A choice can be the name of a value too, such as a colour that follows the music.
+                let set = raw[1..raw.len() - 1].strip_prefix("set.");
+                let picked = set.map(|id| self.picked(id)).unwrap_or_default();
+                for name in picked.iter().filter(|name| !name.contains(['{', '}'])) {
+                    // Looked up like any other: a plugin's only where that is allowed.
+                    self.name(name, at);
+                }
                 return Some(Info::any());
             }
             if ways.iter().flatten().any(Vec::is_empty) {

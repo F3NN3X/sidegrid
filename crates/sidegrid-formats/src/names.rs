@@ -224,6 +224,8 @@ pub struct Scope<'a> {
     source: Option<&'a str>,
     /// A package that can't be read now.
     absent: Option<&'a str>,
+    /// Whether a value of the source is told by the `this.` it was read as, for who puts a connection in there.
+    keeps_this: bool,
 }
 
 impl<'a> Scope<'a> {
@@ -232,6 +234,7 @@ impl<'a> Scope<'a> {
             catalog,
             source: None,
             absent: None,
+            keeps_this: false,
         }
     }
 
@@ -250,10 +253,14 @@ impl<'a> Scope<'a> {
 
     /// The same, for a widget that reads the values of this source as `this.`.
     pub fn with_source(&self, source: Option<&'a str>) -> Self {
+        Self { source, ..*self }
+    }
+
+    /// The same, for a card with a connection of the source: what it reads as `this.` is noted as that.
+    pub(crate) fn keeping_this(&self) -> Self {
         Self {
-            catalog: self.catalog,
-            source,
-            absent: self.absent,
+            keeps_this: true,
+            ..*self
         }
     }
 
@@ -352,6 +359,9 @@ impl<'a> Scope<'a> {
         let full = format!("{source}.{rest}");
         let is_full = key.split('.').count() == full.split('.').count();
         Some(if is_full && key.starts_with(&format!("{source}.")) {
+            if self.keeps_this {
+                return Some(name.to_string());
+            }
             full
         } else {
             rest.to_string()
@@ -360,11 +370,12 @@ impl<'a> Scope<'a> {
 
     /// The same for a name with `*` in it: every way it can come out, each part as exact as either side has it. `matching`: what fits it.
     pub(crate) fn real_matching(&self, pattern: &str, matching: &[Found<'_>]) -> Vec<String> {
-        let mine = pattern.strip_prefix("this.").unwrap_or(pattern);
+        let own = pattern.strip_prefix("this.");
+        let mine = own.unwrap_or(pattern);
         let mine: Vec<&str> = mine.split('.').collect();
         let found = matching.iter();
         let found = found.filter(|(source, _, _)| *source != PLUGIN);
-        let one = |(_, key, _): &Found<'_>| {
+        let one = |(source, key, _): &Found<'_>| {
             let declared: Vec<&str> = key.split('.').collect();
             let front = declared.len() - mine.len();
             let parts = declared.iter().enumerate().map(|(i, part)| {
@@ -374,7 +385,12 @@ impl<'a> Scope<'a> {
                     None => part,
                 }
             });
-            parts.collect::<Vec<_>>().join(".")
+            let real = parts.collect::<Vec<_>>().join(".");
+            let rest = real.strip_prefix(source).filter(|r| r.starts_with('.'));
+            match rest.filter(|_| self.keeps_this && own.is_some()) {
+                Some(rest) => format!("this{rest}"),
+                None => real,
+            }
         };
         found.map(one).collect()
     }
