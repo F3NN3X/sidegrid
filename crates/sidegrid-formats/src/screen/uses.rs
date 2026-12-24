@@ -331,23 +331,22 @@ impl Walk<'_> {
         self.widgets.insert(name.to_string(), found.clone());
     }
 
-    /// What a card shows and does with the source its widget reads: of the place or the connection the card names, and of no other.
+    /// What a card shows and does with the source its widget reads: of the place the card names, and of no other.
     fn of_source(&mut self, card: &Value, found: &Value) {
-        let connections = connections(card);
         let source = text(found, "source");
-        if connections.is_empty() || source.is_empty() {
+        let place = card.get("connection").filter(|_| !source.is_empty());
+        let Some(place) = place.map(|place| place.as_str().unwrap_or_default()) else {
             widget::uses(found, card, None, self.scope, self.scene, &mut self.used);
             return;
-        }
+        };
         let mut used = Used::default();
         let scope = self.scope.keeping_this();
         widget::uses(found, card, None, &scope, self.scene, &mut used);
         self.used
             .take_in(used, |name| match name.strip_prefix("this.") {
-                Some(own) => {
-                    let one = |connection: &&str| format!("{source}.{connection}.{own}");
-                    connections.iter().map(one).collect()
-                }
+                // What can't be a place is none, and the general one isn't on this card.
+                Some(_) if !crate::names::is_id(place) => Vec::new(),
+                Some(own) => vec![format!("{source}.{place}.{own}")],
                 None => vec![name.to_string()],
             });
     }

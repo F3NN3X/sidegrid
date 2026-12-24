@@ -507,8 +507,10 @@ impl Check<'_> {
             if parts.as_slice() == [(0, raw.len())] {
                 // A choice can be the name of a value too, such as a colour that follows the music.
                 let set = raw[1..raw.len() - 1].strip_prefix("set.");
-                for name in set.map(|id| self.picked(id)).into_iter().flatten() {
-                    self.record(name.split('@').next().unwrap_or(&name));
+                let picked = set.map(|id| self.picked(id)).unwrap_or_default();
+                for name in picked.iter().filter(|name| !name.contains(['{', '}'])) {
+                    // Looked up like any other: a plugin's only where that is allowed.
+                    self.name(name, at);
                 }
                 return Some(Info::any());
             }

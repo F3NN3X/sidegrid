@@ -91,6 +91,13 @@ fn a_card_with_a_place_reads_that_place_and_no_other() {
             .filter(|name| name.starts_with("weather."))
             .count()
     );
+    // What can't be a place is none, and not the general one.
+    let none = of_place(json!({ "connection": "A cabin" }));
+    assert!(
+        !values(&none)
+            .iter()
+            .any(|name| name.starts_with("weather."))
+    );
 }
 
 #[test]
