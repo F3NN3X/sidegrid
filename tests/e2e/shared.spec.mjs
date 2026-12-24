@@ -209,7 +209,7 @@ test("a screen goes to somebody else, and asks for a connection of theirs", asyn
   await done.getByRole("button", { name: "Connect: Weather place" }).click();
   await expect(done).toBeHidden();
   // The address only leads there, and is another one as soon as the form is open.
-  await expect(page.getByRole("form", { name: "Place" })).toBeVisible();
+  await expect(page.getByRole("form", { name: "Weather place" })).toBeVisible();
 
   await page.evaluate(() => {
     location.hash = "marketplace/installed";
