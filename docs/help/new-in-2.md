@@ -32,18 +32,18 @@ The sensors still come from Rust Panel or InfoPanel, one of which has to run bes
 
 ## Your screens from 1.4
 
-Nothing of 1.x is carried over by itself. Sidegrid 2 comes in the place of Sidegrid 1.4, under the same name. What you made with 1.4 stays on your disk, in `%LOCALAPPDATA%\dev.themely.sidegrid`, and Sidegrid 2 changes nothing in it.
+Nothing of 1.x is carried over by itself. The new Sidegrid comes in the place of 1.4, under the same name. What you made with 1.4 stays on your disk, in `%LOCALAPPDATA%\dev.themely.sidegrid`, and nothing in it is changed.
 
 > [!WARNING]
-> Don't uninstall 1.4 before you install Sidegrid 2. If you do, leave the box for the application data empty: with it, 1.4 deletes everything you made.
+> Don't uninstall 1.4 before you install the new Sidegrid. If you do, leave the box for the application data empty: with it, 1.4 deletes everything you made.
 
 If you used coding agents in 1.4, its lines stay in their settings until you [take them over](coding-agents.md#take-over-from-sidegrid-1).
 
 ## Go back to 1.4
 
-1. To keep what you made in Sidegrid 2, [make a backup](files-and-backups.md#make-a-backup) and save it elsewhere.
+1. To keep what you made in the new Sidegrid, [make a backup](files-and-backups.md#make-a-backup) and save it elsewhere.
 2. If you took over your coding agents, [give them back](coding-agents.md#go-back-to-sidegrid-1).
-3. Uninstall Sidegrid 2 in Windows, under **Settings › Apps**. Leave its box for the application data empty.
+3. Uninstall Sidegrid in Windows, under **Settings › Apps**. Leave its box for the application data empty.
 4. Install [Sidegrid 1.4](https://github.com/F3NN3X/sidegrid/releases/tag/v1.4.0-beta.9). Your screens of 1.4 are there again.
 
-Always uninstall Sidegrid 2 before you install 1.4. Both keep what you made in the same folder, so if you later uninstall 1.4 with its box ticked, what you made with Sidegrid 2 is deleted too.
+Always uninstall the new Sidegrid before you install 1.4. Both keep what you made in the same folder, so if you later uninstall 1.4 with its box ticked, what you made with the new one is deleted too.

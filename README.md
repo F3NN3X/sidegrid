@@ -2,7 +2,7 @@
 
 Your own dashboard on a small display beside your screen: PC sensors, music, games, weather, servers and more.
 
-**This branch is Sidegrid 2.0, written from scratch. There is nothing to use here yet.**
+**This branch is the new Sidegrid, 2.0, written from scratch. It is in beta.**
 
 | Looking for | Where |
 | --- | --- |

@@ -18,7 +18,7 @@
 
 ; Sidegrid 1 is where this one goes, so its program makes room. Its screens don't. The installer's own page then asks whether to uninstall
 ; it first, and that is Sidegrid 1's own uninstaller, whose box for the data takes all of it: so what is chosen there is not to.
-!define SIDEGRID_1_GOES "Sidegrid 1 is on this PC. Sidegrid 2 has the same name and comes in its place, so its program goes.$\r$\n$\r$\nWhat you made with it stays where it is, and nothing in it is changed. To go back later, uninstall Sidegrid 2 and then install Sidegrid 1.4 again.$\r$\n$\r$\nThe installer asks whether to uninstall Sidegrid 1 first. That isn't needed. If you do, leave its box for the application data empty: with it Sidegrid 1 deletes everything you made."
+!define SIDEGRID_1_GOES "Sidegrid 1 is on this PC. The new Sidegrid comes in its place, so its program goes.$\r$\n$\r$\nWhat you made with it stays where it is, and nothing in it is changed. To go back later, uninstall the new Sidegrid first, and then install Sidegrid 1.4 again.$\r$\n$\r$\nThe installer asks whether to uninstall Sidegrid 1 first. That isn't needed. If you do, leave its box for the application data empty: with it Sidegrid 1 deletes everything you made."
 !define MUI_CUSTOMFUNCTION_GUIINIT SidegridTold
 ; This is put in where everything it needs is there already.
 !macro NSIS_HOOK_PREFINISHPAGE

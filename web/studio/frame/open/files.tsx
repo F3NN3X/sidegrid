@@ -49,8 +49,7 @@ export function Files() {
     <>
       {isOver && (
         <DropHere title="Drop it to open it">
-          A .sidegrid file, a screen, a theme or a widget of Sidegrid 2.0, or a picture, a video or a font for your
-          library.
+          A .sidegrid file, a screen, a theme or a widget of Sidegrid, or a picture, a video or a font for your library.
         </DropHere>
       )}
       {first && (

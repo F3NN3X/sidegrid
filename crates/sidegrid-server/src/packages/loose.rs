@@ -10,7 +10,7 @@ use sidegrid_formats::private::{Cleaner, Own, Parts};
 use std::borrow::Cow;
 use std::io::Cursor;
 
-const OLD: &str = "This is from Sidegrid 1.x, and Sidegrid 2.0 can't read it.";
+const OLD: &str = "This is from Sidegrid 1.x, and the new Sidegrid can't read it.";
 /// Each kind of package it had has one of these.
 const OLD_FILES: [&str; 7] = [
     "themely.json",
@@ -131,7 +131,7 @@ fn kind_of(doc: &Value) -> Result<(&'static str, &'static str), Not> {
         () if is_new => {
             "This is a file of Sidegrid's own settings. A screen, a theme, a widget or a .sidegrid file can be opened."
         }
-        () => "This is no screen, theme, widget or package of Sidegrid 2.0.",
+        () => "This is no screen, theme, widget or package of Sidegrid.",
     };
     Err(Not::Say(say.into()))
 }
