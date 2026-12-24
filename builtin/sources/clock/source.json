@@ -71,6 +71,10 @@
         }
       }
     },
+    "calendar.date": {
+      "label": "Today",
+      "type": "time"
+    },
     "calendar.month": {
       "label": "Month and year",
       "type": "text"

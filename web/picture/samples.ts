@@ -103,6 +103,7 @@ const OWN: Record<string, [usual: number, largest: number]> = {
 const TIMES: Record<string, (i: number) => number> = {
   "weather.hours.time": (i) => new Date(NOW).setMinutes(0, 0, 0) + i * 60 * MINUTE,
   "weather.days.date": (i) => new Date(NOW).setHours(12, 0, 0, 0) + i * 1440 * MINUTE,
+  "calendar.date": () => new Date(NOW).setHours(12, 0, 0, 0),
   "calendar.weekdays.at": (i) => new Date(NOW).setHours(12, 0, 0, 0) + (i - 2) * 1440 * MINUTE,
   "weather.sunrise": () => new Date(NOW).setHours(7, 12, 0, 0),
   "weather.sunset": () => new Date(NOW).setHours(18, 55, 0, 0),

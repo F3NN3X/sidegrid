@@ -111,7 +111,7 @@ fn every_second(now: OffsetDateTime, first: u8) -> Vec<Reading> {
 
 /// What changes with the date: this month's days, the weekday letters, the month and the week. The days begin with an empty place for each
 /// day of the first week that is of the month before, so seven in a row stand under their letters. The names here are English: a page writes
-/// those of the user's language from `now`, and from `at` of each weekday, which is the noon of that day in this week.
+/// those of the user's language from `calendar.date`, the noon of this day, and from `at` of each weekday, the noon of that one in this week.
 fn every_day(now: OffsetDateTime, first: u8) -> Vec<Reading> {
     let date = now.date();
     let before = date
@@ -133,6 +133,8 @@ fn every_day(now: OffsetDateTime, first: u8) -> Vec<Reading> {
         .collect();
     vec![
         Reading::new("calendar.days", empty.chain(days).collect::<Vec<Value>>()),
+        // The day of the days above, for a page in another time zone too.
+        Reading::new("calendar.date", noon * 1000),
         Reading::new("calendar.weekdays", weekdays),
         Reading::new(
             "calendar.month",

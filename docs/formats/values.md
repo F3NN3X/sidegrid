@@ -264,6 +264,7 @@ The time, how far the minute, day, week and year are, and the parts of this mont
 | `clock.year` | How far the year is | number, % |
 | `calendar.days` | Days of this month | list of items with id, n, state |
 | `calendar.weekdays` | Weekday letters | list of items with id, name, at |
+| `calendar.date` | Today | time |
 | `calendar.month` | Month and year | text |
 | `calendar.week` | Week number | number |
 
