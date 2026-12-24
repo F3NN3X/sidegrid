@@ -15,7 +15,9 @@ export const THIS = builds[is];
 export const IS_REAL = is === "real";
 /** The release that holds the lists. The app asks for them by this name (desktop/src/releases.rs). */
 export const LISTS = THIS.lists;
-const TAG = /^app-(2\.\d+\.\d+(?:-(?:alpha|beta)\.\d+)?)$/;
+/** 2, the year, and the month with the day in two digits: 2.2026.1224 is of 24 December 2026, and 2.2027.105 of 5 January. A beta has its
+ * number after that. No part of a version begins with a zero, so the month doesn't. */
+const TAG = /^app-(2\.(\d{4})\.([1-9]\d?)(\d\d)(?:-beta\.[1-9]\d*)?)$/;
 const LIST = /^(stable|beta)\.json$/;
 
 export const tagOf = (version) => `app-${version}`;
@@ -28,10 +30,17 @@ export const addressOf = (version) =>
 
 /** The version of a tag. An error for one that isn't 2.0's. */
 export function versionOf(tag) {
-  const version = TAG.exec(tag)?.[1];
-  if (!version) throw new Error(`${tag} is no tag of 2.0: that is app-2.0.0 or app-2.0.0-beta.1`);
+  const [, version, year, month, day] = TAG.exec(tag) ?? [];
+  const at = new Date(Date.UTC(year, month - 1, day));
+  if (!version || at.getUTCMonth() !== month - 1)
+    throw new Error(
+      `${tag} is no tag of 2: that is app-2.2026.1224 or app-2.2026.1224-beta.1, with a day that there is`,
+    );
   return version;
 }
+
+/** The numbers of a version that is made on this day, by the clock of this PC. */
+export const numbersOf = (day) => `2.${day.getFullYear()}.${(day.getMonth() + 1) * 100 + day.getDate()}`;
 
 /** Throws for a release, or a file in it, that isn't 2.0's. */
 export function own(tag, files = []) {

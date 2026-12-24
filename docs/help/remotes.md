@@ -3,7 +3,7 @@
 A remote changes what your displays show from somewhere else: a key of a Stream Deck, an app on a phone, or a script.
 
 > [!NOTE]
-> The Stream Deck plugin for Sidegrid is called [Themely](https://github.com/F3NN3X/themely-streamdeck). It is published together with 2.0.0. There is no app for a phone. Any other remote is a program that somebody has written for Sidegrid. How to write one is in [Making a remote](https://github.com/F3NN3X/sidegrid/blob/main/docs/formats/guide-remotes.md).
+> The Stream Deck plugin for Sidegrid is called [Themely](https://github.com/F3NN3X/themely-streamdeck). It is published together with the first version that is no beta. There is no app for a phone. Any other remote is a program that somebody has written for Sidegrid. How to write one is in [Making a remote](https://github.com/F3NN3X/sidegrid/blob/main/docs/formats/guide-remotes.md).
 
 If you want it the other way round, and press the keys of your Stream Deck on a display, see [Programs you can control](programs.md).
 

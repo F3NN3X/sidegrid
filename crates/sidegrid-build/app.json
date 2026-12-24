@@ -1,5 +1,5 @@
 {
-  "is": "preview",
+  "is": "real",
   "builds": {
     "preview": {
       "name": "Sidegrid Preview",

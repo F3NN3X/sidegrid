@@ -206,7 +206,14 @@ const ALL = [
     words: "data api rust panel infopanel readings",
     path: "network.data.address",
   },
-  { id: "update", group: "updates", title: "This version", words: "new newer install look check", isOfApp: true },
+  {
+    id: "update",
+    group: "updates",
+    title: "This version",
+    hint: "Its numbers are 2, the year, and the month with the day.",
+    words: "new newer install look check",
+    isOfApp: true,
+  },
   {
     id: "channel",
     group: "updates",

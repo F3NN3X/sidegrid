@@ -10,7 +10,7 @@ fn numbers(version: &str) -> Option<[u64; 3]> {
     Some([next()?, next()?, next()?])
 }
 
-/// The version in this place as people say it, when it comes after this one: `2.1`.
+/// The version in this place as people say it, when it comes after this one: `2.2026.1224`.
 fn after(doc: &Value, at: &str) -> Option<String> {
     let said = doc.pointer(at)?.as_str().and_then(numbers)?;
     let [major, minor, patch] = said;
@@ -49,10 +49,10 @@ fn what_is_of_a_later_one_says_so_and_nothing_else_does() {
     use serde_json::json;
     let says = |title, doc| later(title, &doc);
     let needs = |version| json!({ "format": 1, "needs": { "sidegrid": version }, "new": 1 });
-    let said = Some("this needs Sidegrid 2.1".to_string());
-    assert_eq!(says("Package", needs("2.1.0")), said);
+    let said = Some("this needs Sidegrid 99.1".to_string());
+    assert_eq!(says("Package", needs("99.1.0")), said);
     assert_eq!(says("Package", needs("2.0.0")), None);
-    assert_eq!(says("Widget", needs("2.1.0")), None);
+    assert_eq!(says("Widget", needs("99.1.0")), None);
     let said = Some("this needs a later Sidegrid".to_string());
     assert_eq!(says("Widget", json!({ "format": 2 })), said);
     assert_eq!(says("Theme", json!({ "format": 1 })), None);

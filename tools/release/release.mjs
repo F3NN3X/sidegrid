@@ -1,4 +1,4 @@
-// A release of 2.0, by hand: npm run release -- 2.0.0-beta.1
+// A release, by hand: npm run release -- 2.2026.1224-beta.1. The numbers are 2, the year, and the month with the day.
 // Looks at everything first and says what it will do. It does it only with --go. There are two steps, and it knows which one is next:
 //   1. The version isn't on main yet: it is written into the files, on a branch, for a pull request like any other.
 //   2. It is, and main's check passed (and, for one that is no beta, the last night): the commit gets the tag, and GitHub does the rest (.github/workflows/release.yml).
@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { globSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { wrongInFiles, wrongWithCheck, wrongWithNight } from "./gate.mjs";
-import { compare, hiddenBy, isBeta, newsOf, tagOf, versionOf } from "./names.mjs";
+import { compare, hiddenBy, isBeta, newsOf, numbersOf, tagOf, versionOf } from "./names.mjs";
 
 const { values, positionals } = parseArgs({ options: { go: { type: "boolean" } }, allowPositionals: true });
 const [version] = positionals;
@@ -16,7 +16,7 @@ const end = (lines) => {
   for (const line of lines) console.error(line);
   process.exit(1);
 };
-if (!version || positionals.length > 1) end(["npm run release -- 2.0.0-beta.1 [--go]"]);
+if (!version || positionals.length > 1) end([`npm run release -- ${numbersOf(new Date())}-beta.1 [--go]`]);
 
 const tag = tagOf(version);
 try {
@@ -55,6 +55,9 @@ function give() {
 
 /** The first step. What is being made is the top part of the changelog, and gets the version as its heading. */
 function write() {
+  const tomorrow = numbersOf(new Date(Date.now() + 24 * 60 * 60_000));
+  // One of a later day would hide all that come before it. A second finished one of the same day takes the next.
+  if (compare(version, tomorrow) > 0) end([`${version} is of a day to come. Today's is ${numbersOf(new Date())}.`]);
   if (hiddenBy(version, [old])) end([`${version} is older than ${old}, which is on main.`]);
   const branch = `release/${version}`;
   const manifests = ["desktop/Cargo.toml", ...globSync("crates/*/Cargo.toml")];
@@ -68,7 +71,7 @@ function write() {
   console.log(
     `  package.json, package-lock.json, Cargo.lock and ${manifests.length} Cargo.toml get version ${version}`,
   );
-  console.log(`  CHANGELOG.md: "${heading}" becomes "## ${version}"`);
+  console.log(`  CHANGELOG.md: "${heading}" becomes "## ${version}" with the day`);
   console.log("It is committed here and not pushed. Bring it to main, and run this once more when its check passed.");
   if (!values.go) return;
   git("switch", "--quiet", "--create", branch, main);
@@ -82,7 +85,8 @@ function write() {
   change("package.json", `"version": "${old}"`, `"version": "${version}"`);
   // Its own, twice at the top, and nobody else's.
   for (const _ of [1, 2]) change("package-lock.json", `"version": "${old}"`, `"version": "${version}"`);
-  change("CHANGELOG.md", heading, `## ${version}`);
+  const day = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  change("CHANGELOG.md", heading, `## ${version}, ${day}`);
   execFileSync("cargo", ["update", "--workspace", "--offline", "--quiet"], { stdio: "inherit" });
   git("commit", "--quiet", "--all", "--message", `chore: version ${version}`);
   console.log(`\n${branch} is there, with one commit.`);

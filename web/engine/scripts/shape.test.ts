@@ -21,7 +21,7 @@ test("a name from before 2.0 is said with the one it has now", () => {
     [{ col: [{ text: "a" }], tap: [{ page: "b" }, { set: { picked: 1 } }] }, "set", "remember"],
   ];
   for (const [view, old, now] of cases)
-    expect(wrong({ col: [view] })).toContain(`has "${old}", which is called "${now}" since Sidegrid 2.0`);
+    expect(wrong({ col: [view] })).toContain(`has "${old}", which is called "${now}" since Sidegrid 2`);
   expect(
     wrong({
       col: [
