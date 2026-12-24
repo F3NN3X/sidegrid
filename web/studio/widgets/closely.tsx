@@ -40,11 +40,7 @@ export function Closely({ widget, card, worn, name }: Props) {
     node?.addEventListener(FITTED, hear);
     return () => node?.removeEventListener(FITTED, hear);
   }, [isSmallest]);
-  // A screen of less than 100 px a side there isn't, and here it is only the card.
-  const screen = useMemo(
-    () => ({ ...oneCard(worn, card, width, height), size: { width, height } }),
-    [worn, card, width, height],
-  );
+  const screen = useMemo(() => oneCard(worn, card, width, height), [worn, card, width, height]);
   return (
     <>
       <div className={styles.stand}>

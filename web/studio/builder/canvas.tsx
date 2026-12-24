@@ -82,10 +82,7 @@ const titleOf = (widget: Widget, at: string) => {
 
 /** One card with the widget as it is here, saved or not. */
 function useOne(name: string, widget: Widget, { worn }: Seat, card: Card, { width, height }: Size): Drawn | undefined {
-  const screen = useMemo(
-    () => ({ ...oneCard(worn, card, width, height), size: { width, height } }),
-    [worn, card, width, height],
-  );
+  const screen = useMemo(() => oneCard(worn, card, width, height), [worn, card, width, height]);
   const drawn = useDrawn(screen, PLAIN);
   return useMemo(
     () => drawn && { ...drawn, own: { ...drawn.own, gone: [], widgets: { ...drawn.own.widgets, [name]: widget } } },

@@ -15,7 +15,7 @@
         "style": "avatar",
         "id": "picture",
         "optional": "Picture",
-        "drop": 5
+        "drop": 1
       },
       {
         "col": [
@@ -85,7 +85,7 @@
             "if": { "value": "steam.total", "above": -1 },
             "id": "friends",
             "optional": "Friends",
-            "drop": 1
+            "drop": 2
           }
         ],
         "gap": 8,

@@ -165,6 +165,11 @@
     { "id": "sound", "title": "Sound", "settings": { "look": "sound" } }
   ],
   "pick": [
+    {
+      "below": { "width": 320, "height": 200 },
+      "if": { "value": "set.look", "is": ["card", "record"] },
+      "use": "short"
+    },
     { "below": { "height": 200 }, "if": { "value": "set.look", "is": "cover" }, "use": "low-cover" },
     { "if": { "value": "set.look", "is": "cover" }, "use": "cover" },
     { "below": { "width": 320 }, "if": { "value": "set.look", "is": "card" }, "use": "small" },
@@ -174,6 +179,13 @@
     { "if": { "value": "set.look", "is": "card" }, "use": "large" },
     { "below": { "width": 320 }, "if": { "value": "set.look", "is": "record" }, "use": "small-record" },
     { "below": { "height": 200 }, "if": { "value": "set.look", "is": "record" }, "use": "low-record" },
+    { "below": { "width": 300 }, "if": { "value": "set.look", "is": "sound" }, "use": "small-sound" },
+    {
+      "below": { "width": 420, "height": 150 },
+      "if": { "all": [{ "value": "set.look", "is": "sound" }, "set.keys"] },
+      "use": "small-sound"
+    },
+    { "below": { "height": 150 }, "if": { "value": "set.look", "is": "sound" }, "use": "low-sound" },
     { "below": { "width": 380 }, "if": { "value": "set.look", "is": "sound" }, "use": "small-sound" },
     { "below": { "height": 200 }, "if": { "value": "set.look", "is": "sound" }, "use": "small-sound" },
     { "if": { "value": "set.look", "is": "record" }, "use": "record" },
@@ -337,7 +349,12 @@
               "lines": 2,
               "if": { "value": "set.progress", "not": "sound" }
             },
-            { "text": "{media.title}", "style": "title", "size": "L", "if": { "value": "set.progress", "is": "sound" } },
+            {
+              "text": "{media.title}",
+              "style": "title",
+              "size": "L",
+              "if": { "value": "set.progress", "is": "sound" }
+            },
             {
               "text": "{media.artist}",
               "style": "label",
@@ -478,7 +495,7 @@
           "style": "cover",
           "ratio": "1/1",
           "if": "set.art",
-          "drop": 9,
+          "drop": 3,
           "size": "XL"
         },
         { "text": "{media.title}", "style": "title", "size": "M" },
@@ -489,13 +506,13 @@
           "if": { "all": ["set.artist", "media.artist"] },
           "drop": 2
         },
-        { "text": "{media.album}", "style": "label", "if": { "all": ["set.album", "media.album"] }, "drop": 6 },
+        { "text": "{media.album}", "style": "label", "if": { "all": ["set.album", "media.album"] }, "drop": 7 },
         {
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
           "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
-          "drop": 3
+          "drop": 4
         },
         {
           "bar": "media.position",
@@ -503,11 +520,11 @@
           "size": "L",
           "do": "media.seek",
           "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
-          "drop": 3
+          "drop": 4
         },
         {
           "spectrum": "audio.spectrum",
-          "drop": 3,
+          "drop": 4,
           "bands": "set.bands",
           "min": "set.floor",
           "max": "set.top",
@@ -521,7 +538,7 @@
         },
         {
           "spectrum": "audio.spectrum",
-          "drop": 3,
+          "drop": 4,
           "bands": "set.bands",
           "min": "set.floor",
           "max": "set.top",
@@ -541,7 +558,7 @@
           "overflow": "cut",
           "gap": 6,
           "empty": "That output isn't there now",
-          "drop": 3,
+          "drop": 4,
           "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices"] },
           "as": {
             "col": [
@@ -582,7 +599,7 @@
           "size": "S",
           "do": "media.seek",
           "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
-          "drop": 4
+          "drop": 5
         },
         {
           "row": [
@@ -590,7 +607,7 @@
             { "text": "{media.length}", "style": "label" }
           ],
           "if": { "all": ["set.times", "media.length"] },
-          "drop": 5
+          "drop": 6
         },
         {
           "row": [
@@ -912,7 +929,7 @@
           "style": "disc",
           "ratio": "1/1",
           "if": "set.art",
-          "drop": 9,
+          "drop": 3,
           "spin": "media.playing",
           "size": "XL"
         },
@@ -924,13 +941,13 @@
           "if": { "all": ["set.artist", "media.artist"] },
           "drop": 2
         },
-        { "text": "{media.album}", "style": "label", "if": { "all": ["set.album", "media.album"] }, "drop": 6 },
+        { "text": "{media.album}", "style": "label", "if": { "all": ["set.album", "media.album"] }, "drop": 7 },
         {
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
           "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
-          "drop": 3
+          "drop": 4
         },
         {
           "bar": "media.position",
@@ -938,11 +955,11 @@
           "size": "L",
           "do": "media.seek",
           "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
-          "drop": 3
+          "drop": 4
         },
         {
           "spectrum": "audio.spectrum",
-          "drop": 3,
+          "drop": 4,
           "bands": "set.bands",
           "min": "set.floor",
           "max": "set.top",
@@ -956,7 +973,7 @@
         },
         {
           "spectrum": "audio.spectrum",
-          "drop": 3,
+          "drop": 4,
           "bands": "set.bands",
           "min": "set.floor",
           "max": "set.top",
@@ -976,7 +993,7 @@
           "overflow": "cut",
           "gap": 6,
           "empty": "That output isn't there now",
-          "drop": 3,
+          "drop": 4,
           "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices"] },
           "as": {
             "col": [
@@ -1017,7 +1034,7 @@
           "size": "S",
           "do": "media.seek",
           "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
-          "drop": 4
+          "drop": 5
         },
         {
           "row": [
@@ -1025,7 +1042,7 @@
             { "text": "{media.length}", "style": "label" }
           ],
           "if": { "all": ["set.times", "media.length"] },
-          "drop": 5
+          "drop": 6
         },
         {
           "row": [
@@ -1620,7 +1637,7 @@
               "ratio": "1/1",
               "size": "L",
               "if": "set.art",
-              "drop": 9
+              "drop": 3
             },
             {
               "col": [
@@ -1744,6 +1761,290 @@
       ],
       "grow": 1,
       "gap": 8,
+      "tint": "{set.colors}"
+    },
+    "short": {
+      "col": [
+        {
+          "row": [
+            {
+              "image": "media.cover",
+              "letters": "{media.title}",
+              "style": "cover",
+              "ratio": "1/1",
+              "if": { "all": ["set.art", { "value": "set.look", "not": "record" }] },
+              "size": "L"
+            },
+            {
+              "image": "media.cover",
+              "letters": "{media.title}",
+              "style": "disc",
+              "ratio": "1/1",
+              "if": { "all": ["set.art", { "value": "set.look", "is": "record" }] },
+              "spin": "media.playing",
+              "size": "L"
+            },
+            {
+              "col": [
+                { "text": "{media.title}", "style": "title", "size": "M" },
+                {
+                  "text": "{media.artist}",
+                  "style": "label",
+                  "size": "M",
+                  "if": { "all": ["set.artist", "media.artist"] },
+                  "drop": 2
+                },
+                { "text": "{media.album}", "style": "label", "if": { "all": ["set.album", "media.album"] }, "drop": 6 }
+              ],
+              "grow": 1,
+              "gap": 4,
+              "justify": "center"
+            }
+          ],
+          "gap": 12,
+          "align": "center"
+        },
+        {
+          "bar": "media.position",
+          "size": "S",
+          "do": "media.seek",
+          "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+          "drop": 3
+        },
+        {
+          "bar": "media.position",
+          "wave": true,
+          "size": "L",
+          "do": "media.seek",
+          "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+          "drop": 3
+        },
+        {
+          "spectrum": "audio.spectrum",
+          "drop": 3,
+          "bands": "set.bands",
+          "min": "set.floor",
+          "max": "set.top",
+          "tilt": "set.tilt",
+          "rise": "set.rise",
+          "fall": "set.fall",
+          "boost": "set.boost",
+          "gain": "set.gain",
+          "linger": 1,
+          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "set.marks"] }
+        },
+        {
+          "spectrum": "audio.spectrum",
+          "drop": 3,
+          "bands": "set.bands",
+          "min": "set.floor",
+          "max": "set.top",
+          "tilt": "set.tilt",
+          "rise": "set.rise",
+          "fall": "set.fall",
+          "boost": "set.boost",
+          "gain": "set.gain",
+          "linger": 0,
+          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "!set.marks"] }
+        },
+        {
+          "repeat": "audio.outputs",
+          "where": { "value": "item.id", "is": "{set.devices}" },
+          "limit": 4,
+          "fill": true,
+          "overflow": "cut",
+          "gap": 6,
+          "empty": "That output isn't there now",
+          "drop": 3,
+          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices"] },
+          "as": {
+            "col": [
+              {
+                "spectrum": "audio.pitch.{item.id}",
+                "grow": 1,
+                "bands": "set.bands",
+                "min": "set.floor",
+                "max": "set.top",
+                "tilt": "set.tilt",
+                "rise": "set.rise",
+                "fall": "set.fall",
+                "boost": "set.boost",
+                "gain": "set.gain",
+                "linger": 1,
+                "if": "set.marks"
+              },
+              {
+                "spectrum": "audio.pitch.{item.id}",
+                "grow": 1,
+                "bands": "set.bands",
+                "min": "set.floor",
+                "max": "set.top",
+                "tilt": "set.tilt",
+                "rise": "set.rise",
+                "fall": "set.fall",
+                "boost": "set.boost",
+                "gain": "set.gain",
+                "linger": 0,
+                "if": "!set.marks"
+              }
+            ],
+            "gap": 2
+          }
+        },
+        {
+          "bar": "media.position",
+          "size": "S",
+          "do": "media.seek",
+          "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+          "drop": 4
+        },
+        {
+          "row": [
+            { "text": "{media.position}", "style": "label", "grow": 1 },
+            { "text": "{media.length}", "style": "label" }
+          ],
+          "if": { "all": ["set.times", "media.length"] },
+          "drop": 5
+        },
+        {
+          "row": [
+            { "button": "", "icon": "prev", "tap": { "do": "media.back" } },
+            { "button": "", "icon": "pause", "tap": { "do": "media.play" }, "if": "media.playing" },
+            { "button": "", "icon": "play", "tap": { "do": "media.play" }, "if": "!media.playing" },
+            { "button": "", "icon": "next", "tap": { "do": "media.next" } }
+          ],
+          "gap": 10,
+          "justify": "center",
+          "if": "set.keys",
+          "drop": 1
+        }
+      ],
+      "gap": 6,
+      "justify": "center",
+      "tint": "{set.colors}"
+    },
+    "low-sound": {
+      "row": [
+        { "image": "media.cover", "letters": "{media.title}", "style": "cover", "ratio": "1/1", "if": "set.art" },
+        {
+          "col": [
+            { "text": "{media.title}", "style": "title", "size": "M" },
+            {
+              "text": "{media.artist}",
+              "style": "label",
+              "size": "M",
+              "if": { "all": ["set.artist", "media.artist"] },
+              "drop": 2
+            },
+            { "text": "{media.album}", "style": "label", "if": { "all": ["set.album", "media.album"] }, "drop": 6 },
+            {
+              "spectrum": "audio.spectrum",
+              "grow": 1,
+              "bands": "set.bands",
+              "min": "set.floor",
+              "max": "set.top",
+              "tilt": "set.tilt",
+              "rise": "set.rise",
+              "fall": "set.fall",
+              "boost": "set.boost",
+              "gain": "set.gain",
+              "linger": 1,
+              "if": { "all": ["!set.devices", "set.marks"] }
+            },
+            {
+              "spectrum": "audio.spectrum",
+              "grow": 1,
+              "bands": "set.bands",
+              "min": "set.floor",
+              "max": "set.top",
+              "tilt": "set.tilt",
+              "rise": "set.rise",
+              "fall": "set.fall",
+              "boost": "set.boost",
+              "gain": "set.gain",
+              "linger": 0,
+              "if": { "all": ["!set.devices", "!set.marks"] }
+            },
+            {
+              "repeat": "audio.outputs",
+              "where": { "value": "item.id", "is": "{set.devices}" },
+              "limit": 4,
+              "fill": true,
+              "overflow": "cut",
+              "gap": 6,
+              "empty": "That output isn't there now",
+              "grow": 1,
+              "if": "set.devices",
+              "as": {
+                "col": [
+                  {
+                    "spectrum": "audio.pitch.{item.id}",
+                    "grow": 1,
+                    "bands": "set.bands",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "tilt": "set.tilt",
+                    "rise": "set.rise",
+                    "fall": "set.fall",
+                    "boost": "set.boost",
+                    "gain": "set.gain",
+                    "linger": 1,
+                    "if": "set.marks"
+                  },
+                  {
+                    "spectrum": "audio.pitch.{item.id}",
+                    "grow": 1,
+                    "bands": "set.bands",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "tilt": "set.tilt",
+                    "rise": "set.rise",
+                    "fall": "set.fall",
+                    "boost": "set.boost",
+                    "gain": "set.gain",
+                    "linger": 0,
+                    "if": "!set.marks"
+                  }
+                ],
+                "gap": 2
+              }
+            },
+            {
+              "bar": "media.position",
+              "size": "S",
+              "do": "media.seek",
+              "if": { "all": ["media.length", "set.timeline"] },
+              "drop": 4
+            },
+            {
+              "row": [
+                { "text": "{media.position}", "style": "label", "grow": 1 },
+                { "text": "{media.length}", "style": "label" }
+              ],
+              "if": { "all": ["set.times", "media.length"] },
+              "drop": 5
+            }
+          ],
+          "grow": 1,
+          "gap": 2,
+          "justify": "center"
+        },
+        {
+          "row": [
+            { "button": "", "icon": "prev", "tap": { "do": "media.back" } },
+            { "button": "", "icon": "pause", "tap": { "do": "media.play" }, "if": "media.playing" },
+            { "button": "", "icon": "play", "tap": { "do": "media.play" }, "if": "!media.playing" },
+            { "button": "", "icon": "next", "tap": { "do": "media.next" } }
+          ],
+          "gap": 10,
+          "justify": "center",
+          "if": "set.keys",
+          "drop": 1,
+          "align": "center"
+        }
+      ],
+      "gap": 12,
+      "grow": 1,
       "tint": "{set.colors}"
     }
   },
