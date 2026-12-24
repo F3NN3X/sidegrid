@@ -206,7 +206,7 @@ Sound outputs, microphones and apps with a volume, and how loud it is.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
-| `audio.spectrum` | Sound by pitch | series |
+| `audio.spectrum` | Sound by pitch, of the output that plays | series |
 | `audio.pitch.*` | Sound by pitch of one output, by its id | series |
 | `audio.id` | Output in use, as in the list of them | id |
 | `audio.device` | Output in use | text |

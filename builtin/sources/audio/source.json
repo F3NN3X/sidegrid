@@ -4,7 +4,7 @@
   "about": "Sound outputs, microphones and apps with a volume, and how loud it is.",
   "values": {
     "audio.spectrum": {
-      "label": "Sound by pitch",
+      "label": "Sound by pitch, of the output that plays",
       "type": "series"
     },
     "audio.pitch.*": {

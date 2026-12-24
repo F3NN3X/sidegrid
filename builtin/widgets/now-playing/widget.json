@@ -63,7 +63,7 @@
       "type": "choice",
       "id": "devices",
       "title": "Outputs",
-      "hint": "None chosen: the one in use. At most four, one below the other.",
+      "hint": "None chosen: the one that plays. At most four, one below the other.",
       "many": true,
       "if": { "any": [{ "value": "set.look", "is": "sound" }, { "value": "set.progress", "is": "sound" }] },
       "from": "audio.outputs",
