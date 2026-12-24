@@ -4,18 +4,25 @@ import { Button } from "../../../ui/button.tsx";
 import { Choice } from "../../../ui/choice.tsx";
 import { Text } from "../../../ui/field.tsx";
 import { Empty, Note } from "../../../ui/note.tsx";
+import { Segments } from "../../../ui/segments.tsx";
 import { go } from "../../frame/address.ts";
 import { beside } from "../../pick/beside.ts";
 import { KINDS, whenHeard } from "../words.ts";
 import styles from "./browse.module.css";
-import { found, type Mine, SORTS, type Sort } from "./find.ts";
+import { found, type Mine, type Sort } from "./find.ts";
+import { NoneOwn } from "./none.tsx";
+import { idsOf, LISTS, type Of, sortsOf } from "./own.ts";
 import { Tiles } from "./tiles.tsx";
 
 /** What is looked for, and how it is shown. It stays while the user is among what is installed. */
 export interface Asked {
   typed: string;
   sort: Sort;
+  /** All there is, or one of the user's own lists while they are signed in. */
+  of: Of;
 }
+
+export const EVERYTHING: Asked = { typed: "", sort: "recommended", of: "all" };
 
 interface Props {
   market: WireMarket;
@@ -28,22 +35,36 @@ interface Props {
   isAsking: boolean;
   /** Has Themely asked again. */
   onAgain: () => void;
+  /** Begins a new sign-in. */
+  onSignIn: () => void;
   chosen: string | undefined;
   onChoose: (id: string) => void;
   /** What is to be said first. */
   children?: ReactNode;
 }
 
+const NONE: readonly string[] = [];
+
 /** What there is on Themely, as pictures, with a search over it. */
 export function Browse(props: Props) {
-  const { market, mine, account, kind, asked, onAsked, isAsking, onAgain, chosen, onChoose, children } = props;
+  const { market, mine, account, kind, asked, onAsked, isAsking, onAgain, onSignIn, chosen, onChoose, children } =
+    props;
   const box = useRef<HTMLDivElement>(null);
-  const { typed, sort } = asked;
+  const { typed } = asked;
+  const isIn = account?.state === "in";
+  const of = isIn ? asked.of : "all";
+  const sorts = sortsOf(of);
+  const sort = sorts.find(({ value }) => value === asked.sort)?.value ?? sorts[0]?.value ?? "name";
+  const own = of === "all" ? undefined : of;
+  const ids = own && (idsOf(own, account) ?? NONE);
   const listed = useMemo(
-    () => market.packages.filter(({ kinds }) => kind === undefined || kinds.includes(kind)),
-    [market, kind],
+    () =>
+      market.packages.filter(
+        ({ id, kinds }) => (kind === undefined || kinds.includes(kind)) && (!ids || ids.includes(id)),
+      ),
+    [market, kind, ids],
   );
-  const all = useMemo(() => found(listed, typed, sort, mine), [listed, typed, sort, mine]);
+  const all = useMemo(() => found(listed, typed, sort, mine, ids), [listed, typed, sort, mine, ids]);
   const again = (
     <Button disabled={isAsking} onClick={onAgain}>
       {isAsking ? "Asking Themely…" : "Look again"}
@@ -107,28 +128,42 @@ export function Browse(props: Props) {
           value={typed}
           onChange={({ target }) => onAsked({ ...asked, typed: target.value })}
         />
+        {isIn && (
+          <Segments
+            label="Which packages"
+            options={LISTS}
+            value={of}
+            onValue={(next) => onAsked({ ...asked, of: next, sort: sortsOf(next)[0]?.value ?? sort })}
+          />
+        )}
         <Choice
           aria-label="In which order"
           value={sort}
-          options={SORTS}
+          options={sorts}
           onChange={({ target }) => onAsked({ ...asked, sort: target.value as Sort })}
         />
         {again}
       </div>
       {all.length > 0 ? (
         <Tiles label="Packages" all={all} mine={mine} account={account} chosen={chosen} onChoose={onChoose} />
-      ) : typed.trim() ? (
+      ) : typed.trim() && !(own && listed.length === 0) ? (
         <Empty icon="search" title="No package is about that">
-          <p>Names, authors, tags and descriptions are looked through.</p>
+          <p>
+            {own
+              ? "Only this list of yours is looked through."
+              : "Names, authors, tags and descriptions are looked through."}
+          </p>
           <Button
             onClick={() => {
-              onAsked({ ...asked, typed: "" });
+              onAsked(EVERYTHING);
               go("marketplace");
             }}
           >
             Show all
           </Button>
         </Empty>
+      ) : own ? (
+        <NoneOwn {...{ own, account, market, isAsking, onSignIn }} />
       ) : (
         <Empty icon={none?.icon ?? "marketplace"} title="Nothing of this kind yet">
           <Button onClick={() => go("marketplace")}>Show all</Button>

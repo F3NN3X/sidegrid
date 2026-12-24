@@ -352,6 +352,12 @@ impl Packages {
         offer::all(looked)
     }
 
+    /// Whether something was installed under this name, however it is now.
+    pub fn is_listed(&self, id: &str) -> Result<bool, Not> {
+        let list = self.store.within(list::read)?;
+        Ok(list.packages.contains_key(id))
+    }
+
     /// What is installed under this name, when it can be used and is no older than this.
     pub fn has(&self, id: &str, oldest: &str) -> Result<bool, Not> {
         let list = self.store.within(list::read)?;

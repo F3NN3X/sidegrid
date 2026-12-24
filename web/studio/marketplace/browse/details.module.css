@@ -42,6 +42,18 @@
   overflow-wrap: anywhere;
 }
 
+.liked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  --icon: 14px;
+}
+
+.liked path {
+  fill: currentColor;
+}
+
 /* As somebody wrote it on Themely, with their lines. */
 .written {
   overflow-wrap: anywhere;

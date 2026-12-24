@@ -14961,7 +14961,7 @@
     },
     "WireMarketAccount": {
       "title": "WireMarketAccount",
-      "description": "GET /api/market-account: the user's account on Themely, as it was heard of last. With ?now=true Themely is asked what it bought. POST /api/market-account/sign-in begins a sign-in with a code, and DELETE /api/market-account signs out: both answer with this. The sign-in itself is in none of them.",
+      "description": "GET /api/market-account: the user's account on Themely, as it was heard of last. With ?now=true Themely is asked what it bought, likes and downloaded. POST /api/market-account/sign-in begins a sign-in with a code, and DELETE /api/market-account signs out: both answer with this. The sign-in itself is in none of them.",
       "type": "object",
       "properties": {
         "state": {
@@ -14991,6 +14991,34 @@
           "type": "integer",
           "minimum": 0,
           "description": "When Themely said so, in milliseconds since 1970. Left out: it didn't yet."
+        },
+        "library": {
+          "title": "WireMarketLibrary",
+          "description": "What it marked as a favourite on Themely, and what it downloaded: ids, the newest first. Left out: Themely didn't say it, or this sign-in may not see it.",
+          "type": "object",
+          "properties": {
+            "favorites": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "downloads": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "favorites",
+            "downloads"
+          ],
+          "additionalProperties": false
+        },
+        "noLibrary": {
+          "type": "boolean",
+          "description": "true: this sign-in is good, and may not see the library. A new one may."
         },
         "say": {
           "type": "string",

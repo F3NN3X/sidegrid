@@ -47,6 +47,7 @@ function one(themely, own) {
       latest ? button("pull", `Pull ${latest.version}`, id) : "",
       button("price", price ? "Make it free" : "Give it a price", id),
       isBought ? button("refund", "Pay it back", id) : button("buy", "Buy it", id),
+      button("like", themely.liked.has(id) ? "It is no favourite" : "Make it a favourite", id),
       button("mine", own.isMine ? "It isn't mine" : "It is mine", id),
       button("limit", own.isUsedUp ? "Let it be downloaded again" : "Use up its downloads", id),
     )}</section>`;
@@ -70,7 +71,11 @@ export function home(themely) {
       button("away", themely.isAway ? "Come back" : "Be away"),
     )}</section>
     <section><h2>Account</h2><p>Signed in: ${themely.tokens.size ? "yes" : "no"}</p>
-    ${buttons(button("late", "Let the codes run out"), button("forget", "Take the sign-in back"))}</section>
+    ${buttons(
+      button("late", "Let the codes run out"),
+      button("forget", "Take the sign-in back"),
+      button("narrow", "Let it only download"),
+    )}</section>
     ${[...themely.packages.values()].map((own) => one(themely, own)).join("")}`,
   );
 }
@@ -92,7 +97,7 @@ export function device(themely, user) {
     return whole("Sign in", `<p>${code.said === "yes" ? "Signed in." : "Not signed in."} Go back to Sidegrid.</p>`);
   return whole(
     "Sign in",
-    `<p>Sidegrid wants to download as you, with the code <code>${safe(user)}</code>.</p>
+    `<p>Sidegrid wants to download as you${code.scope.includes("library") ? ", and to see your favourites and downloads" : ""}, with the code <code>${safe(user)}</code>.</p>
     ${buttons(button("approve", "Yes", user), button("deny", "No", user))}`,
   );
 }

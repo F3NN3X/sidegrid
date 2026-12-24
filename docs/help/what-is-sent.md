@@ -21,7 +21,7 @@ Whoever is asked sees your internet address, as with any visit to a website. Mos
 - **Pictures** of packages are fetched by your PC when you look at them, from `themely.dev` and `storage.themely.dev`, and kept for a day. Themely hears which package it is.
 - **Try it, Install and Update** fetch the package. Themely hears which one. A package you try is fetched without your sign-in.
 - **Buy on Themely** opens its page in your browser. Sidegrid sees no card and no password.
-- **Sign in** asks `themely.dev` for a code, which you type there. What Sidegrid asks for is to download what you bought. Your sign-in goes to `themely.dev` only, when Sidegrid asks what you bought and when a package needs it.
+- **Sign in** asks `themely.dev` for a code, which you type there. What Sidegrid asks for is to download what you bought, and to see your favourites and downloads. Your sign-in goes to `themely.dev` only: when Sidegrid asks what you bought, like and downloaded, when you install a package, which is then among your downloads there, and when an update needs it. An update of what is free is fetched without it.
 - **Sign out**, in your account in the Marketplace, forgets the sign-in on this PC. To end it at Themely too, do that in your account there.
 
 ## Pictures, web pages and fonts

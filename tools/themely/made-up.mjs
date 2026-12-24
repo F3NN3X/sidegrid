@@ -149,7 +149,11 @@ export class MadeUp {
   lists = new Map();
   catalogs = new Map();
   bought = new Set();
-  tokens = new Set();
+  /** Each with its scope. */
+  tokens = new Map();
+  /** What the account likes and what it downloaded, with when. */
+  liked = new Map();
+  got = new Map();
   codes = new Map();
   isOld = false;
   isAway = false;
@@ -186,6 +190,18 @@ export class MadeUp {
     return [...new Set([...this.bought, ...own])].sort();
   }
 
+  maySeeLibrary = (token) => this.tokens.get(token) === "download library";
+
+  /** The newest first, of what can be got now. */
+  library() {
+    const all = (own) =>
+      [...own]
+        .filter(([id]) => this.packages.get(id)?.latest)
+        .sort(([, a], [, b]) => b - a)
+        .map(([id, at]) => ({ id, at: time(at) }));
+    return { favorites: all(this.liked), downloads: all(this.got) };
+  }
+
   #signKeys() {
     const { root, keys, revoked } = this;
     const sequence = this.lists.size + 1;
@@ -215,6 +231,9 @@ export class MadeUp {
     },
     buy: (own) => this.bought.add(own.id),
     refund: (own) => this.bought.delete(own.id),
+    like: (own) => {
+      if (!this.liked.delete(own.id)) this.liked.set(own.id, new Date());
+    },
     mine: (own) => {
       own.isMine = !own.isMine;
     },
@@ -242,6 +261,10 @@ export class MadeUp {
       for (const code of this.codes.values()) code.until = 0;
     },
     forget: () => this.tokens.clear(),
+    // As a sign-in from before there was a library.
+    narrow: () => {
+      for (const token of this.tokens.keys()) this.tokens.set(token, "download");
+    },
   };
 
   /** Presses one. False: there is no such button, or no such package. */
