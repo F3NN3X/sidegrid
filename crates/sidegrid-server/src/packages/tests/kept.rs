@@ -132,6 +132,58 @@ fn the_same_author_gets_back_what_was_only_connected() {
     assert_eq!(offered("Acme")["kept"], acmes(true));
 }
 
+/// It takes the place of the signed one that is still installed.
+#[test]
+fn an_unsigned_one_over_a_signed_one_asks_what_happens_to_what_is_kept() {
+    let scratch = Scratch::new("kept-over");
+    let packages = scratch.open();
+    let kept = swap::data(&scratch.data(), ID);
+    let install = |packages: &Packages, told: &Value| {
+        let name = told["offer"].as_str().expect("a name");
+        packages.install(name, true, None).expect("installed");
+    };
+    let own = signed(&scratch, (ID, "1.0.0"), by(&scratch, "Acme", "1.0.0"));
+    install(
+        &packages,
+        &packages.offer_signed(&[own]).expect("a package"),
+    );
+    fs::create_dir_all(&kept).expect("made");
+
+    // The same one as the user changed it, which is seen after a new start, goes on with what it has.
+    let manifest = scratch.data().join(PACKAGES).join(ID).join("sidegrid.json");
+    drop(packages);
+    let mut doc = parsed(&manifest);
+    doc["about"] = "Mine now.".into();
+    fs::write(&manifest, doc.to_string()).expect("written");
+    let packages = scratch.open();
+    let told = packages.offer_changed(ID).expect("a package");
+    assert!(told.get("kept").is_none(), "{told}");
+    install(&packages, &told);
+    assert!(kept.exists());
+
+    let own = signed(&scratch, (ID, "1.1.0"), by(&scratch, "Acme", "1.1.0"));
+    install(
+        &packages,
+        &packages.offer_signed(&[own]).expect("a package"),
+    );
+    assert!(kept.exists());
+    let unsigned = |version: &str| {
+        let told = packages.offer(&by(&scratch, "Acme", version));
+        told.expect("a package")
+    };
+    let told = unsigned("1.2.0");
+    let acmes = json!({ "title": "Dial", "author": "Acme", "delete": true });
+    assert_eq!(told["kept"], acmes);
+    install(&packages, &told);
+    assert!(!kept.exists());
+    // From here on nobody signed either of them.
+    fs::create_dir_all(&kept).expect("made");
+    let told = unsigned("1.3.0");
+    assert!(told.get("kept").is_none());
+    install(&packages, &told);
+    assert!(kept.exists());
+}
+
 /// The question was asked before there was anything to keep, so it never said whose that is.
 #[test]
 fn an_older_question_gives_nobody_what_was_kept_since() {

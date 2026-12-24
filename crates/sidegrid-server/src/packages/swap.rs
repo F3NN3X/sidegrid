@@ -47,6 +47,8 @@ pub struct Change {
     pub data: bool,
     /// Whose that is, as the user was told.
     pub kept: Option<Kept>,
+    /// Themely signed the new one, or it is the one that is here, as the user changed it.
+    pub is_trusted: bool,
     /// The packages that need this one, when it is put in.
     pub others: Changes,
     /// What Themely said of the new one. None: nobody signed it.
@@ -229,7 +231,7 @@ fn is_what_was_asked(root: &Path, list: &List, change: &Change) -> Result<bool, 
         && new.with.iter().all(is_there)
         && needing(list, id).eq(others);
     // When all of it goes, it doesn't matter what it is.
-    Ok(is_same && (change.data || kept(root, list, id, new)? == change.kept))
+    Ok(is_same && (change.data || kept(root, list, id, new, change.is_trusted)? == change.kept))
 }
 
 fn go(

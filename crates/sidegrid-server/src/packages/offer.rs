@@ -265,10 +265,9 @@ pub fn look(
             "version": before.version, "author": before.author, "older": is_older(&new, before),
         });
     }
-    let kept = store.within(|root| kept(root, list, &id, &new))?;
-    // Who made it is only the package's own word, so what a signed one kept isn't for one that nobody signed.
-    let is_others = |kept: &Kept| kept.author != new.author || (kept.signed && !signed.now);
-    let goes = kept.as_ref().map(is_others);
+    let is_trusted = signed.now || is_changed;
+    let kept = store.within(|root| kept(root, list, &id, &new, is_trusted))?;
+    let goes = kept.as_ref().map(|kept| is_others(kept, &new, is_trusted));
     if let Some(kept) = &kept {
         told["kept"] = json!({ "title": kept.title, "author": kept.author, "delete": goes });
     }
@@ -278,6 +277,7 @@ pub fn look(
         new: Some(new),
         data: false,
         kept,
+        is_trusted,
         others: changes,
         word,
     };
@@ -373,10 +373,18 @@ pub fn keeps(root: &Path, id: &str) -> Result<bool, Refused> {
 }
 
 /// Whose the things are that a package of this name kept, when they aren't the own ones of a newer version. Without names nobody knows.
-/// None: there are none. An error: nobody can say now, so nothing by another author may go in.
-pub fn kept(root: &Path, list: &List, id: &str, new: &Record) -> Result<Option<Kept>, Refused> {
+/// None: there are none. An error: nobody can say now, so nothing by another author may go in. `is_trusted`: as `Change` has it.
+pub fn kept(
+    root: &Path,
+    list: &List,
+    id: &str,
+    new: &Record,
+    is_trusted: bool,
+) -> Result<Option<Kept>, Refused> {
     let before = list.packages.get(id).filter(|before| before.was_here());
-    if before.is_some_and(|before| before.author == new.author) || !keeps(root, id)? {
+    let before = before.map(|before| whose(root, id, before));
+    let is_own = |before: &Kept| !is_others(before, new, is_trusted);
+    if before.as_ref().is_some_and(is_own) || !keeps(root, id)? {
         return Ok(None);
     }
     let nobody = || Kept {
@@ -384,10 +392,13 @@ pub fn kept(root: &Path, list: &List, id: &str, new: &Record) -> Result<Option<K
         author: String::new(),
         signed: true,
     };
-    let known = before
-        .map(|before| whose(root, id, before))
-        .or_else(|| list.kept.get(id).cloned());
+    let known = before.or_else(|| list.kept.get(id).cloned());
     Ok(Some(known.unwrap_or_else(nobody)))
+}
+
+/// Who made it is only the package's own word, so what a signed one kept isn't for one that nobody signed.
+fn is_others(kept: &Kept, new: &Record, is_trusted: bool) -> bool {
+    kept.author != new.author || (kept.signed && !is_trusted)
 }
 
 fn has_code(record: &Record) -> bool {
