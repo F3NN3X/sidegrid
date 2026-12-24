@@ -13,8 +13,9 @@ const QUIET_FOR: Duration = Duration::from_millis(500);
 #[derive(Default)]
 pub struct Follow {
     id: Option<String>,
-    /// Another one that would be taken, and since when.
-    next: Option<(String, Instant)>,
+    /// Since when it is silent while another one plays, and since when another one is louder. Which one that is can change meanwhile.
+    silent: Option<Instant>,
+    louder: Option<Instant>,
 }
 
 impl Follow {
@@ -30,29 +31,26 @@ impl Follow {
             .iter()
             .find(|(id, _)| self.id.as_deref() == Some(*id));
         let Some((_, level)) = own else {
-            self.id = loudest.map(|(id, _)| *id).or(in_use).map(str::to_string);
-            self.next = None;
+            self.take(loudest.map(|(id, _)| *id).or(in_use));
             return;
         };
-        let wait = match loudest {
-            Some((id, _)) if self.id.as_deref() == Some(*id) => None,
-            Some(_) if *level <= SILENT => Some(QUIET_FOR),
-            Some((_, top)) if *top >= level + LOUDER => Some(FOR),
-            _ => None,
+        let top = loudest.map_or(0.0, |(_, top)| *top);
+        let since = |was: Option<Instant>, holds: bool| holds.then(|| was.unwrap_or(now));
+        self.silent = since(self.silent, *level <= SILENT && top > SILENT);
+        self.louder = since(self.louder, top >= level + LOUDER);
+        let is_over = |since: Option<Instant>, wait| {
+            since.is_some_and(|since| now.duration_since(since) >= wait)
         };
-        let (Some((id, _)), Some(wait)) = (loudest, wait) else {
-            self.next = None;
-            return;
-        };
-        let since = match &self.next {
-            Some((next, since)) if next == id => *since,
-            _ => now,
-        };
-        self.next = Some((id.to_string(), since));
-        if now.duration_since(since) >= wait {
-            self.id = Some(id.to_string());
-            self.next = None;
+        if is_over(self.silent, QUIET_FOR) || is_over(self.louder, FOR) {
+            self.take(loudest.map(|(id, _)| *id));
         }
+    }
+
+    fn take(&mut self, id: Option<&str>) {
+        *self = Self {
+            id: id.map(str::to_string),
+            ..Self::default()
+        };
     }
 
     /// Nobody asks any more: the next time it begins anew.
@@ -85,5 +83,20 @@ mod tests {
         assert_eq!(look(0.9, 0.5, 9400), "music");
         assert_eq!(look(0.9, 0.5, 11_000), "system", "much louder for a while");
         assert_eq!(look(0.0, 0.0, 20_000), "system", "silence changes nothing");
+        assert_eq!(look(0.2, 0.5, 21_000), "system");
+        assert_eq!(look(0.0, 0.5, 21_600), "system", "silent only now");
+    }
+
+    #[test]
+    fn two_others_that_take_turns_as_the_loudest_hold_nothing_up() {
+        let start = Instant::now();
+        let mut follow = Follow::default();
+        follow.look(&[("system", 0.0)], Some("system"), start);
+        for i in 0..=11 {
+            let (a, b) = if i % 2 == 0 { (0.5, 0.49) } else { (0.49, 0.5) };
+            let now = start + Duration::from_millis(50 * i);
+            follow.look(&[("system", 0.0), ("a", a), ("b", b)], None, now);
+        }
+        assert_ne!(follow.id(), Some("system"));
     }
 }
