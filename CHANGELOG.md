@@ -1,5 +1,9 @@
 # What is new in Sidegrid
 
+## Being made
+
+- Signed in, the Marketplace has your favourites, your downloads and what you bought on Themely, each as a list of its own.
+
 ## 2.2026.1224-beta.1, 24 December 2026
 
 Sidegrid is written anew, and this is its first public beta. It comes in the place of Sidegrid 1.4. What you made with 1.4 stays on your disk, but isn't opened: don't uninstall 1.4 first, and read "New since 1.4" before you install it, also for the way back: https://github.com/F3NN3X/sidegrid/blob/main/docs/help/new-in-2.md
@@ -48,7 +52,6 @@ What is there:
 - The Marketplace shows what is on Themely, with a search, pictures, stars and what each package may do, and installs or updates it with what it needs.
 - A free theme or widget from the Marketplace can be tried in the studio before it is installed: on your own page or on a card alone, and on no display.
 - What costs something is bought on Themely in your browser, and then installed here. You sign in there with a code, and Sidegrid never sees a card or a password.
-- Signed in, the Marketplace has your favourites, your downloads and what you bought on Themely, each as a list of its own.
 - Packages from Themely update by themselves when they want to do nothing more, and what Themely took back stops, on your displays too.
 - F1 opens Help at the article for where you are, beside your work or in a window of its own, with a search over all of it.
 - Settings has a window of its own, with a search over all of it.
