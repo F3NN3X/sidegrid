@@ -34,7 +34,7 @@ export function Sample({ of, children, style }: { of?: Letters; children: ReactN
     const load = async () => {
       const faces = await of.faces();
       if (isOver) return;
-      const worn = faces.map(wear);
+      const worn = faces.map((face) => wear(face));
       leave.push(...worn.map((one) => one.leave));
       const isThere = await Promise.all(worn.map((one) => one.isThere));
       if (!isOver && isThere.includes(true)) setFamily(worn[0]?.family);

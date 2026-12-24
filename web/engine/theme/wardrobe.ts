@@ -120,6 +120,8 @@ class Entry {
   #pictures = new Map<string, Held>();
   #said: string[] = [];
   #leave: (() => void)[] = [];
+  /** Has the page have its fonts. With each that comes the browser lays all of it out, so they come together. */
+  #show: (() => void)[] = [];
   #stops = new Set<() => void>();
   #made: { of: string; outfit: Outfit } | undefined;
   #hasBegun = false;
@@ -268,17 +270,20 @@ class Entry {
     if (this.#isOver) return;
     const [families, faces] = [new Map<string, string>(), new Set<string>()];
     const before = this.#leave;
-    this.#leave = [];
+    [this.#leave, this.#show] = [[], []];
     /** Whether any of these is there. */
     const load = (fonts: Named[], isNone = (_file: string) => {}) => {
       const all = fonts.map(async ({ name, file, face }) => {
         if (this.#isOver) return false;
-        const { family, isThere, leave } = wear(face);
+        const { family, isThere, show, leave } = wear(face, { isLater: true });
         this.#leave.push(leave);
+        this.#show.push(show);
         if (!(await isThere)) {
           isNone(file);
           return false;
         }
+        // The outfit names it already: nothing is made again only because it came.
+        if (this.#made) show();
         // Letters that it doesn't have are as they are without it.
         const whole = `${family}, ${name === "mono" ? MONO : USUAL}`;
         const own = `${name} ${file} ${face.weight} ${face.slant}`;
@@ -370,6 +375,8 @@ class Entry {
   }
 
   #make(): Outfit {
+    // Before anything of it is made: its digits are measured for that.
+    for (const show of this.#show) show();
     const { use, palette, isMatt } = this.#wanted;
     const changes = this.#changes();
     const isOwn = this.#theme !== undefined || use === CLASSIC;

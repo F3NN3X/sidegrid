@@ -79,11 +79,17 @@ struct Entry {
     def: Value,
 }
 
+/// The values or the commands, and which of their names have a `*` in them.
+type Names<'a> = (&'a BTreeMap<String, Entry>, &'a [String]);
+
 /// Every value and command Sidegrid itself brings, by name.
 #[derive(Default)]
 pub struct Catalog {
     values: BTreeMap<String, Entry>,
     commands: BTreeMap<String, Entry>,
+    /// The values and the commands with a `*` in their names, in the same order. Every other name is only itself.
+    open_values: Vec<String>,
+    open_commands: Vec<String>,
     /// The sources that can be read for several places, such as weather.
     places: Vec<String>,
     /// What each source is called.
@@ -116,29 +122,43 @@ impl Catalog {
                 }
             }
         }
+        let open = |map: &BTreeMap<String, Entry>| {
+            let open = map.keys().filter(|name| name.contains('*'));
+            open.cloned().collect()
+        };
+        catalog.open_values = open(&catalog.values);
+        catalog.open_commands = open(&catalog.commands);
         catalog
+    }
+
+    fn all_values(&self) -> Names<'_> {
+        (&self.values, &self.open_values)
+    }
+
+    fn all_commands(&self) -> Names<'_> {
+        (&self.commands, &self.open_commands)
     }
 
     /// A name with `*` for one part of it stands for any name that fits. `owner` limits it to one source. It comes with the
     /// name it is declared under.
     fn find_entry<'a>(
-        map: &'a BTreeMap<String, Entry>,
+        (map, open): Names<'a>,
         name: &str,
         owner: Option<&str>,
     ) -> Option<(&'a String, &'a Entry)> {
-        let owned =
-            |k: &'a String, e: &'a Entry| owner.is_none_or(|o| e.source == o).then_some((k, e));
-        map.get_key_value(name)
-            .and_then(|(k, e)| owned(k, e))
-            .or_else(|| {
-                let parts: Vec<&str> = name.split('.').collect();
-                map.iter().find_map(|(pattern, entry)| {
-                    let p: Vec<&str> = pattern.split('.').collect();
-                    let fits = p.len() == parts.len()
-                        && p.iter().zip(&parts).all(|(a, b)| *a == "*" || a == b);
-                    fits.then(|| owned(pattern, entry)).flatten()
-                })
+        let owned = |name: &str| {
+            let found = map.get_key_value(name);
+            found.filter(|(_, e)| owner.is_none_or(|o| e.source == o))
+        };
+        owned(name).or_else(|| {
+            let parts: Vec<&str> = name.split('.').collect();
+            open.iter().find_map(|pattern| {
+                let p: Vec<&str> = pattern.split('.').collect();
+                let fits = p.len() == parts.len()
+                    && p.iter().zip(&parts).all(|(a, b)| *a == "*" || a == b);
+                fits.then(|| owned(pattern)).flatten()
             })
+        })
     }
 
     pub fn names(&self) -> impl Iterator<Item = &str> {
@@ -150,7 +170,7 @@ impl Catalog {
 
     /// What a value of a source is, by the name it is read as in that source.
     pub fn value_of(&self, name: &str, owner: Option<&str>) -> Option<Found<'_>> {
-        Self::find_entry(&self.values, name, owner)
+        Self::find_entry(self.all_values(), name, owner)
             .or_else(|| self.place(name, owner))
             .map(found)
     }
@@ -163,7 +183,7 @@ impl Catalog {
             return None;
         }
         Self::find_entry(
-            &self.values,
+            self.all_values(),
             &format!("{source}.{tail}"),
             owner.or(Some(source)),
         )
@@ -171,7 +191,7 @@ impl Catalog {
 
     /// The name without the place it is read for: weather.temp of weather.berlin.temp. None when it has none.
     pub(crate) fn without_place(&self, name: &str) -> Option<String> {
-        if Self::find_entry(&self.values, name, None).is_some() {
+        if Self::find_entry(self.all_values(), name, None).is_some() {
             return None;
         }
         self.place(name, None)?;
@@ -181,7 +201,7 @@ impl Catalog {
 
     /// The source that brings a command, and what it is.
     pub fn command_of(&self, name: &str) -> Option<Found<'_>> {
-        Self::find_entry(&self.commands, name, None).map(found)
+        Self::find_entry(self.all_commands(), name, None).map(found)
     }
 
     /// Whether a value of this name is declared by any source.
@@ -244,9 +264,9 @@ impl<'a> Scope<'a> {
 
     /// What `this.` stands for: weather.temp is this.temp for a widget whose source is weather. A source with values
     /// under other names has those as they are.
-    fn own(map: &'a BTreeMap<String, Entry>, rest: &str, source: &str) -> Option<Found<'a>> {
-        Catalog::find_entry(map, &format!("{source}.{rest}"), Some(source))
-            .or_else(|| Catalog::find_entry(map, rest, Some(source)))
+    fn own(names: Names<'a>, rest: &str, source: &str) -> Option<Found<'a>> {
+        Catalog::find_entry(names, &format!("{source}.{rest}"), Some(source))
+            .or_else(|| Catalog::find_entry(names, rest, Some(source)))
             .map(found)
     }
 
@@ -261,7 +281,7 @@ impl<'a> Scope<'a> {
             "this" => {
                 let rest = name.strip_prefix("this.")?;
                 let source = self.source?;
-                Self::own(&self.catalog.values, rest, source)
+                Self::own(self.catalog.all_values(), rest, source)
             }
             "set" | "my" | "item" | "up" | "n" | "pkg" | "pages" | "connections" => None,
             _ => self.catalog.value_of(name, None),
@@ -278,9 +298,9 @@ impl<'a> Scope<'a> {
         match name.split_once('.') {
             Some(("this", rest)) => self
                 .source
-                .and_then(|s| Self::own(&self.catalog.commands, rest, s)),
+                .and_then(|s| Self::own(self.catalog.all_commands(), rest, s)),
             Some(("pkg", _)) => None,
-            _ => Catalog::find_entry(&self.catalog.commands, name, None).map(found),
+            _ => Catalog::find_entry(self.catalog.all_commands(), name, None).map(found),
         }
     }
 
@@ -299,12 +319,18 @@ impl<'a> Scope<'a> {
             return Vec::new();
         }
         let parts: Vec<&str> = rest.split('.').collect();
+        let front = rest.split('*').next().unwrap_or_default();
         self.catalog
             .values
             .iter()
             .filter(|(declared, entry)| {
                 let short = owner.and_then(|o| declared.strip_prefix(o)?.strip_prefix('.'));
-                let d: Vec<&str> = short.unwrap_or(declared).split('.').collect();
+                let short = short.unwrap_or(declared);
+                // Most begin with something else, which is seen at once.
+                if !short.starts_with(front) && !declared.contains('*') {
+                    return false;
+                }
+                let d: Vec<&str> = short.split('.').collect();
                 owner.map_or(entry.source != PLUGIN, |o| entry.source == o)
                     && d.len() == parts.len()
                     && d.iter().zip(&parts).all(|(d, p)| part_fits(p, d))
@@ -332,13 +358,13 @@ impl<'a> Scope<'a> {
         })
     }
 
-    /// The same for a name with `*` in it: every way it can come out, each part as exact as either side has it.
-    pub(crate) fn real_matching(&self, pattern: &str) -> Vec<String> {
+    /// The same for a name with `*` in it: every way it can come out, each part as exact as either side has it. `matching`: what fits it.
+    pub(crate) fn real_matching(&self, pattern: &str, matching: &[Found<'_>]) -> Vec<String> {
         let mine = pattern.strip_prefix("this.").unwrap_or(pattern);
         let mine: Vec<&str> = mine.split('.').collect();
-        let found = self.matching(pattern).into_iter();
+        let found = matching.iter();
         let found = found.filter(|(source, _, _)| *source != PLUGIN);
-        let one = |(_, key, _): Found<'_>| {
+        let one = |(_, key, _): &Found<'_>| {
             let declared: Vec<&str> = key.split('.').collect();
             let front = declared.len() - mine.len();
             let parts = declared.iter().enumerate().map(|(i, part)| {

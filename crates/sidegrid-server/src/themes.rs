@@ -205,7 +205,12 @@ pub fn file(root: &Path, name: &str, file: &str) -> Option<Vec<u8>> {
 }
 
 fn drawn(files: &Files, file: &str) -> Option<Vec<u8>> {
-    files.drawn(file, &files.theme()?)
+    // Only what a drawing is for is said in the theme itself.
+    let doc = match file.starts_with("drawings/") {
+        true => files.theme()?,
+        false => Value::Null,
+    };
+    files.drawn(file, &doc)
 }
 
 /// The same of a theme in a folder that no screen can name.

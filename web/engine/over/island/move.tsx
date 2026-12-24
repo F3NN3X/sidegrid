@@ -57,8 +57,8 @@ interface Given {
 }
 
 interface Before {
-  size: Size;
-  isMoving: boolean;
+  /** Only when it can move from there: to read it has the browser lay out the page. */
+  size?: Size;
   /** The keyboard was on it. */
   hasFocus: boolean;
 }
@@ -67,19 +67,20 @@ export class Moving extends Component<Given> {
   #running: Animation[] = [];
 
   /** The size it has now, in the middle of a movement too. That ends here, so what comes is measured as it will be. */
-  getSnapshotBeforeUpdate(): Before | null {
+  getSnapshotBeforeUpdate(last: Given): Before | null {
     const node = this.props.node.current;
     const isMoving = this.#running.some((one) => one.playState !== "finished");
-    const before = node && { size: sizeOf(node), isMoving, hasFocus: node.contains(focused(node)) };
+    const size = node && (isMoving || last.what !== this.props.what) ? sizeOf(node) : undefined;
+    const before = node && { size, hasFocus: node.contains(focused(node)) };
     this.#stop();
     return before;
   }
 
   componentDidUpdate(last: Given, _: unknown, before: Before | null) {
-    const { motion, of, what, node } = this.props;
+    const { motion, of, node } = this.props;
     if (!before || !node.current) return;
     if (before.hasFocus) keepFocus(node.current);
-    if (what === last.what && !before.isMoving) return;
+    if (!before.size) return;
     if (of !== last.of || motion === "none" || matchMedia(LESS).matches) return;
     this.#move(node.current, before.size, SPRINGS[motion]);
   }
