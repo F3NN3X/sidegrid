@@ -8,7 +8,7 @@ import { held } from "./kept.ts";
 
 export type File = WireLibraryFile;
 
-const library = held<{ now?: WireLibrary; why?: string }>({});
+export const library = held<{ now?: WireLibrary; why?: string }>({});
 let last = 0;
 
 export async function readAgain(): Promise<void> {
@@ -34,7 +34,7 @@ export function useLibrary() {
       timer = setTimeout(readAgain, SOON);
     };
     const now = () => void readAgain();
-    const ends = [onServer(now), onAgain(now), theLive().on("files", soon)];
+    const ends = [onServer(now), onAgain(now), theLive().on("files", soon), theLive().on("restored", soon)];
     window.addEventListener("focus", soon);
     return () => {
       clearTimeout(timer);

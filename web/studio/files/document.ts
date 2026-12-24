@@ -96,7 +96,7 @@ interface File<T> {
 }
 
 /** With it the server says which backup was put back last, and refuses what was made before that (http/files.rs). */
-const RESTORED = "sidegrid-restored";
+export const RESTORED = "sidegrid-restored";
 const STEPS = 100;
 const TYPING = 300;
 /** After this long without another one, the next is a step of its own. */
