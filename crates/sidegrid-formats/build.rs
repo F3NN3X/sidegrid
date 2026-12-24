@@ -57,6 +57,30 @@ fn drawings(code: &mut String, manifest: &std::path::Path) {
     code.push_str("];\n");
 }
 
+/// Every file of the built-in themes, as `<theme>/<file>`, with its bytes.
+fn theme_files(code: &mut String, manifest: &std::path::Path) {
+    fn walk(folder: &std::path::Path, name: &str, code: &mut String) {
+        let entries = fs::read_dir(folder).into_iter().flatten().flatten();
+        let mut inside: Vec<_> = entries.collect();
+        inside.sort_by_key(|e| e.file_name());
+        for entry in inside {
+            let path = entry.path();
+            let name = format!("{name}{}", entry.file_name().to_string_lossy());
+            if path.is_dir() {
+                walk(&path, &format!("{name}/"), code);
+            } else {
+                let path = path.canonicalize().unwrap_or(path).display().to_string();
+                let _ = writeln!(code, "    ({name:?}, include_bytes!({path:?})),");
+            }
+        }
+    }
+    let dir = manifest.join("../../builtin/themes");
+    println!("cargo:rerun-if-changed={}", dir.display());
+    let _ = writeln!(code, "pub const BUILTIN_THEME_FILES: &[(&str, &[u8])] = &[");
+    walk(&dir, "", code);
+    code.push_str("];\n");
+}
+
 fn main() {
     let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap_or_default());
     let mut code = String::new();
@@ -89,6 +113,7 @@ fn main() {
         "BUILTIN_SCREENS",
     );
     drawings(&mut code, &manifest);
+    theme_files(&mut code, &manifest);
     let out = PathBuf::from(env::var("OUT_DIR").unwrap_or_default()).join("catalog.rs");
     if let Err(error) = fs::write(&out, code) {
         panic!("cannot write {}: {error}", out.display());

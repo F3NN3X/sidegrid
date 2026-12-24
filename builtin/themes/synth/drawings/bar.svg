@@ -1,0 +1,5 @@
+<svg viewBox="0 0 9 14"><g data-repeat="cell">
+  <rect data-show="unlit" x="0" y="0" width="7" height="14" rx="1.500" fill="track"/>
+  <rect data-show="lit" x="0" y="0" width="7" height="14" rx="1.500" fill="level"/>
+  <rect data-show="peak" x="0" y="0" width="7" height="14" rx="1.500" fill="my-cyan"/>
+</g></svg>

@@ -1,0 +1,5 @@
+<svg viewBox="0 0 72 40">
+  <g data-show="off"><rect x="4" y="3" width="64" height="34" rx="17" fill="track" stroke="off" stroke-width="2.200"/><circle cx="21" cy="20" r="9" fill="off"/></g>
+  <g data-show="on"><rect x="3" y="2" width="66" height="36" rx="18" fill="accent"/><circle cx="51" cy="20" r="13.500" fill="ink"/><path d="M45.500 20.500L49.500 24.500L57 16" fill="none" stroke="accent" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <rect data-show="pressed" x="3" y="2" width="66" height="36" rx="18" fill="text/18"/>
+</svg>

@@ -17,7 +17,7 @@ const PACKAGES = "crates/sidegrid-formats/tests/fixtures/packages";
 const PAGE = "target/picture/page.html";
 /** The themes a picture can be drawn in: those that come with Sidegrid, and the ones the checker is tried on. */
 const THEMES = {
-  "sidegrid/classic": "builtin/themes/classic",
+  ...Object.fromEntries(readdirSync("builtin/themes").map((name) => [`sidegrid/${name}`, `builtin/themes/${name}`])),
   "f3nn3x.cyberspec/cyberspec": `${PACKAGES}/f3nn3x.cyberspec/themes/cyberspec`,
   "f3nn3x.anime/anime": `${PACKAGES}/f3nn3x.anime/themes/anime`,
   "f3nn3x.everything/all": `${PACKAGES}/f3nn3x.everything/themes/all`,

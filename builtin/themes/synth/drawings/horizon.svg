@@ -1,0 +1,11 @@
+<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs><linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="my-sun"/><stop offset="0.55" stop-color="my-sun-deep"/><stop offset="1" stop-color="my-pink"/></linearGradient>
+  <mask id="slats" maskUnits="userSpaceOnUse" x="500" y="150" width="600" height="420"><rect x="500" y="150" width="600" height="420" fill="#ffffff"/><path d="M500 384H1100V389H500ZM500 414H1100V421H500ZM500 446H1100V455H500ZM500 480H1100V492H500ZM500 518H1100V533H500Z" fill="#000000"/></mask>
+  <clipPath id="up"><rect x="0" y="0" width="1600" height="560"/></clipPath></defs>
+  <path d="M90 60h2v2h-2ZM240 170h3v3h-3ZM390 40h2v2h-2ZM470 240h2v2h-2ZM620 90h2v2h-2ZM980 60h3v3h-3ZM1130 200h2v2h-2ZM1290 80h2v2h-2ZM1440 210h3v3h-3ZM1530 50h2v2h-2ZM150 330h2v2h-2ZM1350 350h2v2h-2Z" fill="text/80"/>
+  <circle cx="800" cy="410" r="300" fill="my-pink/8"/><circle cx="800" cy="410" r="260" fill="my-pink/10"/>
+  <g clip-path="url(#up)"><circle cx="800" cy="410" r="215" fill="url(#sun)" mask="url(#slats)"/></g>
+  <path d="M0 560V470L90 430L170 500L260 410L380 520L470 480L560 560ZM1600 560V450L1500 400L1410 505L1330 440L1210 530L1140 500L1040 560Z" fill="my-hill" stroke="my-cyan/70" stroke-width="2"/>
+  <path d="M0 561.74H1600M0 567.99H1600M0 579.5H1600M0 596.72H1600M0 620H1600M0 649.61H1600M0 685.79H1600M0 728.74H1600M0 778.65H1600M0 835.69H1600M0 900H1600" stroke="my-pink/75" stroke-width="2"/><path d="M400 560L-2800 900M428.57 560L-2542.86 900M457.14 560L-2285.71 900M485.71 560L-2028.57 900M514.29 560L-1771.43 900M542.86 560L-1514.29 900M571.43 560L-1257.14 900M600 560L-1000 900M628.57 560L-742.86 900M657.14 560L-485.71 900M685.71 560L-228.57 900M714.29 560L28.57 900M742.86 560L285.71 900M771.43 560L542.86 900M800 560L800 900M828.57 560L1057.14 900M857.14 560L1314.29 900M885.71 560L1571.43 900M914.29 560L1828.57 900M942.86 560L2085.71 900M971.43 560L2342.86 900M1000 560L2600 900M1028.57 560L2857.14 900M1057.14 560L3114.29 900M1085.71 560L3371.43 900M1114.29 560L3628.57 900M1142.86 560L3885.71 900M1171.43 560L4142.86 900M1200 560L4400 900" stroke="my-pink/55" stroke-width="2"/>
+  <path d="M0 560H1600" stroke="my-cyan" stroke-width="3"/><path d="M0 560H1600" stroke="my-cyan/30" stroke-width="12"/>
+</svg>

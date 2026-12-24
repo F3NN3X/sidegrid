@@ -1,0 +1,7 @@
+<svg viewBox="0 0 60 180">
+  <defs><linearGradient id="neon" gradientUnits="userSpaceOnUse" x1="30" y1="172" x2="30" y2="8"><stop offset="0" stop-color="my-cyan"/><stop offset="1" stop-color="my-pink"/></linearGradient></defs>
+  <rect x="26" y="8" width="8" height="164" rx="4" fill="track"/>
+  <g data-show="normal"><rect data-fill="up" x="22" y="8" width="16" height="164" rx="8" fill="my-pink/25"/><rect data-fill="up" x="26" y="8" width="8" height="164" rx="4" fill="url(#neon)"/></g>
+  <g data-show="warning danger"><rect data-fill="up" x="26" y="8" width="8" height="164" rx="4" fill="level"/></g>
+  <g data-move="0 -138"><rect data-show="pressed" x="3" y="139" width="54" height="40" rx="12" fill="my-cyan/45"/><rect x="9" y="147" width="42" height="24" rx="7" fill="my-night" stroke="my-cyan" stroke-width="2.600"/><path d="M18 159H42" stroke="my-pink" stroke-width="3.500" stroke-linecap="round"/></g>
+</svg>

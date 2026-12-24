@@ -5,6 +5,7 @@ use axum::body::Bytes;
 use serde_json::{Map, Value, json};
 use sidegrid_formats::installed::{self, Use};
 use sidegrid_formats::screen::part_folder;
+pub use sidegrid_formats::worn::builtin_files as built_in;
 use sidegrid_formats::worn::{FOLDERS, Files, Held, worn};
 use std::collections::VecDeque;
 use std::fs;
@@ -12,20 +13,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::SystemTime;
 
-/// Every file of the themes that come with Sidegrid, as `<theme>/<file>`.
-const BUILT_IN: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/themes.rs"));
 /// The answers that are kept take no more than this together, in bytes.
 const MOST_KEPT: usize = 24 * 1024 * 1024;
 /// And there are no more than these: some are only a line that says no.
 const MOST_ANSWERS: usize = 64;
-
-/// The files of one that comes with Sidegrid, by their names in its folder.
-pub fn built_in(own: &str) -> impl Iterator<Item = (&'static str, &'static [u8])> {
-    BUILT_IN.iter().filter_map(move |(file, bytes)| {
-        let file = file.strip_prefix(own)?.strip_prefix('/')?;
-        Some((file, *bytes))
-    })
-}
 
 /// None when there is none, or when its package can't be used.
 fn files(root: &Path, name: &str) -> Option<Files> {
@@ -66,8 +57,7 @@ pub fn version(root: &Path, name: &str, runs: bool) -> String {
     let (package, own) = name.split_once('/').unwrap_or_default();
     let of = match package {
         "sidegrid" => {
-            let of_it = BUILT_IN.iter().filter(|(file, _)| file.starts_with(own));
-            let of_it = of_it.map(|(file, bytes)| (file, disk::version(bytes)));
+            let of_it = built_in(own).map(|(file, bytes)| (file, disk::version(bytes)));
             json!(of_it.collect::<Vec<_>>())
         }
         "mine" => {

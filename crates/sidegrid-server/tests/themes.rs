@@ -103,6 +103,17 @@ fn a_display_is_given_its_themes_whole_and_only_what_is_checked() {
     assert_eq!(versions["sidegrid/classic"], classic["version"]);
     assert!(classic["drawings"]["gauge"].is_string());
     assert_eq!(classic["left"], json!([]));
+    // Whatever comes with Sidegrid is worn whole, with each of its files. A display is only given what it wears.
+    let ask = |path: &str| server.as_app("GET", path, &[], b"");
+    for id in sidegrid_formats::Known::builtin().themes.keys() {
+        let theme = told(&ask(&format!("/api/themes/sidegrid/{id}")));
+        assert_eq!(theme["left"], json!([]), "{id}");
+        for font in theme["fonts"].as_array().expect("a list") {
+            let file = font.as_str().expect("a name");
+            let at = format!("/api/themes/sidegrid/{id}/fonts/{file}");
+            assert_eq!(ask(&at).status, 200, "{at}");
+        }
+    }
 
     let odd = whole("/api/themes/mine/odd");
     assert_eq!(versions["mine/odd"], odd["version"]);

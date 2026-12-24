@@ -1,0 +1,5 @@
+<svg viewBox="0 0 60 180">
+  <path d="M6 12H16M44 12H54M10 27.6H16M44 27.6H50M10 43.2H16M44 43.2H50M10 58.8H16M44 58.8H50M10 74.4H16M44 74.4H50M6 90H16M44 90H54M10 105.6H16M44 105.6H50M10 121.2H16M44 121.2H50M10 136.8H16M44 136.8H50M10 152.4H16M44 152.4H50M6 168H16M44 168H54" stroke="my-mark" stroke-width="1.200"/>
+  <rect x="26" y="6" width="8" height="168" rx="4" fill="my-well" stroke="line" stroke-width="1"/><rect data-fill="up" x="28" y="12" width="4" height="156" rx="2" fill="level"/>
+  <g data-move="0 -136"><rect data-show="pressed" x="10" y="138" width="40" height="40" rx="7" fill="text/22"/><rect x="15" y="141" width="30" height="34" rx="4" fill="my-metal"/><rect x="15" y="141" width="30" height="17" rx="4" fill="my-light/12"/><path d="M15 158H45" stroke="text" stroke-width="2.600"/></g>
+</svg>

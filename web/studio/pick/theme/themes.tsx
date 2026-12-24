@@ -79,7 +79,9 @@ export function Themes({ themes, known, shown, worn, onTheme }: Props) {
     const options = own.flatMap((one) =>
       one.title === undefined ? [] : [{ ...one, title: one.id === worn ? `${one.title}, on now` : one.title }],
     );
-    options.sort((a, b) => a.title.localeCompare(b.title));
+    // Classic is the usual one, so it comes first of Sidegrid's.
+    const isUsual = (id: string) => Number(id === "sidegrid/classic");
+    options.sort((a, b) => isUsual(b.id) - isUsual(a.id) || a.title.localeCompare(b.title));
     const broken = own.filter((one) => one.title === undefined);
     if (own.length === 0) return null;
     return (

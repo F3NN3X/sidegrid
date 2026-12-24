@@ -1254,7 +1254,10 @@
           "description": "Blurs what's behind it: 0 is not at all, up to 24."
         },
         "decor": {
-          "type": "array",
+          "type": [
+            "array",
+            "null"
+          ],
           "items": {
             "$ref": "#/$defs/Ornament"
           },

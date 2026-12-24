@@ -123,6 +123,13 @@ const read = (path) => clean(readFileSync(path, "utf8"));
 const OWN = [
   { name: "Geist and Geist Mono (fonts)", licence: "OFL-1.1", texts: [read("web/ui/fonts/LICENSE.txt")] },
   { name: "Lucide (icons)", licence: "ISC AND MIT", texts: [read("builtin/icons/LICENSE.txt")] },
+  ...readdirSync("builtin/themes")
+    .filter((theme) => existsSync(`builtin/themes/${theme}/fonts/OFL.txt`))
+    .map((theme) => ({
+      name: `Fonts of the theme ${JSON.parse(read(`builtin/themes/${theme}/theme.json`)).title}`,
+      licence: "OFL-1.1",
+      texts: [read(`builtin/themes/${theme}/fonts/OFL.txt`)],
+    })),
 ];
 
 function whole() {

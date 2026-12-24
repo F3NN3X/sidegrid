@@ -119,6 +119,8 @@ rust.$defs = Object.fromEntries(
     .map((k) => [k, rust.$defs[k]]),
 );
 rust.$defs.Text.properties.style.title = "TextKind";
+// An empty list of ornaments takes away those a box would have from another style, so it is written as it was.
+rust.$defs.Box.properties.decor.type = ["array", "null"];
 
 // A $ref with a description beside it would come out as a copy of the type, so the TypeScript gets bare references.
 function bare(node) {

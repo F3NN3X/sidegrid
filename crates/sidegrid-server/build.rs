@@ -1,5 +1,4 @@
-//! Lists the built pages in `dist/`, so a release build has them in itself. A debug build reads them from the folder. The files of the
-//! built-in themes are in both.
+//! Lists the built pages in `dist/`, so a release build has them in itself. A debug build reads them from the folder.
 use std::path::{Path, PathBuf};
 use std::{env, fmt::Write, fs};
 
@@ -27,7 +26,6 @@ fn list(folder: &Path, name: &str, code: &mut String) {
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
-    write_list("../../builtin/themes", "themes.rs");
     if env::var("PROFILE").as_deref() != Ok("release") {
         return;
     }
