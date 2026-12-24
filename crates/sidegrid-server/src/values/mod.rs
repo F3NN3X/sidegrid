@@ -296,10 +296,15 @@ impl Values {
             })
         };
         let mut list = about::list(&self.readers, &described, there);
-        let (sources, values) = self.list_of_plugins();
-        for (key, more) in [("sources", sources), ("values", values)] {
-            if let Some(all) = list[key].as_array_mut() {
-                all.extend(more);
+        let of_places = about::of_places(&self.readers, |source| {
+            let all = self.saved.of(source).into_iter();
+            all.map(|place| (place.id, place.title)).collect()
+        });
+        for (sources, values) in [of_places, self.list_of_plugins()] {
+            for (key, more) in [("sources", sources), ("values", values)] {
+                if let Some(all) = list[key].as_array_mut() {
+                    all.extend(more);
+                }
             }
         }
         if let Some(all) = list["values"].as_array_mut() {

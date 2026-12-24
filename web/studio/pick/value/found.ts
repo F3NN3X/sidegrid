@@ -28,8 +28,11 @@ const ORDER =
     " ",
   );
 const LAST = "sensors";
-const placeOf = (source: string) =>
-  source === LAST ? ORDER.length + 1 : ORDER.includes(source) ? ORDER.indexOf(source) : ORDER.length;
+const placeOf = (source: string) => {
+  // A place of the weather comes right after the weather.
+  const [first] = source.split(".");
+  return first === LAST ? ORDER.length + 1 : ORDER.includes(first) ? ORDER.indexOf(first) : ORDER.length;
+};
 /** The sources as they stand in every list: first those that answer. */
 export const inOrder = <T extends { id: string; isAway?: boolean }>(sources: readonly T[]): T[] =>
   sources.toSorted((a, b) => Number(a.isAway ?? 0) - Number(b.isAway ?? 0) || placeOf(a.id) - placeOf(b.id));

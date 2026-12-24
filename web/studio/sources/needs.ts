@@ -85,7 +85,11 @@ export function overviewOf(
   const free = kinds.filter((kind) => isFree(kind.for));
   const isWaiting = ({ id }: Source) =>
     id === "chat" ? CHATS.every(isFree) : free.some((kind) => kind.for === id && !kind.for.includes("/"));
-  const shown = sources.filter((one) => !OWN.includes(one.id) && one.reader !== SENSORS && !isWaiting(one));
+  // A place of the weather is no more than the weather: its connection says how it is doing.
+  const isPlace = ({ id }: Source) => id.includes(".") && !id.startsWith("pkg.");
+  const shown = sources.filter(
+    (one) => !OWN.includes(one.id) && one.reader !== SENSORS && !isPlace(one) && !isWaiting(one),
+  );
   const all = shown.map((source) => ({
     source,
     need: needOf(source, states[source.reader ?? ""], connections, agentsOn),

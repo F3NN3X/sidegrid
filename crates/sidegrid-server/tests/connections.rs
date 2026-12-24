@@ -83,6 +83,15 @@ fn from_add_to_values_without_a_restart_and_no_key_is_seen_again() {
     }
     studio.value("weather.temp", &|v| *v == 21.5);
     studio.value(&format!("weather.{oslo}.temp"), &|v| *v == 21.5);
+    // What a card with this place shows is written as without one: with units, and days as days.
+    let list = studio.get("/api/values");
+    let all = list["values"].as_array().expect("a list");
+    let known = |name: &str| all.iter().find(|v| v["id"] == name).expect(name);
+    for (name, key) in [("temp", "unit"), ("days", "fields"), ("days", "key")] {
+        let own = known(&format!("weather.{oslo}.{name}"));
+        assert!(!own[key].is_null(), "{name} has its {key}");
+        assert_eq!(own[key], known(&format!("weather.{name}"))[key]);
+    }
     studio.value("calendar.next", &|v| v == "Standup");
     studio.value("obs.connected", &|v| v == true);
     let (status, said) = studio.ask("POST", "/api/connections", &obs);
