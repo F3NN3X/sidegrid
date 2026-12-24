@@ -1,8 +1,12 @@
 # What is new in Sidegrid
 
-## 2.0, being made
+## 2.2026.1224-beta.1, 24 December 2026
 
-Sidegrid is written anew. What is there so far:
+Sidegrid is written anew, and this is its first public beta. It comes in the place of Sidegrid 1.4. What you made with 1.4 stays on your disk, but isn't opened: read "New since 1.4" in Help before you install it, also for the way back.
+
+What you make with this beta may still change its form as long as it is a beta. Sidegrid brings your own screens, widgets, themes and settings along at each update, after a backup. Widgets, themes and plugins of others may then need a new version from who made them.
+
+What is there:
 
 - Screens, widgets and themes save by themselves, and changes to them can be undone.
 - A screen is made on a canvas: widgets are moved, resized and set beside it, several at once too.
@@ -15,8 +19,8 @@ Sidegrid is written anew. What is there so far:
 - Stream control has OBS's scenes and keys in one widget: going live and stopping with a hold, recording and pause, the microphone and the replay, with the time and who watches. The chat says who is host, moderator, VIP or subscriber, picks out those who name you, and can show Twitch or YouTube alone.
 - Meld Studio can be connected beside OBS. On air, Stream control and Stream stats show whichever of the two is on air, or the one you choose, and a key goes only to the program that was on the card when you touched it.
 - The first start leads to a screen with live values on a display in five steps. Settings and Ctrl+K open it again.
-- When 2.0 takes the name Sidegrid, its first start brings over everything you made in the preview, and the preview keeps its own.
-- Uninstalling 2.0 never deletes what you made with Sidegrid 1, also when you have it delete its data.
+- Who had Sidegrid Preview finds all of it here: the first start brings over everything you made in the preview, and the preview keeps its own.
+- Uninstalling it never deletes what you made with Sidegrid 1, also when you have it delete its data.
 - A display is let in by a code, and each has a screen of its own.
 - A display shows the weather and a ping of the place that was chosen on the card, and colours that follow the music, as the studio does.
 - Another PC can edit your screens, widgets, themes and library in its browser, once you switch that on and let it in by a code. It sees nothing private, and is out as soon as you send it away.
@@ -57,4 +61,4 @@ Sidegrid is written anew. What is there so far:
 - When Sidegrid can't start, a page of its own says why and what helps, and its windows come back after a crash.
 - A plugin can sign in with a name and a password for a session, show a picture for each item, and ask for what a page has open. A key says why when its server refuses. In `pictures` of a plugin.json a `*` is a pattern now, and a header or a word in the address whose key was left empty isn't sent at all.
 - The whole studio is used without a mouse and with a screen reader: `F6` goes from part to part of the window, the focus is always seen and comes back to where it was, and nothing is cut at 200 % zoom or in Windows' high contrast.
-- What a file calls something has one name everywhere now, and those names stay from 2.0 on. Your own screens, widgets, themes and settings get the new names at the first start, after a backup, and the files as they were are kept. Whoever writes widgets, themes or plugins changes theirs by hand: `sidegrid check` says which name isn't there any more, and a widget's own script that still has one says it on its card. A command asks for something only when that says `"required": true`, and a request a plugin can do without says `"mayFail": true`. Every file also says which version saved it, so going back to an older Sidegrid loses nothing: what that can't read stays where it is, and the studio names it.
+- What a file calls something has one name everywhere now, and those names stay from here on. Your own screens, widgets, themes and settings get the new names at the first start, after a backup, and the files as they were are kept. Whoever writes widgets, themes or plugins changes theirs by hand: `sidegrid check` says which name isn't there any more, and a widget's own script that still has one says it on its card. A command asks for something only when that says `"required": true`, and a request a plugin can do without says `"mayFail": true`. Every file also says which version saved it, so going back to an older Sidegrid loses nothing: what that can't read stays where it is, and the studio names it.

@@ -1,4 +1,4 @@
-# New in 2.0
+# New since 1.4
 
 This is for you who have Sidegrid 1.4. I have written Sidegrid anew. It doesn't open what you made with 1.4, so read [what it means for your screens](#your-screens-from-14) before you install it.
 
@@ -26,7 +26,7 @@ This is for you who have Sidegrid 1.4. I have written Sidegrid anew. It doesn't 
 - **Batteries** come only from Rust Panel, with its Battery plugin.
 - **The widgets Processes, Text File, Bluetooth and Departures** aren't there.
 - **Addresses of displays are new.** What shows your screen in InfoPanel, Rust Panel or a browser has to be added again, see [Displays](displays.md).
-- **The Stream Deck has a new plugin**, called Themely, published together with 2.0.0. You place its keys anew. A remote or a script made for 1.4 doesn't work. See [Remotes](remotes.md).
+- **The Stream Deck has a new plugin**, called Themely, published together with the first version that is no beta. You place its keys anew. A remote or a script made for 1.4 doesn't work. See [Remotes](remotes.md).
 
 The sensors still come from Rust Panel or InfoPanel, one of which has to run beside Sidegrid.
 

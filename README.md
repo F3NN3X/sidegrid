@@ -2,7 +2,7 @@
 
 Your own dashboard on a small display beside your screen: PC sensors, music, games, weather, servers and more.
 
-**This branch is the new Sidegrid, 2.0, written from scratch. It is in beta.**
+**This branch is the new Sidegrid, written from scratch. It is in beta.**
 
 | Looking for | Where |
 | --- | --- |
@@ -16,7 +16,7 @@ Windows, Node 24 and Rust.
 
 ```text
 npm ci              once
-npm run app         the preview app, with live reload
+npm run app         the app, with live reload
 npm run check       everything GitHub checks: types, lint, tests, build, a short browser run, Rust
 npm run app:build   the installer
 ```
@@ -25,7 +25,7 @@ npm run app:build   the installer
 
 The coding agents of the PC are left alone then too. To try them, set `SIDEGRID_HOME` to a folder with a made-up `.claude` or `.codex` in it. Only a debug build looks at it.
 
-The preview installs beside Sidegrid 1.x, with its own name and data folder. `crates/sidegrid-build/app.json` says in one place whether the preview or Sidegrid itself is built.
+`crates/sidegrid-build/app.json` says in one place what is built: Sidegrid itself, or the preview, which installs beside it with a name and a data folder of its own.
 
 The weather is from [MET Norway](https://api.met.no) and [Open-Meteo](https://open-meteo.com), both under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 

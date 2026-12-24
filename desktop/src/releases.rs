@@ -348,11 +348,21 @@ fn an_old_list_hides_nothing_newer() {
         .package_info()
         .version
         .clone();
-    let mut all = ["2.0.0-beta.9", "2.0.0", "2.0.0-beta.10", "2.1.0-beta.1"];
+    let mut all = [
+        "2.2026.1224-beta.9",
+        "2.2026.1224",
+        "2.2026.1224-beta.10",
+        "2.2027.105-beta.1",
+    ];
     newest_first(&mut all, |version| version, like);
     assert_eq!(
         all,
-        ["2.1.0-beta.1", "2.0.0", "2.0.0-beta.10", "2.0.0-beta.9"]
+        [
+            "2.2027.105-beta.1",
+            "2.2026.1224",
+            "2.2026.1224-beta.10",
+            "2.2026.1224-beta.9"
+        ]
     );
 }
 
