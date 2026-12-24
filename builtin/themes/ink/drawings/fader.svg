@@ -1,0 +1,5 @@
+<svg viewBox="0 0 60 180">
+  <path d="M30 8V172" stroke="track" stroke-width="1.4"/><rect data-fill="up" x="28.700" y="8" width="2.600" height="164" fill="level"/>
+  <path d="M22 8H38M22 172H38" stroke="off" stroke-width="1"/>
+  <g data-move="0 -140"><circle data-show="pressed" cx="30" cy="160" r="20" fill="text/22"/><circle cx="30" cy="160" r="11" fill="card" stroke="text" stroke-width="1.600"/><circle cx="30" cy="160" r="2.500" fill="text"/></g>
+</svg>

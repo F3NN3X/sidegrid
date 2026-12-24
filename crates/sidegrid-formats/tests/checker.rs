@@ -25,7 +25,15 @@ fn read(path: &Path) -> Value {
 #[test]
 fn builtin_passes_clean() {
     let report = check_package(&builtin(), &setup().folder(Folder::Builtin));
-    assert!(report.findings.is_empty(), "{}", report.to_text());
+    // Brutal's Poster palette is loud on purpose. Text in these three is drawn darker by itself.
+    let brutal = ["accent", "warning", "danger"].map(|name| format!("palettes[2].colors.{name}"));
+    let (known, others): (Vec<_>, Vec<_>) = report.findings.iter().partition(|found| {
+        found.level == Level::Note
+            && found.file == "themes/brutal/theme.json"
+            && brutal.contains(&found.at)
+    });
+    assert!(others.is_empty(), "{}", report.to_text());
+    assert_eq!(known.len(), brutal.len(), "{}", report.to_text());
 }
 
 /// 12 and 12.0 are the same number.

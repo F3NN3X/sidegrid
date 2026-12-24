@@ -1,0 +1,9 @@
+<svg viewBox="0 0 100 100">
+  <defs><linearGradient id="neon" gradientUnits="userSpaceOnUse" x1="50" y1="6" x2="50" y2="94"><stop offset="0" stop-color="my-cyan"/><stop offset="1" stop-color="my-pink"/></linearGradient></defs>
+  <circle cx="50" cy="50" r="41.500" fill="my-night/70" stroke="track" stroke-width="7"/>
+  <g data-show="normal"><path data-stroke="value" d="M50 8.5A41.5 41.5 0 1 1 49.93 8.5" fill="none" stroke="my-pink/28" stroke-width="13" stroke-linecap="round"/><path data-stroke="value" d="M50 8.5A41.5 41.5 0 1 1 49.93 8.5" fill="none" stroke="url(#neon)" stroke-width="7" stroke-linecap="round"/></g>
+  <g data-show="warning danger"><path data-stroke="value" d="M50 8.5A41.5 41.5 0 1 1 49.93 8.5" fill="none" stroke="level/32" stroke-width="14" stroke-linecap="round"/><path data-stroke="value" d="M50 8.5A41.5 41.5 0 1 1 49.93 8.5" fill="none" stroke="level" stroke-width="7" stroke-linecap="round"/></g>
+  <circle cx="50" cy="50" r="34.500" fill="none" stroke="my-cyan/50" stroke-width="0.800"/>
+  <rect data-slot="number" x="22" y="34" width="56" height="25"/>
+  <rect data-slot="label" x="28" y="62" width="44" height="10"/>
+</svg>

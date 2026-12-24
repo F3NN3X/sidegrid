@@ -3,13 +3,12 @@
 //!
 //! cargo run -p sidegrid-formats --example worn -- <theme folder>...
 use serde_json::{Map, Value};
-use sidegrid_formats::worn::palettes;
-use std::path::Path;
+use sidegrid_formats::worn::{Files, palettes};
 
 fn main() -> Result<(), String> {
     let folders = std::env::args().skip(1);
     let all: Result<Map<_, _>, String> = folders
-        .map(|folder| palettes(Path::new(&folder)).map(|all| (folder, all.into())))
+        .map(|folder| palettes(&Files::Folder((&folder).into())).map(|all| (folder, all.into())))
         .collect();
     println!("{}", Value::from(all?));
     Ok(())

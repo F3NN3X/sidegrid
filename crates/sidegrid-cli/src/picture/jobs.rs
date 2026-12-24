@@ -3,7 +3,7 @@ use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
-use sidegrid_formats::worn::{Files, Held, palettes, worn};
+use sidegrid_formats::worn::{Files, Held, builtin_files, palettes, worn};
 use sidegrid_formats::{Example, Helper, Known, examples};
 use std::collections::BTreeSet;
 use std::fs;
@@ -147,7 +147,7 @@ impl Guest {
             ));
         }
         let whole = format!("{package}/{name}");
-        let (themes, files) = dressed(&whole, real)?;
+        let (themes, files) = dressed(&whole, Files::Folder(real))?;
         Ok(Self {
             name,
             whole,
@@ -158,9 +158,8 @@ impl Guest {
 }
 
 /// A theme as the page is given it, in each of its palettes, and its fonts and pictures.
-fn dressed(whole: &str, folder: PathBuf) -> Result<(Named, Named), String> {
-    let all = palettes(&folder)?;
-    let source = Files::Folder(folder);
+fn dressed(whole: &str, source: Files) -> Result<(Named, Named), String> {
+    let all = palettes(&source)?;
     let first = &all[""];
     let mut files = Map::new();
     for inside in ["fonts", "images"] {
@@ -278,8 +277,8 @@ impl<'a> Package<'a> {
 
     /// The theme its widgets are drawn in beside Classic: its own, and the first of several.
     pub fn own_theme(&self) -> Option<&String> {
-        let mut themes = self.known.themes.keys();
-        themes.find(|name| !(self.id == "sidegrid" && *name == "classic"))
+        // Sidegrid's own widgets belong to no theme.
+        self.known.themes.keys().find(|_| self.id != "sidegrid")
     }
 
     /// The files it takes to draw this one. For a widget: in this theme as well as in Classic.
@@ -357,7 +356,7 @@ impl<'a> Package<'a> {
 
     /// Puts a theme of a package into what the page is given.
     fn wear(&self, job: &mut Job, whole: &str, folder: PathBuf) -> Result<(), String> {
-        let (themes, files) = dressed(whole, folder)?;
+        let (themes, files) = dressed(whole, Files::Folder(folder))?;
         put_on(job, whole, themes, files);
         Ok(())
     }
@@ -640,20 +639,25 @@ impl<'a> Package<'a> {
             let (root, _) = all.find(|(_, k)| k.id == from && k.themes.contains_key(name))?;
             Some(root.join("themes").join(name))
         });
-        let Some(own) = found else {
+        // One that comes with Sidegrid is in this program, when its folder is not the one that is drawn.
+        let built_in = named.strip_prefix("sidegrid/").and_then(|name| {
+            let files: Vec<_> = builtin_files(name).collect();
+            (!files.is_empty()).then_some(Files::BuiltIn(files))
+        });
+        let Some(own) = found.map(Files::Folder).or(built_in) else {
             return Ok(());
         };
         if named == "sidegrid/classic" {
             return Ok(());
         }
+        let held = Held::read(&own).ok_or("the theme can't be read")?;
         if job.given["themes"][named].is_null() {
-            self.wear(job, named, own.clone())?;
+            let (themes, files) = dressed(named, own)?;
+            put_on(job, named, themes, files);
         }
         let Some(options) = choice["options"].as_object().filter(|all| !all.is_empty()) else {
             return Ok(());
         };
-        let held = Held::read(&Files::Folder(own));
-        let held = held.ok_or("the theme can't be read")?;
         let theme = worn(held, choice["palette"].as_str(), options)?.told("1");
         if let Some(chosen) = job.given["chosen"].as_array_mut() {
             chosen.push(json!({ "asked": choice, "theme": theme }));

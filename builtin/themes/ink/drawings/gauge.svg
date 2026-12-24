@@ -1,0 +1,8 @@
+<svg viewBox="0 0 100 100">
+  <circle cx="50" cy="50" r="45" fill="none" stroke="track" stroke-width="0.8"/>
+  <path data-stroke="value" d="M50 5A45 45 0 1 1 49.93 5" fill="none" stroke="level" stroke-width="2.4"/>
+  <path d="M50 1.5V8" stroke="text" stroke-width="0.9"/>
+  <circle data-show="danger" cx="50" cy="50" r="41" fill="none" stroke="danger" stroke-width="0.9"/>
+  <rect data-slot="number" x="17" y="27" width="66" height="34"/>
+  <rect data-slot="label" x="25" y="62" width="50" height="11"/>
+</svg>

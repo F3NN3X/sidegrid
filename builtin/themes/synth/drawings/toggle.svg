@@ -1,0 +1,6 @@
+<svg viewBox="0 0 72 40">
+  <defs><linearGradient id="neon"><stop offset="0" stop-color="my-pink"/><stop offset="1" stop-color="my-cyan"/></linearGradient></defs>
+  <g data-show="off"><rect x="3" y="4" width="66" height="32" rx="9" fill="my-night" stroke="off" stroke-width="2"/><rect x="9" y="10" width="22" height="20" rx="5" fill="off"/></g>
+  <g data-show="on"><rect x="0" y="1" width="72" height="38" rx="12" fill="my-pink/30"/><rect x="3" y="4" width="66" height="32" rx="9" fill="my-night" stroke="url(#neon)" stroke-width="2.600"/><rect x="41" y="10" width="22" height="20" rx="5" fill="my-cyan"/><path d="M14 20H32" stroke="my-pink" stroke-width="3.500" stroke-linecap="round"/></g>
+  <rect data-show="pressed" x="3" y="4" width="66" height="32" rx="9" fill="my-cyan/40"/>
+</svg>

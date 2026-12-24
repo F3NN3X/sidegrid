@@ -1,0 +1,6 @@
+<svg viewBox="0 0 60 180">
+  <defs><clipPath id="pill"><rect x="8" y="5" width="44" height="170" rx="15"/></clipPath></defs>
+  <g clip-path="url(#pill)"><rect x="8" y="5" width="44" height="170" fill="track"/><g data-show="normal"><rect data-fill="up" x="8" y="5" width="44" height="170" fill="my-fill"/></g><g data-show="warning danger"><rect data-fill="up" x="8" y="5" width="44" height="170" fill="level"/></g></g>
+  <g data-move="0 -148"><rect x="20" y="162" width="20" height="4" rx="2" fill="shadow/40"/></g>
+  <rect data-show="pressed" x="6" y="3" width="48" height="174" rx="17" fill="none" stroke="text/50" stroke-width="2"/>
+</svg>

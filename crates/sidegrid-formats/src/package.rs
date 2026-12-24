@@ -21,6 +21,9 @@ mod embedded {
     include!(concat!(env!("OUT_DIR"), "/catalog.rs"));
 }
 
+/// Every file of the themes that come with Sidegrid, as `<theme>/<file>`.
+pub(crate) const BUILTIN_THEME_FILES: &[(&str, &[u8])] = embedded::BUILTIN_THEME_FILES;
+
 /// Whether this is the drawing of this name that Classic has, whichever way its lines end.
 pub(crate) fn is_classics(name: &str, text: &str) -> bool {
     let own = embedded::CLASSIC_DRAWINGS.iter().find(|(n, _)| *n == name);

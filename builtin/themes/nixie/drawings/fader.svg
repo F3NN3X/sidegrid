@@ -1,0 +1,5 @@
+<svg viewBox="0 0 60 180">
+  <rect x="22" y="6" width="16" height="168" rx="8" fill="my-low" stroke="my-brass/70" stroke-width="1.200"/>
+  <rect data-fill="up" x="24" y="10" width="12" height="160" rx="6" fill="level/22"/><rect data-fill="up" x="28" y="10" width="4" height="160" rx="2" fill="level"/>
+  <g data-move="0 -140"><rect data-show="pressed" x="6" y="140" width="48" height="40" rx="10" fill="accent/35"/><rect x="11" y="149" width="38" height="22" rx="6" fill="my-brass"/><rect x="11" y="149" width="38" height="10" rx="5" fill="my-glass/18"/><path d="M17 160H43" stroke="my-low" stroke-width="2.400"/></g>
+</svg>

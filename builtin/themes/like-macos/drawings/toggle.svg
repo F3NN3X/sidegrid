@@ -1,0 +1,5 @@
+<svg viewBox="0 0 72 40">
+  <rect data-show="off" x="5" y="4" width="62" height="32" rx="16" fill="off"/><rect data-show="on" x="5" y="4" width="62" height="32" rx="16" fill="accent"/>
+  <g data-move="30 0"><circle cx="21" cy="21" r="13.500" fill="shadow/22"/><circle cx="21" cy="20" r="13.500" fill="my-knob"/></g>
+  <rect data-show="pressed" x="5" y="4" width="62" height="32" rx="16" fill="shadow/18"/>
+</svg>

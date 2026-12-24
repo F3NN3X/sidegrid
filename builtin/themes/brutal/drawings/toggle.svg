@@ -1,0 +1,5 @@
+<svg viewBox="0 0 72 40">
+  <g data-show="off"><rect x="2" y="3" width="68" height="34" fill="card" stroke="text" stroke-width="2.6"/><rect x="8" y="9" width="24" height="22" fill="off"/></g>
+  <g data-show="on"><rect x="2" y="3" width="68" height="34" fill="accent" stroke="text" stroke-width="2.6"/><rect x="40" y="9" width="24" height="22" fill="ink"/></g>
+  <rect data-show="pressed" x="2" y="3" width="68" height="34" fill="text/35"/>
+</svg>
