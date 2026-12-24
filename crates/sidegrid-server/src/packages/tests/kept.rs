@@ -86,6 +86,31 @@ fn what_one_kept_is_no_gift_to_the_next_of_its_name() {
     assert_eq!(told["kept"], nobodys);
 }
 
+/// Its plugin noted nothing, so its connections and their keys are all there is of it.
+#[test]
+fn the_same_author_gets_back_what_was_only_connected() {
+    let scratch = Scratch::new("kept-connected");
+    let packages = scratch.open();
+    let offered = || {
+        let told = packages.offer(&by(&scratch, "Acme", "1.0.0"));
+        told.expect("a package")
+    };
+    let told = offered();
+    let name = told["offer"].as_str().expect("a name");
+    packages.install(name, true, None).expect("installed");
+    let one = json!({ "format": 1, "connections": [{ "id": "home", "title": "Home", "for": format!("{ID}/box") }] });
+    fs::create_dir_all(scratch.data().join("state")).expect("made");
+    fs::write(
+        scratch.data().join("state/connections.json"),
+        one.to_string(),
+    )
+    .expect("written");
+    packages.remove(ID, false).expect("removed");
+    let told = offered();
+    let acmes = json!({ "title": "Dial", "author": "Acme", "delete": false });
+    assert_eq!(told["kept"], acmes);
+}
+
 /// The question was asked before there was anything to keep, so it never said whose that is.
 #[test]
 fn an_older_question_gives_nobody_what_was_kept_since() {

@@ -6,7 +6,7 @@
 //! can't even be put back, its mark stays, and stops nobody but its own package.
 use super::list;
 use super::needed::{Changes, needing};
-use super::offer::kept;
+use super::offer::{keeps, kept};
 use super::vouched;
 use crate::clock;
 use crate::log;
@@ -253,7 +253,8 @@ fn go(
         None => {
             list.packages.remove(id);
             let was = change.before.as_ref().filter(|was| was.was_here());
-            if disk::is_missing(&data) {
+            // Its connections can be all that it kept. While nobody can say, whose they are is noted too.
+            if !keeps(root, id).unwrap_or(true) {
                 list.kept.remove(id);
             } else if let Some(was) = was {
                 list.kept.insert(id.clone(), whose(was));
