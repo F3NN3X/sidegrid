@@ -62,8 +62,14 @@ impl May {
 
     /// Whether it may know how a source is doing. A plugin's says what the user calls a server, so it has to show a value of it.
     pub fn source(&self, id: &str) -> bool {
-        let is_of = |name: &String| named(name).is_some_and(|n| fits(n.source, id));
-        !id.starts_with("pkg.") || self.names.iter().chain(&self.open).any(is_of)
+        // One of a plugin, or a place of the weather: its title is the user's own.
+        let is_of = |name: &String| {
+            let mut parts = name.splitn(3, '.');
+            let place = parts.next().zip(parts.next());
+            named(name).is_some_and(|n| fits(n.source, id))
+                || place.is_some_and(|(source, own)| fits(&format!("{source}.{own}"), id))
+        };
+        !id.contains('.') || self.names.iter().chain(&self.open).any(is_of)
     }
 
     /// Whether these can be asked for. Every name below one only when the screen has it like that.
@@ -222,6 +228,13 @@ mod tests {
         let may = may("calendar.next");
         assert!(may.value("calendar.next"));
         assert!(!may.value("calendar.next.at") && !may.value("calendar.events"));
+    }
+
+    #[test]
+    fn it_knows_the_title_of_no_place_but_its_own() {
+        let may = may("weather.oslo.temp");
+        assert!(may.source("weather") && may.source("weather.oslo"));
+        assert!(!may.source("weather.home") && !may.source("ping.oslo"));
     }
 
     #[test]

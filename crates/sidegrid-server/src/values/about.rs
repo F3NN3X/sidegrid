@@ -334,6 +334,35 @@ pub fn list(
     json!({ "sources": sources, "values": values })
 }
 
+/// Each place of the user's own, as a source with its values: `weather.oslo` with `weather.oslo.temp`. What a card with that place reads
+/// is what the same value without a place is. `places` gives the id and the title of those of a source.
+pub fn of_places(
+    readers: &[(&str, &[&str])],
+    places: impl Fn(&str) -> Vec<(String, String)>,
+) -> (Vec<Value>, Vec<Value>) {
+    let (mut sources, mut values) = (Vec::new(), Vec::new());
+    let with_places = embedded_sources().iter();
+    for (id, source) in with_places.filter(|(_, source)| source.get("places").is_some()) {
+        let reader = readers
+            .iter()
+            .find(|(_, fills)| fills.contains(&id.as_str()));
+        for (place, title) in places(id) {
+            let own = format!("{id}.{place}");
+            let mut told = json!({ "id": own, "title": title });
+            if let Some((reader, _)) = reader {
+                told["reader"] = (*reader).into();
+            }
+            sources.push(told);
+            for (name, def) in source["values"].as_object().into_iter().flatten() {
+                if let Some((_, rest)) = name.split_once('.') {
+                    values.push(declared(&own, &format!("{own}.{rest}"), def));
+                }
+            }
+        }
+    }
+    (sources, values)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

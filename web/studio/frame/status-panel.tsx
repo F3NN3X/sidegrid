@@ -15,6 +15,7 @@ import { Note } from "../../ui/note.tsx";
 import { Slider } from "../../ui/slider.tsx";
 import { Switch } from "../../ui/switch.tsx";
 import { useAround } from "../draw/around.ts";
+import { withPlaces } from "../draw/place.ts";
 import type { Doc } from "../files/document.ts";
 import { troubleOf } from "../files/trouble.ts";
 import { useFile } from "../files/use.ts";
@@ -186,7 +187,9 @@ function Sources() {
   const states = useSyncExternalStore(live.onStates, live.sources);
   const rows = useMemo(() => {
     const rankOf = (state?: WireSourceState) => (state ? RANK[state.state] : 3);
-    const all = (list ?? []).map(({ id, title, reader }) => ({
+    // A place of the weather is no source by itself: what reads the weather reads it.
+    const own = (list ?? []).filter(({ id }) => !withPlaces(id));
+    const all = own.map(({ id, title, reader }) => ({
       id,
       title,
       reader,

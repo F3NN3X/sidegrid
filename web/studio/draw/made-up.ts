@@ -3,6 +3,7 @@
 import type { Source, Values } from "../../engine/source.ts";
 import type { Source as SourceFile, WireValue } from "../../formats/types.ts";
 import { historyOf, NOW, nowOf, pictureOf, playedOf, type Sample, valuesOf } from "../../picture/samples.ts";
+import { withPlaces } from "./place.ts";
 
 /** What the server or the library has, and no value that is made up. */
 const REAL = /^(files|mine)\/|^https:|^\/api\//;
@@ -18,13 +19,19 @@ function withKeys(rows: unknown, now: unknown, key: string): unknown {
 export function madeUp(base: Source, known: readonly WireValue[], sample: Sample): Source {
   const all = Object.fromEntries(known.map((value) => [value.id, value]));
   const made = valuesOf([{ values: all } as unknown as SourceFile], sample, []);
+  /** What is made up for a place of the weather is what is made up for the weather. */
+  const without = (name: string) => {
+    const { source = "" } = Object.hasOwn(all, name) ? all[name] : {};
+    const whole = withPlaces(source);
+    return whole ? whole + name.slice(source.length) : name;
+  };
   /** Each list with the keys of now, the same one as long as those are the same. */
   const lists = new Map<string, { keys: string; rows: unknown }>();
   const get = (name: string) => {
     const about = Object.hasOwn(all, name) ? all[name] : undefined;
     // Nobody can say what it is, so nobody can make it up.
     if (!about) return base.values.get(name);
-    const value = made.get(name.replace("*", "sidegrid-1"));
+    const value = made.get(without(name).replace("*", "sidegrid-1"));
     // It names a row, and those keep their names.
     if (about.type === "id") return base.values.get(name) ?? value;
     if (about.type !== "list") return value;
@@ -42,7 +49,10 @@ export function madeUp(base: Source, known: readonly WireValue[], sample: Sample
     values,
     // It stands still: the made-up times are round this one.
     clock: { now: () => NOW, every: () => () => {} },
-    history: async (name, minutes) => historyOf(name, minutes, nowOf(name, made, [...known])),
+    history: async (name, minutes) => {
+      const own = without(name);
+      return historyOf(own, minutes, nowOf(own, made, [...known]));
+    },
     wonder: () => {},
     file: (name, stop) => (REAL.test(name) ? base.file(name, stop) : pictureOf(name)),
     stream: playedOf,
