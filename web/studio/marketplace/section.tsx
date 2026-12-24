@@ -18,6 +18,7 @@ import { canGet } from "./account/standing.ts";
 import { useAccount } from "./account/use-account.ts";
 import { type Asked, Browse, EVERYTHING } from "./browse/browse.tsx";
 import { PackageDetails } from "./browse/details.tsx";
+import { idsOf } from "./browse/own.ts";
 import { Installed } from "./installed/installed.tsx";
 import { useMarket } from "./market.ts";
 import { usePackages } from "./packages.ts";
@@ -139,8 +140,12 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
 
   const onAsked = (next: Asked) => {
     // It can have become another one on Themely since.
-    const isNow = next.of !== filter.of && next.of !== "all" && !account.isBusy;
-    if (isNow && Date.now() - (account.now?.asked ?? 0) > JUST) void account.look(true);
+    const { now, isBusy } = account;
+    if (next.of !== filter.of && next.of !== "all" && !isBusy) {
+      // The library can still have been on its way when the account was told.
+      const isKnown = idsOf(next.of, now) !== undefined || now?.noLibrary;
+      if (!isKnown || Date.now() - (now?.asked ?? 0) > JUST) void account.look(true);
+    }
     setFilter(next);
   };
 

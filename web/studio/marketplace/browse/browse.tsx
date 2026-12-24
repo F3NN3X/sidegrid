@@ -17,12 +17,13 @@ import { Tiles } from "./tiles.tsx";
 /** What is looked for, and how it is shown. It stays while the user is among what is installed. */
 export interface Asked {
   typed: string;
-  sort: Sort;
+  /** The order that was chosen for each list. Left out: its first one. */
+  sorts: Partial<Record<Of, Sort>>;
   /** All there is, or one of the user's own lists while they are signed in. */
   of: Of;
 }
 
-export const EVERYTHING: Asked = { typed: "", sort: "recommended", of: "all" };
+export const EVERYTHING: Asked = { typed: "", sorts: {}, of: "all" };
 
 interface Props {
   market: WireMarket;
@@ -54,7 +55,7 @@ export function Browse(props: Props) {
   const isIn = account?.state === "in";
   const of = isIn ? asked.of : "all";
   const sorts = sortsOf(of);
-  const sort = sorts.find(({ value }) => value === asked.sort)?.value ?? sorts[0]?.value ?? "name";
+  const sort = sorts.find(({ value }) => value === asked.sorts[of])?.value ?? sorts[0]?.value ?? "name";
   const own = of === "all" ? undefined : of;
   const ids = own && (idsOf(own, account) ?? NONE);
   const listed = useMemo(
@@ -133,14 +134,14 @@ export function Browse(props: Props) {
             label="Which packages"
             options={LISTS}
             value={of}
-            onValue={(next) => onAsked({ ...asked, of: next, sort: sortsOf(next)[0]?.value ?? sort })}
+            onValue={(next) => onAsked({ ...asked, of: next })}
           />
         )}
         <Choice
           aria-label="In which order"
           value={sort}
           options={sorts}
-          onChange={({ target }) => onAsked({ ...asked, sort: target.value as Sort })}
+          onChange={({ target }) => onAsked({ ...asked, sorts: { ...asked.sorts, [of]: target.value as Sort } })}
         />
         {again}
       </div>
@@ -155,7 +156,7 @@ export function Browse(props: Props) {
           </p>
           <Button
             onClick={() => {
-              onAsked(EVERYTHING);
+              onAsked({ ...asked, typed: "", of: "all" });
               go("marketplace");
             }}
           >

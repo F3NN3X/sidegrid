@@ -703,7 +703,10 @@ fn favourites_and_downloads_come_along_and_are_in_the_way_of_nothing() {
 
     // With a new one it comes, and what is installed is in it at once. An update tells nobody who has it.
     shop.signs_in();
-    assert_eq!(of(shop.account("GET", "")), json!([[WALL], [], null]));
+    assert_eq!(
+        of(shop.account("GET", "?now=true")),
+        json!([[WALL], [], null])
+    );
     shop.install(NOTE);
     assert!(sent(&shop, "acme.note/0.1.0.zip"));
     let known = json!([[WALL], [NOTE], null]);
@@ -713,11 +716,26 @@ fn favourites_and_downloads_come_along_and_are_in_the_way_of_nothing() {
     shop.market();
     shop.install(NOTE);
     assert!(!sent(&shop, "acme.note/0.1.1.zip"));
+    // One whose folder is gone isn't updated but installed.
+    fs::remove_dir_all(shop.studio.server.root.join("packages").join(NOTE)).expect("gone");
+    assert_eq!(shop.offer(NOTE).0, 201);
+    assert!(sent(&shop, "acme.note/0.1.1.zip"));
     // It is there without a network, and after a restart.
     shop.themely.press("away", NOTE);
     shop.restart();
     assert_eq!(of(shop.account("GET", "?now=true")), known);
     shop.themely.press("away", NOTE);
+
+    // What was known goes when the sign-in may not see it any more, and so does the reason to send it.
+    shop.themely.press("narrow", NOTE);
+    assert_eq!(
+        of(shop.account("GET", "?now=true")),
+        json!([null, null, true])
+    );
+    assert_eq!(shop.offer(WALL).0, 201);
+    assert!(!sent(&shop, "acme.wall/0.1.0.zip"));
+    shop.signs_in();
+    assert_eq!(of(shop.account("GET", "?now=true")), known);
 
     // The sign-in was taken back: what is free is installed all the same.
     shop.themely.press("forget", NOTE);

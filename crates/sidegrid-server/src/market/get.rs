@@ -276,7 +276,7 @@ impl Shop {
             let bytes = match own.take_if(|_| is_chosen) {
                 Some(bytes) => bytes,
                 None => {
-                    let is_new = !packages.is_listed(&listed.id)?;
+                    let is_new = !packages.is_here(&listed.id)?;
                     file(&self.account, (seen, by, is_new), (listed, version)).await?
                 }
             };

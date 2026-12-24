@@ -352,10 +352,11 @@ impl Packages {
         offer::all(looked)
     }
 
-    /// Whether something was installed under this name, however it is now.
-    pub fn is_listed(&self, id: &str) -> Result<bool, Not> {
+    /// Whether something of this name is here, however it is. One whose folder is gone isn't.
+    pub fn is_here(&self, id: &str) -> Result<bool, Not> {
         let list = self.store.within(list::read)?;
-        Ok(list.packages.contains_key(id))
+        let is_listed = list.packages.contains_key(id);
+        Ok(is_listed && installed::state(self.store.root(), id) != installed::Use::Missing)
     }
 
     /// What is installed under this name, when it can be used and is no older than this.

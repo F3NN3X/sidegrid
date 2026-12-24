@@ -38,6 +38,8 @@ const MOST: usize = 500;
 const LONGEST: usize = 512;
 /// Themely says itself how many seconds its code is good for, but never longer than this.
 const CODE_LASTS: u64 = 30 * 60;
+/// Who asked what was bought waits so long for the library too. After that it comes by itself.
+const SOON: Duration = Duration::from_secs(3);
 /// So long it is said why something didn't work.
 const LATELY: Duration = Duration::from_secs(5 * 60);
 
@@ -459,7 +461,7 @@ impl Account {
     }
 
     /// Asks Themely what was bought and what is in the library, when somebody is signed in. What was known stays when that doesn't work. When
-    /// only the library can't be had, nothing is said of that but in the log.
+    /// only the library can't be had, nothing is said of that but in the log. What was bought counts before the library is asked for.
     pub async fn look(self: &Arc<Self>, pace: Pace) {
         let came = Instant::now();
         let mut last = self.asking.lock().await;
@@ -478,44 +480,57 @@ impl Account {
             token: Some(&token),
             is_file: false,
         };
-        let (said, library) = tokio::join!(ask::any(PURCHASES, how), ask::any(LIBRARY, how));
-        let (all, why) = match said {
+        let why = match ask::any(PURCHASES, how).await {
             Ok(said) if said.status == 200 => match purchases(&said.json()) {
-                Some(all) => (Some(all), None),
-                None => (None, Some(away("its answer can't be used"))),
+                Some(all) => {
+                    let know = |now: &mut Now| {
+                        now.said = None;
+                        now.bought.now_has(all);
+                    };
+                    self.change(token.clone(), know).await;
+                    None
+                }
+                None => Some(away("its answer can't be used")),
             },
             Ok(said) if ask::is_no_token(&said) => {
                 self.over(&token).await;
                 *last = Some(began);
                 return;
             }
-            Ok(said) => (None, Some(away(&format!("HTTP {}", said.status)))),
-            Err(why) => (None, Some(why)),
+            Ok(said) => Some(away(&format!("HTTP {}", said.status))),
+            Err(why) => Some(why),
         };
-        let library = heard(library);
-        self.change(token.clone(), move |now| {
-            if let Some(all) = all {
-                now.said = None;
-                now.bought.now_has(all);
-            }
-            match library {
-                Heard::Library(own) => {
-                    (now.bought.library, now.bought.no_library) = (Some(own), false);
-                }
-                Heard::MayNot => (now.bought.library, now.bought.no_library) = (None, true),
-                Heard::Nothing => {}
-            }
-        })
-        .await;
         *last = Some(began);
         if let Some(why) = why {
             log::say(&format!("what was bought on Themely isn't known: {why:?}"));
             let mut now = lock(&self.now);
             // Somebody can have signed out meanwhile, or in with another account.
-            if now.token == Some(Token::In(token)) {
+            if now.token == Some(Token::In(token.clone())) {
                 now.said = Some((Instant::now(), why.to_string()));
             }
         }
+        let own = Arc::clone(self);
+        let library = tokio::spawn(async move { own.look_in_library(token, pace).await });
+        let _ = tokio::time::timeout(SOON, library).await;
+    }
+
+    async fn look_in_library(self: &Arc<Self>, token: Secret, pace: Pace) {
+        let how = How {
+            pace,
+            largest: LARGEST,
+            known: None,
+            token: Some(&token),
+            is_file: false,
+        };
+        let (library, no_library) = match heard(ask::any(LIBRARY, how).await) {
+            Heard::Library(own) => (Some(own), false),
+            Heard::MayNot => (None, true),
+            Heard::Nothing => return,
+        };
+        let know = move |now: &mut Now| {
+            (now.bought.library, now.bought.no_library) = (library, no_library)
+        };
+        self.change(token, know).await;
     }
 
     /// Changes what is known of the account that this token is of, and keeps it.
