@@ -59,6 +59,7 @@ function wantedBy(screen: Screen, around: Around, kinds: WireConnectionKind[]) {
     return [
       {
         kind,
+        source,
         all,
         by: listed.format(titles),
         /** The pages that show one, and whether anything beside the pages does. */
@@ -70,6 +71,7 @@ function wantedBy(screen: Screen, around: Around, kinds: WireConnectionKind[]) {
 }
 
 const listed = new Intl.ListFormat("en", { type: "conjunction" });
+const either = new Intl.ListFormat("en", { type: "disjunction" });
 
 /** Where it comes, and what it would read. */
 const aboutOf = ({ screens, notice }: Alert) =>
@@ -112,7 +114,10 @@ export function UseScreen({ name, isNext, onDone }: Props) {
   const screen = around?.screens.get(name)?.doc;
   if (!around || !screen || !kinds) return <p>One moment</p>;
   const wanted = wantedBy(screen, around, kinds);
-  const missing = wanted.filter(({ all }) => all.length === 0);
+  // Where a source has several kinds, one of them is enough: a NAS or an Unraid server.
+  const missing = [...new Set(wanted.map(({ source }) => source))]
+    .map((source) => wanted.filter((one) => one.source === source))
+    .filter((kinds) => kinds.every(({ all }) => all.length === 0));
   const pick = ({ kind, all }: (typeof wanted)[number]) => chosen[kind.for] ?? all[0]?.id;
   const pickOn = (page: string, one: (typeof wanted)[number]) => onPages[page]?.[one.kind.for] ?? pick(one);
   const { alerts = [] } = screen;
@@ -182,10 +187,12 @@ export function UseScreen({ name, isNext, onDone }: Props) {
             </Fragment>
           );
         })}
-      {missing.map(({ kind, by }) => (
-        <Note key={kind.for}>
-          <p>{`For ${by || "some of it"} you have no connection yet: ${kind.title}. Until then that stays empty.`}</p>
-          <Button onClick={() => connect(kind.for)}>{`Connect: ${kind.title}`}</Button>
+      {missing.map((kinds) => (
+        <Note key={kinds[0]?.source}>
+          <p>{`For ${kinds[0]?.by || "some of it"} you have no connection yet: ${either.format(kinds.map(({ kind }) => kind.title))}. Until then that stays empty.`}</p>
+          {kinds.map(({ kind }) => (
+            <Button key={kind.for} onClick={() => connect(kind.for)}>{`Connect: ${kind.title}`}</Button>
+          ))}
         </Note>
       ))}
       {alerts.length > 0 && (
