@@ -305,7 +305,7 @@ const ALL = [
   {
     id: "stream",
     group: "safety",
-    title: "Start and stop the stream in OBS",
+    title: "Start and stop the stream in OBS or Meld Studio",
     hint: "A key on a display can do it then. One wrong press, and you are live for everybody or your stream is over.",
     words: "live twitch youtube broadcast",
     path: "safety.stream",

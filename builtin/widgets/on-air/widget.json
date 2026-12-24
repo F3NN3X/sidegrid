@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "On air",
-  "about": "Whether OBS is live, recording or neither, large enough for the whole room, and for how long.",
+  "about": "Whether OBS or Meld Studio is live, recording or neither, large enough for the whole room, and for how long.",
   "icon": "record",
   "size": {
     "min": {
@@ -14,11 +14,23 @@
     }
   },
   "needs": {
-    "all": ["obs.connected", "obs.state"]
+    "all": ["onair.{set.program}.connected", "onair.{set.program}.state"]
   },
-  "idle": "OBS isn't running",
-  "hint": "Start it, or connect it under Connections",
+  "idle": "OBS or Meld Studio isn't running",
+  "hint": "Start one, or connect it under Connections",
   "settings": [
+    {
+      "type": "choice",
+      "id": "program",
+      "title": "Program",
+      "hint": "Automatic is the one that is on air, else the one that records, else the one that is connected.",
+      "default": "auto",
+      "options": [
+        { "value": "auto", "title": "Automatic" },
+        { "value": "obs", "title": "OBS" },
+        { "value": "meld", "title": "Meld Studio" }
+      ]
+    },
     {
       "type": "switch",
       "id": "elapsed",
@@ -41,55 +53,55 @@
   "view": {
     "col": [
       {
-        "text": "{obs.state}",
+        "text": "{onair.{set.program}.state}",
         "style": "title",
         "size": "XXL",
         "align": "center"
       },
       {
-        "text": "{obs.since:h}:{obs.since:m}:{obs.since:s}",
+        "text": "{onair.{set.program}.since:h}:{onair.{set.program}.since:m}:{onair.{set.program}.since:s}",
         "size": "L",
         "align": "center",
         "if": {
-          "all": ["set.elapsed", "set.show-seconds", "obs.since"]
+          "all": ["set.elapsed", "set.show-seconds", "onair.{set.program}.since"]
         },
         "drop": 2
       },
       {
-        "text": "{obs.since:ago}",
+        "text": "{onair.{set.program}.since:ago}",
         "size": "L",
         "align": "center",
         "if": {
-          "all": ["set.elapsed", "!set.show-seconds", "obs.since"]
+          "all": ["set.elapsed", "!set.show-seconds", "onair.{set.program}.since"]
         },
         "drop": 2
       },
       {
-        "text": "Recording too, {obs.recording-since:h}:{obs.recording-since:m}:{obs.recording-since:s}",
+        "text": "Recording too, {onair.{set.program}.recording-since:h}:{onair.{set.program}.recording-since:m}:{onair.{set.program}.recording-since:s}",
         "style": "label",
         "align": "center",
         "if": {
           "all": [
-            { "value": "obs.state", "is": "live" },
-            "obs.recording",
+            { "value": "onair.{set.program}.state", "is": "live" },
+            "onair.{set.program}.recording",
             "set.elapsed",
             "set.show-seconds",
-            "obs.recording-since"
+            "onair.{set.program}.recording-since"
           ]
         },
         "drop": 1
       },
       {
-        "text": "Recording too, {obs.recording-since:ago}",
+        "text": "Recording too, {onair.{set.program}.recording-since:ago}",
         "style": "label",
         "align": "center",
         "if": {
           "all": [
-            { "value": "obs.state", "is": "live" },
-            "obs.recording",
+            { "value": "onair.{set.program}.state", "is": "live" },
+            "onair.{set.program}.recording",
             "set.elapsed",
             "!set.show-seconds",
-            "obs.recording-since"
+            "onair.{set.program}.recording-since"
           ]
         },
         "drop": 1
@@ -100,9 +112,9 @@
         "align": "center",
         "if": {
           "all": [
-            { "value": "obs.state", "is": "live" },
-            "obs.recording",
-            { "any": ["!set.elapsed", "!obs.recording-since"] }
+            { "value": "onair.{set.program}.state", "is": "live" },
+            "onair.{set.program}.recording",
+            { "any": ["!set.elapsed", "!onair.{set.program}.recording-since"] }
           ]
         },
         "drop": 1
@@ -113,22 +125,22 @@
     "justify": "center",
     "align": "center",
     "gap": 0,
-    "state": "obs.state"
+    "state": "onair.{set.program}.state"
   },
   "layouts": {
     "narrow": {
       "col": [
-        { "text": "{obs.state}", "style": "title", "size": "L", "align": "center" },
+        { "text": "{onair.{set.program}.state}", "style": "title", "size": "L", "align": "center" },
         {
-          "text": "{obs.since:h}:{obs.since:m}",
+          "text": "{onair.{set.program}.since:h}:{onair.{set.program}.since:m}",
           "align": "center",
-          "if": { "all": ["set.elapsed", "set.show-seconds", "obs.since"] },
+          "if": { "all": ["set.elapsed", "set.show-seconds", "onair.{set.program}.since"] },
           "drop": 1
         },
         {
-          "text": "{obs.since:ago}",
+          "text": "{onair.{set.program}.since:ago}",
           "align": "center",
-          "if": { "all": ["set.elapsed", "!set.show-seconds", "obs.since"] },
+          "if": { "all": ["set.elapsed", "!set.show-seconds", "onair.{set.program}.since"] },
           "drop": 1
         }
       ],
@@ -137,30 +149,30 @@
       "justify": "center",
       "align": "center",
       "gap": 0,
-      "state": "obs.state"
+      "state": "onair.{set.program}.state"
     },
     "low": {
       "row": [
         {
-          "text": "{obs.state}",
+          "text": "{onair.{set.program}.state}",
           "style": "title",
           "size": "XXL"
         },
         {
-          "text": "{obs.since:h}:{obs.since:m}:{obs.since:s}",
+          "text": "{onair.{set.program}.since:h}:{onair.{set.program}.since:m}:{onair.{set.program}.since:s}",
           "size": "L",
           "align": "center",
           "if": {
-            "all": ["set.elapsed", "set.show-seconds", "obs.since"]
+            "all": ["set.elapsed", "set.show-seconds", "onair.{set.program}.since"]
           },
           "drop": 2
         },
         {
-          "text": "{obs.since:ago}",
+          "text": "{onair.{set.program}.since:ago}",
           "size": "L",
           "align": "center",
           "if": {
-            "all": ["set.elapsed", "!set.show-seconds", "obs.since"]
+            "all": ["set.elapsed", "!set.show-seconds", "onair.{set.program}.since"]
           },
           "drop": 2
         }
@@ -170,7 +182,7 @@
       "justify": "center",
       "align": "center",
       "gap": 14,
-      "state": "obs.state"
+      "state": "onair.{set.program}.state"
     }
   }
 }

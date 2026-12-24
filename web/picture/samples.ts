@@ -134,6 +134,8 @@ const MANY: Record<string, [number, number]> = {
   "agents.codex.models": [2, 8],
   "deck.sidegrid-1.keys": [6, 32],
 };
+/** What a program has no words for: a picture with it is without them too. */
+const UNSAID = ["bitrate", "fps", "dropped", "level", "paused", "buffer"].map((what) => `onair.meld.${what}`);
 /** What some fields of a list hold. */
 const WORDS: Record<string, string[]> = {
   name: ["Example", "Harbour", "Lantern", "Meadow", "Pebble", "Quarry", "Ripple", "Summit", "Thicket", "Willow"],
@@ -274,6 +276,9 @@ const TEXTS: Record<string, string[]> = {
 const FRIENDS = ["In game", "Online", "Away", "Offline", "Busy"];
 /** What a word is where the pictures have to show each of them. */
 const STANDS: Record<string, Partial<Record<Sample, string>>> = {
+  "onair.auto.program": { usual: "obs", trouble: "obs", long: "obs", largest: "obs" },
+  "onair.obs.program": { usual: "obs", trouble: "obs", long: "obs", largest: "obs" },
+  "onair.meld.program": { usual: "meld", trouble: "meld", long: "meld", largest: "meld" },
   "timer.state": { usual: "running", trouble: "done", long: "paused", largest: "off" },
 };
 
@@ -514,6 +519,7 @@ export function valuesOf(sources: SourceFile[], sample: Sample, needs: string[])
     sources.flatMap(({ values = {} }) => Object.entries(values).map(([name, value]) => [namedOf(name), value])),
   );
   const one = ([name, value]: [string, Value]): [string, unknown] => {
+    if (UNSAID.includes(name)) return [name, null];
     const isKept = sample === "missing" && needs.includes(name) && value.type !== "list";
     if (sample === "missing" && needs.includes(name) && value.type === "list")
       return [name, rowsOf(name, value, sample, known)];

@@ -13,6 +13,7 @@ Sidegrid is written anew. What is there so far:
 - Data sources shows what gives the values, and what helps when nothing does.
 - There are screens to start with: for this PC, games, music, streaming, a home server and a quiet clock.
 - Stream control has OBS's scenes and keys in one widget: going live and stopping with a hold, recording and pause, the microphone and the replay, with the time and who watches. The chat says who is host, moderator, VIP or subscriber, picks out those who name you, and can show Twitch or YouTube alone.
+- Meld Studio can be connected beside OBS. On air, Stream control and Stream stats show whichever of the two is on air, or the one you choose, and a key goes only to the program that was on the card when you touched it.
 - The first start leads to a screen with live values on a display in five steps. Settings and Ctrl+K open it again.
 - When 2.0 takes the name Sidegrid, its first start brings over everything you made in the preview, and the preview keeps its own.
 - Uninstalling 2.0 never deletes what you made with Sidegrid 1, also when you have it delete its data.

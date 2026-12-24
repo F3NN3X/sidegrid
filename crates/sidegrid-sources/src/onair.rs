@@ -1,0 +1,249 @@
+//! OBS and Meld Studio in one, for a card that shows whichever is on air. Every value is there three times: `onair.obs.*` and
+//! `onair.meld.*` are those of the one program, and `onair.auto.*` those of the one that is followed. A command says which program the card
+//! showed, and goes to that one or to none.
+pub(crate) mod link;
+#[cfg(test)]
+mod tests;
+
+use crate::host::{Context, Run, Source};
+use crate::reading::{Command, Reading, State, Went};
+use crate::ticker::every;
+use serde_json::Value;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
+use tokio::sync::{Notify, mpsc};
+
+/// So many scenes of a program are told. Nobody has as many.
+pub(crate) const MOST_SCENES: usize = 200;
+/// What there is of each program, as both call it. What one of them can't say is empty.
+const SHOWN: [&str; 14] = [
+    "connected",
+    "streaming",
+    "recording",
+    "state",
+    "since",
+    "recording-since",
+    "scenes",
+    "muted",
+    "paused",
+    "buffer",
+    "level",
+    "bitrate",
+    "fps",
+    "dropped",
+];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Which {
+    Obs,
+    Meld,
+}
+
+impl Which {
+    /// In the order they are followed when both do the same.
+    const ALL: [Self; 2] = [Self::Obs, Self::Meld];
+
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Obs => "obs",
+            Self::Meld => "meld",
+        }
+    }
+
+    fn address(self) -> &'static str {
+        match self {
+            Self::Obs => "ws://127.0.0.1:4455",
+            Self::Meld => "ws://127.0.0.1:13376",
+        }
+    }
+
+    fn away(self) -> &'static str {
+        match self {
+            Self::Obs => {
+                "OBS doesn't answer. It may not be running, or its websocket server is off."
+            }
+            Self::Meld => "Meld Studio doesn't answer. It may not be running.",
+        }
+    }
+
+    fn wrong_address(self) -> &'static str {
+        match self {
+            Self::Obs => "Check the OBS websocket address.",
+            Self::Meld => "Check the address of Meld Studio.",
+        }
+    }
+
+    fn no_tls(self) -> &'static str {
+        match self {
+            Self::Obs => "OBS needs an http:// or ws:// address.",
+            Self::Meld => "Meld Studio needs an http:// or ws:// address.",
+        }
+    }
+
+    fn not_connected(self) -> &'static str {
+        match self {
+            Self::Obs => "OBS isn't connected now.",
+            Self::Meld => "Meld Studio isn't connected now.",
+        }
+    }
+
+    /// Whether it means the same as the value of this name of the other one. Meld Studio's level is how far its fader is up, and not
+    /// how loud it is.
+    fn says(self, what: &str) -> bool {
+        self == Self::Obs || what != "level"
+    }
+
+    fn can(self, what: &str) -> bool {
+        match what {
+            "scene" | "mic" | "record" | "stream" => true,
+            "pause" | "replay" => self == Self::Obs,
+            _ => false,
+        }
+    }
+}
+
+#[derive(Default)]
+struct Side {
+    values: Vec<Reading>,
+    /// The way to its session, as long as there is one.
+    asks: Option<mpsc::Sender<Command>>,
+}
+
+impl Side {
+    fn get(&self, which: Which, what: &str) -> Value {
+        let is_it = |name: &str| {
+            let name = name.strip_prefix(which.id());
+            name.and_then(|name| name.strip_prefix('.')) == Some(what)
+        };
+        let found = self.values.iter().find(|one| is_it(&one.name));
+        found
+            .filter(|_| which.says(what))
+            .map_or(Value::Null, |one| one.value.clone())
+    }
+
+    fn rank(&self, which: Which) -> usize {
+        let is = |what| self.get(which, what) == true;
+        match () {
+            () if is("streaming") => 3,
+            () if is("recording") => 2,
+            () if is("connected") => 1,
+            () => 0,
+        }
+    }
+}
+
+/// What the two programs say now, and the way to each.
+#[derive(Default)]
+pub(crate) struct Air {
+    sides: Mutex<[Side; 2]>,
+    is_new: Notify,
+}
+
+impl Air {
+    fn sides(&self) -> MutexGuard<'_, [Side; 2]> {
+        self.sides.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn tell(&self, which: Which, values: &[Reading]) {
+        self.sides()[which as usize].values = values.to_vec();
+        self.is_new.notify_one();
+    }
+
+    fn open(&self, which: Which, asks: mpsc::Sender<Command>) {
+        self.sides()[which as usize].asks = Some(asks);
+    }
+
+    fn followed(&self) -> Which {
+        followed(&self.sides())
+    }
+
+    fn readings(&self) -> Vec<Reading> {
+        let sides = self.sides();
+        let followed = followed(&sides);
+        let all = [
+            ("auto", followed),
+            ("obs", Which::Obs),
+            ("meld", Which::Meld),
+        ];
+        let of = |(name, which): (&str, Which)| {
+            let side = &sides[which as usize];
+            let value =
+                |what: &str| Reading::new(format!("onair.{name}.{what}"), side.get(which, what));
+            let mut readings: Vec<_> = SHOWN.into_iter().map(value).collect();
+            readings.push(Reading::new(format!("onair.{name}.program"), which.id()));
+            readings
+        };
+        all.into_iter().flat_map(of).collect()
+    }
+
+    /// Hands a command to the program it names, now or never.
+    fn hand(&self, command: &Command) -> Went {
+        let which = Which::ALL
+            .into_iter()
+            .find(|which| command.with["program"] == which.id());
+        let what = command.name.strip_prefix("onair.").unwrap_or_default();
+        let which = which.filter(|which| which.can(what));
+        let which = which.ok_or("The program that is shown can't do this.")?;
+        let mut with = command.with.clone();
+        if let Some(with) = with.as_object_mut() {
+            with.remove("program");
+        }
+        let name = format!("{}.{what}", which.id());
+        let sides = self.sides();
+        let asks = sides[which as usize].asks.as_ref();
+        let is_taken = asks.is_some_and(|asks| asks.try_send(Command { name, with }).is_ok());
+        is_taken
+            .then_some(())
+            .ok_or_else(|| which.not_connected().into())
+    }
+}
+
+/// The one that is on air, else the one that records, else the one that is connected. OBS when that is both, or neither.
+fn followed(sides: &[Side; 2]) -> Which {
+    let rank = |which: Which| sides[which as usize].rank(which);
+    let [first, other] = Which::ALL;
+    if rank(other) > rank(first) {
+        other
+    } else {
+        first
+    }
+}
+
+pub struct OnAir(Arc<Air>);
+
+impl OnAir {
+    pub(crate) fn new(air: Arc<Air>) -> Self {
+        Self(air)
+    }
+}
+
+impl Source for OnAir {
+    fn id(&self) -> &'static str {
+        "onair"
+    }
+    fn declares(&self) -> &'static [&'static str] {
+        &["onair"]
+    }
+    fn answers(&self) -> bool {
+        true
+    }
+    fn run<'a>(&'a self, ctx: &'a Context) -> Run<'a> {
+        Box::pin(async move {
+            ctx.state(State::Ok { note: None });
+            let mut beat = every(Duration::from_secs(5));
+            loop {
+                ctx.publish(self.0.readings());
+                tokio::select! {
+                    biased;
+                    () = ctx.stopped() => return Ok(()),
+                    Some(asked) = ctx.asked() => {
+                        let went = self.0.hand(&asked.command);
+                        asked.answer(went);
+                    }
+                    () = self.0.is_new.notified() => {}
+                    _ = beat.tick() => {}
+                }
+            }
+        })
+    }
+}

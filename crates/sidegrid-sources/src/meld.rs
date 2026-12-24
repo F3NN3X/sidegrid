@@ -1,0 +1,221 @@
+//! Meld Studio, over its web channel: Qt's, as JSON on a websocket, without a password. It says what there is once and then what of it is
+//! another one, and waits after each until it hears that this was read. What it can't say (since when, how fast, what was lost) is left out.
+use crate::connection::Connection;
+use crate::host::{Context, Run, Source};
+use crate::onair::link::{
+    self, Desk, Fail, LIMIT, Program, SILENT, Socket, receive, receive_any, send, send_message,
+};
+use crate::onair::{Air, Which};
+use crate::reading::{Command, Reading};
+use crate::ticker::every;
+use serde_json::{Value, json};
+use std::sync::Arc;
+use std::time::Duration;
+use tokio::time::Instant;
+use tokio_tungstenite::tungstenite::Message;
+
+mod live;
+use live::Live;
+#[cfg(test)]
+mod tests;
+
+/// The kinds of messages.
+const SIGNAL: u8 = 1;
+const CHANGES: u8 = 2;
+const INIT: u8 = 3;
+const IDLE: u8 = 4;
+const INVOKE: u8 = 6;
+const CONNECT: u8 = 7;
+const DISCONNECT: u8 = 8;
+const RESPONSE: u8 = 10;
+
+/// The one object it has.
+const OBJECT: &str = "meld";
+/// What is said of a track that is observed.
+const GAIN: &str = "gainUpdated";
+/// Who observes, as it is told.
+const OBSERVER: &str = "sidegrid";
+
+#[derive(Default)]
+pub struct Meld(Arc<Air>);
+
+impl Meld {
+    pub(crate) fn new(air: Arc<Air>) -> Self {
+        Self(air)
+    }
+}
+
+impl Source for Meld {
+    fn id(&self) -> &'static str {
+        "meld"
+    }
+    fn declares(&self) -> &'static [&'static str] {
+        &["meld"]
+    }
+    fn run<'a>(&'a self, ctx: &'a Context) -> Run<'a> {
+        Box::pin(link::keep::<Self>(ctx, &self.0))
+    }
+}
+
+impl Program for Meld {
+    const WHICH: Which = Which::Meld;
+    type Greeting = Value;
+
+    async fn greet(socket: &mut Socket, _: &Connection) -> Result<Value, Fail> {
+        let hello = json!({ "type": INIT, "id": 1 });
+        send(socket, hello).await.map_err(|()| Fail::Lost)?;
+        loop {
+            let said = receive(socket).await.map_err(|()| Fail::Lost)?;
+            if said["type"] == RESPONSE && said["id"] == 1 {
+                let object = &said["data"][OBJECT];
+                return match object.is_object() {
+                    true => Ok(object.clone()),
+                    false => Err(Fail::Lost),
+                };
+            }
+        }
+    }
+
+    async fn session(
+        desk: &mut Desk<'_>,
+        socket: &mut Socket,
+        mic: Option<&str>,
+        object: Value,
+    ) -> Result<(), ()> {
+        session(desk, socket, mic, object).await
+    }
+
+    fn nothing() -> Vec<Reading> {
+        Live::default().readings(false, None)
+    }
+}
+
+/// The number that a method or a signal is called by. Its name stands there alone, or with what it takes: `showScene(QString)`.
+fn number_of(all: &Value, name: &str) -> Option<Value> {
+    let is_it = |one: &&Value| {
+        let own = one[0].as_str().unwrap_or_default();
+        own.split('(').next() == Some(name)
+    };
+    let found = all.as_array()?.iter().find(is_it)?;
+    found.get(1).filter(|number| number.is_u64()).cloned()
+}
+
+/// What is sent, and with which numbers.
+struct Channel {
+    object: Value,
+    sent: u64,
+}
+
+impl Channel {
+    async fn invoke(&mut self, socket: &mut Socket, name: &str, args: Value) -> Result<(), ()> {
+        // One that this Meld Studio doesn't have.
+        let Some(method) = number_of(&self.object["methods"], name) else {
+            return Ok(());
+        };
+        self.sent += 1;
+        let id = self.sent;
+        let call =
+            json!({ "type": INVOKE, "object": OBJECT, "method": method, "args": args, "id": id });
+        send(socket, call).await
+    }
+
+    /// Has it say how far a track's fader is up, or not any more.
+    async fn observe(&mut self, socket: &mut Socket, track: &str, is_on: bool) -> Result<(), ()> {
+        let Some(signal) = number_of(&self.object["signals"], GAIN) else {
+            return Ok(());
+        };
+        let (kind, name) = match is_on {
+            true => (CONNECT, "registerTrackObserver"),
+            false => (DISCONNECT, "unregisterTrackObserver"),
+        };
+        let listen = json!({ "type": kind, "object": OBJECT, "signal": signal });
+        send(socket, listen).await?;
+        self.invoke(socket, name, json!([OBSERVER, track])).await
+    }
+
+    fn is_gain(&self, said: &Value) -> bool {
+        let signal = number_of(&self.object["signals"], GAIN);
+        said["object"] == OBJECT && signal.is_some_and(|signal| said["signal"] == signal)
+    }
+}
+
+fn action(command: &Command, mic: Option<&str>, live: &Live) -> Option<(&'static str, Value)> {
+    Some(match command.name.as_str() {
+        "meld.scene" => (
+            "showScene",
+            json!([live.scene(command.with["scene"].as_str()?)?]),
+        ),
+        "meld.mic" => ("toggleMute", json!([live.track(mic)?])),
+        "meld.record" => ("toggleRecord", json!([])),
+        "meld.stream" => ("toggleStream", json!([])),
+        // As long as it can be.
+        "meld.replay" => ("sendCommand", json!(["meld.recordClip"])),
+        "meld.screenshot" => ("sendCommand", json!(["meld.screenshot"])),
+        _ => return None,
+    })
+}
+
+async fn session(
+    desk: &mut Desk<'_>,
+    socket: &mut Socket,
+    mic: Option<&str>,
+    object: Value,
+) -> Result<(), ()> {
+    let mut live = Live::begin(&object["properties"]);
+    let mut channel = Channel { object, sent: 1 };
+    let idle = || json!({ "type": IDLE });
+    send(socket, idle()).await?;
+    desk.publish(live.readings(true, mic));
+    let mut tick = every(Duration::from_secs(1));
+    let mut last = Instant::now();
+    let mut probe = last;
+    let mut observed: Option<String> = None;
+    loop {
+        tokio::select! {
+            Some(command) = desk.command() => {
+                if let Some((method, args)) = action(&command, mic, &live) {
+                    channel.invoke(socket, method, args).await?;
+                }
+            }
+            _ = tick.tick() => {
+                if last.elapsed() >= SILENT {
+                    return Err(());
+                }
+                if probe.elapsed() >= LIMIT {
+                    send_message(socket, Message::Ping(Default::default())).await?;
+                    probe = Instant::now();
+                }
+                let looked = desk.ctx.wanted("meld.level");
+                let track = live.track(mic).filter(|_| looked).map(str::to_string);
+                if track != observed {
+                    if let Some(before) = observed.take() {
+                        channel.observe(socket, &before, false).await?;
+                    }
+                    live.level = None;
+                    if let Some(track) = &track {
+                        channel.observe(socket, track, true).await?;
+                    }
+                    observed = track;
+                }
+                desk.publish(live.readings(true, mic));
+            }
+            said = receive_any(socket) => {
+                let said = said?;
+                last = Instant::now();
+                let Some(said) = said else { continue };
+                if said["type"] == CHANGES {
+                    for change in said["data"].as_array().into_iter().flatten() {
+                        if change["object"] == OBJECT {
+                            live.change(&change["properties"]);
+                        }
+                    }
+                    send(socket, idle()).await?;
+                    desk.publish(live.readings(true, mic));
+                } else if said["type"] == SIGNAL && channel.is_gain(&said) {
+                    // Kept until the next second, not sent on as they come.
+                    live.gain(&said["args"], observed.as_deref());
+                }
+            }
+        }
+    }
+}

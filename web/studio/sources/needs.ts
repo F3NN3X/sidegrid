@@ -35,8 +35,8 @@ export interface Need {
   way?: Way;
 }
 
-/** What Sidegrid says of itself. Nothing of the user's is missing there. */
-const OWN = ["app", "alerts", "services"];
+/** What Sidegrid says of itself, or again of two others that stand there. Nothing of the user's is missing there. */
+const OWN = ["app", "alerts", "services", "onair"];
 /** What the chat is read with. */
 const CHATS = ["twitch", "youtube"];
 

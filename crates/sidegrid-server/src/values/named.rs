@@ -5,8 +5,17 @@ use crate::displays::may::May;
 use serde_json::{Map, Value};
 use sidegrid_sources::Host;
 
-/// The chat is read with these.
-const CHATS: [&str; 2] = ["twitch", "youtube"];
+/// What a value is read with that has no connection of its own: the chat, and what is on air. Any one of these is enough.
+pub fn read_with_others(name: &str) -> Option<&'static [&'static str]> {
+    let mut parts = name.split('.');
+    match (parts.next()?, parts.next()) {
+        ("chat", _) => Some(&["twitch", "youtube"]),
+        ("onair", Some("obs")) => Some(&["obs"]),
+        ("onair", Some("meld")) => Some(&["meld"]),
+        ("onair", _) => Some(&["obs", "meld"]),
+        _ => None,
+    }
+}
 
 impl Values {
     fn own_names(&self) -> Map<String, Value> {
@@ -63,8 +72,7 @@ impl Values {
         let is_place = crate::connections::kinds::own(&belongs).is_some_and(|kind| kind.place);
         let is_first = others.first().is_some_and(|first| first == id);
         let has_plain = others.len() == 1 || (is_place && is_first);
-        let chats = CHATS.iter().map(|kind| of(kind).len()).sum::<usize>();
-        let has_chat = CHATS.contains(&belongs.as_str()) && chats == 1;
+        let kinds: Vec<String> = all.iter().map(|(_, of)| of.clone()).collect();
         let id = id.to_string();
         Some(move |used: &str| {
             if let Some((package, _)) = belongs.split_once('/') {
@@ -73,6 +81,10 @@ impl Values {
                 };
                 return named(used).is_some_and(is_it);
             }
+            if let Some(with) = read_with_others(used) {
+                let there = kinds.iter().filter(|kind| with.contains(&kind.as_str()));
+                return with.contains(&belongs.as_str()) && there.count() == 1;
+            }
             let mut parts = used.split('.');
             let (first, second) = (parts.next().unwrap_or_default(), parts.next());
             if first == belongs && second.is_some_and(|part| part == id) {
@@ -80,7 +92,7 @@ impl Values {
             }
             let source = source_of(used).unwrap_or(first);
             let is_of_other = first == belongs && others.iter().any(|o| Some(o.as_str()) == second);
-            (source == belongs && has_plain && !is_of_other) || (source == "chat" && has_chat)
+            source == belongs && has_plain && !is_of_other
         })
     }
 }

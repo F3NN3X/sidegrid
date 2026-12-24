@@ -191,12 +191,36 @@ impl<'a> Check<'a> {
         chosen.get(id).filter(|_| !self.autos.contains(id))
     }
 
+    /// The one word that a text can be when it is a value as a whole: that of a value with only one, once the settings in its name are
+    /// known, as in {onair.{set.program}.program}. Not of a package's own values: their script can say words that the map doesn't have.
+    fn only_word(&self, text: &str) -> Option<Value> {
+        let mut name = text.strip_prefix('{')?.strip_suffix('}')?.to_string();
+        while let Some(start) = name.find("{set.") {
+            let end = start + name[start..].find('}')?;
+            let words = self.filled_in(&name[start + 5..end])?;
+            let [word] = words.as_slice() else {
+                return None;
+            };
+            name.replace_range(start..=end, word);
+        }
+        if name.starts_with("this.") {
+            return None;
+        }
+        let (_, _, def) = self.scope.entry(&name)?;
+        let words = def.get("map").filter(|_| def["type"] == "word")?;
+        let mut words = words.as_object()?.keys();
+        let word = words.next()?;
+        words.next().is_none().then(|| word.as_str().into())
+    }
+
     /// The command as it is sent from here. What is filled in while it runs can be anything.
     fn sent(&self, command: &str, with: Option<&Map<String, Value>>, adds_value: bool) -> Sent {
         let given = |value: &Value| match value.as_str().filter(|t| t.contains('{')) {
             Some(text) => self
                 .whole_setting(text)
-                .map_or(Given::Any, |value| Given::This(value.clone())),
+                .cloned()
+                .or_else(|| self.only_word(text))
+                .map_or(Given::Any, Given::This),
             None => Given::This(value.clone()),
         };
         let with = with.into_iter().flatten();

@@ -97,6 +97,21 @@ const valued = (value: number | boolean, kind: Kind | undefined): Word => {
   return kind === "number" ? Number(value) : as(value, kind);
 };
 
+/** The names a command is given, such as the program or the scene it is for, as they are now. */
+const meant = ({ with: given }: { with?: Record<string, Word> }, scope: Scope) =>
+  Object.entries(given ?? {}).flatMap(([key, word]) => {
+    if (typeof word !== "string" || pieces(word).length !== 1 || !word.startsWith("{")) return [];
+    const now = fill(word, scope);
+    return now === undefined || typeof now === "string" ? [[key, now]] : [];
+  });
+
+/** Those of each command. From where the widget remembers something they can be others, and that is meant. */
+function meantBy(all: readonly Action[], scope: Scope): string {
+  const own = all.findIndex((one) => "remember" in one);
+  const before = own < 0 ? all : all.slice(0, own);
+  return JSON.stringify(before.map((one) => ("do" in one ? meant(one, scope) : [])));
+}
+
 async function step(action: Action, scope: Scope, isSure: boolean, title?: string): Promise<Went> {
   const { source } = scope;
   if ("remember" in action) {
@@ -117,23 +132,37 @@ async function step(action: Action, scope: Scope, isSure: boolean, title?: strin
   return source.touch({ [Object.keys(action)[0]]: to, key: true });
 }
 
-/** What these come to. Undefined: nothing, so there is nothing to touch. `title`: that of what is touched, for what it opens. */
-export function deedOf(given: Actions | Action[] | undefined, scope: Scope, title?: string): Deed | undefined {
+/**
+ * What these come to. Undefined: nothing, so there is nothing to touch. `title`: that of what is touched, for what it opens. `touched`: what
+ * its commands were for when it was touched, if that isn't now.
+ */
+export function deedOf(
+  given: Actions | Action[] | undefined,
+  scope: Scope,
+  title?: string,
+  touched?: string,
+): Deed | undefined {
   const all = listed(given, scope);
   if (all.length === 0) return undefined;
   const commands = all.flatMap((one) => ("do" in one ? [one] : []));
   const asks = commands.map((one) => scope.about(scope.command(one.do))?.confirm);
   const needs = asks.includes("hold") ? "hold" : asks.includes("twice") ? "twice" : undefined;
+  const was = touched ?? meantBy(all, scope);
   const deed: Deed = {
     needs,
     of: JSON.stringify(all),
     isSent: commands.length > 0,
     run: async (isSure) => {
+      // While the finger was there, or before the second touch, the card can have gone on to another program. Asked only once: what one
+      // of these does can change what the next is given.
+      if (meantBy(all, scope) !== was) return not("What this is for has just changed.");
       for (const [i, one] of all.entries()) {
+        const now = i === 0 ? was : meantBy(all.slice(i), scope);
         const went = await step(one, scope, isSure, title);
         if (went.isDone) continue;
         // Those before it were done, and aren't done a second time.
-        if (went.asks) return { ...went, again: (isSure) => (deedOf(all.slice(i), scope, title) as Deed).run(isSure) };
+        if (went.asks)
+          return { ...went, again: (isSure) => (deedOf(all.slice(i), scope, title, now) as Deed).run(isSure) };
         return i < all.length - 1 && went.why ? { ...went, why: `${went.why} The rest wasn't done either.` } : went;
       }
       return DONE;

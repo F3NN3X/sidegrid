@@ -755,17 +755,23 @@ function exampleText(spec, level = 2) {
   return out;
 }
 
+/** What is there three times is listed once: a card can show OBS, Meld Studio, or whichever is on air. */
+const TWICE = /^onair\.(obs|meld)\./;
+const ONCE = "Each is there as `onair.obs.…` and `onair.meld.…` too, for one of the two.";
+
 function valuesText(level, compact = false) {
   const out = [];
   const dir = join(root, "builtin/sources");
   for (const name of readdirSync(dir).sort(byName)) {
     const s = JSON.parse(read(`builtin/sources/${name}/source.json`));
     if (!compact) out.push(`${"#".repeat(level)} ${s.title}`, "", plain(s.about ?? ""), "");
-    const values = Object.entries(s.values ?? {});
+    const every = Object.entries(s.values ?? {});
+    const values = every.filter(([k]) => !TWICE.test(k));
+    const once = values.length < every.length;
     if (compact) {
       const commands = Object.keys(s.commands ?? {}).map((k) => `\`${k}\``);
       out.push(
-        `- **${s.title}**: ${values.map(([k]) => `\`${k}\``).join(", ")}.${commands.length ? ` Commands: ${commands.join(", ")}.` : ""}`,
+        `- **${s.title}**: ${values.map(([k]) => `\`${k}\``).join(", ")}.${once ? ` ${ONCE}` : ""}${commands.length ? ` Commands: ${commands.join(", ")}.` : ""}`,
       );
       continue;
     }
@@ -773,6 +779,7 @@ function valuesText(level, compact = false) {
       out.push("| Name | What it is | Takes |", "| --- | --- | --- |");
       for (const [k, v] of values) out.push(`| \`${k}\` | ${cell(plain(v.label ?? ""))} | ${cell(valueKind(v))} |`);
       out.push("");
+      if (once) out.push(ONCE, "");
     }
     const commands = Object.entries(s.commands ?? {});
     if (commands.length) {

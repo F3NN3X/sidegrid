@@ -8192,7 +8192,7 @@
             },
             "stream": {
               "type": "boolean",
-              "description": "Keys may start and stop the stream in OBS. Left out: false."
+              "description": "Keys may start and stop the stream in OBS or Meld Studio. Left out: false."
             },
             "agents": {
               "type": "boolean",

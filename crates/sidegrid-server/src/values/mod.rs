@@ -28,6 +28,7 @@ use crate::store::Store;
 use about::About;
 use held::{Held, Slot, Told};
 use message::Listener;
+pub use named::read_with_others;
 use pattern::{Asked, Pattern};
 use pictures::{Picture, Pictures};
 use plugins::OfPlugins;

@@ -332,6 +332,31 @@ What is playing, in whatever app plays it.
 | `media.back` | Previous track | nothing |
 | `media.seek` | Go to a place in the track | value (number) |
 
+### Meld Studio
+
+Meld Studio: whether you are on air, with the scenes and the microphone.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `meld.connected` | Meld Studio is running | bool |
+| `meld.streaming` | Streaming | bool |
+| `meld.recording` | Recording | bool |
+| `meld.state` | On air | word: live, recording, off |
+| `meld.since` | On air since | time |
+| `meld.recording-since` | Recording since | time |
+| `meld.muted` | Microphone muted in Meld Studio | bool |
+| `meld.level` | Microphone volume in Meld Studio | number, % |
+| `meld.scenes` | Scenes | list of items with id, name, state |
+
+| Command | What it does | Needs |
+| --- | --- | --- |
+| `meld.scene` | Show a scene | scene (text) |
+| `meld.mic` | Mute the microphone in Meld Studio | nothing |
+| `meld.replay` | Save a clip | nothing |
+| `meld.screenshot` | Take a screenshot | nothing |
+| `meld.record` | Start or stop recording | nothing |
+| `meld.stream` | Start or stop the stream | nothing |
+
 ### OBS
 
 OBS Studio: whether you are on air, with the scenes and the speed of the stream.
@@ -361,6 +386,39 @@ OBS Studio: whether you are on air, with the scenes and the speed of the stream.
 | `obs.record` | Start or stop recording | nothing |
 | `obs.pause` | Pause or go on recording | nothing |
 | `obs.stream` | Start or stop the stream | nothing |
+
+### On air
+
+OBS or Meld Studio, whichever is on air, else the one that records, else the one that is connected.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `onair.auto.program` | Program | word:  |
+| `onair.auto.connected` | Is running | bool |
+| `onair.auto.streaming` | Streaming | bool |
+| `onair.auto.recording` | Recording | bool |
+| `onair.auto.state` | On air | word: live, recording, off |
+| `onair.auto.since` | On air since | time |
+| `onair.auto.recording-since` | Recording since | time |
+| `onair.auto.bitrate` | Stream speed | number, bit/s |
+| `onair.auto.fps` | Stream frame rate | number, fps |
+| `onair.auto.dropped` | Frames lost | number, % |
+| `onair.auto.muted` | Microphone muted | bool |
+| `onair.auto.paused` | Recording paused | bool |
+| `onair.auto.buffer` | Replay buffer running | bool |
+| `onair.auto.level` | Microphone level | number, % |
+| `onair.auto.scenes` | Scenes | list of items with id, name, state |
+
+Each is there as `onair.obs.…` and `onair.meld.…` too, for one of the two.
+
+| Command | What it does | Needs |
+| --- | --- | --- |
+| `onair.scene` | Show a scene | program (text), scene (text) |
+| `onair.mic` | Mute the microphone | program (text) |
+| `onair.replay` | Save the replay | program (text) |
+| `onair.record` | Start or stop recording | program (text) |
+| `onair.pause` | Pause or go on recording | program (text) |
+| `onair.stream` | Start or stop the stream | program (text) |
 
 ### This PC
 

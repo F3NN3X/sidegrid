@@ -2,7 +2,7 @@
   "format": 1,
   "title": "Buttons",
   "icon": "sliders",
-  "about": "Your own keys for touch: open a page, play music, press a Stream Deck key, switch OBS. A key can do more when held, or open more keys.",
+  "about": "Your own keys for touch: open a page, play music, press a Stream Deck key, switch OBS or Meld Studio. A key can do more when held, or open more keys.",
   "size": { "min": { "width": 180, "height": 120 }, "usual": { "width": 420, "height": 200 } },
   "settings": [
     {

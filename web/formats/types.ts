@@ -7199,7 +7199,7 @@ export interface SafetySettings {
    */
   try?: boolean;
   /**
-   * Keys may start and stop the stream in OBS. Left out: false.
+   * Keys may start and stop the stream in OBS or Meld Studio. Left out: false.
    */
   stream?: boolean;
   /**

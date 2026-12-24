@@ -24,6 +24,8 @@ export function offered(
 ): Offered[] {
   const lackOf = (id: string | undefined) => (id === undefined || state(id) === "stopped" ? AWAY : undefined);
   return can.flatMap((about): Offered[] => {
+    // For a card that shows either program. A key of the user's own names the one it is for.
+    if (about.of === "onair") return [];
     if (!about.name.includes("*")) {
       const source = sources.find(({ id }) => id === about.of);
       return [{ name: about.name, about, of: source?.title ?? inWords(about.of), lack: lackOf(source?.reader) }];
@@ -72,6 +74,7 @@ const LISTS: Readonly<Record<string, readonly string[]>> = {
   "wavelink.level channel": ["wavelink.channels", "wavelink.mixes"],
   "wavelink.mute channel": ["wavelink.channels", "wavelink.mixes"],
   "obs.scene scene": ["obs.scenes"],
+  "meld.scene scene": ["meld.scenes"],
   "deck.press deck": ["deck.decks"],
   "deck.press key": ["deck.{deck}.keys"],
   "deck.page deck": ["deck.decks"],

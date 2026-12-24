@@ -1,11 +1,19 @@
 # Programs you can control
 
-A key on a display can switch OBS, press a Stream Deck key, change the music and the sound, or start a program.
+A key on a display can switch OBS or Meld Studio, press a Stream Deck key, change the music and the sound, or start a program.
 
 ## What can be connected
 
-- **OBS Studio** and **Stream Deck** are added under [Connections](connections.md).
+- **OBS Studio**, **Meld Studio** and **Stream Deck** are added under [Connections](connections.md).
 - Music and volumes come from Windows, and **Wave Link** is found while it runs.
+
+## OBS and Meld Studio
+
+The widgets **On air**, **Stream control** and **Stream stats** work with both. **Program** says which one they show. **Automatic** is the one that is on air, else the one that records, else the one that is connected, and OBS when both do the same.
+
+A key goes to the program that the card showed when you touched it. If the card has gone on to the other one before you let go, nothing is done.
+
+Meld Studio tells less than OBS: not how fast the stream is, how many frames it has or loses, or how loud the microphone is. How long you have been on air is shown only when it began while Sidegrid was connected.
 
 ## Make a key
 
@@ -21,7 +29,7 @@ For a key that stays on every page, put it on [the page rail](pinned.md#the-page
 ## What may need your yes
 
 - To press Stream Deck keys, switch on **Press Stream Deck keys** for the display under [Screens](studio:screens).
-- To start and stop a stream, switch on **Start and stop the stream in OBS** in [Settings › Safety](settings:safety). The key has to be held.
+- To start and stop a stream, switch on **Start and stop the stream in OBS or Meld Studio** in [Settings › Safety](settings:safety). The key has to be held.
 
 ## Starting a program
 

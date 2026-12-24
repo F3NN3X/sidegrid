@@ -1,7 +1,10 @@
 use super::*;
+use crate::onair::link::{RETRY, socket_url};
+use crate::reading::State;
 use crate::{Recorder, start};
-use std::sync::Arc;
+use futures_util::SinkExt;
 use tokio::net::TcpListener;
+use tokio::time::timeout;
 use tokio_tungstenite::tungstenite::protocol::{CloseFrame, frame::coding::CloseCode};
 
 async fn hello(listener: &TcpListener) -> (Socket, Value) {
@@ -63,7 +66,7 @@ async fn exercise() {
         );
     };
     configure("wrong", "one");
-    let running = start(Arc::new(Obs), recorder.clone());
+    let running = start(Arc::new(Obs::default()), recorder.clone());
     let (mut socket, answer) = hello(&listener).await;
     assert_ne!(answer, auth("correct", "salt", "challenge"));
     // OBS says so with a close code, and then the password is not tried again until it changes.
@@ -141,7 +144,7 @@ async fn exercise() {
 
 #[test]
 fn a_saved_address_is_http_and_ws_is_allowed_too() {
-    let to = |a: &str| socket_url(a).map(|u| u.to_string());
+    let to = |a: &str| socket_url(Which::Obs, a).map(|u| u.to_string());
     assert_eq!(
         to("http://127.0.0.1:4455"),
         Ok("ws://127.0.0.1:4455/".into())
@@ -170,7 +173,7 @@ async fn a_connection_lost_on_the_way_is_not_running_and_is_tried_again() {
                     .with_secret("password", "correct"),
             ],
         );
-        let running = start(Arc::new(Obs), recorder.clone());
+        let running = start(Arc::new(Obs::default()), recorder.clone());
         let (socket, _) = hello(&listener).await;
         drop(socket);
         until(|| {
@@ -203,7 +206,7 @@ async fn a_recording_beside_a_stream_says_when_it_began() {
         let address = format!("ws://{}", listener.local_addr().unwrap());
         let connection = Connection::new("one", "OBS").with_address(&address);
         recorder.set_connections("obs", vec![connection.with_secret("password", "correct")]);
-        let running = start(Arc::new(Obs), recorder.clone());
+        let running = start(Arc::new(Obs::default()), recorder.clone());
         let mut socket = ready(&listener).await;
         for (id, duration) in [("GetStreamStatus", 60_000), ("GetRecordStatus", 5_000)] {
             let data = json!({"outputActive":true,"outputDuration":duration});

@@ -17,7 +17,7 @@ import { Stage } from "../engine/stage";
 import type { Outfit } from "../engine/theme/wardrobe";
 import { UNKNOWN } from "../engine/values/format";
 import { Known } from "../engine/values/known";
-import { Names, within } from "../engine/values/names";
+import { asItComes, Names, within } from "../engine/values/names";
 import type { Screen, Source as SourceFile, ThemeChoice, Widget, WireOwnScreen } from "../formats/types";
 import { boardOf, boardWidgets } from "./board";
 import { at, type Frame, fileOf, given, heard, tell } from "./given";
@@ -120,7 +120,9 @@ declare global {
 for (const [, name] of JSON.stringify(widgets).matchAll(/"symbol":"\{(?:[^{}"]*\.)?([\w-]+)\}"/g)) symbols.add(name);
 
 /** Those without which a widget only says that there is nothing to show. */
-const needs = Object.values(widgets).flatMap(({ needs }) => (needs === undefined ? [] : namesIn(needs)));
+const needs = Object.values(widgets).flatMap((widget) =>
+  widget.needs === undefined ? [] : namesIn(widget.needs).map((name) => asItComes(name, widget)),
+);
 const valued = new Map<Sample, Map<string, unknown>>();
 /** The values of a kind: the same ones for all pictures. */
 function valuesFor(sample: Sample) {

@@ -1,0 +1,54 @@
+import { expect, test } from "vitest";
+import type { Action, WireDo } from "../../formats/types";
+import type { Scope } from "../scope";
+import type { Went } from "../source";
+import { deedOf } from "./run";
+
+const CHANGED = { isDone: false, why: "What this is for has just changed." };
+
+/** A card that knows only these values, and what it sent. `does` is what comes of a command. */
+function card(values: Record<string, unknown>, does: (command: WireDo) => Went | undefined = () => undefined) {
+  const sent: WireDo[] = [];
+  const run = async (command: WireDo) => {
+    sent.push(command);
+    return does(command) ?? { isDone: true };
+  };
+  const raw = (name: string) => () => ({ value: values[name] });
+  const scope = { source: { run }, raw, now: (read: () => unknown) => read(), command: (name: string) => name };
+  return { sent, scope: { ...scope, about: () => undefined } as unknown as Scope };
+}
+const go = (command: string) => ({ do: command, with: { to: "{made.word}" } }) as Action;
+
+test("what the first step changes is what the next one is given", async () => {
+  const values = { "made.word": "one" };
+  const { sent, scope } = card(values, () => {
+    values["made.word"] = "two";
+    return undefined;
+  });
+  expect(await deedOf([go("made.a"), go("made.b")], scope)?.run(false)).toEqual({ isDone: true });
+  expect(sent.map((one) => one.with)).toEqual([{ to: "one" }, { to: "two" }]);
+});
+
+test("nothing is sent when any of it is for something else than when it was touched", async () => {
+  const values = { "made.word": "one" };
+  const { sent, scope } = card(values);
+  const deed = deedOf([{ do: "made.first" } as Action, go("made.a")], scope);
+  values["made.word"] = "two";
+  expect(await deed?.run(true)).toEqual(CHANGED);
+  expect(sent).toEqual([]);
+});
+
+test("the second touch that the server asked for is for what the first one was", async () => {
+  const values = { "made.word": "one" };
+  const { sent, scope } = card(values, ({ do: command, confirmed }) => {
+    if (command === "made.a") values["made.word"] = "two";
+    return command === "made.b" && !confirmed ? { isDone: false, asks: "twice" } : undefined;
+  });
+  const touch = () => deedOf([go("made.a"), go("made.b")], scope)?.run(false);
+  const first = await touch();
+  expect(await first?.again?.(true)).toEqual({ isDone: true });
+  expect(sent.at(-1)).toEqual({ do: "made.b", with: { to: "two" }, confirmed: true });
+  const other = await touch();
+  values["made.word"] = "three";
+  expect(await other?.again?.(true)).toEqual(CHANGED);
+});

@@ -154,7 +154,7 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/agents` | Coding agents: Claude Code and Codex: what each session does, how much of the limits is used, and the tokens with what they went to. | 300 x 220 | `view`, `agents`, `plan`, `sessions`, `tokens`, `made`, `style`, `percent`, `days` |
 | `sidegrid/alerts` | Alerts: The alerts and Windows' notifications that are there now and those that were, the newest first. | 240 x 110 | `view`, `history`, `limit` |
 | `sidegrid/batteries` | Batteries: How full the batteries of your mouse, keyboard and other devices are. | 150 x 130 | `view`, `device`, `icon`, `charge`, `percent`, `name`, `note`, `bolt`, `heading`, `devices`, `without`, `away`, `order` |
-| `sidegrid/buttons` | Buttons: Your own keys for touch: open a page, play music, press a Stream Deck key, switch OBS. | 180 x 120 | `buttons`, `columns` |
+| `sidegrid/buttons` | Buttons: Your own keys for touch: open a page, play music, press a Stream Deck key, switch OBS or Meld Studio. | 180 x 120 | `buttons`, `columns` |
 | `sidegrid/chat-feed` | Chat: The newest messages of your stream chat, with who is who and those that name you picked out. | 220 x 160 | `source`, `highlight`, `limit`, `colors` |
 | `sidegrid/clock` | Clock: The time and the date, here or in another time zone. | 160 x 100 | `face`, `show-seconds`, `zone` |
 | `sidegrid/cores` | Cores: The load, speed, power or voltage of every processor core, as a field of colour or as numbers. | 180 x 90 | `device`, `metric`, `values` |
@@ -184,7 +184,7 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/month` | Calendar: Today's date, the days of this month with the week number, and your next appointment. | 220 x 140 | none |
 | `sidegrid/now-playing` | Now playing: The track with its cover, how far it is, and keys for the music: a player for touch. | 240 x 140 | `look`, `art`, `artist`, `album`, `behind`, `colors`, `progress`, `timeline`, `times`, `keys`, `devices`, `bands`, `marks`, `gain`, `boost`, `floor`, `top`, `tilt`, `rise`, `fall` |
 | `sidegrid/numbers` | Lowest and highest: What values are now, with their lowest, average and highest of the last day. | 220 x 100 | `values` |
-| `sidegrid/on-air` | On air: Whether OBS is live, recording or neither, large enough for the whole room, and for how long. | 120 x 56 | `elapsed`, `show-seconds` |
+| `sidegrid/on-air` | On air: Whether OBS or Meld Studio is live, recording or neither, large enough for the whole room, and for how long. | 120 x 56 | `program`, `elapsed`, `show-seconds` |
 | `sidegrid/one-sound` | One sound: One output, microphone, app, Wave Link channel or mix: a large fader, a key that mutes it or leaves only it on, or keys for the output to use. | 170 x 120 | `view`, `of`, `does`, `pc`, `channels`, `mixes`, `outputs`, `name`, `icon`, `value` |
 | `sidegrid/page-keys` | Page keys: A key for each of your pages, with the one that is shown marked. | 120 x 72 | `pages`, `names`, `columns` |
 | `sidegrid/picture` | Picture: A picture of your own, or one from the internet. | 80 x 60 | `picture`, `fit`, `position`, `caption` |
@@ -197,8 +197,8 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/sources` | Data sources: Everything Sidegrid gets its values from, and whether it answers. | 200 x 100 | `view` |
 | `sidegrid/spotlight` | Game spotlight: The game you play, over its own picture. | 240 x 120 | `look`, `picture`, `logo`, `progress`, `figures`, `news` |
 | `sidegrid/steam-profile` | Steam profile: Your picture, status and level on Steam, and how many friends are there. | 220 x 110 | none |
-| `sidegrid/stream` | Stream control: OBS under your finger: its scenes, going live, recording, the microphone and the replay, with how long you have been on and who watches. | 220 x 120 | `mic`, `replay` |
-| `sidegrid/stream-stats` | Stream stats: How your stream does: who watches on Twitch and YouTube, and the speed, frame rate and lost frames from OBS. | 300 x 130 | `viewers`, `trend` |
+| `sidegrid/stream` | Stream control: OBS or Meld Studio under your finger: its scenes, going live, recording, the microphone and the replay, with how long you have been on and who watches. | 220 x 120 | `program`, `mic`, `replay` |
+| `sidegrid/stream-stats` | Stream stats: How your stream does: who watches on Twitch and YouTube, and the speed, frame rate and lost frames from OBS. | 300 x 130 | `program`, `viewers`, `trend` |
 | `sidegrid/strip` | Status bar: A thin bar, lying or standing, with what you choose at its start, in its middle and at its end. | 300 x 48 | `left`, `middle`, `right`, `display`, `above`, `dividers`, `shape`, `shown`, `show-seconds` |
 | `sidegrid/system` | System: Processor, graphics card, memory, drives and network in one card: those you choose, in your order. | 220 x 130 | `view`, `sections`, `cpu`, `gpu`, `more`, `rings`, `cores`, `graph`, `minutes`, `drives`, `drive`, `shows`, `adapter`, `direction`, `warm`, `hot` |
 | `sidegrid/temps` | Temperatures: Every temperature Sidegrid knows of this PC, the hottest first. | 200 x 110 | `view`, `order`, `limits`, `fans`, `warm`, `hot` |
