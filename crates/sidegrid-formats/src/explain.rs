@@ -337,7 +337,7 @@ fn alternatives(
     let meant: Vec<&Form> = forms.iter().filter(|f| !f.unmeant).collect();
 
     if meant.is_empty() {
-        let keys: Vec<&str> = forms.iter().filter_map(|f| f.key.as_deref()).collect();
+        let keys = words(forms.iter());
         // What every kind may have says nothing about which kind this is.
         let common: Vec<&str> = forms.first().map_or(Vec::new(), |first| {
             first
@@ -406,11 +406,8 @@ fn alternatives(
         return;
     }
 
-    let named: Vec<&str> = meant
-        .iter()
-        .filter_map(|f| f.key.as_deref())
-        .filter(|k| instance.get(*k).is_some())
-        .collect();
+    let mut named = words(meant.iter().copied());
+    named.retain(|k| instance.get(*k).is_some());
     if named.len() > 1 {
         let words = named
             .iter()
@@ -428,6 +425,7 @@ fn alternatives(
 
     // Several plain forms of one value: the errors are all about the value itself, so none of them says more than the others.
     if meant.len() > 1
+        && !instance.is_object()
         && meant
             .iter()
             .all(|f| f.errors.iter().all(|e| e.instance_path().as_str() == here))
@@ -441,11 +439,26 @@ fn alternatives(
         return;
     }
 
-    if let Some(form) = meant.iter().min_by_key(|f| f.errors.len()) {
+    let strange = |form: &Form| {
+        let fields = instance.as_object().into_iter().flat_map(|o| o.keys());
+        fields.filter(|k| !form.props.contains(&k.as_str())).count()
+    };
+    if let Some(form) = meant.iter().min_by_key(|f| (strange(f), f.errors.len())) {
         for e in form.errors {
             explain(e, sink);
         }
     }
+}
+
+/// The words that forms start with, each once: the keys and the widgets of a rail start with the same.
+fn words<'a>(forms: impl Iterator<Item = &'a Form<'a>>) -> Vec<&'a str> {
+    let mut all: Vec<&str> = Vec::new();
+    for word in forms.filter_map(|f| f.key.as_deref()) {
+        if !all.contains(&word) {
+            all.push(word);
+        }
+    }
+    all
 }
 
 /// Forms told apart by a constant `type`, as settings are: an unknown type gets the nearest, and a known one only its own errors.

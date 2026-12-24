@@ -1935,6 +1935,19 @@ fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
             "both \"edge\" and \"at\"",
         ),
         (
+            vec![
+                ("/pinned/0/rail/2/title".into(), None),
+                ("/pinned/0/rail/2/key".into(), Some(json!("home"))),
+            ],
+            "pinned[0].rail[2]",
+            "needs \"title\"",
+        ),
+        (
+            vec![("/pinned/0/rail/3/wigdet".into(), Some(json!("a")))],
+            "pinned[0].rail[3].wigdet",
+            "no \"wigdet\"",
+        ),
+        (
             vec![("/pinned/0/size".into(), None)],
             "pinned[0]",
             "needs \"size\"",
