@@ -13,11 +13,9 @@ Drop it on the studio, or in Edit press **File** and then **Open a file…**. Si
 3. For a page or a screen, choose under **With its alerts** whether alerts go along: **None**, those **Of this screen**, which name it or a page or a card in it, or **All**.
 4. Read what is **In the file** and what is **Left out**, and press **Save the file**. It goes with your downloads.
 
-Sidegrid leaves out the addresses, keys and names of yours that it recognises. It can't recognise them all, so check your titles, texts and pictures before you give it away.
-
 An alert that shows notifications goes without the programs it is for. What you allowed on this PC never goes along.
 
-[Share something you made](own-packages.md#share-something-you-made) says what the file holds, and how to make a package of it for Themely.
+[Share something you made](own-packages.md#share-something-you-made) says what the file holds, what you have to check yourself before you give it away, and how to make a package of it for Themely.
 
 **Save as template**, under **File** in Edit, keeps a screen as something new screens can start from.
 
@@ -44,8 +42,8 @@ Sidegrid first makes a backup of how it is now, so you can go back.
 
 Make a backup, save it elsewhere, and on the new PC press **Use a backup** at [the first start](studio:first-run), or choose it under Settings › Backups.
 
-What is set under **Start**, **Network** and **Safety**, and what a display may do on the PC, don't come along. Set them again on the new PC.
+What is set under **Start**, **Network**, **Updates** and **Safety**, which programs' notifications are read, and what a display may do on the PC, don't come along. Set them again on the new PC.
 
 ## Reset everything
 
-**Reset everything…**, in [Settings › Troubleshoot](settings:trouble), takes away your screens, widgets, themes, library, settings, rules, displays, other PCs that may edit, and connections. It makes a backup first, and if that can't be made nothing is changed. Installed packages stay, and so does your sign-in to Themely. Sign out in the [Marketplace](studio:marketplace).
+**Reset everything…**, in [Settings › Troubleshoot](settings:trouble), takes away your screens, widgets, themes, library, settings, rules, displays, other PCs that may edit, and connections. It makes a backup first, and if that can't be made nothing is changed. Installed packages and remotes stay, and so does your sign-in to Themely. Sign out in the [Marketplace](studio:marketplace).

@@ -14,7 +14,7 @@ A key on a display can switch OBS, press a Stream Deck key, change the music and
 3. Under **When touched**, press **Choose what it does**, or **And then** for one more step.
 4. Choose **Go to a page**, **Do something**, **Start a program**, **Open more keys** or **Show another screen**.
 
-**When held** gives a key a second thing to do. Other widgets have the same under **Tap and hold**, as **When tapped** and **When held**. Under **Presets**, **OBS** puts keys for OBS in the place of the keys that are there.
+**When held** gives a key a second thing to do. Other widgets have the same under **Tap, hold and swipe**, as **When tapped** and **When held**. Under **Presets**, **OBS** puts keys for OBS in the place of the keys that are there.
 
 For a key that stays on every page, put it on [the page rail](pinned.md#the-page-rail).
 

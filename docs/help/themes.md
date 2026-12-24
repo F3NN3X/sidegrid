@@ -18,6 +18,7 @@ A **Palette** is the same theme in other colours. A picture behind the cards is 
 
 - **Colours**: change one under **Colours of** and the name of the palette, or add **Another colour**.
 - **One part**: click it on the page, or choose it under **One part**. Then change its text and its box, such as the edge, the corners and the shadow.
+- **Options** are choices that some themes bring themselves.
 - **Effects** and **Ornaments** are there when the theme has some, and each one can be switched off. Effects that move may contain flashing.
 
 What you change belongs to the theme, so every screen that wears it has it too. The button under your changes takes all of them back at once.

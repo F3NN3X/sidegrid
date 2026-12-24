@@ -10,7 +10,7 @@ Open [Installed](studio:marketplace/installed), and press **Install from a file*
 - If you are making a data source yourself, type its folder under **Or the folder of a package**, and press **Look**.
 - When nobody has signed a package that has code, such as a data source or the script of a widget, you press and hold **Hold to install**. Install it only when you trust where you got it.
 
-A folder, or a file that Themely hasn't signed, is never updated by itself. Press **Update from a file** beside it, and choose the newer file.
+A folder, or a file that Themely hasn't signed, is never updated by itself: see [A newer one](packages.md#a-newer-one).
 
 ## Share something you made
 
