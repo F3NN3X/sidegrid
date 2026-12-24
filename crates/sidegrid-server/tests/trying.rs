@@ -102,9 +102,10 @@ impl Shop {
         let (_, told) = self.studio.ask("POST", path, &Value::Null);
         let code = told["signIn"]["code"].as_str().expect("a code");
         self.themely.press("approve", code);
+        // What is in the library is asked for last, and with the sign-in too.
         self.studio.wait("it is signed in", || {
             let told = self.studio.get("/api/market-account");
-            (told["state"] == "in" && told["asked"].is_u64()).then_some(())
+            (told["state"] == "in" && told["library"].is_object()).then_some(())
         });
     }
 
