@@ -10,7 +10,7 @@ const USAGE: &str = "usage: sidegrid-server [--app <pid> [program]]
        sidegrid-server --forget-scripts
           removes what Windows keeps for the scripts of packages, before it is taken off this PC
        sidegrid-server --forget-data
-          deletes everything Sidegrid 2 keeps on this PC: screens, settings and backups. Nothing of Sidegrid 1
+          deletes everything this Sidegrid keeps on this PC: screens, settings and backups. Nothing of Sidegrid 1
   SIDEGRID_DATA_DIR  the data folder
   SIDEGRID_PORT      the port, 0 for one that is free
   SIDEGRID_SOURCES   the only sources to read, such as clock,sensor-api. Themely is asked only with themely among them
