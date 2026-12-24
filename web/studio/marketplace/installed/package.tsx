@@ -10,6 +10,7 @@ import { Uses } from "../../draw/uses.tsx";
 import { Inside } from "../../frame/open/inside.tsx";
 import { MayList } from "../../frame/open/package-question.tsx";
 import { ask as askServer } from "../../server.ts";
+import { Looks } from "./looks.tsx";
 import styles from "./package.module.css";
 
 const DOTS: Record<WirePackage["state"], State> = {
@@ -28,6 +29,8 @@ const LACKS: Record<Exclude<WirePackageNeed["state"], "ok">, string> = {
 
 interface Props {
   own: WirePackage;
+  /** Its pictures on Themely, when it is there. */
+  pictures: readonly string[] | undefined;
   /** Somebody was sent here for this one. */
   on: boolean;
   /** Something goes on with one of them. */
@@ -86,6 +89,7 @@ function UsedBy({ told }: { told: WireUses | null | undefined }) {
 /** One that is installed: what is in it, what it needs and may do, what uses it, and removing it. */
 export function Package({
   own,
+  pictures,
   on,
   busy,
   onLook,
@@ -170,6 +174,7 @@ export function Package({
             </Button>
           </div>
         )}
+        {own.state === "ok" && <Looks own={own} pictures={pictures} />}
         {own.inside && <Inside inside={own.inside} />}
         {lacks.map(({ id, title, version, state }) => (
           <Note key={id}>

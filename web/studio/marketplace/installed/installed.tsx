@@ -148,6 +148,7 @@ export function Installed({ here: { packages, unread, look }, market, account, a
                   <Package
                     key={own.id}
                     own={own}
+                    pictures={market?.packages.find(({ id }) => id === own.id)?.shown?.pictures}
                     on={own.id === asked}
                     busy={busy !== ""}
                     onLook={() => choose(() => ask(`/api/packages/${own.id}/offer`, { method: "POST" }))}

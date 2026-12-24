@@ -1,0 +1,23 @@
+/* One line: what has no room in it isn't seen, and so isn't drawn. */
+.looks {
+  display: flex;
+  gap: 10px;
+  overflow: hidden;
+}
+
+/* All are as high, and none is wider than its row. */
+.looks > span {
+  flex: none;
+  width: calc(var(--shape) * 124px);
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--desk);
+}
+
+.looks > .picture {
+  display: grid;
+  width: 220px;
+  height: 124px;
+}
