@@ -6,6 +6,7 @@ use super::endpoints::Sound;
 use super::notify::{Msg, Waker};
 use super::{Busy, HUNG};
 use crate::audio::average::Average;
+use crate::audio::follow::Follow;
 use crate::audio::spectrum::{self, WINDOW};
 use crate::audio::{Act, Channel, Kind, Level, Levels, Link, Machine, Measure};
 use crate::reading::Stop;
@@ -84,7 +85,9 @@ impl Machine for System {
 struct Measuring<M = Meter, L = Loopback> {
     on: Measure,
     meters: HashMap<String, (M, Average)>,
-    /// The outputs that are heard, by channel id. One that is in use and chosen too is heard once.
+    /// The output that the sound by pitch is of.
+    follow: Follow,
+    /// The outputs that are heard, by channel id. One that is followed and chosen too is heard once.
     heard: HashMap<String, Heard<L>>,
     /// When what could not be opened is tried again, by channel id.
     retry: HashMap<String, Instant>,
@@ -126,11 +129,23 @@ fn device_of(sound: &Sound, channel: &str) -> Option<IMMDevice> {
     sound.device(id)
 }
 
+impl Measure {
+    /// Whether this one's meter is read. To follow the sound, those of all outputs are.
+    fn meter_of(&self, channel: &Channel) -> bool {
+        match channel.kind {
+            Kind::Output => self.meters || self.spectrum,
+            Kind::Input => self.meters,
+            Kind::App => false,
+        }
+    }
+}
+
 impl<M, L> Measuring<M, L> {
     fn new() -> Self {
         Self {
             on: Measure::default(),
             meters: HashMap::new(),
+            follow: Follow::default(),
             heard: HashMap::new(),
             retry: HashMap::new(),
             heard_retry: HashMap::new(),
@@ -140,19 +155,26 @@ impl<M, L> Measuring<M, L> {
     /// Takes another wish, and closes what nobody asks for any more: after the last one no levels are read that would do it.
     fn want(&mut self, on: Measure, channels: &[Channel]) {
         self.on = on;
-        if !self.on.meters {
-            self.meters.clear();
-            self.retry.clear();
+        let metered = |id: &String| channels.iter().any(|c| c.id == *id && self.on.meter_of(c));
+        self.meters.retain(|id, _| metered(id));
+        self.retry.retain(|id, _| metered(id));
+        if !self.on.spectrum {
+            self.follow.forget();
         }
         self.close_others(channels);
     }
 
+    /// The output that is followed, or the one in use before anything was measured.
     fn playing(&self, channels: &[Channel]) -> Option<String> {
-        let playing = channels.iter().find(|c| c.in_use && self.on.spectrum);
+        let is_it = |c: &&Channel| match self.follow.id() {
+            Some(id) => c.id == id,
+            None => c.in_use,
+        };
+        let playing = channels.iter().find(is_it).filter(|_| self.on.spectrum);
         playing.map(|c| c.id.clone())
     }
 
-    /// Closes every output but the one in use and those that were chosen, as far as they are there. Gives those.
+    /// Closes every output but the one that is followed and those that were chosen, as far as they are there. Gives those.
     fn close_others(&mut self, channels: &[Channel]) -> Vec<String> {
         let is_there = |id: &&String| channels.iter().any(|c| c.id == **id);
         let mut wanted: Vec<String> = self.playing(channels).into_iter().collect();
@@ -170,10 +192,10 @@ impl<M, L> Measuring<M, L> {
 impl Measuring {
     fn levels(&mut self, sound: &Sound, channels: &[Channel]) -> Levels {
         let mut levels = Levels::default();
-        if self.on.meters {
+        if self.on.meters || self.on.spectrum {
             self.meters
                 .retain(|id, _| channels.iter().any(|c| &c.id == id));
-            for c in channels.iter().filter(|c| c.kind != Kind::App) {
+            for c in channels.iter().filter(|c| self.on.meter_of(c)) {
                 if !self.meters.contains_key(&c.id) {
                     if self.retry.get(&c.id).is_some_and(|at| *at > Instant::now()) {
                         continue;
@@ -209,11 +231,26 @@ impl Measuring {
                 }
             }
         }
+        if self.on.spectrum {
+            let is_output = |id: &str| {
+                let mut all = channels.iter();
+                all.any(|c| c.kind == Kind::Output && c.id == id)
+            };
+            let own = levels.devices.iter().filter(|level| is_output(&level.id));
+            let own: Vec<_> = own
+                .map(|level| (level.id.as_str(), level.left.max(level.right)))
+                .collect();
+            let in_use = channels.iter().find(|c| c.in_use).map(|c| c.id.as_str());
+            self.follow.look(&own, in_use, Instant::now());
+        }
+        if !self.on.meters {
+            levels.devices.clear();
+        }
         self.pitch(sound, channels, &mut levels);
         levels
     }
 
-    /// Hears the output in use and those that were chosen, and closes all others.
+    /// Hears the output that is followed and those that were chosen, and closes all others.
     fn pitch(&mut self, sound: &Sound, channels: &[Channel], levels: &mut Levels) {
         let playing = self.playing(channels);
         for id in self.close_others(channels) {
@@ -430,10 +467,10 @@ mod tests {
         assert_eq!(open(), (3, 2), "one that was chosen isn't any more");
         on.meters = false;
         measuring.want(on.clone(), &channels);
-        assert_eq!(open(), (0, 2), "no meters");
+        assert_eq!(open(), (3, 2), "the sound is followed by the meters");
         on.spectrum = false;
         measuring.want(on, &channels);
-        assert_eq!(open(), (0, 1), "the one in use isn't heard");
+        assert_eq!(open(), (0, 1), "nothing is followed");
         measuring.want(Measure::default(), &channels);
         assert_eq!(open(), (0, 0), "nobody looks");
     }

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Sound",
-  "about": "The sound that is playing, by pitch, as large as the card. Of the output in use, or of up to four that you choose.",
+  "about": "The sound that is playing, by pitch, as large as the card. Of the output that plays, or of up to four that you choose.",
   "icon": "music",
   "size": { "min": { "width": 120, "height": 60 }, "usual": { "width": 420, "height": 200 } },
   "needs": "audio.outputs",
@@ -11,7 +11,7 @@
       "type": "choice",
       "id": "devices",
       "title": "Outputs",
-      "hint": "None chosen: the one in use. At most four, one below the other.",
+      "hint": "None chosen: the one that plays. At most four, one below the other.",
       "many": true,
       "from": "audio.outputs",
       "default": []

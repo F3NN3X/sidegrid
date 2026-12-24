@@ -2,6 +2,7 @@
 //! Windows is read on threads of its own (`win.rs`, `capture/`) and tells by Core Audio's notifications when something changes;
 //! this file turns that into values, and the commands into acts.
 pub(crate) mod average;
+pub(crate) mod follow;
 mod pitch;
 mod solo;
 pub(crate) mod spectrum;
@@ -68,7 +69,7 @@ pub enum Act {
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Measure {
     pub meters: bool,
-    /// The sound by pitch of the output in use.
+    /// The sound by pitch of the output that is heard.
     pub spectrum: bool,
     /// And of these outputs, by their channel ids.
     pub pitch: Vec<String>,

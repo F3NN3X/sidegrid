@@ -172,7 +172,7 @@ You choose: View, Sound of, The key, Channel, Wave Link channel, Wave Link mix, 
 
 ### Sound
 
-The sound that is playing, by pitch, as large as the card. Of the output in use, or of up to four that you choose.
+The sound that is playing, by pitch, as large as the card. Of the output that plays, or of up to four that you choose.
 
 You choose: Outputs, Bars, Marks where it was loudest, Sensitivity, Make quiet sound larger, Bars from, Bars up to, Lift high pitches, Time to rise, Time to fall, Names of the outputs, The track above it.
 
