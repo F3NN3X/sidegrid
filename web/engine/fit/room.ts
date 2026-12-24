@@ -129,7 +129,8 @@ export function shed(lacks: Lack[], drops: Drop[]): number[] | undefined {
   const count = orders.findIndex((_, i) => isEnough(orders.slice(0, i + 1)));
   if (count < 0) return undefined;
   let gone = orders.slice(0, count + 1);
-  for (const order of gone) {
+  // What turns out to help nothing comes back, the most important first.
+  for (const order of gone.toReversed()) {
     const others = gone.filter((one) => one !== order);
     if (isEnough(others)) gone = others;
   }

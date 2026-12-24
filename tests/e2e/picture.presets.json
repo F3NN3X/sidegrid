@@ -5,10 +5,14 @@
     "batteries: narrow-single is not drawn",
     "fps: low is not drawn",
     "memory: narrow is not drawn",
+    "now-playing: small is not drawn",
     "now-playing: low is not drawn",
+    "now-playing: small-record is not drawn",
     "now-playing: low-record is not drawn",
+    "now-playing: low-sound is not drawn",
     "on-air: narrow is not drawn",
     "playing: narrow is not drawn",
+    "spotlight: low-logo is not drawn",
     "stream: low is not drawn"
   ]
 }

@@ -32,7 +32,7 @@
                 "if": "steam.icon",
                 "id": "icon",
                 "optional": "Icon",
-                "drop": 5
+                "drop": 1
               },
               { "text": "{steam.status}", "style": "label", "grow": 1 },
               {
@@ -41,7 +41,7 @@
                 "if": "steam.session",
                 "id": "session",
                 "optional": "Session",
-                "drop": 4
+                "drop": 5
               }
             ],
             "gap": 8,
@@ -57,7 +57,7 @@
                 "if": { "value": "steam.today", "above": 0 },
                 "id": "today",
                 "optional": "All games today",
-                "drop": 3
+                "drop": 4
               },
               {
                 "stat": "steam.average",
@@ -65,7 +65,7 @@
                 "if": "steam.average",
                 "id": "average",
                 "optional": "Average, all games",
-                "drop": 2
+                "drop": 3
               }
             ],
             "gap": 4,
@@ -87,7 +87,7 @@
             "if": { "value": "steam.all", "above": -1 },
             "id": "achievements",
             "optional": "Achievements",
-            "drop": 1
+            "drop": 2
           }
         ],
         "gap": 8,

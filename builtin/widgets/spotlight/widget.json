@@ -69,6 +69,7 @@
   ],
   "pick": [
     { "if": { "value": "set.look", "is": "poster" }, "use": "poster" },
+    { "below": { "height": 110 }, "if": { "value": "set.look", "is": "logo" }, "use": "low-logo" },
     { "if": { "value": "set.look", "is": "logo" }, "use": "logo" },
     { "if": { "value": "set.look", "is": "line" }, "use": "line" },
     { "if": { "value": "set.look", "is": "music" }, "use": "music" },
@@ -306,7 +307,7 @@
       "col": [
         {
           "row": [
-            { "image": "steam.icon", "style": "cover", "size": "L", "if": "steam.icon", "drop": 5 },
+            { "image": "steam.icon", "style": "cover", "size": "L", "if": "steam.icon", "drop": 2 },
             {
               "col": [
                 {
@@ -315,7 +316,7 @@
                   "size": "XS",
                   "id": "status",
                   "optional": "Status",
-                  "drop": 4
+                  "drop": 5
                 },
                 { "text": "{steam.game}", "style": "title", "size": "L", "lines": 3 }
               ],
@@ -323,14 +324,14 @@
               "grow": 2
             },
             { "stat": "game.fps", "label": "Frame rate", "over": true, "grow": 1, "if": "game.running", "drop": 1 },
-            { "stat": "steam.session", "label": "Session", "over": true, "grow": 1, "if": "steam.session", "drop": 2 },
+            { "stat": "steam.session", "label": "Session", "over": true, "grow": 1, "if": "steam.session", "drop": 3 },
             {
               "stat": "steam.achievements",
               "label": "Achievements",
               "over": true,
               "grow": 1,
               "if": { "value": "steam.achievements", "above": -1 },
-              "drop": 3
+              "drop": 4
             }
           ],
           "gap": 16,
@@ -370,7 +371,7 @@
               "align": "center",
               "id": "status",
               "optional": "Status",
-              "drop": 2
+              "drop": 4
             },
             {
               "col": [
@@ -394,7 +395,7 @@
             },
             {
               "row": [
-                { "image": "media.cover", "style": "cover", "size": "L", "if": "media.cover", "drop": 2 },
+                { "image": "media.cover", "style": "cover", "size": "L", "if": "media.cover", "drop": 1 },
                 {
                   "col": [
                     { "text": "{media.title}" },
@@ -599,6 +600,72 @@
             }
           ],
           "gap": 8,
+          "grow": 1,
+          "if": "steam.game"
+        },
+        {
+          "col": [
+            { "text": "No game yet", "size": "M", "lines": 2, "align": "center" },
+            { "text": "What you play on Steam shows here", "style": "label", "lines": 3, "align": "center", "drop": 1 }
+          ],
+          "gap": 4,
+          "justify": "center",
+          "grow": 1,
+          "if": "!steam.game"
+        }
+      ]
+    },
+    "low-logo": {
+      "col": [
+        {
+          "row": [
+            {
+              "col": [
+                {
+                  "image": "steam.logo",
+                  "fit": "contain",
+                  "align": "center",
+                  "grow": 1,
+                  "if": { "all": ["steam.logo", "set.logo"] }
+                },
+                {
+                  "text": "{steam.game}",
+                  "style": "title",
+                  "size": "XL",
+                  "lines": 3,
+                  "if": { "any": ["!steam.logo", "!set.logo"] },
+                  "align": "center"
+                }
+              ],
+              "grow": 1,
+              "justify": "center"
+            },
+            {
+              "col": [
+                {
+                  "text": "Session {steam.session}",
+                  "style": "label",
+                  "if": "steam.session",
+                  "id": "session",
+                  "optional": "Session",
+                  "drop": 2,
+                  "align": "end"
+                },
+                {
+                  "text": "{steam.played} played",
+                  "style": "label",
+                  "if": { "value": "steam.played", "above": -1 },
+                  "id": "played",
+                  "optional": "Played",
+                  "drop": 1,
+                  "align": "end"
+                }
+              ],
+              "gap": 2,
+              "justify": "center"
+            }
+          ],
+          "gap": 16,
           "grow": 1,
           "if": "steam.game"
         },

@@ -18,7 +18,7 @@ export const wornOn = ({
 export const oneCard = (worn: ReturnType<typeof wornOn>, card: Card, width: number, height: number): Screen => ({
   format: 1,
   title: "One card",
-  size: { width: Math.max(100, Math.round(width)), height: Math.max(100, Math.round(height)) },
+  size: { width: Math.max(1, Math.round(width)), height: Math.max(1, Math.round(height)) },
   grid: { columns: 1, rows: 1, gap: 0, pad: 0 },
   ...worn,
   pages: [{ id: "one", title: "One", cards: [{ ...card, at: [0, 0, 1, 1] }] }],
