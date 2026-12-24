@@ -1,5 +1,4 @@
-import { useMemo } from "react";
-import type { Page, Screen, ThemeChoice } from "../../formats/types.ts";
+import type { Screen, ThemeChoice } from "../../formats/types.ts";
 import { Note } from "../../ui/note.tsx";
 import type { Around } from "../draw/around.ts";
 import type { Arranged } from "../draw/arrange/arrange.ts";
@@ -12,15 +11,6 @@ import { Themes } from "../pick/theme/themes.tsx";
 import styles from "./first-run.module.css";
 
 const wornBy = (theme: ThemeChoice) => (typeof theme === "string" ? theme : theme.use);
-
-const bare = (size: Screen["size"]): Screen => ({
-  format: 1,
-  title: "",
-  size,
-  grid: { columns: 12, rows: 12 },
-  theme: "sidegrid/classic",
-  pages: [{ id: "main", title: "Main", cards: [] }],
-});
 
 interface Props {
   around: Around;
@@ -38,11 +28,7 @@ interface Props {
 
 export function StartWith({ around, starts, widgets, size, start, usual, found, onFrom, theme, onTheme }: Props) {
   const { width, height } = size;
-  const screen = useMemo(
-    () => (found && "screen" in found ? found.screen : bare({ width, height })),
-    [found, width, height],
-  );
-  const worn = theme ?? wornBy(screen.theme);
+  const worn = theme ?? (found && "screen" in found ? wornBy(found.screen.theme) : "sidegrid/classic");
   return (
     <>
       <Starts
@@ -58,15 +44,7 @@ export function StartWith({ around, starts, widgets, size, start, usual, found, 
       {around.themes.size > 1 && (
         <section>
           <h3>What it wears</h3>
-          <Themes
-            themes={around.themes}
-            name={start?.name ?? "mine/new"}
-            screen={screen}
-            page={screen.pages[0] as Page}
-            shown={{ use: worn }}
-            worn={worn}
-            onTheme={onTheme}
-          />
+          <Themes themes={around.themes} known={around.known} shown={{ use: worn }} worn={worn} onTheme={onTheme} />
         </section>
       )}
     </>

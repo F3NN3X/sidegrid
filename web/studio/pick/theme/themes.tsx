@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
-import type { Page, Screen, Theme, ThemeChoice } from "../../../formats/types.ts";
+import type { Screen, Theme, ThemeChoice, WireValue } from "../../../formats/types.ts";
 import type { Part } from "../../draw/around.ts";
 import { useRested } from "../../draw/rested.ts";
 import { useMistake } from "../../draw/worn.ts";
@@ -8,10 +8,8 @@ import styles from "./themes.module.css";
 
 interface Props {
   themes: ReadonlyMap<string, Part<Theme>>;
-  /** The screen's name, such as `mine/desk`, and what is drawn of it. */
-  name: string;
-  screen: Screen;
-  page: Page;
+  /** What each value is: those of the mock-up are made up. */
+  known: readonly WireValue[];
   /** The theme that is seen now, with what was chosen for it. */
   shown: Exclude<ThemeChoice, string>;
   /** The one that is on. It is another one while one is only tried. */
@@ -31,27 +29,44 @@ function Broken({ name }: { name: string }) {
   return <p>{`${name.slice(name.indexOf("/") + 1)} can't be used now. ${more}`}</p>;
 }
 
-/** All themes there are, each drawn on this page. */
-export function Themes({ themes, name, screen, page, shown, worn, onTheme }: Props) {
-  // The page alone, in the px it has on its display.
-  const base = useRested(
-    useMemo((): Screen => {
-      const { title, size, grid, pinned, cards, font, background } = screen;
-      const { theme: _, ...rest } = page;
-      const more = { ...(pinned && { pinned }), ...(cards && { cards }), ...(font && { font }) };
-      const own = { ...more, ...(background && { background }) };
-      return { format: 1, title, size, grid, theme: "", ...own, pages: [rest] };
-    }, [screen, page]),
-  );
+/** Windows itself says it, so it is there with no program that reads sensors. */
+const MEMORY = (style: string, name: string) => ({ settings: { value: "mem.load", style, name } });
+/** What every theme is shown on: a gauge, bars, a graph and a clock, the same for all, so that they can be told apart and are drawn quickly. */
+const MOCK_UP: Screen = {
+  format: 1,
+  title: "Theme",
+  size: { width: 640, height: 360 },
+  grid: { columns: 2, rows: 5, gap: 10, pad: 10 },
+  theme: "",
+  pages: [
+    {
+      id: "one",
+      title: "One",
+      cards: [
+        { id: "clock", widget: "sidegrid/clock", at: [0, 0, 1, 2] },
+        { id: "memory", widget: "sidegrid/memory", at: [0, 2, 1, 3] },
+        { id: "gauge", widget: "sidegrid/value", at: [1, 0, 1, 3], ...MEMORY("gauge", "Gauge") },
+        { id: "graph", widget: "sidegrid/value", at: [1, 3, 1, 2], ...MEMORY("graph", "Graph") },
+      ],
+    },
+  ],
+};
+/** The sources its widgets read. Values are made up only for these. */
+const READS = ["mem", "now"];
+
+/** All themes there are, each on the same mock-up. The one that is chosen is seen on the page itself. */
+export function Themes({ themes, known, shown, worn, onTheme }: Props) {
+  const read = useMemo(() => known.filter(({ id }) => READS.includes(id.split(".")[0])), [known]);
   const now = useRested(shown);
-  const all = useMemo(
+  // Each stays the same object when another one is chosen, so that only the chosen one is drawn again.
+  const plain = useMemo(
     () =>
-      [...themes.values()].map(({ name: use, doc }) => ({
-        id: use,
-        title: doc?.title,
-        screen: { ...base, theme: use === now.use ? now : use },
-      })),
-    [themes, base, now],
+      [...themes.values()].map(({ name: id, doc }) => ({ id, title: doc?.title, screen: { ...MOCK_UP, theme: id } })),
+    [themes],
+  );
+  const all = useMemo(
+    () => plain.map((one) => (one.id === now.use ? { ...one, screen: { ...MOCK_UP, theme: now } } : one)),
+    [plain, now],
   );
   const list = useRef<HTMLDivElement>(null);
   // The one that is on can be far down.
@@ -71,7 +86,15 @@ export function Themes({ themes, name, screen, page, shown, worn, onTheme }: Pro
       <section key={title} className={styles.themes}>
         <h2>{title}</h2>
         {options.length > 0 && (
-          <Pictures isWhole label={title} name={name} options={options} value={shown.use} onValue={onTheme} />
+          <Pictures
+            isWhole
+            label={title}
+            name="mine/theme"
+            known={read}
+            options={options}
+            value={shown.use}
+            onValue={onTheme}
+          />
         )}
         {broken.map(({ id }) => (
           <Broken key={id} name={id} />
