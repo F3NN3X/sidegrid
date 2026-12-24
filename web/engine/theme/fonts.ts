@@ -55,8 +55,18 @@ async function load({ weight, slant, read }: Face, family: string): Promise<Font
   }
 }
 
-/** Has the page have this font until it is left, and gives its name in a sheet. Whether it is one is said when that is known. */
-export function wear(face: Face): { family: string; isThere: Promise<boolean>; leave: () => void } {
+interface Worn {
+  /** Its name in a sheet. */
+  family: string;
+  /** Whether it is a font, once that is known. */
+  isThere: Promise<boolean>;
+  /** Has the page have it, once it is there. */
+  show: () => void;
+  leave: () => void;
+}
+
+/** Loads this font, and holds it until it is left. The page has it when it is there, or with `isLater` when it is shown. */
+export function wear(face: Face, { isLater = false } = {}): Worn {
   const { key, font } = face;
   const family = familyFor(font);
   const one = held.get(key) ?? { font, users: 0, loaded: load(face, family) };
@@ -70,10 +80,15 @@ export function wear(face: Face): { family: string; isThere: Promise<boolean>; l
     if (held.get(key) === one) held.delete(key);
     void one.loaded.then((font) => font && document.fonts.delete(font)).catch(() => {});
   };
+  let made: FontFace | undefined;
+  const show = () => {
+    if (made && one.users > 0) document.fonts.add(made);
+  };
   const isThere = one.loaded.then((font) => {
-    if (font && one.users > 0) document.fonts.add(font);
-    return font !== undefined;
+    made = font;
+    if (!isLater) show();
+    return made !== undefined;
   });
   isThere.catch(leave);
-  return { family, isThere, leave };
+  return { family, isThere, show, leave };
 }

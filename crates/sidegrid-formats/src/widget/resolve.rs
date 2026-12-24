@@ -543,7 +543,9 @@ impl Check<'_> {
                     self.reach.value(*one);
                     self.bounds(one.2);
                 }
-                self.reach.names.extend(self.scope.real_matching(name));
+                self.reach
+                    .names
+                    .extend(self.scope.real_matching(name, &matching));
                 (!matching.is_empty()).then(Info::any)
             } else {
                 None

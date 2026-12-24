@@ -21,34 +21,31 @@ function parse(hex: string): Rgb | undefined {
   return [part(0), part(2), part(4)];
 }
 
-const byte = (v: number) =>
-  Math.round(Math.min(Math.max(v, 0), 255))
-    .toString(16)
-    .padStart(2, "0");
+const whole = (v: number) => Math.round(Math.min(Math.max(v, 0), 255));
+const byte = (v: number) => whole(v).toString(16).padStart(2, "0");
 const hex = ([r, g, b]: Rgb) => `#${byte(r)}${byte(g)}${byte(b)}`;
 const parsed = (color: string): Rgb => parse(color) ?? [0, 0, 0];
 
+function mixed(x: Rgb, y: Rgb, by: number): Rgb {
+  const at = (i: 0 | 1 | 2) => whole(x[i] + (y[i] - x[i]) * by);
+  return [at(0), at(1), at(2)];
+}
 /** `by` of the way from `a` to `b`. */
-export function mix(a: string, b: string, by: number): string {
-  const [x, y] = [parsed(a), parsed(b)];
-  const at = (i: 0 | 1 | 2) => x[i] + (y[i] - x[i]) * by;
-  return hex([at(0), at(1), at(2)]);
-}
+export const mix = (a: string, b: string, by: number): string => hex(mixed(parsed(a), parsed(b), by));
 
+/** How much light each value of a part gives. A theme asks for it thousands of times. */
+const LIGHT = Array.from({ length: 256 }, (_, part) => {
+  const v = part / 255;
+  return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+});
+
+const lightOf = ([r, g, b]: Rgb) => 0.2126 * LIGHT[r] + 0.7152 * LIGHT[g] + 0.0722 * LIGHT[b];
 /** How much light a colour gives, from 0 to 1. */
-export function luminance(color: string): number {
-  const [r, g, b] = parsed(color).map((part) => {
-    const v = part / 255;
-    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  }) as Rgb;
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
+export const luminance = (color: string): number => lightOf(parsed(color));
 
 /** The contrast between two colours, from 1 to 21. */
-export function contrast(a: string, b: string): number {
-  const [x, y] = [luminance(a), luminance(b)];
-  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
-}
+export const contrast = (a: string, b: string): number => between(luminance(a), luminance(b));
+const between = (x: number, y: number) => (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 
 /** A colour with its hue turned by `degrees`. */
 function turn(color: string, degrees: number): string {
@@ -72,12 +69,13 @@ function turn(color: string, degrees: number): string {
 
 /** Moves a colour toward black or white until it can be read on `background`. */
 export function readable(color: string, background: string, need: number, to: string): string {
-  let [now, by] = [color, 0];
-  while (contrast(now, background) < need && by < 1) {
+  const [own, end, back] = [parsed(color), parsed(to), luminance(background)];
+  let [now, by] = [own, 0];
+  while (between(lightOf(now), back) < need && by < 1) {
     by += STEP;
-    now = mix(color, to, by);
+    now = mixed(own, end, by);
   }
-  return now;
+  return now === own ? color : hex(now);
 }
 
 /** The colour a name stands for: `#rrggbb`, another name, or a mix of two. Undefined when it is none, or points back at itself. */

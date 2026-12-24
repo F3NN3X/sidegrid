@@ -112,9 +112,10 @@ export class Run implements Owner {
       if (canvases[layer]) continue;
       const canvas = document.createElement("canvas");
       canvas.dataset.layer = layer;
+      // Before it is in the page: there, the browser would lay all of it out for this.
+      canvases[layer] = canvas.transferControlToOffscreen();
       slot.append(canvas);
       this.#canvases.push(canvas);
-      canvases[layer] = canvas.transferControlToOffscreen();
     }
     const scene = { ...this.#given.scene(), isHidden: this.#isHidden };
     worker.tell(this, { effects: { is: "start", scripts, canvases, level, options, scene } }, Object.values(canvases));
