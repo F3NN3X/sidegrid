@@ -231,6 +231,13 @@ mod tests {
     }
 
     #[test]
+    fn it_knows_the_title_of_no_place_but_its_own() {
+        let may = may("weather.oslo.temp");
+        assert!(may.source("weather") && may.source("weather.oslo"));
+        assert!(!may.source("weather.home") && !may.source("ping.oslo"));
+    }
+
+    #[test]
     fn it_does_only_what_a_touch_on_it_does() {
         let may = may("cpu.load");
         let with = |with: Value| with.as_object().cloned().expect("an object");

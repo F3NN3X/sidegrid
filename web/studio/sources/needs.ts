@@ -1,6 +1,7 @@
 // What each source gives now, and when it gives nothing, the one thing that helps. Pure.
 import type { WireConnection, WireConnectionKind, WireSourceState, WireValueList } from "../../formats/types.ts";
 import type { State } from "../../ui/dot.tsx";
+import { withPlaces } from "../draw/place.ts";
 import { SENSORS } from "../pick/sensors/states.ts";
 import type { Known } from "./known.ts";
 
@@ -86,9 +87,8 @@ export function overviewOf(
   const isWaiting = ({ id }: Source) =>
     id === "chat" ? CHATS.every(isFree) : free.some((kind) => kind.for === id && !kind.for.includes("/"));
   // A place of the weather is no more than the weather: its connection says how it is doing.
-  const isPlace = ({ id }: Source) => id.includes(".") && !id.startsWith("pkg.");
   const shown = sources.filter(
-    (one) => !OWN.includes(one.id) && one.reader !== SENSORS && !isPlace(one) && !isWaiting(one),
+    (one) => !OWN.includes(one.id) && one.reader !== SENSORS && !withPlaces(one.id) && !isWaiting(one),
   );
   const all = shown.map((source) => ({
     source,
