@@ -282,6 +282,8 @@ class Entry {
           isNone(file);
           return false;
         }
+        // The outfit names it already: nothing is made again only because it came.
+        if (this.#made) show();
         // Letters that it doesn't have are as they are without it.
         const whole = `${family}, ${name === "mono" ? MONO : USUAL}`;
         const own = `${name} ${file} ${face.weight} ${face.slant}`;
