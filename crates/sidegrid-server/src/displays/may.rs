@@ -238,6 +238,26 @@ mod tests {
     }
 
     #[test]
+    fn a_card_for_one_program_steers_only_that_one() {
+        for (chosen, steered) in [
+            ("obs", &["obs"][..]),
+            ("meld", &["meld"]),
+            ("auto", &["obs", "meld"]),
+        ] {
+            let doc = json!({ "theme": "sidegrid/classic", "pages": [{ "id": "one", "cards": [
+                { "id": "a", "widget": "sidegrid/stream", "at": [0, 0, 1, 1], "settings": { "program": chosen } }
+            ] }] });
+            let shown = sidegrid_formats::screen::shown(Path::new("no such folder"), doc);
+            let may = May::of(&shown, &Map::new());
+            for program in ["obs", "meld"] {
+                let with = json!({ "program": program });
+                let is_sent = may.command("onair.stream", with.as_object().expect("one"), |_| true);
+                assert_eq!(is_sent, steered.contains(&program), "{chosen}: {program}");
+            }
+        }
+    }
+
+    #[test]
     fn it_does_only_what_a_touch_on_it_does() {
         let may = may("cpu.load");
         let with = |with: Value| with.as_object().cloned().expect("an object");

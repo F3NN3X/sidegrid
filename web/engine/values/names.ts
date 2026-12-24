@@ -43,6 +43,13 @@ export const safe = (value: unknown) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
+/** A name or a text with each setting in it as that is unless somebody chooses another: onair.{set.program}.state. */
+export const asItComes = (text: string, { settings = [] }: Pick<Widget, "settings">) =>
+  text.replace(/\{set\.([\w-]+)\}/g, (whole, id) => {
+    const setting = settings.find((one) => one.id === id);
+    return setting && "default" in setting && typeof setting.default === "string" ? safe(setting.default) : whole;
+  });
+
 /** What people call those fields of a list that have no label and a short name. */
 const SHORT: Record<string, string> = { temp: "temperature", ip4: "address" };
 /** A name in the files as words. */

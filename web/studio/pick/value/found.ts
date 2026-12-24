@@ -24,7 +24,7 @@ export interface Found {
 
 /** Sidegrid's own sources in the order they are looked for. The connections of plugins come after them, and at last what has no meaning. */
 const ORDER =
-  "pc batteries media audio wavelink game steam clock calendar timer weather obs twitch youtube chat deck ping agents alerts services app".split(
+  "pc batteries media audio wavelink game steam clock calendar timer weather onair obs meld twitch youtube chat deck ping agents alerts services app".split(
     " ",
   );
 const LAST = "sensors";
@@ -41,6 +41,9 @@ export const inOrder = <T extends { id: string; isAway?: boolean }>(sources: rea
 const RARE: readonly Type[] = ["list", "series", "meter", "id"];
 export const isOffered = (type: Type, only: Only) =>
   only ? (only as readonly Type[]).includes(type) : !RARE.includes(type);
+
+/** The same values as `obs.*` and `meld.*`, for a card with one of the two chosen. */
+const TWICE = /^onair\.(obs|meld)\./;
 
 /** What one in a list can have that is a value by itself. */
 const PARTS: readonly Type[] = ["number", "bool", "word", "time"];
@@ -76,7 +79,8 @@ interface Asked {
 }
 
 /** All that can be chosen, first of the sources that answer. Of each source those in its lists come last. */
-export function allOf({ known, sources, rows, answers, only }: Asked): Found[] {
+export function allOf({ known: every, sources, rows, answers, only }: Asked): Found[] {
+  const known = every.filter(({ id }) => !TWICE.test(id));
   const offered = known.filter((value) => isOffered(value.type, only));
   const lists = known.filter(hasNames);
   const by = (all: WireValue[], id: string) => all.filter(({ source }) => source === id);

@@ -211,6 +211,9 @@ pub async fn touch(State(shared): App, Extension(caller): Who, uri: Uri, body: B
     }
 }
 
+/// The commands that go live.
+const STREAMS: [&str; 3] = ["obs.stream", "meld.stream", "onair.stream"];
+
 /// Whether what a command needs is switched on: in the settings, and for the display it comes from. The app is no display.
 fn is_on(shared: &Shared, caller: &Caller, command: &str) -> bool {
     let setting = |path: &str| shared.values.setting(path) == Some(Value::Bool(true));
@@ -223,7 +226,7 @@ fn is_on(shared: &Shared, caller: &Caller, command: &str) -> bool {
     };
     match command.split('.').next() {
         Some("deck") => of_it("press"),
-        _ => command != "obs.stream" || setting("safety.stream"),
+        _ => !STREAMS.contains(&command) || setting("safety.stream"),
     }
 }
 

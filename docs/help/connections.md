@@ -20,6 +20,14 @@ Any calendar that gives a private link, such as Google's, Outlook's or iCloud's.
 
 How long hosts of your choice take to answer, such as your router, a server or a website.
 
+## Meld Studio
+
+Meld Studio: whether you are on air, with the scenes and the microphone.
+
+1. Start Meld Studio on this PC. It needs no password and nothing switched on.
+2. Leave the address as it is.
+3. To mute the microphone from here, type the name its track has in Meld Studio.
+
 ## OBS Studio
 
 OBS Studio: whether you are on air, with the scenes and the speed of the stream.

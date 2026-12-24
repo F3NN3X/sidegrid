@@ -1,0 +1,394 @@
+{
+  "format": 1,
+  "keep": 12,
+  "title": "On air",
+  "about": "OBS or Meld Studio, whichever is on air, else the one that records, else the one that is connected.",
+  "values": {
+    "onair.auto.program": {
+      "label": "Program",
+      "type": "word",
+      "map": {
+        "obs": "OBS",
+        "meld": "Meld Studio"
+      }
+    },
+    "onair.auto.connected": {
+      "label": "Is running",
+      "type": "bool"
+    },
+    "onair.auto.streaming": {
+      "label": "Streaming",
+      "type": "bool"
+    },
+    "onair.auto.recording": {
+      "label": "Recording",
+      "type": "bool"
+    },
+    "onair.auto.state": {
+      "label": "On air",
+      "type": "word",
+      "states": {
+        "live": "danger",
+        "recording": "warning",
+        "off": "off"
+      },
+      "map": {
+        "live": "Live",
+        "recording": "Recording",
+        "off": "Off air"
+      }
+    },
+    "onair.auto.since": {
+      "label": "On air since",
+      "type": "time"
+    },
+    "onair.auto.recording-since": {
+      "label": "Recording since",
+      "type": "time"
+    },
+    "onair.auto.bitrate": {
+      "label": "Stream speed",
+      "unit": "bit/s",
+      "min": 0,
+      "max": "auto",
+      "history": true
+    },
+    "onair.auto.fps": {
+      "label": "Stream frame rate",
+      "unit": "fps"
+    },
+    "onair.auto.dropped": {
+      "label": "Frames lost",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "format": "1",
+      "levels": {
+        "lit": 1,
+        "warning": 5,
+        "danger": 100
+      }
+    },
+    "onair.auto.muted": {
+      "label": "Microphone muted",
+      "type": "bool"
+    },
+    "onair.auto.paused": {
+      "label": "Recording paused",
+      "type": "bool"
+    },
+    "onair.auto.buffer": {
+      "label": "Replay buffer running",
+      "type": "bool"
+    },
+    "onair.auto.level": {
+      "label": "Microphone level",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "format": "int",
+      "history": true
+    },
+    "onair.auto.scenes": {
+      "label": "Scenes",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "name": {
+          "type": "text"
+        },
+        "state": {
+          "type": "word",
+          "states": {
+            "ok": "ok",
+            "info": "info",
+            "warning": "warning",
+            "danger": "danger",
+            "on": "on",
+            "off": "off"
+          }
+        }
+      }
+    },
+    "onair.obs.program": {
+      "label": "Program of a card for OBS",
+      "type": "word",
+      "map": {
+        "obs": "OBS"
+      }
+    },
+    "onair.obs.connected": {
+      "label": "Is running in OBS",
+      "type": "bool"
+    },
+    "onair.obs.streaming": {
+      "label": "Streaming in OBS",
+      "type": "bool"
+    },
+    "onair.obs.recording": {
+      "label": "Recording in OBS",
+      "type": "bool"
+    },
+    "onair.obs.state": {
+      "label": "On air in OBS",
+      "type": "word",
+      "states": {
+        "live": "danger",
+        "recording": "warning",
+        "off": "off"
+      },
+      "map": {
+        "live": "Live",
+        "recording": "Recording",
+        "off": "Off air"
+      }
+    },
+    "onair.obs.since": {
+      "label": "On air since in OBS",
+      "type": "time"
+    },
+    "onair.obs.recording-since": {
+      "label": "Recording since in OBS",
+      "type": "time"
+    },
+    "onair.obs.bitrate": {
+      "label": "Stream speed in OBS",
+      "unit": "bit/s",
+      "min": 0,
+      "max": "auto",
+      "history": true
+    },
+    "onair.obs.fps": {
+      "label": "Stream frame rate in OBS",
+      "unit": "fps"
+    },
+    "onair.obs.dropped": {
+      "label": "Frames lost in OBS",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "format": "1",
+      "levels": {
+        "lit": 1,
+        "warning": 5,
+        "danger": 100
+      }
+    },
+    "onair.obs.muted": {
+      "label": "Microphone muted in OBS",
+      "type": "bool"
+    },
+    "onair.obs.paused": {
+      "label": "Recording paused in OBS",
+      "type": "bool"
+    },
+    "onair.obs.buffer": {
+      "label": "Replay buffer running in OBS",
+      "type": "bool"
+    },
+    "onair.obs.level": {
+      "label": "Microphone level in OBS",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "format": "int",
+      "history": true
+    },
+    "onair.obs.scenes": {
+      "label": "Scenes in OBS",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "name": {
+          "type": "text"
+        },
+        "state": {
+          "type": "word",
+          "states": {
+            "ok": "ok",
+            "info": "info",
+            "warning": "warning",
+            "danger": "danger",
+            "on": "on",
+            "off": "off"
+          }
+        }
+      }
+    },
+    "onair.meld.program": {
+      "label": "Program of a card for Meld Studio",
+      "type": "word",
+      "map": {
+        "meld": "Meld Studio"
+      }
+    },
+    "onair.meld.connected": {
+      "label": "Is running in Meld Studio",
+      "type": "bool"
+    },
+    "onair.meld.streaming": {
+      "label": "Streaming in Meld Studio",
+      "type": "bool"
+    },
+    "onair.meld.recording": {
+      "label": "Recording in Meld Studio",
+      "type": "bool"
+    },
+    "onair.meld.state": {
+      "label": "On air in Meld Studio",
+      "type": "word",
+      "states": {
+        "live": "danger",
+        "recording": "warning",
+        "off": "off"
+      },
+      "map": {
+        "live": "Live",
+        "recording": "Recording",
+        "off": "Off air"
+      }
+    },
+    "onair.meld.since": {
+      "label": "On air since in Meld Studio",
+      "type": "time"
+    },
+    "onair.meld.recording-since": {
+      "label": "Recording since in Meld Studio",
+      "type": "time"
+    },
+    "onair.meld.bitrate": {
+      "label": "Stream speed in Meld Studio",
+      "unit": "bit/s",
+      "min": 0,
+      "max": "auto",
+      "history": true
+    },
+    "onair.meld.fps": {
+      "label": "Stream frame rate in Meld Studio",
+      "unit": "fps"
+    },
+    "onair.meld.dropped": {
+      "label": "Frames lost in Meld Studio",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "format": "1",
+      "levels": {
+        "lit": 1,
+        "warning": 5,
+        "danger": 100
+      }
+    },
+    "onair.meld.muted": {
+      "label": "Microphone muted in Meld Studio",
+      "type": "bool"
+    },
+    "onair.meld.paused": {
+      "label": "Recording paused in Meld Studio",
+      "type": "bool"
+    },
+    "onair.meld.buffer": {
+      "label": "Replay buffer running in Meld Studio",
+      "type": "bool"
+    },
+    "onair.meld.level": {
+      "label": "Microphone level in Meld Studio",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "format": "int",
+      "history": true
+    },
+    "onair.meld.scenes": {
+      "label": "Scenes in Meld Studio",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "name": {
+          "type": "text"
+        },
+        "state": {
+          "type": "word",
+          "states": {
+            "ok": "ok",
+            "info": "info",
+            "warning": "warning",
+            "danger": "danger",
+            "on": "on",
+            "off": "off"
+          }
+        }
+      }
+    }
+  },
+  "commands": {
+    "onair.scene": {
+      "title": "Show a scene",
+      "with": {
+        "program": {
+          "type": "text",
+          "required": true
+        },
+        "scene": {
+          "type": "text",
+          "required": true
+        }
+      }
+    },
+    "onair.mic": {
+      "title": "Mute the microphone",
+      "with": {
+        "program": {
+          "type": "text",
+          "required": true
+        }
+      }
+    },
+    "onair.replay": {
+      "title": "Save the replay",
+      "with": {
+        "program": {
+          "type": "text",
+          "required": true
+        }
+      }
+    },
+    "onair.record": {
+      "title": "Start or stop recording",
+      "with": {
+        "program": {
+          "type": "text",
+          "required": true
+        }
+      }
+    },
+    "onair.pause": {
+      "title": "Pause or go on recording",
+      "with": {
+        "program": {
+          "type": "text",
+          "required": true
+        }
+      }
+    },
+    "onair.stream": {
+      "title": "Start or stop the stream",
+      "confirm": "hold",
+      "with": {
+        "program": {
+          "type": "text",
+          "required": true
+        }
+      }
+    }
+  }
+}

@@ -124,7 +124,7 @@ impl Check<'_> {
     }
 
     /// What a setting that is filled into a name comes out as, when the card's settings are known.
-    fn filled_in(&self, id: &str) -> Option<Vec<String>> {
+    pub(super) fn filled_in(&self, id: &str) -> Option<Vec<String>> {
         if self.autos.contains(id) {
             return None;
         }

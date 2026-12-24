@@ -2,14 +2,13 @@
 //! that needs something that isn't here, or of which nobody can tell which connection it is about.
 use crate::connections::kinds;
 use crate::store::{Doc, Kind, Refused, Store, names};
+use crate::values::read_with_others;
 use serde_json::Value;
 use std::cell::Cell;
 use std::collections::BTreeSet;
 
 /// As many as the file can have.
 const MOST: usize = 300;
-/// What the chat is read with.
-const CHATS: [&str; 2] = ["twitch", "youtube"];
 
 /// What is connected on this PC: the sources and the kinds of plugins.
 struct Here(BTreeSet<String>);
@@ -30,11 +29,13 @@ impl Here {
     /// Whether nobody here says what this value is, until something is connected or switched on.
     fn lacks(&self, name: &str) -> bool {
         let name = name.trim_start_matches('!');
+        if let Some(with) = read_with_others(name) {
+            return !with.iter().any(|of| self.0.contains(*of));
+        }
         let mut parts = name.split('.');
         match parts.next().unwrap_or_default() {
             // Nobody chose which one, or there is none.
             "pkg" => parts.nth(2) == Some("*"),
-            "chat" => !CHATS.iter().any(|of| self.0.contains(*of)),
             of => kinds::own(of).is_some() && !self.0.contains(of),
         }
     }

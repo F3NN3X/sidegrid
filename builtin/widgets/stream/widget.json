@@ -2,7 +2,7 @@
   "format": 1,
   "title": "Stream control",
   "icon": "scene",
-  "about": "OBS under your finger: its scenes, going live, recording, the microphone and the replay, with how long you have been on and who watches.",
+  "about": "OBS or Meld Studio under your finger: its scenes, going live, recording, the microphone and the replay, with how long you have been on and who watches.",
   "size": {
     "min": {
       "width": 220,
@@ -13,22 +13,34 @@
       "height": 340
     }
   },
-  "needs": "obs.connected",
-  "idle": "OBS isn't running",
-  "hint": "Connect it under Connections",
+  "needs": "onair.{set.program}.connected",
+  "idle": "OBS or Meld Studio isn't running",
+  "hint": "Connect one under Connections",
   "settings": [
+    {
+      "type": "choice",
+      "id": "program",
+      "title": "Program",
+      "hint": "Automatic is the one that is on air, else the one that records, else the one that is connected.",
+      "default": "auto",
+      "options": [
+        { "value": "auto", "title": "Automatic" },
+        { "value": "obs", "title": "OBS" },
+        { "value": "meld", "title": "Meld Studio" }
+      ]
+    },
     {
       "type": "switch",
       "id": "mic",
       "title": "Microphone",
-      "hint": "Its name in OBS is set under Connections.",
+      "hint": "Its name in the program is set under Connections.",
       "default": true
     },
     {
       "type": "switch",
       "id": "replay",
       "title": "Save the replay",
-      "hint": "The replay buffer is turned on in OBS.",
+      "hint": "Only from OBS, where the replay buffer is turned on.",
       "default": true
     }
   ],
@@ -58,21 +70,21 @@
       {
         "row": [
           {
-            "text": "{obs.state}",
+            "text": "{onair.{set.program}.state}",
             "style": "chip",
-            "state": "obs.state"
+            "state": "onair.{set.program}.state"
           },
           {
             "text": "Paused",
             "style": "chip",
             "state": "warning",
-            "if": "obs.paused"
+            "if": "onair.{set.program}.paused"
           },
           {
-            "text": "{obs.since:h}:{obs.since:m}:{obs.since:s}",
+            "text": "{onair.{set.program}.since:h}:{onair.{set.program}.since:m}:{onair.{set.program}.since:s}",
             "style": "title",
             "size": "L",
-            "if": "obs.since"
+            "if": "onair.{set.program}.since"
           },
           {
             "text": "TW {twitch.viewers}",
@@ -101,13 +113,13 @@
             "drop": 8
           },
           {
-            "text": "{obs.bitrate}",
+            "text": "{onair.{set.program}.bitrate}",
             "style": "label",
             "if": {
               "all": [
-                "obs.streaming",
+                "onair.{set.program}.streaming",
                 {
-                  "value": "obs.bitrate",
+                  "value": "onair.{set.program}.bitrate",
                   "above": -1
                 }
               ]
@@ -115,13 +127,13 @@
             "drop": 10
           },
           {
-            "text": "{obs.fps}",
+            "text": "{onair.{set.program}.fps}",
             "style": "label",
             "if": {
               "all": [
-                "obs.streaming",
+                "onair.{set.program}.streaming",
                 {
-                  "value": "obs.fps",
+                  "value": "onair.{set.program}.fps",
                   "above": -1
                 }
               ]
@@ -129,19 +141,19 @@
             "drop": 11
           },
           {
-            "text": "{obs.dropped} lost",
+            "text": "{onair.{set.program}.dropped} lost",
             "style": "label",
             "state": {
               "warning": {
-                "value": "obs.dropped",
+                "value": "onair.{set.program}.dropped",
                 "above": 5
               }
             },
             "if": {
               "all": [
-                "obs.streaming",
+                "onair.{set.program}.streaming",
                 {
-                  "value": "obs.dropped",
+                  "value": "onair.{set.program}.dropped",
                   "above": -1
                 }
               ]
@@ -191,8 +203,8 @@
         }
       },
       {
-        "if": "obs.scenes",
-        "repeat": "obs.scenes",
+        "if": "onair.{set.program}.scenes",
+        "repeat": "onair.{set.program}.scenes",
         "across": "auto",
         "wide": 110,
         "fill": true,
@@ -213,7 +225,7 @@
               "align": "center",
               "if": {
                 "all": [
-                  "obs.streaming",
+                  "onair.{set.program}.streaming",
                   {
                     "value": "item.state",
                     "is": "on"
@@ -230,8 +242,9 @@
           "state": "item.state",
           "tap": [
             {
-              "do": "obs.scene",
+              "do": "onair.scene",
               "with": {
+                "program": "{onair.{set.program}.program}",
                 "scene": "{item.id}"
               }
             }
@@ -239,7 +252,7 @@
         }
       },
       {
-        "bar": "obs.level",
+        "bar": "onair.{set.program}.level",
         "size": "XS",
         "drop": 7,
         "id": "level",
@@ -248,11 +261,11 @@
           "all": [
             "set.mic",
             {
-              "value": "obs.muted",
+              "value": "onair.{set.program}.muted",
               "is": false
             },
             {
-              "value": "obs.level",
+              "value": "onair.{set.program}.level",
               "above": -1
             }
           ]
@@ -265,11 +278,14 @@
             "icon": "close",
             "tap": [
               {
-                "do": "obs.stream"
+                "do": "onair.stream",
+                "with": {
+                  "program": "{onair.{set.program}.program}"
+                }
               }
             ],
             "grow": 1,
-            "if": "obs.streaming",
+            "if": "onair.{set.program}.streaming",
             "state": "danger"
           },
           {
@@ -277,12 +293,15 @@
             "icon": "video",
             "tap": [
               {
-                "do": "obs.stream"
+                "do": "onair.stream",
+                "with": {
+                  "program": "{onair.{set.program}.program}"
+                }
               }
             ],
             "grow": 1,
             "if": {
-              "value": "obs.streaming",
+              "value": "onair.{set.program}.streaming",
               "is": false
             }
           },
@@ -291,7 +310,10 @@
             "icon": "mute",
             "tap": [
               {
-                "do": "obs.mic"
+                "do": "onair.mic",
+                "with": {
+                  "program": "{onair.{set.program}.program}"
+                }
               }
             ],
             "grow": 1,
@@ -300,14 +322,14 @@
                 "set.mic",
                 {
                   "any": [
-                    "obs.muted",
+                    "onair.{set.program}.muted",
                     {
-                      "value": "obs.muted",
+                      "value": "onair.{set.program}.muted",
                       "is": false
                     }
                   ]
                 },
-                "obs.muted"
+                "onair.{set.program}.muted"
               ]
             },
             "state": "danger",
@@ -318,7 +340,10 @@
             "icon": "mic",
             "tap": [
               {
-                "do": "obs.mic"
+                "do": "onair.mic",
+                "with": {
+                  "program": "{onair.{set.program}.program}"
+                }
               }
             ],
             "grow": 1,
@@ -327,15 +352,15 @@
                 "set.mic",
                 {
                   "any": [
-                    "obs.muted",
+                    "onair.{set.program}.muted",
                     {
-                      "value": "obs.muted",
+                      "value": "onair.{set.program}.muted",
                       "is": false
                     }
                   ]
                 },
                 {
-                  "value": "obs.muted",
+                  "value": "onair.{set.program}.muted",
                   "is": false
                 }
               ]
@@ -347,11 +372,14 @@
             "icon": "close",
             "tap": [
               {
-                "do": "obs.record"
+                "do": "onair.record",
+                "with": {
+                  "program": "{onair.{set.program}.program}"
+                }
               }
             ],
             "grow": 1,
-            "if": "obs.recording",
+            "if": "onair.{set.program}.recording",
             "state": "warning",
             "drop": 3
           },
@@ -360,12 +388,15 @@
             "icon": "record",
             "tap": [
               {
-                "do": "obs.record"
+                "do": "onair.record",
+                "with": {
+                  "program": "{onair.{set.program}.program}"
+                }
               }
             ],
             "grow": 1,
             "if": {
-              "value": "obs.recording",
+              "value": "onair.{set.program}.recording",
               "is": false
             },
             "drop": 3
@@ -375,14 +406,17 @@
             "icon": "play",
             "tap": [
               {
-                "do": "obs.pause"
+                "do": "onair.pause",
+                "with": {
+                  "program": "{onair.{set.program}.program}"
+                }
               }
             ],
             "grow": 1,
             "if": {
               "all": [
-                "obs.recording",
-                "obs.paused"
+                "onair.{set.program}.recording",
+                "onair.{set.program}.paused"
               ]
             },
             "state": "warning",
@@ -393,15 +427,18 @@
             "icon": "pause",
             "tap": [
               {
-                "do": "obs.pause"
+                "do": "onair.pause",
+                "with": {
+                  "program": "{onair.{set.program}.program}"
+                }
               }
             ],
             "grow": 1,
             "if": {
               "all": [
-                "obs.recording",
+                "onair.{set.program}.recording",
                 {
-                  "value": "obs.paused",
+                  "value": "onair.{set.program}.paused",
                   "is": false
                 }
               ]
@@ -413,7 +450,10 @@
             "icon": "refresh",
             "tap": [
               {
-                "do": "obs.replay"
+                "do": "onair.replay",
+                "with": {
+                  "program": "{onair.{set.program}.program}"
+                }
               }
             ],
             "grow": 1,
@@ -422,14 +462,14 @@
                 "set.replay",
                 {
                   "any": [
-                    "obs.buffer",
+                    "onair.{set.program}.buffer",
                     {
-                      "value": "obs.buffer",
+                      "value": "onair.{set.program}.buffer",
                       "is": false
                     }
                   ]
                 },
-                "obs.buffer"
+                "onair.{set.program}.buffer"
               ]
             },
             "drop": 2
@@ -439,7 +479,10 @@
             "icon": "refresh",
             "tap": [
               {
-                "do": "obs.replay"
+                "do": "onair.replay",
+                "with": {
+                  "program": "{onair.{set.program}.program}"
+                }
               }
             ],
             "grow": 1,
@@ -448,15 +491,15 @@
                 "set.replay",
                 {
                   "any": [
-                    "obs.buffer",
+                    "onair.{set.program}.buffer",
                     {
-                      "value": "obs.buffer",
+                      "value": "onair.{set.program}.buffer",
                       "is": false
                     }
                   ]
                 },
                 {
-                  "value": "obs.buffer",
+                  "value": "onair.{set.program}.buffer",
                   "is": false
                 }
               ]
@@ -476,22 +519,22 @@
         {
           "row": [
             {
-              "text": "{obs.state}",
+              "text": "{onair.{set.program}.state}",
               "style": "chip",
-              "state": "obs.state",
-              "if": "!obs.paused"
+              "state": "onair.{set.program}.state",
+              "if": "!onair.{set.program}.paused"
             },
             {
               "text": "Paused",
               "style": "chip",
               "state": "warning",
-              "if": "obs.paused"
+              "if": "onair.{set.program}.paused"
             },
             {
-              "text": "{obs.since:h}:{obs.since:m}:{obs.since:s}",
+              "text": "{onair.{set.program}.since:h}:{onair.{set.program}.since:m}:{onair.{set.program}.since:s}",
               "style": "title",
               "size": "L",
-              "if": "obs.since"
+              "if": "onair.{set.program}.since"
             }
           ],
           "gap": 8,
@@ -506,11 +549,14 @@
               "icon": "close",
               "tap": [
                 {
-                  "do": "obs.stream"
+                  "do": "onair.stream",
+                  "with": {
+                    "program": "{onair.{set.program}.program}"
+                  }
                 }
               ],
               "grow": 1,
-              "if": "obs.streaming",
+              "if": "onair.{set.program}.streaming",
               "state": "danger"
             },
             {
@@ -518,12 +564,15 @@
               "icon": "video",
               "tap": [
                 {
-                  "do": "obs.stream"
+                  "do": "onair.stream",
+                  "with": {
+                    "program": "{onair.{set.program}.program}"
+                  }
                 }
               ],
               "grow": 1,
               "if": {
-                "value": "obs.streaming",
+                "value": "onair.{set.program}.streaming",
                 "is": false
               }
             },
@@ -532,7 +581,10 @@
               "icon": "mute",
               "tap": [
                 {
-                  "do": "obs.mic"
+                  "do": "onair.mic",
+                  "with": {
+                    "program": "{onair.{set.program}.program}"
+                  }
                 }
               ],
               "grow": 0,
@@ -541,14 +593,14 @@
                   "set.mic",
                   {
                     "any": [
-                      "obs.muted",
+                      "onair.{set.program}.muted",
                       {
-                        "value": "obs.muted",
+                        "value": "onair.{set.program}.muted",
                         "is": false
                       }
                     ]
                   },
-                  "obs.muted"
+                  "onair.{set.program}.muted"
                 ]
               },
               "state": "danger",
@@ -559,7 +611,10 @@
               "icon": "mic",
               "tap": [
                 {
-                  "do": "obs.mic"
+                  "do": "onair.mic",
+                  "with": {
+                    "program": "{onair.{set.program}.program}"
+                  }
                 }
               ],
               "grow": 0,
@@ -568,15 +623,15 @@
                   "set.mic",
                   {
                     "any": [
-                      "obs.muted",
+                      "onair.{set.program}.muted",
                       {
-                        "value": "obs.muted",
+                        "value": "onair.{set.program}.muted",
                         "is": false
                       }
                     ]
                   },
                   {
-                    "value": "obs.muted",
+                    "value": "onair.{set.program}.muted",
                     "is": false
                   }
                 ]
@@ -595,29 +650,29 @@
         {
           "row": [
             {
-              "text": "{obs.state}",
+              "text": "{onair.{set.program}.state}",
               "style": "chip",
-              "state": "obs.state"
+              "state": "onair.{set.program}.state"
             },
             {
               "text": "Paused",
               "style": "chip",
               "state": "warning",
-              "if": "obs.paused"
+              "if": "onair.{set.program}.paused"
             },
             {
-              "text": "{obs.since:h}:{obs.since:m}:{obs.since:s}",
+              "text": "{onair.{set.program}.since:h}:{onair.{set.program}.since:m}:{onair.{set.program}.since:s}",
               "style": "title",
               "size": "L",
-              "if": "obs.since"
+              "if": "onair.{set.program}.since"
             }
           ],
           "gap": 8,
           "align": "center"
         },
         {
-          "if": "obs.scenes",
-          "repeat": "obs.scenes",
+          "if": "onair.{set.program}.scenes",
+          "repeat": "onair.{set.program}.scenes",
           "across": "auto",
           "wide": 90,
           "fill": true,
@@ -638,7 +693,7 @@
                 "align": "center",
                 "if": {
                   "all": [
-                    "obs.streaming",
+                    "onair.{set.program}.streaming",
                     {
                       "value": "item.state",
                       "is": "on"
@@ -655,8 +710,9 @@
             "state": "item.state",
             "tap": [
               {
-                "do": "obs.scene",
+                "do": "onair.scene",
                 "with": {
+                  "program": "{onair.{set.program}.program}",
                   "scene": "{item.id}"
                 }
               }
@@ -665,7 +721,7 @@
           "drop": 2
         },
         {
-          "bar": "obs.level",
+          "bar": "onair.{set.program}.level",
           "size": "XS",
           "drop": 7,
           "id": "level",
@@ -674,11 +730,11 @@
             "all": [
               "set.mic",
               {
-                "value": "obs.muted",
+                "value": "onair.{set.program}.muted",
                 "is": false
               },
               {
-                "value": "obs.level",
+                "value": "onair.{set.program}.level",
                 "above": -1
               }
             ]
@@ -691,11 +747,14 @@
               "icon": "close",
               "tap": [
                 {
-                  "do": "obs.stream"
+                  "do": "onair.stream",
+                  "with": {
+                    "program": "{onair.{set.program}.program}"
+                  }
                 }
               ],
               "grow": 1,
-              "if": "obs.streaming",
+              "if": "onair.{set.program}.streaming",
               "state": "danger"
             },
             {
@@ -703,12 +762,15 @@
               "icon": "video",
               "tap": [
                 {
-                  "do": "obs.stream"
+                  "do": "onair.stream",
+                  "with": {
+                    "program": "{onair.{set.program}.program}"
+                  }
                 }
               ],
               "grow": 1,
               "if": {
-                "value": "obs.streaming",
+                "value": "onair.{set.program}.streaming",
                 "is": false
               }
             },
@@ -717,7 +779,10 @@
               "icon": "mute",
               "tap": [
                 {
-                  "do": "obs.mic"
+                  "do": "onair.mic",
+                  "with": {
+                    "program": "{onair.{set.program}.program}"
+                  }
                 }
               ],
               "grow": 1,
@@ -726,14 +791,14 @@
                   "set.mic",
                   {
                     "any": [
-                      "obs.muted",
+                      "onair.{set.program}.muted",
                       {
-                        "value": "obs.muted",
+                        "value": "onair.{set.program}.muted",
                         "is": false
                       }
                     ]
                   },
-                  "obs.muted"
+                  "onair.{set.program}.muted"
                 ]
               },
               "state": "danger",
@@ -744,7 +809,10 @@
               "icon": "mic",
               "tap": [
                 {
-                  "do": "obs.mic"
+                  "do": "onair.mic",
+                  "with": {
+                    "program": "{onair.{set.program}.program}"
+                  }
                 }
               ],
               "grow": 1,
@@ -753,15 +821,15 @@
                   "set.mic",
                   {
                     "any": [
-                      "obs.muted",
+                      "onair.{set.program}.muted",
                       {
-                        "value": "obs.muted",
+                        "value": "onair.{set.program}.muted",
                         "is": false
                       }
                     ]
                   },
                   {
-                    "value": "obs.muted",
+                    "value": "onair.{set.program}.muted",
                     "is": false
                   }
                 ]
@@ -778,11 +846,14 @@
               "icon": "close",
               "tap": [
                 {
-                  "do": "obs.record"
+                  "do": "onair.record",
+                  "with": {
+                    "program": "{onair.{set.program}.program}"
+                  }
                 }
               ],
               "grow": 1,
-              "if": "obs.recording",
+              "if": "onair.{set.program}.recording",
               "state": "warning",
               "drop": 3
             },
@@ -791,12 +862,15 @@
               "icon": "record",
               "tap": [
                 {
-                  "do": "obs.record"
+                  "do": "onair.record",
+                  "with": {
+                    "program": "{onair.{set.program}.program}"
+                  }
                 }
               ],
               "grow": 1,
               "if": {
-                "value": "obs.recording",
+                "value": "onair.{set.program}.recording",
                 "is": false
               },
               "drop": 3
@@ -806,14 +880,17 @@
               "icon": "play",
               "tap": [
                 {
-                  "do": "obs.pause"
+                  "do": "onair.pause",
+                  "with": {
+                    "program": "{onair.{set.program}.program}"
+                  }
                 }
               ],
               "grow": 1,
               "if": {
                 "all": [
-                  "obs.recording",
-                  "obs.paused"
+                  "onair.{set.program}.recording",
+                  "onair.{set.program}.paused"
                 ]
               },
               "state": "warning",
@@ -824,15 +901,18 @@
               "icon": "pause",
               "tap": [
                 {
-                  "do": "obs.pause"
+                  "do": "onair.pause",
+                  "with": {
+                    "program": "{onair.{set.program}.program}"
+                  }
                 }
               ],
               "grow": 1,
               "if": {
                 "all": [
-                  "obs.recording",
+                  "onair.{set.program}.recording",
                   {
-                    "value": "obs.paused",
+                    "value": "onair.{set.program}.paused",
                     "is": false
                   }
                 ]
@@ -844,7 +924,10 @@
               "icon": "refresh",
               "tap": [
                 {
-                  "do": "obs.replay"
+                  "do": "onair.replay",
+                  "with": {
+                    "program": "{onair.{set.program}.program}"
+                  }
                 }
               ],
               "grow": 1,
@@ -853,14 +936,14 @@
                   "set.replay",
                   {
                     "any": [
-                      "obs.buffer",
+                      "onair.{set.program}.buffer",
                       {
-                        "value": "obs.buffer",
+                        "value": "onair.{set.program}.buffer",
                         "is": false
                       }
                     ]
                   },
-                  "obs.buffer"
+                  "onair.{set.program}.buffer"
                 ]
               },
               "drop": 2
@@ -870,7 +953,10 @@
               "icon": "refresh",
               "tap": [
                 {
-                  "do": "obs.replay"
+                  "do": "onair.replay",
+                  "with": {
+                    "program": "{onair.{set.program}.program}"
+                  }
                 }
               ],
               "grow": 1,
@@ -879,15 +965,15 @@
                   "set.replay",
                   {
                     "any": [
-                      "obs.buffer",
+                      "onair.{set.program}.buffer",
                       {
-                        "value": "obs.buffer",
+                        "value": "onair.{set.program}.buffer",
                         "is": false
                       }
                     ]
                   },
                   {
-                    "value": "obs.buffer",
+                    "value": "onair.{set.program}.buffer",
                     "is": false
                   }
                 ]
@@ -907,32 +993,35 @@
         {
           "row": [
             {
-              "text": "{obs.state}",
+              "text": "{onair.{set.program}.state}",
               "style": "chip",
-              "state": "obs.state"
+              "state": "onair.{set.program}.state"
             },
             {
-              "text": "{obs.since:h}:{obs.since:m}:{obs.since:s}",
+              "text": "{onair.{set.program}.since:h}:{onair.{set.program}.since:m}:{onair.{set.program}.since:s}",
               "style": "title",
               "size": "L",
-              "if": "obs.since"
+              "if": "onair.{set.program}.since"
             },
             {
               "text": "Paused",
               "style": "chip",
               "state": "warning",
-              "if": "obs.paused"
+              "if": "onair.{set.program}.paused"
             },
             {
               "button": "End stream",
               "icon": "close",
               "tap": [
                 {
-                  "do": "obs.stream"
+                  "do": "onair.stream",
+                  "with": {
+                    "program": "{onair.{set.program}.program}"
+                  }
                 }
               ],
               "grow": 1,
-              "if": "obs.streaming",
+              "if": "onair.{set.program}.streaming",
               "state": "danger"
             },
             {
@@ -940,12 +1029,15 @@
               "icon": "video",
               "tap": [
                 {
-                  "do": "obs.stream"
+                  "do": "onair.stream",
+                  "with": {
+                    "program": "{onair.{set.program}.program}"
+                  }
                 }
               ],
               "grow": 1,
               "if": {
-                "value": "obs.streaming",
+                "value": "onair.{set.program}.streaming",
                 "is": false
               }
             },
@@ -954,7 +1046,10 @@
               "icon": "mute",
               "tap": [
                 {
-                  "do": "obs.mic"
+                  "do": "onair.mic",
+                  "with": {
+                    "program": "{onair.{set.program}.program}"
+                  }
                 }
               ],
               "grow": 1,
@@ -963,14 +1058,14 @@
                   "set.mic",
                   {
                     "any": [
-                      "obs.muted",
+                      "onair.{set.program}.muted",
                       {
-                        "value": "obs.muted",
+                        "value": "onair.{set.program}.muted",
                         "is": false
                       }
                     ]
                   },
-                  "obs.muted"
+                  "onair.{set.program}.muted"
                 ]
               },
               "state": "danger",
@@ -981,7 +1076,10 @@
               "icon": "mic",
               "tap": [
                 {
-                  "do": "obs.mic"
+                  "do": "onair.mic",
+                  "with": {
+                    "program": "{onair.{set.program}.program}"
+                  }
                 }
               ],
               "grow": 1,
@@ -990,15 +1088,15 @@
                   "set.mic",
                   {
                     "any": [
-                      "obs.muted",
+                      "onair.{set.program}.muted",
                       {
-                        "value": "obs.muted",
+                        "value": "onair.{set.program}.muted",
                         "is": false
                       }
                     ]
                   },
                   {
-                    "value": "obs.muted",
+                    "value": "onair.{set.program}.muted",
                     "is": false
                   }
                 ]
@@ -1010,11 +1108,14 @@
               "icon": "close",
               "tap": [
                 {
-                  "do": "obs.record"
+                  "do": "onair.record",
+                  "with": {
+                    "program": "{onair.{set.program}.program}"
+                  }
                 }
               ],
               "grow": 1,
-              "if": "obs.recording",
+              "if": "onair.{set.program}.recording",
               "state": "warning",
               "drop": 3
             },
@@ -1023,12 +1124,15 @@
               "icon": "record",
               "tap": [
                 {
-                  "do": "obs.record"
+                  "do": "onair.record",
+                  "with": {
+                    "program": "{onair.{set.program}.program}"
+                  }
                 }
               ],
               "grow": 1,
               "if": {
-                "value": "obs.recording",
+                "value": "onair.{set.program}.recording",
                 "is": false
               },
               "drop": 3
@@ -1038,14 +1142,17 @@
               "icon": "play",
               "tap": [
                 {
-                  "do": "obs.pause"
+                  "do": "onair.pause",
+                  "with": {
+                    "program": "{onair.{set.program}.program}"
+                  }
                 }
               ],
               "grow": 1,
               "if": {
                 "all": [
-                  "obs.recording",
-                  "obs.paused"
+                  "onair.{set.program}.recording",
+                  "onair.{set.program}.paused"
                 ]
               },
               "state": "warning",
@@ -1056,15 +1163,18 @@
               "icon": "pause",
               "tap": [
                 {
-                  "do": "obs.pause"
+                  "do": "onair.pause",
+                  "with": {
+                    "program": "{onair.{set.program}.program}"
+                  }
                 }
               ],
               "grow": 1,
               "if": {
                 "all": [
-                  "obs.recording",
+                  "onair.{set.program}.recording",
                   {
-                    "value": "obs.paused",
+                    "value": "onair.{set.program}.paused",
                     "is": false
                   }
                 ]
@@ -1076,7 +1186,10 @@
               "icon": "refresh",
               "tap": [
                 {
-                  "do": "obs.replay"
+                  "do": "onair.replay",
+                  "with": {
+                    "program": "{onair.{set.program}.program}"
+                  }
                 }
               ],
               "grow": 1,
@@ -1085,14 +1198,14 @@
                   "set.replay",
                   {
                     "any": [
-                      "obs.buffer",
+                      "onair.{set.program}.buffer",
                       {
-                        "value": "obs.buffer",
+                        "value": "onair.{set.program}.buffer",
                         "is": false
                       }
                     ]
                   },
-                  "obs.buffer"
+                  "onair.{set.program}.buffer"
                 ]
               },
               "drop": 2
@@ -1102,7 +1215,10 @@
               "icon": "refresh",
               "tap": [
                 {
-                  "do": "obs.replay"
+                  "do": "onair.replay",
+                  "with": {
+                    "program": "{onair.{set.program}.program}"
+                  }
                 }
               ],
               "grow": 1,
@@ -1111,15 +1227,15 @@
                   "set.replay",
                   {
                     "any": [
-                      "obs.buffer",
+                      "onair.{set.program}.buffer",
                       {
-                        "value": "obs.buffer",
+                        "value": "onair.{set.program}.buffer",
                         "is": false
                       }
                     ]
                   },
                   {
-                    "value": "obs.buffer",
+                    "value": "onair.{set.program}.buffer",
                     "is": false
                   }
                 ]
@@ -1132,8 +1248,8 @@
           "align": "center"
         },
         {
-          "if": "obs.scenes",
-          "repeat": "obs.scenes",
+          "if": "onair.{set.program}.scenes",
+          "repeat": "onair.{set.program}.scenes",
           "across": "all",
           "wide": 110,
           "fill": true,
@@ -1154,8 +1270,9 @@
             "state": "item.state",
             "tap": [
               {
-                "do": "obs.scene",
+                "do": "onair.scene",
                 "with": {
+                  "program": "{onair.{set.program}.program}",
                   "scene": "{item.id}"
                 }
               }

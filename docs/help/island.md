@@ -9,7 +9,7 @@ The picture at the top is your page with the island on it. It shows each change 
 1. Choose the screen on the left.
 2. Under **Ready to switch on**, switch on **Music**. If it isn't there, it is among the rules above already.
 
-While something plays, the island shows the title. A tap opens it, with the cover, a bar and keys. The timer, friends on Steam, OBS, your next appointment, coding agents, a source that is back and Wave Link are switched on the same way. Under each stands what it shows: the title of an appointment, a friend's name or the name of a project can be read by whoever sees the display.
+While something plays, the island shows the title. A tap opens it, with the cover, a bar and keys. The timer, friends on Steam, OBS or Meld Studio, your next appointment, coding agents, a source that is back and Wave Link are switched on the same way. Under each stands what it shows: the title of an appointment, a friend's name or the name of a project can be read by whoever sees the display.
 
 ## Where it is
 

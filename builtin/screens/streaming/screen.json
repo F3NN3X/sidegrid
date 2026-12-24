@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Streaming",
-  "about": "Whether you are live, who watches and what they say, with OBS's scenes and keys under your thumb.",
+  "about": "Whether you are live, who watches and what they say, with the scenes and keys of OBS or Meld Studio under your thumb.",
   "size": { "width": 1080, "height": 1920 },
   "grid": { "columns": 12, "rows": 24, "gap": 12, "pad": 12 },
   "theme": "sidegrid/classic",

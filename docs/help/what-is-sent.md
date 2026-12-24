@@ -48,6 +48,7 @@ Nothing here is asked before you add the connection under [Data sources › Conn
 | YouTube | While something uses it: every half minute or minute, and the chat every 10 or 20 seconds | `accounts.google.com`, `oauth2.googleapis.com`, `www.googleapis.com` | Your own client and your sign-in |
 | Host to ping | While something uses it, every 5 seconds or as you set | The hosts you named | Nothing: a connection is opened and closed |
 | OBS | While connected | This PC, or the address you gave | The password, in the way OBS asks for it, and what your keys do |
+| Meld Studio | While connected | This PC, or the address you gave | What your keys do. It asks for no password |
 | Stream Deck | While connected | The Stream Deck app on this PC | The decks and what their keys show |
 
 **Wave Link** needs no connection: while it runs on this PC, Sidegrid talks to it, and tells it what you change with your keys and faders. None of that leaves the PC.

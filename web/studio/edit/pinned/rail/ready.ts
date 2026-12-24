@@ -79,6 +79,10 @@ export function readyFor({ screen, page, inputs, screens }: About): Ready[] {
       item: key("agents-wait", "Agents", "robot", { page: agents?.id ?? page }, "agents.waiting"),
     },
     { title: "Live, from OBS", item: key("live", "Live", "record", { do: "obs.stream" }, "obs.streaming") },
+    {
+      title: "Live, from Meld Studio",
+      item: key("live-meld", "Live", "record", { do: "meld.stream" }, "meld.streaming"),
+    },
     ...(first && others.length > 0
       ? [{ title: "Screens", item: key("screens", "Screens", "monitor", { keys: [first, ...others] }) }]
       : []),

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Stream stats",
-  "about": "How your stream does: who watches on Twitch and YouTube, and the speed, frame rate and lost frames from OBS.",
+  "about": "How your stream does: who watches on Twitch and YouTube, and the speed, frame rate and lost frames from OBS. Meld Studio says only that you are live.",
   "icon": "chart",
   "size": {
     "min": {
@@ -15,14 +15,26 @@
   },
   "needs": {
     "any": [
-      "obs.streaming",
+      "onair.{set.program}.streaming",
       "twitch.live",
       "youtube.live"
     ]
   },
   "idle": "Not live now",
-  "hint": "OBS, Twitch and YouTube are connected under Connections",
+  "hint": "OBS, Meld Studio, Twitch and YouTube are connected under Connections",
   "settings": [
+    {
+      "type": "choice",
+      "id": "program",
+      "title": "Program",
+      "hint": "Automatic is the one that is on air, else the one that records, else the one that is connected.",
+      "default": "auto",
+      "options": [
+        { "value": "auto", "title": "Automatic" },
+        { "value": "obs", "title": "OBS" },
+        { "value": "meld", "title": "Meld Studio" }
+      ]
+    },
     {
       "type": "switch",
       "id": "viewers",
@@ -100,12 +112,12 @@
       {
         "row": [
           {
-            "stat": "obs.bitrate",
+            "stat": "onair.{set.program}.bitrate",
             "label": "Speed",
             "over": true,
             "grow": 1,
             "if": {
-              "value": "obs.bitrate",
+              "value": "onair.{set.program}.bitrate",
               "above": -1
             },
             "id": "speed",
@@ -113,12 +125,12 @@
             "drop": 1
           },
           {
-            "stat": "obs.fps",
+            "stat": "onair.{set.program}.fps",
             "label": "Frame rate",
             "over": true,
             "grow": 1,
             "if": {
-              "value": "obs.fps",
+              "value": "onair.{set.program}.fps",
               "above": -1
             },
             "id": "fps",
@@ -126,12 +138,12 @@
             "drop": 4
           },
           {
-            "stat": "obs.dropped",
+            "stat": "onair.{set.program}.dropped",
             "label": "Lost",
             "over": true,
             "grow": 1,
             "if": {
-              "value": "obs.dropped",
+              "value": "onair.{set.program}.dropped",
               "above": -1
             },
             "id": "lost",
@@ -139,12 +151,12 @@
             "drop": 2
           },
           {
-            "stat": "obs.since",
+            "stat": "onair.{set.program}.since",
             "label": "Time",
             "over": true,
             "grow": 1,
             "if": {
-              "value": "obs.since",
+              "value": "onair.{set.program}.since",
               "above": -1
             },
             "id": "time",
@@ -154,7 +166,7 @@
           }
         ],
         "gap": 14,
-        "if": "obs.streaming"
+        "if": "onair.{set.program}.streaming"
       },
       {
         "text": "Live, and no numbers yet",
@@ -171,13 +183,13 @@
             },
             {
               "any": [
-                "!obs.streaming",
+                "!onair.{set.program}.streaming",
                 {
                   "all": [
-                    { "value": "obs.bitrate", "missing": true },
-                    { "value": "obs.fps", "missing": true },
-                    { "value": "obs.dropped", "missing": true },
-                    { "value": "obs.since", "missing": true }
+                    { "value": "onair.{set.program}.bitrate", "missing": true },
+                    { "value": "onair.{set.program}.fps", "missing": true },
+                    { "value": "onair.{set.program}.dropped", "missing": true },
+                    { "value": "onair.{set.program}.since", "missing": true }
                   ]
                 }
               ]
@@ -195,7 +207,7 @@
                 "size": "XS"
               },
               {
-                "trend": "obs.bitrate",
+                "trend": "onair.{set.program}.bitrate",
                 "min": 0,
                 "minutes": 60,
                 "grow": 1
@@ -205,9 +217,9 @@
             "grow": 1,
             "if": {
               "all": [
-                "obs.streaming",
+                "onair.{set.program}.streaming",
                 {
-                  "value": "obs.bitrate",
+                  "value": "onair.{set.program}.bitrate",
                   "above": -1
                 }
               ]
@@ -284,9 +296,9 @@
               "any": [
                 {
                   "all": [
-                    "obs.streaming",
+                    "onair.{set.program}.streaming",
                     {
-                      "value": "obs.bitrate",
+                      "value": "onair.{set.program}.bitrate",
                       "above": -1
                     }
                   ]

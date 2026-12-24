@@ -69,12 +69,20 @@ const timer = {
 };
 const onAir = {
   row: [
-    { lamp: "obs.state" },
+    { lamp: "onair.auto.state" },
     {
       col: [
-        { text: "{obs.state}", style: "title" },
-        { text: "Live since {obs.since:short}", style: "label", if: "obs.streaming" },
-        { text: "Recording since {obs.recording-since:short}", style: "label", if: "obs.recording" },
+        { text: "{onair.auto.state}", style: "title" },
+        {
+          text: "Live since {onair.auto.since:short}",
+          style: "label",
+          if: { all: ["onair.auto.streaming", "onair.auto.since"] },
+        },
+        {
+          text: "Recording since {onair.auto.recording-since:short}",
+          style: "label",
+          if: { all: ["onair.auto.recording", "onair.auto.recording-since"] },
+        },
       ],
       gap: 2,
       grow: 1,
@@ -129,9 +137,9 @@ export const READY: readonly Ready[] = [
     show: "{steam.friend} is online",
     icon: "users",
   }),
-  make("on-air", "On air", "That OBS streams or records, and opened since when", {
-    when: { value: "obs.state", is: ["live", "recording"] },
-    show: "{obs.state}",
+  make("on-air", "On air", "That OBS or Meld Studio streams or records, and opened since when", {
+    when: { value: "onair.auto.state", is: ["live", "recording"] },
+    show: "{onair.auto.state}",
     icon: "record",
     open: onAir,
   }),

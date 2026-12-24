@@ -22,9 +22,11 @@ mod host;
 mod just;
 mod machine;
 mod media;
+mod meld;
 mod net;
 mod notices;
 mod obs;
+mod onair;
 mod ping;
 pub mod programs;
 mod reading;
@@ -52,6 +54,7 @@ pub use declared::Declared;
 pub use host::{Context, Host, Run, Source, Token, Unread};
 pub use machine::{Machine, NAMES as WINDOWS_NAMES};
 pub use media::Media;
+pub use meld::Meld;
 pub use net::Net;
 /// What somebody else than a source of ours asks for goes out by the same rules.
 pub mod asking {
@@ -66,6 +69,7 @@ pub mod asking {
 pub use net::stand_in;
 pub use notices::Notices;
 pub use obs::Obs;
+pub use onair::OnAir;
 pub use ping::Ping;
 pub use reading::{Command, Described, Kind, Notice, Reading, State, Stop, finite};
 pub use recorder::Recorder;
@@ -87,7 +91,8 @@ pub async fn attempt(source: &str, connection: &Connection) -> Result<(), String
     match source {
         "weather" => weather::attempt(connection).await,
         "calendar" => calendar::attempt(connection).await,
-        "obs" => obs::attempt(connection).await,
+        "obs" => onair::link::attempt::<Obs>(connection).await,
+        "meld" => onair::link::attempt::<Meld>(connection).await,
         "ping" => ping::attempt(connection).await,
         "steam" => steam::attempt(connection).await,
         _ => Err("This can't be tried.".into()),
@@ -99,6 +104,8 @@ pub fn all() -> Vec<Arc<dyn Source>> {
     // YouTube and the chat are asked with one quota, and for the same broadcast.
     let stage = Arc::new(youtube::Stage::default());
     let began = twitch::Began::default();
+    // What OBS and Meld Studio say, for a card that shows whichever is on air.
+    let air = Arc::new(onair::Air::default());
     vec![
         Arc::new(Clock),
         Arc::new(SensorApi::default()),
@@ -110,7 +117,9 @@ pub fn all() -> Vec<Arc<dyn Source>> {
         Arc::new(WaveLink::default()),
         Arc::new(Weather),
         Arc::new(Calendar),
-        Arc::new(Obs),
+        Arc::new(Obs::new(Arc::clone(&air))),
+        Arc::new(Meld::new(Arc::clone(&air))),
+        Arc::new(OnAir::new(air)),
         Arc::new(Ping::default()),
         Arc::new(deck::StreamDeck::default()),
         Arc::new(Steam),

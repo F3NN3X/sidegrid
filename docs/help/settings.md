@@ -61,7 +61,7 @@ A setting is saved and used at once, and `Ctrl+Z` takes it back. Two wait for a 
 - **Programs a key may start.** You allow each one with all it is started with. A display only says which of these it is, and nothing it sends reaches the program.
 - **Only write down what would start.** To try your keys: what is pressed is in the list below, and nothing starts.
 - **What keys started.** The newest first, with the display it came from. The last 200 are kept on this PC, and are in no backup.
-- **Start and stop the stream in OBS.** A key on a display can do it then. One wrong press, and you are live for everybody or your stream is over.
+- **Start and stop the stream in OBS or Meld Studio.** A key on a display can do it then. One wrong press, and you are live for everybody or your stream is over.
 - **Answer coding agents from a display.** Whoever stands at the display can then let an agent change files or start programs on this PC. It counts for the displays that have it on too, in Screens.
 
 ## Troubleshoot

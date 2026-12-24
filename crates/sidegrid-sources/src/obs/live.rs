@@ -1,4 +1,5 @@
 use super::*;
+use crate::onair::MOST_SCENES;
 
 #[derive(Default)]
 pub(super) struct Live {
@@ -108,6 +109,7 @@ impl Live {
                             let state = if current == name { "on" } else { "off" };
                             Some(json!({"id":id,"name":name,"state":state}))
                         })
+                        .take(MOST_SCENES)
                         .collect(),
                 );
             }
@@ -139,13 +141,13 @@ impl Live {
             json!({"sceneUuid":row["id"]})
         })
     }
-    pub fn publish(&self, ctx: &Context, connected: bool) {
+    pub fn readings(&self, connected: bool) -> Vec<Reading> {
         let (state, since) = match (self.streaming, self.recording) {
             (Some(true), _) => ("live", self.stream_start),
             (_, Some(true)) => ("recording", self.record_start),
             _ => ("off", None),
         };
-        ctx.publish(vec![
+        vec![
             Reading::new("obs.connected", connected),
             Reading::new("obs.streaming", self.streaming),
             Reading::new("obs.recording", self.recording),
@@ -160,6 +162,6 @@ impl Live {
             Reading::new("obs.fps", self.fps.clone()),
             Reading::new("obs.bitrate", self.bitrate.clone()),
             Reading::new("obs.dropped", self.dropped.clone()),
-        ]);
+        ]
     }
 }

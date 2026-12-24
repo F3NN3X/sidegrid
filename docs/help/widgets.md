@@ -315,15 +315,15 @@ You choose: Chat, Pick out messages with, Messages at most, Name colours.
 
 ### On air
 
-Whether OBS is live, recording or neither, large enough for the whole room, and for how long.
+Whether OBS or Meld Studio is live, recording or neither, large enough for the whole room, and for how long.
 
-You choose: Time so far, With seconds.
+You choose: Program, Time so far, With seconds.
 
 ### Stream control
 
-OBS under your finger: its scenes, going live, recording, the microphone and the replay, with how long you have been on and who watches.
+OBS or Meld Studio under your finger: its scenes, going live, recording, the microphone and the replay, with how long you have been on and who watches.
 
-You choose: Microphone, Save the replay.
+You choose: Program, Microphone, Save the replay.
 
 ### Stream Deck
 
@@ -333,9 +333,9 @@ You choose: Deck, Titles, Pages, Swipe to change page.
 
 ### Stream stats
 
-How your stream does: who watches on Twitch and YouTube, and the speed, frame rate and lost frames from OBS.
+How your stream does: who watches on Twitch and YouTube, and the speed, frame rate and lost frames from OBS. Meld Studio says only that you are live.
 
-You choose: Viewers, Over time.
+You choose: Program, Viewers, Over time.
 
 
 ## Agents, alerts and services
@@ -367,7 +367,7 @@ How long a host takes to answer, such as your router or a website, and how many 
 
 ### Buttons
 
-Your own keys for touch: open a page, play music, press a Stream Deck key, switch OBS. A key can do more when held, or open more keys.
+Your own keys for touch: open a page, play music, press a Stream Deck key, switch OBS or Meld Studio. A key can do more when held, or open more keys.
 
 You choose: Keys, Keys in a row.
 
