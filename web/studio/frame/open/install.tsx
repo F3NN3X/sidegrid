@@ -80,7 +80,7 @@ export function InstallDialog({ title, about, help, of, get, after, isUpdate, tr
 
 function whereItIs({ inside: { widgets, themes } }: WireOffer): string {
   if (widgets.length > 0) return "Its widgets are among the others now, in Edit and under Widgets.";
-  if (themes.length > 0) return "It is among your themes now, under Theme.";
+  if (themes.length > 0) return "It is under Theme now, among those from packages.";
   return "You find it in the Marketplace, with all that is installed.";
 }
 
