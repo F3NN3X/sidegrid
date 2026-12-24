@@ -26,6 +26,8 @@ interface Props {
   isWhole?: boolean;
   /** What counts can be anywhere on it, such as an alert: none is cut off, and they are larger for it. */
   isUncut?: boolean;
+  /** What each value is, for pictures with made-up values. The same object as long as they are the same. Left out: the values of now. */
+  known?: ComponentProps<typeof Small>["known"];
 }
 
 /** So many times as wide as high, and it has a line of its own. */
@@ -38,7 +40,7 @@ const HIGHEST = 150;
 const [MANY, MANY_WIDE] = [6, 3];
 
 /** One of several, each as a small live picture of what it makes. */
-export function Pictures({ label, name, options, value, onValue, isWhole = false, isUncut = false }: Props) {
+export function Pictures({ label, name, options, value, onValue, isWhole = false, isUncut = false, known }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [hasAll, setAll] = useState(false);
   const { width = 1, height = 1 } = options[0]?.screen.size ?? {};
@@ -81,7 +83,7 @@ export function Pictures({ label, name, options, value, onValue, isWhole = false
           >
             <span>
               <span>
-                <Small name={name} screen={one.screen} says={one.says} />
+                <Small name={name} screen={one.screen} says={one.says} known={known} />
               </span>
             </span>
             <b>{one.title}</b>

@@ -293,9 +293,7 @@ function Opened({ id, page: asked, brought, around, screens }: Props) {
             {deletion.notes}
             <Themes
               themes={around.themes}
-              name={`mine/${id}`}
-              screen={screen}
-              page={page}
+              known={around.known}
               shown={choice}
               worn={wornOn(screen, page).use}
               onTheme={onTheme}
