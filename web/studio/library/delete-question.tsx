@@ -22,7 +22,7 @@ export function DeleteQuestion({ files, unsure, isAgain, isBusy, onYes, onNo }: 
   const used = files.filter(({ uses }) => uses.length > 0);
   const others = files.length - used.length;
   const [first] = files;
-  const isFont = used.every(({ kind }) => kind === "font");
+  const fonts = used.filter(({ kind }) => kind === "font").length;
   const what = files.length === 1 ? first?.name : count(files.length, "file");
   return (
     <Dialog
@@ -41,9 +41,11 @@ export function DeleteQuestion({ files, unsure, isAgain, isBusy, onYes, onNo }: 
       {used.length > 0 && (
         <p>
           {used.length === 1 ? "It is used here." : "They are used here."}{" "}
-          {isFont
+          {fonts === used.length
             ? "The text there is drawn in the theme's own font until you choose another."
-            : "Those places stay empty until you choose something else for them."}
+            : fonts > 0
+              ? "Places with one of the fonts are drawn in the theme's own, and the others stay empty, until you choose something else for them."
+              : "Those places stay empty until you choose something else for them."}
         </p>
       )}
       {used.map((file) => (

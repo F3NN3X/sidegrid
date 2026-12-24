@@ -34,6 +34,29 @@ fn list(code: &mut String, manifest: &std::path::Path, folder: &str, file: &str,
     code.push_str("];\n");
 }
 
+/// The drawings of Classic, by their file names.
+fn drawings(code: &mut String, manifest: &std::path::Path) {
+    let dir = manifest.join("../../builtin/themes/classic/drawings");
+    println!("cargo:rerun-if-changed={}", dir.display());
+    let mut files: Vec<PathBuf> = fs::read_dir(&dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+        .collect();
+    files.sort();
+    let _ = writeln!(code, "pub const CLASSIC_DRAWINGS: &[(&str, &str)] = &[");
+    for file in files {
+        let name = file
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default();
+        let path = file.canonicalize().unwrap_or(file).display().to_string();
+        let _ = writeln!(code, "    ({name:?}, include_str!({path:?})),");
+    }
+    code.push_str("];\n");
+}
+
 fn main() {
     let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap_or_default());
     let mut code = String::new();
@@ -65,6 +88,7 @@ fn main() {
         "screen.json",
         "BUILTIN_SCREENS",
     );
+    drawings(&mut code, &manifest);
     let out = PathBuf::from(env::var("OUT_DIR").unwrap_or_default()).join("catalog.rs");
     if let Err(error) = fs::write(&out, code) {
         panic!("cannot write {}: {error}", out.display());

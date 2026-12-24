@@ -1,6 +1,6 @@
 # Settings
 
-What is true for all of Sidegrid is in a window of its own: `Ctrl+,` opens it, as does the last icon on the left of the studio.
+What is true for all of Sidegrid is in a window of its own: `Ctrl+,` opens it, as does the last icon on the left of the studio. `Ctrl+F` searches it. In a browser, what only the Sidegrid app can change is left out.
 
 A setting is saved and used at once, and `Ctrl+Z` takes it back. Two wait for a button that comes under them, and `Ctrl+Z` leaves them: **Let other devices connect** and **Port**. Your displays stand still for a moment then. What belongs to one screen, one display or one source is not here but where that thing is.
 

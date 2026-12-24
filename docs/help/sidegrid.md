@@ -46,4 +46,6 @@ A rule for a page shows it by itself for as long as something is so, such as a p
 2. Under **When**, choose a value and what it has to be.
 3. Under **Show**, choose the page, and press **Add the rule**.
 
-They are read from the top, and the first one that is true wins. When none is true any more, the display goes back to the page it was on. After a touch the rules wait, so nothing is taken away under your finger: 5 minutes, or as long as you choose for the display under **After a touch, rules wait**. Until then **Rules** says at what time they go on.
+**And another one** adds something else that has to be so. **Try it**, beside a rule, shows its page for a moment on a display that has this screen.
+
+The rules are read from the top, and the first one that is true wins. When none is true any more, the display goes back to the page it was on. After a touch the rules wait, so nothing is taken away under your finger: 5 minutes, or as long as you choose for the display under **After a touch, rules wait**. Until then **Rules** says at what time they go on.

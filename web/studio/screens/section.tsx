@@ -444,8 +444,9 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
               </div>
               <p className={styles.remotes}>
                 A remote turns and locks pages, changes the screen, the brightness and the island, has displays load
-                again, and mutes, tries or clears alerts. It is told what your displays and their pages are called, and
-                how many alerts and agents wait. It reads values only when you let it.
+                again, and mutes, tries or clears alerts. It is told what your displays, pages, screens and alerts are
+                called, what each display shows, and how many alerts and agents wait. It reads values only when you let
+                it.
               </p>
               <Rows label="Remotes">
                 {remotes.map((remote) => (

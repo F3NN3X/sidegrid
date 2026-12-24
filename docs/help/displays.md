@@ -74,9 +74,9 @@ A phone or a tablet is no place to edit. The same address without `/studio` make
 
 Press a display under [Screens](studio:screens), and choose on the right:
 
-- **Screen**: which one it shows. You can also drag a screen onto the display. Without a choice it shows the screen for all displays that have none of their own.
-- **Page**: the one that rules and touches say, or always the same.
-- **On the display**: page dots, what is [pinned](pinned.md), the [island](island.md), the mouse pointer, and the effects of the theme.
+- **Screen**: which one it shows. You can also drag a screen onto the display. Without a choice it shows the screen under **A display without a screen of its own shows**, which stands below your displays.
+- **Page**: the one that rules and touches say, or always the same. With **Rules change its page** off, no rule changes it.
+- **On the display**: page dots, what is [pinned](pinned.md), the [island](island.md), the mouse pointer, the effects of the theme, and the blur behind an alert.
 - **Light**: how bright it is, and whether it dims when nobody touches it. **Move the picture a little** is for panels that burn in.
 
 A change is on the display at once. Where there is an arrow behind a name, it puts the usual back.
@@ -121,5 +121,7 @@ Press the display under [Screens](studio:screens), and then **Send away** on the
 
 - A window on a monitor closes. To have it back, press **On a monitor of this PC**.
 - Anything else shows nothing any more until you let it in again, with a new code or a new address. An old bookmark is no good then.
+
+When it is away, the button is **Remove**: that takes away its settings too.
 
 To change what your displays show from a phone or a Stream Deck, see [Remotes](remotes.md).

@@ -6,7 +6,7 @@
 //! can't even be put back, its mark stays, and stops nobody but its own package.
 use super::list;
 use super::needed::{Changes, needing};
-use super::offer::kept;
+use super::offer::{keeps, kept};
 use super::vouched;
 use crate::clock;
 use crate::log;
@@ -47,6 +47,8 @@ pub struct Change {
     pub data: bool,
     /// Whose that is, as the user was told.
     pub kept: Option<Kept>,
+    /// Themely signed the new one, or it is the one that is here, as the user changed it.
+    pub is_trusted: bool,
     /// The packages that need this one, when it is put in.
     pub others: Changes,
     /// What Themely said of the new one. None: nobody signed it.
@@ -91,8 +93,10 @@ pub fn notes_in(id: &str) -> String {
 }
 
 /// Whose the things are that a package with this record kept.
-pub fn whose(record: &Record) -> Kept {
+pub fn whose(root: &Path, id: &str, record: &Record) -> Kept {
     Kept {
+        // While nobody can say, it counts as signed: then what is kept is no gift to one that nobody signed.
+        signed: !matches!(vouched::whose(root, id, record), vouched::Word::Nobodys),
         title: record.title.clone(),
         author: record.author.clone(),
     }
@@ -227,7 +231,7 @@ fn is_what_was_asked(root: &Path, list: &List, change: &Change) -> Result<bool, 
         && new.with.iter().all(is_there)
         && needing(list, id).eq(others);
     // When all of it goes, it doesn't matter what it is.
-    Ok(is_same && (change.data || kept(root, list, id, new)? == change.kept))
+    Ok(is_same && (change.data || kept(root, list, id, new, change.is_trusted)? == change.kept))
 }
 
 fn go(
@@ -253,10 +257,11 @@ fn go(
         None => {
             list.packages.remove(id);
             let was = change.before.as_ref().filter(|was| was.was_here());
-            if disk::is_missing(&data) {
+            // Its connections can be all that it kept. While nobody can say, whose they are is noted too.
+            if !keeps(root, id).unwrap_or(true) {
                 list.kept.remove(id);
             } else if let Some(was) = was {
-                list.kept.insert(id.clone(), whose(was));
+                list.kept.insert(id.clone(), whose(root, id, was));
             }
         }
     }

@@ -2,7 +2,7 @@
 
 A widget shows values on a card, or does something when it is touched. These are all that come with Sidegrid, by kind, with what you can choose for each.
 
-See them drawn with your own values under [Widgets](studio:widgets). To put one on a page, see [Edit](edit.md#add-a-widget). What every card has beside this, such as a title and colours, is in [Change a widget](edit.md#change-a-widget).
+See them drawn with your own values under [Widgets](studio:widgets). To put one on a page, press **Put it on a page** there, or see [Edit](edit.md#add-a-widget). What every card has beside this, such as a title and colours, is in [Change a widget](edit.md#change-a-widget).
 
 ## A widget of your own
 

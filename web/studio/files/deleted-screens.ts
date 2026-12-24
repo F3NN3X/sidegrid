@@ -79,7 +79,7 @@ export async function deleteScreen(
 ): Promise<string | undefined> {
   const { displays, settings } = naming;
   const name = `${MINE}${id}`;
-  const { version, why } = await versionOf("screens", id);
+  const { version, why, restored } = await versionOf("screens", id);
   if (why) return `“${title}” isn't deleted. ${why}`;
   // Another PC doesn't change who shows it: while somebody does, the server says that it stays.
   const doc = isEditor ? undefined : displays.state().doc;
@@ -89,6 +89,7 @@ export async function deleteScreen(
     id,
     title,
     version: version ?? "",
+    restored,
     shown,
     isTemplate: screen?.template === true,
     wasUsual: !isEditor && settings.state().doc?.screen === name,

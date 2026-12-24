@@ -127,3 +127,36 @@ test("a widget that breaks while the studio is open is deleted as it was seen, a
   await expect(studio.getByRole("button", { name: "Take it back: torn" })).toBeVisible();
   expect(() => readFileSync(file)).toThrow();
 });
+
+test("what a backup brings back isn't offered to take back any more", async ({ page: studio }) => {
+  const ask = async (method, path, data, more) => {
+    const headers = { Authorization: `Bearer ${token}`, ...more };
+    const answer = await studio.request.fetch(`${server.display()}api/${path}`, { method, headers, data });
+    expect(answer.ok(), await answer.text()).toBe(true);
+    return answer;
+  };
+  await ask("PUT", "files/screens/den", { ...screen, title: "Den" }, { "If-None-Match": "*" });
+  await ask("POST", "files/widgets/dial/copy", { from: "sidegrid/value", title: "Dial" });
+  const { name } = await (await ask("POST", "backups")).json();
+
+  await studio.goto(server.studio("widgets"));
+  await giveToken(studio, token);
+  const tile = studio.locator('main [data-widget="mine/dial"]');
+  await tile.click();
+  await studio.getByRole("complementary", { name: "Details" }).getByRole("button", { name: "Delete" }).click();
+  const widgetBack = studio.getByRole("button", { name: "Take it back: Dial" });
+  await expect(widgetBack).toBeVisible();
+  const goTo = (section) => studio.evaluate((to) => location.assign(`#${to}`), section);
+  await goTo("screens");
+  await studio.getByRole("button", { name: "More for Den", exact: true }).click();
+  await studio.getByRole("menuitem", { name: "Delete" }).click();
+  const screenBack = studio.getByRole("button", { name: "Take it back: Den" });
+  await expect(screenBack).toBeVisible();
+
+  await ask("POST", `backups/${name}/restore`, { accept: true });
+  await expect(studio.getByRole("article", { name: "Den", exact: true })).toBeVisible();
+  await expect(screenBack).toBeHidden();
+  await goTo("widgets");
+  await expect(tile).toBeVisible();
+  await expect(widgetBack).toBeHidden();
+});

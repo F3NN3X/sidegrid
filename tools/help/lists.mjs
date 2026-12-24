@@ -57,9 +57,11 @@ function shortcutList({ SECTIONS, SHORTCUTS, PRESSES, keysOf }) {
 }
 
 function connectionList() {
-  const kinds = builtin("sources", "source").flatMap(({ about, connection }) =>
-    connection ? [{ ...connection, about: connection.about ?? about }] : [],
-  );
+  const kinds = builtin("sources", "source").flatMap(({ about, connection, places }) => {
+    if (connection) return [{ ...connection, about: connection.about ?? about }];
+    // What is after the first sentence is whose data it is.
+    return places ? [{ ...places, about: about.replace(/\. .*/, ".") }] : [];
+  });
   return kinds
     .sort(byTitle)
     .flatMap(({ title, about, setup = [] }) =>

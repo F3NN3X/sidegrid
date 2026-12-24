@@ -77,8 +77,8 @@ test("Enter searches for a place and saves nothing", async ({ page }) => {
   await page.route("**/api/places?*", (route) => route.fulfill({ json: { places } }));
   await page.goto(server.studio("sources/connections"));
   await giveToken(page, token);
-  await page.getByRole("row", { name: "Place" }).getByRole("button", { name: "Add" }).click();
-  const form = page.getByRole("form", { name: "Place" });
+  await page.getByRole("row", { name: "Weather place" }).getByRole("button", { name: "Add" }).click();
+  const form = page.getByRole("form", { name: "Weather place" });
   await form.getByLabel("Place").fill("Oslo");
   await form.getByLabel("Place").press("Enter");
   await expect(form.getByRole("button", { name: "Oslo, Norway" })).toBeVisible();

@@ -11,6 +11,7 @@ export function held<T>(value: T) {
   const get = () => now;
   return {
     get,
+    listen,
     set(next: T) {
       now = next;
       for (const call of listeners) call();

@@ -1,7 +1,7 @@
 // What was thrown away in this window, so it can be taken back as long as the window is open. The server keeps it for 30 days.
 import type { WireError } from "../../formats/types.ts";
 import { ask, whyNot } from "../server.ts";
-import { type File, fileOf, pathOf, readAgain } from "./files.ts";
+import { type File, fileOf, library, pathOf, readAgain } from "./files.ts";
 import { held } from "./kept.ts";
 
 interface Gone {
@@ -77,10 +77,17 @@ export async function takeBack({ id, files }: Batch) {
   await readAgain();
 }
 
-/** This one is there again, because it was added again: there is nothing to take back any more. */
-export function isBack(name: string) {
-  const left = deleted.get().map((batch) => ({ ...batch, files: batch.files.filter((file) => file.name !== name) }));
+/** These are there again, because they were added again or came with a backup: there is nothing to take back any more. */
+function areBack(isThere: (name: string) => boolean) {
+  const before = deleted.get();
+  if (!before.some(({ files }) => files.some(({ name }) => isThere(name)))) return;
+  const left = before.map((batch) => ({ ...batch, files: batch.files.filter(({ name }) => !isThere(name)) }));
   deleted.set(left.filter(({ files }) => files.length > 0));
 }
+export const isBack = (name: string) => areBack((one) => one === name);
+library.listen(() => {
+  // The list from before can still have what went just now.
+  if (library.get().why === undefined) areBack((name) => fileOf(name) !== undefined);
+});
 
 export const forget = (id: number) => deleted.set(deleted.get().filter((batch) => batch.id !== id));

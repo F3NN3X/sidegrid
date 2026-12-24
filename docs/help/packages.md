@@ -101,6 +101,6 @@ What you made yourself or installed from a folder isn't touched by this. What yo
 
 ## Take one away
 
-Under [Installed](studio:marketplace/installed), press **Remove**, and then **Remove** again. What uses it keeps its settings, and is empty until the package is installed again. Tick **Also remove what it kept, and its connections with their keys** to take those too. **What uses it** lists what will be empty.
+Under [Installed](studio:marketplace/installed), press **Remove**, and then **Remove** again. What uses it keeps its settings, and is empty until the package is installed again. Tick **Also remove what it kept, and its connections with their keys** to take those too. When something of it stayed and you install it again, choose **Keep it** or **Delete it** for what is here from before. **What uses it** lists what will be empty.
 
 To make one widget yourself, see [A widget of your own](own-widgets.md).

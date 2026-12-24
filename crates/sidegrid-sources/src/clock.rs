@@ -49,7 +49,7 @@ impl Source for Clock {
                 let mut readings = every_second(now, first);
                 if shown != Some((now.date(), first)) {
                     shown = Some((now.date(), first));
-                    readings.extend(every_day(now.date(), first));
+                    readings.extend(every_day(now, first));
                 }
                 context.publish(readings);
                 context.state(State::Ok { note: None });
@@ -110,8 +110,10 @@ fn every_second(now: OffsetDateTime, first: u8) -> Vec<Reading> {
 }
 
 /// What changes with the date: this month's days, the weekday letters, the month and the week. The days begin with an empty place for each
-/// day of the first week that is of the month before, so seven in a row stand under their letters.
-fn every_day(date: Date, first: u8) -> Vec<Reading> {
+/// day of the first week that is of the month before, so seven in a row stand under their letters. The names here are English: a page writes
+/// those of the user's language from `calendar.date`, the noon of this day, and from `at` of each weekday, the noon of that one in this week.
+fn every_day(now: OffsetDateTime, first: u8) -> Vec<Reading> {
+    let date = now.date();
     let before = date
         .replace_day(1)
         .map_or(0, |start| into_week(start, first));
@@ -121,11 +123,18 @@ fn every_day(date: Date, first: u8) -> Vec<Reading> {
     });
     let empty = (1..=before).map(|i| json!({ "id": format!("before-{i}") }));
     let weekdays = WEEKDAYS.iter().cycle().skip(usize::from(first)).take(7);
-    let weekdays: Vec<Value> = weekdays
-        .map(|(id, letter)| json!({ "id": id, "name": letter }))
+    let noon = date.midnight().assume_offset(now.offset()).unix_timestamp() + 12 * 3600;
+    let start = noon - i64::from(into_week(date, first)) * 86_400;
+    let weekdays: Vec<Value> = (0..)
+        .zip(weekdays)
+        .map(|(i, (id, letter))| {
+            json!({ "id": id, "name": letter, "at": (start + i * 86_400) * 1000 })
+        })
         .collect();
     vec![
         Reading::new("calendar.days", empty.chain(days).collect::<Vec<Value>>()),
+        // The day of the days above, for a page in another time zone too.
+        Reading::new("calendar.date", noon * 1000),
         Reading::new("calendar.weekdays", weekdays),
         Reading::new(
             "calendar.month",
@@ -160,15 +169,20 @@ mod tests {
             };
             let week = read(every_second(noon, first), "clock.week");
             assert!((week.as_f64().unwrap() - days / 0.07).abs() < 0.1, "{week}");
-            let weekdays = read(every_day(date, first), "calendar.weekdays");
+            let weekdays = read(every_day(noon, first), "calendar.weekdays");
             let names = weekdays.as_array().unwrap().iter();
             let names: String = names.map(|d| d["name"].as_str().unwrap()).collect();
             assert_eq!(names, letters);
-            let rows = read(every_day(date, first), "calendar.days");
+            for (i, day) in (0..).zip(weekdays.as_array().unwrap()) {
+                let at = noon + Duration::from_secs(86_400) * i
+                    - Duration::from_secs(86_400) * (before as u32 + 1);
+                assert_eq!(day["at"], json!(at.unix_timestamp() * 1000));
+            }
+            let rows = read(every_day(noon, first), "calendar.days");
             let rows = rows.as_array().unwrap();
             assert_eq!(rows.iter().position(|d| d["n"] == 1), Some(before));
             assert_eq!(rows.len(), before + 30);
-            assert_eq!(read(every_day(date, first), "calendar.week"), json!(40));
+            assert_eq!(read(every_day(noon, first), "calendar.week"), json!(40));
         }
     }
 

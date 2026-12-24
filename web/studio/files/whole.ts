@@ -2,6 +2,7 @@
 import type { WireError, WireMakeCopy, WireSaved } from "../../formats/types.ts";
 import { AGAIN, isAway } from "../draw/around.ts";
 import { ask, send } from "../server.ts";
+import { RESTORED } from "./document.ts";
 import { nextId } from "./names.ts";
 
 export { idFor, LONGEST, MINE, nextId } from "./names.ts";
@@ -42,12 +43,20 @@ export async function copySaying(kind: Kind, id: string, asked: WireMakeCopy): P
   return { not, say };
 }
 
+export interface Now {
+  version?: string;
+  why?: string;
+  /** Which backup was put back last: another word each time. */
+  restored?: string;
+}
+
 /** The version it has now, and none when it isn't there. `why`: that can't be told. */
-export async function versionOf(kind: Kind, id: string): Promise<{ version?: string; why?: string }> {
+export async function versionOf(kind: Kind, id: string): Promise<Now> {
   try {
     const answer = await ask(pathOf(kind, id));
-    if (answer.ok) return { version: answer.headers.get("etag") ?? "" };
-    return answer.status === 404 ? {} : { why: ((await answer.json()) as WireError).error.say };
+    const restored = answer.headers.get(RESTORED) ?? "";
+    if (answer.ok) return { version: answer.headers.get("etag") ?? "", restored };
+    return answer.status === 404 ? { restored } : { why: ((await answer.json()) as WireError).error.say, restored };
   } catch {
     return { why: NOT_THERE };
   }

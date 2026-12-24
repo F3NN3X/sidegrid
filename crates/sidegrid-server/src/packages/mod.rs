@@ -527,6 +527,7 @@ impl Packages {
             new: None,
             data,
             kept: None,
+            is_trusted: false,
             others: Default::default(),
             word: None,
         };

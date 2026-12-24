@@ -15,10 +15,16 @@ The first time, Sidegrid leads you through it. To go through it again, open [the
 ## By hand
 
 1. Open [New screen](studio:screens/new), and give it a name.
-2. Under **What it is for**, choose the monitor it goes on, or a size. A screen has the shape of its display, so nothing is stretched.
+2. Under **What it is for**, choose the monitor it goes on, or a size. Choose the shape of its display, so nothing is stretched.
 3. Under **Start with**, choose **Empty** or one that is ready, and press **Make it**.
 4. You are in Edit. Press **Add**, and then a widget: it goes where there is room. More about that is in [Edit](edit.md).
 5. Under [Screens](studio:screens), press **Add a display**, and choose where it is: see [Displays](displays.md). Then drag your screen onto it.
+
+## Your screens
+
+Press a screen under [Screens](studio:screens) to rename it, to put it on a display with **Show on**, or to **Duplicate** or **Delete** it. **Take it back** brings a deleted one back, as long as the studio window is open.
+
+**On a display of another shape** there says what happens on such a display: **Fill it** stretches the cells, and **Keep its shape** leaves empty edges. To arrange the widgets anew for that shape, see [Edit](edit.md#see-how-it-will-be).
 
 ## Go on from here
 

@@ -2,10 +2,6 @@
 
 Sidegrid runs in the tray beside the clock of Windows, so your displays go on when the studio is closed.
 
-## Behind a proxy
-
-Sidegrid's own requests don't go through a proxy, except looking for updates, and reading a sensor program at another address than `127.0.0.1` or `localhost`, when the environment names one.
-
 ## Start with Windows
 
 In [Settings › Start](settings:start), switch on **Start with Windows**. It starts in the tray. There you can also choose whether the studio opens and whether Sidegrid stays when the last window closes.
@@ -28,7 +24,6 @@ In [Settings › Troubleshoot](settings:trouble):
 
 - **The log** is what Sidegrid wrote down. To find a fault, switch on **Write more in the log**, do what goes wrong once more, and read it.
 - **Make the report** puts together what helps somebody to help you, without names, addresses or keys. You see all of it, then **Copy** or **Save** it. Sidegrid sends it to nobody.
-- **Report it on GitHub** opens a page where you say what you did and saw. Everybody can read it there.
 
 There can be names and addresses of yours in the log: look before you give it to anybody.
 
@@ -39,6 +34,10 @@ There can be names and addresses of yours in the log: look before you give it to
 3. Say what you did, what you expected and what you saw instead, and paste the report under it.
 
 Everybody can read what you write there, so leave out names, addresses and keys, also in pictures of your screen.
+
+## Behind a proxy
+
+Most of what Sidegrid asks for doesn't go through a proxy: see [Proxies](what-is-sent.md#proxies).
 
 ## A hole in the security
 

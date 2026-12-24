@@ -4,7 +4,7 @@
   "title": "Weather",
   "about": "The weather where you are: now, the next hours and the next days. Weather data by MET Norway (https://api.met.no) and Open-Meteo.com (https://open-meteo.com), both under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).",
   "places": {
-    "title": "Place",
+    "title": "Weather place",
     "fields": [
       {
         "type": "text",

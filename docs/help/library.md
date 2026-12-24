@@ -4,7 +4,9 @@ The library keeps the files you bring, for all your screens: pictures, videos, i
 
 ## Add files
 
-Open the [Library](studio:library), and drop files there or press **Add files**. Sidegrid works with a copy, so your own files stay where they are. A picture larger than your largest screen needs is made smaller.
+Open the [Library](studio:library), and drop files there or press **Add files**. Sidegrid works with a copy, so your own files stay where they are. A picture larger than your largest screen needs is made smaller, and what a camera wrote in it is taken out.
+
+Pictures can be PNG, JPEG or WebP, icons SVG, videos MP4 or WebM, and fonts WOFF2, TTF or OTF. A file can have up to 70 MB.
 
 A file that is there already isn't added twice: Sidegrid says that it is here already.
 

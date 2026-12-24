@@ -4,7 +4,7 @@ Here you put widgets on a page, move them, and change what each one shows.
 
 ![Edit with a page of three widgets. The clock is chosen, and its settings are on the right.](pictures/edit.png)
 
-In the middle is the page, as large as there is room for, with your values. On the right is what is chosen: a widget, or the page itself when nothing is. The pages of the screen are above it.
+In the middle is the page, as large as there is room for, with your values. A press on the name of the screen, at the top, leads to another screen. On the right is what is chosen: a widget, or the page itself when nothing is. The pages of the screen are above it.
 
 ## Add a widget
 
@@ -28,11 +28,14 @@ Choose it, and look on the right.
 - **Settings** are what this widget asks. They are listed for each in [Widgets](widgets.md).
 - **Title** and **Icon** are at the top of the card. What is grey in **Title** stands there by itself, and with **None** the widget has no such line until you type one. Take all letters of the title away, and the card has none.
 - **Tap, hold and swipe** is what a finger on the whole card does. With a swipe of its own, a swipe that begins on it doesn't turn the page.
-- **Look of the card** has its colours and its edge, only for this one.
+- **Look of the card** has its colours, how much shows through it and how large its content is, only for this one. **Picture behind it** is in [Backgrounds and pictures](backgrounds.md#behind-one-card).
+- **What is on it** switches off parts of the widget, such as its icon, and says what happens to a long list. Some widgets also have an **Arrangement** to choose.
 - **Units, limits and names of values** says when a value counts as too high, and what it is called here.
 
 > [!NOTE]
 > A small arrow behind a name means that you changed it. Press it, and it is as it was.
+
+To give other widgets of the same kind what you chose here, open the menu of the card and choose **Copy its settings and look to…**.
 
 ## Several at once
 
@@ -54,6 +57,6 @@ What is there on every page, such as the page rail, is under **Pinned** beside t
 
 - **Preview** shows the screen alone, as on a display, and it can be touched.
 - **Try it with other values** draws it with nothing there, with very long names, or with everything at its top.
-- **Look at it in another size** shows it in the shape of another display.
+- **Look at it in another size** shows it in the shape of another display. **Arrange for this size…** then makes a copy of the screen in that size, and yours stays as it is.
 
 To have it on a monitor or a tablet, see [Displays](displays.md). For other colours and cards, see [Themes](themes.md).

@@ -2,9 +2,9 @@
 
 Some values need your yes first, or an address and a key. All of these are under [Data sources › Connections](studio:sources/connections).
 
-Press **Add** beside one, fill in what it asks, and save. What it brings is then under [All values](studio:sources/values), and the widgets that show it begin to work. A password or a key goes only to the address you enter it for. It is never shown again, and is in no backup.
+Press **Add** beside one, fill in what it asks, and press **Save**, or **Sign in** where that stands there. **Try** says first whether it answers. **Turn off** stops one for a while, and what you filled in stays. What it brings is then under [All values](studio:sources/values), and the widgets that show it begin to work. A password or a key goes only to the address you enter it for. It is never shown again, and is in no backup.
 
-A package from the [Marketplace](studio:marketplace) can bring more kinds. They stand in the same list once it is installed. When a server doesn't take the name and the password you gave one of these, Sidegrid tries the same ones again only after half an hour, and then later each time, up to a day, so that the server doesn't lock you out. Corrected ones are tried at once.
+A package from the [Marketplace](studio:marketplace) can bring more kinds. They stand in the same list once it is installed. They never go to this PC itself, such as `localhost`. When a server doesn't take the name and the password you gave one of these, Sidegrid tries the same ones again only after half an hour, and then later each time, up to a day, so that the server doesn't lock you out. Corrected ones are tried at once.
 
 <!-- made: connections -->
 
@@ -15,6 +15,10 @@ Any calendar that gives a private link, such as Google's, Outlook's or iCloud's.
 1. Open the settings of the calendar where you made it.
 2. Copy its private address in iCal format. It ends in .ics most of the time.
 3. Whoever has this link can read the calendar, so treat it as a password.
+
+## Host to ping
+
+How long hosts of your choice take to answer, such as your router, a server or a website.
 
 ## OBS Studio
 
@@ -44,6 +48,10 @@ Adds decks of its own to the Stream Deck app on this PC. You put the keys on the
 ## Twitch
 
 Whether you are live, how many watch, and your chat. Sidegrid only reads.
+
+## Weather place
+
+The weather where you are: now, the next hours and the next days.
 
 ## YouTube
 

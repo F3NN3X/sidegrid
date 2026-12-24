@@ -65,8 +65,15 @@
         },
         "name": {
           "type": "text"
+        },
+        "at": {
+          "type": "time"
         }
       }
+    },
+    "calendar.date": {
+      "label": "Today",
+      "type": "time"
     },
     "calendar.month": {
       "label": "Month and year",
