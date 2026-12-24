@@ -1,6 +1,6 @@
 # What is new in Sidegrid
 
-## Being made
+## 2.2026.1224-beta.2, 24 December 2026
 
 - Signed in, the Marketplace has your favourites, your downloads and what you bought on Themely, each as a list of its own.
 - Where Sidegrid 1.4 started with Windows, the new one that comes in its place does too.
