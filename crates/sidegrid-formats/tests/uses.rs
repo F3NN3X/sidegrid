@@ -65,6 +65,45 @@ fn a_card_uses_what_it_was_given_and_not_what_it_could_be() {
 }
 
 #[test]
+fn a_card_with_a_place_reads_that_place_and_no_other() {
+    let of_place = |more: Value| {
+        let mut card = card("sidegrid/forecast", json!({}));
+        for (key, value) in more.as_object().into_iter().flatten() {
+            card[key] = value.clone();
+        }
+        of(json!([card]), json!({}))
+    };
+    let home = of_place(json!({}));
+    assert!(values(&home).contains(&"weather.zone"));
+    let cabin = of_place(json!({ "connection": "cabin" }));
+    let all = values(&cabin);
+    assert!(all.contains(&"weather.cabin.zone"), "{all:?}");
+    let weather = all.iter().filter(|name| name.starts_with("weather."));
+    assert!(
+        weather
+            .clone()
+            .all(|name| name.starts_with("weather.cabin."))
+    );
+    assert_eq!(
+        weather.count(),
+        values(&home)
+            .iter()
+            .filter(|name| name.starts_with("weather."))
+            .count()
+    );
+}
+
+#[test]
+fn a_choice_that_names_a_value_is_read() {
+    let playing = |colors: &str| {
+        let settings = json!({ "colors": colors });
+        of(json!([card("sidegrid/now-playing", settings)]), json!({}))
+    };
+    assert!(values(&playing("media.tint")).contains(&"media.tint"));
+    assert!(!values(&playing("none")).contains(&"media.tint"));
+}
+
+#[test]
 fn a_touch_sends_only_what_is_written_there() {
     let key = |key: &str| json!({ "title": key, "icon": "", "do": { "do": "deck.press", "with": { "key": key } } });
     let keys = of(

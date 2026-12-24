@@ -326,9 +326,30 @@ impl Walk<'_> {
                 self.of_plugin(card, known, &own);
             }
             Some(known) => self.of_plugin(card, known, found),
-            None => widget::uses(found, card, None, self.scope, self.scene, &mut self.used),
+            None => self.of_source(card, found),
         }
         self.widgets.insert(name.to_string(), found.clone());
+    }
+
+    /// What a card shows and does with the source its widget reads: of the place or the connection the card names, and of no other.
+    fn of_source(&mut self, card: &Value, found: &Value) {
+        let connections = connections(card);
+        let source = text(found, "source");
+        if connections.is_empty() || source.is_empty() {
+            widget::uses(found, card, None, self.scope, self.scene, &mut self.used);
+            return;
+        }
+        let mut used = Used::default();
+        let scope = self.scope.keeping_this();
+        widget::uses(found, card, None, &scope, self.scene, &mut used);
+        self.used
+            .take_in(used, |name| match name.strip_prefix("this.") {
+                Some(own) => {
+                    let one = |connection: &&str| format!("{source}.{connection}.{own}");
+                    connections.iter().map(one).collect()
+                }
+                None => vec![name.to_string()],
+            });
     }
 
     /// What a card shows and does with the plugin of its widget's package: with the connections the card names, and no other.

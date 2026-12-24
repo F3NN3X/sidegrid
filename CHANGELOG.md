@@ -18,6 +18,7 @@ Sidegrid is written anew. What is there so far:
 - When 2.0 takes the name Sidegrid, its first start brings over everything you made in the preview, and the preview keeps its own.
 - Uninstalling 2.0 never deletes what you made with Sidegrid 1, also when you have it delete its data.
 - A display is let in by a code, and each has a screen of its own.
+- A display shows the weather and a ping of the place that was chosen on the card, and colours that follow the music, as the studio does.
 - Another PC can edit your screens, widgets, themes and library in its browser, once you switch that on and let it in by a code. It sees nothing private, and is out as soon as you send it away.
 - A display has no pointer, fewer pictures a second, or a picture that moves a little against burn-in when you want that, and loads itself again at night.
 - A display says until when its rules wait after a touch, and that its page is locked. A hold ends either, and a tap there is for what lies under it.
