@@ -108,6 +108,10 @@ function time(at: number, format: ValueFormat | undefined, units: Units, now: nu
       return date({ weekday: "short" });
     case "weekday":
       return date({ weekday: "long" });
+    case "letter":
+      return date({ weekday: "narrow" });
+    case "month":
+      return date({ month: "long", year: "numeric" });
     case "date":
       return day();
     case "daynumber":

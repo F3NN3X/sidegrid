@@ -41,7 +41,7 @@
               {
                 "row": [
                   {
-                    "text": "{calendar.month}",
+                    "text": "{now:month}",
                     "style": "label"
                   },
                   {
@@ -73,7 +73,7 @@
         "across": "all",
         "gap": 4,
         "as": {
-          "text": "{item.name}",
+          "text": "{item.at:letter}",
           "style": "label",
           "align": "center"
         },
@@ -169,7 +169,7 @@
                   "size": "M"
                 },
                 {
-                  "text": "{calendar.month}",
+                  "text": "{now:month}",
                   "style": "label"
                 },
                 {

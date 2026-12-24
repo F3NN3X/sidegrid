@@ -91,6 +91,8 @@ export const FORMATS: Readonly<Record<string, string>> = {
   date: "As a date",
   day: "As a short day of the week",
   weekday: "As a day of the week",
+  letter: "As the letter of its day of the week",
+  month: "As a month and its year",
   daynumber: "As the day of the month",
   d: "Only its days",
   h: "Only its hours",

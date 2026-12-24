@@ -65,6 +65,9 @@
         },
         "name": {
           "type": "text"
+        },
+        "at": {
+          "type": "time"
         }
       }
     },
