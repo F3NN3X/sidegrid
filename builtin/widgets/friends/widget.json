@@ -7,6 +7,7 @@
   "needs": "steam.name",
   "idle": "Nothing from Steam",
   "hint": "Sign in to Steam under Connections, or see there what is wrong",
+  "alarms": false,
   "settings": [
     {
       "type": "choice",
@@ -64,7 +65,8 @@
               "state": {
                 "ok": { "value": "item.state", "is": "Online" },
                 "on": { "value": "item.state", "is": ["In game", "In-Game"] },
-                "info": { "value": "item.state", "is": ["Away", "Snooze", "Busy"] },
+                "warning": { "value": "item.state", "is": ["Away", "Snooze"] },
+                "danger": { "value": "item.state", "is": "Busy" },
                 "off": { "value": "item.state", "is": "Offline" }
               }
             },
@@ -136,7 +138,8 @@
                 "state": {
                   "ok": { "value": "item.state", "is": "Online" },
                   "on": { "value": "item.state", "is": ["In game", "In-Game"] },
-                  "info": { "value": "item.state", "is": ["Away", "Snooze", "Busy"] },
+                  "warning": { "value": "item.state", "is": ["Away", "Snooze"] },
+                  "danger": { "value": "item.state", "is": "Busy" },
                   "off": { "value": "item.state", "is": "Offline" }
                 }
               }
@@ -148,7 +151,8 @@
                 "state": {
                   "ok": { "value": "item.state", "is": "Online" },
                   "on": { "value": "item.state", "is": ["In game", "In-Game"] },
-                  "info": { "value": "item.state", "is": ["Away", "Snooze", "Busy"] },
+                  "warning": { "value": "item.state", "is": ["Away", "Snooze"] },
+                  "danger": { "value": "item.state", "is": "Busy" },
                   "off": { "value": "item.state", "is": "Offline" }
                 }
               },

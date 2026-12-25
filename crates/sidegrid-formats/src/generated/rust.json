@@ -11517,6 +11517,10 @@
           "$ref": "#/$defs/Backdrop",
           "description": "A picture from the data, behind the whole widget."
         },
+        "alarms": {
+          "type": "boolean",
+          "description": "With false, what its values mean never colours the whole card. true when left out."
+        },
         "settings": {
           "type": "array",
           "items": {

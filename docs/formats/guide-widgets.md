@@ -72,7 +72,7 @@ Until `needs` holds, the widget shows `idle` instead. `repeat` draws its `as` on
 ## What makes a good widget
 
 - One thing in front, the rest quieter. Give the number that matters most `XL` or `XXL` and `grow`; if everything is large, nothing is. A `text` with `"style": "label"` is quiet.
-- A name and its value stay together. Say a state in words as well, never by colour alone. What only went up or down is `up` or `down`: `danger` alarms the whole card.
+- A name and its value stay together. Say a state in words as well, never by colour alone. What only went up or down is `up` or `down`: `warning` and `danger` alarm the whole card. When they are only about its rows, such as a friend who is busy, `"alarms": false` on the widget leaves the card as it is.
 - Mark everything the widget can do without with `drop`. The highest number goes first, only what makes room goes, and a part is shown whole or not at all. Without it parts shrink until they can't be read. Most widgets need no second layout.
 - When `drop` is not enough, `pick` chooses another arrangement from `layouts`, for cards below a `width` or `height`. Let it follow settings only, never a value that changes: the layout would jump.
 - Lists: `limit` them and say what happens to the rest with `overflow`; give a list or a graph `grow`.
