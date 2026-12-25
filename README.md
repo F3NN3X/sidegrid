@@ -2,7 +2,6 @@
 
 > **This is InfoPanel Studio 1.x, and nothing new is made for it any more.** Its last version, 1.4.0-beta.9, already called itself Sidegrid, so that is the name you see in the app. [Sidegrid](https://sidegrid.themely.dev) is the program that comes after it, and is on the [main branch](https://github.com/F3NN3X/sidegrid).
 
-[![Latest release](https://img.shields.io/github/v/release/F3NN3X/sidegrid?include_prereleases&label=release)](https://github.com/F3NN3X/sidegrid/releases)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078d4)
 
 Build a control panel for your second screen: a live dashboard for a small panel, a second monitor or any browser on your network.
