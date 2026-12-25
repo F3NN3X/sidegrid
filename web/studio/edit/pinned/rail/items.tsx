@@ -131,7 +131,7 @@ export function RailItems({ edit, id }: { edit: Editing; id: string }) {
     file.change(addTo(id, one));
     const now = file.state().doc?.pinned?.find((item) => item.id === id)?.rail ?? [];
     const made = now.length > had ? now.at(-1) : undefined;
-    if (made && "id" in made) toPart(id, made.id);
+    if (made && !("space" in made)) toPart(id, knownBy(made));
   };
   return (
     <Group title="What is on it">

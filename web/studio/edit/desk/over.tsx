@@ -6,6 +6,7 @@ import { useKeys } from "../../frame/keys.ts";
 import { stopsIn } from "../../frame/parts.ts";
 import { type Editing, nameOfAll, shownOn, titleOf, wrongOn } from "../editing.ts";
 import { EDGES, edgeOf, isRail, layerBoxes, layerCards, layerSpots, seen } from "../pinned/items.ts";
+import { withoutPart } from "../pinned/rail/changes.ts";
 import { Veil } from "../pinned/veil.tsx";
 import { roundOf, styleOf } from "../place/ghost.tsx";
 import { usePlacing } from "../place/place.tsx";
@@ -154,6 +155,11 @@ export const Over = memo(function Over({ edit, desk, adds, framed }: Props) {
     const about = aboutKeys(edit, target);
     if (isKey(event, "remove") && about.length > 0) {
       event.preventDefault();
+      // One key of the rail is chosen, so it is about that one, and not about the rail.
+      if (chosen && part && about.length === 1 && about[0] === chosen && isRail(chosen)) {
+        edit.file.change(withoutPart(chosen.id, part));
+        return toPart(chosen.id);
+      }
       return remove(edit, about);
     }
     const cards = about.length > 0 ? about : picked;
@@ -183,6 +189,7 @@ export const Over = memo(function Over({ edit, desk, adds, framed }: Props) {
   return (
     <>
       {isLayer && <Veil size={edit.screen.size} boxes={desk.boxes} />}
+      {!isLayer && <Pinned edit={edit} desk={desk} pointedOn={pointedOn} />}
       {all.map((card) => {
         const { onPointerDown, onKeyDown, box = desk.boxes.get(card.id), hides } = frame?.(card) ?? {};
         if (!box) return null;
@@ -250,7 +257,7 @@ export const Over = memo(function Over({ edit, desk, adds, framed }: Props) {
           </Fragment>
         );
       })}
-      {!isLayer && <Pinned edit={edit} desk={desk} pointedOn={pointedOn} />}
+      {!isLayer && <Pinned isOver edit={edit} desk={desk} pointedOn={pointedOn} />}
       {pointed && !(pointed.rail === chosen?.id && pointed.id === part) && (
         <SpotRing key="pointed" desk={desk} {...pointed} isChosen={false} />
       )}
@@ -266,10 +273,17 @@ export const Over = memo(function Over({ edit, desk, adds, framed }: Props) {
   );
 });
 
-/** While the page is changed, what is pinned over it is pressed to go there: the rail to the key that was meant. */
-function Pinned(props: { edit: Editing; desk: DeskApi; pointedOn: ReturnType<typeof usePointed>["over"] }) {
-  const { edit, desk, pointedOn } = props;
+/** While the page is changed, what is pinned over it is pressed to go there: the rail to the key that was meant. A widget that
+ * floats is under the frames of the page's cards, which could not be reached otherwise. A rail is `isOver` them. */
+function Pinned(props: {
+  edit: Editing;
+  desk: DeskApi;
+  isOver?: boolean;
+  pointedOn: ReturnType<typeof usePointed>["over"];
+}) {
+  const { edit, desk, isOver = false, pointedOn } = props;
   return layerCards(edit.screen).map((card) => {
+    if (isRail(card) !== isOver) return null;
     const box = desk.layer.get(card.id);
     if (!box) return null;
     const title = titleOf(card, edit);

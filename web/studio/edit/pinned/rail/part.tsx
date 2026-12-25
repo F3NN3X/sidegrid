@@ -6,14 +6,13 @@ import { Switch } from "../../../../ui/switch.tsx";
 import { put } from "../../../files/fields.ts";
 import { Draft } from "../../../form/draft.tsx";
 import { Line } from "../../../form/line.tsx";
-import { removeItem } from "../../../form/settings.ts";
 import { go } from "../../../frame/address.ts";
 import { ConditionChooser } from "../../../pick/condition/condition.tsx";
 import { IconChoice } from "../../../pick/icon/icon.tsx";
 import { onPage } from "../../card/changes.ts";
 import { type Editing, titleOf } from "../../editing.ts";
 import { LONGEST_TITLE, railPage, renamePage } from "../../pages/changes.ts";
-import { ALL_PAGES, isKey, isPages, isWidget, knownBy, markPage, onOne, onRail, type partOf } from "./changes.ts";
+import { ALL_PAGES, isKey, isPages, isWidget, knownBy, markPage, onOne, type partOf, withoutPart } from "./changes.ts";
 import { KeyFields } from "./key.tsx";
 import { Look, type SetOne } from "./look.tsx";
 import styles from "./rail.module.css";
@@ -118,8 +117,7 @@ export function RailPart({ edit, card, part }: Props) {
   const rail = titleOf(card, edit);
   const remove = () => {
     if (!item) return;
-    const at = screen.pinned?.find((one) => one.id === id)?.rail?.indexOf(item) ?? -1;
-    file.change(onRail(id, removeItem(item, at)));
+    file.change(withoutPart(id, knownBy(item)));
     toPart(id);
   };
   const isLast = screen.pinned?.find((one) => one.id === id)?.rail?.length === 1;

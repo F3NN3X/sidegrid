@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import type { Card, Pinned } from "../../../formats/types.ts";
 import { Button, Buttons } from "../../../ui/button.tsx";
 import { Details, Group } from "../../../ui/details.tsx";
@@ -109,17 +109,19 @@ export function LayerPanel({ edit }: { edit: Editing }) {
   );
 }
 
+/** What was open of a rail before this: each has a panel of its own (frame/layout.tsx), which knows nothing of the one before. */
+let last: string | undefined;
+
 /** The page rail, or the one thing on it that is changed. */
 export function RailPanel({ edit, card }: { edit: Editing; card: Card }) {
   const { screen, drawn, part } = edit;
   const rail = screen.pinned?.find((one) => one.id === card.id)?.rail ?? [];
   const own = partOf(screen, rail, part);
   const isPart = own !== undefined;
-  const last = useRef<string>(undefined);
   // What was pressed in the panel is gone with what it was in, and the keys go on in what came.
   useLayoutEffect(() => {
-    const before = last.current;
-    last.current = isPart ? part : undefined;
+    const before = last;
+    last = isPart ? part : undefined;
     if (document.activeElement !== document.body) return;
     const to = isPart ? "[data-back]" : before && `[data-leads="${CSS.escape(before)}"]`;
     if (to) document.querySelector<HTMLElement>(to)?.focus();

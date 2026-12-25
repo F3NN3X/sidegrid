@@ -4,6 +4,7 @@ import { idsOf, newId } from "../../../draw/ids.ts";
 import type { Change } from "../../../files/document.ts";
 import { put } from "../../../files/fields.ts";
 import { GONE, type ListChange } from "../../../form/settings.ts";
+import { railPage } from "../../pages/changes.ts";
 import { onItem } from "../changes.ts";
 
 /** As many things as can be on one rail. */
@@ -46,6 +47,16 @@ export const onRail = (id: string, change: ListChange): Change<Screen> =>
       ? undefined
       : { ...item, rail: next as Pinned["rail"] };
   });
+
+/** Without what has this panel. A page stays, and only its key goes. */
+export const withoutPart =
+  (id: string, part: string): Change<Screen> =>
+  (doc) => {
+    const own = partOf(doc, doc.pinned?.find((one) => one.id === id)?.rail ?? [], part);
+    if (!own) return undefined;
+    if (own.page) return railPage(own.page.id, false)(doc);
+    return onRail(id, (items) => items.filter((one) => one !== own.item))(doc);
+  };
 
 /** Changes one of them. `change` gives nothing when there is nothing left to change in it. */
 export const onOne = <T extends RailItem>(id: string, one: string, change: (now: T) => T | undefined): Change<Screen> =>

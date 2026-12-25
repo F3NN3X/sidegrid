@@ -72,7 +72,9 @@ export function Ordered(props: Props) {
     if (at === undefined) return;
     const row = list.current?.children[Math.min(at, items.length - 1)];
     // At an end, the way it came from is the one that is left.
-    const buttons = [by, -(by ?? 0)].map((way) => row?.querySelector<HTMLButtonElement>(`[data-by="${way}"]:enabled`));
+    const buttons = [by, -(by ?? 0)].map((way) =>
+      row?.querySelector<HTMLButtonElement>(`:scope > div:first-child > [data-by="${way}"]:enabled`),
+    );
     const rest = list.current?.parentElement?.querySelector<HTMLElement>("button");
     (buttons.find(Boolean) ?? rest)?.focus();
   });
