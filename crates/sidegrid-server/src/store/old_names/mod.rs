@@ -1,6 +1,6 @@
 //! The user's own documents from an earlier beta or before the first, by the names the formats have now, and without the fields that did
 //! nothing. It goes out when no beta is left that has the old ones, with the line in `mod.rs` that says it is here and those that call it,
-//! one of them in `settings.rs` and one in `backup.rs`.
+//! one of them in `settings.rs`, one in `backup.rs` and one in `copy.rs`.
 //!
 //! At a start, and after a backup is put back, each document is read once. One that has a name from before is written again with only
 //! its names changed, the way a save does it: a write that is cut off is finished at the next start, and the text as it was is kept in
@@ -253,14 +253,9 @@ fn without_gone(what: &str, node: &mut Node) -> bool {
         "Widget" | "Col" | "Row" => {
             let had = node.drop(&["backdrop", "video"]);
             // Without a picture there is nothing behind it.
-            if had
-                && node
-                    .field("backdrop")
-                    .is_some_and(|b| b.get("image").is_none())
-            {
-                node.drop(&["backdrop"]);
-            }
-            had
+            let backdrop = node.field("backdrop");
+            let is_empty = backdrop.is_some_and(|b| b.get("image").is_none());
+            had | (is_empty && node.drop(&["backdrop"]))
         }
         "Rings" => match node.field("roles") {
             Some(Node::List(roles)) if roles.len() > MOST_RINGS => {
@@ -518,13 +513,13 @@ mod tests {
     #[test]
     fn a_widget_from_an_earlier_beta_loses_what_did_nothing_and_is_drawn() {
         let folder = Folder::new("gone");
-        let widget = |[video, only, size, state, format, more]: [&str; 6],
+        let widget = |[video, only, still, size, state, format, more]: [&str; 7],
                       limit: u32,
                       dim: &str| {
             format!(
                 r##"{{"format":1,"title":"Own","icon":"home","backdrop":{{"image":"media.cover"{video}}},
                     "settings":[{{"type":"action","id":"tap","title":"A","default":{{"do":"{dim}","with":{{"value":5}}}}}}],
-                    "view":{{"col":[{{"row":[{{"text":"a","size":"L","state":"ok"}}],"box":"tile"{only}{size},"state":"ok"}},
+                    "view":{{"col":[{{"row":[{{"text":"a","size":"L","state":"ok"}}]{still}}},{{"col":[{{"text":"c"}}],"box":"tile"{only}{size},"state":"ok"}},
                         {{"gauge":"cpu.load","format":"1","state":"ok"{size}}},
                         {{"blocks":"cpu.load"{size}{state}{format}}},
                         {{"swatch":"#ff0000","size":"M"{state}}},
@@ -537,6 +532,7 @@ mod tests {
             [
                 r#","video":"obs.clip""#,
                 r#","backdrop":{"video":"obs.clip","drift":true}"#,
+                r#","backdrop":{"drift":true}"#,
                 r#","size":"M""#,
                 r#","state":"danger""#,
                 r#","format":"2""#,
@@ -545,7 +541,7 @@ mod tests {
             200,
             "screen.dim",
         );
-        let now = widget([""; 6], 100, "screen.brightness");
+        let now = widget([""; 7], 100, "screen.brightness");
         let file = "mine/widgets/own/widget.json";
         folder.put(file, &old);
         let store = Store::open(&folder.0, "2");

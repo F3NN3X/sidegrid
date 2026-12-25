@@ -1400,7 +1400,7 @@ export interface SessionOver {
  * via the `definition` "Backdrop".
  */
 export interface Backdrop {
-  image?: ValueName;
+  image: ValueName;
   if?: Condition;
   /**
    * Moves slowly. Stands still when the user wants less movement.

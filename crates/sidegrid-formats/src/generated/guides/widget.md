@@ -295,7 +295,7 @@ True when at least one of them is.
 
 A picture from the data, behind the content. The app keeps the text on it readable.
 
-- `image` (ValueName): The value with the picture.
+- `image` (ValueName, needed): The value with the picture.
 - `if` (Condition): Only while this holds.
 - `drift` (`true` or `false`): Moves slowly. Stands still when the user wants less movement.
 

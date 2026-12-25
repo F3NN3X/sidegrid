@@ -134,7 +134,7 @@ A picture from the data, behind the content. The app keeps the text on it readab
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `image` | [ValueName](README.md#valuename) | The value with the picture. | no |
+| `image` | [ValueName](README.md#valuename) | The value with the picture. | yes |
 | `if` | [Condition](conditions-and-actions.md#condition) | Only while this holds. | no |
 | `drift` | `true` or `false` | Moves slowly. Stands still when the user wants less movement. | no |
 

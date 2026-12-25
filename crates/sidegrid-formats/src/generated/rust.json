@@ -856,7 +856,9 @@
         }
       },
       "additionalProperties": false,
-      "minProperties": 1
+      "required": [
+        "image"
+      ]
     },
     "Bar": {
       "title": "Bar",
