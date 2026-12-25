@@ -1,8 +1,9 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { expect, test } from "@playwright/test";
+import { programOf } from "../../tools/programs.mjs";
 
 const { env } = process;
 const hasEdge = [env["ProgramFiles(x86)"], env.ProgramFiles, env.LOCALAPPDATA].some(
@@ -91,7 +92,7 @@ const WALL = {
 test("a screen is drawn with the widgets of the packages that are given, and what their plugins give for their answers", () => {
   test.skip(!hasEdge, "Microsoft Edge is not on this PC");
   test.setTimeout(600_000);
-  execFileSync("cargo", ["build", "--quiet", "--locked", "-p", "sidegrid-cli"], { stdio: "inherit" });
+  const program = programOf("sidegrid-cli");
   const scratch = mkdtempSync(join(tmpdir(), "sidegrid-with-"));
   try {
     for (const [folder, files] of Object.entries({ "acme.nearby": NEARBY, "acme.wall": WALL }))
@@ -100,7 +101,6 @@ test("a screen is drawn with the widgets of the packages that are given, and wha
         writeFileSync(join(scratch, folder, name), typeof file === "string" ? file : JSON.stringify(file));
       }
     const draw = (...more) => {
-      const program = join(process.cwd(), "target/debug/sidegrid-cli");
       return spawnSync(program, ["picture", "acme.wall", ...more], { cwd: scratch, encoding: "utf8" }).stdout;
     };
     expect(draw()).toContain("This needs the package acme.nearby");
@@ -115,7 +115,7 @@ test("a screen is drawn with the widgets of the packages that are given, and wha
 test("the command draws a package in Edge, and names the mistakes that are seen on the pictures", () => {
   test.skip(!hasEdge, "Microsoft Edge is not on this PC");
   test.setTimeout(600_000);
-  execFileSync("cargo", ["build", "--quiet", "--locked", "-p", "sidegrid-cli"], { stdio: "inherit" });
+  const program = programOf("sidegrid-cli");
   const scratch = mkdtempSync(join(tmpdir(), "sidegrid-command-"));
   try {
     const folder = join(scratch, "acme.planted");
@@ -127,11 +127,7 @@ test("the command draws a package in Edge, and names the mistakes that are seen 
     const temp = join(scratch, "temp");
     mkdirSync(temp);
     const options = { cwd: scratch, encoding: "utf8", env: { ...env, TEMP: temp, TMP: temp } };
-    const { status, stdout, stderr } = spawnSync(
-      join(process.cwd(), "target/debug/sidegrid-cli"),
-      ["picture", folder],
-      options,
-    );
+    const { status, stdout, stderr } = spawnSync(program, ["picture", folder], options);
     expect(stderr).toBe("");
     for (const line of [
       '"This line of text is much too long for a card that is like t…" is cut',
@@ -149,7 +145,6 @@ test("the command draws a package in Edge, and names the mistakes that are seen 
     expect(readdirSync(pictures).sort()).toEqual(all);
     for (const name of all) expect(readFileSync(join(pictures, name)).subarray(1, 4).toString()).toBe("PNG");
     // As a report it says the same and fails nothing.
-    const program = join(process.cwd(), "target/debug/sidegrid-cli");
     const asked = ["picture", folder, "--only", "wide", "--in", join(folder, "themes/bad"), "--out", "report"];
     const report = spawnSync(program, asked, options);
     expect([report.stderr, report.status]).toEqual(["", 0]);

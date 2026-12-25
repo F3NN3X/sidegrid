@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { expect, test } from "@playwright/test";
+import { programOf } from "../../tools/programs.mjs";
 import { giveToken, ownServer } from "./server.mjs";
 
 let app;
@@ -9,8 +10,7 @@ let heard = "";
 
 /** A stand-in for the Stream Deck app, on a port of its own: nothing here reaches the one on this PC. */
 function standIn() {
-  const run = ["run", "--quiet", "--locked", "-p", "sidegrid-sources", "--features", "stand-in-program"];
-  app = spawn("cargo", [...run, "--example", "stream-deck"], { stdio: ["pipe", "pipe", "inherit"] });
+  app = spawn(programOf("examples/stream-deck"), { stdio: ["pipe", "pipe", "inherit"] });
   return new Promise((done, failed) => {
     app.once("exit", (code) => failed(new Error(`the stand-in ended with ${code}`)));
     app.stdout.on("data", (said) => {

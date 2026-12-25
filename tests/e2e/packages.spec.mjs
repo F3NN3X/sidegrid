@@ -2,14 +2,16 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+import { programOf } from "../../tools/programs.mjs";
 import { giveToken, ownServer } from "./server.mjs";
 
+let cli;
 let server;
 let token;
 
 test.beforeAll(async () => {
   test.setTimeout(600_000);
-  execFileSync("cargo", ["build", "--quiet", "--locked", "-p", "sidegrid-cli"], { stdio: "inherit" });
+  cli = programOf("sidegrid-cli");
   server = ownServer("clock");
   token = await server.start();
 });
@@ -20,7 +22,7 @@ test.afterAll(() => server?.remove());
 function made(kind, id) {
   const folder = join(server.folder, "made");
   mkdirSync(folder, { recursive: true });
-  execFileSync(join(process.cwd(), "target/debug/sidegrid-cli"), ["new", kind, id], { cwd: folder });
+  execFileSync(cli, ["new", kind, id], { cwd: folder });
   return join(folder, id);
 }
 

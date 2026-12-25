@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { build } from "vite";
 import { icons } from "./icons.mjs";
+import { programOf } from "./programs.mjs";
 import { shapes } from "./shapes.mjs";
 
 const ID = "virtual:worn";
@@ -43,9 +44,8 @@ function worn(themes) {
     load(id) {
       if (id !== `\0${ID}`) return undefined;
       const folders = Object.values(themes);
-      const asked = ["run", "--quiet", "--locked", "-p", "sidegrid-formats", "--example", "worn", "--"];
       const said =
-        folders.length > 0 ? execFileSync("cargo", [...asked, ...folders], { maxBuffer: 64 * 1024 * 1024 }) : "{}";
+        folders.length > 0 ? execFileSync(programOf("examples/worn"), folders, { maxBuffer: 64 * 1024 * 1024 }) : "{}";
       const all = JSON.parse(said);
       const named = Object.entries(themes).map(([name, folder]) => [name, all[folder]]);
       const files = Object.entries(themes).flatMap(([name, folder]) =>

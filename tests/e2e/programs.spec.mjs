@@ -1,7 +1,7 @@
-import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { expect, test } from "@playwright/test";
+import { programOf } from "../../tools/programs.mjs";
 import { giveToken, ownServer } from "./server.mjs";
 
 let server;
@@ -9,9 +9,7 @@ let token;
 
 test.beforeAll(async () => {
   test.setTimeout(600_000);
-  execFileSync("cargo", ["build", "--quiet", "--locked", "-p", "sidegrid-build", "--example", "started"], {
-    stdio: "inherit",
-  });
+  programOf("examples/started");
   server = ownServer("clock");
   token = await server.start();
 });
