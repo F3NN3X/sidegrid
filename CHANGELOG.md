@@ -1,5 +1,9 @@
 # What is new in Sidegrid
 
+## Next
+
+- What stays on every page is changed from the page too: press the page rail, or one key of it, and it opens. The rail is one list with your pages in it, and each thing on it has a panel of its own, where a page gets its icon, name and mark.
+
 ## 2.2026.1224-beta.2, 24 December 2026
 
 - Signed in, the Marketplace has your favourites, your downloads and what you bought on Themely, each as a list of its own.

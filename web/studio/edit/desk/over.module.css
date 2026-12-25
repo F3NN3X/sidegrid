@@ -37,6 +37,23 @@
     0 0 0 5px #ffffff;
 }
 
+/* One key of a rail, which itself is pressed and pulled as a whole. */
+.spot {
+  position: absolute;
+  border-radius: 4px;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.65),
+    0 0 0 2px rgb(0 0 0 / 0.55);
+  pointer-events: none;
+}
+
+.spot[data-chosen] {
+  outline: 2px solid transparent;
+  box-shadow:
+    0 0 0 2px var(--pick),
+    0 0 0 3px rgb(0 0 0 / 0.55);
+}
+
 /* It lies on the page and not on the studio. */
 .empty {
   position: absolute;

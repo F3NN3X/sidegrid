@@ -8,15 +8,18 @@ interface Props {
   about?: ReactNode;
   /** What F1 opens while they are here: an article of Help. */
   help?: string;
+  /** Where it goes back to: what this is a part of. */
+  back?: { title: string; onBack: () => void };
   onClose?: () => void;
   children?: ReactNode;
 }
 
 /** What is said of one thing on the right: its head stays, and under it are groups with a line between them. */
-export function Details({ title, about, help, onClose, children }: Props) {
+export function Details({ title, about, help, back, onClose, children }: Props) {
   return (
     <>
       <header className={styles.head} data-help={help}>
+        {back && <Button kind="bare" icon="left" data-back tip={`Back to ${back.title}`} onClick={back.onBack} />}
         <div>
           <h2>{title}</h2>
           {about && <small>{about}</small>}

@@ -1,22 +1,23 @@
 // What is on the rail, as a list in its order: from the top, or from the left.
 import { useCallback, useState } from "react";
 import type { Look } from "../../../../engine/values/readers.ts";
-import type { RailItem, RailKey, RailPages, RailWidget } from "../../../../formats/types.ts";
+import type { Card, Page, RailItem } from "../../../../formats/types.ts";
+import { Button } from "../../../../ui/button.tsx";
 import { Group } from "../../../../ui/details.tsx";
+import { Icon } from "../../../../ui/icon.tsx";
 import { MenuButton, type MenuItem } from "../../../../ui/menu.tsx";
 import { useFormAround, useRead } from "../../../form/around.tsx";
 import { rowsOf } from "../../../form/choice.tsx";
 import { Ordered } from "../../../form/ordered.tsx";
 import { actionInWords } from "../../../form/words.ts";
+import { IconSign } from "../../../pick/icon/icon.tsx";
 import { type Editing, titleOf } from "../../editing.ts";
+import { railPage } from "../../pages/changes.ts";
 import { othersOf } from "../share.tsx";
-import { addTo, isKey, isPages, isWidget, knownBy, MOST, onOne, onRail } from "./changes.ts";
-import { KeyFields } from "./key.tsx";
-import type { SetOne } from "./look.tsx";
-import { PagesFields } from "./pages.tsx";
+import { addTo, inOrder, isKey, isPages, isWidget, knownBy, MOST, onRail, pagePart } from "./changes.ts";
 import styles from "./rail.module.css";
 import { newKey, readyFor } from "./ready.ts";
-import { ChooseWidget, WidgetFields } from "./widget.tsx";
+import { ChooseWidget } from "./widget.tsx";
 
 /** One that was changed in its place is the same one. */
 const isChanged = (before: unknown, now: unknown) => knownBy(before as RailItem) === knownBy(now as RailItem);
@@ -66,55 +67,86 @@ function Add({ edit, rail, onAdd }: { edit: Editing; rail: readonly RailItem[]; 
   );
 }
 
-/** Everything on a rail, in a FormProvider for it. */
+const hasMark = ({ rail, badge }: Page) =>
+  rail === false ? "Not on the rail" : badge === undefined ? undefined : "Has a mark";
+
+/** The key of each page, under what all of them have in common. */
+function PageKeys({ edit, id }: { edit: Editing; id: string }) {
+  const { file, screen, toPart } = edit;
+  return (
+    <div className={styles.keys}>
+      <Ordered
+        label="Pages"
+        items={screen.pages}
+        nameOf={(page) => (page as Page).id}
+        say={(one) => {
+          const page = one as Page;
+          return {
+            id: pagePart(page.id),
+            title: page.title,
+            about: hasMark(page),
+            sign: <IconSign icon={page.icon ?? { letters: page.title.slice(0, 1) }} />,
+          };
+        }}
+        onOpen={(page) => toPart(id, pagePart((page as Page).id))}
+        more={(one) => {
+          const { id, title, rail } = one as Page;
+          const isOn = rail !== false;
+          return (
+            <Button
+              kind="bare"
+              className={styles.eye}
+              icon={isOn ? "eye" : "eye-off"}
+              tip={isOn ? "Hide from the rail" : "Show in the rail"}
+              aria-label={`${title} on the rail`}
+              aria-pressed={isOn}
+              onClick={() => file.change(railPage(id, !isOn))}
+            />
+          );
+        }}
+        areKept
+        onChange={(change) => file.change(inOrder(change))}
+      />
+    </div>
+  );
+}
+
+/** Everything on a rail, in a FormProvider for it. A press on one leads to its own panel (part.tsx). */
 export function RailItems({ edit, id }: { edit: Editing; id: string }) {
-  const { file, screen } = edit;
+  const { file, screen, toPart } = edit;
   const around = useFormAround();
   const rail = screen.pinned?.find((one) => one.id === id)?.rail ?? [];
-  const setOne =
-    <T extends RailItem>(item: T): SetOne<T> =>
-    (change, how) =>
-      file.change(onOne(id, knownBy(item), change), { ...how, as: how?.as && `${id} ${knownBy(item)} ${how.as}` });
   const say = (one: unknown) => {
     const item = one as RailItem;
-    if (isPages(item)) {
-      const hidden = screen.pages.filter((page) => page.rail === false).length;
-      return { title: "The pages", about: hidden === 0 ? "All of them" : `${hidden} not shown` };
-    }
-    if (isKey(item)) return { title: item.title, about: actionInWords(item.tap, around) };
+    const id = knownBy(item);
+    if (isPages(item)) return { id, title: "The pages", about: "How their keys look", sign: <Icon name="screens" /> };
+    if (isKey(item))
+      return { id, title: item.title, about: actionInWords(item.tap, around), sign: <IconSign icon={item.icon} /> };
     if (isWidget(item))
-      return { title: titleOf(item as unknown as Parameters<typeof titleOf>[0], edit), about: "Widget" };
+      return { id, title: titleOf(item as unknown as Card, edit), about: "Widget", sign: <Icon name="widgets" /> };
     return { title: "Space", about: "What follows is at the end" };
   };
-  const inside = (one: unknown) => {
-    const item = one as RailItem;
-    if (isPages(item)) return <PagesFields edit={edit} item={item} setOne={setOne<RailPages>(item)} />;
-    if (isKey(item)) return <KeyFields item={item} setOne={setOne<RailKey>(item)} />;
-    if (isWidget(item)) return <WidgetFields edit={edit} item={item} setOne={setOne<RailWidget>(item)} />;
-    return <small className={styles.about}>With several of them, the room is shared among them.</small>;
+  const add = (one: RailItem) => {
+    const had = rail.length;
+    file.change(addTo(id, one));
+    const now = file.state().doc?.pinned?.find((item) => item.id === id)?.rail ?? [];
+    const made = now.length > had ? now.at(-1) : undefined;
+    if (made && "id" in made) toPart(id, made.id);
   };
   return (
     <Group title="What is on it">
       <Ordered
         label="What is on the rail"
         items={rail}
-        {...{ say, isChanged, inside }}
+        {...{ say, isChanged }}
+        onOpen={(one) => toPart(id, knownBy(one as RailItem))}
+        opens={(one) => !("space" in (one as RailItem))}
+        under={(one) => isPages(one as RailItem) && <PageKeys edit={edit} id={id} />}
         // One has to be there. Without any there is no rail.
         least={1}
         onChange={(change) => file.change(onRail(id, change))}
       >
-        {(open) =>
-          rail.length < MOST && (
-            <Add
-              edit={edit}
-              rail={rail}
-              onAdd={(one) => {
-                file.change(addTo(id, one));
-                if (!("space" in one)) open();
-              }}
-            />
-          )
-        }
+        {() => rail.length < MOST && <Add edit={edit} rail={rail} onAdd={add} />}
       </Ordered>
     </Group>
   );

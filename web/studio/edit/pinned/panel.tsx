@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Card, Pinned } from "../../../formats/types.ts";
 import { Button, Buttons } from "../../../ui/button.tsx";
 import { Details, Group } from "../../../ui/details.tsx";
@@ -14,9 +14,11 @@ import { wrongWith } from "../card/panel.tsx";
 import { type Editing, titleOf } from "../editing.ts";
 import { State } from "../several/state.tsx";
 import { onItem, setLayerOn } from "./changes.ts";
-import { floats, layerCards } from "./items.ts";
+import { floats, layerCards, railOf } from "./items.ts";
 import styles from "./pinned.module.css";
+import { partOf } from "./rail/changes.ts";
 import { RailItems } from "./rail/items.tsx";
+import { RailPart } from "./rail/part.tsx";
 import { othersOf, Share } from "./share.tsx";
 import { Where } from "./where.tsx";
 
@@ -25,8 +27,9 @@ const LONGEST = 40;
 
 /** Whether the page that is shown has what stays on every page. */
 export function OnPage({ edit, title }: { edit: Editing; title: string }) {
-  const { file, screen, page, isLayer, toLayer } = edit;
+  const { file, screen, page, isLayer, toLayer, toPart } = edit;
   const { island, pinned = [] } = screen;
+  const rail = railOf(screen);
   const setLayer = (isThere: boolean) => {
     file.change(setLayerOn(page.id, isThere));
     const isOver = (item: Pinned) => floats(item) && pinned.some((one) => one.id === item.id && !floats(one));
@@ -54,6 +57,7 @@ export function OnPage({ edit, title }: { edit: Editing; title: string }) {
       )}
       {!isLayer && (
         <Buttons>
+          {rail && !rail.off && <Button onClick={() => toPart(rail.id)}>Change the page rail</Button>}
           <Button icon="pin" onClick={() => toLayer(true)}>
             {pinned.length > 0 ? "Change what is pinned" : "Pin something to every page"}
           </Button>
@@ -105,9 +109,31 @@ export function LayerPanel({ edit }: { edit: Editing }) {
   );
 }
 
-/** The page rail: what is on it, and where it is. */
+/** The page rail, or the one thing on it that is changed. */
 export function RailPanel({ edit, card }: { edit: Editing; card: Card }) {
-  const { file, screen, drawn, choose } = edit;
+  const { screen, drawn, part } = edit;
+  const rail = screen.pinned?.find((one) => one.id === card.id)?.rail ?? [];
+  const own = partOf(screen, rail, part);
+  const isPart = own !== undefined;
+  const last = useRef<string>(undefined);
+  // What was pressed in the panel is gone with what it was in, and the keys go on in what came.
+  useLayoutEffect(() => {
+    const before = last.current;
+    last.current = isPart ? part : undefined;
+    if (document.activeElement !== document.body) return;
+    const to = isPart ? "[data-back]" : before && `[data-leads="${CSS.escape(before)}"]`;
+    if (to) document.querySelector<HTMLElement>(to)?.focus();
+  }, [isPart, part]);
+  return (
+    <FormProvider card={card} widget={undefined} drawn={drawn} pages={screen.pages}>
+      {own ? <RailPart {...{ edit, card }} part={own} /> : <WholeRail {...{ edit, card }} />}
+    </FormProvider>
+  );
+}
+
+/** What is on it, and where it is. */
+function WholeRail({ edit, card }: { edit: Editing; card: Card }) {
+  const { file, screen, choose } = edit;
   const { id } = card;
   const wrong = wrongWith(edit, id);
   const name = screen.pinned?.find((one) => one.id === id)?.name ?? "";
@@ -131,6 +157,7 @@ export function RailPanel({ edit, card }: { edit: Editing; card: Card }) {
         </Group>
       )}
       <State edit={edit} card={card} />
+      <RailItems edit={edit} id={id} />
       <Group>
         <Line isWide label="Name">
           <Draft
@@ -147,9 +174,6 @@ export function RailPanel({ edit, card }: { edit: Editing; card: Card }) {
           />
         </Line>
       </Group>
-      <FormProvider card={card} widget={undefined} drawn={drawn} pages={screen.pages}>
-        <RailItems edit={edit} id={id} />
-      </FormProvider>
       <Where edit={edit} id={id} />
     </Details>
   );

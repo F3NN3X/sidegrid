@@ -315,15 +315,12 @@ const chooseAll =
     await p.keyboard.press("Escape");
     for (const id of ids) await p.locator(cardOf(id)).click({ modifiers: ["Control"] });
   };
-/** Chooses a rail, and opens what is on it: one thing, and then something in that. */
-const onRail =
-  (id, ...names) =>
-  async (p) => {
-    await chooseAll(id)(p);
-    const details = p.getByRole("complementary", { name: "Details" });
-    for (const name of names) await details.locator("button[aria-expanded=false]", { hasText: name }).first().click();
-    if (names.length > 0) await details.locator("button[aria-expanded=true]").last().scrollIntoViewIfNeeded();
-  };
+/** Chooses a rail, and opens one thing that is on it. */
+const onRail = (id, name) => async (p) => {
+  await chooseAll(id)(p);
+  const details = p.getByRole("complementary", { name: "Details" });
+  if (name) await details.locator("li button", { hasText: name }).first().click();
+};
 const three = chooseAll("system", "clock", "cpu");
 const item = (p, name) => p.getByRole("menuitem", { name });
 const menuOf = (id) => async (p) => {
@@ -674,7 +671,23 @@ export const states = [
   { name: "layer-place", at: "edit/layer/main/pinned", until: drawn, open: chooseAll("fans") },
   { name: "layer-rail", at: "edit/layer/main/pinned", until: drawn, open: chooseAll("rail") },
   { name: "layer-rail-list", at: "edit/rails/main/pinned", until: drawn, open: chooseAll("rail") },
-  { name: "layer-rail-pages", at: "edit/rails/main/pinned", until: drawn, open: onRail("rail", "The pages", "Main") },
+  { name: "layer-rail-pages", at: "edit/rails/main/pinned", until: drawn, open: onRail("rail", "The pages") },
+  { name: "layer-rail-page", at: "edit/rails/main/pinned", until: drawn, open: onRail("rail", "Main") },
+  {
+    name: "rail-pointed",
+    at: "edit/rails/main",
+    until: drawn,
+    async open(p) {
+      await p.mouse.move(...(await middleOf(p, '[data-pinned-card="rail"]', [0.5, 0.33])));
+      await p.waitForTimeout(700);
+    },
+  },
+  {
+    name: "rail-pressed",
+    at: "edit/rails/main",
+    until: drawn,
+    act: async (p) => p.mouse.click(...(await middleOf(p, '[data-pinned-card="rail"]', [0.5, 0.33]))),
+  },
   { name: "layer-rail-key", at: "edit/rails/main/pinned", until: drawn, open: onRail("rail", "Microphone") },
   { name: "layer-rail-low", at: "edit/rails/main/pinned", until: drawn, open: onRail("low", LONG.slice(0, 40)) },
   { name: "layer-rail-widget", at: "edit/rails/main/pinned", until: drawn, open: onRail("rail", "Clock") },

@@ -14,7 +14,29 @@ export const isPages = (item: RailItem): item is RailPages => "pages" in item;
 export const isWidget = (item: RailItem): item is RailWidget => "widget" in item;
 
 /** What one is known by as long as it is there. All spaces are alike. */
-export const knownBy = (item: RailItem): string => ("id" in item ? item.id : isPages(item) ? "all pages" : "a space");
+export const knownBy = (item: RailItem): string => ("id" in item ? item.id : isPages(item) ? ALL_PAGES : "a space");
+
+/** What is known of a thing on the rail that has a panel of its own: a page's key by its spot (engine/grid/rail.ts), others by themselves. */
+export const pagePart = (page: string): string => `page ${page}`;
+export const ALL_PAGES = "all pages";
+
+/** What of the rail that is, as long as it is there. */
+export function partOf({ pages }: Screen, rail: readonly RailItem[], part: string | undefined) {
+  if (part === undefined) return undefined;
+  const all = rail.find(isPages);
+  const page = all && pages.find(({ id }) => pagePart(id) === part);
+  if (page) return { page };
+  const item = part === ALL_PAGES ? all : rail.find((one) => "id" in one && one.id === part);
+  return item && { item };
+}
+
+/** Another order of the pages, which is that of their keys. None can go this way. */
+export const inOrder =
+  (change: ListChange): Change<Screen> =>
+  (doc) => {
+    const next = change(doc.pages);
+    return next === GONE || next.length !== doc.pages.length ? undefined : { ...doc, pages: next as Screen["pages"] };
+  };
 
 /** Another order, or one less. The last one stays: a rail with nothing on it can't be. */
 export const onRail = (id: string, change: ListChange): Change<Screen> =>
