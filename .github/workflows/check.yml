@@ -7,23 +7,31 @@ on:
 permissions:
   contents: read
 
+env:
+  # Without what a debugger reads, and with the linker that comes with Rust, the tests are built in half the time.
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER: rust-lld
+
 concurrency:
   group: check-${{ github.ref }}
   # On main each run ends: it saves the cache that the pull requests begin with.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # The parts of `npm run check`, each on a machine of its own.
+  # The parts of `npm run check`, each on a machine of its own. Rust on one alone took 18 minutes.
   row:
-    name: ${{ matrix.row }}
+    name: ${{ matrix.row }}${{ matrix.part && format(' {0}', matrix.part) }}
     runs-on: windows-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
-          - row: web
-          - row: rust
+          - { row: web, cache: web }
+          - { row: rust, part: lint, cache: rust-lint }
+          - { row: rust, part: others, cache: rust }
+          - { row: rust, part: server-1, cache: rust, reads: true }
+          - { row: rust, part: server-2, cache: rust, reads: true }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -32,11 +40,12 @@ jobs:
           cache: npm
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          shared-key: ${{ matrix.row }}
+          # Parts that build the same share one. Those that only read it say so.
+          shared-key: ${{ matrix.cache }}
           # GitHub keeps 10 GB. One from each pull request pushes out that of main, and then everybody builds from nothing.
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && !matrix.reads }}
       - run: npm ci
-      - run: npm run check -- ${{ matrix.row }}
+      - run: npm run check -- ${{ matrix.row }} ${{ matrix.part }}
 
   # What the browser tests start, built once: on each machine of their own it took longer than the tests.
   programs:

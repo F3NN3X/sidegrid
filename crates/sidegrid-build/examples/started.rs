@@ -1,5 +1,5 @@
 //! In the place of a program that a key starts: it writes down what it was given after the first, in the file that the first names, a line
-//! for each. No window comes of it.
+//! for each. No window comes of it. It is in this crate because this one needs nothing: beside the server, the server was compiled for it again.
 #![windows_subsystem = "windows"]
 
 fn main() {

@@ -8,7 +8,7 @@ const PROGRAMS = {
   // Not the scripts' helper too: the Rust tests run beside this, and use one that is built with more in it.
   "sidegrid-server": ["-p", "sidegrid-server"],
   "sidegrid-cli": ["-p", "sidegrid-cli"],
-  "examples/started": ["-p", "sidegrid-server", "--example", "started"],
+  "examples/started": ["-p", "sidegrid-build", "--example", "started"],
   "examples/worn": ["-p", "sidegrid-formats", "--example", "worn"],
   "examples/stream-deck": [
     ...["-p", "sidegrid-sources", "--features", "sidegrid-sources/stand-in-program"],
