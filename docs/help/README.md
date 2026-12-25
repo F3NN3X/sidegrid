@@ -5,7 +5,7 @@ What Sidegrid is and how it works. In the studio, `F1` opens the article about w
 ## Start here
 
 - [What Sidegrid is](sidegrid.md)
-- [New since 1.4](new-in-2.md)
+- [Coming from InfoPanel Studio](coming-from-infopanel-studio.md)
 - [Your first screen](first-screen.md)
 
 ## Where it is shown
