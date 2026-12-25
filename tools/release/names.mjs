@@ -15,9 +15,10 @@ export const THIS = builds[is];
 export const IS_REAL = is === "real";
 /** The release that holds the lists. The app asks for them by this name (desktop/src/releases.rs). */
 export const LISTS = THIS.lists;
-/** 2, the year, and the month with the day in two digits: 2.2026.1224 is of 24 December 2026, and 2.2027.105 of 5 January. A beta has its
- * number after that. No part of a version begins with a zero, so the month doesn't. */
-const TAG = /^app-(2\.(\d{4})\.([1-9]\d?)(\d\d)(?:-beta\.[1-9]\d*)?)$/;
+/** The year, the month with the day in two digits, and which one of that day it is: 2026.1224.1 is the first of 24 December 2026, and
+ * 2027.105.1 of 5 January. A beta has its number after that. No part of a version begins with a zero, so the month doesn't. The first
+ * betas had a 2 in front, as in 2.2026.1224-beta.1: they are older than all of these. */
+const TAG = /^app-((\d{4})\.([1-9]\d?)(\d\d)\.[1-9]\d*(?:-beta\.[1-9]\d*)?)$/;
 const LIST = /^(stable|beta)\.json$/;
 
 export const tagOf = (version) => `app-${version}`;
@@ -34,13 +35,13 @@ export function versionOf(tag) {
   const at = new Date(Date.UTC(year, month - 1, day));
   if (!version || at.getUTCMonth() !== month - 1)
     throw new Error(
-      `${tag} is no tag of 2: that is app-2.2026.1224 or app-2.2026.1224-beta.1, with a day that there is`,
+      `${tag} is no tag of ours: that is app-2026.1224.1 or app-2026.1224.1-beta.1, with a day that there is`,
     );
   return version;
 }
 
-/** The numbers of a version that is made on this day, by the clock of this PC. */
-export const numbersOf = (day) => `2.${day.getFullYear()}.${(day.getMonth() + 1) * 100 + day.getDate()}`;
+/** The first version that is made on this day, by the clock of this PC. */
+export const numbersOf = (day) => `${day.getFullYear()}.${(day.getMonth() + 1) * 100 + day.getDate()}.1`;
 
 /** Throws for a release, or a file in it, that isn't Sidegrid's. */
 export function own(tag, files = []) {

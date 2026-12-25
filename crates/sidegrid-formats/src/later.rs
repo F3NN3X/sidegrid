@@ -10,7 +10,7 @@ fn numbers(version: &str) -> Option<[u64; 3]> {
     Some([next()?, next()?, next()?])
 }
 
-/// The version in this place as people say it, when it comes after this one: `2.2026.1224`.
+/// The version in this place as people say it, when it comes after this one: `2026.1224.1`.
 fn after(doc: &Value, at: &str) -> Option<String> {
     let said = doc.pointer(at)?.as_str().and_then(numbers)?;
     let [major, minor, patch] = said;

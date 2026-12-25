@@ -1,4 +1,5 @@
-// A release, by hand: npm run release -- 2.2026.1224-beta.1. The numbers are 2, the year, and the month with the day.
+// A release, by hand: npm run release -- 2026.1224.1-beta.1. The numbers are the year, the month with the day, and
+// which one of that day it is.
 // Looks at everything first and says what it will do. It does it only with --go. There are two steps, and it knows which one is next:
 //   1. The version isn't on main yet: it is written into the files, on a branch, for a pull request like any other.
 //   2. It is, and main's check passed (and, for one that is no beta, the last night): the commit gets the tag, and GitHub does the rest (.github/workflows/release.yml).
@@ -28,7 +29,8 @@ git("fetch", "--quiet", "origin", "main", "--tags");
 const main = git("rev-parse", "origin/main");
 const old = JSON.parse(on(main)("package.json")).version;
 const tags = git("tag", "--list", "app-*").split("\n").filter(Boolean);
-const released = tags.map(versionOf).toSorted(compare);
+// Not with versionOf: the first betas had a 2 in front, and a new one can't.
+const released = tags.map((name) => name.slice(tagOf("").length)).toSorted(compare);
 if (released.includes(version)) end([`${tag} is there already. A version is released once: take the next one.`]);
 const newer = hiddenBy(version, released);
 if (newer) end([`${version} is older than ${newer}, which is out: nobody would get it.`]);
@@ -58,7 +60,7 @@ function give() {
 /** The first step. What is being made is the top part of the changelog, and gets the version as its heading. */
 function write() {
   const tomorrow = numbersOf(new Date(Date.now() + 24 * 60 * 60_000));
-  // One of a later day would hide all that come before it. A second finished one of the same day takes the next.
+  // One of a later day would hide all that come before it. The second of a day is 2026.1224.2.
   if (compare(version, tomorrow) > 0) end([`${version} is of a day to come. Today's is ${numbersOf(new Date())}.`]);
   if (hiddenBy(version, [old])) end([`${version} is older than ${old}, which is on main.`]);
   const branch = `release/${version}`;
