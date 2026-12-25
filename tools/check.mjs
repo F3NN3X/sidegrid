@@ -1,8 +1,10 @@
 // The one check, here and on GitHub: types, lint, tests, build, a short browser run, the desktop app and the built-in packages.
 // The web and the Rust steps don't need each other, so the two rows run side by side. Every step runs also after one
 // failed. Prints a summary, and exits 1 when anything failed. `npm run check -- web`, `browser` or `rust` runs only that part: on GitHub each
-// has a machine of its own, and the browser run several: `npm run check -- browser 2/4` is the second quarter of it.
+// has a machine of its own. The browser run has several: `npm run check -- browser 2/4` is the second quarter of it. And so has Rust, with
+// a name for each: `npm run check -- rust lint`.
 import { spawn } from "node:child_process";
+import { existsSync, readdirSync } from "node:fs";
 
 const ROWS = {
   web: [
@@ -23,14 +25,50 @@ const ROWS = {
     ["packages", "cargo run -q --locked -p sidegrid-cli -- check builtin --strict"],
   ],
 };
+
+/** The names of the files with tests that the crates have, each a program of its own. */
+const testsIn = (crates) =>
+  crates
+    .map((crate) => `crates/${crate}/tests`)
+    .filter((folder) => existsSync(folder))
+    .flatMap((folder) => readdirSync(folder).filter((file) => file.endsWith(".rs")))
+    .map((file) => ` --test ${file.slice(0, -3)}`);
+
+/**
+ * The same steps of Rust, shared out. The files with tests of the server take longer than all the others, so they are dealt in two. Each part
+ * names the whole workspace: then all are built with the same features, and use the same cache.
+ */
+function partsOfRust() {
+  const server = testsIn(["sidegrid-server"]);
+  const others = testsIn(readdirSync("crates").filter((crate) => crate !== "sidegrid-server"));
+  // What the tests start. A run of all tests builds these by itself.
+  const programs =
+    "cargo build --workspace --locked --quiet --bin sidegrid-script-helper --bin sidegrid-hook --example started --example looked_at";
+  const tests = (which) => [["rust tests", `${programs} && cargo test --workspace --locked --quiet${which.join("")}`]];
+  const [format, lint, , packages] = ROWS.rust;
+  return {
+    lint: [format, lint, packages],
+    others: [...tests([" --lib --bins", ...others]), ["rust docs", "cargo test --workspace --locked --quiet --doc"]],
+    "server-1": tests(server.filter((_, at) => at % 2 === 0)),
+    "server-2": tests(server.filter((_, at) => at % 2 === 1)),
+  };
+}
+
 const [only, part] = process.argv.slice(2);
 if (only && !Object.hasOwn(ROWS, only)) {
   console.error(`There is no ${only}. There are: ${Object.keys(ROWS).join(", ")}.`);
   process.exit(1);
 }
-if (part) {
+if (part && only === "rust") {
+  const parts = partsOfRust();
+  if (!Object.hasOwn(parts, part)) {
+    console.error(`Rust has no part ${part}. It has: ${Object.keys(parts).join(", ")}.`);
+    process.exit(1);
+  }
+  ROWS.rust = parts[part];
+} else if (part) {
   if (only !== "browser" || !/^\d+\/\d+$/.test(part)) {
-    console.error("Only the browser run has parts, such as: browser 2/4.");
+    console.error("The browser run has parts such as: browser 2/4.");
     process.exit(1);
   }
   ROWS.browser = [["browser", `npx playwright test --shard=${part}`]];
