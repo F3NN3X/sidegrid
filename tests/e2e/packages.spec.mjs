@@ -24,13 +24,26 @@ function made(kind, id) {
   return join(folder, id);
 }
 
-test("a package is asked about, held when it has code, and goes", async ({ page }) => {
+/** What is installed, in one of its three views: grid, list or details. */
+async function openInstalled(page, view) {
+  await page.addInitScript((kept) => localStorage.setItem("studio.packages.view", kept), view);
   await page.goto(server.studio("marketplace/installed"));
   await giveToken(page, token);
+}
+
+/** Chooses a folder to install from. Where it is typed stays open once it is. */
+async function lookAt(section, folder) {
+  const field = section.getByLabel("Folder of a package");
+  if (!(await field.isVisible())) await section.getByRole("button", { name: "From a folder" }).click();
+  await field.fill(folder);
+  await section.getByRole("button", { name: "Look", exact: true }).click();
+}
+
+test("a package is asked about, held when it has code, and goes", async ({ page }) => {
+  await openInstalled(page, "details");
   const section = page.locator("section", { has: page.getByRole("heading", { name: "Packages" }) });
   const choose = async (folder) => {
-    await section.getByLabel("Folder of a package").fill(folder);
-    await section.getByRole("button", { name: "Look", exact: true }).click();
+    await lookAt(section, folder);
   };
 
   await choose(made("plugin", "acme.box"));
@@ -121,12 +134,10 @@ test("a package is asked about, held when it has code, and goes", async ({ page 
 });
 
 test("an update says what another package can do with it", async ({ page }) => {
-  await page.goto(server.studio("marketplace/installed"));
-  await giveToken(page, token);
+  await openInstalled(page, "details");
   const section = page.locator("section", { has: page.getByRole("heading", { name: "Packages" }) });
   const choose = async (folder, title) => {
-    await section.getByLabel("Folder of a package").fill(folder);
-    await section.getByRole("button", { name: "Look", exact: true }).click();
+    await lookAt(section, folder);
     return section.getByRole("region", { name: title });
   };
   const change = (file, how) => {
@@ -164,4 +175,73 @@ test("an update says what another package can do with it", async ({ page }) => {
   await expect(question).toContainText("Shows web pages from a.example.");
   await question.getByRole("button", { name: "Replace" }).click();
   await expect(section.getByRole("row", { name: "Note" })).toContainText("0.2.0");
+});
+
+test("they are found among many, opened beside the others, and the view stays", async ({ page }) => {
+  await page.goto(server.studio("marketplace/installed"));
+  await giveToken(page, token);
+  const section = page.locator("section", { has: page.getByRole("heading", { name: "Packages" }) });
+  for (const [kind, id, title] of [
+    ["widget", "acme.alder", "Alder"],
+    ["widget", "acme.aspen", "Aspen"],
+    ["screen", "acme.azure", "Azure"],
+  ]) {
+    await lookAt(section, made(kind, id));
+    const question = section.getByRole("region", { name: `Install ${title}` });
+    await question.getByRole("button", { name: "Install" }).click();
+    await expect(section.locator(`[data-package="${id}"]`)).toBeVisible();
+  }
+  const [alder, aspen, azure] = ["alder", "aspen", "azure"].map((id) => section.locator(`[data-package="acme.${id}"]`));
+  const details = page.getByRole("complementary", { name: "Details" });
+
+  // The first time they are pictures, and the kinds say how many there are.
+  await expect(section.getByRole("radio", { name: "Grid" })).toBeChecked();
+  await section.getByRole("radio", { name: /^Screens \d+$/ }).click();
+  await expect(azure).toBeVisible();
+  await expect(alder).toBeHidden();
+  await section.getByRole("radio", { name: /^All \d+$/ }).click();
+
+  // With the keys: from the search to the first, open it, close it, and go on from there.
+  const search = section.getByLabel("Search what is installed");
+  await search.fill("acme.aspen");
+  await expect(alder).toBeHidden();
+  await search.press("ArrowDown");
+  await expect(aspen).toBeFocused();
+  await search.fill("");
+  await aspen.focus();
+  await aspen.press("Enter");
+  await expect(details.getByRole("heading", { name: "Aspen" })).toBeVisible();
+  await expect(aspen).toHaveAttribute("aria-pressed", "true");
+  await expect(details.getByRole("button", { name: "Update Aspen" })).toBeVisible();
+  await details.getByRole("button", { name: "Close" }).press("Enter");
+  await expect(details).toBeHidden();
+  await expect(aspen).toBeFocused();
+
+  // The view is there again the next time. An address that asks for one opens it in every view.
+  await section.getByRole("radio", { name: "List" }).click();
+  await page.goto(server.studio("marketplace/installed/acme.aspen"));
+  await page.reload();
+  await giveToken(page, token);
+  await expect(section.getByRole("radio", { name: "List" })).toBeChecked();
+  await expect(aspen).toContainText("0.1.0");
+
+  // When it is removed the details go with it, and the keys go on from the next one.
+  await details.getByRole("button", { name: "Remove Aspen" }).press("Enter");
+  await details.getByRole("button", { name: "Remove", exact: true }).press("Enter");
+  await expect(aspen).toBeHidden();
+  await expect(details).toBeHidden();
+  await expect(azure).toBeFocused();
+  await expect(section.getByText("isn't installed")).toBeHidden();
+
+  // One that is asked for is shown, whatever was looked for before.
+  await search.fill("azure");
+  await expect(alder).toBeHidden();
+  await page.evaluate(() => {
+    location.hash = "marketplace/installed/acme.alder";
+  });
+  await expect(details.getByRole("heading", { name: "Alder" })).toBeVisible();
+  await expect(alder).toBeVisible();
+  await section.getByRole("radio", { name: "Details" }).click();
+  await expect(details).toBeHidden();
+  await expect(section.getByRole("row", { name: "Alder" })).toHaveAttribute("aria-current", "true");
 });

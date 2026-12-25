@@ -1,0 +1,141 @@
+/* Smaller than in the Marketplace: these are known, and there can be many. */
+ul.tiles {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+}
+
+.names {
+  display: grid;
+}
+
+.names > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.names > small,
+small > span.inside {
+  color: var(--dim);
+}
+
+small > span.inside {
+  white-space: normal;
+}
+
+.lines {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: grid;
+  min-width: 0;
+}
+
+.line > button {
+  display: grid;
+  grid-template-columns: 50px minmax(0, 5fr) minmax(0, 3fr) 88px minmax(0, 5fr) minmax(0, 4fr);
+  align-items: center;
+  gap: 0 14px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 4px 12px 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: none;
+  cursor: default;
+  text-align: left;
+}
+
+.line > button:hover {
+  background: var(--key-up);
+}
+
+.line > button[aria-pressed="true"] {
+  border-color: var(--pick);
+  background: var(--tray);
+  box-shadow: 0 0 0 1px var(--pick);
+}
+
+.line > button > :first-child {
+  width: 50px;
+  border-radius: 5px;
+}
+
+.line > button > :first-child > [data-kind] {
+  --icon: 16px;
+}
+
+.line > button > :not(:first-child) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.by,
+.version,
+.what {
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.state {
+  text-align: right;
+}
+
+.state > b {
+  font-weight: 500;
+}
+
+.state > b[data-bad="true"] {
+  color: var(--warn);
+}
+
+/* Beside the details there is room for less, and they have the rest. */
+@container (width < 760px) {
+  .line > button {
+    grid-template-columns: 50px minmax(0, 5fr) minmax(0, 4fr) 48px 145px;
+  }
+
+  .what {
+    display: none;
+  }
+}
+
+@container (width < 520px) {
+  .line > button {
+    grid-template-columns: 50px minmax(0, 1fr) auto;
+  }
+
+  .by,
+  .version {
+    display: none;
+  }
+}
+
+/* How it is stands under its name, which would have no room beside it. */
+@container (width < 420px) {
+  .line > button {
+    grid-template-columns: 50px minmax(0, 1fr);
+  }
+
+  .line > button > :first-child {
+    grid-row: span 2;
+  }
+
+  .state {
+    grid-column: 2;
+    text-align: left;
+  }
+
+  .state:empty {
+    display: none;
+  }
+
+  .title:has(~ .state:empty) {
+    grid-row: span 2;
+  }
+}

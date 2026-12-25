@@ -30,7 +30,7 @@ export function News({ told }: { told: WireMarketUpdates }) {
   return (
     <section className={styles.news} aria-label="Newer versions" data-help="packages/a-newer-one">
       <div className={styles.now}>
-        <div role="status">
+        <div className={styles.how} role="status">
           {stopped > 0 && (
             <p>
               <strong>{`Themely stopped ${stopped === 1 ? "one" : stopped} of these.`}</strong>
@@ -42,19 +42,19 @@ export function News({ told }: { told: WireMarketUpdates }) {
         <Button disabled={looking} onClick={() => void lookNow()}>
           Look now
         </Button>
+        {doc && (
+          <Field label="Update by themselves" across>
+            <Switch
+              checked={doc.updates?.packages !== false}
+              onChange={({ target }) =>
+                file.change((doc) =>
+                  put(doc, "updates", orNone(put(doc.updates ?? {}, "packages", target.checked ? undefined : false))),
+                )
+              }
+            />
+          </Field>
+        )}
       </div>
-      {doc && (
-        <Field label="Update by themselves" hint="One that wants to do more always asks you first." across>
-          <Switch
-            checked={doc.updates?.packages !== false}
-            onChange={({ target }) =>
-              file.change((doc) =>
-                put(doc, "updates", orNone(put(doc.updates ?? {}, "packages", target.checked ? undefined : false))),
-              )
-            }
-          />
-        </Field>
-      )}
       {done.length > 0 && (
         <details>
           <summary>What was updated</summary>

@@ -348,6 +348,87 @@ const drawn = (p) =>
   p.locator('.host [data-card="clock"] .body[data-fitted], .host [data-card="one"] .body[data-fitted]').first();
 const settle = (p) => p.waitForTimeout(1200);
 
+/** The other two ways the installed ones are shown. The first is the grid. */
+const shownAs = (name) => (p) => p.getByRole("radio", { name, exact: true }).click();
+const asDetails = shownAs("Details");
+const inFolder = async (p, folder) => {
+  await button(p, "From a folder").click();
+  await p.getByLabel("Folder of a package").fill(folder);
+  await button(p, "Look").click();
+};
+
+/** Forty of them, as somebody has who tries much: each has something to be drawn, and some wait for the user. */
+const TINTS = ["#1b2430 #7fd1ff", "#2b1a2e #ff8ad1", "#16261c #7be0a0", "#2e2416 #ffc46b", "#f1efe9 #b3432b"];
+const WIDGETS = ["cpu", "memory", "clock", "month", "gpu", "time-rings"];
+const NAMES = "Harbour Copper Meadow Lantern Orchard Granite Tide Ember Willow Comet".split(" ");
+const WORDS = ["", "Night", "Panel", "Two"];
+const theme = (i) => {
+  const [screen, accent] = TINTS[(i >> 2) % TINTS.length].split(" ");
+  const isLight = screen.startsWith("#f");
+  return {
+    ...steel,
+    colors: { screen, card: isLight ? "#ffffff" : `${accent}22`, text: isLight ? "#2a2622" : "#eef3f7", accent },
+  };
+};
+const forty = range(40).map((i) => {
+  const title = i === 13 ? LONG : `${NAMES[i % 10]} ${WORDS[i >> 3] ?? "Clock"}`.trim();
+  const has = [
+    { themes: [title] },
+    { widgets: ["Load", "Memory", "Drives"].slice(0, 1 + (i % 3)) },
+    { screens: [title], widgets: ["Wall"] },
+    { plugin: true, widgets: ["State", "Queue"] },
+  ][i % 4];
+  const more = {
+    9: { state: "pulled", say: "Taken back by Themely, so it isn't used: Lost its connection." },
+    22: { state: "changed", say: "Its files were changed. It isn't used until you look at it." },
+    37: { shared: true, author: "Somebody", version: "1.0.0" },
+    38: { shared: true, author: "Somebody", version: "1.0.0" },
+  }[i];
+  const author = ["acme", "north-works", "somebody-with-a-very-long-name-on-themely", "lumen"][(i >> 1) % 4];
+  return installed(`acme.p${i}`, title, { version: `1.${i % 5}.0`, author, inside: inside(has), ...more });
+});
+const addForty = (parts) => {
+  const { doc: screen } = parts.screens.find(({ name }) => name === "sidegrid/pc") ?? parts.screens[0];
+  const part = (name, doc) => ({ name, version: "1", files: [], doc });
+  const of = (n) => forty.filter((_, i) => i % 4 === n).map(({ id }, i) => [id, i * 4 + n]);
+  const widget = (i) => parts.widgets.find(({ name }) => name === `sidegrid/${WIDGETS[(i >> 2) % WIDGETS.length]}`).doc;
+  return {
+    ...parts,
+    themes: [...parts.themes, ...of(0).map(([id, i]) => part(`${id}/own`, theme(i)))],
+    widgets: [...parts.widgets, ...of(1).map(([id, i]) => part(`${id}/own`, widget(i)))],
+    screens: [...parts.screens, ...of(2).map(([id]) => part(`${id}/own`, screen))],
+  };
+};
+const much = {
+  "/api/packages": { packages: forty },
+  "/api/parts": addForty,
+  "/api/market": { ...market, packages: [] },
+  [UPDATES]: {
+    ...updates,
+    done: [],
+    packages: [
+      { id: "acme.p4", state: "asks", version: "1.5.0", say: "It asks for something first, so it waits for your yes." },
+      { id: "acme.p6", state: "newer", version: "1.9.0" },
+    ],
+  },
+  ...Object.fromEntries(
+    forty.flatMap(({ id }, i) => (i % 4 === 0 ? [[`/api/themes/${id}/own`, { ...worn, theme: theme(i) }]] : [])),
+  ),
+};
+/** What can be seen of them is drawn. */
+const settled = (p) => p.waitForTimeout(2500);
+const forTheForty = (name, act) => ({
+  name,
+  at: INSTALLED,
+  answers: much,
+  until: text("Harbour"),
+  act: async (p) => {
+    await act?.(p);
+    await settled(p);
+  },
+  open: settled,
+});
+
 export const states = [
   { name: "all", answers: there, until: text("Hall") },
   { name: "one", ...one("hall") },
@@ -501,7 +582,10 @@ export const states = [
     at: INSTALLED,
     answers: there,
     until: text("What was updated"),
-    act: (p) => p.getByText("What was updated").click(),
+    act: async (p) => {
+      await asDetails(p);
+      await p.getByText("What was updated").click();
+    },
   },
   {
     name: "installed-current",
@@ -534,7 +618,8 @@ export const states = [
         ],
       },
     },
-    until: text(unvouched),
+    until: text("Off, not vouched for"),
+    act: asDetails,
   },
   {
     name: "unvouched",
@@ -542,7 +627,13 @@ export const states = [
     until: text("Hall"),
     act: choose("acme.box"),
   },
-  { name: "installed-newer", at: "marketplace/installed", answers: there, until: text("Update to 1.3.0") },
+  {
+    name: "installed-newer",
+    at: "marketplace/installed",
+    answers: there,
+    until: text("Update asks first"),
+    act: choose("acme.box"),
+  },
   {
     name: "installed-empty",
     at: INSTALLED,
@@ -559,6 +650,7 @@ export const states = [
     },
     until: text("Wall"),
     act: async (p) => {
+      await asDetails(p);
       await p.getByText("What it may do").first().click();
       await p.getByText("What uses it").first().click();
       await button(p.getByRole("row", { name: "Tile" }), "Remove Tile").click();
@@ -582,15 +674,34 @@ export const states = [
     answers: { "/api/packages": { packages } },
     until: text("Rack"),
   },
+  forTheForty("installed-much"),
+  forTheForty("installed-much-list", shownAs("List")),
+  forTheForty("installed-much-details", asDetails),
+  forTheForty("installed-much-one", (p) => p.locator('[data-package="acme.p26"]').click()),
+  forTheForty("installed-much-list-one", async (p) => {
+    await shownAs("List")(p);
+    await p.locator('[data-package="acme.p13"]').click();
+  }),
+  forTheForty("installed-much-remove", async (p) => {
+    await p.locator('[data-package="acme.p9"]').click();
+    await button(p, "Remove Comet Night").click();
+  }),
+  forTheForty("installed-much-kind", async (p) => {
+    await p.getByRole("radio", { name: "Themes 10" }).click();
+    await p.getByLabel("In which order").selectOption("kind");
+  }),
   {
-    name: "installed-much",
+    name: "installed-single",
     at: INSTALLED,
-    answers: {
-      "/api/packages": {
-        packages: range(40).map((i) => installed(`acme.p${i}`, i % 7 ? `Package ${i}` : `${LONG} ${i}`)),
-      },
-    },
-    until: text("Package 1"),
+    answers: { "/api/packages": { packages: [packages[0]] } },
+    until: text("Box"),
+  },
+  {
+    name: "installed-search-none",
+    at: INSTALLED,
+    answers: { "/api/packages": { packages } },
+    until: text("Wall"),
+    act: (p) => p.getByLabel("Search what is installed").fill("nothing like that"),
   },
   {
     name: "question",
@@ -598,8 +709,7 @@ export const states = [
     answers: { "/api/packages": { packages }, "/api/package-folder": offer },
     until: text("Wall"),
     act: async (p) => {
-      await p.getByLabel("Folder of a package").fill("C:\\made\\acme.box");
-      await button(p, "Look").click();
+      await inFolder(p, "C:\\made\\acme.box");
       await button(p, "Hold to replace").waitFor();
     },
   },
@@ -609,8 +719,7 @@ export const states = [
     answers: { "/api/packages": { packages }, "/api/package-folder": signed },
     until: text("Wall"),
     act: async (p) => {
-      await p.getByLabel("Folder of a package").fill("C:\\made\\acme.wall");
-      await button(p, "Look").click();
+      await inFolder(p, "C:\\made\\acme.wall");
       await button(p, "Install").waitFor();
     },
   },
@@ -620,8 +729,7 @@ export const states = [
     answers: { "/api/packages": { packages: [] } },
     until: text("Nothing is installed yet"),
     act: async (p) => {
-      await p.getByLabel("Folder of a package").fill("C:\\made\\nothing");
-      await button(p, "Look").click();
+      await inFolder(p, "C:\\made\\nothing");
       await p.getByRole("alert").waitFor();
     },
   },

@@ -78,7 +78,7 @@ The sign-in stays on this PC, sealed by Windows. It is in no backup, and is sent
 
 ## Its screens
 
-Press **Use its screen** to get a copy of your own with **Add to my screens**. When it needs a connection you don't have, Sidegrid says so and offers **Connect**.
+Choose the package under [Installed](studio:marketplace/installed), and press **Use its screen** to get a copy of your own with **Add to my screens**. When it needs a connection you don't have, Sidegrid says so and offers **Connect**.
 
 When you have several connections of a kind, and several pages show one, tick **Choose it for each page** to have another one on each.
 
@@ -86,13 +86,23 @@ When the screen brings alerts, tick **Add its alerts to mine too** if you want t
 
 ## What is installed
 
-[Installed](studio:marketplace/installed) lists every package on this PC, with what it may do, what it needs and what uses it. Under **Shared files** are those that somebody exported, or that were a file by themselves.
+[Installed](studio:marketplace/installed) has every package on this PC, in one of three views:
+
+- **Grid** shows each as a picture.
+- **List** has a line for each, with who made it, its version and what is in it.
+- **Details** says all there is of each, one under the other.
+
+In Grid and List, choose a package to see what it may do, what it needs and what uses it, and to update or remove it. Close that to go on where you were. Sidegrid remembers the view and the order on this PC.
+
+Search looks through names, publishers and what is in a package. Beside **All** are the kinds, with how many there are of each. The arrow keys go from the search to the packages.
+
+**Look at these first** has those that wait for you or aren't used: an update that asks first, one that Themely took back, one whose files were changed, or one that lacks another package. Under **Shared files** are those that somebody exported, or that were a file by themselves.
 
 ## A newer one
 
 Packages from Themely update by themselves. While one is installed, Sidegrid looks two minutes after it starts, and then every six hours. Without one it asks Themely only when you use the Marketplace or open a package's file. A newer version goes in when it does nothing more than the one you have, and your displays show the old one until the new one is there. **What was updated** under [Installed](studio:marketplace/installed) lists them.
 
-A version that does more waits for you, and [Marketplace](studio:marketplace) has a number on its icon. Press **Update to** beside the package, read what is new, and press **Replace**.
+A version that does more waits for you, and [Marketplace](studio:marketplace) has a number on its icon. Choose the package under [Installed](studio:marketplace/installed), press **Update to**, read what is new, and press **Replace**.
 
 What you bought updates by itself too while you are signed in. When you aren't, or your sign-in ran out, it says **Sign in to update**. One that this account hasn't bought, or that you were paid back for, stays as it is.
 
@@ -101,9 +111,9 @@ What you bought updates by itself too while you are signed in. When you aren't, 
 - When one couldn't be updated, it says why. Press **Try again**. Sidegrid tries again by itself too, and after a day it counts in the number on the icon.
 - Switch **Update by themselves** off when you would rather press **Update to** yourself. Sidegrid goes on asking Themely what was taken back.
 
-What you installed from a folder, or changed yourself, is never updated by itself. For one that isn't on Themely, press **Update from a file** beside it, and choose the newer file.
+What you installed from a folder, or changed yourself, is never updated by itself. For one that isn't on Themely, choose it, press **Update from a file**, and choose the newer file.
 
-When the files of an installed package were changed, it isn't used until you press **Look at it** and say yes.
+When the files of an installed package were changed, it isn't used until you choose it, press **Look at it** and say yes.
 
 ## One that was taken back
 
@@ -115,6 +125,6 @@ What you made yourself or installed from a folder isn't touched by this. What yo
 
 ## Take one away
 
-Under [Installed](studio:marketplace/installed), press **Remove**, and then **Remove** again. What uses it keeps its settings, and is empty until the package is installed again. Tick **Also remove what it kept, and its connections with their keys** to take those too. When something of it stayed and you install it again, choose **Keep it** or **Delete it** for what is here from before. **What uses it** lists what will be empty.
+Choose it under [Installed](studio:marketplace/installed), press **Remove**, and then **Remove** again. What uses it keeps its settings, and is empty until the package is installed again. Tick **Also remove what it kept, and its connections with their keys** to take those too. When something of it stayed and you install it again, choose **Keep it** or **Delete it** for what is here from before. **What uses it** lists what will be empty.
 
 To make one widget yourself, see [A widget of your own](own-widgets.md).

@@ -1,5 +1,6 @@
 /* One line: what has no room in it isn't seen, and so isn't drawn. */
 .looks {
+  --high: 124px;
   display: flex;
   gap: 10px;
   overflow: hidden;
@@ -8,7 +9,7 @@
 /* All are as high, and none is wider than its row. */
 .looks > span {
   flex: none;
-  width: calc(var(--shape) * 124px);
+  width: calc(var(--shape) * var(--high));
   max-width: 100%;
   overflow: hidden;
   border: 1px solid var(--line);
@@ -18,6 +19,26 @@
 
 .looks > .picture {
   display: grid;
-  width: 220px;
-  height: 124px;
+  width: calc(var(--high) * 16 / 9);
+  height: var(--high);
+}
+
+/* In the details it is narrow: they are smaller, and go on under each other. */
+:global([data-beside]) .looks {
+  --high: 80px;
+  flex-wrap: wrap;
+}
+
+/* Whatever shape it has, it is whole in a picture that has the shape of the others. */
+.cover {
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  background: var(--desk);
+}
+
+.cover > [style] {
+  width: min(100%, calc(var(--shape) * 100% * 9 / 16));
 }
