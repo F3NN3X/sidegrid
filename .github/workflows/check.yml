@@ -68,6 +68,8 @@ jobs:
             target/debug/examples/stream-deck.exe
           if-no-files-found: error
           compression-level: 1
+          # For when all of it is run again.
+          overwrite: true
           retention-days: 1
 
   # The browser run, shared out. The tests get all of the machine: nothing is compiled beside them.
