@@ -32,6 +32,8 @@ export interface Theming {
   changes: ThemeChanges | undefined;
   /** The file with the changes is there, and can't be read. */
   isLost: boolean;
+  /** Has the theme's background seen in the place of the user's own. Undefined: there is none, or it goes with these colours. */
+  dropBack: (() => void) | undefined;
   /** Changes the theme on every screen that wears it. */
   setChanges: (change: Change<ThemeChanges>, how?: How) => void;
   /** Changes the screen itself. */

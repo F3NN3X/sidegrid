@@ -8,11 +8,11 @@ A theme is what everything on a screen looks like: colours, letters, cards and w
 
 1. Open [Theme](studio:theme). It shows your own screen.
 2. Press a theme on the left. You now try it: your displays don't show it yet.
-3. Press **Keep it**, or **Go back**. **Keep my background** is there when you have chosen a background of your own.
+3. Press **Keep it**, or **Go back**. **Keep my background** is there when you have chosen a background of your own. It starts unticked when that is a colour the theme's text can't be read on, such as black under a light theme.
 
 **Is for** on the right says whether it is for the **Whole screen** or only for **This page**. A page with a theme of its own keeps it when you change the whole screen.
 
-A **Palette** is the same theme in other colours. A picture behind the cards is chosen in Edit: see [Backgrounds and pictures](backgrounds.md).
+A **Palette** is the same theme in other colours. When a background of your own doesn't go with them, press **Use the theme's background** below. A picture behind the cards is chosen in Edit: see [Backgrounds and pictures](backgrounds.md).
 
 ## Change it
 

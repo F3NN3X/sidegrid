@@ -5,6 +5,7 @@
 - What stays on every page is changed from the page too: press the page rail, or one key of it, and it opens. The rail is one list with your pages in it, and each thing on it has a panel of its own, where a page gets its icon, name and mark.
 - What is installed is shown as a grid, a list or with all details, with a search and a filter by kind. What needs you comes first.
 - A friend who is away or busy no longer turns the Friends card yellow or red: its edge is the theme's.
+- A light theme or palette is light on a screen with a dark background of its own too: trying it leaves that background out unless you keep it, and Theme offers the theme's background where yours hides it.
 
 ## 2.2026.1224-beta.2, 24 December 2026
 

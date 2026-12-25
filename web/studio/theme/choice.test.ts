@@ -49,6 +49,15 @@ test("the user's own background goes only when they say so, and never that of th
   expect(wear(put({ dropsBack: true, where: "page" }))(own)).toMatchObject({ background, pages: [{ background }, {}] });
 });
 
+test("on a page without a background of its own the theme's hides that of the screen, which the other pages keep", () => {
+  const own = screen({ background: { color: "#000000" } });
+  expect(hasBack(own, own.pages[0], "page")).toBe(true);
+  expect(wear(put({ dropsBack: true, where: "page" }))(own)).toEqual({
+    ...own,
+    pages: [page("one", { theme: "mine/ember", background: { dim: 0 } }), own.pages[1]],
+  });
+});
+
 test("the palette of a page is its own, and what is as it comes is as short as can be", () => {
   const own = screen();
   const plain = change("screen", "one", (now) => ({ ...now, palette: undefined }))(own);

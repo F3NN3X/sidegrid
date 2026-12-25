@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import { Button } from "../../ui/button.tsx";
 import { Empty } from "../../ui/note.tsx";
 import { type Around, useAround } from "../draw/around.ts";
+import { clashes, colorsOf } from "../draw/behind.ts";
 import { type AsDisplay, useDrawn } from "../draw/drawn.ts";
 import { keepOpen, lastOpen, type OwnScreen, ownOf } from "../draw/own.ts";
 import { useWorn } from "../draw/worn.ts";
@@ -106,7 +107,8 @@ function Opened({ id, page: asked, brought, around, screens }: Props) {
   /** A theme that is seen here, and is in no file and on no display. */
   const [tried, setTried] = useState<Choice>();
   const [scope, setScope] = useState<Where>();
-  const [keepsBack, setKeepsBack] = useState(true);
+  /** Whether the user's own background stays. Undefined: when it goes with the theme. */
+  const [asksBack, setKeepsBack] = useState<boolean>();
   const [part, setPart] = useState<PartName>();
   const [asks, setAsks] = useState<Asks>();
   /** A theme that was just made, and is worn or tried as soon as it is listed. */
@@ -128,7 +130,7 @@ function Opened({ id, page: asked, brought, around, screens }: Props) {
   const leave = useCallback(() => {
     setTried(undefined);
     setScope(undefined);
-    setKeepsBack(true);
+    setKeepsBack(undefined);
   }, []);
   // biome-ignore lint/correctness/useExhaustiveDependencies: only another page is news to it.
   useEffect(() => {
@@ -139,6 +141,13 @@ function Opened({ id, page: asked, brought, around, screens }: Props) {
     keepOpen(id, page.id);
   }, [id, page?.id]);
 
+  const choice = tried ?? (screen ? wornOn(screen, page) : choiceOf("sidegrid/classic"));
+  const changes = useFile("changes", choice.use, noChanges(choice.use));
+  const theme = around.themes.get(choice.use)?.doc;
+  const isOff =
+    theme !== undefined &&
+    clashes(page?.background ?? screen?.background, colorsOf(theme, choice.palette, changes.doc));
+  const keepsBack = asksBack ?? !isOff;
   const put: Put | undefined = tried && page && { choice: tried, where, page: page.id, dropsBack: !keepsBack };
   // biome-ignore lint/correctness/useExhaustiveDependencies: `put` is made of these.
   const shown = useMemo(
@@ -146,8 +155,6 @@ function Opened({ id, page: asked, brought, around, screens }: Props) {
     [screen, tried, where, page?.id, keepsBack],
   );
   const drawn = useDrawn(shown, USUAL);
-  const choice = tried ?? (screen ? wornOn(screen, page) : choiceOf("sidegrid/classic"));
-  const changes = useFile("changes", choice.use, noChanges(choice.use));
   useSaid(own.said, id);
   useSaid(changes.said, choice.use);
 
@@ -240,10 +247,17 @@ function Opened({ id, page: asked, brought, around, screens }: Props) {
     isTried: tried !== undefined,
     where,
     title: titleOf(choice.use),
-    theme: around.themes.get(choice.use)?.doc,
+    theme,
     worn: undefined,
     why: undefined,
     changes: changes.doc,
+    dropBack:
+      !tried && isOff && hasBack(screen, page, where)
+        ? () => {
+            steps.change(file, wear({ choice, where, page: page.id, dropsBack: true }));
+            redraw();
+          }
+        : undefined,
     isLost: changes.is === "broken",
     setChanges: (to, how) => {
       steps.change(changes.file, to, how);

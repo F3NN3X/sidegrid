@@ -1,5 +1,5 @@
 // Which theme a screen and its pages wear. Trying one is the same change, made on what is drawn and not in the file.
-import type { Page, Screen, Setting, Theme, ThemeChoice, WireTheme } from "../../formats/types.ts";
+import type { Page, Screen, ScreenBackground, Setting, Theme, ThemeChoice, WireTheme } from "../../formats/types.ts";
 import type { Change } from "../files/document.ts";
 import { orNone, put } from "../files/fields.ts";
 import { same } from "../files/parts.ts";
@@ -29,11 +29,14 @@ export interface Put {
   dropsBack?: boolean;
 }
 
+/** What a page has to hide the background of its screen and nothing of the theme's: a file can't have one with nothing in it. */
+const THEMES: ScreenBackground = { dim: 0 };
+
 /** Whether there is a background of the user's own that hides the theme's, and goes with this choice when they like. */
 export function hasBack({ background }: Screen, page: Page, where: Where): boolean {
-  // Under that of a page is that of the screen, and what is only for the page leaves that alone.
+  // Under that of a page is that of the screen, which is seen when that of the page goes.
   return where === "page"
-    ? page.background !== undefined && background === undefined
+    ? (page.background === undefined) !== (background === undefined)
     : !!(page.background ?? background);
 }
 
@@ -46,7 +49,8 @@ export const wear =
     const drops = dropsBack && page !== undefined && hasBack(doc, page, where);
     const onPage = (one: Page): Page => {
       const dressed = put(one, "theme", where === "page" ? written(choice) : undefined);
-      return drops ? put(dressed, "background", undefined) : dressed;
+      // What is only for the page leaves that of the screen alone.
+      return drops ? put(dressed, "background", where === "page" && doc.background ? THEMES : undefined) : dressed;
     };
     const pages = doc.pages.map((one) => (one === page ? onPage(one) : one)) as Screen["pages"];
     if (where === "page") return { ...doc, pages };
