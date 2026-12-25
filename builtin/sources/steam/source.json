@@ -48,9 +48,9 @@
         "Online": "ok",
         "In game": "on",
         "In-Game": "on",
-        "Away": "warning",
+        "Away": "info",
         "Snooze": "off",
-        "Busy": "danger",
+        "Busy": "info",
         "Offline": "off"
       }
     },
@@ -68,9 +68,9 @@
             "Online": "ok",
             "In game": "on",
             "In-Game": "on",
-            "Away": "warning",
+            "Away": "info",
             "Snooze": "off",
-            "Busy": "danger",
+            "Busy": "info",
             "Offline": "off"
           }
         },

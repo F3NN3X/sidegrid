@@ -64,8 +64,7 @@
               "state": {
                 "ok": { "value": "item.state", "is": "Online" },
                 "on": { "value": "item.state", "is": ["In game", "In-Game"] },
-                "warning": { "value": "item.state", "is": ["Away", "Snooze"] },
-                "danger": { "value": "item.state", "is": "Busy" },
+                "info": { "value": "item.state", "is": ["Away", "Snooze", "Busy"] },
                 "off": { "value": "item.state", "is": "Offline" }
               }
             },
@@ -137,8 +136,7 @@
                 "state": {
                   "ok": { "value": "item.state", "is": "Online" },
                   "on": { "value": "item.state", "is": ["In game", "In-Game"] },
-                  "warning": { "value": "item.state", "is": ["Away", "Snooze"] },
-                  "danger": { "value": "item.state", "is": "Busy" },
+                  "info": { "value": "item.state", "is": ["Away", "Snooze", "Busy"] },
                   "off": { "value": "item.state", "is": "Offline" }
                 }
               }
@@ -150,8 +148,7 @@
                 "state": {
                   "ok": { "value": "item.state", "is": "Online" },
                   "on": { "value": "item.state", "is": ["In game", "In-Game"] },
-                  "warning": { "value": "item.state", "is": ["Away", "Snooze"] },
-                  "danger": { "value": "item.state", "is": "Busy" },
+                  "info": { "value": "item.state", "is": ["Away", "Snooze", "Busy"] },
                   "off": { "value": "item.state", "is": "Offline" }
                 }
               },
