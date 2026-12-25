@@ -1,6 +1,6 @@
 # What is new in Sidegrid
 
-## Next
+## 2026.1225.1-beta.1, 25 December 2026
 
 - The app is called Sidegrid, without a number, and everything before it is InfoPanel Studio, also 1.4, which already said Sidegrid. The installer, the first start, Coding agents and Help say it so now. Only the words change.
 - Help has "Coming from InfoPanel Studio" in the place of "New since 1.4": what is new, what is gone, and the way back.

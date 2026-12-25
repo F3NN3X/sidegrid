@@ -5,8 +5,8 @@ import { giveToken, ownServer } from "./server.mjs";
 
 let server;
 const later = {
-  "state/displays.json": { format: 1, savedBy: "99.1.0", displays: [], new: true },
-  "mine/screens/desk/screen.json": { format: 2, savedBy: "99.1.0", title: "Desk" },
+  "state/displays.json": { format: 1, savedBy: "9999.1.0", displays: [], new: true },
+  "mine/screens/desk/screen.json": { format: 2, savedBy: "9999.1.0", title: "Desk" },
 };
 
 test.beforeAll(() => {
@@ -28,8 +28,8 @@ test("the studio says which files a later version saved, and leaves them", async
   await giveToken(page, token);
   const said = page.getByRole("dialog", { name: "A later Sidegrid saved these files" });
   await expect(said.getByRole("listitem")).toHaveText([
-    "state/displays.json, saved by Sidegrid 99.1",
-    "mine/screens/desk/screen.json, saved by Sidegrid 99.1",
+    "state/displays.json, saved by Sidegrid 9999.1",
+    "mine/screens/desk/screen.json, saved by Sidegrid 9999.1",
   ]);
   await expect(said).toContainText("put back a backup from before the update");
   await said.locator("footer").getByRole("button", { name: "Close" }).click();

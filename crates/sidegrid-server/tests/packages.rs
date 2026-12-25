@@ -255,7 +255,7 @@ fn a_package_that_is_wrong_leaves_nothing_and_a_plugin_nobody_signed_is_no_file(
     let file = |name: &str| (name.to_string(), b"x".to_vec(), 0o100_644);
     let newer = {
         let doc = json!({ "format": 1, "title": "A", "version": "1.0.0", "author": "a", "license": "MIT",
-            "needs": { "sidegrid": "99.0.0" } });
+            "needs": { "sidegrid": "9999.0.0" } });
         (
             "acme.a/sidegrid.json".to_string(),
             doc.to_string().into_bytes(),

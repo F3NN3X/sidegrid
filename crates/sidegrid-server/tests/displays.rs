@@ -933,12 +933,12 @@ fn a_display_on_this_pc_gets_a_key_without_a_code_and_the_key_is_said_once() {
 fn a_display_isnt_paired_over_what_a_later_version_saved() {
     let server = Server::start("later-displays");
     let file = server.root.join("state/displays.json");
-    let later = r#"{"format":2,"savedBy":"99.1.0","displays":[]}"#;
+    let later = r#"{"format":2,"savedBy":"9999.1.0","displays":[]}"#;
     fs::create_dir_all(file.parent().expect("a folder")).expect("made");
     fs::write(&file, later).expect("written");
     let (code, _) = server.wait();
     let refused = server.let_in("displays", &code, &json!({ "title": "Hall" }));
-    let say = "Sidegrid 99.1 saved your displays (state/displays.json), and this version can't read that file. Update Sidegrid, or put back a backup from before the update.";
+    let say = "Sidegrid 9999.1 saved your displays (state/displays.json), and this version can't read that file. Update Sidegrid, or put back a backup from before the update.";
     assert_eq!(refused.status, 422);
     assert_eq!(told(&refused)["error"]["say"], say);
     assert_eq!(fs::read_to_string(&file).expect("read"), later);

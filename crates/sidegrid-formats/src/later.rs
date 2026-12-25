@@ -49,17 +49,17 @@ fn what_is_of_a_later_one_says_so_and_nothing_else_does() {
     use serde_json::json;
     let says = |title, doc| later(title, &doc);
     let needs = |version| json!({ "format": 1, "needs": { "sidegrid": version }, "new": 1 });
-    let said = Some("this needs Sidegrid 99.1".to_string());
-    assert_eq!(says("Package", needs("99.1.0")), said);
+    let said = Some("this needs Sidegrid 9999.1".to_string());
+    assert_eq!(says("Package", needs("9999.1.0")), said);
     assert_eq!(says("Package", needs("2.0.0")), None);
-    assert_eq!(says("Widget", needs("99.1.0")), None);
+    assert_eq!(says("Widget", needs("9999.1.0")), None);
     let said = Some("this needs a later Sidegrid".to_string());
     assert_eq!(says("Widget", json!({ "format": 2 })), said);
     assert_eq!(says("Theme", json!({ "format": 1 })), None);
     let by = |version| saved_by_later(&json!({ "savedBy": version }));
-    assert_eq!(by("99.1.2").as_deref(), Some("99.1.2"));
-    assert_eq!(by("99.1.0-beta.1").as_deref(), Some("99.1"));
+    assert_eq!(by("9999.1.2").as_deref(), Some("9999.1.2"));
+    assert_eq!(by("9999.1.0-beta.1").as_deref(), Some("9999.1"));
     assert_eq!((by(VERSION), by("later")), (None, None));
-    let said = says("Theme", json!({ "format": 2, "savedBy": "99.0.0" }));
-    assert_eq!(said, Some(cannot_read("99.0")));
+    let said = says("Theme", json!({ "format": 2, "savedBy": "9999.0.0" }));
+    assert_eq!(said, Some(cannot_read("9999.0")));
 }
