@@ -341,7 +341,7 @@ fn of_display(command: &str, with: &Map<String, Value>) -> Result<Act, Wrong> {
         "screen.lock" => Act::Lock(None),
         "screen.next" => Act::Next,
         "screen.back" => Act::Back,
-        "screen.dim" => Act::Dim(number("value", 100.0)?.ok_or_else(Wrong::missing)?),
+        "screen.brightness" => Act::Dim(number("value", 100.0)?.ok_or_else(Wrong::missing)?),
         "screen.island" => Act::Island(None),
         "screen.mute" => Act::TurnMute(number("minutes", MOST_MUTED)?),
         _ => return Err(Wrong::missing()),

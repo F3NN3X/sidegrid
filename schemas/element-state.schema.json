@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ElementState",
+  "description": "What an element means, for its colour.",
+  "type": "object",
+  "properties": {
+    "state": {
+      "anyOf": [
+        {
+          "$ref": "state-word.schema.json"
+        },
+        {
+          "$ref": "value-name.schema.json"
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "state-word.schema.json"
+          },
+          "additionalProperties": {
+            "$ref": "condition.schema.json"
+          },
+          "minProperties": 1
+        }
+      ],
+      "description": "What it means right now: a word, a value that holds one, or a condition per word."
+    }
+  }
+}

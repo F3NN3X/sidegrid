@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ElementFormat",
+  "description": "How the value of an element is written.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "$ref": "value-format.schema.json",
+      "description": "How it is written."
+    }
+  }
+}

@@ -172,7 +172,7 @@ fn a_remote_hears_what_changes_and_nothing_private() {
     // All of it or nothing: also when the last of it can't be.
     let wrong = json!({ "page": "two", "test": "none" });
     assert_eq!(does(wrong), (404, "missing".into()));
-    assert_eq!(does(json!({ "test": "late", "dim": 40 })), done);
+    assert_eq!(does(json!({ "test": "late", "brightness": 40 })), done);
     let tried = remote.until(|state| state["alerts"] == 1);
     assert_eq!(tried["displays"][0]["page"], "one");
     assert_eq!(does(json!({ "seen": true, "mute": 5 })), done);

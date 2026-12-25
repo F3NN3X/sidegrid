@@ -1,5 +1,11 @@
 # What is new in Sidegrid
 
+## Next
+
+- What did nothing is gone from the files of widgets: a video behind a card, `size`, `state` and `format` on elements that don't use them, more than four colours for rings and more than 100 rows of a list. The command `screen.dim` is called `screen.brightness`. What you made with an earlier beta is carried over by itself, only a `view.js` of your own isn't. Whoever writes packages by hand takes these fields out.
+- A remote sets `brightness`, as it reads it.
+- `sidegrid check` says it as an error when a list of a plugin has a field called `key` or `from`: Sidegrid writes its own there.
+
 ## 2026.1225.1-beta.1, 25 December 2026
 
 - The app is called Sidegrid, without a number, and everything before it is InfoPanel Studio, also 1.4, which already said Sidegrid. The installer, the first start, Coding agents and Help say it so now. Only the words change.

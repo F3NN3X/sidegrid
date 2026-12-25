@@ -16,10 +16,6 @@
       "$ref": "element-levels.schema.json",
       "description": "When it is worth a colour."
     },
-    "format": {
-      "$ref": "value-format.schema.json",
-      "description": "How it is written."
-    },
     "unit": {
       "$ref": "unit.schema.json",
       "description": "Another unit than the value has."

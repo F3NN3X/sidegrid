@@ -8,7 +8,16 @@
       "$ref": "../element-common.schema.json"
     },
     {
+      "$ref": "../element-size.schema.json"
+    },
+    {
+      "$ref": "../element-state.schema.json"
+    },
+    {
       "$ref": "../element-reading.schema.json"
+    },
+    {
+      "$ref": "../element-format.schema.json"
     },
     {
       "$ref": "../element-command.schema.json"

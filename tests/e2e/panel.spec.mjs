@@ -30,7 +30,7 @@ function plugIn(recording) {
   renameSync(join(folder, "next"), join(plugged, "one.jsonl"));
 }
 
-const dim = (value) => ({ do: "screen.dim", with: { value } });
+const dim = (value) => ({ do: "screen.brightness", with: { value } });
 const widget = (view) => ({ format: 1, title: "Mine", icon: "cpu", view });
 const card = (id, widget, at, more) => ({ id, widget: `mine/${widget}`, at, ...more });
 /** A corner says with a tap which one it is, and with a hold the same and one less. */
@@ -51,7 +51,7 @@ const screen = {
   ],
 };
 /** So many that a finger is on one of them wherever it is. */
-const slide = widget({ col: Array(12).fill({ bar: "screen.brightness", do: "screen.dim" }) });
+const slide = widget({ col: Array(12).fill({ bar: "screen.brightness", do: "screen.brightness" }) });
 
 test("a touchscreen over USB taps, holds, drags and swipes, and nothing stays pressed when it is gone", async ({
   page,

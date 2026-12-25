@@ -33,11 +33,17 @@
       "type": "boolean",
       "description": "Locks the page that is shown, so no rule and no finger turns it, or unlocks it. It holds until it is unlocked, also over a restart."
     },
-    "dim": {
+    "brightness": {
       "type": "number",
       "minimum": 0,
       "maximum": 100,
       "description": "How bright, in per cent."
+    },
+    "dim": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "What brightness was called first. The Stream Deck plugin that is out sends it."
     },
     "island": {
       "type": "boolean",

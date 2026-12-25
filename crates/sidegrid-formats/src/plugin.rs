@@ -184,7 +184,7 @@ fn joined_fit(doc: &Value, sink: &mut Sink) {
         let fields = value.get("fields").and_then(Value::as_object);
         for field in ["key", "from"] {
             if fields.is_some_and(|fields| fields.contains_key(field)) {
-                sink.warning(
+                sink.error(
                     Rule::Meaning,
                     &join(&join(&join("values", name), "fields"), field),
                     format!("on a card with several connections Sidegrid writes its own \"{field}\" in every row, over this one"),

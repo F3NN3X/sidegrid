@@ -196,7 +196,7 @@ What a display is doing, and what a key on it can change.
 | `screen.lock` | Lock or unlock the page | nothing |
 | `screen.next` | Next page | nothing |
 | `screen.back` | Previous page | nothing |
-| `screen.dim` | Set the brightness | value (number) |
+| `screen.brightness` | Set the brightness | value (number) |
 | `screen.island` | Show or hide the island | nothing |
 | `screen.mute` | Mute alerts, or hear them again | minutes (number) |
 

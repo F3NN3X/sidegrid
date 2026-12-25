@@ -102,7 +102,7 @@ export const FORMATS: Readonly<Record<string, string>> = {
 const format = f("format", "How it is written", choice(FORMATS));
 const list = [
   f("where", "Only those for which", { is: "condition", none: "All of them are here." }),
-  byCard(f("limit", "At most", { is: "number", min: 1, max: 200 })),
+  byCard(f("limit", "At most", { is: "number", min: 1, max: 100 })),
   f(
     "overflow",
     "When there's no room for all",

@@ -687,8 +687,8 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
         ),
         mistake(
             Widget,
-            vec![(g("size"), Some(json!("Large")))],
-            "view.col[1].row[0].size",
+            vec![("/view/col/0", Some(json!({ "text": "x", "size": "Large" })))],
+            "view.col[0].size",
             "not one of the allowed words",
         ),
         mistake(Widget, vec![("/icon", None)], "", "needs \"icon\""),

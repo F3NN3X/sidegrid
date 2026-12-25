@@ -527,18 +527,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -555,26 +543,17 @@
           "minimum": 1,
           "maximum": 20
         },
-        "state": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/StateWord"
-            },
-            {
-              "$ref": "#/$defs/ValueName"
-            },
-            {
-              "type": "object",
-              "propertyNames": {
-                "$ref": "#/$defs/StateWord"
-              },
-              "additionalProperties": {
-                "$ref": "#/$defs/Condition"
-              },
-              "minProperties": 1
-            }
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
           ],
-          "description": "What it means right now: a word, a value that holds one, or a condition per word."
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
         },
         "art": {
           "$ref": "#/$defs/ValueName",
@@ -867,10 +846,6 @@
           "$ref": "#/$defs/ValueName",
           "description": "The value with the picture."
         },
-        "video": {
-          "$ref": "#/$defs/ValueName",
-          "description": "The value with the video."
-        },
         "if": {
           "$ref": "#/$defs/Condition",
           "description": "Only while this holds."
@@ -897,18 +872,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -924,6 +887,18 @@
           "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
         },
         "state": {
           "oneOf": [
@@ -958,13 +933,13 @@
           "$ref": "#/$defs/ElementLevels",
           "description": "When it is worth a colour."
         },
-        "format": {
-          "$ref": "#/$defs/ValueFormat",
-          "description": "How it is written."
-        },
         "unit": {
           "$ref": "#/$defs/Unit",
           "description": "Another unit than the value has."
+        },
+        "format": {
+          "$ref": "#/$defs/ValueFormat",
+          "description": "How it is written."
         },
         "do": {
           "$ref": "#/$defs/ValueName",
@@ -1019,18 +994,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -1047,27 +1010,6 @@
           "minimum": 1,
           "maximum": 20
         },
-        "state": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/StateWord"
-            },
-            {
-              "$ref": "#/$defs/ValueName"
-            },
-            {
-              "type": "object",
-              "propertyNames": {
-                "$ref": "#/$defs/StateWord"
-              },
-              "additionalProperties": {
-                "$ref": "#/$defs/Condition"
-              },
-              "minProperties": 1
-            }
-          ],
-          "description": "What it means right now: a word, a value that holds one, or a condition per word."
-        },
         "min": {
           "$ref": "#/$defs/Bound",
           "description": "Where its scale begins, in the unit of the value."
@@ -1079,10 +1021,6 @@
         "levels": {
           "$ref": "#/$defs/ElementLevels",
           "description": "When it is worth a colour."
-        },
-        "format": {
-          "$ref": "#/$defs/ValueFormat",
-          "description": "How it is written."
         },
         "unit": {
           "$ref": "#/$defs/Unit",
@@ -1281,18 +1219,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -1308,6 +1234,18 @@
           "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
         },
         "state": {
           "oneOf": [
@@ -1570,18 +1508,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -1598,27 +1524,6 @@
           "minimum": 1,
           "maximum": 20
         },
-        "state": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/StateWord"
-            },
-            {
-              "$ref": "#/$defs/ValueName"
-            },
-            {
-              "type": "object",
-              "propertyNames": {
-                "$ref": "#/$defs/StateWord"
-              },
-              "additionalProperties": {
-                "$ref": "#/$defs/Condition"
-              },
-              "minProperties": 1
-            }
-          ],
-          "description": "What it means right now: a word, a value that holds one, or a condition per word."
-        },
         "min": {
           "$ref": "#/$defs/Bound",
           "description": "Where its scale begins, in the unit of the value."
@@ -1631,13 +1536,13 @@
           "$ref": "#/$defs/ElementLevels",
           "description": "When it is worth a colour."
         },
-        "format": {
-          "$ref": "#/$defs/ValueFormat",
-          "description": "How it is written."
-        },
         "unit": {
           "$ref": "#/$defs/Unit",
           "description": "Another unit than the value has."
+        },
+        "format": {
+          "$ref": "#/$defs/ValueFormat",
+          "description": "How it is written."
         },
         "chart": {
           "$ref": "#/$defs/ValueName",
@@ -1893,18 +1798,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -1920,27 +1813,6 @@
           "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
-        },
-        "state": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/StateWord"
-            },
-            {
-              "$ref": "#/$defs/ValueName"
-            },
-            {
-              "type": "object",
-              "propertyNames": {
-                "$ref": "#/$defs/StateWord"
-              },
-              "additionalProperties": {
-                "$ref": "#/$defs/Condition"
-              },
-              "minProperties": 1
-            }
-          ],
-          "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "clock": {
           "$ref": "#/$defs/ValueName",
@@ -1973,18 +1845,6 @@
           "type": "string",
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
-        },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
         },
         "grow": {
           "type": "number",
@@ -2887,18 +2747,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -2914,27 +2762,6 @@
           "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
-        },
-        "state": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/StateWord"
-            },
-            {
-              "$ref": "#/$defs/ValueName"
-            },
-            {
-              "type": "object",
-              "propertyNames": {
-                "$ref": "#/$defs/StateWord"
-              },
-              "additionalProperties": {
-                "$ref": "#/$defs/Condition"
-              },
-              "minProperties": 1
-            }
-          ],
-          "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "divider": {
           "const": true,
@@ -2960,18 +2787,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -2987,27 +2802,6 @@
           "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
-        },
-        "state": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/StateWord"
-            },
-            {
-              "$ref": "#/$defs/ValueName"
-            },
-            {
-              "type": "object",
-              "propertyNames": {
-                "$ref": "#/$defs/StateWord"
-              },
-              "additionalProperties": {
-                "$ref": "#/$defs/Condition"
-              },
-              "minProperties": 1
-            }
-          ],
-          "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "draw": {
           "$ref": "#/$defs/Id",
@@ -3208,18 +3002,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -3235,27 +3017,17 @@
           "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
-        },
-        "state": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/StateWord"
-            },
-            {
-              "$ref": "#/$defs/ValueName"
-            },
-            {
-              "type": "object",
-              "propertyNames": {
-                "$ref": "#/$defs/StateWord"
-              },
-              "additionalProperties": {
-                "$ref": "#/$defs/Condition"
-              },
-              "minProperties": 1
-            }
-          ],
-          "description": "What it means right now: a word, a value that holds one, or a condition per word."
+        }
+      }
+    },
+    "ElementFormat": {
+      "title": "ElementFormat",
+      "description": "How the value of an element is written.",
+      "type": "object",
+      "properties": {
+        "format": {
+          "$ref": "#/$defs/ValueFormat",
+          "description": "How it is written."
         }
       }
     },
@@ -3337,7 +3109,7 @@
             {
               "type": "integer",
               "minimum": 1,
-              "maximum": 200
+              "maximum": 100
             },
             {
               "$ref": "#/$defs/ValueName"
@@ -3384,13 +3156,56 @@
           "$ref": "#/$defs/ElementLevels",
           "description": "When it is worth a colour."
         },
-        "format": {
-          "$ref": "#/$defs/ValueFormat",
-          "description": "How it is written."
-        },
         "unit": {
           "$ref": "#/$defs/Unit",
           "description": "Another unit than the value has."
+        }
+      }
+    },
+    "ElementSize": {
+      "title": "ElementSize",
+      "description": "How large an element is.",
+      "type": "object",
+      "properties": {
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
+        }
+      }
+    },
+    "ElementState": {
+      "title": "ElementState",
+      "description": "What an element means, for its colour.",
+      "type": "object",
+      "properties": {
+        "state": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/StateWord"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/StateWord"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/Condition"
+              },
+              "minProperties": 1
+            }
+          ],
+          "description": "What it means right now: a word, a value that holds one, or a condition per word."
         }
       }
     },
@@ -3636,18 +3451,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -3697,13 +3500,13 @@
           "$ref": "#/$defs/ElementLevels",
           "description": "When it is worth a colour."
         },
-        "format": {
-          "$ref": "#/$defs/ValueFormat",
-          "description": "How it is written."
-        },
         "unit": {
           "$ref": "#/$defs/Unit",
           "description": "Another unit than the value has."
+        },
+        "format": {
+          "$ref": "#/$defs/ValueFormat",
+          "description": "How it is written."
         },
         "do": {
           "$ref": "#/$defs/ValueName",
@@ -4027,18 +3830,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -4088,13 +3879,13 @@
           "$ref": "#/$defs/ElementLevels",
           "description": "When it is worth a colour."
         },
-        "format": {
-          "$ref": "#/$defs/ValueFormat",
-          "description": "How it is written."
-        },
         "unit": {
           "$ref": "#/$defs/Unit",
           "description": "Another unit than the value has."
+        },
+        "format": {
+          "$ref": "#/$defs/ValueFormat",
+          "description": "How it is written."
         },
         "gauge": {
           "$ref": "#/$defs/ValueName",
@@ -4199,18 +3990,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -4280,18 +4059,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -4308,27 +4075,6 @@
           "minimum": 1,
           "maximum": 20
         },
-        "state": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/StateWord"
-            },
-            {
-              "$ref": "#/$defs/ValueName"
-            },
-            {
-              "type": "object",
-              "propertyNames": {
-                "$ref": "#/$defs/StateWord"
-              },
-              "additionalProperties": {
-                "$ref": "#/$defs/Condition"
-              },
-              "minProperties": 1
-            }
-          ],
-          "description": "What it means right now: a word, a value that holds one, or a condition per word."
-        },
         "min": {
           "$ref": "#/$defs/Bound",
           "description": "Where its scale begins, in the unit of the value."
@@ -4340,10 +4086,6 @@
         "levels": {
           "$ref": "#/$defs/ElementLevels",
           "description": "When it is worth a colour."
-        },
-        "format": {
-          "$ref": "#/$defs/ValueFormat",
-          "description": "How it is written."
         },
         "unit": {
           "$ref": "#/$defs/Unit",
@@ -4554,18 +4296,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -4581,6 +4311,18 @@
           "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
         },
         "state": {
           "oneOf": [
@@ -4957,18 +4699,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -4984,6 +4714,18 @@
           "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
         },
         "state": {
           "oneOf": [
@@ -5340,18 +5082,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -5367,27 +5097,6 @@
           "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
-        },
-        "state": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/StateWord"
-            },
-            {
-              "$ref": "#/$defs/ValueName"
-            },
-            {
-              "type": "object",
-              "propertyNames": {
-                "$ref": "#/$defs/StateWord"
-              },
-              "additionalProperties": {
-                "$ref": "#/$defs/Condition"
-              },
-              "minProperties": 1
-            }
-          ],
-          "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "meter": {
           "$ref": "#/$defs/ValueName",
@@ -5540,18 +5249,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -5567,6 +5264,18 @@
           "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
         },
         "state": {
           "oneOf": [
@@ -5601,13 +5310,13 @@
           "$ref": "#/$defs/ElementLevels",
           "description": "When it is worth a colour."
         },
-        "format": {
-          "$ref": "#/$defs/ValueFormat",
-          "description": "How it is written."
-        },
         "unit": {
           "$ref": "#/$defs/Unit",
           "description": "Another unit than the value has."
+        },
+        "format": {
+          "$ref": "#/$defs/ValueFormat",
+          "description": "How it is written."
         },
         "number": {
           "$ref": "#/$defs/ValueName",
@@ -6907,18 +6616,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -6934,6 +6631,18 @@
           "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
         },
         "state": {
           "oneOf": [
@@ -6995,18 +6704,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -7059,7 +6756,7 @@
             {
               "type": "integer",
               "minimum": 1,
-              "maximum": 200
+              "maximum": 100
             },
             {
               "$ref": "#/$defs/ValueName"
@@ -7212,18 +6909,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -7273,10 +6958,6 @@
           "$ref": "#/$defs/ElementLevels",
           "description": "When it is worth a colour."
         },
-        "format": {
-          "$ref": "#/$defs/ValueFormat",
-          "description": "How it is written."
-        },
         "unit": {
           "$ref": "#/$defs/Unit",
           "description": "Another unit than the value has."
@@ -7299,8 +6980,8 @@
           "items": {
             "$ref": "#/$defs/SeriesRole"
           },
-          "description": "The colour of each line, in the same order.",
-          "maxItems": 6
+          "description": "The colour of each ring, in the same order.",
+          "maxItems": 4
         },
         "when": {
           "type": "array",
@@ -7336,18 +7017,6 @@
           "type": "string",
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
-        },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
         },
         "grow": {
           "type": "number",
@@ -8418,18 +8087,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -8446,26 +8103,17 @@
           "minimum": 1,
           "maximum": 20
         },
-        "state": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/StateWord"
-            },
-            {
-              "$ref": "#/$defs/ValueName"
-            },
-            {
-              "type": "object",
-              "propertyNames": {
-                "$ref": "#/$defs/StateWord"
-              },
-              "additionalProperties": {
-                "$ref": "#/$defs/Condition"
-              },
-              "minProperties": 1
-            }
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
           ],
-          "description": "What it means right now: a word, a value that holds one, or a condition per word."
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
         },
         "share": {
           "$ref": "#/$defs/ValueName",
@@ -8659,18 +8307,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -8686,27 +8322,6 @@
           "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
-        },
-        "state": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/StateWord"
-            },
-            {
-              "$ref": "#/$defs/ValueName"
-            },
-            {
-              "type": "object",
-              "propertyNames": {
-                "$ref": "#/$defs/StateWord"
-              },
-              "additionalProperties": {
-                "$ref": "#/$defs/Condition"
-              },
-              "minProperties": 1
-            }
-          ],
-          "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "spectrum": {
           "$ref": "#/$defs/ValueName",
@@ -8840,18 +8455,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -8867,6 +8470,18 @@
           "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
         },
         "state": {
           "oneOf": [
@@ -8901,13 +8516,13 @@
           "$ref": "#/$defs/ElementLevels",
           "description": "When it is worth a colour."
         },
-        "format": {
-          "$ref": "#/$defs/ValueFormat",
-          "description": "How it is written."
-        },
         "unit": {
           "$ref": "#/$defs/Unit",
           "description": "Another unit than the value has."
+        },
+        "format": {
+          "$ref": "#/$defs/ValueFormat",
+          "description": "How it is written."
         },
         "stat": {
           "$ref": "#/$defs/ValueName",
@@ -8991,18 +8606,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -9019,26 +8622,17 @@
           "minimum": 1,
           "maximum": 20
         },
-        "state": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/StateWord"
-            },
-            {
-              "$ref": "#/$defs/ValueName"
-            },
-            {
-              "type": "object",
-              "propertyNames": {
-                "$ref": "#/$defs/StateWord"
-              },
-              "additionalProperties": {
-                "$ref": "#/$defs/Condition"
-              },
-              "minProperties": 1
-            }
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
           ],
-          "description": "What it means right now: a word, a value that holds one, or a condition per word."
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
         },
         "swatch": {
           "$ref": "#/$defs/ValueName",
@@ -9177,18 +8771,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -9204,6 +8786,18 @@
           "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
         },
         "state": {
           "oneOf": [
@@ -9267,18 +8861,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -9331,7 +8913,7 @@
             {
               "type": "integer",
               "minimum": 1,
-              "maximum": 200
+              "maximum": 100
             },
             {
               "$ref": "#/$defs/ValueName"
@@ -9407,18 +8989,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -9434,6 +9004,18 @@
           "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
         },
         "state": {
           "oneOf": [
@@ -10457,18 +10039,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -10585,18 +10155,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -10612,6 +10170,18 @@
           "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
         },
         "state": {
           "oneOf": [
@@ -10736,18 +10306,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -10797,13 +10355,13 @@
           "$ref": "#/$defs/ElementLevels",
           "description": "When it is worth a colour."
         },
-        "format": {
-          "$ref": "#/$defs/ValueFormat",
-          "description": "How it is written."
-        },
         "unit": {
           "$ref": "#/$defs/Unit",
           "description": "Another unit than the value has."
+        },
+        "format": {
+          "$ref": "#/$defs/ValueFormat",
+          "description": "How it is written."
         },
         "trend": {
           "oneOf": [
@@ -11298,18 +10856,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -11325,27 +10871,6 @@
           "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
-        },
-        "state": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/StateWord"
-            },
-            {
-              "$ref": "#/$defs/ValueName"
-            },
-            {
-              "type": "object",
-              "propertyNames": {
-                "$ref": "#/$defs/StateWord"
-              },
-              "additionalProperties": {
-                "$ref": "#/$defs/Condition"
-              },
-              "minProperties": 1
-            }
-          ],
-          "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "video": {
           "$ref": "#/$defs/ValueName",
@@ -11387,18 +10912,6 @@
           "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
           "maxLength": 40
         },
-        "size": {
-          "type": "string",
-          "enum": [
-            "XS",
-            "S",
-            "M",
-            "L",
-            "XL",
-            "XXL"
-          ],
-          "description": "A step, not pixels. The app makes everything as large as the card allows."
-        },
         "grow": {
           "type": "number",
           "description": "Its share of the room that is left.",
@@ -11414,27 +10927,6 @@
           "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
-        },
-        "state": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/StateWord"
-            },
-            {
-              "$ref": "#/$defs/ValueName"
-            },
-            {
-              "type": "object",
-              "propertyNames": {
-                "$ref": "#/$defs/StateWord"
-              },
-              "additionalProperties": {
-                "$ref": "#/$defs/Condition"
-              },
-              "minProperties": 1
-            }
-          ],
-          "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "web": {
           "$ref": "#/$defs/Template",
@@ -12776,11 +12268,17 @@
           "type": "boolean",
           "description": "Locks the page that is shown, so no rule and no finger turns it, or unlocks it. It holds until it is unlocked, also over a restart."
         },
-        "dim": {
+        "brightness": {
           "type": "number",
           "minimum": 0,
           "maximum": 100,
           "description": "How bright, in per cent."
+        },
+        "dim": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "What brightness was called first. The Stream Deck plugin that is out sends it."
         },
         "island": {
           "type": "boolean",

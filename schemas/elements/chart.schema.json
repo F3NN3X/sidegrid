@@ -9,6 +9,9 @@
     },
     {
       "$ref": "../element-reading.schema.json"
+    },
+    {
+      "$ref": "../element-format.schema.json"
     }
   ],
   "properties": {

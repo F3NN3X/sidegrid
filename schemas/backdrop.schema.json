@@ -8,10 +8,6 @@
       "$ref": "value-name.schema.json",
       "description": "The value with the picture."
     },
-    "video": {
-      "$ref": "value-name.schema.json",
-      "description": "The value with the video."
-    },
     "if": {
       "$ref": "condition.schema.json",
       "description": "Only while this holds."

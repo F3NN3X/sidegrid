@@ -148,7 +148,9 @@ fn acts(control: &WireControl) -> Result<Vec<Act>, Wrong> {
         WireControlTurn::Back => Act::Back,
     }));
     acts.extend(control.lock.map(|on| Act::Lock(Some(on))));
-    acts.extend(within(control.dim, "dim", 100.0)?.map(Act::Dim));
+    // The Stream Deck plugin that is out sends it as `dim`.
+    let brightness = control.brightness.or(control.dim);
+    acts.extend(within(brightness, "brightness", 100.0)?.map(Act::Dim));
     acts.extend(control.island.map(|on| Act::Island(Some(on))));
     if let Some(WireControlMute::Number(minutes)) = &control.mute {
         within(Some(*minutes), "mute", MOST_MUTED)?;

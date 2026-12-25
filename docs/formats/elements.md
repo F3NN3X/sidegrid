@@ -89,7 +89,7 @@ It starts with the word `col`.
 | `col` | list of [Element](#element) | The elements, from the top. | yes |
 | `swipe` | [Swipe](widget.md#swipe) | What a swipe across it does, instead of turning the display's page. | no |
 
-It also takes everything in [ElementCommon](#elementcommon), [ElementBox](#elementbox) and [ElementTouch](#elementtouch).
+It also takes everything in [ElementCommon](#elementcommon), [ElementState](#elementstate), [ElementBox](#elementbox) and [ElementTouch](#elementtouch).
 
 ## ElementCommon
 
@@ -99,10 +99,16 @@ What every element may have.
 | --- | --- | --- | --- |
 | `id` | [Id](README.md#id) | A name of its own, so a card can remember something about it. Never change it once it's shared. | no |
 | `optional` | text | What this part is called. Then it can be hidden on a card. Needs an id. | no |
-| `size` | `XS`, `S`, `M`, `L`, `XL` or `XXL` | A step, not pixels. The app makes everything as large as the card allows. | no |
 | `grow` | number (0 to 20) | Its share of the room that is left. | no |
 | `if` | [Condition](conditions-and-actions.md#condition) | Shown only while this holds. | no |
 | `drop` | whole number (1 to 20) | May go when there's no room. The highest number goes first, and only what makes room goes. | no |
+
+## ElementState
+
+What an element means, for its colour.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
 | `state` | [StateWord](README.md#stateword), [ValueName](README.md#valuename) or object of [Condition](conditions-and-actions.md#condition), by name | What it means right now: a word, a value that holds one, or a condition per word. | no |
 
 ## ElementBox
@@ -138,7 +144,7 @@ It starts with the word `row`.
 | `row` | list of [Element](#element) | The elements, from the left. | yes |
 | `swipe` | [Swipe](widget.md#swipe) | What a swipe across it does, instead of turning the display's page. | no |
 
-It also takes everything in [ElementCommon](#elementcommon), [ElementBox](#elementbox) and [ElementTouch](#elementtouch).
+It also takes everything in [ElementCommon](#elementcommon), [ElementState](#elementstate), [ElementBox](#elementbox) and [ElementTouch](#elementtouch).
 
 ## Heading
 
@@ -152,7 +158,7 @@ It starts with the word `heading`.
 | `icon` | [IconName](README.md#iconname) or text | The icon in front of it. | no |
 | `note` | [Template](README.md#template) | Small, at the end of the line. | no |
 
-It also takes everything in [ElementCommon](#elementcommon).
+It also takes everything in [ElementCommon](#elementcommon) and [ElementState](#elementstate).
 
 ## Text
 
@@ -168,7 +174,15 @@ It starts with the word `text`.
 | `zone` | [Template](README.md#template) | The times in it are those of another time zone, such as Europe/Oslo. Empty: this PC's. | no |
 | `align` | `start`, `center` or `end` | Where it stands. | no |
 
-It also takes everything in [ElementCommon](#elementcommon).
+It also takes everything in [ElementCommon](#elementcommon), [ElementSize](#elementsize) and [ElementState](#elementstate).
+
+## ElementSize
+
+How large an element is.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `size` | `XS`, `S`, `M`, `L`, `XL` or `XXL` | A step, not pixels. The app makes everything as large as the card allows. | no |
 
 ## Number
 
@@ -182,7 +196,7 @@ It starts with the word `number`.
 | `bare` | `true` or `false` | Without the unit. | no |
 | `align` | `start`, `center` or `end` | Where it stands. | no |
 
-It also takes everything in [ElementCommon](#elementcommon) and [ElementReading](#elementreading).
+It also takes everything in [ElementCommon](#elementcommon), [ElementSize](#elementsize), [ElementState](#elementstate), [ElementReading](#elementreading) and [ElementFormat](#elementformat).
 
 ## ElementReading
 
@@ -193,8 +207,15 @@ How a value is read, when it differs from what the value itself says.
 | `min` | number, `auto` or [ValueName](README.md#valuename) | Where its scale begins, in the unit of the value. | no |
 | `max` | number, `auto` or [ValueName](README.md#valuename) | Where its scale ends, in the unit of the value. | no |
 | `levels` | [ElementLevels](widget.md#elementlevels) | When it is worth a colour. | no |
-| `format` | [ValueFormat](README.md#valueformat) | How it is written. | no |
 | `unit` | [Unit](README.md#unit) | Another unit than the value has. | no |
+
+## ElementFormat
+
+How the value of an element is written.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `format` | [ValueFormat](README.md#valueformat) | How it is written. | no |
 
 ## Stat
 
@@ -210,7 +231,7 @@ It starts with the word `stat`.
 | `zone` | [Template](README.md#template) | A time in it is that of another time zone, such as Europe/Oslo. Empty: this PC's. | no |
 | `over` | `true` or `false` | The name above the value. | no |
 
-It also takes everything in [ElementCommon](#elementcommon) and [ElementReading](#elementreading).
+It also takes everything in [ElementCommon](#elementcommon), [ElementSize](#elementsize), [ElementState](#elementstate), [ElementReading](#elementreading) and [ElementFormat](#elementformat).
 
 ## Symbol
 
@@ -224,7 +245,7 @@ It starts with the word `symbol`.
 | `fill` | [ValueName](README.md#valuename) | Fills it from below as far as this value has come, in the value's colour. The value needs a top. | no |
 | `spin` | number (0 to 6000) or [ValueName](README.md#valuename) | Turns it: a speed in rpm, or a value that is on. | no |
 
-It also takes everything in [ElementCommon](#elementcommon).
+It also takes everything in [ElementCommon](#elementcommon), [ElementSize](#elementsize) and [ElementState](#elementstate).
 
 ## Lamp
 
@@ -236,7 +257,7 @@ It starts with the word `lamp`.
 | --- | --- | --- | --- |
 | `lamp` | [ValueName](README.md#valuename) | The value with the state. | yes |
 
-It also takes everything in [ElementCommon](#elementcommon).
+It also takes everything in [ElementCommon](#elementcommon), [ElementSize](#elementsize) and [ElementState](#elementstate).
 
 ## Gauge
 
@@ -250,7 +271,7 @@ It starts with the word `gauge`.
 | `label` | [Template](README.md#template) | Left out, the value's own name. | no |
 | `icon` | [IconName](README.md#iconname) or text | Stands in the middle, in the place of the number and the label. A number beside it can say the value. | no |
 
-It also takes everything in [ElementCommon](#elementcommon) and [ElementReading](#elementreading).
+It also takes everything in [ElementCommon](#elementcommon), [ElementState](#elementstate), [ElementReading](#elementreading) and [ElementFormat](#elementformat).
 
 ## Rings
 
@@ -262,10 +283,10 @@ It starts with the word `rings`.
 | --- | --- | --- | --- |
 | `rings` | list of [ValueName](README.md#valuename) | The values. A setting that is left empty is no ring. | yes |
 | `middle` | [Element](#element) | What stands in the open space. | no |
-| `roles` | list of [SeriesRole](README.md#seriesrole) | The colour of each line, in the same order. | no |
+| `roles` | list of [SeriesRole](README.md#seriesrole) | The colour of each ring, in the same order. | no |
 | `when` | list of `true` or [Condition](conditions-and-actions.md#condition) | When each ring is there, in the same order: true, or a condition. The others have the room of one that isn't. | no |
 
-It also takes everything in [ElementCommon](#elementcommon) and [ElementReading](#elementreading).
+It also takes everything in [ElementCommon](#elementcommon), [ElementState](#elementstate) and [ElementReading](#elementreading).
 
 ## Bar
 
@@ -280,7 +301,7 @@ It starts with the word `bar`.
 | `blocks` | whole number (2 to 20) | Made of so many blocks. The last one that is filled can be so in part. | no |
 | `wave` | `true` or `false` | Drawn as a wave of sound, for the place in a track. | no |
 
-It also takes everything in [ElementCommon](#elementcommon), [ElementReading](#elementreading) and [ElementCommand](#elementcommand).
+It also takes everything in [ElementCommon](#elementcommon), [ElementSize](#elementsize), [ElementState](#elementstate), [ElementReading](#elementreading), [ElementFormat](#elementformat) and [ElementCommand](#elementcommand).
 
 ## ElementCommand
 
@@ -302,7 +323,7 @@ It starts with the word `range`.
 | `range` | list of [ValueName](README.md#valuename) | From and to. | yes |
 | `within` | list of [ValueName](README.md#valuename) | The lowest and highest of the whole scale. | yes |
 
-It also takes everything in [ElementCommon](#elementcommon).
+It also takes everything in [ElementCommon](#elementcommon), [ElementSize](#elementsize) and [ElementState](#elementstate).
 
 ## Meter
 
@@ -361,7 +382,7 @@ It starts with the word `trend`.
 | `scale` | `even` or `log` | log when small and large values have to show together. | no |
 | `lines` | list of [TrendLine](widget.md#trendline) | Level lines, such as 60 and 144 Hz. | no |
 
-It also takes everything in [ElementCommon](#elementcommon) and [ElementReading](#elementreading).
+It also takes everything in [ElementCommon](#elementcommon), [ElementState](#elementstate), [ElementReading](#elementreading) and [ElementFormat](#elementformat).
 
 ## Chart
 
@@ -382,7 +403,7 @@ It starts with the word `chart`.
 | `axis` | `true` or `false` | Shows the scale. | no |
 | `scale` | `even` or `log` | log when small and large values have to show together. | no |
 
-It also takes everything in [ElementCommon](#elementcommon) and [ElementReading](#elementreading).
+It also takes everything in [ElementCommon](#elementcommon), [ElementReading](#elementreading) and [ElementFormat](#elementformat).
 
 ## Heat
 
@@ -425,7 +446,7 @@ It starts with the word `share`.
 | `share` | [ValueName](README.md#valuename) | A list. | yes |
 | `of` | [Id](README.md#id) | The field that is each one's part. | yes |
 
-It also takes everything in [ElementCommon](#elementcommon).
+It also takes everything in [ElementCommon](#elementcommon) and [ElementSize](#elementsize).
 
 ## Swatch
 
@@ -437,7 +458,7 @@ It starts with the word `swatch`.
 | --- | --- | --- | --- |
 | `swatch` | [ValueName](README.md#valuename) | n for the item's number, or a value with a colour. | yes |
 
-It also takes everything in [ElementCommon](#elementcommon).
+It also takes everything in [ElementCommon](#elementcommon) and [ElementSize](#elementsize).
 
 ## Repeat
 
@@ -455,7 +476,7 @@ It starts with the word `repeat`.
 | `gap` | number (0 to 40) | The space between them. | no |
 | `wide` | number (8 to 1000) | With auto or all: how wide each is at least, in px. | no |
 
-It also takes everything in [ElementCommon](#elementcommon) and [ElementList](#elementlist).
+It also takes everything in [ElementCommon](#elementcommon), [ElementState](#elementstate) and [ElementList](#elementlist).
 
 ## ElementList
 
@@ -465,7 +486,7 @@ How a list is chosen from, and what happens when it's too long.
 | --- | --- | --- | --- |
 | `where` | [Condition](conditions-and-actions.md#condition) | Only the items this holds for. | no |
 | `sort` | text | The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order. An empty one keeps the order they come in. | no |
-| `limit` | whole number (1 to 200) or [ValueName](README.md#valuename) | At most this many. | no |
+| `limit` | whole number (1 to 100) or [ValueName](README.md#valuename) | At most this many. | no |
 | `overflow` | `more`, `turn`, `scroll` or `cut` | What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. With cut and across all, whole items go before parts of one. A card can choose another. more when left out. | no |
 | `every` | number (3 to 120) | With turn: seconds until the next ones. | no |
 | `empty` | [Template](README.md#template) | What to say when the list is empty. | no |
@@ -481,7 +502,7 @@ It starts with the word `table`.
 | `table` | [ValueName](README.md#valuename) | A list. | yes |
 | `columns` | list of [Column](#column) | From the left. | yes |
 
-It also takes everything in [ElementCommon](#elementcommon), [ElementList](#elementlist) and [ElementTouch](#elementtouch).
+It also takes everything in [ElementCommon](#elementcommon), [ElementState](#elementstate), [ElementList](#elementlist) and [ElementTouch](#elementtouch).
 
 ## Column
 
@@ -515,7 +536,7 @@ It starts with the word `timeline`.
 | `as` | [Element](#element) | What stands in each block. | no |
 | `empty` | [Template](README.md#template) | What to say when there's nothing in it. | no |
 
-It also takes everything in [ElementCommon](#elementcommon).
+It also takes everything in [ElementCommon](#elementcommon) and [ElementState](#elementstate).
 
 ## Clock
 
@@ -547,7 +568,7 @@ It starts with the word `image`.
 | `align` | `start`, `center` or `end` | Where it stands. | no |
 | `spin` | number (0 to 6000) or [ValueName](README.md#valuename) | Turns it: a speed in rpm, or a value that is on. | no |
 
-It also takes everything in [ElementCommon](#elementcommon).
+It also takes everything in [ElementCommon](#elementcommon), [ElementSize](#elementsize) and [ElementState](#elementstate).
 
 ## Video
 
@@ -574,7 +595,7 @@ It starts with the word `art`.
 | --- | --- | --- | --- |
 | `art` | [ValueName](README.md#valuename) | A word: clear, clear-night, partly, partly-night, cloud, fog, drizzle, rain, sleet, snow, storm or wind. | yes |
 
-It also takes everything in [ElementCommon](#elementcommon).
+It also takes everything in [ElementCommon](#elementcommon) and [ElementSize](#elementsize).
 
 ## Web
 
@@ -600,7 +621,7 @@ It starts with the word `button`.
 | `button` | [Template](README.md#template) | The text on it. Empty when it only has an icon. | yes |
 | `icon` | [IconName](README.md#iconname) or text | The icon on it. | no |
 
-It also takes everything in [ElementCommon](#elementcommon) and [ElementTouch](#elementtouch).
+It also takes everything in [ElementCommon](#elementcommon), [ElementSize](#elementsize), [ElementState](#elementstate) and [ElementTouch](#elementtouch).
 
 ## Fader
 
@@ -613,7 +634,7 @@ It starts with the word `fader`.
 | `fader` | [ValueName](README.md#valuename) | The value it shows and changes. | yes |
 | `label` | [Template](README.md#template) | Left out, the value's own name. | no |
 
-It also takes everything in [ElementCommon](#elementcommon), [ElementReading](#elementreading) and [ElementCommand](#elementcommand).
+It also takes everything in [ElementCommon](#elementcommon), [ElementState](#elementstate), [ElementReading](#elementreading), [ElementFormat](#elementformat) and [ElementCommand](#elementcommand).
 
 ## Toggle
 
@@ -626,7 +647,7 @@ It starts with the word `toggle`.
 | `toggle` | [ValueName](README.md#valuename) | The value it shows and changes. | yes |
 | `label` | [Template](README.md#template) | Left out, the value's own name. | no |
 
-It also takes everything in [ElementCommon](#elementcommon) and [ElementCommand](#elementcommand).
+It also takes everything in [ElementCommon](#elementcommon), [ElementSize](#elementsize), [ElementState](#elementstate) and [ElementCommand](#elementcommand).
 
 ## Divider
 

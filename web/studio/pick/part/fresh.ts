@@ -180,7 +180,12 @@ export function fresh(kind: string, from: From): Spec | undefined {
         // Without something to do it is none.
         return does && { button: does.command.title, tap: { do: does.name } };
       case "fader":
-        return from.can.some(({ name }) => name === "screen.dim") && { fader: "screen.brightness", do: "screen.dim" };
+        return (
+          from.can.some(({ name }) => name === "screen.brightness") && {
+            fader: "screen.brightness",
+            do: "screen.brightness",
+          }
+        );
       case "web":
         return { web: "https://example.com", grow: 1 };
       case "divider":

@@ -338,16 +338,6 @@ const ofTheme = ({ said, whole }: Outfit): Pick<Problem, "what" | "of">[] => [
   ...whole.odd.map(({ of, what }) => ({ what: "plain" as const, of: `${of} ${what}` })),
 ];
 
-/** What a widget or a screen has that isn't drawn yet. */
-function laterIn({ screen }: Picture): Pick<Problem, "what" | "of">[] {
-  const used = screen.pages.flatMap(({ cards }) => cards.map(({ widget }) => widgets[widget]));
-  const found = [];
-  // A picture behind a card or an element is drawn. A video isn't yet.
-  const views = used.map((widget) => [widget?.view, widget?.layouts, widget?.backdrop]);
-  if (/"backdrop":\{[^{}]*"video":/.test(JSON.stringify(views))) found.push("backdrop");
-  return found.map((of) => ({ what: "later", of }));
-}
-
 /** Which layout its widget has on a picture with nothing else on it. */
 function layoutOf({ name, size, screen, sample }: Picture): string | undefined {
   const [widget, card] = [widgets[name], screen.pages[0]?.cards[0]];
@@ -490,7 +480,6 @@ async function drawAsked(): Promise<Said[]> {
         .flatMap((outfit) => (outfit ? ofTheme(outfit) : [])),
       "theme",
     ),
-    ...inAll(laterIn(first), first.name),
     ...saidOf(hosts, late),
   ];
 }
@@ -515,11 +504,7 @@ async function drawGiven(about: string | undefined): Promise<Said[]> {
   const worn = about || first.page ? outfitsNow().slice(0, 1) : [];
   const themed = worn.flatMap((one) => (one ? ofTheme(one) : [])).filter(({ of }) => !of.startsWith("effects "));
   const drawnIn = window.layouts.map((of) => ({ what: "layout" as const, of }));
-  return [
-    ...inAll([...slow, ...effects, ...themed, ...drawnIn], "theme"),
-    ...inAll(laterIn(first), first.name),
-    ...said,
-  ];
+  return [...inAll([...slow, ...effects, ...themed, ...drawnIn], "theme"), ...said];
 }
 
 /** Milliseconds the effects are looked at, from when they last began. One that hangs is given more and more time, and stopped after 2.6 s. */
