@@ -1,6 +1,6 @@
 [package]
 name = "sidegrid-logic"
-version = "2.2026.1224-beta.2"
+version = "2.2026.1225-beta.1"
 edition = "2024"
 publish = false
 

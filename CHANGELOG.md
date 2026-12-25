@@ -1,6 +1,6 @@
 # What is new in Sidegrid
 
-## Next
+## 2.2026.1225-beta.1, 25 December 2026
 
 - What stays on every page is changed from the page too: press the page rail, or one key of it, and it opens. The rail is one list with your pages in it, and each thing on it has a panel of its own, where a page gets its icon, name and mark.
 - What is installed is shown as a grid, a list or with all details, with a search and a filter by kind. What needs you comes first.
