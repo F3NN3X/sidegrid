@@ -60,6 +60,7 @@ jobs:
           name: programs
           path: |
             dist
+            target/picture
             target/debug/sidegrid-server.exe
             target/debug/sidegrid-cli.exe
             target/debug/examples/started.exe
