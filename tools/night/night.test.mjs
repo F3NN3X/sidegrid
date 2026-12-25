@@ -39,7 +39,7 @@ const nights =
     return { workflow_runs: all.filter((run) => run.created_at >= since) };
   };
 
-test("a release asks the last night that ran, and neither a skipped one nor 1.x's is one", () => {
+test("a release asks the last night that ran, and neither a skipped one nor InfoPanel Studio's is one", () => {
   const none = ["no night has run on main"];
   const old = { ran: true, created_at: "2026-12-20T23:35:27Z" };
   expect(wrongWithNight(nights())).toEqual(none);

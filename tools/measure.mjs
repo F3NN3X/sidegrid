@@ -41,15 +41,15 @@ execSync("npm run build --silent", { stdio: "inherit" });
 const browser = await chromium.launch();
 const running = {};
 try {
-  if (asked.before) running["1.x"] = await startBefore(asked.before);
-  running["2.0"] = await startNow(browser);
+  if (asked.before) running["InfoPanel Studio"] = await startBefore(asked.before);
+  running.Sidegrid = await startNow(browser);
   console.log(`Chromium ${browser.version()}, ${cpus()[0].model.trim()}, ${asked.turns} turns`);
   if (asked.before)
     console.log(
       [
-        "The pages are not the same. 1.x has its own widgets and its themes' effects; 2.0 has the widgets nearest to those, and a rail",
+        "The pages are not the same. InfoPanel Studio has its own widgets and its themes' effects; Sidegrid has the widgets nearest to those, and a rail",
         "and an island of its own. The light page is a clock and two numbers in both.",
-        "First widget: in 1.x the first card is in the page, before its theme is on it; in 2.0 all cards have their sizes, in their theme.",
+        "First widget: in InfoPanel Studio the first card is in the page, before its theme is on it; in Sidegrid all cards have their sizes, in their theme.",
         "Another theme: from asking for it until all cards wear it and a frame is drawn, in both.",
       ].join("\n"),
     );
@@ -90,13 +90,13 @@ try {
       title,
       Object.entries(all).map(([name, each]) => [name, middles(each)]),
     );
-  table("layouts", [["2.0", await layouts(browser, running["2.0"])]]);
-  const { before, after, meters } = await changes(browser, running["2.0"].first);
+  table("layouts", [["Sidegrid", await layouts(browser, running.Sidegrid)]]);
+  const { before, after, meters } = await changes(browser, running.Sidegrid.first);
   table("600 changes", [
     ["before", before],
     ["after", after],
   ]);
-  table("8 meters at 20/s", [["2.0", meters]]);
+  table("8 meters at 20/s", [["Sidegrid", meters]]);
 } finally {
   await browser.close();
   for (const one of Object.values(running)) await one.stop();

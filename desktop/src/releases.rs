@@ -37,8 +37,8 @@ struct Place {
     files: Vec<String>,
 }
 
-/// All of them are 2.0's own: 1.x reads others. The preview and the real one have each their own lists, so neither is ever offered the
-/// other, which would be installed beside it.
+/// All of them are Sidegrid's own: InfoPanel Studio reads others. The preview and the real one have each their own lists, so neither is
+/// ever offered the other, which would be installed beside it.
 #[cfg(not(feature = "trial"))]
 fn places() -> Vec<Place> {
     const GITHUB: &str = "https://github.com/F3NN3X/sidegrid/releases/download/";

@@ -1,7 +1,7 @@
-// What a release of 2.0 is called, and what it may touch. 1.x is in the same repository, and its app reads two lists of its own: whatever
-// GitHub calls the latest release, and the release `updater-beta`, both for a file `latest.json`. Everything here that writes to GitHub
-// asks `own` first, and that knows only the names of 2.0. The preview and the real one have each their own list and installer:
-// crates/sidegrid-build/app.json says which of them is built.
+// What a release of Sidegrid is called, and what it may touch. InfoPanel Studio (1.x) is in the same repository, and its app reads two
+// lists of its own: whatever GitHub calls the latest release, and the release `updater-beta`, both for a file `latest.json`. Everything
+// here that writes to GitHub asks `own` first, and that knows only Sidegrid's names. The preview and the real one have each their own list
+// and installer: crates/sidegrid-build/app.json says which of them is built.
 //   node tools/release/names.mjs built|installer <version>    how the bundler calls the installer, and how a release does
 import { readFileSync } from "node:fs";
 
@@ -28,7 +28,7 @@ export const builtOf = (version) => `${THIS.name}_${version}_x64-setup.exe`;
 export const addressOf = (version) =>
   `https://github.com/${REPO}/releases/download/${tagOf(version)}/${installerOf(version)}`;
 
-/** The version of a tag. An error for one that isn't 2.0's. */
+/** The version of a tag. An error for one that isn't Sidegrid's. */
 export function versionOf(tag) {
   const [, version, year, month, day] = TAG.exec(tag) ?? [];
   const at = new Date(Date.UTC(year, month - 1, day));
@@ -42,7 +42,7 @@ export function versionOf(tag) {
 /** The numbers of a version that is made on this day, by the clock of this PC. */
 export const numbersOf = (day) => `2.${day.getFullYear()}.${(day.getMonth() + 1) * 100 + day.getDate()}`;
 
-/** Throws for a release, or a file in it, that isn't 2.0's. */
+/** Throws for a release, or a file in it, that isn't Sidegrid's. */
 export function own(tag, files = []) {
   const allowed = tag === LISTS ? (name) => LIST.test(name) : of(versionOf(tag));
   const other = files.find((name) => !allowed(name));

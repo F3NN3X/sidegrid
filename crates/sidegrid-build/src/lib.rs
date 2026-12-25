@@ -7,7 +7,7 @@ pub struct Build {
     pub name: &'static str,
     /// The app's file, without its end.
     pub program: &'static str,
-    /// Its folder in the user's local app data. The real one's is 1.x's own, where it only has `v2`.
+    /// Its folder in the user's local app data. The real one's is InfoPanel Studio 1.4's own, where it only has `v2`.
     pub folder: &'static str,
     /// Where the server listens when the settings don't say.
     pub port: u16,

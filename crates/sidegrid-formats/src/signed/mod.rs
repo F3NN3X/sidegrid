@@ -2,7 +2,7 @@
 //! here. Nothing in here asks anybody or looks at a clock: whoever calls gives the bytes, and says what was seen before.
 //!
 //! Each kind of thing has its own label in front of what is signed, so a signature of one is never one of another, and none of
-//! Sidegrid 1.x is one here. `tools/themely/README.md` has all of it as it goes over the wire.
+//! InfoPanel Studio's is one here. `tools/themely/README.md` has all of it as it goes over the wire.
 mod catalog;
 mod keys;
 mod market;

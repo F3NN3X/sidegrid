@@ -45,13 +45,13 @@ fn only_its_own_line_is_the_previews() {
     }
 }
 
-/// The line that Sidegrid 1.4 wrote for a program at this place, which is this one now: it left out the quotes.
+/// The line that InfoPanel Studio 1.4 wrote for a program at this place, which is this one now: it left out the quotes.
 fn is_from_1(line: &[u16], program: &Path) -> bool {
     let its = format!("{} {HIDDEN}", program.display());
     String::from_utf16_lossy(line).to_lowercase() == its.to_lowercase()
 }
 
-/// Whether Windows started Sidegrid 1.4, in whose place this one came.
+/// Whether Windows started InfoPanel Studio 1.4, in whose place this one came.
 pub fn was_with_1(name: &str) -> bool {
     let line = registry::read(KEY, name).ok().flatten();
     let program = std::env::current_exe();

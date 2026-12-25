@@ -33,7 +33,9 @@ if (released.includes(version)) end([`${tag} is there already. A version is rele
 const newer = hiddenBy(version, released);
 if (newer) end([`${version} is older than ${newer}, which is out: nobody would get it.`]);
 
-console.log(`main is at ${main.slice(0, 8)}, version ${old}. Released last: ${released.at(-1) ?? "nothing of 2.0"}.\n`);
+console.log(
+  `main is at ${main.slice(0, 8)}, version ${old}. Released last: ${released.at(-1) ?? "nothing of Sidegrid"}.\n`,
+);
 if (old === version) give();
 else write();
 if (!values.go) console.log("\nNothing was done. With --go it is.");

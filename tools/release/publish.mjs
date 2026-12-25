@@ -26,7 +26,8 @@ function filesOf(release) {
   }
 }
 
-/** GitHub never calls a pre-release the latest one, so all of 2.0's are that, also a finished version: 1.x takes the latest as its own. */
+/** GitHub never calls a pre-release the latest one, so all of Sidegrid's are that, also a finished version: InfoPanel Studio takes the latest
+ * as its own. */
 function make(release, title, notes, files) {
   own(release, files);
   const about = join(work, "notes.md");
@@ -86,5 +87,5 @@ for (const name of listsOf(version)) {
 }
 
 const latest = JSON.parse(gh("api", `repos/${REPO}/releases/latest`)).tag_name;
-if (!/^v1\./.test(latest)) throw new Error(`GitHub calls ${latest} the latest release: 1.x would take it`);
+if (!/^v1\./.test(latest)) throw new Error(`GitHub calls ${latest} the latest release: InfoPanel Studio would take it`);
 console.log(`the latest release is still ${latest}`);

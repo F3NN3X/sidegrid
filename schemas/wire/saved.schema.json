@@ -21,7 +21,7 @@
     },
     "doc": {
       "type": "object",
-      "description": "The document as it is saved, when it was sent with names from before 2.0: those have the names of now. Left out otherwise."
+      "description": "The document as it is saved, when it was sent with old names: those have the names of now. Left out otherwise."
     },
     "say": {
       "type": "string",

@@ -77,7 +77,7 @@
           "old": {
             "type": "object",
             "title": "WireAgentOld",
-            "description": "What Sidegrid 1 wrote in it, and what taking over from it does. Left out: there is nothing of it that is as Sidegrid 1 wrote it.",
+            "description": "What InfoPanel Studio wrote in it, and what taking over from it does. Left out: there is nothing of it that is as InfoPanel Studio wrote it.",
             "properties": {
               "goes": {
                 "type": "array",
@@ -99,7 +99,7 @@
               },
               "own": {
                 "type": "string",
-                "description": "The user's own line below the prompt, which Sidegrid 1 runs inside its own. It goes on in ours."
+                "description": "The user's own line below the prompt, which InfoPanel Studio runs inside its own. It goes on in ours."
               }
             },
             "required": [
@@ -112,7 +112,7 @@
           "copy": {
             "type": "object",
             "title": "WireAgentCopy",
-            "description": "The copy of the file as it was before the lines of Sidegrid 1 were taken out.",
+            "description": "The copy of the file as it was before the lines of InfoPanel Studio were taken out.",
             "properties": {
               "file": {
                 "type": "string",

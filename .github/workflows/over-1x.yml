@@ -1,6 +1,7 @@
 name: Over 1.x
-# The installers themselves, on a machine of GitHub's that is thrown away: 1.4, then the real 2.0 over it, and then 1.4 again. It publishes
-# nothing, knows no secret, and only starts by hand. Do this before the switch in crates/sidegrid-build/app.json is thrown.
+# The installers themselves, on a machine of GitHub's that is thrown away: InfoPanel Studio 1.4, then the real Sidegrid over it, and then
+# 1.4 again. It publishes nothing, knows no secret, and only starts by hand. Do this before the switch in crates/sidegrid-build/app.json is
+# thrown.
 on:
   workflow_dispatch:
 
