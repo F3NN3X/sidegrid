@@ -71,7 +71,7 @@ const list = JSON.stringify(
   null,
   2,
 );
-if (!filesOf(LISTS)) make(LISTS, `Which versions of ${THIS.name} 2 there are`, "Sidegrid reads these by itself.", []);
+if (!filesOf(LISTS)) make(LISTS, `Which versions of ${THIS.name} there are`, "Sidegrid reads these by itself.", []);
 for (const name of listsOf(version)) {
   const id = filesOf(LISTS).get(name);
   const now = id && gh("api", "-H", "Accept: application/octet-stream", `repos/${REPO}/releases/assets/${id}`);

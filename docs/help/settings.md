@@ -42,7 +42,7 @@ A setting is saved and used at once, and `Ctrl+Z` takes it back. Two wait for a 
 
 ## Updates
 
-- **This version.** Its numbers are 2, the year, and the month with the day.
+- **This version.** Its numbers are the year, the month with the day, and which one of that day it is.
 - **Which versions.** A beta comes sooner and can have faults. With betas you get the finished versions too.
 - **Look for updates.** When Sidegrid starts, and once a day. Nothing is installed before you say so.
 - **Fetch them in the background.** Then an update is here already when you want it. Off: it is fetched when you install it.

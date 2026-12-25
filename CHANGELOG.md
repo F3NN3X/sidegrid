@@ -4,6 +4,7 @@
 
 - The app is called Sidegrid, without a number, and everything before it is InfoPanel Studio, also 1.4, which already said Sidegrid. The installer, the first start, Coding agents and Help say it so now. Only the words change.
 - Help has "Coming from InfoPanel Studio" in the place of "New since 1.4": what is new, what is gone, and the way back.
+- The version has no 2 in front any more: the year, the month with the day, and which one of that day it is, as in 2026.1225.1.
 
 ## 2.2026.1225-beta.1, 25 December 2026
 

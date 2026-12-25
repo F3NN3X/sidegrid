@@ -1,11 +1,11 @@
 name: Release
-# A tag app-2.2026.1224 or app-2.2026.1224-beta.1 (2, the year, the month with the day) on main publishes that version: `npm run release`
+# A tag app-2026.1224.1 or app-2026.1224.1-beta.1 (the year, the month with the day, which one of that day) on main publishes that version: `npm run release`
 # makes it. InfoPanel Studio has tags of its own, v1.x.x, and this file isn't in the commits those are on, as InfoPanel Studio's isn't in
 # these. What a release may be called and touch is in tools/release/names.mjs. Whether it is the preview or the real one is in
 # crates/sidegrid-build/app.json.
 on:
   push:
-    tags: ["app-2.*"]
+    tags: ["app-20*"]
 
 permissions: {}
 

@@ -210,7 +210,7 @@ const ALL = [
     id: "update",
     group: "updates",
     title: "This version",
-    hint: "Its numbers are 2, the year, and the month with the day.",
+    hint: "Its numbers are the year, the month with the day, and which one of that day it is.",
     words: "new newer install look check",
     isOfApp: true,
   },
