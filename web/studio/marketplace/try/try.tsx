@@ -1,13 +1,14 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Size } from "../../../engine/grid/place.ts";
 import type { Source } from "../../../engine/source.ts";
-import type { Widget, WireMarketPackage, WireMarketTry } from "../../../formats/types.ts";
+import type { Theme, Widget, WireMarketPackage, WireMarketTry } from "../../../formats/types.ts";
 import { Button, Buttons } from "../../../ui/button.tsx";
 import { Choice } from "../../../ui/choice.tsx";
 import { Empty } from "../../../ui/note.tsx";
 import { Segments } from "../../../ui/segments.tsx";
 import { Tick } from "../../../ui/switch.tsx";
 import { type Around, useAround } from "../../draw/around.ts";
+import { clashes, colorsOf } from "../../draw/behind.ts";
 import { Drawing } from "../../draw/drawing.tsx";
 import { type AsDisplay, useDrawn } from "../../draw/drawn.ts";
 import { triedSourceOf } from "../../draw/source.ts";
@@ -93,12 +94,15 @@ interface HereProps extends Omit<Props, "one"> {
 function Here({ tried, around, onKeep, onBack }: HereProps) {
   const things = useMemo(() => thingsOf(tried), [tried]);
   const [chosen, choose] = useState(0);
-  const [keepsBack, setKeepsBack] = useState(true);
+  const [asksBack, setKeepsBack] = useState<boolean>();
   const [values, setValues] = useState<Which>("examples");
   // The one it was when this was opened: another window can go on to another page meanwhile.
   const [on] = useState(() => pageOf(around));
   const thing = things[chosen];
   const isWidget = thing?.kind === "widget";
+  const theme = tried.themes.find(({ name }) => name === thing?.name)?.doc as Theme | undefined;
+  const back = on?.page.background ?? on?.screen.background;
+  const keepsBack = asksBack ?? !(theme && clashes(back, colorsOf(theme, undefined)));
   const where = isWidget
     ? "On a card alone"
     : on?.name.startsWith("mine/")

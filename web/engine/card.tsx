@@ -53,6 +53,14 @@ class Meaning {
   readonly #all = new Map<Element, string>();
   readonly #steady = new Steady<string | undefined>(() => this.#show());
   #card: Element | undefined;
+  #alarms = true;
+
+  /** Whether any of it colours the card: see `alarms` of a widget. */
+  set alarms(alarms: boolean) {
+    if (alarms === this.#alarms) return;
+    this.#alarms = alarms;
+    this.#show();
+  }
 
   /** The card that shows it, or none any more. */
   on(card: Element | undefined) {
@@ -72,6 +80,10 @@ class Meaning {
   };
 
   #show() {
+    if (!this.#alarms) {
+      if (this.#card) mark(this.#card, "data-state", undefined);
+      return;
+    }
     const all = new Set(this.#all.values());
     // Several values that each hold still can still turn it more often than one.
     const worst = this.#steady.take(WORST.find((one) => all.has(one)));
@@ -256,6 +268,10 @@ function Shown(given: Named & { isCovered?: boolean }) {
       loads: (name, share) => loads.read(card.id, name, share),
     };
   }, [failed, fitter, meaning, loads, card.id]);
+  const { alarms = true } = widget;
+  useLayoutEffect(() => {
+    meaning.alarms = alarms;
+  }, [meaning, alarms]);
   useLayoutEffect(() => {
     meaning.on(body.current?.parentElement ?? undefined);
     return () => {

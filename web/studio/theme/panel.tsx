@@ -76,6 +76,14 @@ export function Panel(props: Props) {
         )}
       </Group>
       {theme && <Coming theming={theming} theme={theme} />}
+      {theming.dropBack && (
+        <Group>
+          <Note>
+            <p>The background you chose hides that of the theme, and doesn't go with these colours.</p>
+            <Button onClick={theming.dropBack}>Use the theme's background</Button>
+          </Note>
+        </Group>
+      )}
       {theme && isTried && (
         <Group>
           <Note>

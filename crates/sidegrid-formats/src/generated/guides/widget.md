@@ -74,7 +74,7 @@ Until `needs` holds, the widget shows `idle` instead. `repeat` draws its `as` on
 ## What makes a good widget
 
 - One thing in front, the rest quieter. Give the number that matters most `XL` or `XXL` and `grow`; if everything is large, nothing is. A `text` with `"style": "label"` is quiet.
-- A name and its value stay together. Say a state in words as well, never by colour alone. What only went up or down is `up` or `down`: `danger` alarms the whole card.
+- A name and its value stay together. Say a state in words as well, never by colour alone. What only went up or down is `up` or `down`: `warning` and `danger` alarm the whole card. When they are only about its rows, such as a friend who is busy, `"alarms": false` on the widget leaves the card as it is.
 - Mark everything the widget can do without with `drop`. The highest number goes first, only what makes room goes, and a part is shown whole or not at all. Without it parts shrink until they can't be read. Most widgets need no second layout.
 - When `drop` is not enough, `pick` chooses another arrangement from `layouts`, for cards below a `width` or `height`. Let it follow settings only, never a value that changes: the layout would jump.
 - Lists: `limit` them and say what happens to the rest with `overflow`; give a list or a graph `grow`.
@@ -237,6 +237,7 @@ widget.json: which values to show and how they belong together. No colours, no s
 - `source` (text): A source of Sidegrid's own that can have several places, such as weather. Its values are then read as this. A copy of a package's widget has its package here: pkg.f3nn3x.proxmox.
 - `several` (`true` or `false`): The card can show several connections at once. Lists are joined.
 - `backdrop` (Backdrop): A picture from the data, behind the whole widget.
+- `alarms` (`true` or `false`): With false, what its values mean never colours the whole card. true when left out.
 - `settings` (list of Setting): What the user can choose.
 - `presets` (list of Preset): Ready-made choices of settings.
 - `my` (object of text, number or `true` or `false`, by name): The widget's own memory, with what it starts as. Read it as my. and its name.

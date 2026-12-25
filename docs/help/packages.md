@@ -37,7 +37,7 @@ What was withdrawn on Themely is in none of the lists. Without a network they ar
 A free theme, or a free widget, can be seen in the studio before you install it.
 
 1. Choose it, and press **Try it**. Sidegrid gets it from Themely and checks it. When that takes long, **Cancel** ends it.
-2. A theme is on the page you had open last. When you chose a background of your own, untick **Keep my background** to see the theme's. A widget is on a card alone, with **Example values** or **Values of now**. When there are several in the package, choose which one you see.
+2. A theme is on the page you had open last. When you chose a background of your own, untick **Keep my background** to see the theme's. It starts unticked when the theme's text can't be read on that colour. A widget is on a card alone, with **Example values** or **Values of now**. When there are several in the package, choose which one you see.
 3. Press **Keep it** to install it: the usual question comes first. **Back** ends it, and nothing of it stays.
 
 What you try isn't installed. No display shows it, and it is on none of your screens. It is gone when you leave, when you try another one, when Sidegrid is started again, and after a day.

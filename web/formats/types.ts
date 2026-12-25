@@ -8352,6 +8352,10 @@ export interface Widget {
   several?: boolean;
   backdrop?: Backdrop;
   /**
+   * With false, what its values mean never colours the whole card. true when left out.
+   */
+  alarms?: boolean;
+  /**
    * What the user can choose.
    *
    * @maxItems 60

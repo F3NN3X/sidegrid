@@ -7,6 +7,7 @@
   "needs": "steam.name",
   "idle": "Nothing from Steam",
   "hint": "Sign in to Steam under Connections, or see there what is wrong",
+  "alarms": false,
   "view": {
     "row": [
       {
@@ -27,7 +28,8 @@
                 "state": {
                   "ok": { "value": "steam.state", "is": "Online" },
                   "on": { "value": "steam.state", "is": ["In game", "In-Game"] },
-                  "info": { "value": "steam.state", "is": ["Away", "Snooze", "Busy"] },
+                  "warning": { "value": "steam.state", "is": ["Away", "Snooze"] },
+                  "danger": { "value": "steam.state", "is": "Busy" },
                   "off": { "value": "steam.state", "is": "Offline" }
                 }
               },
@@ -36,7 +38,8 @@
                 "state": {
                   "ok": { "value": "steam.state", "is": "Online" },
                   "on": { "value": "steam.state", "is": ["In game", "In-Game"] },
-                  "info": { "value": "steam.state", "is": ["Away", "Snooze", "Busy"] },
+                  "warning": { "value": "steam.state", "is": ["Away", "Snooze"] },
+                  "danger": { "value": "steam.state", "is": "Busy" },
                   "off": { "value": "steam.state", "is": "Offline" }
                 }
               },

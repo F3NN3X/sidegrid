@@ -106,6 +106,7 @@ widget.json: which values to show and how they belong together. No colours, no s
 | `source` | text | A source of Sidegrid's own that can have several places, such as weather. Its values are then read as this. A copy of a package's widget has its package here: pkg.f3nn3x.proxmox. | no |
 | `several` | `true` or `false` | The card can show several connections at once. Lists are joined. | no |
 | `backdrop` | [Backdrop](#backdrop) | A picture from the data, behind the whole widget. | no |
+| `alarms` | `true` or `false` | With false, what its values mean never colours the whole card. true when left out. | no |
 | `settings` | list of [Setting](#setting) | What the user can choose. | no |
 | `presets` | list of [Preset](#preset) | Ready-made choices of settings. | no |
 | `my` | object of text, number or `true` or `false`, by name | The widget's own memory, with what it starts as. Read it as my. and its name. | no |

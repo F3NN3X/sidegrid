@@ -1,7 +1,7 @@
 import { type KeyboardEvent, useRef } from "react";
-import { type Palette, resolve } from "../../engine/theme/colors.ts";
-import { recolored } from "../../engine/theme/whole.ts";
+import type { Palette } from "../../engine/theme/colors.ts";
 import type { Theme, ThemeChanges } from "../../formats/types.ts";
+import { colorsOf } from "../draw/behind.ts";
 import styles from "./palettes.module.css";
 
 interface Props {
@@ -15,26 +15,17 @@ interface Props {
 /** What a palette is known by. */
 const SHOWN = ["screen", "card", "text", "accent"];
 
-/** Undefined when the theme says no colours that can be drawn. */
-function colorsOf({ colors }: Theme, more: Theme["colors"] | undefined, mine: Theme["colors"] = {}) {
-  try {
-    return resolve(recolored({ ...colors, ...more }, mine).colors);
-  } catch {
-    return undefined;
-  }
-}
-
 /** The palettes of a theme as colours, with those the user changed. */
 export function Palettes({ theme, changes, value, onValue }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const { palettes = [], palette: name } = theme;
   const title = name ? `${name.charAt(0).toUpperCase()}${name.slice(1).replaceAll("-", " ")}` : "Standard";
   const all: { id: string; title: string; colors?: Palette }[] = [
-    { id: "", title, colors: colorsOf(theme, undefined, changes?.colors?.[""]) },
+    { id: "", title, colors: colorsOf(theme, undefined, changes) },
     ...palettes.map((one) => ({
       id: one.id,
       title: one.title,
-      colors: colorsOf(theme, one.colors, changes?.colors?.[one.id]),
+      colors: colorsOf(theme, one.id, changes),
     })),
   ];
   const now = all.some(({ id }) => id === value) ? value : "";
