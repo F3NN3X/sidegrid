@@ -6,6 +6,8 @@ on:
 
 permissions:
   contents: read
+  # For what a pull request's check left behind.
+  actions: read
 
 env:
   # Without what a debugger reads, and with the linker that comes with Rust, the tests are built in half the time.
@@ -35,36 +37,71 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        id: node
         with:
           node-version: 24
           cache: npm
+      # A push to main is nearly always a pull request that passed a moment ago, with the same files to the byte. Then a part only runs where
+      # its cache isn't there yet: only main saves them.
+      - id: checked
+        if: github.event_name == 'push'
+        shell: bash
+        run: node tools/checked.mjs >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        id: cache
         with:
           # Parts that build the same share one. Those that only read it say so.
           shared-key: ${{ matrix.cache }}
           # GitHub keeps 10 GB. One from each pull request pushes out that of main, and then everybody builds from nothing.
           save-if: ${{ github.ref == 'refs/heads/main' && !matrix.reads }}
-      - run: npm ci
-      - run: npm run check -- ${{ matrix.row }} ${{ matrix.part }}
+      - id: need
+        if: steps.checked.outputs.same != 'true' || steps.cache.outputs.cache-hit != 'true'
+        run: echo "run=true" >> $env:GITHUB_OUTPUT
+      # Also for its own cache, which setup-node saves whatever is in it.
+      - if: steps.need.outputs.run || steps.node.outputs.cache-hit != 'true'
+        run: npm ci
+      - if: steps.need.outputs.run
+        run: npm run check -- ${{ matrix.row }} ${{ matrix.part }}
 
   # What the browser tests start, built once: on each machine of their own it took longer than the tests.
   programs:
     runs-on: windows-latest
     timeout-minutes: 30
+    outputs:
+      run: ${{ steps.need.outputs.run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        id: node
         with:
           node-version: 24
           cache: npm
+      # As above. Without programs the browser tests are left out too.
+      - id: checked
+        if: github.event_name == 'push'
+        shell: bash
+        run: node tools/checked.mjs >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        id: cache
         with:
           shared-key: browser
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: npm ci
-      - run: npm run build
-      - run: node tools/programs.mjs
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - id: need
+        if: steps.checked.outputs.same != 'true' || steps.cache.outputs.cache-hit != 'true'
+        run: echo "run=true" >> $env:GITHUB_OUTPUT
+      # Also for its own cache, which setup-node saves whatever is in it.
+      - if: steps.need.outputs.run || steps.node.outputs.cache-hit != 'true'
+        run: npm ci
+      - if: steps.need.outputs.run
+        run: npm run build
+      - if: steps.need.outputs.run
+        run: node tools/programs.mjs
+      - if: steps.need.outputs.run
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: programs
           path: |
@@ -85,6 +122,7 @@ jobs:
   browser:
     name: browser ${{ matrix.part }}
     needs: programs
+    if: needs.programs.outputs.run
     runs-on: windows-latest
     timeout-minutes: 30
     strategy:
@@ -132,4 +170,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: test "${{ join(needs.*.result) }}" = "success,success,success,success"
+      # The browser tests may only be left out where the programs said so.
+      - run: test "${{ join(needs.*.result) }}" = "success,success,${{ needs.programs.outputs.run && 'success' || 'skipped' }},success"
+      # Which files passed, for main (tools/checked.mjs).
+      - if: github.event_name == 'pull_request'
+        id: tree
+        run: |
+          tree=$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$GITHUB_SHA" --jq .tree.sha)
+          echo "$tree" > tree.txt
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checked-${{ steps.tree.outputs.tree }}
+          path: tree.txt
+          overwrite: true
+          retention-days: 14
