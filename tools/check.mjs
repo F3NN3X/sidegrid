@@ -71,7 +71,9 @@ if (part && only === "rust") {
     console.error("The browser run has parts such as: browser 2/4.");
     process.exit(1);
   }
-  ROWS.browser = [["browser", `npx playwright test --shard=${part}`]];
+  // Half of the processor otherwise, as cargo builds beside the tests. With everything built they get all of it.
+  const workers = process.env.SIDEGRID_BUILT ? " --workers=4" : "";
+  ROWS.browser = [["browser", `npx playwright test --shard=${part}${workers}`]];
 }
 
 /** Runs one step and prints its output in one piece, so the two rows don't mix. */
@@ -100,9 +102,9 @@ async function row(steps) {
   return results;
 }
 
-// The browser run draws what the web steps built.
+// The browser run draws what the web steps built. SIDEGRID_BUILT says that it is all there already (tools/programs.mjs).
 const build = ROWS.web.at(-1);
-const alone = only === "browser" ? [build, ...ROWS.browser] : ROWS[only];
+const alone = only === "browser" && !process.env.SIDEGRID_BUILT ? [build, ...ROWS.browser] : ROWS[only];
 const rows = only ? [alone] : [[...ROWS.web, ...ROWS.browser], ROWS.rust];
 const results = (await Promise.all(rows.map(row))).flat();
 
