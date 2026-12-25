@@ -1,6 +1,6 @@
 [package]
 name = "sidegrid-touch"
-version = "2026.1225.1-beta.1"
+version = "2026.1225.2-beta.1"
 edition = "2024"
 publish = false
 

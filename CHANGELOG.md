@@ -1,6 +1,6 @@
 # What is new in Sidegrid
 
-## Next
+## 2026.1225.2-beta.1, 25 December 2026
 
 - The formats are fixed: until Sidegrid 3.0 a widget, plugin, theme or screen that you make now is read by every version that comes. New versions only add to them.
 - What did nothing is gone from the files of widgets: a video behind a card, `size`, `state` and `format` on elements that don't use them, more than four colours for rings and more than 100 rows of a list. A picture behind a card has to name its picture. The command `screen.dim` is called `screen.brightness`. What you made with an earlier beta is carried over by itself, only a `view.js` of your own isn't. Whoever writes packages by hand takes these fields out.
