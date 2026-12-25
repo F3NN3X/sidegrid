@@ -113,9 +113,15 @@ jobs:
     container: rust:1.98.1-alpine@sha256:7cc1c22d77d9432f7fe012a70e6d3e555af54c2a6832700ed7d553f1769ae89f
     timeout-minutes: 30
     steps:
-      - run: apk add --no-cache git musl-dev
+      # The last two are for the cache.
+      - run: apk add --no-cache git musl-dev tar zstd
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: cargo test --release --locked -p sidegrid-checker
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: checker
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # Not optimised: it says the same, and that alone took four of the seven minutes.
+      - run: cargo test --locked -p sidegrid-checker
 
   # The name is what the rule on main requires.
   check:
