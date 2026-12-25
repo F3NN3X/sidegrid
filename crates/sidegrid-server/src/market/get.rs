@@ -14,7 +14,7 @@ pub(super) const LARGEST_STATEMENT: usize = 64 * 1024;
 /// So many go in at once.
 const MOST: usize = 12;
 
-/// Whether this Sidegrid is new enough for it.
+/// Whether Sidegrid is new enough for it.
 pub fn works(version: &Version) -> bool {
     let needs = version.needs.sidegrid.as_deref();
     needs.is_none_or(|needs| is_new_enough(own_version(), needs))

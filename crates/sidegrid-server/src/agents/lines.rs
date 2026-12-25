@@ -1,5 +1,5 @@
 //! What is written into the settings of the agents, and how it is known again. The mark is the name of the program that is started. What
-//! 1.x wrote has another one: it is never taken for ours, and only goes when somebody asks for that (`of_1x.rs`). What another Sidegrid 2
+//! 1.x wrote has another one: it is never taken for ours, and only goes when somebody asks for that (`of_1x.rs`). What another Sidegrid
 //! wrote, which has another data folder, stays.
 use super::text::{self, Empty, Node, Twice};
 use serde_json::{Value, json};
@@ -36,9 +36,9 @@ const CODEX: [&str; 8] = [
 ];
 pub const LINE: &str = "statusLine";
 
-const LINE_OF_1X: &str = "The line below Claude Code's prompt belongs to Sidegrid 1 and stays as it is. Limits, cost and how full a session is come from that line, so they are not known for Claude Code while Sidegrid 1 has it.";
+const LINE_OF_1X: &str = "The line below Claude Code's prompt belongs to InfoPanel Studio and stays as it is. Limits, cost and how full a session is come from that line, so they are not known for Claude Code while InfoPanel Studio has it.";
 /// What is said where 1.x wrapped our line in one of its own. Only 1.x can give it back.
-pub const LINE_IN_1X: &str = "Sidegrid 1 has the line of this Sidegrid below Claude Code's prompt inside its own, so switch the coding agents off in Sidegrid 1 first, and then here.";
+pub const LINE_IN_1X: &str = "InfoPanel Studio has Sidegrid's line below Claude Code's prompt inside its own, so switch the coding agents off in InfoPanel Studio first, and then here.";
 const LINE_OF_ANOTHER: &str = "The line below Claude Code's prompt belongs to another Sidegrid on this PC, one with a data folder of its own, and stays as it is. Limits, cost and how full a session is are only known there.";
 const LINE_OTHER: &str = "The line below Claude Code's prompt is set in a way that Sidegrid doesn't know, so it stays as it is. Limits, cost and how full a session is are not known for Claude Code.";
 

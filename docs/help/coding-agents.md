@@ -12,24 +12,24 @@ Add the **Coding agents** widget to a page to see it, or switch on **Coding agen
 
 **Switch off and take the lines out** undoes it.
 
-## Take over from Sidegrid 1
+## Take over from InfoPanel Studio
 
-If you connected your agents in Sidegrid 1, its lines are still in their settings: short instructions that make an agent start a small program when something happens.
+If you connected your agents in InfoPanel Studio (its last version, 1.4, was already called Sidegrid), its lines are still in their settings: short instructions that make an agent start a small program when something happens.
 
 1. Open [Data sources › Coding agents](studio:sources/agents) and press **Show the lines**. For each file you see which lines go and which come.
-2. Press **Take over from Sidegrid 1**. Sidegrid 1 then hears nothing of your agents any more.
-3. If you go on using Sidegrid 1, switch **Connect coding agents** off in its settings too. Otherwise it may write its lines again after an update.
+2. Press **Take over from InfoPanel Studio**. InfoPanel Studio then hears nothing of your agents any more.
+3. If you go on using InfoPanel Studio, switch **Connect coding agents** off in its settings too. Otherwise it may write its lines again after an update.
 
-Your own lines stay, and so does your own line below Claude Code's prompt. A line that isn't exactly as Sidegrid 1 wrote it stays too, and Sidegrid says so. If a file was changed after you looked at it, nothing is written: look at it once more, and press again.
+Your own lines stay, and so does your own line below Claude Code's prompt. A line that isn't exactly as InfoPanel Studio wrote it stays too, and Sidegrid says so. If a file was changed after you looked at it, nothing is written: look at it once more, and press again.
 
-If you want both to hear your agents, open **Keep the lines of Sidegrid 1 instead**. Claude's limits and cost are then only known in Sidegrid 1. If lines of this Sidegrid are missing later, press **Write the lines again**.
+If you want both to hear your agents, open **Keep the lines of InfoPanel Studio instead**. Claude's limits and cost are then only known in InfoPanel Studio. If Sidegrid's lines are missing later, press **Write the lines again**.
 
-### Go back to Sidegrid 1
+### Go back to InfoPanel Studio
 
 1. Press **Switch off and take the lines out**.
-2. In the settings of Sidegrid 1, switch **Connect coding agents** off and on again.
+2. In the settings of InfoPanel Studio, switch **Connect coding agents** off and on again.
 
-Each file is copied before Sidegrid 1's lines go. **Going back to Sidegrid 1**, under the agent, says where that copy is. If Sidegrid 1 isn't on this PC any more, it is called **The file from before**. Only you can open it. To use it:
+Each file is copied before InfoPanel Studio's lines go. **Going back to InfoPanel Studio**, under the agent, says where that copy is. If InfoPanel Studio isn't on this PC any more, it is called **The file from before**. Only you can open it. To use it:
 
 1. Close the agent.
 2. Copy the file, and name the copy `settings.json` for Claude Code or `hooks.json` for Codex.

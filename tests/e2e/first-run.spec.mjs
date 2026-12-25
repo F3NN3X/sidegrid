@@ -16,7 +16,7 @@ test.beforeAll(() => {
 test.afterAll(() => server?.remove());
 
 test("an empty folder leads to a screen that lives on a display, once", async ({ page, context }) => {
-  // A 1.x there never was.
+  // An InfoPanel Studio there never was.
   process.env.SIDEGRID_EARLIER_DIR = join(server.folder, "earlier");
   mkdirSync(join(server.folder, "earlier/dev.themely.sidegrid/Dashboard"), { recursive: true });
   const token = await server.start();
@@ -31,7 +31,7 @@ test("an empty folder leads to a screen that lives on a display, once", async ({
 
   await open();
   await expect(step("Welcome to Sidegrid")).toBeFocused();
-  await expect(page.getByText("What you made in Sidegrid 1.4 was left alone.")).toBeVisible();
+  await expect(page.getByText("What you made in InfoPanel Studio was left alone.")).toBeVisible();
   await press("Begin");
   await expect(step("Your values")).toBeFocused();
   await expect(page.getByRole("table", { name: "Right now" })).toContainText(/\d+:\d+/);

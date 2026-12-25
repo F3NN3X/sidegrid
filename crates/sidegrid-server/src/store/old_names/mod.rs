@@ -1,5 +1,5 @@
-//! The user's own documents from before 2.0, by the names the formats have now. It goes out with 2.1, with the line in `mod.rs` that
-//! says it is here and those that call it, one of them in `settings.rs` and one in `backup.rs`.
+//! The user's own documents from before the first beta, by the names the formats have now. It goes out when no beta is left that has the
+//! old ones, with the line in `mod.rs` that says it is here and those that call it, one of them in `settings.rs` and one in `backup.rs`.
 //!
 //! At a start, and after a backup is put back, each document is read once. One that has a name from before is written again with only
 //! its names changed, the way a save does it: a write that is cut off is finished at the next start, and the text as it was is kept in
@@ -99,7 +99,7 @@ pub fn rename_all(root: &Path, docs: &[Doc]) -> Vec<Doc> {
     }
     if many > 0 {
         log::say(&format!(
-            "documents written again by the names of 2.0: {many}"
+            "documents written again by the names of now: {many}"
         ));
     }
     left

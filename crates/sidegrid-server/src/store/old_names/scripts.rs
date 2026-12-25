@@ -21,7 +21,9 @@ pub fn say(root: &Path, folder: &Path, name: &str) -> Option<String> {
     let each: Vec<_> = each.collect();
     (!each.is_empty()).then(|| {
         let names = each.join(", ");
-        format!("the view.js of {name} has names from before 2.0, and shows nothing until they are changed: {names}")
+        format!(
+            "the view.js of {name} has old names, and shows nothing until they are changed: {names}"
+        )
     })
 }
 

@@ -25,7 +25,7 @@ fn write(root: &Path, now: &Value) {
     }
 }
 
-/// Whether there was a backup before the documents got the names of 2.0. It goes out with `old_names`.
+/// Whether there was a backup before the documents got the names of now. It goes out with `old_names`.
 pub fn has_for_names(root: &Path) -> bool {
     let last = disk::read(root, &root.join(FILE)).ok().flatten();
     let last = last.and_then(|last| serde_json::from_slice::<Value>(&last).ok());

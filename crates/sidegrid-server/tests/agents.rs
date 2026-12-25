@@ -31,8 +31,8 @@ const CLAUDE: &str = r#"{
 }
 "#;
 
-/// Settings as 1.4.0-beta.9 left them, made by hand from how it writes them, and the same as they were before it. Somebody's own lines are
-/// in them, one with a program that is nearly called as that of 1.x.
+/// Settings as InfoPanel Studio 1.4.0-beta.9 left them, made by hand from how it writes them, and the same as they were before it.
+/// Somebody's own lines are in them, one with a program that is nearly called as that of 1.x.
 const OF_1X: [(Agent, &str, &str); 2] = [
     (
         Agent::Claude,
@@ -402,7 +402,7 @@ fn what_is_shown_is_written_and_comes_out_again() {
     assert!(!pc.file(Agent::Codex).exists());
 }
 
-/// 1.x is switched on after us, and wraps our line below the prompt. Another Sidegrid 2 has lines of its own in the same files.
+/// 1.x is switched on after us, and wraps our line below the prompt. Another Sidegrid has lines of its own in the same files.
 #[test]
 fn what_others_have_of_ours_or_beside_it_is_said_and_stays() {
     let pc = Pc::start("beside", true);
@@ -424,7 +424,7 @@ fn what_others_have_of_ours_or_beside_it_is_said_and_stays() {
     let off = pc.turn(&json!({ "on": false })).1;
     assert_eq!(off["files"][0]["state"], "other");
     let say = off["files"][0]["say"].as_str().expect("a sentence");
-    assert!(say.contains("Sidegrid 1 first"), "{say}");
+    assert!(say.contains("InfoPanel Studio first"), "{say}");
     let left = read();
     assert_eq!(left["statusLine"]["command"], wrapped);
     assert_eq!(left["hooks"]["PreToolUse"], Value::Null, "the rest is out");
@@ -625,7 +625,7 @@ fn taken_over_where_both_have_lines_or_another_sidegrid_did_it() {
     let now = parsed(&pc.text(Agent::Claude));
     assert_eq!(now["statusLine"]["command"], ours);
 
-    // One has taken over, and another Sidegrid 2 comes to the same files.
+    // One has taken over, and another Sidegrid comes to the same files.
     let root = std::env::temp_dir().join(format!("sidegrid-agents-third-{}", std::process::id()));
     let _ = fs::remove_dir_all(&root);
     let mut command = command(&root);

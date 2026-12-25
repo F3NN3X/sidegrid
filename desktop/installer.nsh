@@ -1,6 +1,6 @@
 ; The app and its server start each other again, so ending one of them is not enough before their files are replaced or removed.
-; Without a server beside it, it is a version from before there was one, and knows nothing of this. Neither does Sidegrid 1, which has the
-; same name and place: it would open. That one is closed by the installer's own part.
+; Without a server beside it, it is a version from before there was one, and knows nothing of this. Neither does InfoPanel Studio 1.4, which
+; has the same name and place: it would open. That one is closed by the installer's own part.
 !macro SIDEGRID_QUIT
   ${If} ${FileExists} "$INSTDIR\sidegrid-server.exe"
   ${AndIf} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
@@ -16,9 +16,9 @@
   ${EndIf}
 !macroend
 
-; Sidegrid 1 is where this one goes, so its program makes room. Its screens don't. The installer's own page then asks whether to uninstall
-; it first, and that is Sidegrid 1's own uninstaller, whose box for the data takes all of it: so what is chosen there is not to.
-!define SIDEGRID_1_GOES "Sidegrid 1 is on this PC. The new Sidegrid comes in its place, so its program goes.$\r$\n$\r$\nWhat you made with it stays where it is, and nothing in it is changed. To go back later, uninstall the new Sidegrid first, and then install Sidegrid 1.4 again.$\r$\n$\r$\nThe installer asks whether to uninstall Sidegrid 1 first. That isn't needed. If you do, leave its box for the application data empty: with it Sidegrid 1 deletes everything you made."
+; InfoPanel Studio 1.4 is where this one goes, so its program makes room. Its screens don't. The installer's own page then asks whether to
+; uninstall it first, and that is its own uninstaller, whose box for the data takes all of it: so what is chosen there is not to.
+!define INFOPANEL_STUDIO_GOES "InfoPanel Studio is on this PC (its last version, 1.4, was already called Sidegrid). Sidegrid comes in its place, so its program goes.$\r$\n$\r$\nWhat you made with it stays where it is, and nothing in it is changed. To go back later, uninstall Sidegrid first, and then install InfoPanel Studio 1.4 again.$\r$\n$\r$\nThe installer asks whether to uninstall it first. That isn't needed. If you do, leave its box for the application data empty: with it, everything you made is deleted."
 !define MUI_CUSTOMFUNCTION_GUIINIT SidegridTold
 ; This is put in where everything it needs is there already.
 !macro NSIS_HOOK_PREFINISHPAGE
@@ -28,16 +28,16 @@
     ${AndIf} ${FileExists} "$INSTDIR\sidegrid-agent.exe"
     ${AndIfNot} ${FileExists} "$INSTDIR\sidegrid-server.exe"
       StrCpy $ReinstallPageCheck 2
-      MessageBox MB_OKCANCEL|MB_ICONINFORMATION "${SIDEGRID_1_GOES}" IDOK +2
+      MessageBox MB_OKCANCEL|MB_ICONINFORMATION "${INFOPANEL_STUDIO_GOES}" IDOK +2
       Quit
     ${EndIf}
   FunctionEnd
 !macroend
 
-!define SIDEGRID_LINES_STAY "Lines of ${PRODUCTNAME} are still in the settings of Claude Code or Codex.$\r$\n$\r$\nClose both. If Sidegrid 1 is on this PC, switch the coding agents off there first. Then choose Retry.$\r$\n$\r$\nCancel goes on without that. Then take out the lines that have sidegrid-hook in them yourself: they are in .claude\settings.json and .codex\hooks.json, in your user folder."
+!define SIDEGRID_LINES_STAY "Lines of ${PRODUCTNAME} are still in the settings of Claude Code or Codex.$\r$\n$\r$\nClose both. If InfoPanel Studio is on this PC, switch the coding agents off there first. Then choose Retry.$\r$\n$\r$\nCancel goes on without that. Then take out the lines that have sidegrid-hook in them yourself: they are in .claude\settings.json and .codex\hooks.json, in your user folder."
 
 ; The box for the data is below this text, and only says "Delete the application data".
-!define MUI_UNCONFIRMPAGE_TEXT_TOP "This takes Sidegrid off this PC. Your screens, widgets, settings and backups stay, unless you tick the box below: then all of them are deleted too, for good. What you made with Sidegrid 1 stays in any case."
+!define MUI_UNCONFIRMPAGE_TEXT_TOP "This takes Sidegrid off this PC. Your screens, widgets, settings and backups stay, unless you tick the box below: then all of them are deleted too, for good. What you made with InfoPanel Studio stays in any case."
 
 ; A program that is in use is waited for, or everything stays as it was: half of a version is worse than the old one.
 AllowSkipFiles off
@@ -61,7 +61,7 @@ Var SidegridDeletes
 
 !macro NSIS_HOOK_PREUNINSTALL
   ; What the installer's own part does with the box is to empty the whole folder of this name, here and in the roaming one, and all that
-  ; Sidegrid 1 has is in those. So it never hears of it, whatever comes below.
+  ; InfoPanel Studio 1.4 has is in those. So it never hears of it, whatever comes below.
   StrCpy $SidegridDeletes $DeleteAppDataCheckboxState
   StrCpy $DeleteAppDataCheckboxState 0
   !insertmacro SIDEGRID_QUIT
@@ -93,7 +93,7 @@ Var SidegridDeletes
     nsExec::ExecToLog '"$INSTDIR\sidegrid-server.exe" --forget-data'
     Pop $0
     ${If} $0 != 0
-      MessageBox MB_OK|MB_ICONEXCLAMATION "Not everything could be deleted. What is left is in $LOCALAPPDATA\${BUNDLEID}\v2.$\r$\n$\r$\nLeave what is beside that folder: it is Sidegrid 1's." /SD IDOK
+      MessageBox MB_OK|MB_ICONEXCLAMATION "Not everything could be deleted. What is left is in $LOCALAPPDATA\${BUNDLEID}\v2.$\r$\n$\r$\nLeave what is beside that folder: it is InfoPanel Studio's." /SD IDOK
     ${EndIf}
   ${EndIf}
 !macroend

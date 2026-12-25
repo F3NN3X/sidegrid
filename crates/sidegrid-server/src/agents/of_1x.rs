@@ -1,5 +1,5 @@
-//! What 1.x wrote into the settings of the agents, from its first version to its last, and taking exactly that out. A line counts only when
-//! the whole of it is as 1.x wrote it. One that only names a program of 1.x is somebody's own, and stays.
+//! What InfoPanel Studio (1.x) wrote into the settings of the agents, from its first version to its last, and taking exactly that out. A
+//! line counts only when the whole of it is as 1.x wrote it. One that only names a program of 1.x is somebody's own, and stays.
 use super::lines::{self, Found, Line, NAMES_OF_1X, OwnLine};
 use super::text::Empty;
 use serde_json::Value;
@@ -115,7 +115,7 @@ pub struct Taken {
     pub own: Option<String>,
 }
 
-/// Whether a program isn't there, or is only what is left of 1.x in a folder that Sidegrid 2 was put into: its server is beside it then. Only
+/// Whether a program isn't there, or is only what is left of 1.x in a folder that Sidegrid was put into: its server is beside it then. Only
 /// one on a drive is looked for: nothing is asked of another PC because a file names it.
 fn is_gone(program: &str) -> bool {
     let is_on_a_drive = program.as_bytes().get(1) == Some(&b':');

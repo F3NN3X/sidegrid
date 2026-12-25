@@ -2,12 +2,12 @@
 
 Your own dashboard on a small display beside your screen: PC sensors, music, games, weather, servers and more.
 
-**This branch is the new Sidegrid, written from scratch. It is in beta.**
+**Sidegrid is in beta.** It is written from scratch, and comes after InfoPanel Studio, whose last version, 1.4, was already called Sidegrid.
 
 | Looking for | Where |
 | --- | --- |
 | The app | [Releases](https://github.com/F3NN3X/sidegrid/releases) |
-| The code and guides of 1.x | The branch [`release/1.x`](https://github.com/F3NN3X/sidegrid/tree/release/1.x) |
+| The code and guides of InfoPanel Studio | The branch [`release/1.x`](https://github.com/F3NN3X/sidegrid/tree/release/1.x) |
 | Widgets and themes | [Themely](https://themely.dev) |
 
 ## Working on it

@@ -10,7 +10,7 @@ use sidegrid_formats::private::{Cleaner, Own, Parts};
 use std::borrow::Cow;
 use std::io::Cursor;
 
-const OLD: &str = "This is from Sidegrid 1.x, and the new Sidegrid can't read it.";
+const OLD: &str = "This is from InfoPanel Studio, and Sidegrid can't read it.";
 /// Each kind of package it had has one of these.
 const OLD_FILES: [&str; 7] = [
     "themely.json",

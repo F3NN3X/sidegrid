@@ -3,9 +3,8 @@ import { isEditor } from "../editor.ts";
 import { ask, onServer } from "../server.ts";
 import { address, go } from "./address.ts";
 
-/** `instead`: this Sidegrid has its name and place, so one of them has to go for the other. */
+/** `instead`: Sidegrid has the place of its last version, so one of them has to go for the other. */
 export interface Earlier {
-  title: string;
   folder: string;
   program: boolean;
   instead: boolean;
@@ -15,7 +14,7 @@ export interface Earlier {
 export interface FirstStart {
   /** The data folder was empty, nobody has been through it, and there is no screen. */
   first: boolean;
-  /** The Sidegrid 1.x that is on this PC, and whether its program still is. */
+  /** The InfoPanel Studio that is on this PC, and whether its program still is. */
   earlier?: Earlier;
   /** Everything here was the preview's, and nobody has read that yet. Where it was, and whether the preview's program is still there. */
   came?: { from: string; program: boolean };
