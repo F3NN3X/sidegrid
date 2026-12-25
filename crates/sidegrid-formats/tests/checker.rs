@@ -167,6 +167,17 @@ fn every_form_is_valid_and_survives_a_round_trip() {
     round_trip_file::<types::Answer>(&everything().join("dev/answer-vault.json"));
 }
 
+/// The files in `frozen` are from the day the formats were frozen, and nobody changes them: a file from then is good until 3.0. What each
+/// field may hold is looked at by tools/frozen.mjs.
+#[test]
+fn a_package_from_the_day_of_the_freeze_is_still_good() {
+    let frozen =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/frozen/f3nn3x.everything");
+    let report = check_package_with(&frozen, &lab(), &setup());
+    let errors = report.findings.iter().any(|f| f.level == Level::Error);
+    assert!(!errors, "{}", report.to_text());
+}
+
 /// What to change in a file: a place in it, and what goes there, or nothing to take it away.
 type Edits = Vec<(&'static str, Option<Value>)>;
 

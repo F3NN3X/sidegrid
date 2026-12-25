@@ -1,0 +1,23 @@
+{
+  "connection": "box",
+  "fields": { "user": "demo", "folder": "main", "port": 8006, "tls": true, "mode": "fast", "watch": ["a"] },
+  "answers": {
+    "api/overview": {
+      "name": "Demo box",
+      "cpu": 0.12,
+      "used": 8589934592,
+      "total": 17179869184,
+      "load": 0.5,
+      "health": "ok",
+      "since": 1700000000000,
+      "level": 0.4,
+      "ref": "box-1",
+      "history": [{ "at": 1700000000000, "cpu": 0.1 }, { "at": 1700000060000, "cpu": 0.12 }],
+      "nodes": [{ "name": "node-a", "up": true }, { "name": "node-b", "up": false }]
+    },
+    "api/main/extra": "Nothing to report",
+    "api/nodes/node-a/status": { "cpu": 0.2, "since": 1700000000000 },
+    "api/nodes/node-b/status": null,
+    "api/disks": { "items": [{ "serial": "demo-0001", "name": "disk-1", "temp": 38 }, { "serial": "demo-0002", "name": "disk-2", "temp": null }] }
+  }
+}

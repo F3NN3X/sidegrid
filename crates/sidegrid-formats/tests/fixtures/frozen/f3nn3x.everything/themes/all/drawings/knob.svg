@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs><radialGradient id="cap"><stop offset="0" stop-color="my-brass"/><stop offset="1" stop-color="my-dark-brass"/></radialGradient></defs>
+  <circle cx="50" cy="50" r="40" fill="url(#cap)"/>
+  <g data-rotate="-130 130" data-at="50 50"><path d="M50 14v18" stroke="accent" stroke-width="5" stroke-linecap="round"/></g>
+  <rect data-slot="number" x="25" y="42" width="50" height="20" data-on="my-brass"/>
+</svg>

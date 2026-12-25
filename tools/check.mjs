@@ -10,7 +10,7 @@ const ROWS = {
   web: [
     [
       "formats",
-      "node tools/formats.mjs --check && node tools/docs.mjs --check && node tools/licences.mjs --check && node tools/help.mjs --check",
+      "node tools/formats.mjs --check && node tools/frozen.mjs && node tools/docs.mjs --check && node tools/licences.mjs --check && node tools/help.mjs --check",
     ],
     ["types", "npx tsc"],
     ["lint", "npx biome ci --error-on-warnings"],

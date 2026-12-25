@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "title": "Plugged",
+  "about": "Reads the plugin of its own package as this.",
+  "icon": "cpu",
+  "several": true,
+  "needs": "this.nodes",
+  "idle": "Waiting for the box",
+  "view": {
+    "col": [
+      { "number": "this.cpu" },
+      { "gauge": "this.mem.used" },
+      { "repeat": "connections", "as": { "text": "{this.name} {this.health}" } },
+      { "repeat": "this.nodes", "as": { "text": "{item.name}" } },
+      { "button": "Restart", "tap": { "do": "this.restart", "with": { "node": "node-a" } } }
+    ]
+  }
+}

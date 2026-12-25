@@ -1,0 +1,9 @@
+{
+  "connection": "archive",
+  "fields": { "user": "demo" },
+  "answers": {
+    "web/size": { "data": { "all": 1099511627776 } },
+    "archive.used": { "bytes": 1000000000000 },
+    "archive.free": { "bytes": 99511627776 }
+  }
+}

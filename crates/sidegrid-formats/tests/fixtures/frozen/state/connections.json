@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "connections": [
+    {
+      "id": "obs",
+      "title": "OBS",
+      "for": "obs",
+      "address": "https://127.0.0.1:4455",
+      "fields": { "name": "Studio" },
+      "secrets": ["password"],
+      "certificate": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "off": false
+    },
+    { "id": "weather", "title": "Weather", "for": "weather" }
+  ]
+}

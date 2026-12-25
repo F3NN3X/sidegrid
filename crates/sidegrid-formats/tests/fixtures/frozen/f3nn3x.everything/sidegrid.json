@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "title": "Everything",
+  "about": "Uses every field and every form of the formats, to prove they all read and write.",
+  "version": "1.0.0-test.1",
+  "author": "F3NN3X",
+  "license": "MIT",
+  "credits": ["Stand-in font and picture, public domain"],
+  "tags": ["test", "everything"],
+  "needs": { "sidegrid": "2.0.0", "packages": { "f3nn3x.other": "1.2.3" } }
+}

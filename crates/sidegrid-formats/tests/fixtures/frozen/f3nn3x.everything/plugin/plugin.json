@@ -1,0 +1,229 @@
+{
+  "format": 1,
+  "connections": [
+    {
+      "id": "box",
+      "title": "Storage box",
+      "about": "A box on your own network that answers on its web port.",
+      "address": "yours",
+      "example": "https://box.local:8006",
+      "auth": { "headers": { "Authorization": "Token {user}={key}" } },
+      "fields": [
+        { "type": "text", "id": "user", "title": "User", "hint": "Who the token belongs to.", "default": "demo", "required": true },
+        { "type": "secret", "id": "key", "title": "Token", "hint": "Shown once when it is made.", "required": true },
+        { "type": "text", "id": "folder", "title": "Folder", "default": "main" },
+        { "type": "number", "id": "port", "title": "Port", "hint": "Where it listens.", "default": 8006, "min": 1, "max": 65535, "unit": "Hz" },
+        { "type": "switch", "id": "tls", "title": "Check the certificate", "default": true },
+        {
+          "type": "choice",
+          "id": "mode",
+          "title": "How often",
+          "default": "fast",
+          "options": [
+            { "value": "fast", "title": "Often" },
+            { "value": "slow", "title": "Rarely" }
+          ]
+        },
+        { "type": "words", "id": "watch", "title": "Watch these", "default": ["a"], "max": 10 }
+      ],
+      "rate": { "requests": 20, "seconds": 10 },
+      "setup": ["Open the box's settings.", "Make a token and copy it once."],
+      "help": "https://example.com/box"
+    },
+    {
+      "id": "cloud",
+      "title": "Cloud account",
+      "address": "https://api.example.com",
+      "auth": { "bearer": "token" },
+      "fields": [{ "type": "secret", "id": "token", "title": "Token" }]
+    },
+    {
+      "id": "vault",
+      "title": "Vault",
+      "about": "Gives a session for a name and a password.",
+      "address": "yours",
+      "example": "http://vault.local:8080",
+      "auth": {
+        "session": {
+          "path": "api/login",
+          "form": { "username": "{user}", "password": "{password}" },
+          "cookie": "SID"
+        }
+      },
+      "fields": [
+        { "type": "text", "id": "user", "title": "User" },
+        { "type": "secret", "id": "password", "title": "Password", "hint": "Leave it empty when the vault asks for none." }
+      ]
+    },
+    {
+      "id": "archive",
+      "title": "Archive",
+      "address": "yours",
+      "example": "https://archive.local:5001",
+      "auth": {
+        "session": {
+          "path": "web/auth",
+          "body": { "account": "{user}", "passwd": "{password}" },
+          "at": "data.sid",
+          "query": { "_sid": "{session}" },
+          "headers": { "X-Session": "{session}" },
+          "ended": { "at": "error.code", "is": [106, 119] }
+        }
+      },
+      "fields": [
+        { "type": "text", "id": "user", "title": "User", "required": true },
+        { "type": "secret", "id": "password", "title": "Password", "required": true }
+      ]
+    }
+  ],
+  "hosts": ["https://img.example.com"],
+  "pictures": ["snapshot/latest.jpg", "api/items/*/cover?size=300"],
+  "asks": {
+    "status": {
+      "every": 5,
+      "keep": 60,
+      "connection": "box",
+      "get": {
+        "overview": "api/overview",
+        "extra": { "path": "api/{folder}/extra", "mayFail": true, "as": "text" }
+      },
+      "then": { "node": "api/nodes/{node}/status" }
+    },
+    "slow": {
+      "every": 60,
+      "after": "status",
+      "connection": "box",
+      "get": { "disks": "api/disks" }
+    },
+    "account": {
+      "every": 30,
+      "connection": "cloud",
+      "get": { "me": "me" }
+    },
+    "vault": {
+      "every": 10,
+      "connection": "vault",
+      "get": {
+        "items": "api/items",
+        "top": { "path": "api/report", "method": "POST", "body": { "query": "SELECT title FROM plays LIMIT 3" } },
+        "found": { "path": "api/search", "method": "POST", "form": { "for": "{user}" }, "mayFail": true }
+      }
+    },
+    "parts": {
+      "every": 60,
+      "connection": "vault",
+      "watches": ["parts.*"],
+      "then": { "parts": "api/items/{item}/parts" }
+    },
+    "archive": {
+      "every": 60,
+      "connection": "archive",
+      "get": {
+        "size": "web/size",
+        "used": { "path": "web/entry", "method": "POST", "body": { "ask": "used" } },
+        "free": { "path": "web/entry", "method": "POST", "body": { "ask": "free" } }
+      }
+    }
+  },
+  "values": {
+    "name": { "label": "Name", "type": "text" },
+    "place": { "label": "Folder", "type": "text" },
+    "cpu": {
+      "label": "CPU",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "levels": "load",
+      "format": "1",
+      "history": true,
+      "together": "mean"
+    },
+    "mem.used": { "label": "Memory used", "unit": "iB", "min": 0, "max": "this.mem.total", "together": "sum" },
+    "mem.total": { "label": "Memory", "unit": "iB", "together": "sum" },
+    "load": { "label": "Load", "levels": { "lit": 1, "warning": 4, "danger": 8 }, "format": "2", "together": "max" },
+    "free": { "label": "Free", "unit": "%", "min": 0, "max": 100, "levels": { "lit": 50, "warning": 20, "danger": 10, "low": true }, "together": "min" },
+    "health": {
+      "label": "Health",
+      "type": "word",
+      "states": { "ok": "ok", "degraded": "warning", "broken": "danger" },
+      "map": { "ok": "Fine", "degraded": "Slow", "broken": "Broken" }
+    },
+    "online": { "label": "Online", "type": "bool", "history": true },
+    "since": { "label": "Up since", "type": "time" },
+    "spark": { "label": "Last readings", "type": "series", "unit": "%" },
+    "shot": { "label": "Snapshot", "type": "picture" },
+    "clip": { "label": "Clip", "type": "video" },
+    "tint": { "label": "Colour", "type": "color" },
+    "level": { "label": "Level", "type": "meter" },
+    "ref": { "label": "Reference", "type": "id" },
+    "diary": { "label": "Diary", "type": "text", "private": true },
+    "nodes": {
+      "label": "Nodes",
+      "type": "list",
+      "key": "name",
+      "fields": {
+        "name": { "type": "text" },
+        "state": { "type": "word", "states": { "ok": "ok", "danger": "danger" } },
+        "cpu": { "unit": "%", "min": 0, "max": 100, "levels": "load" },
+        "since": { "type": "time" }
+      }
+    },
+    "temp.*": { "label": "Temperature", "unit": "°C", "min": 0, "max": 120, "levels": "temp", "together": "max" },
+    "disks": {
+      "label": "Disks",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": { "type": "id" },
+        "name": { "type": "text" },
+        "temp": { "unit": "°C", "levels": "drive-temp" }
+      }
+    },
+    "account.name": { "label": "Account", "type": "text" },
+    "items": {
+      "label": "Items",
+      "type": "list",
+      "key": "id",
+      "fields": { "id": { "type": "id" }, "title": { "type": "text" }, "cover": { "type": "picture" } }
+    },
+    "top": { "label": "Most played", "type": "text" },
+    "found": { "label": "Found", "together": "sum" },
+    "parts.*": { "label": "Parts", "type": "list", "key": "id", "fields": { "id": { "type": "id" }, "title": { "type": "text" } } },
+    "archive.size": { "label": "Archive size", "unit": "iB", "together": "sum" },
+    "archive.used": { "label": "Archive used", "unit": "iB", "together": "sum" },
+    "archive.free": { "label": "Archive free", "unit": "iB", "together": "sum" }
+  },
+  "commands": {
+    "restart": {
+      "title": "Restart a node",
+      "about": "The node goes down for a minute.",
+      "connection": "box",
+      "with": {
+        "node": { "type": "text", "required": true },
+        "count": { "type": "number", "required": false, "about": "How many times." },
+        "force": { "type": "bool", "required": false }
+      },
+      "confirm": "hold",
+      "send": {
+        "method": "POST",
+        "path": "api/nodes/{node}/restart",
+        "body": { "count": "{count}", "force": "{force}", "folder": "{folder}", "list": ["{node}"] }
+      },
+      "refresh": "status"
+    },
+    "refresh": {
+      "title": "Refresh the account",
+      "connection": "cloud",
+      "confirm": "twice",
+      "send": { "method": "PUT", "path": "me/refresh" }
+    },
+    "pause": {
+      "title": "Pause an item",
+      "connection": "vault",
+      "with": { "item": { "type": "text", "required": true }, "reason": { "type": "text", "required": false } },
+      "send": { "method": "POST", "path": "api/pause", "form": { "ids": "{item}", "reason": "{reason}" } },
+      "done": { "at": "status", "is": true, "why": "error" },
+      "refresh": "vault"
+    }
+  }
+}
