@@ -9,7 +9,7 @@ let token;
 
 test.beforeAll(async () => {
   test.setTimeout(600_000);
-  execFileSync("cargo", ["build", "--quiet", "--locked", "-p", "sidegrid-server", "--example", "started"], {
+  execFileSync("cargo", ["build", "--quiet", "--locked", "-p", "sidegrid-build", "--example", "started"], {
     stdio: "inherit",
   });
   server = ownServer("clock");

@@ -30,9 +30,9 @@ jobs:
         include:
           - { row: web, cache: web }
           - { row: rust, part: lint, cache: rust-lint }
-          - { row: rust, part: others, cache: rust-others }
-          - { row: rust, part: server-1, cache: rust-server }
-          - { row: rust, part: server-2, cache: rust-server, reads: true }
+          - { row: rust, part: others, cache: rust }
+          - { row: rust, part: server-1, cache: rust, reads: true }
+          - { row: rust, part: server-2, cache: rust, reads: true }
           - { row: browser, part: 1/4, cache: browser }
           - { row: browser, part: 2/4, cache: browser, reads: true }
           - { row: browser, part: 3/4, cache: browser, reads: true }

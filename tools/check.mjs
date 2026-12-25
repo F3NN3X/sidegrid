@@ -4,7 +4,7 @@
 // has a machine of its own. The browser run has several: `npm run check -- browser 2/4` is the second quarter of it. And so has Rust, with
 // a name for each: `npm run check -- rust lint`.
 import { spawn } from "node:child_process";
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 
 const ROWS = {
   web: [
@@ -26,20 +26,31 @@ const ROWS = {
   ],
 };
 
-/** The same steps of Rust, shared out. The server's tests take longer than all the others, so its files with tests are dealt in two. */
+/** The names of the files with tests that the crates have, each a program of its own. */
+const testsIn = (crates) =>
+  crates
+    .map((crate) => `crates/${crate}/tests`)
+    .filter((folder) => existsSync(folder))
+    .flatMap((folder) => readdirSync(folder).filter((file) => file.endsWith(".rs")))
+    .map((file) => ` --test ${file.slice(0, -3)}`);
+
+/**
+ * The same steps of Rust, shared out. The files with tests of the server take longer than all the others, so they are dealt in two. Each part
+ * names the whole workspace: then all are built with the same features, and use the same cache.
+ */
 function partsOfRust() {
-  const files = readdirSync("crates/sidegrid-server/tests").filter((file) => file.endsWith(".rs"));
-  const half = (which) => files.filter((_, at) => at % 2 === which).map((file) => ` --test ${file.slice(0, -3)}`);
-  // What the server's tests start. A test run of all packages builds these by itself.
-  const needs =
-    "cargo build --locked --quiet -p sidegrid-server -p sidegrid-scripts -p sidegrid-agent -p sidegrid-formats --bins --example started --example looked_at";
-  const server = "cargo test -p sidegrid-server --locked --quiet";
+  const server = testsIn(["sidegrid-server"]);
+  const others = testsIn(readdirSync("crates").filter((crate) => crate !== "sidegrid-server"));
+  // What the tests start. A run of all tests builds these by itself.
+  const programs =
+    "cargo build --workspace --locked --quiet --bin sidegrid-script-helper --bin sidegrid-hook --example started --example looked_at";
+  const tests = (which) => [["rust tests", `${programs} && cargo test --workspace --locked --quiet${which.join("")}`]];
   const [format, lint, , packages] = ROWS.rust;
   return {
     lint: [format, lint, packages],
-    others: [["rust tests", "cargo test --workspace --exclude sidegrid-server --locked --quiet"]],
-    "server-1": [["rust tests", `${needs} && ${server}${half(0).join("")}`]],
-    "server-2": [["rust tests", `${needs} && ${server} --lib --bins${half(1).join("")}`]],
+    others: [...tests([" --lib --bins", ...others]), ["rust docs", "cargo test --workspace --locked --quiet --doc"]],
+    "server-1": tests(server.filter((_, at) => at % 2 === 0)),
+    "server-2": tests(server.filter((_, at) => at % 2 === 1)),
   };
 }
 
