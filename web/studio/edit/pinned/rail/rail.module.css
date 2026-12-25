@@ -8,3 +8,20 @@
   height: 50vh;
   min-height: 160px;
 }
+
+/* The pages, inside of what they have in common. */
+.keys {
+  padding: 0 6px 6px 18px;
+}
+
+.keys .eye {
+  width: 26px;
+  min-height: 28px;
+  border-color: transparent;
+  background: none;
+  --icon: 14px;
+}
+
+.keys .eye[aria-pressed="false"] {
+  color: var(--dim);
+}

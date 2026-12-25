@@ -86,6 +86,7 @@ function Opened({ id, page: asked, isLayer, around, screens }: Props) {
   useLongPress();
   const looked = useLooked();
   const [cards, setCards] = useState<readonly string[]>([]);
+  const [part, setPart] = useState<string>();
   /** The page that was shown last: it stays when the address names none, wherever it is moved to. */
   const last = useRef<string>(undefined);
   /** The panel of the page goes for a card on it, with what is half made there. Going to another page asks by itself. */
@@ -93,8 +94,12 @@ function Opened({ id, page: asked, isLayer, around, screens }: Props) {
     (next: readonly string[]) => {
       const { doc } = file.state();
       const on = isLayer ? doc?.pinned : doc?.pages.find(({ id }) => id === last.current)?.cards;
-      if (on?.some(({ id }) => next.includes(id))) leave(() => setCards(next));
-      else setCards(next);
+      const change = () => {
+        setCards(next);
+        setPart(undefined);
+      };
+      if (on?.some(({ id }) => next.includes(id))) leave(change);
+      else change();
     },
     [file, isLayer],
   );
@@ -112,10 +117,24 @@ function Opened({ id, page: asked, isLayer, around, screens }: Props) {
   const toLayer = useCallback(
     (isLayer: boolean, ids: readonly string[] = []) => {
       setCards(ids);
+      setPart(undefined);
       next.current = ids[0];
       go("edit", id, last.current ?? "", ...(isLayer ? [PINNED] : []));
     },
     [id],
+  );
+  const toPart = useCallback(
+    (item: string, part?: string) => {
+      const open = () => {
+        setCards([item]);
+        setPart(part);
+      };
+      if (isLayer) return leave(open);
+      // The address asks by itself.
+      toLayer(true, [item]);
+      open();
+    },
+    [isLayer, toLayer],
   );
   useEffect(() => {
     if (shown) keepOpen(id, shown);
@@ -147,9 +166,27 @@ function Opened({ id, page: asked, isLayer, around, screens }: Props) {
     const picked = all.filter((one) => cards.includes(one.id));
     const chosen = picked.length === 1 ? picked[0] : undefined;
     const about = { drawn, around, findings, checked: checked ?? screen };
-    const ways = { choose, pick, show, toLayer };
+    const ways = { choose, pick, show, toLayer, part, toPart };
     return { id, file, is, screen, page, isLayer, cards: all, chosen, picked, ...ways, ...about };
-  }, [id, file, is, screen, page, isLayer, cards, choose, pick, show, toLayer, drawn, around, findings, checked]);
+  }, [
+    id,
+    file,
+    is,
+    screen,
+    page,
+    isLayer,
+    cards,
+    choose,
+    pick,
+    show,
+    toLayer,
+    part,
+    toPart,
+    drawn,
+    around,
+    findings,
+    checked,
+  ]);
 
   useEffect(() => {
     if (!edit?.cards.some((one) => one.id === next.current)) return;
@@ -178,7 +215,7 @@ function Opened({ id, page: asked, isLayer, around, screens }: Props) {
         details={detailsOf(edit)}
         detailsOf={
           edit.chosen
-            ? `card ${edit.chosen.id}`
+            ? `card ${edit.chosen.id} ${part ?? ""}`
             : `${edit.picked.length > 0 ? "several" : isLayer ? "pinned" : "page"} ${edit.page.id}`
         }
       >

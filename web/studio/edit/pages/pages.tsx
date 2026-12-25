@@ -10,10 +10,11 @@ import { Segments } from "../../../ui/segments.tsx";
 import { useDisplays } from "../../frame/displays.ts";
 import { isKey, keysOf } from "../../frame/keys/list.ts";
 import { say } from "../../frame/messages.tsx";
-import { useUncover } from "../../frame/search/offers.ts";
+import { useOffers, useUncover } from "../../frame/search/offers.ts";
 import { learned } from "../../frame/tip.tsx";
 import type { Editing } from "../editing.ts";
 import { railOf } from "../pinned/items.ts";
+import { pagePart } from "../pinned/rail/changes.ts";
 import { Rename } from "../rename.tsx";
 import { placeOf } from "../several/menu.tsx";
 import { AllPages } from "./all.tsx";
@@ -48,7 +49,7 @@ const PARTS = [
 
 /** The pages of the screen, over it. Twice: rename. The right button: what else can be done with one. */
 export function Pages({ edit }: { edit: Editing }) {
-  const { id: own, file, screen, page, isLayer, choose, show, toLayer } = edit;
+  const { id: own, file, screen, page, isLayer, choose, show, toLayer, toPart } = edit;
   const { pages } = screen;
   const displays = useDisplays();
   const tabs = useRef<HTMLFieldSetElement>(null);
@@ -63,6 +64,7 @@ export function Pages({ edit }: { edit: Editing }) {
   useUncover(useCallback(() => setAll(false), []));
   const pageRail = railOf(screen);
   const hasRail = pageRail !== undefined && !pageRail.off;
+  useOffers(hasRail ? [{ title: "Change the page rail", run: () => toPart(pageRail.id) }] : []);
   // Somebody else took it away. When it comes back, nobody is naming it any more.
   if (named !== undefined && !pages.some(({ id }) => id === named)) setNamed(undefined);
   /** The one that gets the focus back when it is there again, or has been moved. */
@@ -184,7 +186,14 @@ export function Pages({ edit }: { edit: Editing }) {
         off: at === pages.length - 1,
         onChoose: () => move(one.id, 1),
       },
-      ...(hasRail ? [rail] : []),
+      ...(hasRail
+        ? [
+            rail,
+            ...(isInRail
+              ? [{ id: "key", title: "Change its key…", onChoose: () => toPart(pageRail.id, pagePart(one.id)) }]
+              : []),
+          ]
+        : []),
       "line",
       { id: "remove", title: "Remove", icon: "trash", bad: true, off: pages.length < 2, onChoose: () => remove(one) },
     ];

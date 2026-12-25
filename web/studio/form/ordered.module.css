@@ -62,6 +62,10 @@
   --icon: 14px;
 }
 
+.leads:hover {
+  color: var(--pick);
+}
+
 .words {
   display: flex;
   flex: 1;

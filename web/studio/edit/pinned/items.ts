@@ -1,5 +1,6 @@
 // What is pinned, as Edit sees it: which edge or cells it has, where it is shown, and what is in its way. Pure.
 import { type Box, islandOn, place, type Size } from "../../../engine/grid/place.ts";
+import type { Spot } from "../../../engine/grid/rail.ts";
 import type { Card, Page, Pinned, Screen, Widget } from "../../../formats/types.ts";
 import { clash, meets } from "../../draw/cards.ts";
 import { put } from "../../files/fields.ts";
@@ -67,6 +68,13 @@ export function layerBoxes(screen: Screen, page: string, widgets: Widgets): Map<
   return new Map(
     all.flatMap(({ card, box, isPinned, isOnRail }) => (isPinned && !isOnRail ? [[card.id, box] as const] : [])),
   );
+}
+
+/** What is on each rail of a page, by the id of the rail. */
+export function layerSpots(screen: Screen, page: string, widgets: Widgets): Map<string, readonly Spot[]> {
+  const on = screen.pages.find(({ id }) => id === page) ?? screen.pages[0];
+  const all = place(screen, on, screen.size, { widgets: widgets as Record<string, Widget> });
+  return new Map(all.flatMap(({ card, spots }) => (spots ? [[card.id, spots] as const] : [])));
 }
 
 /** Where a card of a page lies, or something pinned, also where that isn't seen now. */

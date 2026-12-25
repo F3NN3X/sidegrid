@@ -5,7 +5,7 @@ import type { Change } from "../../../files/document.ts";
 import { back, diff, put } from "../../../files/parts.ts";
 import { changeItem, moveItem, removeItem } from "../../../form/settings.ts";
 import { removePage } from "../../pages/changes.ts";
-import { addTo, knownBy, markPage, onOne, onRail } from "./changes.ts";
+import { ALL_PAGES, addTo, inOrder, knownBy, markPage, onOne, onRail, pagePart, partOf } from "./changes.ts";
 import { readyFor } from "./ready.ts";
 
 const FILES = import.meta.glob<string>(
@@ -93,4 +93,22 @@ it("takes away what opens a page with that page, and leaves everything else", ()
     { ...card, settings: left },
   ]);
   expect(railOf(next, "rail")).toEqual([rail[0], { ...rail[2], tap: { keys: [{ title: "In", tap: [to("here")] }] } }]);
+});
+
+it("a page can be moved on the rail and not lost, and what isn't there any more is no part of it", () => {
+  const page = (id: string) => ({ id, title: id, cards: [] });
+  const rail = [
+    { pages: true },
+    { space: true },
+    { id: "lock", title: "Lock", icon: "lock", tap: { do: "screen.lock" } },
+  ];
+  const screen = { pages: [page("main"), page("game")], pinned: [{ id: "rail", rail }] } as unknown as Screen;
+  const [main] = screen.pages;
+  expect(inOrder(moveItem(main, 0, 1))(screen)?.pages.map(({ id }) => id)).toEqual(["game", "main"]);
+  expect(inOrder(removeItem(main, 0))(screen)).toBeUndefined();
+  const part = (id: string | undefined) => partOf(screen, rail as RailItem[], id);
+  expect(part(pagePart("main"))).toEqual({ page: main });
+  expect(part(ALL_PAGES)).toEqual({ item: rail[0] });
+  expect(part("lock")).toEqual({ item: rail[2] });
+  for (const gone of [undefined, "lock-2", pagePart("music")]) expect(part(gone)).toBeUndefined();
 });

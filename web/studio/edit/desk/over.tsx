@@ -5,7 +5,8 @@ import { isKey, isMore } from "../../frame/keys/list.ts";
 import { useKeys } from "../../frame/keys.ts";
 import { stopsIn } from "../../frame/parts.ts";
 import { type Editing, nameOfAll, shownOn, titleOf, wrongOn } from "../editing.ts";
-import { EDGES, edgeOf, layerBoxes, seen } from "../pinned/items.ts";
+import { EDGES, edgeOf, isRail, layerBoxes, layerCards, layerSpots, seen } from "../pinned/items.ts";
+import { withoutPart } from "../pinned/rail/changes.ts";
 import { Veil } from "../pinned/veil.tsx";
 import { roundOf, styleOf } from "../place/ghost.tsx";
 import { usePlacing } from "../place/place.tsx";
@@ -14,6 +15,7 @@ import { placeOf, useCardMenu } from "../several/menu.tsx";
 import type { DeskApi } from "./api.ts";
 import { Label } from "./label.tsx";
 import styles from "./over.module.css";
+import { SpotRing, spotAt, usePointed } from "./spots.tsx";
 
 /** What the canvas knows of the page: the same function that draws it says where everything lies. */
 export function useDeskApi(
@@ -50,7 +52,9 @@ export function useDeskApi(
       : screen;
     const on = own.pages.find(({ id }) => id === page.id) ?? page;
     const all = boxesOn({ screen: own, page: on, drawn: { own: { widgets } } });
-    return { ...all, ...(chosen && { boxes: layerBoxes(own, page.id, widgets) }), at, node };
+    const layer = layerBoxes(own, page.id, widgets);
+    const spots = layerSpots(own, page.id, widgets);
+    return { ...all, ...(chosen && { boxes: layer }), layer, spots, at, node };
   }, [screen, page, chosen, widgets, at, node]);
 }
 
@@ -123,7 +127,7 @@ interface Props {
  * nothing of it is drawn again for this.
  */
 export const Over = memo(function Over({ edit, desk, adds, framed }: Props) {
-  const { page, isLayer, cards: all, chosen, picked, choose, pick } = edit;
+  const { page, isLayer, cards: all, chosen, picked, choose, pick, part, toPart } = edit;
   const { frame, over } = usePlacing(edit, desk);
   const wrong = useMemo(
     // The first that is said of each.
@@ -136,6 +140,7 @@ export const Over = memo(function Over({ edit, desk, adds, framed }: Props) {
     [edit],
   );
   const { open, menu } = useCardMenu(edit);
+  const { pointed, over: pointedOn } = usePointed(desk);
 
   useKeys((event) => {
     const target = event.target as HTMLElement;
@@ -150,6 +155,11 @@ export const Over = memo(function Over({ edit, desk, adds, framed }: Props) {
     const about = aboutKeys(edit, target);
     if (isKey(event, "remove") && about.length > 0) {
       event.preventDefault();
+      // One key of the rail is chosen, so it is about that one, and not about the rail.
+      if (chosen && part && about.length === 1 && about[0] === chosen && isRail(chosen)) {
+        edit.file.change(withoutPart(chosen.id, part));
+        return toPart(chosen.id);
+      }
       return remove(edit, about);
     }
     const cards = about.length > 0 ? about : picked;
@@ -179,6 +189,7 @@ export const Over = memo(function Over({ edit, desk, adds, framed }: Props) {
   return (
     <>
       {isLayer && <Veil size={edit.screen.size} boxes={desk.boxes} />}
+      {!isLayer && <Pinned edit={edit} desk={desk} pointedOn={pointedOn} />}
       {all.map((card) => {
         const { onPointerDown, onKeyDown, box = desk.boxes.get(card.id), hides } = frame?.(card) ?? {};
         if (!box) return null;
@@ -198,12 +209,15 @@ export const Over = memo(function Over({ edit, desk, adds, framed }: Props) {
               aria-label={`${about.filter(Boolean).join("")}${problem ? `. ${problem}` : ""}`}
               aria-pressed={isChosen}
               data-tip={problem}
+              {...(isRail(card) && pointedOn(card.id))}
               onPointerDown={(event) => {
                 if (event.button !== 0) return;
                 const isAdded = adds || isMore(event);
                 if (!isChosen) pick(isAdded ? [...without, card.id] : [card.id]);
                 const cards = isChosen || isAdded ? [...others.filter(({ off }) => !off), card] : [card];
+                const spot = isRail(card) && !isAdded ? spotAt(desk, card.id, event) : undefined;
                 onPointerDown?.(event, cards, () => {
+                  if (isRail(card) && !isAdded) return toPart(card.id, spot);
                   // One of several can be what all of them are moved by, so it is known only now what was meant.
                   if (isChosen && isAdded) pick(without);
                   else if (isChosen && others.length > 0) choose(card.id);
@@ -243,6 +257,11 @@ export const Over = memo(function Over({ edit, desk, adds, framed }: Props) {
           </Fragment>
         );
       })}
+      {!isLayer && <Pinned isOver edit={edit} desk={desk} pointedOn={pointedOn} />}
+      {pointed && !(pointed.rail === chosen?.id && pointed.id === part) && (
+        <SpotRing key="pointed" desk={desk} {...pointed} isChosen={false} />
+      )}
+      {chosen && part && isRail(chosen) && <SpotRing key="part" desk={desk} rail={chosen.id} id={part} isChosen />}
       {shownOn(edit, all).length === 0 && (isLayer || page.cards.length === 0) && (
         <p className={styles.empty}>
           {isLayer ? "Nothing is pinned here yet. Press Add." : "Nothing is on this page yet."}
@@ -253,3 +272,39 @@ export const Over = memo(function Over({ edit, desk, adds, framed }: Props) {
     </>
   );
 });
+
+/** While the page is changed, what is pinned over it is pressed to go there: the rail to the key that was meant. A widget that
+ * floats is under the frames of the page's cards, which could not be reached otherwise. A rail is `isOver` them. */
+function Pinned(props: {
+  edit: Editing;
+  desk: DeskApi;
+  isOver?: boolean;
+  pointedOn: ReturnType<typeof usePointed>["over"];
+}) {
+  const { edit, desk, isOver = false, pointedOn } = props;
+  return layerCards(edit.screen).map((card) => {
+    if (isRail(card) !== isOver) return null;
+    const box = desk.layer.get(card.id);
+    if (!box) return null;
+    const title = titleOf(card, edit);
+    const go = (event: { clientX: number; clientY: number }) =>
+      edit.toPart(card.id, isRail(card) ? spotAt(desk, card.id, event) : undefined);
+    return (
+      <button
+        key={card.id}
+        type="button"
+        data-pinned-card={card.id}
+        className={styles.card}
+        style={styleOf(box)}
+        aria-label={`${title}, on every page. Change it`}
+        data-tip={`${title}, on every page. Press to change it`}
+        {...(isRail(card) && pointedOn(card.id))}
+        onClick={go}
+        onContextMenu={(event) => {
+          event.preventDefault();
+          go(event);
+        }}
+      />
+    );
+  });
+}

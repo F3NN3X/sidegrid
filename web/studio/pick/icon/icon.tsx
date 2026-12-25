@@ -36,6 +36,10 @@ function Sign({ name }: { name: string }) {
   return name.startsWith(MINE) ? <OwnIcon name={name.slice(MINE.length)} /> : <Icon name="image" />;
 }
 
+/** An icon as a small picture of it, whatever kind it is. */
+export const IconSign = ({ icon }: { icon: AnyIcon }) =>
+  typeof icon === "string" ? <Sign name={icon} /> : <span className={styles.sign}>{icon.letters}</span>;
+
 function titleOf(name: string): string {
   if (Object.hasOwn(icons, name)) return inWords(name);
   const value = /^\{(.+)\}$/.exec(name)?.[1];

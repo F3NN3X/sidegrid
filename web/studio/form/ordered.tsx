@@ -7,8 +7,8 @@ import { follow, type ListChange, moveItem, removeItem } from "./settings.ts";
 interface Props {
   label: string;
   items: readonly unknown[];
-  /** What it is called, and what else tells it from the others. */
-  say: (item: unknown, at: number) => { title: string; about?: string };
+  /** What it is called, what else tells it from the others, a small picture of it, and what it is found by. */
+  say: (item: unknown, at: number) => { title: string; about?: string; sign?: ReactNode; id?: string };
   /** What each is known by. Left out: they have no name, and are followed by what is in them. */
   nameOf?: (item: unknown) => string;
   /** Whether one can have become the other by a change to it. Left out: when only one field of it is another. */
@@ -17,6 +17,15 @@ interface Props {
   least?: number;
   /** What a press on one opens under it, one at a time. */
   inside?: (item: unknown, at: number) => ReactNode;
+  /** What a press on one does, when it isn't opened here. Those it is no question of give false. */
+  onOpen?: (item: unknown) => void;
+  opens?: (item: unknown) => boolean;
+  /** What is always there under one. */
+  under?: (item: unknown) => ReactNode;
+  /** More buttons for each, before those that move it. */
+  more?: (item: unknown) => ReactNode;
+  /** They can be moved, and none can be taken away. */
+  areKept?: boolean;
   /** Left out: their order isn't the user's, and none can be taken away. */
   onChange?: (change: ListChange) => void;
   /** What adds another one. `open` opens it once it is there. */
@@ -36,7 +45,22 @@ export function useKeys(items: readonly unknown[], { nameOf, isChanged }: Pick<P
 }
 
 /** Things under each other. Each can be opened to change it, and when the order is the user's, moved and taken away. */
-export function Ordered({ label, items, say, least = 0, inside, onChange, children, ...known }: Props) {
+export function Ordered(props: Props) {
+  const {
+    label,
+    items,
+    say,
+    least = 0,
+    inside,
+    onOpen,
+    opens,
+    under,
+    more,
+    areKept,
+    onChange,
+    children,
+    ...known
+  } = props;
   const { keys, held } = useKeys(items, known);
   const [open, setOpen] = useState<number | string>();
   const list = useRef<HTMLUListElement>(null);
@@ -48,7 +72,9 @@ export function Ordered({ label, items, say, least = 0, inside, onChange, childr
     if (at === undefined) return;
     const row = list.current?.children[Math.min(at, items.length - 1)];
     // At an end, the way it came from is the one that is left.
-    const buttons = [by, -(by ?? 0)].map((way) => row?.querySelector<HTMLButtonElement>(`[data-by="${way}"]:enabled`));
+    const buttons = [by, -(by ?? 0)].map((way) =>
+      row?.querySelector<HTMLButtonElement>(`:scope > div:first-child > [data-by="${way}"]:enabled`),
+    );
     const rest = list.current?.parentElement?.querySelector<HTMLElement>("button");
     (buttons.find(Boolean) ?? rest)?.focus();
   });
@@ -65,7 +91,7 @@ export function Ordered({ label, items, say, least = 0, inside, onChange, childr
     <div className={styles.ordered}>
       <ul ref={list} aria-label={label} hidden={items.length === 0}>
         {items.map((item, at) => {
-          const { title, about } = say(item, at);
+          const { title, about, sign, id } = say(item, at);
           const key = keys[at];
           const isOpen = open === key;
           const words = (
@@ -98,17 +124,32 @@ export function Ordered({ label, items, say, least = 0, inside, onChange, childr
                     <Icon name={isOpen ? "down" : "right"} />
                     {words}
                   </button>
+                ) : onOpen && opens?.(item) !== false ? (
+                  <button
+                    type="button"
+                    className={`${styles.open} ${styles.leads}`}
+                    data-leads={id}
+                    onClick={() => onOpen(item)}
+                  >
+                    {sign}
+                    {words}
+                  </button>
                 ) : (
-                  words
+                  <>
+                    {sign}
+                    {words}
+                  </>
                 )}
+                {more?.(item)}
                 {onChange && (
                   <>
                     {button(-1, `${title} up`, "Up", at === 0, () => move(item, at, -1))}
                     {button(1, `${title} down`, "Down", at === items.length - 1, () => move(item, at, 1))}
-                    {button(0, `Remove ${title}`, "Remove", items.length <= least, () => remove(item, at))}
+                    {!areKept && button(0, `Remove ${title}`, "Remove", items.length <= least, () => remove(item, at))}
                   </>
                 )}
               </div>
+              {under?.(item)}
               {inside && isOpen && <div className={styles.inside}>{inside(item, at)}</div>}
             </li>
           );

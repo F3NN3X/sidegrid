@@ -27,6 +27,10 @@ export interface Editing {
   chosen: Card | undefined;
   /** All that are chosen. None: it is about the page. */
   picked: readonly Card[];
+  /** On the rail that is chosen, the one thing that is changed: what its spot is called (engine/grid/rail.ts), or ALL_PAGES. */
+  part: string | undefined;
+  /** To this one of what is pinned, also from the page, and when that is a rail to one thing on it. */
+  toPart: (item: string, part?: string) => void;
   choose: (card: string | undefined) => void;
   /** Chooses these, and no others. */
   pick: (cards: readonly string[]) => void;
