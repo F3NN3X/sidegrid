@@ -50,6 +50,7 @@ test.each([
     },
   ],
   ["a word that goes", ({ Widget }) => Widget.properties.size.enum.pop()],
+  ["words that no longer fit", ({ Widget }) => (Widget.properties.size = { type: "string", minLength: 2 })],
   ["another type", ({ Text }) => (Text.properties.text.type = "number")],
   ["less room", ({ Row }) => (Row.properties.row.maxItems = 8)],
   ["a limit where there was none", ({ Text }) => (Text.properties.text.minLength = 1)],
@@ -66,4 +67,7 @@ test("what is said to others stays there, and may gain things", () => {
   expect(broken(defs(), less, ["Widget"])).toEqual([]);
   const more = after(({ Widget }) => Widget.required.push("size"));
   expect(broken(defs(), more, ["Widget"], true)).toEqual([]);
+  const wider = after(({ Text }) => (Text.properties.text = { anyOf: [{ type: "string" }, { type: "null" }] }));
+  expect(broken(defs(), wider, ["Widget"], true)).not.toEqual([]);
+  expect(broken(defs(), wider, ["Widget"])).toEqual([]);
 });

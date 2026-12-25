@@ -8,11 +8,11 @@ const NOW = "crates/sidegrid-formats/src/generated/schema.json";
 const THEN = "schemas/frozen.json";
 
 /** What people write by hand or share, and what remotes send. */
-const READ = ["Package", "Plugin", "Widget", "Theme", "Screen", "Alerts", "Answer", "WireControl", "WirePair"];
+const READ = ["Package", "Plugin", "Widget", "Theme", "Screen", "Alerts", "Answer", "WireControl", "WireControlNames"];
 /** What remotes are told. */
 const SAID = [
   "WireControlNow",
-  "WireControlNames",
+  "WirePair",
   "WireControlState",
   "WireControlValues",
   "WireControlLive",
@@ -87,13 +87,14 @@ export function broken(then, now, names, isSaid = false) {
     return [...plain(before, after, at), ...fields(before, after, at), ...inside(before, after, at)];
   }
 
-  /** Each form that there was is still one of those there are. */
+  /** Each form that there was is still one of those there are. What is said has no form that it didn't have. */
   function branches(some, others, at) {
-    return some.flatMap((one, index) => {
-      const tries = others.map((other) => {
+    const [each, among] = isSaid ? [others, some] : [some, others];
+    return each.flatMap((one, index) => {
+      const tries = among.map((other) => {
         // What a form that doesn't fit has looked at isn't settled by that.
         const kept = [...seen];
-        const wrong = compare(one, other, at);
+        const wrong = isSaid ? compare(other, one, at) : compare(one, other, at);
         if (wrong.length > 0) {
           seen.clear();
           for (const pair of kept) seen.add(pair);
@@ -102,7 +103,8 @@ export function broken(then, now, names, isSaid = false) {
       });
       if (tries.some((wrong) => wrong.length === 0)) return [];
       const nearest = tries.reduce((a, b) => (b.length < a.length ? b : a));
-      return [`${at}: form ${index + 1}${refOf(one) ? ` (${refOf(one)})` : ""} no longer fits: ${nearest.join("; ")}`];
+      const name = refOf(one) ? ` (${refOf(one)})` : "";
+      return [`${at}: form ${index + 1}${name} ${isSaid ? "is new" : "no longer fits"}: ${nearest.join("; ")}`];
     });
   }
 
@@ -120,18 +122,18 @@ export function broken(then, now, names, isSaid = false) {
         if (!ownWords.includes(word)) wrong.push(`${at}: the word ${JSON.stringify(word)} is gone`);
     } else if (ownWords && !isSaid) wrong.push(`${at}: only some words are left`);
     if (isSaid) return wrong;
+    if (words && !ownWords) {
+      for (const word of words)
+        if (!isIn(word, after)) wrong.push(`${at}: the word ${JSON.stringify(word)} no longer fits`);
+      return wrong;
+    }
     for (const key of LOWEST)
-      if (after[key] !== undefined && !(before[key] >= after[key]) && !(words && !ownWords))
+      if (after[key] !== undefined && !(before[key] >= after[key]))
         wrong.push(`${at}: ${key} was ${before[key] ?? "not there"}, is ${after[key]}`);
     for (const key of HIGHEST)
       if (after[key] !== undefined && !(before[key] <= after[key]))
         wrong.push(`${at}: ${key} was ${before[key] ?? "not there"}, is ${after[key]}`);
-    if (
-      after.pattern &&
-      after.pattern !== before.pattern &&
-      !words?.every((word) => new RegExp(after.pattern, "u").test(word))
-    )
-      wrong.push(`${at}: the pattern is another one`);
+    if (after.pattern && after.pattern !== before.pattern) wrong.push(`${at}: the pattern is another one`);
     if (after.uniqueItems && !before.uniqueItems) wrong.push(`${at}: the same can't be in it twice now`);
     return wrong;
   }
@@ -165,6 +167,14 @@ export function broken(then, now, names, isSaid = false) {
 
   for (const name of names) found.push(...compare({ $ref: `#/$defs/${name}` }, { $ref: `#/$defs/${name}` }, name));
   return [...new Set(found)];
+}
+
+/** Whether a word is within the limits that stand where the words were listed. */
+function isIn(word, { minimum = -Infinity, maximum = Infinity, minLength = 0, maxLength = Infinity, pattern = "" }) {
+  if (typeof word === "number") return word >= minimum && word <= maximum;
+  if (typeof word !== "string") return true;
+  const { length } = [...word];
+  return length >= minLength && length <= maxLength && new RegExp(pattern, "u").test(word);
 }
 
 const takes = (node, key) => listOf(node.type).includes(key === "items" ? "array" : "object");
