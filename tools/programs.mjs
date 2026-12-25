@@ -1,0 +1,33 @@
+// The programs that the browser tests start. Each test asks for its own, and cargo builds it when the code is another one since.
+//   node tools/programs.mjs   builds all of them. On GitHub one machine does it for the others, which have SIDEGRID_BUILT set and compile
+//                             nothing (.github/workflows/check.yml)
+import { execFileSync } from "node:child_process";
+import { resolve } from "node:path";
+
+const PROGRAMS = {
+  // Not the scripts' helper too: the Rust tests run beside this, and use one that is built with more in it.
+  "sidegrid-server": ["-p", "sidegrid-server"],
+  "sidegrid-cli": ["-p", "sidegrid-cli"],
+  "examples/started": ["-p", "sidegrid-server", "--example", "started"],
+  "examples/worn": ["-p", "sidegrid-formats", "--example", "worn"],
+  "examples/stream-deck": [
+    ...["-p", "sidegrid-sources", "--features", "sidegrid-sources/stand-in-program"],
+    ...["--example", "stream-deck"],
+  ],
+};
+
+const build = (what) =>
+  execFileSync("cargo", ["build", "--quiet", "--locked", ...what], { stdio: ["ignore", "ignore", "inherit"] });
+
+/** Where a program is, built as the code is now. */
+export function programOf(name) {
+  if (!process.env.SIDEGRID_BUILT) build(PROGRAMS[name]);
+  return resolve("target/debug", name);
+}
+
+if (import.meta.main) {
+  // Two builds and not five: what several of them need is then compiled once. The examples have the stand-ins in them, so they stay apart.
+  const [server, cli, ...examples] = Object.values(PROGRAMS);
+  build([...server, ...cli]);
+  build(examples.flat());
+}

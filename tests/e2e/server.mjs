@@ -1,8 +1,9 @@
-import { execFileSync, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { programOf } from "../../tools/programs.mjs";
 
 /** Those that Chromium refuses above 1024 (net/base/port_util.cc). */
 const UNSAFE = new Set([
@@ -30,8 +31,7 @@ export async function freePort() {
  * environment.
  */
 export function ownServer(sources, more = {}) {
-  // Not the scripts' helper too: the Rust tests run beside this, and use one that is built with more in it.
-  execFileSync("cargo", ["build", "--quiet", "--locked", "-p", "sidegrid-server"], { stdio: "inherit" });
+  const program = programOf("sidegrid-server");
   const scratch = mkdtempSync(join(tmpdir(), "sidegrid-e2e-"));
   const [folder, temp] = [join(scratch, "data"), join(scratch, "temp")];
   mkdirSync(join(folder, "state"), { recursive: true });
@@ -41,7 +41,7 @@ export function ownServer(sources, more = {}) {
 
   /** Starts it, at the same port each time, and gives its token. */
   async function start() {
-    const started = spawn("target/debug/sidegrid-server", {
+    const started = spawn(program, {
       env: {
         ...process.env,
         // Not a real touchscreen, whatever whoever runs this has set.
