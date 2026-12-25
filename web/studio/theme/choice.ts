@@ -32,12 +32,17 @@ export interface Put {
 /** What a page has to hide the background of its screen and nothing of the theme's: a file can't have one with nothing in it. */
 const THEMES: ScreenBackground = { dim: 0 };
 
-/** Whether there is a background of the user's own that hides the theme's, and goes with this choice when they like. */
-export function hasBack({ background }: Screen, page: Page, where: Where): boolean {
+/** The backgrounds of the user's own that hide the theme's, and go with this choice when they like. */
+export function backsOf({ background }: Screen, page: Page, where: Where): ScreenBackground[] {
+  const all = [page.background, background].filter((one) => one !== undefined);
   // Under that of a page is that of the screen, which is seen when that of the page goes.
-  return where === "page"
-    ? (page.background === undefined) !== (background === undefined)
-    : !!(page.background ?? background);
+  return where === "page" && all.length > 1 ? [] : all;
+}
+export const hasBack = (...asked: Parameters<typeof backsOf>): boolean => backsOf(...asked).length > 0;
+
+/** Whether none of them goes with the theme: one that does is on other pages too, and isn't dropped by itself. */
+export function areOff(backs: ScreenBackground[], clashes: (back: ScreenBackground) => boolean): boolean {
+  return backs.length > 0 && backs.every(clashes);
 }
 
 /** Puts it on. For the whole screen it is on this page too, and on the others that have none of their own. */

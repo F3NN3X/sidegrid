@@ -23,7 +23,19 @@ import { Themes } from "../pick/theme/themes.tsx";
 import { Agent } from "./agent.tsx";
 import { Canvas } from "./canvas.tsx";
 import { noChanges } from "./changes.ts";
-import { type Choice, change, choiceOf, hasBack, listed, type Put, type Where, wear, wornOn } from "./choice.ts";
+import {
+  areOff,
+  backsOf,
+  type Choice,
+  change,
+  choiceOf,
+  hasBack,
+  listed,
+  type Put,
+  type Where,
+  wear,
+  wornOn,
+} from "./choice.ts";
 import { Copy } from "./copy.tsx";
 import type { Theming } from "./editing.ts";
 import { Line } from "./line.tsx";
@@ -144,9 +156,8 @@ function Opened({ id, page: asked, brought, around, screens }: Props) {
   const choice = tried ?? (screen ? wornOn(screen, page) : choiceOf("sidegrid/classic"));
   const changes = useFile("changes", choice.use, noChanges(choice.use));
   const theme = around.themes.get(choice.use)?.doc;
-  const isOff =
-    theme !== undefined &&
-    clashes(page?.background ?? screen?.background, colorsOf(theme, choice.palette, changes.doc));
+  const colors = theme && colorsOf(theme, choice.palette, changes.doc);
+  const isOff = areOff(screen && page ? backsOf(screen, page, where) : [], (back) => clashes(back, colors));
   const keepsBack = asksBack ?? !isOff;
   const put: Put | undefined = tried && page && { choice: tried, where, page: page.id, dropsBack: !keepsBack };
   // biome-ignore lint/correctness/useExhaustiveDependencies: `put` is made of these.
@@ -252,7 +263,7 @@ function Opened({ id, page: asked, brought, around, screens }: Props) {
     why: undefined,
     changes: changes.doc,
     dropBack:
-      !tried && isOff && hasBack(screen, page, where)
+      !tried && isOff
         ? () => {
             steps.change(file, wear({ choice, where, page: page.id, dropsBack: true }));
             redraw();

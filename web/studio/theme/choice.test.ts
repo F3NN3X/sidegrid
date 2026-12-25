@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Screen } from "../../formats/types.ts";
-import { change, choiceOf, hasBack, idFor, othersWith, type Put, wear, wearersOf } from "./choice.ts";
+import { areOff, backsOf, change, choiceOf, hasBack, idFor, othersWith, type Put, wear, wearersOf } from "./choice.ts";
 
 const page = (id: string, more = {}) => ({ id, title: id.toUpperCase(), cards: [], ...more });
 const screen = (more: object = {}): Screen => ({
@@ -56,6 +56,20 @@ test("on a page without a background of its own the theme's hides that of the sc
     ...own,
     pages: [page("one", { theme: "mine/ember", background: { dim: 0 } }), own.pages[1]],
   });
+});
+
+test("a background goes by itself only when none that goes with it is right for the theme", () => {
+  const [black, white] = [{ color: "#000000" }, { color: "#ffffff" }];
+  const isBlack = (back: object) => back === black;
+  const offOn = (background: object | undefined, own: object | undefined, where: Put["where"]) => {
+    const doc = screen({ background, pages: [page("one", { background: own }), page("two")] });
+    return areOff(backsOf(doc, doc.pages[0], where), isBlack);
+  };
+  expect(offOn(white, black, "screen")).toBe(false);
+  expect(offOn(black, white, "screen")).toBe(false);
+  expect(offOn(black, black, "screen")).toBe(true);
+  expect(offOn(black, undefined, "page")).toBe(true);
+  expect(offOn(undefined, undefined, "screen")).toBe(false);
 });
 
 test("the palette of a page is its own, and what is as it comes is as short as can be", () => {

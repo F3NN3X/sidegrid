@@ -1,6 +1,6 @@
 // What the cards of a page stand on, as colours: so the text on a card that can be seen through moves to where it can be read.
 import type { ScreenBackground } from "../../formats/types";
-import { contrast, luminance, mix, readOnAll } from "./colors";
+import { contrast, luminance, mix, type Palette, readOnAll } from "./colors";
 import { behind, within } from "./paint";
 import { behindCards, type Whole } from "./whole";
 
@@ -59,24 +59,32 @@ const HEX = /^#[0-9a-f]{6}$/i;
 const areAlike = (colors: string[]) =>
   ["#000000", "#ffffff"].some((text) => colors.every((color) => contrast(text, color) >= 4.5));
 
+/** A colour of a background, as it is or by the name it has in the theme. */
+export const colorIn = (color: string | undefined, palette: Palette) =>
+  color?.startsWith("#") ? color : color && palette[color];
+
+/** This colour under what covers a background: how much darker it is, and its tint. */
+export function covered(color: string, { dim, tint }: ScreenBackground, palette: Palette): string {
+  const dimmed = mix(color, "#000000", (within(dim, 0, 100) ?? 0) / 100);
+  const over = colorIn(tint?.color, palette);
+  return over && HEX.test(over) ? mix(dimmed, over, (within(tint?.by, 0, 100) ?? 0) / 100) : dimmed;
+}
+
 /** Everything that can be behind a card. A picture that nobody has looked at can have any colour. */
 function rangeOf(back: ScreenBackground | undefined, whole: Whole, tones?: Tones) {
-  const own = (color: string | undefined) => (color?.startsWith("#") ? color : color && whole.palette[color]);
   const given = back?.gradient ? [back.gradient.from, back.gradient.to] : [back?.color];
-  const colors = given.map(own).filter((color): color is string => color !== undefined && HEX.test(color));
+  const colors = given
+    .map((color) => colorIn(color, whole.palette))
+    .filter((color): color is string => color !== undefined && HEX.test(color));
   const under = colors.length > 0 ? colors : behindCards(whole);
-  const tint = own(back?.tint?.color);
-  const covered = (color: string) => {
-    const dimmed = mix(color, "#000000", (within(back?.dim, 0, 100) ?? 0) / 100);
-    return tint && HEX.test(tint) ? mix(dimmed, tint, (within(back?.tint?.by, 0, 100) ?? 0) / 100) : dimmed;
-  };
   if (!back) return { all: under, middle: under };
-  if (!back.picture) return { all: under.map(covered), middle: under.map(covered) };
+  const over = (color: string) => covered(color, back, whole.palette);
+  if (!back.picture) return { all: under.map(over), middle: under.map(over) };
   const seen = tones ? [tones.dark, tones.light] : ["#000000", "#ffffff"];
   const isUnderSeen = back.fit === "contain" || tones?.isClear;
   return {
-    all: [...seen, ...(isUnderSeen ? under : [])].map(covered),
-    middle: tones ? [covered(tones.all)] : under,
+    all: [...seen, ...(isUnderSeen ? under : [])].map(over),
+    middle: tones ? [over(tones.all)] : under,
   };
 }
 
