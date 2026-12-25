@@ -1,8 +1,10 @@
 // The one check, here and on GitHub: types, lint, tests, build, a short browser run, the desktop app and the built-in packages.
 // The web and the Rust steps don't need each other, so the two rows run side by side. Every step runs also after one
 // failed. Prints a summary, and exits 1 when anything failed. `npm run check -- web`, `browser` or `rust` runs only that part: on GitHub each
-// has a machine of its own, and the browser run several: `npm run check -- browser 2/4` is the second quarter of it.
+// has a machine of its own. The browser run has several: `npm run check -- browser 2/4` is the second quarter of it. And so has Rust, with
+// a name for each: `npm run check -- rust lint`.
 import { spawn } from "node:child_process";
+import { readdirSync } from "node:fs";
 
 const ROWS = {
   web: [
@@ -23,14 +25,36 @@ const ROWS = {
     ["packages", "cargo run -q --locked -p sidegrid-cli -- check builtin --strict"],
   ],
 };
+
+/** The same steps of Rust, shared out. The server's tests take longer than all the others, so its files with tests are dealt in two. */
+function partsOfRust() {
+  const files = readdirSync("crates/sidegrid-server/tests").filter((file) => file.endsWith(".rs"));
+  const half = (which) => files.filter((_, at) => at % 2 === which).map((file) => ` --test ${file.slice(0, -3)}`);
+  const server = "cargo test -p sidegrid-server --locked --quiet";
+  const [format, lint, , packages] = ROWS.rust;
+  return {
+    lint: [format, lint, packages],
+    others: [["rust tests", "cargo test --workspace --exclude sidegrid-server --locked --quiet"]],
+    "server-1": [["rust tests", `${server} --lib --bins${half(0).join("")}`]],
+    "server-2": [["rust tests", `${server}${half(1).join("")}`]],
+  };
+}
+
 const [only, part] = process.argv.slice(2);
 if (only && !Object.hasOwn(ROWS, only)) {
   console.error(`There is no ${only}. There are: ${Object.keys(ROWS).join(", ")}.`);
   process.exit(1);
 }
-if (part) {
+if (part && only === "rust") {
+  const parts = partsOfRust();
+  if (!Object.hasOwn(parts, part)) {
+    console.error(`Rust has no part ${part}. It has: ${Object.keys(parts).join(", ")}.`);
+    process.exit(1);
+  }
+  ROWS.rust = parts[part];
+} else if (part) {
   if (only !== "browser" || !/^\d+\/\d+$/.test(part)) {
-    console.error("Only the browser run has parts, such as: browser 2/4.");
+    console.error("The browser run has parts such as: browser 2/4.");
     process.exit(1);
   }
   ROWS.browser = [["browser", `npx playwright test --shard=${part}`]];
