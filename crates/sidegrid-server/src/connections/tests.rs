@@ -250,9 +250,9 @@ fn a_file_that_cant_be_read_is_said_and_all_goes_on() {
 #[test]
 fn a_file_of_a_later_version_is_said_with_the_way_back() {
     let (root, saved) = scratch("later");
-    let later = br#"{"format":2,"savedBy":"99.1.0","connections":[]}"#;
+    let later = br#"{"format":2,"savedBy":"9999.1.0","connections":[]}"#;
     by_hand(&root, &saved, FILES[0], later);
-    let say = "Sidegrid 99.1 saved your connections (state/connections.json), and this version can't read that file. Update Sidegrid, or put back a backup from before the update.";
+    let say = "Sidegrid 9999.1 saved your connections (state/connections.json), and this version can't read that file. Update Sidegrid, or put back a backup from before the update.";
     assert_eq!(why(saved.add(obs(HERE, json!({ "password": "one" })))), say);
     assert_eq!(saved.told(|_| None)["note"], say);
     assert_eq!(saved.store.notes(), [say]);

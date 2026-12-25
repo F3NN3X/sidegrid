@@ -205,7 +205,7 @@ pub fn written(node: &Node) -> Vec<u8> {
 fn what_is_saved_says_by_whom_and_keeps_its_order() {
     let now = |json: &str| String::from_utf8(saved(json.as_bytes())).expect("text");
     let of = |front: &str| String::from_utf8(text::tidy(front.as_bytes())).expect("text");
-    let new = now(r#"{"format":1,"b":1.50,"a":"\u00e9","savedBy":"99.0.0"}"#);
+    let new = now(r#"{"format":1,"b":1.50,"a":"\u00e9","savedBy":"9999.0.0"}"#);
     let should = format!(r#"{{"format":1,"savedBy":"{VERSION}","b":1.50,"a":"\u00e9"}}"#);
     assert_eq!(new, of(&should));
     assert_eq!(now(&new), new, "and a second time nothing at all");

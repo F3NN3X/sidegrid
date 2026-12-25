@@ -529,7 +529,7 @@ mod tests {
 
     #[test]
     fn a_file_of_a_later_version_stays_as_it_is_to_the_byte() {
-        for later in [r#""format":2"#, r#""format":1,"savedBy":"99.1.0""#] {
+        for later in [r#""format":2"#, r#""format":1,"savedBy":"9999.1.0""#] {
             stays(&SCREEN.replacen(r#""format":1"#, later, 1));
         }
     }

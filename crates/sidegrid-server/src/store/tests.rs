@@ -1236,7 +1236,7 @@ const OF_LATER: [(&str, &str); 9] = [
 #[test]
 fn what_a_later_version_saved_stays_where_it_is_and_is_never_written_over() {
     let scratch = Scratch::new("later");
-    let of = |rest: &str| format!(r#"{{"format":1,"savedBy":"99.1.0",{rest}}}"#);
+    let of = |rest: &str| format!(r#"{{"format":1,"savedBy":"9999.1.0",{rest}}}"#);
     for (file, rest) in OF_LATER {
         scratch.put(file, &of(rest));
     }
@@ -1258,7 +1258,7 @@ fn what_a_later_version_saved_stays_where_it_is_and_is_never_written_over() {
         assert_eq!(
             why,
             format!(
-                "Sidegrid 99.1 saved {what} ({file}), and this version can't read that file. Update Sidegrid, or put back a backup from before the update."
+                "Sidegrid 9999.1 saved {what} ({file}), and this version can't read that file. Update Sidegrid, or put back a backup from before the update."
             )
         );
         let over = doc
@@ -1283,7 +1283,10 @@ fn what_a_later_version_saved_stays_where_it_is_and_is_never_written_over() {
         .collect();
     for (file, rest) in OF_LATER {
         assert_eq!(scratch.text(file), of(rest));
-        assert!(told.contains(&(file.into(), Some("99.1".into()))), "{file}");
+        assert!(
+            told.contains(&(file.into(), Some("9999.1".into()))),
+            "{file}"
+        );
     }
     assert!(store.aside().is_empty());
 }
@@ -1314,7 +1317,7 @@ fn what_is_saved_by_names_from_before_gets_those_of_now_and_is_told() {
 fn what_is_saved_says_which_version_did_and_what_a_later_one_saved_can_be_used() {
     let scratch = Scratch::new("saved-by");
     let mut doc: Value = serde_json::from_slice(&a_screen("Desk")).expect("JSON");
-    doc["savedBy"] = json!("99.1.0");
+    doc["savedBy"] = json!("9999.1.0");
     scratch.put("mine/screens/desk/screen.json", &doc.to_string());
     let store = scratch.open();
     let read = store.read(&screen("desk")).expect("it can be used");
@@ -1338,8 +1341,8 @@ fn what_is_saved_says_which_version_did_and_what_a_later_one_saved_can_be_used()
 
     // Unsaved work is nowhere else, so a later version's isn't written over, whichever part of it says whose it is.
     for later in [
-        r#"{"doc":{"title":""},"savedBy":"99.1.0"}"#,
-        r#"{"doc":{"savedBy":"99.1.0"}}"#,
+        r#"{"doc":{"title":""},"savedBy":"9999.1.0"}"#,
+        r#"{"doc":{"savedBy":"9999.1.0"}}"#,
     ] {
         scratch.put("drafts/screens/desk.json", later);
         let Err(Refused::OfLater(why, _)) = store.keep_draft(&screen("desk"), draft) else {
@@ -1347,7 +1350,7 @@ fn what_is_saved_says_which_version_did_and_what_a_later_one_saved_can_be_used()
         };
         assert!(
             why.starts_with(
-                "Sidegrid 99.1 saved work that isn't finished (drafts/screens/desk.json), "
+                "Sidegrid 9999.1 saved work that isn't finished (drafts/screens/desk.json), "
             ),
             "{why}"
         );
