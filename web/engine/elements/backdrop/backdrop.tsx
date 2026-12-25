@@ -18,7 +18,8 @@ const looks = ({ dim, blur, middle }: CardBackdrop): CSSProperties => ({
 export function BackdropLayer({ spec, own = {}, scope }: { spec: Backdrop; own?: CardBackdrop; scope: Scope }) {
   const ref = useMemo(
     () => (node: HTMLDivElement | null) => {
-      if (!node) return undefined;
+      // An installed package from an earlier beta can be without a picture.
+      if (!node || !spec.image) return undefined;
       const read = scope.raw(spec.image);
       const holds = spec.if === undefined ? undefined : scope.condition(spec.if);
       const picture = node.firstElementChild as HTMLImageElement;
