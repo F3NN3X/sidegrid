@@ -45,13 +45,15 @@ impl Themely {
     /// With these packages. What the server asks goes by the stand-in.
     pub fn start(folders: &[PathBuf]) -> (Arc<Self>, Arc<StandIn>) {
         let top = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        // Cargo builds the examples of the workspace beside its tests. When it didn't, the made-up one builds what it needs.
+        // Cargo builds the examples of the workspace somewhere above its tests. When it didn't, the made-up one builds what it needs.
         let own = std::env::current_exe().expect("this program");
-        let built = own.parent().and_then(Path::parent).expect("a folder");
-        let program = built.join("examples/looked_at.exe");
+        let mut all = own
+            .ancestors()
+            .map(|folder| folder.join("examples/looked_at.exe"));
+        let program = all.find(|path| path.is_file());
         let mut command = Command::new("node");
         command.arg("tools/themely/themely.mjs").args(folders);
-        if program.is_file() {
+        if let Some(program) = program {
             command.arg("--program").arg(program);
         }
         let mut child = command
