@@ -55,7 +55,7 @@ test("the lines are shown before they are written, and go out again", async ({ p
   expect(written()).toBe(SETTINGS);
 });
 
-test("what Sidegrid 1 wrote goes when somebody presses for it, and only then", async ({ page }) => {
+test("what InfoPanel Studio wrote goes when somebody presses for it, and only then", async ({ page }) => {
   const of1x = (name) =>
     readFileSync(`crates/sidegrid-server/tests/fixtures/agents/claude-${name}.json`, "utf8").replaceAll("\r\n", "\n");
   writeFileSync(file, of1x("beta9"));
@@ -69,7 +69,7 @@ test("what Sidegrid 1 wrote goes when somebody presses for it, and only then", a
   for (const line of goes) expect(written()).toContain(line);
   expect(written()).toBe(of1x("beta9"));
 
-  await agents.getByRole("button", { name: "Take over from Sidegrid 1" }).click();
+  await agents.getByRole("button", { name: "Take over from InfoPanel Studio" }).click();
   await expect(agents).toContainText("The file from before");
   for (const line of goes) expect(written()).not.toContain(line);
   for (const line of comes) expect(written()).toContain(line);

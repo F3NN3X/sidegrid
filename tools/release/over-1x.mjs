@@ -1,7 +1,8 @@
-// Installs 1.4, puts the real 2.0 over it, uninstalls that with its data, and installs 1.4 again (.github/workflows/over-1x.yml).
+// Installs InfoPanel Studio 1.4, puts the real Sidegrid over it, uninstalls that with its data, and installs 1.4 again
+// (.github/workflows/over-1x.yml).
 //   node tools/release/over-1x.mjs real    makes this checkout the real one
 //   node tools/release/over-1x.mjs try     does it, with the installer that was built
-//   node tools/release/over-1x.mjs logs    what 2.0 wrote down, when that failed
+//   node tools/release/over-1x.mjs logs    what Sidegrid wrote down, when that failed
 // It installs over whatever is there and deletes data, so it only runs on a machine of GitHub's that is thrown away.
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -111,19 +112,19 @@ async function tryIt() {
   };
 
   run(resolve("target/release/bundle/nsis", builtOf(version)), ["/S"]);
-  nothingIsTouched("2.0 is installed");
+  nothingIsTouched("Sidegrid is installed");
   open();
   await answers(preview.port);
   must(existsSync(join(ours, "state/came.json")) && !existsSync(coming), "everything of the preview's came");
   same(sums(join(previews, "mine")), sums(join(ours, "mine")), "what the user made in it");
   run(join(program, "sidegrid.exe"), ["--quit"]);
-  nothingIsTouched("2.0 ran");
+  nothingIsTouched("Sidegrid ran");
 
   // The worst that can be ticked. With the last part it only comes back when it is done.
   run(join(program, "uninstall.exe"), ["/S", "/DELETEAPPDATA", `_?=${program}`]);
-  must(!existsSync(join(program, "sidegrid-server.exe")), "2.0's program is gone");
-  must(!existsSync(ours) && !existsSync(coming), "2.0's data is gone");
-  nothingIsTouched("2.0 is uninstalled with its data");
+  must(!existsSync(join(program, "sidegrid-server.exe")), "Sidegrid's program is gone");
+  must(!existsSync(ours) && !existsSync(coming), "Sidegrid's data is gone");
+  nothingIsTouched("Sidegrid is uninstalled with its data");
 
   run(old, ["/S"]);
   nothingIsTouched("1.4 is installed again");

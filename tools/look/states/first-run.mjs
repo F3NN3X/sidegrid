@@ -13,9 +13,8 @@ const windowOnBar = {
 };
 const first = (earlier) => ({ first: true, earlier });
 const answers = {
-  // Never the 1.x, nor the monitors, of whoever runs this.
+  // Never the InfoPanel Studio, nor the monitors, of whoever runs this.
   "/api/first-start": first({
-    title: "Sidegrid 1.4",
     folder: "C:\\Users\\you\\AppData\\Local\\example\\Dashboard",
     program: true,
     instead: false,
@@ -79,7 +78,7 @@ const earlier = (p) => p.getByText("was left alone").waitFor();
 const bar = (p) => p.getByRole("radio", { name: "Example bar" }).check();
 
 const replaced = {
-  ...{ title: "Sidegrid 1.4", folder: "C:\\Users\\you\\AppData\\Local\\example\\Dashboard" },
+  ...{ folder: "C:\\Users\\you\\AppData\\Local\\example\\Dashboard" },
   ...{ program: false, instead: true },
 };
 /** After everything was copied from the preview. */
@@ -105,13 +104,12 @@ export const states = [
   state("welcome", 0, earlier),
   state("welcome-gone", 0, earlier, {
     "/api/first-start": first({
-      title: "InfoPanel Studio",
       folder: `C:\\Users\\${LONG}\\AppData\\Local\\example\\Dashboard`,
       program: false,
       instead: false,
     }),
   }),
-  // The one that comes in the place of 1.x.
+  // The one that comes in the place of InfoPanel Studio 1.4.
   state("welcome-instead", 0, earlier, { "/api/first-start": first(replaced) }),
   came("came", { port: 3932 }, true),
   came("came-moved", { port: 3922 }, false, replaced),

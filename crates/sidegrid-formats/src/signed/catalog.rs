@@ -1,4 +1,4 @@
-//! Themely's catalog for Sidegrid 2: which packages there are, the file of each version by its sum, and which versions were pulled.
+//! Themely's catalog for Sidegrid: which packages there are, the file of each version by its sum, and which versions were pulled.
 //! A field that isn't known here is passed over. One that has to be acted on comes with another `schema`.
 use super::{Keys, What, Wrong, read, sum, time, version, whole};
 use crate::access::Access;

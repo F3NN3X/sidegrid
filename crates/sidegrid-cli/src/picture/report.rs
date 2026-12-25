@@ -122,8 +122,8 @@ fn judged(said: &Said, kind: Kind, usual: bool) -> Option<(Level, Rule, String, 
 fn noted(said: &Said, usual: bool) -> Option<&'static str> {
     match said.what.as_str() {
         "dropped" if usual => Some("left out, as there is no room"),
-        "later" => Some("not drawn yet by this Sidegrid"),
-        "plain" => Some("drawn in a plain way by this Sidegrid"),
+        "later" => Some("not drawn yet by Sidegrid"),
+        "plain" => Some("drawn in a plain way by Sidegrid"),
         _ => None,
     }
 }

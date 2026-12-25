@@ -1,5 +1,6 @@
 //! The first start of the real Sidegrid: everything the preview has comes over, once (`sidegrid_server::came`), before anything of this
-//! app's own is there. After that Windows and the terminal start this one. The preview, its folder and all of 1.x stay as they are.
+//! app's own is there. After that Windows and the terminal start this one. The preview, its folder and all of InfoPanel Studio stay as they
+//! are.
 mod ask;
 
 use crate::fault::{Fault, Kind};
@@ -168,8 +169,8 @@ pub fn settle(root: &Path) {
     }
 }
 
-/// At the first start: where Windows started Sidegrid 1.4, it starts this one, which came in its place. Before the server does what the
-/// settings say, which takes the line out.
+/// At the first start: where Windows started InfoPanel Studio 1.4, it starts this one, which came in its place. Before the server does what
+/// the settings say, which takes the line out.
 pub fn starts_as_1(root: &Path) {
     if !is_at_home() || !login::was_with_1(THIS.name) {
         return;
@@ -184,7 +185,7 @@ pub fn starts_as_1(root: &Path) {
         }
     });
     if chosen.is_err() {
-        log::say("the start with Windows that Sidegrid 1.4 had can't be kept");
+        log::say("the start with Windows that InfoPanel Studio 1.4 had can't be kept");
     }
 }
 

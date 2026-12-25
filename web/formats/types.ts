@@ -8625,7 +8625,7 @@ export interface WireAgentLine {
   text: string;
 }
 /**
- * What Sidegrid 1 wrote in it, and what taking over from it does. Left out: there is nothing of it that is as Sidegrid 1 wrote it.
+ * What InfoPanel Studio wrote in it, and what taking over from it does. Left out: there is nothing of it that is as InfoPanel Studio wrote it.
  */
 export interface WireAgentOld {
   /**
@@ -8641,12 +8641,12 @@ export interface WireAgentOld {
    */
   gone: boolean;
   /**
-   * The user's own line below the prompt, which Sidegrid 1 runs inside its own. It goes on in ours.
+   * The user's own line below the prompt, which InfoPanel Studio runs inside its own. It goes on in ours.
    */
   own?: string;
 }
 /**
- * The copy of the file as it was before the lines of Sidegrid 1 were taken out.
+ * The copy of the file as it was before the lines of InfoPanel Studio were taken out.
  */
 export interface WireAgentCopy {
   /**
@@ -10454,11 +10454,11 @@ export interface WireMarketPackage {
    */
   kinds: string[];
   /**
-   * The newest that works with this Sidegrid, or the newest there is when none does.
+   * The newest that works with the Sidegrid that runs, or the newest there is when none does.
    */
   version: string;
   /**
-   * It needs this Sidegrid or a newer one, and this one is older. Left out: it can be installed.
+   * The version of Sidegrid it needs, when the one that runs is older. Left out: it can be installed.
    */
   sidegrid?: string;
   /**
@@ -10474,7 +10474,7 @@ export interface WireMarketPackage {
    */
   moves: boolean;
   /**
-   * What Themely found that it may do. The question before it is installed has what this Sidegrid finds.
+   * What Themely found that it may do. The question before it is installed has what Sidegrid finds itself.
    */
   may: WireMay[];
   /**
@@ -11652,7 +11652,7 @@ export interface WireSaved {
    */
   copy?: string;
   /**
-   * The document as it is saved, when it was sent with names from before 2.0: those have the names of now. Left out otherwise.
+   * The document as it is saved, when it was sent with old names: those have the names of now. Left out otherwise.
    */
   doc?: {};
   /**
@@ -11932,7 +11932,7 @@ export interface WireSwitchAgents {
    */
   seen?: string;
   /**
-   * Take over from Sidegrid 1: the lines in old.goes are taken out, and those in old.comes written. Left out: they stay, beside ours. Only when on is true.
+   * Take over from InfoPanel Studio: the lines in old.goes are taken out, and those in old.comes written. Left out: they stay, beside ours. Only when on is true.
    */
   instead?: boolean;
 }

@@ -1,6 +1,6 @@
-# Themely and Sidegrid 2: what goes over the wire
+# Themely and Sidegrid: what goes over the wire
 
-This is the contract between Themely, the shop for packages, and Sidegrid 2. Themely keeps a copy. A change is made in both, or not at
+This is the contract between Themely, the shop for packages, and Sidegrid. Themely keeps a copy. A change is made in both, or not at
 all. Beside it lies a made-up Themely that speaks it, for tests and for trying things by hand.
 
 - [The made-up Themely](#the-made-up-themely)
@@ -64,7 +64,7 @@ All signatures are minisign's pre-hashed kind (`ED`): Ed25519 over the BLAKE2b-5
 | The catalog      | `sidegrid 2 catalog\n`        | The file, byte for byte         | The signing key |
 | A statement      | `sidegrid 2 package review\n` | The statement as canonical JSON | The signing key |
 
-`\n` is one line feed. The labels of Sidegrid 1.x are `sidegrid catalog 1\n` and `sidegrid package review 1\n`. None is the beginning of
+`\n` is one line feed. The labels of InfoPanel Studio (1.x) are `sidegrid catalog 1\n` and `sidegrid package review 1\n`. None is the beginning of
 another, so a signature for one is never good for another.
 
 **Canonical JSON**: the keys of each object in the order of their bytes, no spaces, text escaped as `JSON.stringify` does it, whole numbers
@@ -177,7 +177,7 @@ stale-while-revalidate=60`. Those by number never change.
 ```
 
 - `kinds` is what lies in the package: `plugin`, `widgets`, `themes`, `screens`. It is one product, shown under each of them.
-- `sequence` only rises, also when another key signs, and has nothing to do with the one of the catalog for 1.x. The app keeps the highest
+- `sequence` only rises, also when another key signs, and has nothing to do with the one of the catalog for InfoPanel Studio. The app keeps the highest
   one it believed for each key, and refuses a catalog with a lower number than the highest of the keys that aren't taken back. So a stolen
   key that signed a very high number does no harm once it is taken back, and Themely goes on counting from its own last one.
 - `expiresAt` is 30 days on. It is signed again at least once a week.
@@ -193,7 +193,7 @@ stale-while-revalidate=60`. Those by number never change.
   author's in places, and no part of the `id`.
 - `download` and `statement` are paths on the same address. They begin with `/api/`, and each part between two `/` has
   only letters, digits, `.`, `-` and `_`, and isn't empty, `.` or `..`. So `/api/v1/packages/f3nn3x.proxmox/2.0.1-a..zip` is one.
-- **`pulled` is how a version is taken back.** It is off in every app that has it. There is no second list for Sidegrid 2:
+- **`pulled` is how a version is taken back.** It is off in every app that has it. There is no second list for Sidegrid:
   `/api/v1/revoked.json` never names one of its packages. What a catalog pulls holds after its date too, and nothing is installed from it
   then.
 - Sidegrid passes over a field it doesn't know. One that it has to act on needs `schema: 3`.
@@ -285,7 +285,7 @@ Themely takes files of 8 MB, with 256 files of 4 MB each in them.
 
 ## The account
 
-Signing in is RFC 8628, as in 1.x, with `client_id=sidegrid` and the scope `download library`. `download` is for the files and the
+Signing in is RFC 8628, as in InfoPanel Studio, with `client_id=sidegrid` and the scope `download library`. `download` is for the files and the
 purchases, `library` for the favorites and downloads. It can be left out, but not asked for alone. The page where the user says yes names
 each:
 
@@ -312,7 +312,7 @@ download without buying: an author's own that cost something, and all of those f
 }
 ```
 
-What the account marked as a favorite, and what it downloaded, with when that was last. Only packages for Sidegrid 2 that everybody can
+What the account marked as a favorite, and what it downloaded, with when that was last. Only packages for Sidegrid that everybody can
 get now, each once, the newest first, at most 500 of each. `403` with `insufficient_scope` for a good token without that scope: the user
 has to sign in again. `401` without a good token.
 

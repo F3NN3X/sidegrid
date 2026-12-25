@@ -33,7 +33,7 @@ fn main() {
         "/// This one.\npub const THIS: Build = {};\n\
          /// Its updates.\npub const UPDATES: Updates = Updates {{ {} }};\n\
          /// The one that was before the real one.\npub const PREVIEW: Build = {};\n\
-         /// Whether this is the real one: it has the name and the place of 1.x.\npub const IS_REAL: bool = {};\n",
+         /// Whether this is the real one: it has the name and the place of InfoPanel Studio 1.4.\npub const IS_REAL: bool = {};\n",
         build(is),
         texts(is, &UPDATES),
         build("preview"),

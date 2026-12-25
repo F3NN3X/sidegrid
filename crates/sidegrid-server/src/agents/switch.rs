@@ -53,7 +53,7 @@ const STILL: &str = "Lines of Sidegrid are still in this file. They do nothing n
 const OF_PREVIEW: &str =
     "Sidegrid Preview has its lines in this file. They go when these are written.";
 
-const LIKE_1X: &str = "A line in it looks like one of Sidegrid 1's, but isn't as Sidegrid 1 wrote it, so it stays as it is. If you don't know it, look at the file in an editor.";
+const LIKE_1X: &str = "A line in it looks like one of InfoPanel Studio's, but isn't as InfoPanel Studio wrote it, so it stays as it is. If you don't know it, look at the file in an editor.";
 
 /// How a file is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

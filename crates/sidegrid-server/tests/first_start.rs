@@ -61,7 +61,7 @@ fn it_never_comes_where_something_was() {
 }
 
 #[test]
-fn an_earlier_sidegrid_is_named_and_left_alone() {
+fn an_infopanel_studio_is_found_and_left_alone() {
     let root = folder("earlier");
     let earlier = folder("earlier-local");
     let start = |root: PathBuf| {
@@ -76,12 +76,12 @@ fn an_earlier_sidegrid_is_named_and_left_alone() {
     );
     fs::create_dir_all(&data).expect("a folder");
     let server = start(folder("earlier"));
-    let found = json!({ "title": "Sidegrid 1.4", "folder": data.display().to_string(), "program": false,
+    let found = json!({ "folder": data.display().to_string(), "program": false,
         "instead": sidegrid_build::IS_REAL });
     assert_eq!(known(&server)["earlier"], found);
     assert_eq!(fs::read_dir(&data).expect("the folder").count(), 0);
     let is_there = || known(&server)["earlier"]["program"] == json!(true);
-    // Sidegrid 2 has the same name and place, and what it is put over stays beside it.
+    // Sidegrid has the same name and place, and what it is put over stays beside it.
     let home = earlier.join("Sidegrid");
     fs::create_dir_all(home.join("app")).expect("a folder");
     assert!(is_there());

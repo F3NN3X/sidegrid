@@ -52,7 +52,7 @@ const HOOK = "C:/Users/you/AppData/Local/Programs/Sidegrid/sidegrid-hook.exe";
 const OLD_HOOK = "C:/Users/you/AppData/Local/Programs/Old/sidegrid-agent.exe";
 const EVENTS = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PermissionRequest", "Stop", "SessionEnd"];
 const OWN = 'node "C:/Users/you/my-line.mjs" --colour';
-/** A file of an agent that Sidegrid 1 has its lines in, with what taking over does. */
+/** A file of an agent that InfoPanel Studio has its lines in, with what taking over does. */
 const agentFile = (agent, title, file, more) => {
   const hook = (does) => `{"type": "command", "command": ${JSON.stringify(does)}, "timeout": 5}`;
   const comes = EVENTS.map((name) => ({
@@ -179,8 +179,8 @@ export const states = [
     name: "agents-from-1x",
     at: "sources/agents",
     answers: agents(false, [claudeFile(), codexFile()]),
-    until: text("Sidegrid 1 hears your agents"),
-    act: (p) => p.getByText("Keep the lines of Sidegrid 1 instead").click(),
+    until: text("InfoPanel Studio hears your agents"),
+    act: (p) => p.getByText("Keep the lines of InfoPanel Studio instead").click(),
   },
   {
     name: "agents-1x-gone",
@@ -188,7 +188,7 @@ export const states = [
     answers: agents(false, [
       gone(
         claudeFile({
-          say: "A line in it looks like one of Sidegrid 1's, but isn't as Sidegrid 1 wrote it, so it stays as it is. If you don't know it, look at the file in an editor.",
+          say: "A line in it looks like one of InfoPanel Studio's, but isn't as InfoPanel Studio wrote it, so it stays as it is. If you don't know it, look at the file in an editor.",
         }),
       ),
       codexFile({
@@ -198,13 +198,13 @@ export const states = [
         say: "C:\\Users\\you\\.codex\\hooks.json is in two places on this PC at once (a hard link). Changing it here would part them, so it stays as it is. To undo the link, copy the file, delete this one, and give the copy its name. Or take the lines of Sidegrid out in an editor: those with sidegrid-hook.exe in them.",
       }),
     ]),
-    until: text("Sidegrid 1 is gone, but its lines are still there"),
+    until: text("InfoPanel Studio is gone, but its lines are still there"),
   },
   {
     name: "agents-beside-1x",
     at: "sources/agents",
     answers: agents(true, [claudeFile({ state: "other" }), codexFile({ state: "with" })]),
-    until: text("Sidegrid 1 hears your agents"),
+    until: text("InfoPanel Studio hears your agents"),
   },
   {
     name: "agents-taken-over",
@@ -218,9 +218,9 @@ export const states = [
       }),
       codexFile({ state: "with", old: undefined, copy: copy("codex", true) }),
     ]),
-    until: text("Going back to Sidegrid 1"),
+    until: text("Going back to InfoPanel Studio"),
     act: async (p) => {
-      await p.getByText("Going back to Sidegrid 1").click();
+      await p.getByText("Going back to InfoPanel Studio").click();
       await p.getByText("The file from before").click();
     },
   },

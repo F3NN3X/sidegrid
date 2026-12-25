@@ -117,7 +117,7 @@ function fields(value: Thing, shape: Shape, path: Path, walk: Walk) {
   }
 }
 
-/** What was called something else before 2, by what it is in. Whoever wrote a script then finds the word to change. It goes out when no beta is left that has them. */
+/** What was called something else before the first beta, by what it is in. Whoever wrote a script then finds the word to change. It goes out when no beta is left that has them. */
 const BEFORE: Record<string, Record<string, string>> = {
   Action: { set: "remember" },
   Meter: { hold: "linger", scale: "axis" },
@@ -132,7 +132,7 @@ class Old extends Wrong {}
 function notOld(value: unknown, is: string, path: Path) {
   if (!isThing(value)) return;
   for (const [old, now] of Object.entries(own(BEFORE, is) ?? {}))
-    if (Object.hasOwn(value, old)) throw new Old(`${at(path)} has "${old}", which is called "${now}" since Sidegrid 2`);
+    if (Object.hasOwn(value, old)) throw new Old(`${at(path)} has "${old}", which is called "${now}" now`);
 }
 
 /** The first of them that fits, and what is wrong with the one that came nearest. */

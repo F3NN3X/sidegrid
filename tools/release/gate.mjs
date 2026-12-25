@@ -31,7 +31,7 @@ export function wrongWithCheck(commit) {
   return how === "success" ? [] : [`check on main says "${how}" for ${commit}: ${last.html_url}`];
 }
 
-/** 2.0's first day with a night. Before it the file of that name was 1.x's. */
+/** Sidegrid's first day with a night. Before it the file of that name was InfoPanel Studio's. */
 const FIRST_NIGHT = "2026-12-23";
 
 /** Whether the last night that ran was green. One that skipped itself ran nothing, so it says nothing. */

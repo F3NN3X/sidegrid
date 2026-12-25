@@ -11905,7 +11905,7 @@
               "old": {
                 "type": "object",
                 "title": "WireAgentOld",
-                "description": "What Sidegrid 1 wrote in it, and what taking over from it does. Left out: there is nothing of it that is as Sidegrid 1 wrote it.",
+                "description": "What InfoPanel Studio wrote in it, and what taking over from it does. Left out: there is nothing of it that is as InfoPanel Studio wrote it.",
                 "properties": {
                   "goes": {
                     "type": "array",
@@ -11927,7 +11927,7 @@
                   },
                   "own": {
                     "type": "string",
-                    "description": "The user's own line below the prompt, which Sidegrid 1 runs inside its own. It goes on in ours."
+                    "description": "The user's own line below the prompt, which InfoPanel Studio runs inside its own. It goes on in ours."
                   }
                 },
                 "required": [
@@ -11940,7 +11940,7 @@
               "copy": {
                 "type": "object",
                 "title": "WireAgentCopy",
-                "description": "The copy of the file as it was before the lines of Sidegrid 1 were taken out.",
+                "description": "The copy of the file as it was before the lines of InfoPanel Studio were taken out.",
                 "properties": {
                   "file": {
                     "type": "string",
@@ -14757,11 +14757,11 @@
               },
               "version": {
                 "type": "string",
-                "description": "The newest that works with this Sidegrid, or the newest there is when none does."
+                "description": "The newest that works with the Sidegrid that runs, or the newest there is when none does."
               },
               "sidegrid": {
                 "type": "string",
-                "description": "It needs this Sidegrid or a newer one, and this one is older. Left out: it can be installed."
+                "description": "The version of Sidegrid it needs, when the one that runs is older. Left out: it can be installed."
               },
               "tries": {
                 "type": "boolean",
@@ -14781,7 +14781,7 @@
                 "items": {
                   "$ref": "#/$defs/WireMay"
                 },
-                "description": "What Themely found that it may do. The question before it is installed has what this Sidegrid finds."
+                "description": "What Themely found that it may do. The question before it is installed has what Sidegrid finds itself."
               },
               "needs": {
                 "type": "array",
@@ -16790,7 +16790,7 @@
         },
         "doc": {
           "type": "object",
-          "description": "The document as it is saved, when it was sent with names from before 2.0: those have the names of now. Left out otherwise."
+          "description": "The document as it is saved, when it was sent with old names: those have the names of now. Left out otherwise."
         },
         "say": {
           "type": "string",
@@ -17255,7 +17255,7 @@
         },
         "instead": {
           "type": "boolean",
-          "description": "Take over from Sidegrid 1: the lines in old.goes are taken out, and those in old.comes written. Left out: they stay, beside ours. Only when on is true."
+          "description": "Take over from InfoPanel Studio: the lines in old.goes are taken out, and those in old.comes written. Left out: they stay, beside ours. Only when on is true."
         }
       },
       "required": [

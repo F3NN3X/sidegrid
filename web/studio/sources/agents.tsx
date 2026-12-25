@@ -28,10 +28,10 @@ const ANSWERS: Record<WireAgentAnswer["answer"], string> = {
 function wordsOf(file: WireAgentFile, on: boolean): string {
   if (file.old)
     return file.state === "with"
-      ? "Sidegrid 1 has lines in it, beside ours."
+      ? "InfoPanel Studio has lines in it, beside ours."
       : file.state === "other"
-        ? "Sidegrid 1 has lines in it. Ours are in it too, but not as they would be written now."
-        : `Sidegrid 1 has lines in it${on ? ", and ours are not." : "."}`;
+        ? "InfoPanel Studio has lines in it. Ours are in it too, but not as they would be written now."
+        : `InfoPanel Studio has lines in it${on ? ", and ours are not." : "."}`;
   switch (file.state) {
     case "missing":
       return "It isn't on this PC.";
@@ -60,7 +60,7 @@ const Lines = ({ lines }: { lines: WireAgentLine[] }) => (
   </dl>
 );
 
-/** What taking over from Sidegrid 1 does in a file: what goes and what comes, before it is done. */
+/** What taking over from InfoPanel Studio does in a file: what goes and what comes, before it is done. */
 function Old({ file }: { file: WireAgentFile }) {
   if (!file.old) return null;
   const { goes, comes, own } = file.old;
@@ -74,7 +74,7 @@ function Old({ file }: { file: WireAgentFile }) {
       )}
       <div className={styles.both}>
         <section aria-label="What goes">
-          <h4>These lines of Sidegrid 1 go</h4>
+          <h4>These lines of InfoPanel Studio go</h4>
           <Lines lines={goes} />
         </section>
         <section aria-label="What comes">
@@ -86,17 +86,17 @@ function Old({ file }: { file: WireAgentFile }) {
   );
 }
 
-/** Where the copy is from before Sidegrid 1's lines went, and the way back. */
+/** Where the copy is from before InfoPanel Studio's lines went, and the way back. */
 function Back({ file, on }: { file: WireAgentFile; on: boolean }) {
   if (!file.copy) return null;
   const { gone } = file.copy;
   return (
     <details className={styles.file}>
-      <summary>{gone ? "The file from before" : "Going back to Sidegrid 1"}</summary>
+      <summary>{gone ? "The file from before" : "Going back to InfoPanel Studio"}</summary>
       {gone ? (
         <p>
-          Sidegrid 1 isn't on this PC any more, so its lines would do nothing. The file as it was with them is kept, and
-          only you can open it:
+          InfoPanel Studio isn't on this PC any more, so its lines would do nothing. The file as it was with them is
+          kept, and only you can open it:
         </p>
       ) : (
         <>
@@ -107,8 +107,8 @@ function Back({ file, on }: { file: WireAgentFile; on: boolean }) {
               </li>
             )}
             <li>
-              In the settings of Sidegrid 1, switch <b>Connect coding agents</b> off and on again. It writes its lines
-              anew.
+              In the settings of InfoPanel Studio, switch <b>Connect coding agents</b> off and on again. It writes its
+              lines anew.
             </li>
           </ol>
           <p>The file as it was before is kept too, and only you can open it:</p>
@@ -125,7 +125,7 @@ function Back({ file, on }: { file: WireAgentFile; on: boolean }) {
   );
 }
 
-/** Sidegrid 1 has its lines in the settings: what can be done about it. Nothing is done without a press. */
+/** InfoPanel Studio has its lines in the settings: what can be done about it. Nothing is done without a press. */
 function TakeOver(props: { files: WireAgentFile[]; on: boolean; busy: boolean; turn: (instead: boolean) => void }) {
   const { files, on, busy, turn } = props;
   const olds = files.filter((file) => file.old);
@@ -135,44 +135,47 @@ function TakeOver(props: { files: WireAgentFile[]; on: boolean; busy: boolean; t
   return (
     <section
       className={part.card}
-      aria-label="Take over from Sidegrid 1"
-      data-help="coding-agents/take-over-from-sidegrid-1"
+      aria-label="Take over from InfoPanel Studio"
+      data-help="coding-agents/take-over-from-infopanel-studio"
     >
-      <h3>{isGone ? "Sidegrid 1 is gone, but its lines are still there" : "Sidegrid 1 hears your agents"}</h3>
+      <h3>
+        {isGone ? "InfoPanel Studio is gone, but its lines are still there" : "InfoPanel Studio hears your agents"}
+      </h3>
       <p>
         {isGone
-          ? "Your agents still try to start a program of Sidegrid 1 that isn't on this PC any more. "
+          ? "Your agents still try to start a program of InfoPanel Studio that isn't on this PC any more. "
           : "Its lines are in the settings of your agents. "}
-        This Sidegrid can take over: the lines of Sidegrid 1 are taken out, and ours are written in their place. You see
-        both below. Nothing else in the files changes, and a copy of each is kept first, which only you can open.
+        Sidegrid can take over: the lines of InfoPanel Studio (its last version, 1.4, was already called Sidegrid) are
+        taken out, and ours are written in their place. You see both below. Nothing else in the files changes, and a
+        copy of each is kept first, which only you can open.
       </p>
       {!isGone && (
         <p>
-          <b>Sidegrid 1 then hears nothing of your agents any more.</b> If you go on using it, switch{" "}
+          <b>InfoPanel Studio then hears nothing of your agents any more.</b> If you go on using it, switch{" "}
           <b>Connect coding agents</b> off in its settings too, or it may write its lines again after an update.
         </p>
       )}
       <Buttons>
         <Button kind="main" disabled={busy} onClick={() => turn(true)}>
-          Take over from Sidegrid 1
+          Take over from InfoPanel Studio
         </Button>
       </Buttons>
       {!on && !isGone && (
         <details className={styles.file}>
-          <summary>Keep the lines of Sidegrid 1 instead</summary>
+          <summary>Keep the lines of InfoPanel Studio instead</summary>
           <p>
-            Then both hear your agents. What is under “These lines come” is written beside the lines of Sidegrid 1
+            Then both hear your agents. What is under “These lines come” is written beside the lines of InfoPanel Studio
             {hasLine ? (
               <>
-                , but not <code>statusLine.command</code>: the line below Claude Code's prompt stays with Sidegrid 1, so
-                limits, cost and how full a session is are not known here.
+                , but not <code>statusLine.command</code>: the line below Claude Code's prompt stays with InfoPanel
+                Studio, so limits, cost and how full a session is are not known here.
               </>
             ) : (
               "."
             )}
           </p>
           <Button disabled={busy} onClick={() => turn(false)}>
-            Write them beside those of Sidegrid 1
+            Write them beside those of InfoPanel Studio
           </Button>
         </details>
       )}

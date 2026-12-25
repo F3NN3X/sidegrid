@@ -14,7 +14,7 @@ import {
   versionOf,
 } from "./names.mjs";
 
-test("nothing of 1.x can be named", () => {
+test("nothing of InfoPanel Studio can be named", () => {
   for (const tag of [
     "v2.2026.1224",
     "v1.4.0",

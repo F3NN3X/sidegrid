@@ -1,5 +1,5 @@
-//! `/api/first-start`: whether the studio begins with it, the Sidegrid 1.x that is on this PC, and that everything here was the preview's.
-//! Deleting it says that the user is through.
+//! `/api/first-start`: whether the studio begins with it, the InfoPanel Studio that is on this PC, and that everything here was the
+//! preview's. Deleting it says that the user is through.
 use super::Shared;
 use super::answer::{Answer, json};
 use crate::came::Came;
@@ -14,16 +14,11 @@ use std::sync::Arc;
 
 type App = State<Arc<Shared>>;
 
-/// What it was called, where it kept everything, and what only its program has: both in the user's local app data. The newest first. The real
-/// Sidegrid 2 has the name and the place of the first, so its program's own file says nothing.
-const EARLIER: [(&str, &str, &str); 2] = [
+/// Where InfoPanel Studio kept everything, and what only its program has: both in the user's local app data. The newest first: 1.4 was
+/// already called Sidegrid. The real Sidegrid has the name and the place of that one, so its program's own file says nothing.
+const EARLIER: [(&str, &str); 2] = [
+    (r"dev.themely.sidegrid\Dashboard", r"Sidegrid\app"),
     (
-        "Sidegrid 1.4",
-        r"dev.themely.sidegrid\Dashboard",
-        r"Sidegrid\app",
-    ),
-    (
-        "InfoPanel Studio",
         r"InfoPanel\Dashboard",
         r"InfoPanel Studio\infopanel-studio.exe",
     ),
@@ -40,11 +35,11 @@ fn is_installed(local: &Path, only: &str) -> bool {
 /// Only whether they are there: nothing in them is read. `instead`: this one has the place of it, so one of them has to go for the other.
 fn earlier() -> Option<Value> {
     let local = local()?;
-    EARLIER.iter().find_map(|(title, folder, only)| {
+    EARLIER.iter().find_map(|(folder, only)| {
         let folder = local.join(folder);
         folder.is_dir().then(|| {
             value!({
-                "title": title, "folder": folder.display().to_string(),
+                "folder": folder.display().to_string(),
                 "program": is_installed(&local, only), "instead": IS_REAL,
             })
         })

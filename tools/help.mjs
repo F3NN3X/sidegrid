@@ -10,6 +10,8 @@ import { read, runsOf } from "./help/read.mjs";
 
 const FOLDER = "docs/help";
 const LIST = "README.md";
+/** What is left at an address that was public: the released news links to it. It only says where the article is now. */
+const MOVED = ["new-in-2.md"];
 const MADE = /(<!-- made: (\w+) -->\n)[\s\S]*?(<!-- end -->)/g;
 /** Of the window for Settings, which has keys of its own, and of the browser that a display is in. */
 const OTHER_KEYS = ["Ctrl+F", "F11"];
@@ -22,7 +24,7 @@ async function studio() {
 
 /** Every file, with its lists as they are now. */
 function files(from) {
-  const names = readdirSync(FOLDER).filter((name) => name.endsWith(".md"));
+  const names = readdirSync(FOLDER).filter((name) => name.endsWith(".md") && !MOVED.includes(name));
   return names.map((name) => {
     const is = readFileSync(`${FOLDER}/${name}`, "utf8").replaceAll("\r\n", "\n");
     const text = is.replace(MADE, (_, before, list, after) => {

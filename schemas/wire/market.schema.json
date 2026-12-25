@@ -33,11 +33,11 @@
           },
           "version": {
             "type": "string",
-            "description": "The newest that works with this Sidegrid, or the newest there is when none does."
+            "description": "The newest that works with the Sidegrid that runs, or the newest there is when none does."
           },
           "sidegrid": {
             "type": "string",
-            "description": "It needs this Sidegrid or a newer one, and this one is older. Left out: it can be installed."
+            "description": "The version of Sidegrid it needs, when the one that runs is older. Left out: it can be installed."
           },
           "tries": {
             "type": "boolean",
@@ -57,7 +57,7 @@
             "items": {
               "$ref": "may.schema.json"
             },
-            "description": "What Themely found that it may do. The question before it is installed has what this Sidegrid finds."
+            "description": "What Themely found that it may do. The question before it is installed has what Sidegrid finds itself."
           },
           "needs": {
             "type": "array",

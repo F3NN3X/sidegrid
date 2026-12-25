@@ -457,14 +457,17 @@ fn a_file_by_itself_is_looked_at_like_a_package() {
         br#"{"format":1,"title":"Drawn","icon":"cpu","script":"view.js","reads":["cpu.load"]}"#,
         "no view.js",
     );
-    refused(br#"{"version":21,"profiles":[]}"#, "1.x");
+    refused(br#"{"version":21,"profiles":[]}"#, "InfoPanel Studio");
     refused(br#"{"format":1,"displays":[]}"#, "settings");
     refused(b"{\"format\":1,", "damaged");
     for old in ["themely.json", "canvas.json", "pack/manifest.json"] {
         let mut archive = zip::ZipWriter::new(Cursor::new(Vec::new()));
         let options = zip::write::SimpleFileOptions::default();
         archive.start_file(old, options).expect("begun");
-        refused(archive.finish().expect("an archive").get_ref(), "1.x");
+        refused(
+            archive.finish().expect("an archive").get_ref(),
+            "InfoPanel Studio",
+        );
     }
     refused(b"PK\x03\x04 and no archive", "");
 }

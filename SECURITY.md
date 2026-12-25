@@ -15,4 +15,4 @@ The report is read only by those who look after the repository. You get an answe
 
 ## Which versions get fixes
 
-The newest version of Sidegrid 2. Sidegrid 1 gets none.
+The newest version of Sidegrid. InfoPanel Studio gets none, and that includes 1.4, which was already called Sidegrid.

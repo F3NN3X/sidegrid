@@ -1,5 +1,10 @@
 # What is new in Sidegrid
 
+## Next
+
+- The app is called Sidegrid, without a number, and everything before it is InfoPanel Studio, also 1.4, which already said Sidegrid. The installer, the first start, Coding agents and Help say it so now. Only the words change.
+- Help has "Coming from InfoPanel Studio" in the place of "New since 1.4": what is new, what is gone, and the way back.
+
 ## 2.2026.1225-beta.1, 25 December 2026
 
 - What stays on every page is changed from the page too: press the page rail, or one key of it, and it opens. The rail is one list with your pages in it, and each thing on it has a panel of its own, where a page gets its icon, name and mark.
@@ -15,7 +20,7 @@
 
 ## 2.2026.1224-beta.1, 24 December 2026
 
-Sidegrid is written anew, and this is its first public beta. It comes in the place of Sidegrid 1.4. What you made with 1.4 stays on your disk, but isn't opened: don't uninstall 1.4 first, and read "New since 1.4" before you install it, also for the way back: https://github.com/F3NN3X/sidegrid/blob/main/docs/help/new-in-2.md
+Sidegrid is written anew, and this is its first public beta. It comes in the place of InfoPanel Studio, whose last version, 1.4, was already called Sidegrid. What you made with 1.4 stays on your disk, but isn't opened: don't uninstall 1.4 first, and read "Coming from InfoPanel Studio" before you install it, also for the way back: https://github.com/F3NN3X/sidegrid/blob/main/docs/help/coming-from-infopanel-studio.md
 
 What you make with this beta may still change its form as long as it is a beta. Sidegrid brings your own screens, widgets, themes and settings along at each update, after a backup. Widgets, themes and plugins of others may then need a new version from who made them.
 
