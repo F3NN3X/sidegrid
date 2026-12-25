@@ -60,7 +60,7 @@ function give() {
 /** The first step. What is being made is the top part of the changelog, and gets the version as its heading. */
 function write() {
   const tomorrow = numbersOf(new Date(Date.now() + 24 * 60 * 60_000));
-  // One of a later day would hide all that come before it. A second one of the same day has a 2 at the end.
+  // One of a later day would hide all that come before it. The second of a day is 2026.1224.2.
   if (compare(version, tomorrow) > 0) end([`${version} is of a day to come. Today's is ${numbersOf(new Date())}.`]);
   if (hiddenBy(version, [old])) end([`${version} is older than ${old}, which is on main.`]);
   const branch = `release/${version}`;
