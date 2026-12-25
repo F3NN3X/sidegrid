@@ -4,58 +4,17 @@
   gap: 14px;
 }
 
-/* The gap is there already. */
-section.packages > h2:first-child {
-  margin-bottom: -2px;
-}
-
-.ways {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.ways > form {
-  display: flex;
-  flex: 1 1 260px;
-  gap: 8px;
-  max-width: 420px;
-}
-
-/* The browser's own file field can't be drawn like the rest. It is still there: it has the focus and opens the window. */
-.file {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--key);
-  font-weight: 500;
-}
-
-.file:hover {
-  border-color: var(--line-up);
-  background: var(--key-up);
-}
-
-.file:focus-within {
-  outline: 2px solid var(--pick);
-  outline-offset: 2px;
-}
-
-.file > input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  opacity: 0;
+/* What is read isn't wider than can be read. Pictures and lines have all the room. */
+.packages[data-view="details"] {
+  max-width: 1040px;
 }
 
 .group {
   display: grid;
   gap: 2px;
+}
+
+.group:not(:first-child) {
   margin-top: 10px;
 }
 
@@ -66,4 +25,33 @@ section.packages > h2:first-child {
 
 .group > p {
   color: var(--dim);
+}
+
+/* In one line in a small window too: what is above the packages takes little from them. */
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tools > input {
+  flex: 1 1 160px;
+  max-width: 300px;
+}
+
+.tools > span {
+  flex: 0 1 120px;
+  width: auto;
+  min-width: 80px;
+}
+
+@container (width < 420px) {
+  .tools > input {
+    flex-basis: 100%;
+  }
+
+  .tools > span {
+    flex-basis: 80px;
+  }
 }

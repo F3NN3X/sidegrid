@@ -214,6 +214,7 @@ test("a screen goes to somebody else, and asks for a connection of theirs", asyn
   await page.evaluate(() => {
     location.hash = "marketplace/installed";
   });
+  await page.locator('[data-package^="shared.desk"]').click();
   await page.getByRole("button", { name: "Use the screens of Desk" }).click();
   await page.getByRole("button", { name: "Add Desk to my screens" }).click();
   await expect(page).toHaveURL(/#edit\/desk-2/);

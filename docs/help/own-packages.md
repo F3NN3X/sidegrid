@@ -7,7 +7,7 @@ A package doesn't have to come from the [Marketplace](packages.md). It can be a 
 Open [Installed](studio:marketplace/installed), and press **Install from a file**. You can also drop the file on the studio. Sidegrid says what is in it before anything happens.
 
 - A file with a new data source has to be signed by Themely. One that isn't can't be installed.
-- If you are making a data source yourself, type its folder under **Or the folder of a package**, and press **Look**.
+- If you are making a data source yourself, press **From a folder**, type where it is, and press **Look**.
 - When nobody has signed a package that has code, such as a data source or the script of a widget, you press and hold **Hold to install**. Install it only when you trust where you got it.
 
 A folder, or a file that Themely hasn't signed, is never updated by itself: see [A newer one](packages.md#a-newer-one).

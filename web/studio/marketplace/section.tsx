@@ -20,6 +20,9 @@ import { type Asked, Browse, EVERYTHING } from "./browse/browse.tsx";
 import { PackageDetails } from "./browse/details.tsx";
 import { idsOf } from "./browse/own.ts";
 import { Installed } from "./installed/installed.tsx";
+import { InstalledDetails } from "./installed/package.tsx";
+import { useHandling } from "./installed/use-handling.ts";
+import { useShown } from "./installed/use-shown.ts";
 import { useMarket } from "./market.ts";
 import { usePackages } from "./packages.ts";
 import styles from "./section.module.css";
@@ -101,7 +104,7 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
   useEffect(() => {
     if (got || from === undefined || !document.activeElement?.matches("body, main")) return;
     const name = CSS.escape(from);
-    const head = document.querySelector('aside:not([hidden]) > [data-help="packages/find-one-on-themely"]');
+    const head = document.querySelector("aside:not([hidden]) > header[data-help]");
     const other = document.querySelector<HTMLElement>(`main :is([data-package="${name}"], [data-remove="${name}"])`);
     (head?.parentElement ?? other)?.focus();
   }, [got, from, now?.version, now?.state]);
@@ -119,6 +122,19 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
     // What was tried can have told that the sign-in is over, or that something was paid back.
     void account.look();
   };
+
+  const shownAs = useShown();
+  const sentFor = isInstalled ? one : undefined;
+  const handling = useHandling({
+    look: here.look,
+    market,
+    account: account.now,
+    shown: shownAs,
+    onGet: get,
+    onScreens: setShown,
+  });
+  /** The one among what is installed that the details are about. With all there is of each in the middle there are none. */
+  const opened = sentFor === undefined || shownAs.view === "details" ? undefined : mine.get(sentFor);
 
   const entry = (title: string, icon: Parameters<typeof Entry>[0]["icon"], count: number | undefined, to?: string) => (
     <Entry
@@ -152,14 +168,7 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
   const body = () => {
     if (isInstalled)
       return packages ? (
-        <Installed
-          market={market}
-          here={{ ...here, packages }}
-          account={account.now}
-          asked={one}
-          onGet={get}
-          onScreens={setShown}
-        />
+        <Installed here={{ ...here, packages }} handling={handling} shown={shownAs} asked={one} />
       ) : (
         <Waiting />
       );
@@ -195,30 +204,34 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
     );
   };
 
+  const details = () => {
+    if (opened)
+      return (
+        <InstalledDetails
+          {...handling.wholeOf(handling.itemOf(opened))}
+          onClose={() => replace("marketplace", INSTALLED)}
+        />
+      );
+    if (!listed || !market) return undefined;
+    return (
+      <PackageDetails
+        one={listed}
+        {...{ market, mine, account }}
+        onGet={get}
+        onTry={({ id }) => go("marketplace", TRY, id)}
+        onSignIn={() => setSigning({ wanted: listed })}
+        onScreens={setShown}
+        onClose={() => choose(undefined)}
+      />
+    );
+  };
+
   const shop = () => (
     <>
       <Top title="Marketplace" about={isInstalled ? "What is installed" : "What others made"}>
         <AccountButton account={account} onOpen={() => setSigning({})} />
       </Top>
-      <Layout
-        list={list}
-        details={
-          listed &&
-          market && (
-            <PackageDetails
-              key={listed.id}
-              one={listed}
-              {...{ market, mine, account }}
-              onGet={get}
-              onTry={({ id }) => go("marketplace", TRY, id)}
-              onSignIn={() => setSigning({ wanted: listed })}
-              onScreens={setShown}
-              onClose={() => choose(undefined)}
-            />
-          )
-        }
-        detailsOf={listed?.id}
-      >
+      <Layout list={list} details={details()} detailsOf={opened ? `${INSTALLED} ${opened.id}` : listed?.id}>
         {body()}
       </Layout>
     </>

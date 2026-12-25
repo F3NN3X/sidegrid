@@ -1,0 +1,60 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.head > h2 {
+  flex: 1;
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.folder {
+  display: flex;
+  flex: 1 1 100%;
+  gap: 8px;
+}
+
+/* The browser's own file field can't be drawn like the rest. It is still there: it has the focus and opens the window. */
+.file {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--key);
+  font-weight: 500;
+}
+
+.file:hover {
+  border-color: var(--line-up);
+  background: var(--key-up);
+}
+
+.file:focus-within {
+  outline: 2px solid var(--pick);
+  outline-offset: 2px;
+}
+
+.file > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+}
+
+/* Both beside each other, also beside the details. */
+@container (width < 420px) {
+  .file > svg {
+    display: none;
+  }
+}
