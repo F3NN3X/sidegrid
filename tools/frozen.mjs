@@ -156,7 +156,10 @@ export function broken(then, now, names, isSaid = false) {
     const wrong = [];
     for (const key of ["additionalProperties", "items", "propertyNames"]) {
       const [was, is] = [before[key], after[key]];
-      if (is === undefined || is === true) continue;
+      if (is === undefined || is === true) {
+        if (isSaid && was !== undefined && was !== true) wrong.push(`${at}: ${key} wasn't open, and is now`);
+        continue;
+      }
       if (typeof was === "object" && typeof is === "object") wrong.push(...compare(was, is, `${at}.${key}`));
       // An object that had no names of its own takes any, unless it says otherwise.
       else if (was !== false && !isSaid && (before.type === undefined || takes(before, key)))
@@ -170,8 +173,18 @@ export function broken(then, now, names, isSaid = false) {
 }
 
 /** Whether a word is within the limits that stand where the words were listed. */
-function isIn(word, { minimum = -Infinity, maximum = Infinity, minLength = 0, maxLength = Infinity, pattern = "" }) {
-  if (typeof word === "number") return word >= minimum && word <= maximum;
+function isIn(
+  word,
+  {
+    minimum = -Infinity,
+    exclusiveMinimum = -Infinity,
+    maximum = Infinity,
+    minLength = 0,
+    maxLength = Infinity,
+    pattern = "",
+  },
+) {
+  if (typeof word === "number") return word >= minimum && word <= maximum && word > exclusiveMinimum;
   if (typeof word !== "string") return true;
   const { length } = [...word];
   return length >= minLength && length <= maxLength && new RegExp(pattern, "u").test(word);
