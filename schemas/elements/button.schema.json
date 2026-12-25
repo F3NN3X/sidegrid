@@ -8,6 +8,12 @@
       "$ref": "../element-common.schema.json"
     },
     {
+      "$ref": "../element-size.schema.json"
+    },
+    {
+      "$ref": "../element-state.schema.json"
+    },
+    {
       "$ref": "../element-touch.schema.json"
     }
   ],

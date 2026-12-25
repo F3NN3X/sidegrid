@@ -45,7 +45,7 @@
     "screen.back": {
       "title": "Previous page"
     },
-    "screen.dim": {
+    "screen.brightness": {
       "title": "Set the brightness",
       "with": {
         "value": { "type": "number", "required": true }

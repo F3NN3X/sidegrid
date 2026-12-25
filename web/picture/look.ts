@@ -21,8 +21,6 @@ export interface Problem {
     // Of the theme and no card: what of it is wrong, and what is drawn in a plain way for now.
     | "theme"
     | "plain"
-    // Of a widget or a screen: what of it isn't drawn yet.
-    | "later"
     // Only for the command: an element with an empty place or a card that says why it can't be drawn, what became of an effect, and a
     // drawing that takes long.
     | "not drawn"

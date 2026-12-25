@@ -295,8 +295,7 @@ True when at least one of them is.
 
 A picture from the data, behind the content. The app keeps the text on it readable.
 
-- `image` (ValueName): The value with the picture.
-- `video` (ValueName): The value with the video.
+- `image` (ValueName, needed): The value with the picture.
 - `if` (Condition): Only while this holds.
 - `drift` (`true` or `false`): Moves slowly. Stands still when the user wants less movement.
 
@@ -511,7 +510,7 @@ It starts with the word `col`.
 - `col` (list of Element, needed): The elements, from the top.
 - `swipe` (Swipe): What a swipe across it does, instead of turning the display's page.
 
-It also takes everything in ElementCommon, ElementBox and ElementTouch.
+It also takes everything in ElementCommon, ElementState, ElementBox and ElementTouch.
 
 ## ElementCommon
 
@@ -519,10 +518,14 @@ What every element may have.
 
 - `id` (Id): A name of its own, so a card can remember something about it. Never change it once it's shared.
 - `optional` (text): What this part is called. Then it can be hidden on a card. Needs an id.
-- `size` (`XS`, `S`, `M`, `L`, `XL` or `XXL`): A step, not pixels. The app makes everything as large as the card allows.
 - `grow` (number (0 to 20)): Its share of the room that is left.
 - `if` (Condition): Shown only while this holds.
 - `drop` (whole number (1 to 20)): May go when there's no room. The highest number goes first, and only what makes room goes.
+
+## ElementState
+
+What an element means, for its colour.
+
 - `state` (StateWord, ValueName or object of Condition, by name): What it means right now: a word, a value that holds one, or a condition per word.
 
 ## ElementBox
@@ -617,7 +620,7 @@ It starts with the word `row`.
 - `row` (list of Element, needed): The elements, from the left.
 - `swipe` (Swipe): What a swipe across it does, instead of turning the display's page.
 
-It also takes everything in ElementCommon, ElementBox and ElementTouch.
+It also takes everything in ElementCommon, ElementState, ElementBox and ElementTouch.
 
 ## Heading
 
@@ -629,7 +632,7 @@ It starts with the word `heading`.
 - `icon` (IconName or text): The icon in front of it.
 - `note` (Template): Small, at the end of the line.
 
-It also takes everything in ElementCommon.
+It also takes everything in ElementCommon and ElementState.
 
 ## Text
 
@@ -643,7 +646,13 @@ It starts with the word `text`.
 - `zone` (Template): The times in it are those of another time zone, such as Europe/Oslo. Empty: this PC's.
 - `align` (`start`, `center` or `end`): Where it stands.
 
-It also takes everything in ElementCommon.
+It also takes everything in ElementCommon, ElementSize and ElementState.
+
+## ElementSize
+
+How large an element is.
+
+- `size` (`XS`, `S`, `M`, `L`, `XL` or `XXL`): A step, not pixels. The app makes everything as large as the card allows.
 
 ## Number
 
@@ -655,7 +664,7 @@ It starts with the word `number`.
 - `bare` (`true` or `false`): Without the unit.
 - `align` (`start`, `center` or `end`): Where it stands.
 
-It also takes everything in ElementCommon and ElementReading.
+It also takes everything in ElementCommon, ElementSize, ElementState, ElementReading and ElementFormat.
 
 ## ElementReading
 
@@ -664,7 +673,6 @@ How a value is read, when it differs from what the value itself says.
 - `min` (number, `auto` or ValueName): Where its scale begins, in the unit of the value.
 - `max` (number, `auto` or ValueName): Where its scale ends, in the unit of the value.
 - `levels` (ElementLevels): When it is worth a colour.
-- `format` (ValueFormat): How it is written.
 - `unit` (Unit): Another unit than the value has.
 
 ## ElementLevels
@@ -681,6 +689,12 @@ It is one of:
 - `danger` (number or ValueName): Wrong.
 - `low` (`true`): Low is what's bad: each level starts at its number and goes down.
 
+## ElementFormat
+
+How the value of an element is written.
+
+- `format` (ValueFormat): How it is written.
+
 ## Stat
 
 A value with its name on the same line.
@@ -693,7 +707,7 @@ It starts with the word `stat`.
 - `zone` (Template): A time in it is that of another time zone, such as Europe/Oslo. Empty: this PC's.
 - `over` (`true` or `false`): The name above the value.
 
-It also takes everything in ElementCommon and ElementReading.
+It also takes everything in ElementCommon, ElementSize, ElementState, ElementReading and ElementFormat.
 
 ## Symbol
 
@@ -705,7 +719,7 @@ It starts with the word `symbol`.
 - `fill` (ValueName): Fills it from below as far as this value has come, in the value's colour. The value needs a top.
 - `spin` (number (0 to 6000) or ValueName): Turns it: a speed in rpm, or a value that is on.
 
-It also takes everything in ElementCommon.
+It also takes everything in ElementCommon, ElementSize and ElementState.
 
 ## Lamp
 
@@ -715,7 +729,7 @@ It starts with the word `lamp`.
 
 - `lamp` (ValueName, needed): The value with the state.
 
-It also takes everything in ElementCommon.
+It also takes everything in ElementCommon, ElementSize and ElementState.
 
 ## Gauge
 
@@ -727,7 +741,7 @@ It starts with the word `gauge`.
 - `label` (Template): Left out, the value's own name.
 - `icon` (IconName or text): Stands in the middle, in the place of the number and the label. A number beside it can say the value.
 
-It also takes everything in ElementCommon and ElementReading.
+It also takes everything in ElementCommon, ElementState, ElementReading and ElementFormat.
 
 ## Rings
 
@@ -737,10 +751,10 @@ It starts with the word `rings`.
 
 - `rings` (list of ValueName, needed): The values. A setting that is left empty is no ring.
 - `middle` (Element): What stands in the open space.
-- `roles` (list of SeriesRole): The colour of each line, in the same order.
+- `roles` (list of SeriesRole): The colour of each ring, in the same order.
 - `when` (list of `true` or Condition): When each ring is there, in the same order: true, or a condition. The others have the room of one that isn't.
 
-It also takes everything in ElementCommon and ElementReading.
+It also takes everything in ElementCommon, ElementState and ElementReading.
 
 ## Bar
 
@@ -753,7 +767,7 @@ It starts with the word `bar`.
 - `blocks` (whole number (2 to 20)): Made of so many blocks. The last one that is filled can be so in part.
 - `wave` (`true` or `false`): Drawn as a wave of sound, for the place in a track.
 
-It also takes everything in ElementCommon, ElementReading and ElementCommand.
+It also takes everything in ElementCommon, ElementSize, ElementState, ElementReading, ElementFormat and ElementCommand.
 
 ## ElementCommand
 
@@ -771,7 +785,7 @@ It starts with the word `range`.
 - `range` (list of ValueName, needed): From and to.
 - `within` (list of ValueName, needed): The lowest and highest of the whole scale.
 
-It also takes everything in ElementCommon.
+It also takes everything in ElementCommon, ElementSize and ElementState.
 
 ## Meter
 
@@ -831,7 +845,7 @@ It starts with the word `trend`.
 - `scale` (`even` or `log`): log when small and large values have to show together.
 - `lines` (list of TrendLine): Level lines, such as 60 and 144 Hz.
 
-It also takes everything in ElementCommon and ElementReading.
+It also takes everything in ElementCommon, ElementState, ElementReading and ElementFormat.
 
 ## TrendLine
 
@@ -857,7 +871,7 @@ It starts with the word `chart`.
 - `axis` (`true` or `false`): Shows the scale.
 - `scale` (`even` or `log`): log when small and large values have to show together.
 
-It also takes everything in ElementCommon and ElementReading.
+It also takes everything in ElementCommon, ElementReading and ElementFormat.
 
 ## Heat
 
@@ -894,7 +908,7 @@ It starts with the word `share`.
 - `share` (ValueName, needed): A list.
 - `of` (Id, needed): The field that is each one's part.
 
-It also takes everything in ElementCommon.
+It also takes everything in ElementCommon and ElementSize.
 
 ## Swatch
 
@@ -904,7 +918,7 @@ It starts with the word `swatch`.
 
 - `swatch` (ValueName, needed): n for the item's number, or a value with a colour.
 
-It also takes everything in ElementCommon.
+It also takes everything in ElementCommon and ElementSize.
 
 ## Repeat
 
@@ -920,7 +934,7 @@ It starts with the word `repeat`.
 - `gap` (number (0 to 40)): The space between them.
 - `wide` (number (8 to 1000)): With auto or all: how wide each is at least, in px.
 
-It also takes everything in ElementCommon and ElementList.
+It also takes everything in ElementCommon, ElementState and ElementList.
 
 ## ElementList
 
@@ -928,7 +942,7 @@ How a list is chosen from, and what happens when it's too long.
 
 - `where` (Condition): Only the items this holds for.
 - `sort` (text): The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order. An empty one keeps the order they come in.
-- `limit` (whole number (1 to 200) or ValueName): At most this many.
+- `limit` (whole number (1 to 100) or ValueName): At most this many.
 - `overflow` (`more`, `turn`, `scroll` or `cut`): What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. With cut and across all, whole items go before parts of one. A card can choose another. more when left out.
 - `every` (number (3 to 120)): With turn: seconds until the next ones.
 - `empty` (Template): What to say when the list is empty.
@@ -942,7 +956,7 @@ It starts with the word `table`.
 - `table` (ValueName, needed): A list.
 - `columns` (list of Column, needed): From the left.
 
-It also takes everything in ElementCommon, ElementList and ElementTouch.
+It also takes everything in ElementCommon, ElementState, ElementList and ElementTouch.
 
 ## Column
 
@@ -972,7 +986,7 @@ It starts with the word `timeline`.
 - `as` (Element): What stands in each block.
 - `empty` (Template): What to say when there's nothing in it.
 
-It also takes everything in ElementCommon.
+It also takes everything in ElementCommon and ElementState.
 
 ## Clock
 
@@ -1000,7 +1014,7 @@ It starts with the word `image`.
 - `align` (`start`, `center` or `end`): Where it stands.
 - `spin` (number (0 to 6000) or ValueName): Turns it: a speed in rpm, or a value that is on.
 
-It also takes everything in ElementCommon.
+It also takes everything in ElementCommon, ElementSize and ElementState.
 
 ## Video
 
@@ -1023,7 +1037,7 @@ It starts with the word `art`.
 
 - `art` (ValueName, needed): A word: clear, clear-night, partly, partly-night, cloud, fog, drizzle, rain, sleet, snow, storm or wind.
 
-It also takes everything in ElementCommon.
+It also takes everything in ElementCommon and ElementSize.
 
 ## Web
 
@@ -1045,7 +1059,7 @@ It starts with the word `button`.
 - `button` (Template, needed): The text on it. Empty when it only has an icon.
 - `icon` (IconName or text): The icon on it.
 
-It also takes everything in ElementCommon and ElementTouch.
+It also takes everything in ElementCommon, ElementSize, ElementState and ElementTouch.
 
 ## Fader
 
@@ -1056,7 +1070,7 @@ It starts with the word `fader`.
 - `fader` (ValueName, needed): The value it shows and changes.
 - `label` (Template): Left out, the value's own name.
 
-It also takes everything in ElementCommon, ElementReading and ElementCommand.
+It also takes everything in ElementCommon, ElementState, ElementReading, ElementFormat and ElementCommand.
 
 ## Toggle
 
@@ -1067,7 +1081,7 @@ It starts with the word `toggle`.
 - `toggle` (ValueName, needed): The value it shows and changes.
 - `label` (Template): Left out, the value's own name.
 
-It also takes everything in ElementCommon and ElementCommand.
+It also takes everything in ElementCommon, ElementSize, ElementState and ElementCommand.
 
 ## Divider
 
@@ -1185,7 +1199,7 @@ A widget reads these by name.
 
 - **Coding agents**: `agents.sessions`, `agents.limits`, `agents.claude.limits`, `agents.claude.today`, `agents.claude.week`, `agents.claude.days`, `agents.claude.models`, `agents.claude.projects`, `agents.codex.limits`, `agents.codex.today`, `agents.codex.week`, `agents.codex.days`, `agents.codex.models`, `agents.codex.projects`, `agents.waiting`, `agents.done`.
 - **Alerts**: `alerts`, `alerts.history`.
-- **This display**: `screen.page`, `screen.locked`, `screen.paused`, `screen.saved`, `source.back`, `source.returns`, `screen.brightness`. Commands: `screen.lock`, `screen.next`, `screen.back`, `screen.dim`, `screen.island`, `screen.mute`.
+- **This display**: `screen.page`, `screen.locked`, `screen.paused`, `screen.saved`, `source.back`, `source.returns`, `screen.brightness`. Commands: `screen.lock`, `screen.next`, `screen.back`, `screen.brightness`, `screen.island`, `screen.mute`.
 - **Sound**: `audio.spectrum`, `audio.pitch.*`, `audio.id`, `audio.device`, `audio.outputs`, `audio.inputs`, `audio.apps`, `audio.channels`, `audio.devices`. Commands: `audio.level`, `audio.mute`, `audio.solo`, `audio.use`.
 - **Batteries**: `batteries`.
 - **Appointments**: `calendar.events`, `calendar.next`, `calendar.next.at`, `calendar.next.near`.

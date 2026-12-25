@@ -6,6 +6,8 @@ A remote is told which displays there are, what they show, how many alerts and r
 
 A remote ignores every field, event and type of a value that it doesn't know, as later versions of Sidegrid can add some.
 
+The limits on this page are today's, and a later version can have others: how many connections and values there can be, how often something is sent, and how long a code is good.
+
 ## Where it asks
 
 The examples use `http://127.0.0.1:3922`. Sidegrid says its port in Settings, under Network. From another device, use the PC's name or address, and switch on "Let other devices connect" there first. What goes over the network isn't encrypted, and that includes the key.
@@ -103,13 +105,13 @@ curl http://127.0.0.1:3922/api/control -H "Authorization: Bearer 9a41…"
 | `pages` | The pages of that screen, in their order. `icon` is one of Sidegrid's [icons](README.md#iconname) or a few letters. It is left out when the page has none, or a picture |
 | `locked` | No rule and no finger turns the page |
 | `waits` | Until when its rules wait, because somebody chose a page. Left out when they don't |
-| `brightness` | In per cent |
+| `brightness` | In per cent. 100 is the brightest |
 | `island` | The island can be seen: this page has one, it isn't off for this display, and nobody hid it |
 | `alerts` | How many alerts are open that nobody has seen. Those that are muted, or quiet at this hour, don't count, so 0 doesn't say that all is well |
 | `agents` | How many requests of coding agents wait for an answer |
 | `screens` | Every screen that can be shown, for `screen` below |
 | `tests` | Every alert there is, for `test` below. Its title is as it was written, and nothing says how it stands |
-| `muted` | Until when the alerts are muted. Left out when they aren't |
+| `muted` | Until when the alerts are muted. Left out when they aren't. When they are muted until somebody ends it, as with `"mute": true`, this is a time years away |
 
 Times are in milliseconds since 1970.
 
@@ -133,7 +135,7 @@ data: {"displays":[…],"alerts":0,"agents":0,"screens":[…],"tests":[…]}
 
 | Event | What it says |
 | --- | --- |
-| `open` | The first one. `connection` is its name, for [asking for values](#reading-values). `every` is how often the server speaks at least, in milliseconds. When nothing comes for three times as long, the connection is dead: open another one |
+| `open` | The first one. `connection` is its name, for [asking for values](#reading-values). `version` is the version of what this connection says, and is 1. `every` is how often the server speaks at least, in milliseconds. When nothing comes for three times as long, the connection is dead: open another one |
 | `state` | All of it, as GET /api/control has it: at the start, and whenever any of it changes, at most four times a second |
 | `values` | The values that the remote asked for: see [Reading values](#reading-values) |
 | `moved` | The server is at port `to` now, and this connection ends. Connect there |
@@ -153,7 +155,7 @@ The body says what to change, and whatever is left out stays as it is. It is don
 | `page` | the id of a page | Opens this page. The rules wait, as after a touch |
 | `turn` | `next` or `back` | The page after this one, or before it, all the way round |
 | `lock` | `true` or `false` | Locks the page that is shown, or unlocks it |
-| `dim` | 0 to 100 | How bright, in per cent |
+| `brightness` | 0 to 100 | How bright, in per cent. 100 is the brightest |
 | `island` | `true` or `false` | Shows or hides the island, where the page has one |
 | `mute` | `true`, `false`, or 0 to 10080 | Mutes all alerts until it is told `false`, or for so many minutes |
 | `seen` | `true` | Somebody has seen the alerts that the display shows, or without `display` all that are open |
@@ -175,7 +177,7 @@ And some other bodies:
 ```
 
 ```json
-{ "display": "desk", "own": true, "dim": 40 }
+{ "display": "desk", "own": true, "brightness": 40 }
 ```
 
 ```json

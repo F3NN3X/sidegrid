@@ -6,6 +6,9 @@
   "allOf": [
     {
       "$ref": "../element-common.schema.json"
+    },
+    {
+      "$ref": "../element-size.schema.json"
     }
   ],
   "properties": {

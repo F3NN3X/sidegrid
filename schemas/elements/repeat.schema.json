@@ -8,6 +8,9 @@
       "$ref": "../element-common.schema.json"
     },
     {
+      "$ref": "../element-state.schema.json"
+    },
+    {
       "$ref": "../element-list.schema.json"
     }
   ],

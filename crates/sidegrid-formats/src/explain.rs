@@ -116,6 +116,24 @@ pub fn check(title: &str, document: &Value, sink: &mut Sink) {
     }
 }
 
+/// The same for a file that the app saved: of one that a later version saved it says that, as the app does. In a package `savedBy` says
+/// nothing.
+pub fn check_saved(title: &str, document: &Value, sink: &mut Sink) {
+    let is_read = || bundle::validator(title).is_none_or(|known| known.is_valid(document));
+    match crate::saved_by_later(document).filter(|_| !is_read()) {
+        Some(by) => {
+            sink.capped = true;
+            sink.error(
+                Rule::Complete,
+                "",
+                crate::cannot_read(&by),
+                "update Sidegrid",
+            );
+        }
+        None => check(title, document, sink),
+    }
+}
+
 fn explain(error: &ValidationError<'_>, sink: &mut Sink) {
     explain_at(error, readable(error.instance_path()), sink);
 }

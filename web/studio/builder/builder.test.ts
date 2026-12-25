@@ -36,7 +36,7 @@ it.each(widgets)("%s is the same after it was opened, and each of its parts was 
     ).toEqual([]);
     expect(new Set([...fields, ...others]).size).toBe(fields.length + others.length);
 
-    const change = onPart(at, kind, (now) => ({ ...now, grow: 17, size: "XXL", made: "up" }) as unknown as Spec);
+    const change = onPart(at, kind, (now) => ({ ...now, grow: 17, made: "up" }) as unknown as Spec);
     const changed = change(widget) as Widget;
     // Only that part is another one.
     expect(partAt(changed, at)?.spec).toMatchObject({ grow: 17, made: "up" });
@@ -130,11 +130,11 @@ it("puts a value in where the part shows one", () => {
   });
   const all = {
     ...{ gauge: "cpu.load", label: "Load", min: 0, max: 90, levels: { danger: 80 }, unit: "%" },
-    ...{ format: "1", size: "L", state: "ok", icon: "cpu", grow: 2, tap: { toggle: "my.open" } },
+    ...{ format: "1", state: "ok", icon: "cpu", grow: 2, tap: { toggle: "my.open" } },
   } as unknown as Spec;
   expect(withValue(all, "gauge", "cpu.load")).toBe(all);
   const infoOf = (name: string) => (name === "clock.now" ? { type: "time" as const } : { unit: "%" });
-  const look = { format: "1", size: "L", state: "ok", icon: "cpu", grow: 2, tap: { toggle: "my.open" } };
+  const look = { format: "1", state: "ok", icon: "cpu", grow: 2, tap: { toggle: "my.open" } };
   expect(withValue(all, "gauge", "gpu.load", infoOf)).toEqual({ gauge: "gpu.load", ...look });
   // A time isn't written with one decimal.
   expect(withValue(all, "gauge", "clock.now", infoOf)).toEqual({ gauge: "clock.now", ...look, format: undefined });

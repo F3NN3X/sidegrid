@@ -146,7 +146,7 @@ it("begins none of Sidegrid's own commands with a number that does nothing or ma
     "audio.level value": 10,
     // The start of the track.
     "media.seek value": 0,
-    "screen.dim value": 10,
+    "screen.brightness value": 10,
     "timer.focus break": 1,
     "timer.focus focus": 1,
     "timer.start minutes": 1,

@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { ElementCommon, Text } from "../../../formats/types";
+import type { ElementSize, ElementState, Text } from "../../../formats/types";
 import type { Scope } from "../../scope";
 import type { Look } from "../../values/readers";
 import { zoneOf } from "../../values/zone";
@@ -10,10 +10,10 @@ interface Line {
   /** The part it is for the theme. */
   part: "text" | "title" | "label" | "chip" | "note";
   template: string;
-  size?: ElementCommon["size"];
+  size?: ElementSize["size"];
   align?: Text["align"];
   lines?: number;
-  state?: ElementCommon["state"];
+  state?: ElementState["state"];
   zone?: string;
   /** Hidden as long as none of its values is known. */
   isExtra?: boolean;

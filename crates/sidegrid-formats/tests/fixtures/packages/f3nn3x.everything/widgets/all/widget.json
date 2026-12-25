@@ -38,7 +38,6 @@
   "hint": "Check {cpu.load:int} and {cpu.temp of cpu.load}",
   "backdrop": {
     "image": "lab.cover",
-    "video": "lab.clip",
     "if": "cpu.load",
     "drift": true
   },
@@ -329,8 +328,7 @@
             "icon": "cpu",
             "levels": "load",
             "min": 0,
-            "max": "cpu.load",
-            "size": "M"
+            "max": "cpu.load"
           },
           {
             "bar": "cpu.temp",
@@ -753,7 +751,7 @@
     "justify": "start",
     "tint": "lab.tone",
     "backdrop": {
-      "video": "lab.clip",
+      "image": "lab.cover",
       "drift": true
     },
     "tap": [

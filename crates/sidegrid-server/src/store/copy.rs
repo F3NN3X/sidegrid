@@ -1,7 +1,7 @@
 //! A screen, a widget or a theme of the user's own, made from another one with all its files. It is put together where nobody looks for
 //! one, and then moved to its place in one step: so it is whole, or not there at all.
 use super::beside::{self, Beside};
-use super::{Doc, Kind, Refused, Saved, Store, disk, lock, text, trash, tree};
+use super::{Doc, Kind, Refused, Saved, Store, disk, lock, old_names, text, trash, tree};
 use crate::themes;
 use serde_json::Value;
 use sidegrid_formats::installed::{self, Use};
@@ -170,6 +170,8 @@ impl Store {
                     return Err(Refused::Missing);
                 }
                 let bytes = document(&folder)?;
+                // A package keeps the names it was signed with. The copy is the user's own.
+                let bytes = old_names::renamed(root, to.kind, &bytes).unwrap_or(bytes);
                 let all = beside::all(root, &folder, to.kind);
                 all.and_then(copied).map_err(failed)?;
                 bytes

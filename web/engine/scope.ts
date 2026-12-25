@@ -2,7 +2,7 @@
 // again, and what a touch on it changes.
 import type {
   Condition,
-  ElementCommon,
+  ElementState,
   Heading,
   StateWord,
   WireCommand,
@@ -509,7 +509,7 @@ export class Scope {
   }
 
   /** What `state` of an element says it means now. */
-  states(state: ElementCommon["state"]): Read<StateWord[]> {
+  states(state: ElementState["state"]): Read<StateWord[]> {
     if (state === undefined) return () => [];
     if (isState(state)) return () => [state];
     const at = typeof state === "string" ? slotted(state) : undefined;

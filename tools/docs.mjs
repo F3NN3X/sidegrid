@@ -11,7 +11,7 @@ const schemasDir = join(root, "schemas");
 const DOCS = "docs/formats";
 const GUIDES = "crates/sidegrid-formats/src/generated/guides";
 const BANNER = "<!-- Generated from schemas/ by tools/docs.mjs. Generated, never edited. -->";
-const MAX_GUIDE = 56000;
+const MAX_GUIDE = 57000;
 const BIG_ENUM = 6;
 // Choices between plain things that are explained once, in the index, instead of at every field.
 const EXPLAINED = ["tunable", "corner", "any-icon", "minutes", "switch-or-name"];
@@ -316,9 +316,12 @@ const PAGES = [
     roots: [
       "element",
       "element-common",
+      "element-size",
+      "element-state",
       "element-box",
       "element-list",
       "element-reading",
+      "element-format",
       "element-touch",
       "element-command",
       "column",

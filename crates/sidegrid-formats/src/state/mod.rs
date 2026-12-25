@@ -62,7 +62,7 @@ pub fn check_state(root: &Path) -> Report {
             }
             Ok(_) => {
                 if let Some(doc) = read_json(&path, &mut sink) {
-                    explain::check(title, &doc, &mut sink);
+                    explain::check_saved(title, &doc, &mut sink);
                     if !sink.capped {
                         check_one(root, name, &doc, &mut sink);
                     }

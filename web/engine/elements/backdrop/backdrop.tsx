@@ -14,10 +14,11 @@ const looks = ({ dim, blur, middle }: CardBackdrop): CSSProperties => ({
   ...(blur ? { filter: `blur(${blur}px)`, scale: "1.1" } : undefined),
 });
 
-/** A picture from the data behind all of a card or of one element, faint so the text on it can be read. A video comes later. */
+/** A picture from the data behind all of a card or of one element, faint so the text on it can be read. */
 export function BackdropLayer({ spec, own = {}, scope }: { spec: Backdrop; own?: CardBackdrop; scope: Scope }) {
   const ref = useMemo(
     () => (node: HTMLDivElement | null) => {
+      // An installed package from an earlier beta can be without a picture.
       if (!node || !spec.image) return undefined;
       const read = scope.raw(spec.image);
       const holds = spec.if === undefined ? undefined : scope.condition(spec.if);

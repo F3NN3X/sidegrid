@@ -762,14 +762,6 @@ impl Check<'_> {
             "backdrop",
             at,
         );
-        self.of_kind(
-            object,
-            "video",
-            &[Kind::Video, Kind::Picture],
-            "plays a video or shows a picture",
-            "backdrop",
-            at,
-        );
         if let Some(condition) = object.get("if") {
             self.condition(condition, &join(at, "if"));
         }

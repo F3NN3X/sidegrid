@@ -1,5 +1,6 @@
-//! The user's own documents from before the first beta, by the names the formats have now. It goes out when no beta is left that has the
-//! old ones, with the line in `mod.rs` that says it is here and those that call it, one of them in `settings.rs` and one in `backup.rs`.
+//! The user's own documents from an earlier beta or before the first, by the names the formats have now, and without the fields that did
+//! nothing. It goes out when no beta is left that has the old ones, with the line in `mod.rs` that says it is here and those that call it,
+//! one of them in `settings.rs`, one in `backup.rs` and one in `copy.rs`.
 //!
 //! At a start, and after a backup is put back, each document is read once. One that has a name from before is written again with only
 //! its names changed, the way a save does it: a write that is cut off is finished at the next start, and the text as it was is kept in
@@ -163,6 +164,29 @@ const SETTINGS: [(&str, &str, &str); 17] = [
     ("sidegrid/web-page", "every", "minutes"),
 ];
 
+/// What did nothing on these elements, and what stands behind a card or a tile, isn't in the format any more.
+const GONE: [(&str, &[&str]); 3] = [
+    (
+        "size",
+        &[
+            "Blocks", "Chart", "Clock", "Col", "Divider", "Draw", "Fader", "Gauge", "Heading",
+            "Heat", "Meter", "Repeat", "Rings", "Row", "Spectrum", "Table", "Timeline", "Trend",
+            "Video", "Web",
+        ],
+    ),
+    (
+        "state",
+        &[
+            "Art", "Blocks", "Chart", "Clock", "Divider", "Draw", "Heat", "Meter", "Share",
+            "Spectrum", "Swatch", "Video", "Web",
+        ],
+    ),
+    ("format", &["Blocks", "Heat", "Rings"]),
+];
+/// So many rows of a list are drawn, and there are so many rings.
+const MOST_ROWS: f64 = 100.0;
+const MOST_RINGS: usize = 4;
+
 /// Whether anything was old.
 fn rename(root: &Path, kind: Kind, doc: &mut Node) -> bool {
     match kind {
@@ -221,13 +245,51 @@ fn rename(root: &Path, kind: Kind, doc: &mut Node) -> bool {
     }
 }
 
-/// What is called something else now, by what the schema calls the thing it is in.
+/// Takes out what did nothing, by what the schema calls the thing it is in, and brings down what was more than is drawn.
+fn without_gone(what: &str, node: &mut Node) -> bool {
+    let gone = GONE.iter().filter(|(_, of)| of.contains(&what));
+    let is_old = gone.fold(false, |old, (field, _)| node.drop(&[field]) | old);
+    let is_more = match what {
+        "Widget" | "Col" | "Row" => {
+            let had = node.drop(&["backdrop", "video"]);
+            // Without a picture there is nothing behind it.
+            let backdrop = node.field("backdrop");
+            let is_empty = backdrop.is_some_and(|b| b.get("image").is_none());
+            had | (is_empty && node.drop(&["backdrop"]))
+        }
+        "Rings" => match node.field("roles") {
+            Some(Node::List(roles)) if roles.len() > MOST_RINGS => {
+                roles.truncate(MOST_RINGS);
+                true
+            }
+            _ => false,
+        },
+        "Repeat" | "Table" => match node.field("limit") {
+            Some(Node::Plain(limit)) if limit.parse().is_ok_and(|n: f64| n > MOST_ROWS) => {
+                *limit = MOST_ROWS.to_string();
+                true
+            }
+            _ => false,
+        },
+        _ => false,
+    };
+    is_old | is_more
+}
+
+/// What is old in the thing that the schema calls this.
 fn rule(what: &str, node: &mut Node) -> bool {
+    without_gone(what, node) | renamed_in(what, node)
+}
+
+/// What is called something else now.
+fn renamed_in(what: &str, node: &mut Node) -> bool {
     match what {
         "Action" => {
             let is_memory = matches!(node.field("set"), Some(Node::Fields(_)));
-            is_memory && node.has_only("set") && node.call("set", "remember")
+            let is_renamed = is_memory && node.has_only("set") && node.call("set", "remember");
+            is_renamed | sends(node)
         }
+        "Bar" | "Fader" | "Toggle" => sends(node),
         "Meter" => node.call("hold", "linger") | node.call("scale", "axis"),
         "Spectrum" => node.call("hold", "linger"),
         "Clock" => node.call("seconds", "showSeconds"),
@@ -246,6 +308,15 @@ fn rule(what: &str, node: &mut Node) -> bool {
         "RailItem" => node.call("key", "title"),
         _ => false,
     }
+}
+
+/// The command for the brightness has the name of its value.
+fn sends(node: &mut Node) -> bool {
+    let is_old = node.text("do").as_deref() == Some("screen.dim");
+    if let (true, Some(command)) = (is_old, node.field("do")) {
+        *command = Node::Plain("\"screen.brightness\"".into());
+    }
+    is_old
 }
 
 /// What can be chosen for the widget of this name, as its file says it. Nothing when it isn't there: what was chosen is left as it is
@@ -436,6 +507,63 @@ mod tests {
             renamed(Path::new(""), Kind::Screens, br#"{"island":{"turn":1}"#),
             None
         );
+    }
+
+    /// What each element had that did nothing, and no more than that: the widget is as good as before.
+    #[test]
+    fn a_widget_from_an_earlier_beta_loses_what_did_nothing_and_is_drawn() {
+        let folder = Folder::new("gone");
+        let widget = |[video, only, still, size, state, format, more]: [&str; 7],
+                      limit: u32,
+                      dim: &str| {
+            format!(
+                r##"{{"format":1,"title":"Own","icon":"home","backdrop":{{"image":"media.cover"{video}}},
+                    "settings":[{{"type":"action","id":"tap","title":"A","default":{{"do":"{dim}","with":{{"value":5}}}}}}],
+                    "view":{{"col":[{{"row":[{{"text":"a","size":"L","state":"ok"}}]{still}}},{{"col":[{{"text":"c"}}],"box":"tile"{only}{size},"state":"ok"}},
+                        {{"gauge":"cpu.load","format":"1","state":"ok"{size}}},
+                        {{"blocks":"cpu.load"{size}{state}{format}}},
+                        {{"swatch":"#ff0000","size":"M"{state}}},
+                        {{"rings":["cpu.load"],"roles":["lit","series-2","series-3","series-4"{more}]{size}{format}}},
+                        {{"repeat":"drives","as":{{"text":"b"}},"limit":{limit}}},
+                        {{"fader":"screen.brightness","do":"{dim}"}}]}}}}"##
+            )
+        };
+        let old = widget(
+            [
+                r#","video":"obs.clip""#,
+                r#","backdrop":{"video":"obs.clip","drift":true}"#,
+                r#","backdrop":{"drift":true}"#,
+                r#","size":"M""#,
+                r#","state":"danger""#,
+                r#","format":"2""#,
+                r#","series-5","series-6""#,
+            ],
+            200,
+            "screen.dim",
+        );
+        let now = widget([""; 7], 100, "screen.brightness");
+        let file = "mine/widgets/own/widget.json";
+        folder.put(file, &old);
+        let store = Store::open(&folder.0, "2");
+        assert_eq!(folder.text(file), laid_out(&now));
+        assert!(store.aside().is_empty());
+        let own = Doc::new(Kind::Widgets, Some("own")).expect("a document");
+        assert!(store.read(&own).is_ok(), "it can be used");
+        assert_eq!(renamed(&folder.0, Kind::Widgets, now.as_bytes()), None);
+
+        // The list says of every element what its schema says.
+        let elements = sidegrid_formats::bundle::definition("Element").expect("elements");
+        for element in elements["oneOf"].as_array().expect("each of them") {
+            let title = element["$ref"]
+                .as_str()
+                .and_then(|to| to.split('/').next_back());
+            let title = title.expect("a name");
+            let schema = sidegrid_formats::bundle::definition(title).expect("a schema");
+            for (field, of) in &GONE[..2] {
+                let has = schema["properties"].get(field).is_some();
+                assert_ne!(has, of.contains(&title), "{title} {field}");
+            }
+        }
     }
 
     /// They look like a meter, an action and a preset, and are only names somebody chose.

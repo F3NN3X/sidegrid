@@ -381,24 +381,26 @@ fn a_remote_changes_the_displays_and_reads_nothing() {
         204
     );
     assert!(page.until("\"page\":\"one\"").is_some());
-    assert!(page.until("\"brightness\":40").is_some());
+    assert!(page.until("\"brightness\":40").is_some(), "by its old name");
+    assert_eq!(change(json!({ "display": "desk", "brightness": 30 })), 204);
+    assert!(page.until("\"brightness\":30").is_some());
     assert_eq!(change(json!({ "page": "none" })), 404);
     assert_eq!(change(json!({ "display": "other", "dim": 1 })), 404);
     assert_eq!(change(json!({})), 400);
     assert_eq!(change(json!({ "mute": 5 })), 204);
     // One thing that can't be, and none of it is done.
     for (wrong, status) in [
-        (json!({ "dim": 10, "page": "none" }), 404),
-        (json!({ "dim": 101 }), 422),
-        (json!({ "dim": 10, "mute": 10081 }), 422),
-        (json!({ "dim": 10, "mute": 1e300 }), 422),
+        (json!({ "brightness": 10, "page": "none" }), 404),
+        (json!({ "brightness": 101 }), 422),
+        (json!({ "brightness": 10, "mute": 10081 }), 422),
+        (json!({ "brightness": 10, "mute": 1e300 }), 422),
         (json!({ "dim": -1 }), 422),
     ] {
         assert_eq!(change(wrong.clone()), status, "{wrong}");
     }
     let key = format!("Bearer {remote}");
     let now = told(&server.ask("GET", "/api/control", &[("Authorization", &key)], b""));
-    assert_eq!(now["displays"][0]["brightness"], 40.0);
+    assert_eq!(now["displays"][0]["brightness"], 30.0);
     let token = format!("Bearer {remote}");
     let all = told(&server.ask("GET", "/api/control", &[("Authorization", &token)], b""));
     assert_eq!(all["displays"][0]["page"], "one");

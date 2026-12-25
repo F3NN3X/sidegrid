@@ -210,13 +210,6 @@ export type AnyIcon = IconName | Picture | Letters;
  */
 export type Picture = string;
 /**
- * What a state means. current is the one that's chosen, or going on now. up and down only say which way something went: they have the colours of ok and danger, and are never an alarm. The theme decides how it looks.
- *
- * This interface was referenced by `Formats`'s JSON-Schema
- * via the `definition` "StateWord".
- */
-export type StateWord = "ok" | "info" | "warning" | "danger" | "on" | "off" | "current" | "up" | "down";
-/**
  * One question to the connection: a path under its address. Fields and names in braces are filled in.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -230,6 +223,13 @@ export type Request = string | RequestOptions;
  * via the `definition` "Auth".
  */
 export type Auth = BearerAuth | BasicAuth | HeaderAuth | QueryAuth | SessionAuth;
+/**
+ * What a state means. current is the one that's chosen, or going on now. up and down only say which way something went: they have the colours of ok and danger, and are never an alarm. The theme decides how it looks.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "StateWord".
+ */
+export type StateWord = "ok" | "info" | "warning" | "danger" | "on" | "off" | "current" | "up" | "down";
 /**
  * When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit: a number, or the setting that has it, such as set.hot. Without any of them it never has a colour.
  *
@@ -256,37 +256,6 @@ export type ElementLevels =
        */
       low?: true;
     };
-/**
- * How a value is written. Left out, the unit decides.
- *
- * This interface was referenced by `Formats`'s JSON-Schema
- * via the `definition` "ValueFormat".
- */
-export type ValueFormat =
-  | "int"
-  | "1"
-  | "2"
-  | "3"
-  | "compact"
-  | "signed"
-  | "time"
-  | "hours"
-  | "days"
-  | "ago"
-  | "until"
-  | "clock"
-  | "seconds"
-  | "short"
-  | "day"
-  | "daynumber"
-  | "weekday"
-  | "letter"
-  | "date"
-  | "month"
-  | "d"
-  | "h"
-  | "m"
-  | "s";
 /**
  * The base unit of a number. Always this one, never a multiple: B/s and not KB/s, m and not km, Wh and not kWh. What is large or small is written in a unit that fits: 1500 m as 1.5 km, 0.4 m as 40 cm. B counts in thousands, iB in 1024. mm stays mm, as for rain.
  *
@@ -319,6 +288,37 @@ export type Unit =
   | "hPa"
   | "usd"
   | "dB";
+/**
+ * How a value is written. Left out, the unit decides.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ValueFormat".
+ */
+export type ValueFormat =
+  | "int"
+  | "1"
+  | "2"
+  | "3"
+  | "compact"
+  | "signed"
+  | "time"
+  | "hours"
+  | "days"
+  | "ago"
+  | "until"
+  | "clock"
+  | "seconds"
+  | "short"
+  | "day"
+  | "daynumber"
+  | "weekday"
+  | "letter"
+  | "date"
+  | "month"
+  | "d"
+  | "h"
+  | "m"
+  | "s";
 /**
  * How far back, in minutes: a number or a setting.
  *
@@ -980,10 +980,6 @@ export interface Art {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -993,14 +989,9 @@ export interface Art {
    */
   drop?: number;
   /**
-   * What it means right now: a word, a value that holds one, or a condition per word.
+   * A step, not pixels. The app makes everything as large as the card allows.
    */
-  state?:
-    | StateWord
-    | ValueName
-    | {
-        [k: string]: Condition;
-      };
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
   art: ValueName;
 }
 /**
@@ -1409,8 +1400,7 @@ export interface SessionOver {
  * via the `definition` "Backdrop".
  */
 export interface Backdrop {
-  image?: ValueName;
-  video?: ValueName;
+  image: ValueName;
   if?: Condition;
   /**
    * Moves slowly. Stands still when the user wants less movement.
@@ -1430,10 +1420,6 @@ export interface Bar {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -1442,6 +1428,10 @@ export interface Bar {
    * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
   /**
    * What it means right now: a word, a value that holds one, or a condition per word.
    */
@@ -1454,8 +1444,8 @@ export interface Bar {
   min?: Bound;
   max?: Bound;
   levels?: ElementLevels;
-  format?: ValueFormat;
   unit?: Unit;
+  format?: ValueFormat;
   do?: ValueName;
   /**
    * What else the command needs to know.
@@ -1490,10 +1480,6 @@ export interface Blocks {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -1502,19 +1488,9 @@ export interface Blocks {
    * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
-  /**
-   * What it means right now: a word, a value that holds one, or a condition per word.
-   */
-  state?:
-    | StateWord
-    | ValueName
-    | {
-        [k: string]: Condition;
-      };
   min?: Bound;
   max?: Bound;
   levels?: ElementLevels;
-  format?: ValueFormat;
   unit?: Unit;
   blocks: ValueName;
   minutes?: Minutes;
@@ -2107,10 +2083,6 @@ export interface Button {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -2119,6 +2091,10 @@ export interface Button {
    * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
   /**
    * What it means right now: a word, a value that holds one, or a condition per word.
    */
@@ -2300,10 +2276,6 @@ export interface Chart {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -2312,20 +2284,11 @@ export interface Chart {
    * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
-  /**
-   * What it means right now: a word, a value that holds one, or a condition per word.
-   */
-  state?:
-    | StateWord
-    | ValueName
-    | {
-        [k: string]: Condition;
-      };
   min?: Bound;
   max?: Bound;
   levels?: ElementLevels;
-  format?: ValueFormat;
   unit?: Unit;
+  format?: ValueFormat;
   chart: ValueName;
   at: Id;
   /**
@@ -2480,10 +2443,6 @@ export interface Clock {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -2492,15 +2451,6 @@ export interface Clock {
    * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
-  /**
-   * What it means right now: a word, a value that holds one, or a condition per word.
-   */
-  state?:
-    | StateWord
-    | ValueName
-    | {
-        [k: string]: Condition;
-      };
   clock: ValueName;
   showSeconds?: SwitchOrName;
   zone?: Template;
@@ -2517,10 +2467,6 @@ export interface Col {
    * What this part is called. Then it can be hidden on a card. Needs an id.
    */
   optional?: string;
-  /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
   /**
    * Its share of the room that is left.
    */
@@ -2580,10 +2526,6 @@ export interface Row {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -2642,10 +2584,6 @@ export interface Heading {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -2680,10 +2618,6 @@ export interface Text {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -2692,6 +2626,10 @@ export interface Text {
    * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
   /**
    * What it means right now: a word, a value that holds one, or a condition per word.
    */
@@ -2729,10 +2667,6 @@ export interface Number {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -2741,6 +2675,10 @@ export interface Number {
    * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
   /**
    * What it means right now: a word, a value that holds one, or a condition per word.
    */
@@ -2753,8 +2691,8 @@ export interface Number {
   min?: Bound;
   max?: Bound;
   levels?: ElementLevels;
-  format?: ValueFormat;
   unit?: Unit;
+  format?: ValueFormat;
   number: ValueName;
   /**
    * Without the unit.
@@ -2778,10 +2716,6 @@ export interface Stat {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -2790,6 +2724,10 @@ export interface Stat {
    * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
   /**
    * What it means right now: a word, a value that holds one, or a condition per word.
    */
@@ -2802,8 +2740,8 @@ export interface Stat {
   min?: Bound;
   max?: Bound;
   levels?: ElementLevels;
-  format?: ValueFormat;
   unit?: Unit;
+  format?: ValueFormat;
   stat: ValueName;
   label?: Template;
   icon?: Icon;
@@ -2826,10 +2764,6 @@ export interface Symbol {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -2838,6 +2772,10 @@ export interface Symbol {
    * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
   /**
    * What it means right now: a word, a value that holds one, or a condition per word.
    */
@@ -2867,10 +2805,6 @@ export interface Lamp {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -2879,6 +2813,10 @@ export interface Lamp {
    * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
   /**
    * What it means right now: a word, a value that holds one, or a condition per word.
    */
@@ -2903,10 +2841,6 @@ export interface Gauge {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -2927,8 +2861,8 @@ export interface Gauge {
   min?: Bound;
   max?: Bound;
   levels?: ElementLevels;
-  format?: ValueFormat;
   unit?: Unit;
+  format?: ValueFormat;
   gauge: ValueName;
   label?: Template;
   icon?: Icon;
@@ -2946,10 +2880,6 @@ export interface Rings {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -2970,7 +2900,6 @@ export interface Rings {
   min?: Bound;
   max?: Bound;
   levels?: ElementLevels;
-  format?: ValueFormat;
   unit?: Unit;
   /**
    * The values. A setting that is left empty is no ring.
@@ -2985,18 +2914,16 @@ export interface Rings {
     | [ValueName, ValueName, ValueName, ValueName];
   middle?: Element;
   /**
-   * The colour of each line, in the same order.
+   * The colour of each ring, in the same order.
    *
-   * @maxItems 6
+   * @maxItems 4
    */
   roles?:
     | []
     | [SeriesRole]
     | [SeriesRole, SeriesRole]
     | [SeriesRole, SeriesRole, SeriesRole]
-    | [SeriesRole, SeriesRole, SeriesRole, SeriesRole]
-    | [SeriesRole, SeriesRole, SeriesRole, SeriesRole, SeriesRole]
-    | [SeriesRole, SeriesRole, SeriesRole, SeriesRole, SeriesRole, SeriesRole];
+    | [SeriesRole, SeriesRole, SeriesRole, SeriesRole];
   /**
    * When each ring is there, in the same order: true, or a condition. The others have the room of one that isn't.
    *
@@ -3022,10 +2949,6 @@ export interface Range {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -3034,6 +2957,10 @@ export interface Range {
    * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
   /**
    * What it means right now: a word, a value that holds one, or a condition per word.
    */
@@ -3071,10 +2998,6 @@ export interface Meter {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -3083,15 +3006,6 @@ export interface Meter {
    * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
-  /**
-   * What it means right now: a word, a value that holds one, or a condition per word.
-   */
-  state?:
-    | StateWord
-    | ValueName
-    | {
-        [k: string]: Condition;
-      };
   meter: ValueName;
   /**
    * Stands instead of lies.
@@ -3146,10 +3060,6 @@ export interface Spectrum {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -3158,15 +3068,6 @@ export interface Spectrum {
    * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
-  /**
-   * What it means right now: a word, a value that holds one, or a condition per word.
-   */
-  state?:
-    | StateWord
-    | ValueName
-    | {
-        [k: string]: Condition;
-      };
   spectrum: ValueName;
   /**
    * How many bars it has. 0 or left out: as many as there is room for.
@@ -3215,10 +3116,6 @@ export interface Trend {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -3239,8 +3136,8 @@ export interface Trend {
   min?: Bound;
   max?: Bound;
   levels?: ElementLevels;
-  format?: ValueFormat;
   unit?: Unit;
+  format?: ValueFormat;
   /**
    * One value, or up to six.
    */
@@ -3325,10 +3222,6 @@ export interface Heat {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -3337,19 +3230,9 @@ export interface Heat {
    * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
-  /**
-   * What it means right now: a word, a value that holds one, or a condition per word.
-   */
-  state?:
-    | StateWord
-    | ValueName
-    | {
-        [k: string]: Condition;
-      };
   min?: Bound;
   max?: Bound;
   levels?: ElementLevels;
-  format?: ValueFormat;
   unit?: Unit;
   heat: ValueName;
   of: Id;
@@ -3375,10 +3258,6 @@ export interface Share {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -3388,14 +3267,9 @@ export interface Share {
    */
   drop?: number;
   /**
-   * What it means right now: a word, a value that holds one, or a condition per word.
+   * A step, not pixels. The app makes everything as large as the card allows.
    */
-  state?:
-    | StateWord
-    | ValueName
-    | {
-        [k: string]: Condition;
-      };
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
   share: ValueName;
   of: Id;
 }
@@ -3412,10 +3286,6 @@ export interface Swatch {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -3425,14 +3295,9 @@ export interface Swatch {
    */
   drop?: number;
   /**
-   * What it means right now: a word, a value that holds one, or a condition per word.
+   * A step, not pixels. The app makes everything as large as the card allows.
    */
-  state?:
-    | StateWord
-    | ValueName
-    | {
-        [k: string]: Condition;
-      };
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
   swatch: ValueName;
 }
 /**
@@ -3447,10 +3312,6 @@ export interface Repeat {
    * What this part is called. Then it can be hidden on a card. Needs an id.
    */
   optional?: string;
-  /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
   /**
    * Its share of the room that is left.
    */
@@ -3522,10 +3383,6 @@ export interface Table {
    * What this part is called. Then it can be hidden on a card. Needs an id.
    */
   optional?: string;
-  /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
   /**
    * Its share of the room that is left.
    */
@@ -3662,10 +3519,6 @@ export interface Timeline {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -3712,10 +3565,6 @@ export interface Image {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -3724,6 +3573,10 @@ export interface Image {
    * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
   /**
    * What it means right now: a word, a value that holds one, or a condition per word.
    */
@@ -3769,10 +3622,6 @@ export interface Video {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -3781,15 +3630,6 @@ export interface Video {
    * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
-  /**
-   * What it means right now: a word, a value that holds one, or a condition per word.
-   */
-  state?:
-    | StateWord
-    | ValueName
-    | {
-        [k: string]: Condition;
-      };
   video: ValueName;
   still?: ValueName;
   /**
@@ -3814,10 +3654,6 @@ export interface Web {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -3826,15 +3662,6 @@ export interface Web {
    * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
-  /**
-   * What it means right now: a word, a value that holds one, or a condition per word.
-   */
-  state?:
-    | StateWord
-    | ValueName
-    | {
-        [k: string]: Condition;
-      };
   web: Template;
   /**
    * Loads the page again after so many minutes: a number or a setting. 0 or left out: never.
@@ -3853,10 +3680,6 @@ export interface Fader {
    * What this part is called. Then it can be hidden on a card. Needs an id.
    */
   optional?: string;
-  /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
   /**
    * Its share of the room that is left.
    */
@@ -3878,8 +3701,8 @@ export interface Fader {
   min?: Bound;
   max?: Bound;
   levels?: ElementLevels;
-  format?: ValueFormat;
   unit?: Unit;
+  format?: ValueFormat;
   do: ValueName;
   /**
    * What else the command needs to know.
@@ -3903,10 +3726,6 @@ export interface Toggle {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -3915,6 +3734,10 @@ export interface Toggle {
    * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
   /**
    * What it means right now: a word, a value that holds one, or a condition per word.
    */
@@ -3947,10 +3770,6 @@ export interface Divider {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -3959,15 +3778,6 @@ export interface Divider {
    * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
-  /**
-   * What it means right now: a word, a value that holds one, or a condition per word.
-   */
-  state?:
-    | StateWord
-    | ValueName
-    | {
-        [k: string]: Condition;
-      };
   /**
    * Always true.
    */
@@ -3986,10 +3796,6 @@ export interface Draw {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -3998,15 +3804,6 @@ export interface Draw {
    * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
-  /**
-   * What it means right now: a word, a value that holds one, or a condition per word.
-   */
-  state?:
-    | StateWord
-    | ValueName
-    | {
-        [k: string]: Condition;
-      };
   draw: Id;
 }
 export interface Mix {
@@ -4841,10 +4638,6 @@ export interface ElementCommon {
    */
   optional?: string;
   /**
-   * A step, not pixels. The app makes everything as large as the card allows.
-   */
-  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
-  /**
    * Its share of the room that is left.
    */
   grow?: number;
@@ -4853,15 +4646,15 @@ export interface ElementCommon {
    * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
-  /**
-   * What it means right now: a word, a value that holds one, or a condition per word.
-   */
-  state?:
-    | StateWord
-    | ValueName
-    | {
-        [k: string]: Condition;
-      };
+}
+/**
+ * How the value of an element is written.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ElementFormat".
+ */
+export interface ElementFormat {
+  format?: ValueFormat;
 }
 /**
  * How a list is chosen from, and what happens when it's too long.
@@ -4899,8 +4692,36 @@ export interface ElementReading {
   min?: Bound;
   max?: Bound;
   levels?: ElementLevels;
-  format?: ValueFormat;
   unit?: Unit;
+}
+/**
+ * How large an element is.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ElementSize".
+ */
+export interface ElementSize {
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+}
+/**
+ * What an element means, for its colour.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ElementState".
+ */
+export interface ElementState {
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
 }
 /**
  * Ready-made choices for the elements a theme doesn't draw itself.
@@ -9145,6 +8966,10 @@ export interface WireControl {
   lock?: boolean;
   /**
    * How bright, in per cent.
+   */
+  brightness?: number;
+  /**
+   * What brightness was called first. The Stream Deck plugin that is out sends it.
    */
   dim?: number;
   /**
