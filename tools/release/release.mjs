@@ -91,6 +91,8 @@ function write() {
   for (const _ of [1, 2]) change("package-lock.json", `"version": "${old}"`, `"version": "${version}"`);
   const day = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   change("CHANGELOG.md", heading, `## ${version}, ${day}`);
+  // What a finished version gave the formats can't be taken back either. What only a beta has still can.
+  if (!isBeta(version)) execFileSync(process.execPath, ["tools/frozen.mjs", "--write"], { stdio: "inherit" });
   execFileSync("cargo", ["update", "--workspace", "--offline", "--quiet"], { stdio: "inherit" });
   git("commit", "--quiet", "--all", "--message", `chore: version ${version}`);
   console.log(`\n${branch} is there, with one commit.`);

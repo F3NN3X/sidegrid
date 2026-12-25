@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "title": "Drawn",
+  "about": "A widget whose script draws.",
+  "icon": "cpu",
+  "source": "lab",
+  "script": "view.js",
+  "reads": [
+    "cpu.load",
+    "this.drives"
+  ],
+  "draws": [
+    "spark"
+  ],
+  "layouts": {
+    "main": {
+      "col": [
+        {
+          "draw": "spark",
+          "grow": 1
+        }
+      ]
+    }
+  },
+  "settings": [
+    {
+      "type": "switch",
+      "id": "big",
+      "title": "Large",
+      "default": true
+    }
+  ],
+  "pick": [
+    {
+      "if": "set.big",
+      "use": "main"
+    }
+  ]
+}

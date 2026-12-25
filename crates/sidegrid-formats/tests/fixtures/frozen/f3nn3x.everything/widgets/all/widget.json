@@ -1,0 +1,863 @@
+{
+  "format": 1,
+  "title": "Everything",
+  "about": "Every element, every field, every form.",
+  "icon": "cpu",
+  "source": "lab",
+  "several": true,
+  "needs": {
+    "all": [
+      "cpu.load",
+      {
+        "any": [
+          "!cpu.temp",
+          {
+            "value": "cpu.temp",
+            "above": 50,
+            "below": "cpu.load"
+          }
+        ]
+      },
+      {
+        "value": "cpu.name",
+        "is": [
+          "a",
+          "b"
+        ],
+        "not": "c",
+        "has": "x"
+      },
+      {
+        "value": "cpu.power",
+        "is": 5,
+        "above": "auto"
+      }
+    ]
+  },
+  "idle": "Waiting for {cpu.name}",
+  "hint": "Check {cpu.load:int} and {cpu.temp of cpu.load}",
+  "backdrop": {
+    "image": "lab.cover",
+    "if": "cpu.load",
+    "drift": true
+  },
+  "settings": [
+    {
+      "type": "switch",
+      "id": "big",
+      "title": "Large",
+      "hint": "More room.",
+      "default": true
+    },
+    {
+      "type": "number",
+      "id": "rows",
+      "title": "Rows",
+      "if": "set.big",
+      "default": 5,
+      "min": 1,
+      "max": 20,
+      "step": 1,
+      "unit": "%"
+    },
+    {
+      "type": "choice",
+      "id": "league",
+      "title": "League",
+      "default": "NHL",
+      "options": [
+        {
+          "value": "NHL",
+          "title": "Ice hockey"
+        },
+        {
+          "value": "nba",
+          "title": "Basketball"
+        }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "days",
+      "title": "Days",
+      "many": true,
+      "default": [
+        "mon"
+      ],
+      "options": [
+        {
+          "value": "mon",
+          "title": "Monday"
+        },
+        {
+          "value": "tue",
+          "title": "Tuesday"
+        }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "pick",
+      "title": "One item",
+      "from": "lab.items",
+      "auto": true,
+      "default": ""
+    },
+    {
+      "type": "text",
+      "id": "label",
+      "title": "Label",
+      "default": "x",
+      "max": 40
+    },
+    {
+      "type": "time",
+      "id": "since",
+      "title": "Since",
+      "default": "2026-01-01T10:00"
+    },
+    {
+      "type": "value",
+      "id": "show",
+      "title": "Value",
+      "only": [
+        "number"
+      ],
+      "default": "cpu.load"
+    },
+    {
+      "type": "values",
+      "id": "shown",
+      "title": "Values",
+      "default": [
+        "cpu.load",
+        "cpu.temp"
+      ],
+      "max": 6
+    },
+    {
+      "type": "icon",
+      "id": "badge",
+      "title": "Badge",
+      "default": "cpu"
+    },
+    {
+      "type": "picture",
+      "id": "photo",
+      "title": "Photo"
+    },
+    {
+      "type": "action",
+      "id": "go",
+      "title": "When touched",
+      "default": {
+        "page": "main"
+      }
+    },
+    {
+      "type": "list",
+      "id": "keys",
+      "title": "Keys",
+      "max": 8,
+      "fields": [
+        {
+          "type": "text",
+          "id": "title",
+          "title": "Text",
+          "default": ""
+        },
+        {
+          "type": "icon",
+          "id": "icon",
+          "title": "Icon",
+          "default": "cpu"
+        },
+        {
+          "type": "action",
+          "id": "do",
+          "title": "When touched"
+        }
+      ],
+      "default": [
+        {
+          "title": "First",
+          "icon": "cpu",
+          "do": {
+            "page": "main"
+          }
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "id": "icons",
+      "title": "Your own names and icons",
+      "key": "row",
+      "fields": [
+        {
+          "type": "text",
+          "id": "row",
+          "title": "Item",
+          "default": ""
+        },
+        {
+          "type": "text",
+          "id": "name",
+          "title": "Name",
+          "default": ""
+        },
+        {
+          "type": "icon",
+          "id": "icon",
+          "title": "Icon",
+          "default": ""
+        }
+      ],
+      "default": [
+        {
+          "row": "id-1",
+          "name": "Mine",
+          "icon": "star"
+        }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "row",
+      "title": "One row, or the one in front",
+      "from": "lab.items",
+      "auto": "lab.item",
+      "default": "auto"
+    }
+  ],
+  "presets": [
+    {
+      "id": "small",
+      "title": "Small",
+      "settings": {
+        "big": false,
+        "rows": 3,
+        "league": "nba",
+        "days": [
+          "tue"
+        ],
+        "label": "y"
+      }
+    }
+  ],
+  "my": {
+    "open": "",
+    "page": 1,
+    "flag": false
+  },
+  "rest": 30,
+  "view": {
+    "col": [
+      {
+        "heading": "{cpu.name}",
+        "icon": "cpu",
+        "note": "{cpu.load of cpu.temp}"
+      },
+      {
+        "text": "{cpu.load:1} %",
+        "style": "chip",
+        "lines": 2,
+        "align": "center",
+        "state": "warning"
+      },
+      {
+        "text": "{set.label} {set.since} {my.page} {pages.main.title} {this.drives.disk-1.temp:1}",
+        "style": "label"
+      },
+      {
+        "number": "cpu.temp",
+        "bare": true,
+        "align": "end",
+        "min": 0,
+        "max": "auto",
+        "levels": {
+          "lit": 30,
+          "warning": 20,
+          "danger": 10,
+          "low": true
+        },
+        "format": "1",
+        "unit": "°C",
+        "state": {
+          "danger": {
+            "value": "cpu.temp",
+            "above": 90
+          },
+          "ok": "cpu.load"
+        }
+      },
+      {
+        "number": "set.show"
+      },
+      {
+        "number": "this.drives.disk-1.temp",
+        "min": 0,
+        "max": "cpu.load"
+      },
+      {
+        "number": "this.games.{set.league}"
+      },
+      {
+        "gauge": "this.games.{set.league}",
+        "label": "{set.league}"
+      },
+      {
+        "number": "this.games.{set.pick}"
+      },
+      {
+        "stat": "cpu.power",
+        "label": "{cpu.name}",
+        "icon": "{cpu.name}",
+        "over": true,
+        "size": "XL",
+        "grow": 3,
+        "drop": 2,
+        "state": "cpu.name",
+        "if": "set.big"
+      },
+      {
+        "row": [
+          {
+            "gauge": "cpu.load",
+            "label": "Load",
+            "icon": "cpu",
+            "levels": "load",
+            "min": 0,
+            "max": "cpu.load"
+          },
+          {
+            "bar": "cpu.temp",
+            "upright": true,
+            "blocks": 4,
+            "max": 100,
+            "levels": "temp",
+            "size": "S"
+          },
+          {
+            "stat": "cpu.clock",
+            "id": "clock",
+            "optional": "Clock",
+            "size": "XS",
+            "format": "compact",
+            "unit": "Hz",
+            "drop": 4
+          },
+          {
+            "number": "cpu.load@max",
+            "size": "XXL",
+            "levels": "full"
+          },
+          {
+            "symbol": "{set.badge}",
+            "spin": "lab.on"
+          },
+          {
+            "symbol": "bolt",
+            "fill": "cpu.load",
+            "spin": 30
+          },
+          {
+            "lamp": "lab.on"
+          },
+          {
+            "swatch": "lab.tone",
+            "if": "my.flag"
+          }
+        ],
+        "gap": 12,
+        "align": "start",
+        "justify": "between",
+        "grow": 2
+      },
+      {
+        "rings": [
+          "cpu.load",
+          "cpu.temp"
+        ],
+        "middle": {
+          "text": "{cpu.load:int}"
+        },
+        "roles": [
+          "series-1",
+          "lit"
+        ],
+        "levels": "load"
+      },
+      {
+        "range": [
+          "cpu.load",
+          "cpu.temp"
+        ],
+        "within": [
+          "cpu.power",
+          "cpu.clock"
+        ]
+      },
+      {
+        "meter": "lab.level",
+        "upright": true,
+        "min": -48,
+        "max": 0,
+        "levels": {
+          "warning": -20,
+          "danger": "set.rows"
+        },
+        "response": "quick",
+        "curve": "console",
+        "linger": 1.5,
+        "axis": "set.big"
+      },
+      {
+        "spectrum": "lab.wave",
+        "bands": "set.rows",
+        "min": -60,
+        "max": -12,
+        "tilt": 3,
+        "rise": 0.06,
+        "fall": 0.3,
+        "linger": 1,
+        "boost": true,
+        "gain": 1.4
+      },
+      {
+        "trend": [
+          "cpu.load",
+          "cpu.power"
+        ],
+        "minutes": 60,
+        "names": [
+          "Load",
+          "{cpu.name}"
+        ],
+        "axis": true,
+        "roles": [
+          "series-1",
+          "series-2"
+        ],
+        "scale": "log",
+        "id": "graph",
+        "optional": "Graph",
+        "lines": [
+          {
+            "at": 60
+          },
+          {
+            "at": "cpu.temp",
+            "role": "warning"
+          }
+        ]
+      },
+      {
+        "trend": "cpu.load@mean",
+        "minutes": "cpu.clock"
+      },
+      {
+        "trend": "lab.wave"
+      },
+      {
+        "chart": "lab.items",
+        "at": "since",
+        "of": [
+          "temp",
+          "share"
+        ],
+        "bars": "temp",
+        "icons": "kind",
+        "shade": "up",
+        "names": [
+          "Temperature",
+          "{cpu.name}"
+        ],
+        "roles": [
+          "lit",
+          "series-3"
+        ],
+        "axis": true,
+        "scale": "even"
+      },
+      {
+        "heat": "lab.items",
+        "of": "temp",
+        "rows": 7,
+        "square": true
+      },
+      {
+        "blocks": "cpu.load",
+        "minutes": 60,
+        "count": 30
+      },
+      {
+        "share": "lab.items",
+        "of": "share"
+      },
+      {
+        "repeat": "lab.items",
+        "fill": true,
+        "gap": 4,
+        "where": {
+          "value": "item.key",
+          "is": "{set.pick}"
+        },
+        "sort": "-item.temp",
+        "limit": "set.rows",
+        "overflow": "turn",
+        "every": 5,
+        "empty": "No items for {cpu.name}",
+        "state": "item.kind",
+        "as": {
+          "col": [
+            {
+              "text": "{item.name} {item.key} {item.from} {n}",
+              "style": "title"
+            },
+            {
+              "repeat": "set.days",
+              "as": {
+                "text": "{item} {up.name} {n}"
+              }
+            },
+            {
+              "image": "item.cover",
+              "style": "cover"
+            },
+            {
+              "swatch": "item.tone"
+            },
+            {
+              "stat": "item.temp",
+              "state": "item.kind"
+            },
+            {
+              "row": [
+                {
+                  "symbol": "{set.icons.{item.id}.icon}",
+                  "if": "set.icons.{item.id}.icon"
+                },
+                {
+                  "text": "{set.icons.{item.id}.name}"
+                }
+              ]
+            }
+          ],
+          "box": "tile",
+          "tint": "item.tone",
+          "backdrop": {
+            "image": "item.cover",
+            "if": "item.up",
+            "drift": false
+          },
+          "tap": [
+            {
+              "remember": {
+                "open": "{item.key}"
+              }
+            }
+          ]
+        },
+        "across": 3,
+        "wide": 80
+      },
+      {
+        "repeat": "set.shown",
+        "limit": 4,
+        "overflow": "scroll",
+        "as": {
+          "stat": "item"
+        }
+      },
+      {
+        "repeat": "pages",
+        "overflow": "cut",
+        "as": {
+          "text": "{item.title}",
+          "state": "item.state"
+        }
+      },
+      {
+        "repeat": "connections",
+        "as": {
+          "text": "{item.name} {item.id}",
+          "state": "item.state"
+        }
+      },
+      {
+        "table": "lab.items",
+        "where": "item.up",
+        "sort": "item.name",
+        "limit": 5,
+        "overflow": "more",
+        "empty": "None",
+        "state": "item.kind",
+        "tap": {
+          "do": "lab.press",
+          "with": {
+            "key": "{n}",
+            "name": "{item.name}",
+            "hard": false
+          }
+        },
+        "columns": [
+          {
+            "cell": {
+              "text": "{item.name}"
+            },
+            "head": "Name",
+            "align": "start",
+            "grow": 2
+          },
+          {
+            "cell": {
+              "number": "item.temp",
+              "max": 100
+            },
+            "head": "{cpu.name}",
+            "align": "end",
+            "drop": 1
+          },
+          {
+            "cell": {
+              "gauge": "item.temp"
+            },
+            "align": "center",
+            "drop": 2,
+            "grow": 0
+          }
+        ]
+      },
+      {
+        "timeline": "lab.items",
+        "at": "since",
+        "to": "until",
+        "lane": "lane",
+        "span": [
+          -6,
+          6
+        ],
+        "empty": "Nothing on",
+        "as": {
+          "text": "{item.name}"
+        }
+      },
+      {
+        "timeline": "lab.items",
+        "at": "since",
+        "to": "until",
+        "span": "day",
+        "as": {
+          "text": "{item.name}"
+        }
+      },
+      {
+        "clock": "lab.now",
+        "showSeconds": "lab.on",
+        "zone": "Europe/Oslo"
+      },
+      {
+        "clock": "lab.now",
+        "showSeconds": true
+      },
+      {
+        "image": "lab.cover",
+        "letters": "{cpu.name}",
+        "style": "avatar",
+        "fit": "cover",
+        "ratio": "16/9",
+        "align": "center",
+        "spin": 0
+      },
+      {
+        "image": "set.photo",
+        "style": "plain"
+      },
+      {
+        "video": "lab.clip",
+        "still": "lab.cover",
+        "sound": true,
+        "fit": "contain"
+      },
+      {
+        "video": "lab.cover"
+      },
+      {
+        "art": "lab.weather"
+      },
+      {
+        "web": "https://example.com/{set.label}"
+      },
+      {
+        "button": "Reset",
+        "icon": "cpu",
+        "tap": {
+          "do": "lab.reset"
+        }
+      },
+      {
+        "button": "{set.label}",
+        "tap": "set.go"
+      },
+      {
+        "fader": "lab.volume",
+        "do": "lab.level",
+        "with": {
+          "channel": "main"
+        },
+        "label": "Volume"
+      },
+      {
+        "toggle": "lab.muted",
+        "do": "lab.mute",
+        "label": "Mute"
+      },
+      {
+        "bar": "lab.volume",
+        "wave": true,
+        "do": "lab.level",
+        "with": {
+          "channel": "side"
+        }
+      },
+      {
+        "divider": true,
+        "drop": 1
+      },
+      {
+        "repeat": "set.keys",
+        "as": {
+          "button": "{item.title}",
+          "icon": "{item.icon}",
+          "tap": "item.do"
+        }
+      },
+      {
+        "number": "lab.items.{set.row}.temp"
+      },
+      {
+        "blocks": "lab.weather",
+        "well": "{set.label}"
+      },
+      {
+        "blocks": "lab.on",
+        "well": "on"
+      }
+    ],
+    "box": "tile",
+    "gap": 0,
+    "align": "end",
+    "justify": "start",
+    "tint": "lab.tone",
+    "backdrop": {
+      "image": "lab.cover",
+      "drift": true
+    },
+    "tap": [
+      {
+        "page": "{cpu.name}"
+      },
+      {
+        "screen": "main"
+      },
+      {
+        "remember": {
+          "open": "a",
+          "page": 1,
+          "flag": true
+        }
+      },
+      {
+        "do": "lab.press",
+        "with": {
+          "key": 1,
+          "name": "{cpu.name}",
+          "hard": false
+        }
+      },
+      {
+        "keys": [
+          {
+            "title": "{cpu.name}",
+            "icon": "cpu",
+            "tap": {
+              "page": "x"
+            }
+          },
+          {
+            "tap": [
+              {
+                "screen": "y"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "hold": {
+      "do": "lab.reset"
+    },
+    "swipe": {
+      "left": {
+        "do": "lab.reset"
+      },
+      "if": "set.big"
+    }
+  },
+  "layouts": {
+    "wide": {
+      "row": [
+        {
+          "text": "{cpu.name}"
+        },
+        {
+          "stat": "cpu.temp"
+        }
+      ],
+      "gap": 8
+    },
+    "small": {
+      "text": "{cpu.name}"
+    }
+  },
+  "pick": [
+    {
+      "below": {
+        "width": 200,
+        "height": 100
+      },
+      "use": "small"
+    },
+    {
+      "if": "set.big",
+      "use": "wide"
+    }
+  ],
+  "details": {
+    "open": "my.open",
+    "from": "lab.items",
+    "title": "{item.name}",
+    "view": {
+      "col": [
+        {
+          "text": "{item.name}"
+        },
+        {
+          "stat": "item.temp"
+        }
+      ]
+    },
+    "opens": [
+      {
+        "id": "hot",
+        "title": "When hot",
+        "when": {
+          "value": "item.temp",
+          "above": 80
+        },
+        "seconds": 20
+      }
+    ]
+  }
+}

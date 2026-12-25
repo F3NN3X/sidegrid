@@ -2,6 +2,7 @@
 
 ## Next
 
+- The formats are fixed: until Sidegrid 3.0 a widget, plugin, theme or screen that you make now is read by every version that comes. New versions only add to them.
 - What did nothing is gone from the files of widgets: a video behind a card, `size`, `state` and `format` on elements that don't use them, more than four colours for rings and more than 100 rows of a list. A picture behind a card has to name its picture. The command `screen.dim` is called `screen.brightness`. What you made with an earlier beta is carried over by itself, only a `view.js` of your own isn't. Whoever writes packages by hand takes these fields out.
 - A remote sets `brightness`, as it reads it.
 - `sidegrid check` says it as an error when a list of a plugin has a field called `key` or `from`: Sidegrid writes its own there.

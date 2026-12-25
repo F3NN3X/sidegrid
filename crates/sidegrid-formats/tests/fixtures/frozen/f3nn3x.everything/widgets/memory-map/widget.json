@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "title": "Memory map",
+  "about": "The programs that take the most memory, each as large as what it takes.",
+  "icon": "memory",
+  "size": { "min": { "width": 200, "height": 140 }, "usual": { "width": 420, "height": 260 } },
+  "needs": "programs",
+  "idle": "No programs are known",
+  "settings": [{ "type": "number", "id": "count", "title": "How many", "min": 1, "max": 30, "default": 12 }],
+  "my": { "picked": "" },
+  "script": "view.js",
+  "reads": ["programs"],
+  "draws": ["map"]
+}

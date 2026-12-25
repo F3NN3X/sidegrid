@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "displays": [
+    {
+      "id": "desk",
+      "title": "Desk monitor",
+      "kind": "window",
+      "monitor": "Example 27",
+      "path": "\\\\?\\DISPLAY#EXA0027#5&1a2b3c4&0&UID4352#{e6f07b5f-ee97-4a90-b076-33f57bf4eaa7}",
+      "screen": "sidegrid/starter",
+      "page": "pc",
+      "rules": true,
+      "rest": 5,
+      "dots": true,
+      "cursor": false,
+      "pinned": true,
+      "island": true,
+      "effects": "calm",
+      "fps": 30,
+      "blur": true,
+      "glide": true,
+      "glow": false,
+      "brightness": 80,
+      "idle": { "minutes": 10, "brightness": 20 },
+      "shift": true,
+      "refresh": true,
+      "answer": false,
+      "press": false,
+      "touch": { "slop": 12, "hold": 500, "swipe": 80, "flick": 600, "together": 40, "predict": 16 },
+      "panel": {
+        "port": "PCIROOT(0)#PCI(1400)#USBROOT(0)-4.2",
+        "width": 800,
+        "height": 480,
+        "turn": 90,
+        "flipX": false,
+        "flipY": true,
+        "points": [
+          { "touch": [0.1, 0.12], "at": [0.1, 0.1] },
+          { "touch": [0.9, 0.12], "at": [0.9, 0.1] },
+          { "touch": [0.9, 0.88], "at": [0.9, 0.9] },
+          { "touch": [0.1, 0.88], "at": [0.1, 0.9] }
+        ]
+      },
+      "key": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    { "id": "tablet", "title": "Tablet", "kind": "page", "screen": "sidegrid/starter" }
+  ]
+}
