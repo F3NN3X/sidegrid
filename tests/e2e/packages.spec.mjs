@@ -107,12 +107,19 @@ test("a package is asked about, held when it has code, and goes", async ({ page 
   await giveToken(page, token);
   // The page asks every five seconds.
   await expect(row).toContainText("Its files were changed", { timeout: 15_000 });
-  await row.getByRole("button", { name: "Look at it" }).click();
+  // From the grid it is looked at beside the others.
+  await section.getByRole("radio", { name: "Grid" }).click();
+  const box = section.locator('[data-package="acme.box"]');
+  await expect(box).toContainText("Off, files changed");
+  await box.click();
+  await page.getByRole("complementary", { name: "Details" }).getByRole("button", { name: "Look at it" }).click();
   const use = section
     .getByRole("region", { name: "Use Box as it is now" })
     .getByRole("button", { name: "Hold to use" });
   await use.dispatchEvent("click");
   await use.dispatchEvent("click");
+  await expect(box).toContainText("0.2.1");
+  await section.getByRole("radio", { name: "Details" }).click();
   await expect(row).toContainText("0.2.1");
   await expect(row).not.toContainText("Its files were changed");
 
@@ -244,4 +251,65 @@ test("they are found among many, opened beside the others, and the view stays", 
   await section.getByRole("radio", { name: "Details" }).click();
   await expect(details).toBeHidden();
   await expect(section.getByRole("row", { name: "Alder" })).toHaveAttribute("aria-current", "true");
+});
+
+test("what goes on meanwhile takes nobody away from where they are", async ({ page }) => {
+  let updates = { looking: false, current: true, waits: 0, stopped: 0, packages: [], done: [] };
+  await page.route("**/api/market-updates", (route) => route.fulfill({ json: updates }));
+  const asks = (id) => {
+    updates = { ...updates, packages: [{ id, state: "asks", version: "9.0.0", say: "It asks for something first." }] };
+  };
+  await openInstalled(page, "grid");
+  const section = page.locator("section", { has: page.getByRole("heading", { name: "Packages" }) });
+  const details = page.getByRole("complementary", { name: "Details" });
+  const tile = (id) => section.locator(`[data-package="acme.${id}"]`);
+  const search = section.getByLabel("Search what is installed");
+  for (const [id, title] of [
+    ["fern", "Fern"],
+    ["flint", "Flint"],
+    ["frost", "Frost"],
+  ]) {
+    // What is installed is shown, also when something else was looked for.
+    if (await search.isVisible()) await search.fill("nothing like that");
+    await lookAt(section, made("widget", `acme.${id}`));
+    const question = section.getByRole("region", { name: `Install ${title}` });
+    await question.getByRole("button", { name: "Install" }).click();
+    await expect(tile(id)).toBeVisible();
+  }
+
+  // Another order leaves the focus where it is.
+  await tile("fern").click();
+  await details.getByRole("button", { name: "Close" }).click();
+  await expect(tile("fern")).toBeFocused();
+  await page.locator("main").focus();
+  asks("acme.flint");
+  await expect(section.getByRole("list", { name: "Look at these first" })).toContainText("Flint", { timeout: 15_000 });
+  await expect(page.locator("main")).toBeFocused();
+
+  // Who chose another one while one is being removed stays with that.
+  let go;
+  const held = new Promise((done) => {
+    go = done;
+  });
+  await page.route("**/api/packages/acme.frost", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await tile("frost").click();
+  await details.getByRole("button", { name: "Remove Frost" }).click();
+  await details.getByRole("button", { name: "Remove", exact: true }).click();
+  await tile("fern").click();
+  go();
+  await expect(tile("frost")).toBeHidden();
+  await expect(details.getByRole("heading", { name: "Fern" })).toBeVisible();
+
+  // A question stays open where it was asked until it is answered.
+  await section.getByRole("radio", { name: "Details" }).click();
+  const fern = section.getByRole("row", { name: "Fern" });
+  await fern.getByRole("button", { name: "Remove Fern" }).click();
+  asks("acme.fern");
+  await expect(fern).toContainText("Version 9.0.0 is there.", { timeout: 15_000 });
+  await expect(fern).toContainText("Remove Fern?");
+  await fern.getByRole("button", { name: "Keep" }).click();
+  await expect(section.getByRole("table", { name: "Look at these first" })).toContainText("Fern");
 });

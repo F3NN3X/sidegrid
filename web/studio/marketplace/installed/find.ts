@@ -18,6 +18,12 @@ export interface Item {
   isBehind?: boolean;
 }
 
+/** As much of one as it is looked for by. Of what was just installed no more is known yet. */
+interface Findable {
+  own: Pick<WirePackage, "id" | "title" | "author" | "inside">;
+  listed?: WireMarketPackage;
+}
+
 export interface Word {
   word: string;
   /** It isn't used, or something of it isn't. */
@@ -50,7 +56,7 @@ export function wordOf({ own, update, isBehind }: Item): Word | undefined {
 }
 
 /** Those of KINDS that are in it. When its files can't be read it is what Themely says. */
-export function kindsOf({ own: { inside }, listed }: Item): readonly string[] {
+export function kindsOf({ own: { inside }, listed }: Findable): readonly string[] {
   if (!inside) return listed?.kinds ?? [];
   const has: Record<string, boolean> = {
     plugin: inside.plugin,
@@ -80,18 +86,18 @@ export function insideOf({ inside }: WirePackage): string {
 export const madeBy = ({ version, author }: WirePackage) =>
   [version, author && `by ${author}`].filter(Boolean).join(" ");
 
-const placeOf = (item: Item) => {
+const placeOf = (item: Findable) => {
   const [first] = kindsOf(item);
   const at = KINDS.findIndex(({ id }) => id === first);
   return at < 0 ? KINDS.length : at;
 };
-const byName = ({ own: a }: Item, { own: b }: Item) =>
+const byName = ({ own: a }: Findable, { own: b }: Findable) =>
   a.title.localeCompare(b.title, undefined, { numeric: true }) || a.id.localeCompare(b.id);
 
 /** Those of a kind that have each word somewhere. `kind` left out: of all kinds. */
-export function found(all: readonly Item[], asked: string, kind: string | undefined, sort: Sort): Item[] {
+export function found<T extends Findable>(all: readonly T[], asked: string, kind: string | undefined, sort: Sort): T[] {
   const words = wordsIn(asked);
-  const fits = ({ own: { id, title, author, inside } }: Item) => {
+  const fits = ({ own: { id, title, author, inside } }: T) => {
     const names = [...(inside?.widgets ?? []), ...(inside?.themes ?? []), ...(inside?.screens ?? [])];
     const text = [title, id, author, ...names.map((one) => one.title)].join(" ").toLowerCase();
     return words.every((word) => text.includes(word));
@@ -107,17 +113,23 @@ export interface Group {
   items: Item[];
 }
 
+const [FIRST, USUAL, SHARED] = ["Look at these first", "Installed packages", "Shared files"];
+const GROUPS = [
+  { title: FIRST },
+  { title: USUAL },
+  {
+    title: SHARED,
+    about: "Somebody exported these, or they were a file by themselves. No publisher stands behind them.",
+  },
+];
+/** The title of the group that each stays in for now, by its id. */
+export type Held = ReadonlyMap<string, string>;
+
 /** First those that wait for the user, then those from a publisher, and what somebody exported or was a file by itself. */
-export function grouped(items: readonly Item[]): Group[] {
-  const waits = (item: Item) => wordOf(item)?.waits === true;
-  const rest = items.filter((item) => !waits(item));
-  return [
-    { title: "Look at these first", items: items.filter(waits) },
-    { title: "Installed packages", items: rest.filter(({ own }) => !own.shared) },
-    {
-      title: "Shared files",
-      about: "Somebody exported these, or they were a file by themselves. No publisher stands behind them.",
-      items: rest.filter(({ own }) => own.shared),
-    },
-  ].filter((group) => group.items.length > 0);
+export function grouped(items: readonly Item[], held: Held = new Map()): Group[] {
+  const groupOf = (item: Item) =>
+    held.get(item.own.id) ?? (wordOf(item)?.waits ? FIRST : item.own.shared ? SHARED : USUAL);
+  return GROUPS.map((group) => ({ ...group, items: items.filter((item) => groupOf(item) === group.title) })).filter(
+    (group) => group.items.length > 0,
+  );
 }

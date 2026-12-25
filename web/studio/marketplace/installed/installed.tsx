@@ -1,4 +1,4 @@
-import { Fragment, type KeyboardEvent, useEffect, useMemo, useRef } from "react";
+import { Fragment, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import type { WirePackage } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Choice } from "../../../ui/choice.tsx";
@@ -13,7 +13,7 @@ import { beside } from "../../pick/beside.ts";
 import { ask } from "../../server.ts";
 import type { Here } from "../packages.ts";
 import { KINDS } from "../words.ts";
-import { found, grouped, type Item, kindsOf, SORTS, type Sort } from "./find.ts";
+import { found, grouped, type Held, type Item, kindsOf, SORTS, type Sort } from "./find.ts";
 import styles from "./installed.module.css";
 import { News } from "./news.tsx";
 import { Package } from "./package.tsx";
@@ -44,7 +44,14 @@ export function Installed({ here: { packages, unread }, handling, shown, asked }
 
   const items = packages.map(itemOf);
   const some = found(items, typed, kind, sort);
-  const groups = grouped(some);
+  /** Those that are in use in Details, with the group they were in then. */
+  const [held, setHeld] = useState<Held>(new Map());
+  const hold = (id: string, group: string, isUsed: boolean) =>
+    setHeld((before) => {
+      const others = [...before].filter(([one]) => one !== id);
+      return new Map(isUsed ? [...others, [id, group]] : others);
+    });
+  const groups = grouped(some, held);
   const inOrder = groups.flatMap((group) => group.items.map(({ own }) => own.id));
 
   // What was asked about one isn't there any more when somebody comes back.
@@ -62,9 +69,7 @@ export function Installed({ here: { packages, unread }, handling, shown, asked }
   const isHidden = asked !== undefined && packages.some(({ id }) => id === asked) && !inOrder.includes(asked);
   // biome-ignore lint/correctness/useExhaustiveDependencies: once for each that is asked for. What is typed after that counts.
   useEffect(() => {
-    if (!isHidden) return;
-    shown.setTyped("");
-    shown.setKind(undefined);
+    if (isHidden) shown.setAll();
   }, [asked]);
 
   const tileOf = (id: string) => box.current?.querySelector<HTMLElement>(`[data-package="${CSS.escape(id)}"]`);
@@ -77,15 +82,20 @@ export function Installed({ here: { packages, unread }, handling, shown, asked }
   /** The one that was chosen last, and where it was among the others. */
   const last = useRef<{ id: string; at: number }>(undefined);
   if (asked !== undefined && inOrder.includes(asked)) last.current = { id: asked, at: inOrder.indexOf(asked) };
-  const ids = inOrder.join(" ");
+  const isGone = last.current !== undefined && !packages.some(({ id }) => id === last.current?.id);
+  const before = useRef(asked);
   // The keys go on from it when the details are closed, and from the next one when it was removed.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: when none is chosen any more, and when one is gone.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only then. In another order nothing has the focus that hadn't.
   useEffect(() => {
-    if (asked !== undefined || !last.current || !document.activeElement?.matches("body, main")) return;
+    const isClosed = before.current !== undefined && asked === undefined;
+    before.current = asked;
+    if (asked !== undefined || !last.current || !(isClosed || isGone)) return;
     const { id, at } = last.current;
+    if (isGone) last.current = undefined;
+    if (!document.activeElement?.matches("body, main")) return;
     const next = inOrder.includes(id) ? id : inOrder[Math.min(at, inOrder.length - 1)];
     if (next !== undefined) tileOf(next)?.focus();
-  }, [asked, ids]);
+  }, [asked, isGone]);
   const first = [asked, last.current?.id].find((id) => id !== undefined && inOrder.includes(id)) ?? inOrder[0];
 
   const onChoose = (id: string) => replace("marketplace", "installed", id);
@@ -93,10 +103,6 @@ export function Installed({ here: { packages, unread }, handling, shown, asked }
     // Nobody who only looks at them in another way is asking for one.
     if (isWhole) replace("marketplace", "installed");
     shown.setView(next);
-  };
-  const onAll = () => {
-    shown.setTyped("");
-    shown.setKind(undefined);
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -118,21 +124,24 @@ export function Installed({ here: { packages, unread }, handling, shown, asked }
     event.preventDefault();
   };
 
-  const kinds = useMemo(() => {
-    const countOf = (id: string) => items.filter((item) => kindsOf(item).includes(id)).length;
-    return [
-      { value: ALL, title: `All ${items.length}` },
-      ...KINDS.map(({ id, title }) => ({ value: id, title: `${title} ${countOf(id)}`, count: countOf(id) }))
-        // The one that is chosen can have lost its last one.
-        .filter(({ value, count }) => count > 0 || value === kind),
-    ];
-  }, [items, kind]);
+  const countOf = (id: string) => items.filter((item) => kindsOf(item).includes(id)).length;
+  const kinds = [
+    { value: ALL, title: `All ${items.length}` },
+    ...KINDS.map(({ id, title }) => ({ value: id, title: `${title} ${countOf(id)}`, count: countOf(id) }))
+      // The one that is chosen can have lost its last one.
+      .filter(({ value, count }) => count > 0 || value === kind),
+  ];
 
   const listOf = (title: string, all: readonly Item[]) =>
     isWhole ? (
       <Rows label={title}>
         {all.map((item) => (
-          <Package key={item.own.id} on={item.own.id === asked} {...wholeOf(item)} />
+          <Package
+            key={item.own.id}
+            on={item.own.id === asked}
+            {...wholeOf(item)}
+            onUse={(isUsed) => hold(item.own.id, title, isUsed)}
+          />
         ))}
       </Rows>
     ) : (
@@ -234,7 +243,7 @@ export function Installed({ here: { packages, unread }, handling, shown, asked }
       {packages.length > 0 && some.length === 0 && (
         <Empty icon="search" title="No package is about that">
           <p>Names, publishers and what is in a package are looked through.</p>
-          <Button onClick={onAll}>Show all</Button>
+          <Button onClick={shown.setAll}>Show all</Button>
         </Empty>
       )}
     </section>

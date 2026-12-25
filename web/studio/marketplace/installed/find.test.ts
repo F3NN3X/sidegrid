@@ -80,4 +80,7 @@ test("what waits for the user is first, and shared files are by themselves", () 
     ["Shared files", ["Garden"]],
   ]);
   expect(grouped([])).toEqual([]);
+  // One that is in use stays where it is.
+  const held = new Map([["acme.asks", "Installed packages"]]);
+  expect(grouped([item("Asks", {}, update("asks"))], held).map(({ title }) => title)).toEqual(["Installed packages"]);
 });

@@ -129,7 +129,7 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
     look: here.look,
     market,
     account: account.now,
-    asked: sentFor,
+    shown: shownAs,
     onGet: get,
     onScreens: setShown,
   });

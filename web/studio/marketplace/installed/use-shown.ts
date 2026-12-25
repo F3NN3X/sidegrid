@@ -23,6 +23,11 @@ export function useShown() {
     kind,
     setTyped,
     setKind,
+    /** Nothing is looked for any more. */
+    setAll: () => {
+      setTyped("");
+      setKind(undefined);
+    },
     setView: (next: View) => {
       setView(next);
       keep("packages.view", next);

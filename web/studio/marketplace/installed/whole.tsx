@@ -48,6 +48,8 @@ export interface WholeProps {
   onScreens: () => void;
   /** `data`: what it kept goes too. */
   onRemove: (data: boolean) => Promise<unknown>;
+  /** Something is asked or open in it, which would be gone if it was drawn in another place. */
+  onUse?: (isUsed: boolean) => void;
 }
 
 /** Undefined until it is known, and null when nobody can say. */
@@ -97,12 +99,20 @@ export function useWhole({
   onAgain,
   onScreens,
   onRemove,
+  onUse,
 }: WholeProps) {
   const [asked, setAsked] = useState(false);
   const [isOpen, setOpen] = useState(false);
   const [data, setData] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const uses = useUses(own.id, asked || isOpen);
+  const isUsed = asked || isOpen;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: when that begins and when it ends.
+  useEffect(() => {
+    if (!isUsed) return;
+    onUse?.(true);
+    return () => onUse?.(false);
+  }, [isUsed]);
   const remove = async () => {
     await onRemove(data);
     setAsked(false);
