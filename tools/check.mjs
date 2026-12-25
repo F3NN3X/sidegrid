@@ -30,13 +30,16 @@ const ROWS = {
 function partsOfRust() {
   const files = readdirSync("crates/sidegrid-server/tests").filter((file) => file.endsWith(".rs"));
   const half = (which) => files.filter((_, at) => at % 2 === which).map((file) => ` --test ${file.slice(0, -3)}`);
+  // What the server's tests start. A test run of all packages builds these by itself.
+  const needs =
+    "cargo build --locked --quiet -p sidegrid-server -p sidegrid-scripts -p sidegrid-agent -p sidegrid-formats --bins --example started --example looked_at";
   const server = "cargo test -p sidegrid-server --locked --quiet";
   const [format, lint, , packages] = ROWS.rust;
   return {
     lint: [format, lint, packages],
     others: [["rust tests", "cargo test --workspace --exclude sidegrid-server --locked --quiet"]],
-    "server-1": [["rust tests", `${server} --lib --bins${half(0).join("")}`]],
-    "server-2": [["rust tests", `${server}${half(1).join("")}`]],
+    "server-1": [["rust tests", `${needs} && ${server}${half(0).join("")}`]],
+    "server-2": [["rust tests", `${needs} && ${server} --lib --bins${half(1).join("")}`]],
   };
 }
 
