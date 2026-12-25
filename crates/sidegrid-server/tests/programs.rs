@@ -25,7 +25,7 @@ fn program() -> String {
     let file = server.with_file_name("examples").join("started.exe");
     assert!(
         file.is_file(),
-        "build it first: cargo build -p sidegrid-server --example started"
+        "build it first: cargo build -p sidegrid-build --example started"
     );
     file.to_str().expect("a path").to_string()
 }

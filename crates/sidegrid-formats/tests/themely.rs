@@ -37,13 +37,15 @@ impl Drop for Scratch {
 impl Themely {
     fn start() -> Self {
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-        // Cargo builds the examples with the tests, beside them.
+        // Cargo builds the examples with the tests, somewhere above them.
         let own = std::env::current_exe().expect("this program");
-        let built = own.parent().and_then(Path::parent).expect("a folder");
-        let program = built.join("examples/looked_at.exe");
+        let mut all = own
+            .ancestors()
+            .map(|folder| folder.join("examples/looked_at.exe"));
+        let program = all.find(|path| path.is_file());
         let mut command = Command::new("node");
         command.arg(root.join("../../tools/themely/themely.mjs"));
-        if program.is_file() {
+        if let Some(program) = program {
             command.arg("--program").arg(program);
         }
         let mut child = command

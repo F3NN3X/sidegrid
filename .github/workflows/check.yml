@@ -7,6 +7,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # Without what a debugger reads, and with the linker that comes with Rust, the tests are built in half the time.
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER: rust-lld
+
 concurrency:
   group: check-${{ github.ref }}
   # On main each run ends: it saves the cache that the pull requests begin with.
@@ -14,7 +19,7 @@ concurrency:
 
 jobs:
   # The parts of `npm run check`, each on a machine of its own. The browser run on one alone took as long as all the rest together, and what
-  # it tests was late now and then because of that.
+  # it tests was late now and then because of that. Rust on one alone took 18 minutes.
   row:
     name: ${{ matrix.row }}${{ matrix.part && format(' {0}', matrix.part) }}
     runs-on: windows-latest
@@ -23,12 +28,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - row: web
-          - row: rust
-          - { row: browser, part: 1/4 }
-          - { row: browser, part: 2/4 }
-          - { row: browser, part: 3/4 }
-          - { row: browser, part: 4/4 }
+          - { row: web, cache: web }
+          - { row: rust, part: lint, cache: rust-lint }
+          - { row: rust, part: others, cache: rust }
+          - { row: rust, part: server-1, cache: rust, reads: true }
+          - { row: rust, part: server-2, cache: rust, reads: true }
+          - { row: browser, part: 1/4, cache: browser }
+          - { row: browser, part: 2/4, cache: browser, reads: true }
+          - { row: browser, part: 3/4, cache: browser, reads: true }
+          - { row: browser, part: 4/4, cache: browser, reads: true }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -37,10 +45,10 @@ jobs:
           cache: npm
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          # The parts of the browser run build the same.
-          shared-key: ${{ matrix.row }}
+          # Parts that build the same share one. Those that only read it say so.
+          shared-key: ${{ matrix.cache }}
           # GitHub keeps 10 GB. One from each pull request pushes out that of main, and then everybody builds from nothing.
-          save-if: ${{ github.ref == 'refs/heads/main' && (!matrix.part || matrix.part == '1/4') }}
+          save-if: ${{ github.ref == 'refs/heads/main' && !matrix.reads }}
       - run: npm ci
       - if: matrix.row == 'browser'
         run: npx playwright install chromium
