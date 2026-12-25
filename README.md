@@ -60,7 +60,7 @@ http://127.0.0.1:3922/?kiosk=1&profile=<profile id>
 
 ## Limitations
 
-InfoPanel Studio never left beta, so there are rough edges.
+The last version is a beta, so there are rough edges.
 
 - It runs on Windows only.
 - The sensors come from the data source, InfoPanel (a version with the Data API) or Rust Panel. When it is not installed, not running or its Data API is off, widgets show dashes or zeros. Importing **Installed in InfoPanel** profiles reads InfoPanel's data folder, so it isn't offered when the data source is Rust Panel: import a `.infopanel` file instead. If a sensor is renamed after a driver or hardware change, pick it again in the widget's Data tab.
