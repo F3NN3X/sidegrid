@@ -34,11 +34,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        id: node
         with:
           node-version: 24
           cache: npm
-      # A push to main is nearly always a pull request that passed a moment ago, with the same files to the byte. Then only the caches are
-      # looked at, and a part runs where its cache isn't there yet: only main saves them.
+      # A push to main is nearly always a pull request that passed a moment ago, with the same files to the byte. Then a part only runs where
+      # its cache isn't there yet: only main saves them.
       - id: checked
         if: github.event_name == 'push'
         shell: bash
@@ -48,7 +49,6 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         id: cache
         with:
-          lookup-only: ${{ steps.checked.outputs.same == 'true' }}
           # The parts of the browser run build the same.
           shared-key: ${{ matrix.row }}
           # GitHub keeps 10 GB. One from each pull request pushes out that of main, and then everybody builds from nothing.
@@ -56,7 +56,8 @@ jobs:
       - id: need
         if: steps.checked.outputs.same != 'true' || steps.cache.outputs.cache-hit != 'true'
         run: echo "run=true" >> $env:GITHUB_OUTPUT
-      - if: steps.need.outputs.run
+      # Also for its own cache, which setup-node saves whatever is in it.
+      - if: steps.need.outputs.run || steps.node.outputs.cache-hit != 'true'
         run: npm ci
       - if: steps.need.outputs.run && matrix.row == 'browser'
         run: npx playwright install chromium
@@ -72,16 +73,7 @@ jobs:
     steps:
       - run: apk add --no-cache git musl-dev
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - id: checked
-        if: github.event_name == 'push'
-        run: |
-          apk add --no-cache nodejs github-cli
-          git config --global --add safe.directory "$PWD"
-          node tools/checked.mjs >> "$GITHUB_OUTPUT"
-        env:
-          GH_TOKEN: ${{ github.token }}
-      - if: steps.checked.outputs.same != 'true'
-        run: cargo test --release --locked -p sidegrid-checker
+      - run: cargo test --release --locked -p sidegrid-checker
 
   # The name is what the rule on main requires.
   check:
@@ -107,4 +99,5 @@ jobs:
         with:
           name: checked-${{ steps.tree.outputs.tree }}
           path: tree.txt
+          overwrite: true
           retention-days: 14
