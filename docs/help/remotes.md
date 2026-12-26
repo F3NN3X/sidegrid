@@ -9,9 +9,9 @@ If you want it the other way round, and press the keys of your Stream Deck on a 
 
 ## Let one in
 
-1. Start the remote. It shows a code of six letters, which is good for ten minutes.
-2. Under [Screens](studio:screens), press **Add a display**, then **A browser or another device**.
-3. Type the code, and choose **A remote** under **What it is**.
+1. Start the remote. It shows a code of six letters, which is good for ten minutes. On a Stream Deck, put a key from **Themely** on it, and press **Get a code** in the settings of that key.
+2. Under [Screens](studio:screens), press **Connect a Stream Deck or another remote**. It is below your screens, beside **Remotes**. Your displays and screens stay as they are.
+3. Type the code.
 4. Give it a name, choose whether it [may read values](#let-it-read-values), and press **Let in**.
 
 It is now under **Remotes**, below your screens. There you also see whether it is connected.

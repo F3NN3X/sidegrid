@@ -12,12 +12,13 @@ import { send, whyNot } from "../../server.ts";
 import styles from "./let-in.module.css";
 
 const NEW = "new display";
-const REMOTE = "remote";
+/** Also said by who already knows that it is one. */
+export const REMOTE = "remote";
 const EDITOR = "editor";
 /** How each is let in, and what it is called. */
 const WAYS = {
   [NEW]: { path: "/api/displays/pair", word: "The display", usual: "Kitchen tablet" },
-  [REMOTE]: { path: "/api/remotes/pair", word: "The remote", usual: "Phone" },
+  [REMOTE]: { path: "/api/remotes/pair", word: "The remote", usual: "Stream Deck" },
   [EDITOR]: { path: "/api/editors/pair", word: "The PC", usual: "Laptop" },
 };
 const isWay = (kind: string): kind is keyof typeof WAYS => Object.hasOwn(WAYS, kind);
@@ -32,7 +33,7 @@ export const READS = {
 
 interface Props {
   displays: WireDisplays["displays"];
-  /** The one that is to come back. Left out: a new one. */
+  /** The display that is to come back, or REMOTE. Left out: a new display. */
   which?: string;
   /** Other devices may open the page too. */
   others: boolean;
@@ -84,7 +85,7 @@ export function LetIn({ displays, which, others, editors, onClose, onDone }: Pro
 
   return (
     <Dialog
-      title="Add a display"
+      title={kind === REMOTE ? "Let a remote in" : "Add a display"}
       help={kind === REMOTE ? "remotes" : isEditor ? "displays/edit-from-another-pc" : "displays/in-a-browser"}
       onClose={onClose}
       foot={
@@ -107,6 +108,17 @@ export function LetIn({ displays, which, others, editors, onClose, onDone }: Pro
             {others
               ? "What goes over the network isn't encrypted."
               : "No other device can connect yet: that is switched on in Settings, under Network."}
+          </small>
+        </>
+      ) : kind === REMOTE ? (
+        <>
+          <p className={styles.lead}>
+            The remote shows a code of six letters. On a Stream Deck, put a key from <b>Themely</b> on it, and press{" "}
+            <b>Get a code</b> in the settings of that key.
+          </p>
+          <small className={styles.lead}>
+            It can then change what your displays show, until you send it away. For a Stream Deck you do this once, for
+            all its keys.
           </small>
         </>
       ) : (
@@ -134,7 +146,7 @@ export function LetIn({ displays, which, others, editors, onClose, onDone }: Pro
             options={[
               { value: NEW, title: "A new display" },
               ...displays.map((display) => ({ value: display.id, title: `${display.title}, again` })),
-              { value: REMOTE, title: "A remote" },
+              { value: REMOTE, title: "A remote, such as a Stream Deck" },
               ...(editors ? [{ value: EDITOR, title: "A PC that may edit" }] : []),
             ]}
           />

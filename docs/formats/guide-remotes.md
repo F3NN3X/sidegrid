@@ -43,7 +43,7 @@ curl -X POST http://127.0.0.1:3922/api/pair
 { "code": "KDRMWA", "secret": "5f0c…", "seconds": 600, "pc": "DESK-PC" }
 ```
 
-Show the code. In Sidegrid, under Screens, press **Add a display**, then **A browser or another device**, type the code and choose **A remote**. Meanwhile ask every second or two whether it is let in, with the secret:
+Show the code. In Sidegrid, under Screens, press **Connect a Stream Deck or another remote** beside **Remotes**, and type the code. Meanwhile ask every second or two whether it is let in, with the secret:
 
 ```bash
 curl http://127.0.0.1:3922/api/pair -H "Authorization: Bearer 5f0c…"

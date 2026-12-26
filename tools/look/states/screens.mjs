@@ -366,9 +366,7 @@ export const states = [
     answers: none,
     until: text("No display yet"),
     act: async (p) => {
-      await button(p, "Add a display").click();
-      await p.getByRole("menuitem", { name: "A browser or another device" }).click();
-      await p.getByLabel("What it is").selectOption("remote");
+      await button(p, "Connect a Stream Deck or another remote").click();
       await p.getByLabel("May read values").check();
       await p.getByLabel("May read values").scrollIntoViewIfNeeded();
     },
