@@ -51,7 +51,8 @@
 .key:not([aria-disabled])[data-pressed] {
   transform: scale(0.96);
 }
-.rail:not([data-down]) .key {
+/* One that is half as wide has no room for its name beside its icon. */
+.rail:not([data-down]) .key:not([data-half]) {
   flex-direction: row;
   gap: 8px;
 }
@@ -118,8 +119,8 @@
   background: var(--own-card);
 }
 .face[data-plate="contrast"] {
-  background: var(--own-text);
-  color: var(--own-card);
+  background: var(--plate, var(--own-text));
+  color: var(--on-plate, var(--own-card));
 }
 .face[data-plate="contrast"] > [data-part="icon"] {
   color: inherit;
@@ -134,7 +135,10 @@
   color: inherit;
 }
 /* Marked only by its colour, the others have another one, also where the theme has all icons in its accent. */
-.rail[data-mark="color"] .key:not([data-marked]) .face:not([data-plate="contrast"], [data-tint]) > [data-part="icon"] {
+.rail[data-current="color"]
+  .key:not([data-marked])
+  .face:not([data-plate="contrast"], [data-tint])
+  > [data-part="icon"] {
   color: color-mix(in srgb, var(--shape-text) 75%, transparent);
 }
 /* The line that marks it: at the edge of the display, or below what lies at the top. */

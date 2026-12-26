@@ -1,11 +1,11 @@
 import { type KeyboardEvent, type MouseEvent, useRef, useState } from "react";
-import type { Card } from "../../../formats/types.ts";
+import type { Card, Pinned } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Icon } from "../../../ui/icon.tsx";
 import { Edge, type Side } from "../../frame/edge.tsx";
 import { isCtrl, type isMore, isPlain } from "../../frame/keys/list.ts";
 import { type Editing, titleOf } from "../editing.ts";
-import { edgeOf, isCardOn, isRail } from "../pinned/items.ts";
+import { edgeOf, isCardOn, isRail, railTitle } from "../pinned/items.ts";
 import { hide, lock } from "../several/commands.ts";
 import { packageOf } from "../several/gone.tsx";
 import { placeOf, useCardMenu } from "../several/menu.tsx";
@@ -16,7 +16,7 @@ const inOrder = (cards: readonly Card[]) => cards.toSorted((a, b) => a.at[1] - b
 
 /** What kind of widget it is, or what it needs to be one. */
 function kindOf(card: Card, edit: Editing): string {
-  const kind = isRail(card) ? "Page rail" : widgetOf(card, edit);
+  const kind = isRail(card) ? railTitle(card as unknown as Pinned, edit.screen) : widgetOf(card, edit);
   if (!edit.isLayer) return kind;
   const { pages, drawer } = edit.screen.pinned?.find(({ id }) => id === card.id) ?? {};
   const on = pages?.map((id) => edit.screen.pages.find((page) => page.id === id)?.title ?? id).join(", ");

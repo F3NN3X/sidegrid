@@ -158,6 +158,33 @@ it("stays as it lies in the same shape, and keeps the order in another one", () 
   expect(tops).toEqual(tops.toSorted((a, b) => a - b));
 });
 
+it("keeps pages that belong together so when one of them becomes several", () => {
+  const many = (page: string) =>
+    Array.from({ length: 24 }, (_, i): Card => {
+      return { id: `${page}-${i}`, widget: "sidegrid/cpu", at: [(i % 8) * 2, Math.floor(i / 8) * 4, 2, 4] };
+    });
+  const page = (id: string, under?: string) => ({ id, title: id, cards: many(id), ...(under && { under }) });
+  const from = {
+    size: { width: 3840, height: 1100 },
+    grid: { columns: 16, rows: 12 },
+    pages: [page("sound"), page("mixer", "sound"), page("games")],
+  } as unknown as Screen;
+  const found = arrange(from, { width: 800, height: 480 }, widgets);
+  if (!("screen" in found)) throw new Error(found.why);
+  const { pages } = found.screen;
+  expect(found.split).toHaveLength(3);
+  const groups = pages.map(({ id, under }) => [id.split("-")[0], under]);
+  const seen = groups.filter((one, i) => String(one) !== String(groups[i - 1]));
+  expect(seen).toEqual([
+    ["sound", undefined],
+    ["sound", "sound"],
+    ["mixer", "sound"],
+    ["games", undefined],
+  ]);
+  expect(pages[0]?.id).toBe("sound");
+  expect(groups.filter(([id, under]) => id === "sound" && !under)).toHaveLength(1);
+});
+
 it("has a card where there is room for it beside what is pinned, and not in the largest room", () => {
   const { min } = widgets["sidegrid/agents"]?.size ?? {};
   const from = {

@@ -1,7 +1,7 @@
 // Where things lie on a rail, and that one without anything to show takes no room.
 import { expect, it } from "vitest";
 import type { Page, Pinned, RailItem, Screen } from "../../formats/types";
-import { place } from "./place";
+import { drawersOn, place } from "./place";
 import { spotsOf } from "./rail";
 import { pageOver, together } from "./together";
 
@@ -72,6 +72,17 @@ it("takes no room for a rail without anything to show, and leaves every other as
   expect(placed([belongs, key("a")], 0)).toEqual([2, 900]);
   // As it was before there were pages that belong together.
   expect(placed([{ space: true }], 0)).toEqual([2, 900]);
+});
+
+it("has nothing to swipe in from an edge where its rail has nothing to show", () => {
+  const from = (at: number, item: Partial<Pinned> = {}) => {
+    const pinned = [{ id: "rail", edge: "right", size: 100, drawer: true, rail: [belongs], ...item }];
+    return drawersOn({ pages, pinned } as unknown as Screen, pages[at] as Page, {});
+  };
+  expect(from(0)).toEqual([]);
+  expect(from(2)).toEqual(["right"]);
+  expect(from(0, { rail: [all] })).toEqual(["right"]);
+  expect(from(2, { drawer: undefined })).toEqual([]);
 });
 
 it("puts two half keys side by side, one alone in the middle, and those too small for a finger under each other", () => {

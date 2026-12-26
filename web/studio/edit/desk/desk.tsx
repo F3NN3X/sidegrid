@@ -73,7 +73,7 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
   const { width, height } = shape ?? screen.size;
   // Of what is pinned all is there on the canvas, also what a display shows only now and then. In another size it is as there.
   const isAll = isLayer && !shape;
-  const swiped = picked.flatMap((card) => ((card as { swipe?: unknown }).swipe ? [card.id] : [])).join(" ");
+  const swiped = picked.flatMap((card) => ((card as { drawer?: boolean }).drawer ? [card.id] : [])).join(" ");
   const canvas = useMemo(
     () =>
       isAll && drawn.own.screen

@@ -6007,11 +6007,11 @@ export interface RailStyle {
   /**
    * How the key of the page that is shown is marked: filled in the accent, outlined with it, with a line at its side, or only by the colour of its icon and name.
    */
-  mark?: "filled" | "outlined" | "line" | "color";
+  current?: "filled" | "outlined" | "line" | "color";
   /**
    * The space between the keys.
    */
-  space?: "close" | "usual" | "wide";
+  gap?: "close" | "usual" | "wide";
   /**
    * Where the keys stand when there is more room than they need. It does nothing on a rail with a space in it, which takes that room.
    */

@@ -2,6 +2,8 @@
 import { type Box, islandOn, place, type Size } from "../../../engine/grid/place.ts";
 import type { Spot } from "../../../engine/grid/rail.ts";
 import { isBare, pageOver } from "../../../engine/grid/together.ts";
+import { takes } from "../../../engine/theme/look.ts";
+import type { Whole } from "../../../engine/theme/whole.ts";
 import type { Card, Page, Pinned, Screen, Widget } from "../../../formats/types.ts";
 import { clash, meets } from "../../draw/cards.ts";
 import { put } from "../../files/fields.ts";
@@ -33,7 +35,8 @@ export const edgeOf = (card: Card): Edge | undefined => of(card).edge;
 export const isRail = (card: Card): boolean => of(card).rail !== undefined;
 export const floats = ({ mode }: Pinned): boolean => mode === "float";
 
-const hasPages = ({ rail }: Pinned, which: "all" | "together") =>
+/** Whether it is a rail with a key for every page, or for those that belong together. */
+export const hasPages = ({ rail }: Pinned, which: "all" | "together") =>
   rail?.some((item) => "pages" in item && (item.which ?? "all") === which) === true;
 
 /** The page rail: what has all pages in it, whether it is shown or not. */
@@ -49,8 +52,16 @@ export const otherRailsOf = (screen: Screen): Pinned[] => {
 export const railWith = (screen: Screen, page: Page): Pinned | undefined =>
   pageOver(page, screen.pages) ? screen.pinned?.find((item) => hasPages(item, "together")) : railOf(screen);
 
-/** What a rail is called that has no name. */
-export const railTitle = (item: Pinned): string => (hasPages(item, "all") ? "Page rail" : "Second rail");
+/** The page rail, or without one the first there is. */
+export const firstRailOf = (screen: Screen): Pinned | undefined =>
+  railOf(screen) ?? screen.pinned?.find(({ rail }) => rail);
+
+/** What a rail of that screen is called that has no name. */
+export function railTitle(item: Pinned, screen: Screen): string {
+  if (hasPages(item, "all")) return "Page rail";
+  const first = firstRailOf(screen);
+  return !first || first.id === item.id ? "Rail" : "Second rail";
+}
 
 /** Everything pinned as cards, in the order it is drawn in: in place, on the edges, and over the page. */
 export function layerCards({ pinned = [] }: Screen): Card[] {
@@ -86,10 +97,16 @@ export function layerBoxes(screen: Screen, page: string, widgets: Widgets): Map<
   );
 }
 
-/** What is on each rail of a page, by the id of the rail. */
-export function layerSpots(screen: Screen, page: string, widgets: Widgets): Map<string, readonly Spot[]> {
+/** What is on each rail of a page, by the id of the rail. `whole`: the theme it wears, once that is known. */
+export function layerSpots(
+  screen: Screen,
+  page: string,
+  widgets: Widgets,
+  whole?: Whole,
+): Map<string, readonly Spot[]> {
   const on = screen.pages.find(({ id }) => id === page) ?? screen.pages[0];
-  const all = place(screen, on, screen.size, { widgets: widgets as Record<string, Widget> });
+  const cutsCorners = (surface: Pinned["surface"]) => whole !== undefined && !takes(whole, surface).corners;
+  const all = place(screen, on, screen.size, { widgets: widgets as Record<string, Widget>, cutsCorners });
   return new Map(all.flatMap(({ card, spots }) => (spots ? [[card.id, spots] as const] : [])));
 }
 

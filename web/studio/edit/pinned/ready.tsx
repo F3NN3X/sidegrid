@@ -4,7 +4,7 @@ import { MenuButton } from "../../../ui/menu.tsx";
 import type { Editing } from "../editing.ts";
 import type { Begins } from "./changes.ts";
 import { itemOf, onThe, pinNew, pinRail, pinSecond } from "./commands.ts";
-import { type Edge, railOf } from "./items.ts";
+import { type Edge, firstRailOf } from "./items.ts";
 import styles from "./pinned.module.css";
 
 /** What most people pin, where it usually is. */
@@ -28,7 +28,7 @@ export function Ready({ edit, onPinned }: { edit: Editing; onPinned: (id: string
       <Button icon="dock" onClick={() => done(pinRail(edit))}>
         Page rail
       </Button>
-      {railOf(edit.screen) && (
+      {firstRailOf(edit.screen) && (
         <MenuButton
           icon="dock"
           label="What the second rail begins with"

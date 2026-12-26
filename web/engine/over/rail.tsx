@@ -35,14 +35,16 @@ interface KeyProps {
   /** It is the one of the page that is shown ("page"), or of the page that one is under ("true"). */
   current?: "page" | "true";
   /** How that is marked, when it isn't as the theme has it. */
-  marked?: RailStyle["mark"];
+  marked?: RailStyle["current"];
   own: KeyLook;
+  /** It is half as wide as the others. */
+  isHalf?: boolean;
   box: CSSProperties;
   scope: Scope;
 }
 
 function Key(given: KeyProps) {
-  const { name, icon, look, badge, current, marked, own, box, scope } = given;
+  const { name, icon, look, badge, current, marked, own, isHalf, box, scope } = given;
   const { labels, shape, plate, tint } = look;
   const touched = useTouched(given, scope, name);
   return (
@@ -55,6 +57,7 @@ function Key(given: KeyProps) {
       data-part="tab"
       data-state={current && !marked ? "current" : undefined}
       data-marked={current && marked}
+      data-half={isHalf ? "" : undefined}
       data-box={own.box}
       aria-current={current}
       aria-label={name}
@@ -75,7 +78,7 @@ function Key(given: KeyProps) {
 interface KeyOfProps {
   spot: Spot;
   page?: string;
-  marked?: RailStyle["mark"];
+  marked?: RailStyle["current"];
   look: KeyLook;
   scope: Scope;
   box: CSSProperties;
@@ -89,12 +92,21 @@ function KeyOf({ spot, page, marked, look: ownLook, scope, box }: KeyOfProps) {
     const { id, title, icon, badge } = spot.page;
     const current: KeyProps["current"] = spot.isShown ? (id === page ? "page" : "true") : undefined;
     const about = { icon, badge, box, scope, current, marked, own: ownLook };
-    return <Key {...about} tap={opens} name={title} look={item as RailPages} />;
+    const look = item as RailPages;
+    // In the accent all of them would be marked.
+    return <Key {...about} tap={opens} name={title} look={marked === "color" ? { ...look, tint: undefined } : look} />;
   }
   if (!("title" in item)) return null;
   const { title, icon, badge } = item;
   return (
-    <Key {...{ icon, badge, box, scope, own: ownLook }} name={title} look={item} tap={item.tap} hold={item.hold} />
+    <Key
+      {...{ icon, badge, box, scope, own: ownLook }}
+      isHalf={item.half}
+      name={title}
+      look={item}
+      tap={item.tap}
+      hold={item.hold}
+    />
   );
 }
 
@@ -170,7 +182,7 @@ export function Rail({ item: { card, box, floats, spots }, page, dress, vary, ou
     // How large its icon can be.
     const own = { ...inside(spot.box, spot.within ?? box), "--short": `${Math.min(width, height)}px` };
     const look = spot.isShown ? shown : plain;
-    return <KeyOf key={spot.id} {...{ spot, page, look, scope }} marked={style?.mark} box={own as CSSProperties} />;
+    return <KeyOf key={spot.id} {...{ spot, page, look, scope }} marked={style?.current} box={own as CSSProperties} />;
   };
   // In the order in which they stand there: a keyboard goes through them so.
   const first = spots.findIndex(({ within }) => within);
@@ -184,7 +196,7 @@ export function Rail({ item: { card, box, floats, spots }, page, dress, vary, ou
       data-floats={floats ? "" : undefined}
       data-down={isAlong ? "" : undefined}
       data-edge={edge}
-      data-mark={style?.mark}
+      data-current={style?.current}
       data-dress={dress}
       data-vary={vary}
       data-surface={surface === "theme" ? undefined : surface}

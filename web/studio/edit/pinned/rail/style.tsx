@@ -88,7 +88,7 @@ export function RailLook({ edit, item }: { edit: Editing; item: Pinned }) {
     );
   const reset = (key: keyof RailStyle) => (style[key] === undefined ? undefined : () => set(key, undefined));
   const choice = (
-    key: "icons" | "names" | "mark" | "space" | "stand",
+    key: "icons" | "names" | "current" | "gap" | "stand",
     label: string,
     options: typeof SIZES,
     hint?: string,
@@ -140,8 +140,8 @@ export function RailLook({ edit, item }: { edit: Editing; item: Pinned }) {
       />
       {choice("icons", "Icons", SIZES)}
       {choice("names", "Names", SIZES, hasNames ? undefined : "No key shows its name now.")}
-      {choice("mark", "Shown page", MARKS)}
-      {choice("space", "Between the keys", SPACES)}
+      {choice("current", "Shown page", MARKS)}
+      {choice("gap", "Between the keys", SPACES)}
       {choice(
         "stand",
         "Where the keys stand",

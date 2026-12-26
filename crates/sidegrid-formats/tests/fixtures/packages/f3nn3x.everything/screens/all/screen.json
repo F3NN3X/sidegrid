@@ -234,8 +234,8 @@
       "style": {
         "icons": "L",
         "names": "S",
-        "mark": "line",
-        "space": "wide",
+        "current": "line",
+        "gap": "wide",
         "stand": "spread",
         "corners": 12,
         "keyCorners": "pill"

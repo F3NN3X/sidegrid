@@ -90,6 +90,8 @@ function endOf(corners: RailStyle["corners"], across: number, pad: number): numb
 interface Around {
   edge: Pinned["edge"];
   style?: RailStyle;
+  /** Its corners are as the theme draws them, whatever the style says. */
+  isCut?: boolean;
   /** The page that is shown. */
   shown: Page;
   box: Box;
@@ -151,8 +153,8 @@ export function spotsOf(rail: RailItem[], pages: Page[], around: Around): Spot[]
   const { edge, box, px, style = {} } = around;
   const down = isDown({ edge }, box);
   const [length, across] = down ? [box.height, box.width] : [box.width, box.height];
-  const [pad, usual] = [Math.min(PAD * px, across * 0.12), GAPS[style.space ?? "usual"] * px];
-  const end = endOf(style.corners, across, pad);
+  const [pad, usual] = [Math.min(PAD * px, across * 0.12), GAPS[style.gap ?? "usual"] * px];
+  const end = endOf(around.isCut ? undefined : style.corners, across, pad);
   const wide = across - pad * 2;
   const half = (wide - usual) / 2;
   const parts = partsOf(rail, pages, { ...around, down, wide, half });

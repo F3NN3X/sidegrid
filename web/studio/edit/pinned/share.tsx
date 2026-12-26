@@ -28,10 +28,10 @@ export function othersOf({ id, screen, around }: Editing): { id: string; doc: Sc
 
 /** What people call it, on whatever screen it is. */
 const nameIn =
-  ({ around }: Editing) =>
+  ({ around, screen }: Editing) =>
   (item: Pinned): string => {
     const { name, rail, title, widget = "" } = item;
-    return name || (rail ? railTitle(item) : title || around.widgets.get(widget)?.doc?.title || widget);
+    return name || (rail ? railTitle(item, screen) : title || around.widgets.get(widget)?.doc?.title || widget);
   };
 
 const AWAY = "the server doesn't answer";

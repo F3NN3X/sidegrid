@@ -5,6 +5,7 @@ import { idsOf } from "../../draw/ids.ts";
 import type { Change } from "../../files/document.ts";
 import { put } from "../../files/fields.ts";
 import { same } from "../../files/parts.ts";
+import { hasPages } from "../pinned/items.ts";
 
 export { LONGEST_TITLE, MOST_PAGES } from "../../draw/ids.ts";
 
@@ -129,15 +130,32 @@ function without<T extends object>(one: T, page: string): T {
   }
   return same(next, one) ? one : (next as T);
 }
-const itemWithout = (item: Pinned, page: string): Pinned => {
+/** Undefined: a rail with nothing left on it. */
+const itemWithout = (item: Pinned, page: string): Pinned | undefined => {
   const next = without(item, page);
   if (!next.rail) return next;
   // A key with nothing to do is none.
   const rail = next.rail.map((one) => without(one, page)).filter((one) => !("title" in one) || one.tap !== undefined);
-  return same(rail, next.rail)
-    ? next
-    : put(next, "rail", rail.length > 0 ? (rail as Pinned["rail"]) : [{ pages: true }]);
+  if (same(rail, next.rail)) return next;
+  return rail.length > 0 ? put(next, "rail", rail as Pinned["rail"]) : undefined;
 };
+
+/** What is pinned without that page, and what is pinned to it alone goes. A rail with nothing left has the pages, but for where another one has them: then it goes too. */
+function pinnedWithout(pinned: readonly Pinned[], page: string): Pinned[] {
+  const left = pinned.flatMap((item) => {
+    if (!item.pages?.includes(page)) return [item];
+    const [first, ...others] = item.pages.filter((one) => one !== page);
+    return first ? [{ ...item, pages: [first, ...others] } as Pinned] : [];
+  });
+  let hasRail = left.some((item) => hasPages(item, "all"));
+  return left.flatMap((item) => {
+    const own = itemWithout(item, page);
+    if (own) return [own];
+    if (hasRail) return [];
+    hasRail = true;
+    return [put(item, "rail", [{ pages: true }])];
+  });
+}
 
 /** What leads to it goes with it: the rules that show it, what opens it with a touch, and what is pinned to it alone. The pages under it stand by themselves. */
 export const removePage =
@@ -153,12 +171,6 @@ export const removePage =
       })),
     );
     if (doc.rules) next.rules = doc.rules.filter((rule) => rule.page !== id);
-    if (doc.pinned)
-      next.pinned = doc.pinned.flatMap((item) => {
-        const left = itemWithout(item, id);
-        if (!item.pages?.includes(id)) return [left];
-        const [first, ...others] = item.pages.filter((page) => page !== id);
-        return first ? [{ ...left, pages: [first, ...others] }] : [];
-      });
+    if (doc.pinned) next.pinned = pinnedWithout(doc.pinned, id);
     return next;
   };

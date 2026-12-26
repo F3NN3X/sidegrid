@@ -64,7 +64,7 @@ export function OnPage({ edit, title }: { edit: Editing; title: string }) {
             (one) =>
               !one.off && (
                 <Button key={one.id} onClick={() => toPart(one.id)}>
-                  {one.name ? `Change ${one.name}` : "Change the second rail"}
+                  {`Change ${one.name || `the ${railTitle(one, screen).toLowerCase()}`}`}
                 </Button>
               ),
           )}
@@ -151,10 +151,11 @@ function WholeRail({ edit, card }: { edit: Editing; card: Card }) {
   const item = screen.pinned?.find((one) => one.id === id);
   if (!item) return null;
   const { name = "" } = item;
+  const kind = railTitle(item, screen);
   return (
     <Details
       title={titleOf(card, edit)}
-      about={railTitle(item)}
+      about={name && kind}
       help="pinned/the-page-rail"
       onClose={() => {
         document.querySelector<HTMLElement>(`button[data-card="${CSS.escape(id)}"]`)?.focus();
@@ -186,7 +187,7 @@ function WholeRail({ edit, card }: { edit: Editing; card: Card }) {
         <Line isWide label="Name">
           <Draft
             value={name}
-            placeholder={railTitle(item)}
+            placeholder={kind}
             maxLength={LONGEST}
             wrong={() => undefined}
             onValue={(next) =>

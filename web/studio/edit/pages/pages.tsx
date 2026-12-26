@@ -14,7 +14,7 @@ import { say } from "../../frame/messages.tsx";
 import { useOffers, useUncover } from "../../frame/search/offers.ts";
 import { learned } from "../../frame/tip.tsx";
 import type { Editing } from "../editing.ts";
-import { otherRailsOf, railOf, railWith } from "../pinned/items.ts";
+import { otherRailsOf, railOf, railTitle, railWith } from "../pinned/items.ts";
 import { pagePart } from "../pinned/rail/changes.ts";
 import { Rename } from "../rename.tsx";
 import { placeOf } from "../several/menu.tsx";
@@ -69,7 +69,10 @@ export function Pages({ edit }: { edit: Editing }) {
     ...(hasRail ? [{ title: "Change the page rail", run: () => toPart(pageRail.id) }] : []),
     ...otherRailsOf(screen)
       .filter(({ off }) => !off)
-      .map(({ id, name }) => ({ title: name ? `Change ${name}` : "Change the second rail", run: () => toPart(id) })),
+      .map((one) => ({
+        title: `Change ${one.name || `the ${railTitle(one, screen).toLowerCase()}`}`,
+        run: () => toPart(one.id),
+      })),
   ]);
   // Somebody else took it away. When it comes back, nobody is naming it any more.
   if (named !== undefined && !pages.some(({ id }) => id === named)) setNamed(undefined);

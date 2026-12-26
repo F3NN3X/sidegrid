@@ -41,7 +41,7 @@ There is one step only: a page that others belong to can't belong to another one
 
 ## A second rail
 
-1. Press **Pinned**, then **Add**, and then **Second rail**. It is there once the screen has a page rail, and comes to the edge opposite that.
+1. Press **Pinned**, then **Add**, and then **Second rail**. It is there once the screen has a rail, and comes to the edge opposite that.
 2. Choose what it begins with.
 
 - **The pages that belong together** has a key for the page that is shown and for each it belongs with. On a page that belongs with none, a rail with nothing else on it isn't there, and the page has its room.

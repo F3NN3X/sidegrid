@@ -95,6 +95,26 @@ it("takes away what opens a page with that page, and leaves everything else", ()
   expect(railOf(next, "rail")).toEqual([rail[0], { ...rail[2], tap: { keys: [{ title: "In", tap: [to("here")] }] } }]);
 });
 
+it("takes a rail away with the page that all on it opened, but not the last one with the pages", () => {
+  const page = (id: string) => ({ id, title: id, cards: [] });
+  const only = (id: string) => ({
+    id,
+    edge: "right",
+    size: 80,
+    rail: [{ id: "a", title: "A", tap: { page: "gone" } }],
+  });
+  const first = { id: "rail", edge: "left", size: 80, rail: [{ pages: true }] };
+  const screen = (...pinned: object[]) => ({ pages: [page("here"), page("gone")], pinned }) as unknown as Screen;
+  const both = screen(only("second"), first);
+  const next = removePage("gone")(both) as Screen;
+  expect(next.pinned).toEqual([first]);
+  expect(written(put(back(diff(both, next)), next, true).doc)).toBe(written(both));
+  const pages = { ...only("second"), rail: [{ pages: true }] };
+  expect(removePage("gone")(screen(only("second"), only("third")))?.pinned).toEqual([pages]);
+  // The other one goes with its page.
+  expect(removePage("gone")(screen(only("second"), { ...first, pages: ["gone"] }))?.pinned).toEqual([pages]);
+});
+
 it("a page can be moved on the rail and not lost, and what isn't there any more is no part of it", () => {
   const page = (id: string) => ({ id, title: id, cards: [] });
   const rail = [

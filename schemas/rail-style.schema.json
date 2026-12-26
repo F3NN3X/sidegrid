@@ -14,12 +14,12 @@
       "enum": ["S", "M", "L"],
       "description": "How large the names on the keys are, where they are shown."
     },
-    "mark": {
+    "current": {
       "type": "string",
       "enum": ["filled", "outlined", "line", "color"],
       "description": "How the key of the page that is shown is marked: filled in the accent, outlined with it, with a line at its side, or only by the colour of its icon and name."
     },
-    "space": {
+    "gap": {
       "type": "string",
       "enum": ["close", "usual", "wide"],
       "description": "The space between the keys."

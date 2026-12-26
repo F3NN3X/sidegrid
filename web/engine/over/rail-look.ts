@@ -37,25 +37,30 @@ const camel = (name: string) =>
 
 /** `isMarked`: it is the one of the page that is shown. */
 export function keyLook(
-  { mark, keyCorners }: RailStyle = {},
+  { current, keyCorners }: RailStyle = {},
   outfit: Outfit | undefined,
   { isMarked, palette = outfit?.whole.palette }: { isMarked: boolean; palette?: Palette },
 ): KeyLook {
-  if (!outfit || !palette || (keyCorners === undefined && (!isMarked || !mark))) return AS_IT_IS;
+  if (!outfit || !palette || (keyCorners === undefined && (!isMarked || !current))) return AS_IT_IS;
   const { whole, pictures } = outfit;
-  const { box: given = {} } = whole.styles.get(isMarked && !mark ? "tab:current" : "tab") ?? {};
+  const { box: given = {} } = whole.styles.get(isMarked && !current ? "tab:current" : "tab") ?? {};
   const own = { ...whole.styles.get("tab")?.box, ...given };
   const box: Box = {};
   const rules: Record<string, string> = {};
   if (keyCorners !== undefined && takesOnKeys(whole)) box.corners = rounded(keyCorners, own);
-  if (isMarked && mark === "filled") {
+  if (isMarked && current === "filled") {
     box.fill = "accent";
     const read = readable(palette, [palette.accent]);
     Object.assign(rules, read, { color: read["--text-ink"] });
     for (const name of WORDS) rules[`--text-${name}`] = read["--text-ink"];
   }
-  if (isMarked && mark === "outlined") box.line = { color: "accent", width: OUTLINE };
-  if (isMarked && mark === "color") rules.color = "var(--text-accent)";
+  if (isMarked && current === "outlined") box.line = { color: "accent", width: OUTLINE };
+  if (isMarked && current === "color") {
+    rules.color = "var(--text-accent)";
+    // For an icon on a plate in the colour of the text, which has the accent then.
+    rules["--plate"] = palette.accent;
+    rules["--on-plate"] = readable(palette, [palette.accent])["--shape-ink"];
+  }
   const all = { ...own, ...box };
   // What is drawn has no background of its own: that would be seen in the corners that are cut off.
   if (!isDrawn(all)) Object.assign(rules, boxRules(all, Object.keys(box), { palette, pictures }));

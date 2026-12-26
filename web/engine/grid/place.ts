@@ -32,6 +32,8 @@ export interface Around {
   widgets?: Record<string, unknown>;
   /** The edge from which somebody swiped in what hides there. */
   open?: Edge;
+  /** Whether the theme draws the corners of such a surface itself. */
+  cutsCorners?: (surface: Pinned["surface"]) => boolean;
 }
 
 /** What a grid has between its cells and round them when it doesn't say. */
@@ -153,18 +155,28 @@ function whole({ left, top, width, height }: Box): Box {
   return { left: x, top: y, width: Math.round(left + width) - x, height: Math.round(top + height) - y };
 }
 
+/** What is pinned that this page has on this display, also what waits to be swiped in. */
+const pinnedOn = (screen: Screen, page: Page, display: Around["display"]): Pinned[] =>
+  page.pinned === false || display?.pinned === false
+    ? []
+    : (screen.pinned ?? []).filter(
+        (p) => !p.off && (p.pages === undefined || p.pages.includes(page.id)) && !isBare(p, screen.pages, page),
+      );
+
+/** The edges from which something can be swiped in on this page. */
+export const drawersOn = (screen: Screen, page: Page, display: Around["display"]): Edge[] =>
+  pinnedOn(screen, page, display).flatMap(({ drawer, edge }) => (drawer && edge ? [edge] : []));
+
 /** Everything a page shows on a display of this size, the page's own cards first. */
-export function place(screen: Screen, page: Page, size: Size, { display, widgets = {}, open }: Around = {}): Item[] {
+export function place(
+  screen: Screen,
+  page: Page,
+  size: Size,
+  { display, widgets = {}, open, cutsCorners }: Around = {},
+): Item[] {
   let all = area(screen, size);
   const px = scaleOn(screen, all);
-  const pinned = page.pinned === false || display?.pinned === false ? [] : (screen.pinned ?? []);
-  const shown = pinned.filter(
-    (p) =>
-      !p.off &&
-      (!p.drawer || p.edge === open) &&
-      (p.pages === undefined || p.pages.includes(page.id)) &&
-      !isBare(p, screen.pages, page),
-  );
+  const shown = pinnedOn(screen, page, display).filter((p) => !p.drawer || p.edge === open);
   const island = islandOn(screen, page, display);
   const room = island?.reserve ? islandSize(island, all, px) : undefined;
   // What shares its edge begins after it. Otherwise its room is between what is on the other edges.
@@ -176,7 +188,8 @@ export function place(screen: Screen, page: Page, size: Size, { display, widgets
     if (!card.rail) return [item];
     const least = (name: string) => own(widgets as Record<string, Widget>, name)?.size?.min?.height;
     const { edge, style } = card;
-    const spots = spotsOf(card.rail, screen.pages, { edge, style, shown: page, box: item.box, px, least });
+    const isCut = style?.corners !== undefined && cutsCorners?.(card.surface);
+    const spots = spotsOf(card.rail, screen.pages, { edge, style, isCut, shown: page, box: item.box, px, least });
     const isOnRail = isDown(card, item.box) ? "down" : "across";
     const small = spots.flatMap(({ item: one, box }): Item[] => {
       // It stands on the rail, which has a surface already.

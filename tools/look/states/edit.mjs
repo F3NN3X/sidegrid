@@ -266,7 +266,7 @@ const together = screen(
           { id: "lock", title: "Lock", icon: "lock", half: true, tap: { do: "screen.lock" } },
           { id: "quiet", title: "Mute alerts", icon: "bell", half: true, tap: { do: "screen.mute" } },
         ],
-        style: { icons: "L", mark: "line", keyCorners: 20, corners: "pill" },
+        style: { icons: "L", current: "line", keyCorners: 20, corners: "pill" },
       },
       { id: "third", edge: "right", size: 60, name: "Beside it", rail: [{ pages: true, which: "together" }] },
     ],

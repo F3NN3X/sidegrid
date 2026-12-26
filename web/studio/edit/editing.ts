@@ -47,9 +47,9 @@ export interface Editing {
 }
 
 /** The name people see on a card. */
-export const titleOf = (card: Card, { drawn }: Pick<Editing, "drawn">): string => {
+export const titleOf = (card: Card, { drawn, screen }: Pick<Editing, "drawn" | "screen">): string => {
   const { name, rail } = card as unknown as Pinned;
-  return name || (rail ? railTitle(card as unknown as Pinned) : titleIn(drawn.own.widgets, card));
+  return name || (rail ? railTitle(card as unknown as Pinned, screen) : titleIn(drawn.own.widgets, card));
 };
 
 /** What of it is seen on the canvas: not what is hidden, or pinned to other pages only. */
@@ -68,5 +68,5 @@ export function wrongOn({ checked, isLayer, findings }: Editing): { id: string; 
 }
 
 /** What is done something with, in words: the name of one, or how many there are. */
-export const nameOfAll = (cards: readonly Card[], edit: Pick<Editing, "drawn">) =>
+export const nameOfAll = (cards: readonly Card[], edit: Pick<Editing, "drawn" | "screen">) =>
   cards.length === 1 && cards[0] ? titleOf(cards[0], edit) : `${cards.length} widgets`;

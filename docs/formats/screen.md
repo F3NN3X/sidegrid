@@ -530,8 +530,8 @@ How a rail and its keys are drawn. What is left out is as the theme has it, and 
 | --- | --- | --- | --- |
 | `icons` | `S`, `M` or `L` | How large the icons are. With S the keys are shorter too. | no |
 | `names` | `S`, `M` or `L` | How large the names on the keys are, where they are shown. | no |
-| `mark` | `filled`, `outlined`, `line` or `color` | How the key of the page that is shown is marked: filled in the accent, outlined with it, with a line at its side, or only by the colour of its icon and name. | no |
-| `space` | `close`, `usual` or `wide` | The space between the keys. | no |
+| `current` | `filled`, `outlined`, `line` or `color` | How the key of the page that is shown is marked: filled in the accent, outlined with it, with a line at its side, or only by the colour of its icon and name. | no |
+| `gap` | `close`, `usual` or `wide` | The space between the keys. | no |
 | `stand` | `start`, `middle`, `end` or `spread` | Where the keys stand when there is more room than they need. It does nothing on a rail with a space in it, which takes that room. | no |
 | `corners` | number (0 to 60) or `pill` | How round the corners of the rail are, in px, or pill for as round as they can be. It does nothing in a theme that draws the corners itself, such as cut ones. | no |
 | `keyCorners` | number (0 to 60) or `pill` | The same for its keys. | no |
