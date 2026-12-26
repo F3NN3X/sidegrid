@@ -316,6 +316,7 @@ const ALL = [
     title: "Games of your own",
     hint: "Those that no shop on this PC knows. They stand with the others in the widgets Games and One game.",
     words: "add cover picture library play",
+    path: "games.own",
   },
   {
     id: "trial",
