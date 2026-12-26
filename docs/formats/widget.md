@@ -183,6 +183,7 @@ widget.json: which values to show and how they belong together. No colours, no s
 | `source` | text | A source of Sidegrid's own that can have several places, such as weather. Its values are then read as this. A copy of a package's widget has its package here: pkg.f3nn3x.proxmox. | no |
 | `several` | `true` or `false` | The card can show several connections at once. Lists are joined. | no |
 | `backdrop` | [Backdrop](#backdrop) | A picture from the data, behind the whole widget. | no |
+| `sky` | [Sky](#sky) | A sky that follows the weather, behind it all. | no |
 | `alarms` | `true` or `false` | With false, what its values mean never colours the whole card. true when left out. | no |
 | `settings` | list of [Setting](#setting) | What the user can choose. | no |
 | `presets` | list of [Preset](#preset) | Ready-made choices of settings. | no |
@@ -214,6 +215,25 @@ A picture from the data, behind the content. The app keeps the text on it readab
 | `image` | [ValueName](README.md#valuename) | The value with the picture. | yes |
 | `if` | [Condition](conditions-and-actions.md#condition) | Only while this holds. | no |
 | `drift` | [SwitchOrName](README.md#switchorname) | Moves slowly, or a switch for that. Stands still when the user wants less movement. | no |
+
+## Sky
+
+A sky that moves and follows the weather. The text on it stays readable, and it stands still with less movement. The user's own picture replaces it.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `kind` | [ValueName](README.md#valuename) | The kind of weather, in the words of weather.kind. Without it nothing is drawn. | yes |
+| `if` | [Condition](conditions-and-actions.md#condition) | Only while this holds. | no |
+| `show` | `clear`, `cloud`, `rain`, `snow`, `hail`, `storm` or `fog` or [ValueName](README.md#valuename) | This instead of the weather, to try it out. | no |
+| `sun` | list of [ValueName](README.md#valuename) | Sunrise and sunset, for the night where kind doesn't say it. | no |
+| `stays` | [ValueName](README.md#valuename) | Whether the sun stays up or down all day, for the days without sunrise and sunset: up or down. Another word: as sun has it. | no |
+| `wind` | [ValueName](README.md#valuename) | The speed of the wind, in m/s. | no |
+| `from` | [ValueName](README.md#valuename) | Where the wind comes from, in degrees. | no |
+| `blows` | `none`, `left` or `right` or [ValueName](README.md#valuename) | Where it blows to, instead of the weather's wind. | no |
+| `strength` | number (25 to 150) or [ValueName](README.md#valuename) | In per cent. Above 100 is more rain, snow and stars, but no thicker clouds. | no |
+| `speed` | number (25 to 200) or [ValueName](README.md#valuename) | In per cent. | no |
+| `lightning` | [SwitchOrName](README.md#switchorname) | A soft light in a storm now and then. true when left out. | no |
+| `clouds` | [SwitchOrName](README.md#switchorname) | Clouds and fog. true when left out. | no |
 
 ## Setting
 

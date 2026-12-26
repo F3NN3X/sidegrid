@@ -310,7 +310,7 @@ You choose: Keys, Focus rounds, Minutes of focus, Minutes of break, When it ends
 
 The weather now, the next hours and the coming days, with wind, rain, UV index without clouds and the sun. Eight views.
 
-You choose: View, Days, Hours, Also show, Colours.
+You choose: View, Days, Hours, Also show, Colours, Moving sky, Show, How strong, How fast, Wind, Clouds and fog, Lightning.
 
 
 ## Streaming

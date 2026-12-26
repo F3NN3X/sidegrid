@@ -41,6 +41,20 @@
     "if": "cpu.load",
     "drift": true
   },
+  "sky": {
+    "kind": "cpu.name",
+    "if": "cpu.load",
+    "show": "rain",
+    "sun": ["lab.now", "now"],
+    "stays": "cpu.name",
+    "wind": "cpu.load",
+    "from": "cpu.temp",
+    "blows": "left",
+    "strength": "set.rows",
+    "speed": 80,
+    "lightning": "set.big",
+    "clouds": false
+  },
   "settings": [
     {
       "type": "switch",

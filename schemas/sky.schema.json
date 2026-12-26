@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Sky",
+  "description": "A sky that moves and follows the weather. The text on it stays readable, and it stands still with less movement. The user's own picture replaces it.",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "$ref": "value-name.schema.json",
+      "description": "The kind of weather, in the words of weather.kind. Without it nothing is drawn."
+    },
+    "if": {
+      "$ref": "condition.schema.json",
+      "description": "Only while this holds."
+    },
+    "show": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "clear",
+            "cloud",
+            "rain",
+            "snow",
+            "hail",
+            "storm",
+            "fog"
+          ]
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "This instead of the weather, to try it out."
+    },
+    "sun": {
+      "type": "array",
+      "items": {
+        "$ref": "value-name.schema.json"
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "Sunrise and sunset, for the night where kind doesn't say it."
+    },
+    "stays": {
+      "$ref": "value-name.schema.json",
+      "description": "Whether the sun stays up or down all day, for the days without sunrise and sunset: up or down. Another word: as sun has it."
+    },
+    "wind": {
+      "$ref": "value-name.schema.json",
+      "description": "The speed of the wind, in m/s."
+    },
+    "from": {
+      "$ref": "value-name.schema.json",
+      "description": "Where the wind comes from, in degrees."
+    },
+    "blows": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "none",
+            "left",
+            "right"
+          ]
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "Where it blows to, instead of the weather's wind."
+    },
+    "strength": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 25,
+          "maximum": 150
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "In per cent. Above 100 is more rain, snow and stars, but no thicker clouds."
+    },
+    "speed": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 25,
+          "maximum": 200
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "In per cent."
+    },
+    "lightning": {
+      "$ref": "switch-or-name.schema.json",
+      "description": "A soft light in a storm now and then. true when left out."
+    },
+    "clouds": {
+      "$ref": "switch-or-name.schema.json",
+      "description": "Clouds and fog. true when left out."
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "kind"
+  ]
+}

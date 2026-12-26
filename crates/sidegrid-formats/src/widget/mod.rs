@@ -89,6 +89,9 @@ pub fn check(
     if let Some(backdrop) = doc.get("backdrop") {
         check.backdrop(backdrop, "backdrop");
     }
+    if let Some(sky) = doc.get("sky") {
+        check.sky(sky, "sky");
+    }
     if let Some(view) = doc.get("view") {
         check.arrangement(view, "view");
     }

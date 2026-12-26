@@ -7309,6 +7309,44 @@ export interface CalendarSettings {
   near?: number;
 }
 /**
+ * A sky that moves and follows the weather. The text on it stays readable, and it stands still with less movement. The user's own picture replaces it.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Sky".
+ */
+export interface Sky {
+  kind: ValueName;
+  if?: Condition;
+  /**
+   * This instead of the weather, to try it out.
+   */
+  show?: ("clear" | "cloud" | "rain" | "snow" | "hail" | "storm" | "fog") | ValueName;
+  /**
+   * Sunrise and sunset, for the night where kind doesn't say it.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  sun?: [ValueName, ValueName];
+  stays?: ValueName;
+  wind?: ValueName;
+  from?: ValueName;
+  /**
+   * Where it blows to, instead of the weather's wind.
+   */
+  blows?: ("none" | "left" | "right") | ValueName;
+  /**
+   * In per cent. Above 100 is more rain, snow and stars, but no thicker clouds.
+   */
+  strength?: number | ValueName;
+  /**
+   * In per cent.
+   */
+  speed?: number | ValueName;
+  lightning?: SwitchOrName;
+  clouds?: SwitchOrName;
+}
+/**
  * source.json: the values and commands of something Sidegrid itself reads. The same shape a plugin uses.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -8390,6 +8428,7 @@ export interface Widget {
    */
   several?: boolean;
   backdrop?: Backdrop;
+  sky?: Sky;
   /**
    * With false, what its values mean never colours the whole card. true when left out.
    */

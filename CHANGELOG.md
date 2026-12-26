@@ -13,6 +13,7 @@
 - The cards of the PC and of games can show more, and look as they did until you choose it: the graphics fans as a ring, memory as a ring, a limit of your own in Power, download up and upload down in Network, colours by how hot or busy something is, your own names in System, lines at the lows in Frame times, and in Values how much each changed in the last minutes.
 - Calendar has a view for each of these: the months to page through, and this week for a low card. The day planner can be a departure board, with the time left until each appointment.
 - Weather has a view with a large figure, and can show the clouds, where the wind comes from, and the colour of the weather.
+- Weather can have a moving sky behind it: sun or moon and stars, clouds, fog, rain, snow or hail as the weather has it, and a soft light in a thunderstorm. You choose how strong and how fast it is and where the wind blows, and can try each kind out. It is off until you turn it on, and stands still with less movement.
 - A link to a YouTube video in Web page shows the video, and it can fill the display.
 - Alerts can be an inbox, with keys for errors and warnings.
 - Coding agents can say when a limit will be full at this pace, and what today's tokens were. The timer says when it ends, and the colon of a clock can blink.
@@ -26,6 +27,7 @@
 - Achievements can have one square for each, in games with up to 20.
 - Each card can differ from the theme in its shape and drawing: graphs as a line, steps, columns or dots, bars in one piece or as cells and thicker or thinner, other corners, more or less room inside, a wider edge or none, and a glow round the card or its numbers. You find it in Edit under "Shape and drawing". What a theme draws itself, such as cut corners and frames, stays.
 - Whoever makes widgets: `look` on `meter` and `fader`, `axis` on `fader`, `tint` with the number of a colour of the theme, and a value's name for `box`, `wide` and the `blocks` of a bar.
+- Whoever makes widgets: `sky` puts a sky that follows the weather behind the whole widget.
 - Whoever makes widgets and themes: `look` and `axis` on `spectrum`, `record` for `image`, `{media.position:left}` for what is left to the top, a switch for `linger` of a spectrum and for `drift`, up to 24 layouts, and the new styles for a theme's spectrum. `ramp` on `heat`, `mirror` on `trend`, `change` on `number`, `blink` on `text`, `along` and `lines` on `repeat`, and the `state` of each of `calendar.weekdays`.
 
 ## 2026.1225.2-beta.1, 25 December 2026

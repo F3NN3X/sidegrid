@@ -8452,6 +8452,116 @@
       ],
       "additionalProperties": false
     },
+    "Sky": {
+      "title": "Sky",
+      "description": "A sky that moves and follows the weather. The text on it stays readable, and it stands still with less movement. The user's own picture replaces it.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ValueName",
+          "description": "The kind of weather, in the words of weather.kind. Without it nothing is drawn."
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Only while this holds."
+        },
+        "show": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "clear",
+                "cloud",
+                "rain",
+                "snow",
+                "hail",
+                "storm",
+                "fog"
+              ]
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "This instead of the weather, to try it out."
+        },
+        "sun": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ValueName"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "Sunrise and sunset, for the night where kind doesn't say it."
+        },
+        "stays": {
+          "$ref": "#/$defs/ValueName",
+          "description": "Whether the sun stays up or down all day, for the days without sunrise and sunset: up or down. Another word: as sun has it."
+        },
+        "wind": {
+          "$ref": "#/$defs/ValueName",
+          "description": "The speed of the wind, in m/s."
+        },
+        "from": {
+          "$ref": "#/$defs/ValueName",
+          "description": "Where the wind comes from, in degrees."
+        },
+        "blows": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "none",
+                "left",
+                "right"
+              ]
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "Where it blows to, instead of the weather's wind."
+        },
+        "strength": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 25,
+              "maximum": 150
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "In per cent. Above 100 is more rain, snow and stars, but no thicker clouds."
+        },
+        "speed": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 25,
+              "maximum": 200
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "In per cent."
+        },
+        "lightning": {
+          "$ref": "#/$defs/SwitchOrName",
+          "description": "A soft light in a storm now and then. true when left out."
+        },
+        "clouds": {
+          "$ref": "#/$defs/SwitchOrName",
+          "description": "Clouds and fog. true when left out."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ]
+    },
     "SoundColoring": {
       "title": "SoundColoring",
       "description": "What it is coloured in. one is the colour of what stands out. across, up and round are gradients of three colours: what stands out, series-2 and series-3, from low to high pitches, from where bars grow, and from the middle. The others are by how loud it is: levels in the theme's ok, warning and danger, ramp in the three colours, and thermal, viridis, magma, ice, synth and mono in colours of their own.",
@@ -11575,6 +11685,10 @@
         "backdrop": {
           "$ref": "#/$defs/Backdrop",
           "description": "A picture from the data, behind the whole widget."
+        },
+        "sky": {
+          "$ref": "#/$defs/Sky",
+          "description": "A sky that follows the weather, behind it all."
         },
         "alarms": {
           "type": "boolean",

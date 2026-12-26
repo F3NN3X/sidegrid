@@ -18,6 +18,7 @@ import { both, useTouched } from "./actions/use";
 import { arrange, headingOf } from "./arrange";
 import { CardError, Element, While } from "./element";
 import { BackdropLayer, OwnBackdrop } from "./elements/backdrop/backdrop";
+import { SkyLayer } from "./elements/sky/sky";
 import { Line } from "./elements/text/text";
 import type { Box, Item } from "./grid/place";
 import { hiding } from "./hidden";
@@ -312,6 +313,9 @@ function Shown(given: Named & { isCovered?: boolean }) {
         <OwnBackdrop {...card.backdrop} picture={card.backdrop.picture} scope={scope} />
       ) : (
         widget.backdrop && !isCovered && <BackdropLayer spec={widget.backdrop} own={card.backdrop} scope={scope} />
+      )}
+      {widget.sky && !isCovered && !card.backdrop?.picture && (
+        <SkyLayer spec={widget.sky} scope={scope} isCovered={isUnder} />
       )}
       <Covered value={isAway}>
         <div className="body" ref={body} data-covered={isAway ? "" : undefined} inert={isAway}>

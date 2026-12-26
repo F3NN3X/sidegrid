@@ -17,6 +17,20 @@
   "needs": "this.zone",
   "idle": "No weather yet",
   "hint": "Choose a place under Connections, or see there what is wrong",
+  "sky": {
+    "kind": "this.kind",
+    "if": "set.sky",
+    "show": "set.sky-shows",
+    "sun": ["this.sunrise", "this.sunset"],
+    "stays": "this.sun",
+    "wind": "this.wind",
+    "from": "this.wind.from",
+    "blows": "set.sky-wind",
+    "strength": "set.sky-strength",
+    "speed": "set.sky-speed",
+    "lightning": "set.sky-lightning",
+    "clouds": "set.sky-clouds"
+  },
   "settings": [
     {
       "type": "choice",
@@ -98,6 +112,81 @@
       "hint": "Colours what the theme colours, and the box of the large figure.",
       "default": "none",
       "options": [{ "value": "none", "title": "Of the theme" }, { "value": "this.tint", "title": "Of the weather" }]
+    },
+    {
+      "type": "switch",
+      "id": "sky",
+      "title": "Moving sky",
+      "hint": "The weather behind the text: sun, clouds, rain or snow. A picture of your own behind the card takes its place.",
+      "default": false
+    },
+    {
+      "type": "choice",
+      "id": "sky-shows",
+      "title": "Show",
+      "default": "now",
+      "options": [
+        { "value": "now", "title": "The weather now" },
+        { "value": "clear", "title": "Clear" },
+        { "value": "cloud", "title": "Cloudy" },
+        { "value": "rain", "title": "Rain" },
+        { "value": "snow", "title": "Snow" },
+        { "value": "hail", "title": "Hail" },
+        { "value": "storm", "title": "Thunder" },
+        { "value": "fog", "title": "Fog" }
+      ],
+      "hint": "Another one is for trying it out.",
+      "if": "set.sky"
+    },
+    {
+      "type": "number",
+      "id": "sky-strength",
+      "title": "How strong",
+      "min": 25,
+      "max": 150,
+      "step": 25,
+      "default": 100,
+      "unit": "%",
+      "if": "set.sky"
+    },
+    {
+      "type": "number",
+      "id": "sky-speed",
+      "title": "How fast",
+      "min": 25,
+      "max": 200,
+      "step": 25,
+      "default": 100,
+      "unit": "%",
+      "if": "set.sky"
+    },
+    {
+      "type": "choice",
+      "id": "sky-wind",
+      "title": "Wind",
+      "default": "weather",
+      "options": [
+        { "value": "weather", "title": "As the weather has it" },
+        { "value": "none", "title": "None" },
+        { "value": "left", "title": "To the left" },
+        { "value": "right", "title": "To the right" }
+      ],
+      "if": { "all": ["set.sky", { "value": "set.sky-shows", "not": "clear" }] }
+    },
+    {
+      "type": "switch",
+      "id": "sky-clouds",
+      "title": "Clouds and fog",
+      "default": true,
+      "if": { "all": ["set.sky", { "value": "set.sky-shows", "not": ["clear", "cloud", "fog"] }] }
+    },
+    {
+      "type": "switch",
+      "id": "sky-lightning",
+      "title": "Lightning",
+      "hint": "A soft light now and then in a thunderstorm.",
+      "default": true,
+      "if": { "all": ["set.sky", { "value": "set.sky-shows", "is": ["now", "storm"] }] }
     }
   ],
   "presets": [

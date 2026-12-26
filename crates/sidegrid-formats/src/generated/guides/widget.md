@@ -237,6 +237,7 @@ widget.json: which values to show and how they belong together. No colours, no s
 - `source` (text): A source of Sidegrid's own that can have several places, such as weather. Its values are then read as this. A copy of a package's widget has its package here: pkg.f3nn3x.proxmox.
 - `several` (`true` or `false`): The card can show several connections at once. Lists are joined.
 - `backdrop` (Backdrop): A picture from the data, behind the whole widget.
+- `sky` (Sky): A sky that follows the weather, behind it all.
 - `alarms` (`true` or `false`): With false, what its values mean never colours the whole card. true when left out.
 - `settings` (list of Setting): What the user can choose.
 - `presets` (list of Preset): Ready-made choices of settings.
@@ -298,6 +299,23 @@ A picture from the data, behind the content. The app keeps the text on it readab
 - `image` (ValueName, needed): The value with the picture.
 - `if` (Condition): Only while this holds.
 - `drift` (SwitchOrName): Moves slowly, or a switch for that. Stands still when the user wants less movement.
+
+## Sky
+
+A sky that moves and follows the weather. The text on it stays readable, and it stands still with less movement. The user's own picture replaces it.
+
+- `kind` (ValueName, needed): The kind of weather, in the words of weather.kind. Without it nothing is drawn.
+- `if` (Condition): Only while this holds.
+- `show` (`clear`, `cloud`, `rain`, `snow`, `hail`, `storm` or `fog` or ValueName): This instead of the weather, to try it out.
+- `sun` (list of ValueName): Sunrise and sunset, for the night where kind doesn't say it.
+- `stays` (ValueName): Whether the sun stays up or down all day, for the days without sunrise and sunset: up or down. Another word: as sun has it.
+- `wind` (ValueName): The speed of the wind, in m/s.
+- `from` (ValueName): Where the wind comes from, in degrees.
+- `blows` (`none`, `left` or `right` or ValueName): Where it blows to, instead of the weather's wind.
+- `strength` (number (25 to 150) or ValueName): In per cent. Above 100 is more rain, snow and stars, but no thicker clouds.
+- `speed` (number (25 to 200) or ValueName): In per cent.
+- `lightning` (SwitchOrName): A soft light in a storm now and then. true when left out.
+- `clouds` (SwitchOrName): Clouds and fog. true when left out.
 
 ## Setting
 

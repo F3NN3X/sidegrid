@@ -654,7 +654,7 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/drive-speed` | Drive speed: How fast the drives read and write now, all together and each by itself, or one of them. | 180 x 100 | `drive` |
 | `sidegrid/drives` | Drives: How full each drive is and how much is free. | 200 x 120 | `view`, `drive`, `drives`, `order`, `format`, `used`, `icons` |
 | `sidegrid/fans` | Fans: How fast each fan turns. | 190 x 100 | `view`, `most`, `spin` |
-| `sidegrid/forecast` | Weather: The weather now, the next hours and the coming days, with wind, rain, UV index without clouds and the sun. | 220 x 120 | `view`, `days`, `hours`, `also`, `colors` |
+| `sidegrid/forecast` | Weather: The weather now, the next hours and the coming days, with wind, rain, UV index without clouds and the sun. | 220 x 120 | `view`, `days`, `hours`, `also`, `colors`, `sky`, `sky-shows`, `sky-strength`, `sky-speed`, `sky-wind`, `sky-clouds`, `sky-lightning` |
 | `sidegrid/fps` | Frame rate: How many frames a second the game makes, with its lows, the time of a frame and a graph. | 140 x 80 | `view`, `graph`, `shows`, `minutes`, `line`, `also` |
 | `sidegrid/frame-spread` | Frame times, sorted: How many of the frames took how long. | 200 x 100 | `window`, `lines` |
 | `sidegrid/frametime` | Frame time: How long the frames of the game take, with lines at the frame rates you choose: every frame of the last 10 seconds, or one reading a second for longer. | 180 x 120 | `shows`, `line`, `other`, `own`, `minutes` |
