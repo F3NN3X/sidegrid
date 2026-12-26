@@ -16,6 +16,8 @@ Any calendar that gives a private link, such as Google's, Outlook's or iCloud's.
 2. Copy its private address in iCal format. It ends in .ics most of the time.
 3. Whoever has this link can read the calendar, so treat it as a password.
 
+Under your calendars you set from how many minutes before it an appointment is near. It is the same for all of them, and 15 until you change it.
+
 ## Host to ping
 
 How long hosts of your choice take to answer, such as your router, a server or a website.

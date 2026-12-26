@@ -5,6 +5,15 @@
   color: var(--dim);
 }
 
+/* It belongs to what stands over it. */
+.auto {
+  max-width: 640px;
+}
+
+.auto > h3 {
+  margin-bottom: 4px;
+}
+
 .card {
   display: grid;
   gap: 12px;
