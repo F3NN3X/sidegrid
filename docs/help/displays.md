@@ -1,6 +1,6 @@
 # Displays
 
-A display is whatever shows a screen: a monitor of this PC, a page in InfoPanel or Rust Panel, or a browser, also one on a tablet or an old phone. Press **Add a display** under [Screens](studio:screens), and choose where it is. If you have no screen yet, [make one](first-screen.md) first.
+A display is whatever shows a screen: a monitor of this PC, a page in Rust Panel, or a browser, also one on a tablet or an old phone. Press **Add a display** under [Screens](studio:screens), and choose where it is. If you have no screen yet, [make one](first-screen.md) first.
 
 ## On a monitor of this PC
 
@@ -17,15 +17,15 @@ The window is back after a restart, and when the monitor was off or unplugged. W
 
 On the monitor that the studio is on, the window opens behind the studio. When the window covers the studio all the same, press the Windows key and start Sidegrid again: that brings the studio to the front.
 
-## In InfoPanel or Rust Panel
+## In Rust Panel
 
-1. Press **Add a display**, then **In InfoPanel or Rust Panel**.
+1. Press **Add a display**, then **In Rust Panel**.
 2. Type a name, and press **Make the address**.
 3. Press **Copy**. The address is shown only this once.
-4. In InfoPanel or Rust Panel, make a profile for the display, turn on **Web Page**, and paste the address as its URL.
+4. In the settings of Rust Panel, press **Add panel**, and paste the address.
 5. Turn on **Interactive** there, so touches get to the page.
 
-If you lose the address, press the display, and then **In InfoPanel or Rust Panel**. You get another one, and the one before is over.
+If you lose the address, press the display, and then **In Rust Panel**. You get another one, and the one before is over.
 
 ## In a browser
 

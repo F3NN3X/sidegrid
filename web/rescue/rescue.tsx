@@ -255,7 +255,7 @@ function Address({ address, isBusy, why, onAddress }: AddressProps) {
     >
       <Field
         label="Address of the sensor program"
-        hint="Rust Panel or InfoPanel. Left empty, Sidegrid finds it on this PC by itself."
+        hint="Rust Panel. Left empty, Sidegrid finds it on this PC by itself."
       >
         <Text
           value={typed}

@@ -111,8 +111,8 @@ test("a copied address opens the display in a fresh browser without a code, and 
   await studio.goto(server.studio("screens"));
   await giveToken(studio, token);
   await studio.getByRole("button", { name: "Add a display" }).click();
-  await studio.getByRole("menuitem", { name: "In InfoPanel or Rust Panel" }).click();
-  const dialog = studio.getByRole("dialog", { name: "In InfoPanel or Rust Panel" });
+  await studio.getByRole("menuitem", { name: "In Rust Panel" }).click();
+  const dialog = studio.getByRole("dialog", { name: "In Rust Panel" });
   await dialog.getByLabel("Name").fill("Panel");
   await dialog.getByRole("button", { name: "Make the address" }).click();
   const address = await dialog.getByLabel("Address").inputValue();
@@ -126,7 +126,7 @@ test("a copied address opens the display in a fresh browser without a code, and 
 
   const details = studio.getByRole("complementary", { name: "Details" });
   await expect(details).toContainText("Connected");
-  await details.getByRole("button", { name: "In InfoPanel or Rust Panel" }).click();
+  await details.getByRole("button", { name: "In Rust Panel" }).click();
   await expect(dialog).toContainText("is over with that");
   await dialog.getByRole("button", { name: "Make the address" }).click();
   expect(await dialog.getByLabel("Address").inputValue()).not.toBe(address);

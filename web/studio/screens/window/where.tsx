@@ -26,7 +26,7 @@ export function Where({ own, isPaired, file }: { own: Display; isPaired: boolean
         <Button onClick={() => setChanges("monitor")}>
           {isWindow ? "Another monitor" : "On a monitor of this PC"}
         </Button>
-        <Button onClick={() => setChanges("program")}>In InfoPanel or Rust Panel</Button>
+        <Button onClick={() => setChanges("program")}>In Rust Panel</Button>
       </Buttons>
       {changes === "monitor" && (
         <OnMonitor

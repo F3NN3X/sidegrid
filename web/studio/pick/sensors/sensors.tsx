@@ -95,7 +95,7 @@ export function Sensors({ state, count, isOpen, onOpen }: Props) {
     <section aria-label="Sensors of this PC">
       <h2>Sensors of this PC</h2>
       <p className={styles.lead}>
-        Processor, graphics card, memory, drives, fans, games and batteries. They come from Rust Panel or InfoPanel.
+        Processor, graphics card, memory, drives, fans, games and batteries. They come from Rust Panel.
       </p>
       {trouble && <Note kind="alert">{trouble}</Note>}
       <Rows label="Sensor programs">
@@ -116,13 +116,13 @@ export function Sensors({ state, count, isOpen, onOpen }: Props) {
           <Row
             state={state?.state === "stopped" ? "bad" : "none"}
             title={state?.state === "stopped" ? "No sensors yet" : "Looking for the sensors…"}
-            about={isNone ? "Neither Rust Panel nor InfoPanel answers on this PC." : why}
+            about={isNone ? "Rust Panel doesn't answer on this PC." : why}
             on={isOpen}
             actions={button}
           >
             {isNone && (
               <ol className={styles.steps}>
-                <li>Start Rust Panel or InfoPanel on this PC.</li>
+                <li>Start Rust Panel on this PC.</li>
                 <li>Turn on its Data API, in its settings.</li>
                 <li>Wait a moment. Sidegrid finds it by itself, and the values are here.</li>
               </ol>
@@ -227,8 +227,7 @@ export function SensorForm({ onDone }: { onDone: () => void }) {
       >
         <Group>
           <p className={styles.about}>
-            Left empty, Sidegrid takes the first that answers on this PC: Rust Panel, then InfoPanel. Give an address
-            when the program runs on another PC, or when both run here and you want the other one.
+            Left empty, Sidegrid finds Rust Panel on this PC by itself. Give an address when it runs on another PC.
           </p>
           {settings.doc && (
             <Field label="Address" hint="Another PC has to allow it in the program's settings and in its firewall.">

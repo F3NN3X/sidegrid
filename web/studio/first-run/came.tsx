@@ -46,8 +46,8 @@ function Port() {
       </p>
       <p className={styles.dim}>
         The displays that are on go there by themselves. One that is off has to be let in again by its code, so turn
-        them all on first. An address that you typed, such as in InfoPanel or Rust Panel, or a bookmark, then needs{" "}
-        {usual} in place of {port}.
+        them all on first. An address that you typed, such as in Rust Panel, or a bookmark, then needs {usual} in place
+        of {port}.
       </p>
       <p className={styles.dim}>
         So does a remote, such as a Stream Deck or a script. One that doesn't come along at once has to be let in again

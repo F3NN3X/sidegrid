@@ -35,7 +35,7 @@ export function InProgram({ file, own, isPaired, onClose, onMade }: Props) {
     setSaid("");
     const saved = made.current
       ? { id: made.current }
-      : await save(file, undefined, { title: title.trim() || "InfoPanel" });
+      : await save(file, undefined, { title: title.trim() || "Rust Panel" });
     if ("id" in saved) {
       made.current = saved.id;
       const done = await newAddress(saved.id);
@@ -58,8 +58,8 @@ export function InProgram({ file, own, isPaired, onClose, onMade }: Props) {
   };
   return (
     <Dialog
-      title="In InfoPanel or Rust Panel"
-      help="displays/in-infopanel-or-rust-panel"
+      title="In Rust Panel"
+      help="displays/in-rust-panel"
       onClose={onClose}
       foot={
         address ? (
@@ -91,15 +91,15 @@ export function InProgram({ file, own, isPaired, onClose, onMade }: Props) {
             lose it, make another one, and this one is over.
           </Note>
           <ol className={styles.steps}>
-            <li>In InfoPanel or Rust Panel, make a profile for the display, and turn on Web Page.</li>
-            <li>Paste the address as its URL.</li>
+            <li>In the settings of Rust Panel, press Add panel.</li>
+            <li>Paste the address.</li>
             <li>Turn on Interactive, so touches get to the page.</li>
           </ol>
         </>
       ) : (
         <>
           <p className={styles.lead}>
-            Both can show a web page on a display. They get an address of their own, which needs no code.
+            Rust Panel can show a web page on a display. It gets an address of its own, which needs no code.
           </p>
           {isPaired && own && (
             <Note>
@@ -118,7 +118,7 @@ export function InProgram({ file, own, isPaired, onClose, onMade }: Props) {
           >
             {!own && (
               <Field label="Name">
-                <Text name="title" maxLength={60} placeholder="InfoPanel" />
+                <Text name="title" maxLength={60} placeholder="Rust Panel" />
               </Field>
             )}
           </form>

@@ -34,7 +34,7 @@ test("from an empty folder to a value that lives, with a name of its own", async
   await giveToken(page, token);
   const sensors = page.getByRole("region", { name: "Sensors of this PC" });
   await expect(sensors).toContainText("No sensors yet");
-  await expect(sensors).toContainText("Start Rust Panel or InfoPanel");
+  await expect(sensors).toContainText("Start Rust Panel");
 
   await sensors.getByRole("button", { name: "Change where the sensors come from" }).click();
   const form = page.getByRole("form", { name: "Sensors of this PC" });

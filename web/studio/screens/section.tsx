@@ -345,7 +345,7 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
                 <p>
                   {isEditor
                     ? "Displays are added on the PC that runs Sidegrid."
-                    : "A display is a monitor of this PC, a page in InfoPanel or Rust Panel, or a browser, such as one on a tablet. Press “Add a display”, and choose where it is."}
+                    : "A display is a monitor of this PC, a page in Rust Panel, or a browser, such as one on a tablet. Press “Add a display”, and choose where it is."}
                 </p>
               </Empty>
             ) : (

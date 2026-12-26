@@ -39,7 +39,7 @@ A setting is saved and used at once, and `Ctrl+Z` takes it back. Two wait for a 
 - **Port.** Another one is only needed when a program on this PC has this one.
 - **Other names of this PC.** Sidegrid answers only to names it knows. Add one that your router or your own name server gives this PC.
 - **Pages in your own network.** Where the Web page widget may show pages from, beside the internet. A display knows a new one once its page is loaded again. While other devices may connect, every device in your network can see these addresses.
-- **Address of the sensor program.** Rust Panel or InfoPanel. Left empty, Sidegrid finds it on this PC by itself. Data sources shows how it is doing.
+- **Address of the sensor program.** Rust Panel. Left empty, Sidegrid finds it on this PC by itself. Data sources shows how it is doing.
 
 ## Updates
 
