@@ -235,7 +235,7 @@ You choose: Frames of, Lines at.
 
 Your Steam friends, with what they play and when they were last online.
 
-You choose: View, Only who is playing, Only who is online, Last online, How many there are, Order.
+You choose: View, First letters of the name, Only who is playing, Only who is online, Last online, How many there are, Order.
 
 ### Game
 

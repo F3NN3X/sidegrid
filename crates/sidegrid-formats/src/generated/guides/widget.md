@@ -749,6 +749,7 @@ A light for a state.
 It starts with the word `lamp`.
 
 - `lamp` (ValueName, needed): The value with the state.
+- `letters` (Template): A name. Its first letters stand on a badge then, as for somebody without a picture, and the light at its edge.
 
 It also takes everything in ElementCommon, ElementSize and ElementState.
 

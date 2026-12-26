@@ -4,8 +4,8 @@ import type { Scope, Shown } from "../../scope";
 import { within } from "../../theme/paint";
 import type { Look } from "../../values/readers";
 import { roleOf } from "../../values/reading";
-import { mark } from "../../write";
-import { common, isLoud } from "../common";
+import { mark, say } from "../../write";
+import { common, isLoud, lettersOf } from "../common";
 import { Drawn } from "../drawn";
 
 /** The one word the lamp shows: what the widget says it means, what its value means, or whether it is on. */
@@ -41,14 +41,23 @@ export function LampElement({ spec, scope }: { spec: Lamp; scope: Scope }) {
       }
     };
   };
+  const { size, letters } = spec;
+  const lamp = { className: "lamp", "data-part": "lamp", role: "img", ref: scope.write(start) };
+  if (letters === undefined) return <span {...lamp} {...common(spec)} data-size={size ?? "S"} />;
   return (
-    <span
-      className="lamp"
-      data-part="lamp"
-      role="img"
-      {...common(spec)}
-      data-size={spec.size ?? "S"}
-      ref={scope.write(start)}
-    />
+    <span className="initials" {...common(spec)} data-size={size ?? "M"}>
+      <span className="name-of" data-part="avatar">
+        <Letters of={letters} scope={scope} />
+      </span>
+      <span {...lamp} />
+    </span>
   );
+}
+
+function Letters({ of, scope }: { of: string; scope: Scope }) {
+  const start = (node: HTMLElement) => {
+    const read = scope.text(of);
+    return (look: Look) => say(node, lettersOf(read(look).text));
+  };
+  return <span aria-hidden="true" ref={scope.write(start)} />;
 }

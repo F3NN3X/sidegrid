@@ -259,6 +259,7 @@ It starts with the word `lamp`.
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `lamp` | [ValueName](README.md#valuename) | The value with the state. | yes |
+| `letters` | [Template](README.md#template) | A name. Its first letters stand on a badge then, as for somebody without a picture, and the light at its edge. | no |
 
 It also takes everything in [ElementCommon](#elementcommon), [ElementSize](#elementsize) and [ElementState](#elementstate).
 

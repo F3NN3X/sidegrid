@@ -16,6 +16,15 @@ export const lastWord = (name: string) => {
   return word.charAt(0).toUpperCase() + word.slice(1);
 };
 
+/** Of a name, the first letters of its first two words. */
+export const lettersOf = (name: string) =>
+  name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => [...word][0] ?? "")
+    .join("")
+    .toUpperCase();
+
 /** Says where an element stands in its widget's file, for whoever changes it there. On a display nobody asks. */
 export const marks: { of?: (spec: object) => string } = {};
 

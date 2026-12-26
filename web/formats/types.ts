@@ -2898,6 +2898,7 @@ export interface Lamp {
         [k: string]: Condition;
       };
   lamp: ValueName;
+  letters?: Template;
 }
 /**
  * The theme's gauge. The value needs a top.

@@ -170,7 +170,7 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/fps` | Frame rate: How many frames a second the game makes, with its lows, the time of a frame and a graph. | 140 x 80 | `view`, `graph`, `shows`, `minutes`, `line`, `also` |
 | `sidegrid/frame-spread` | Frame times, sorted: How many of the frames took how long. | 200 x 100 | `window`, `lines` |
 | `sidegrid/frametime` | Frame time: How long the frames of the game take, with lines at the frame rates you choose: every frame of the last 10 seconds, or one reading a second for longer. | 180 x 120 | `shows`, `line`, `other`, `own`, `minutes` |
-| `sidegrid/friends` | Friends: Your Steam friends, with what they play and when they were last online. | 180 x 100 | `view`, `playing`, `online`, `seen`, `counts`, `order` |
+| `sidegrid/friends` | Friends: Your Steam friends, with what they play and when they were last online. | 180 x 100 | `view`, `badges`, `playing`, `online`, `seen`, `counts`, `order` |
 | `sidegrid/game` | Game: The game you play on Steam, or played last, with the time in it and the achievements. | 220 x 120 | `picture`, `art`, `also` |
 | `sidegrid/game-news` | Game news: The latest headlines about the games you play. | 200 x 100 | none |
 | `sidegrid/glance` | At a glance: Load, temperature and network speed as one tile each. | 280 x 72 | none |

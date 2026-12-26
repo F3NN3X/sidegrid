@@ -22,6 +22,48 @@
 .row > .lamp {
   align-self: center;
 }
+/* The first letters of a name, with the light at its lower edge. */
+.initials {
+  --size: 28px;
+  position: relative;
+  flex: none;
+  width: calc(var(--size) * var(--text));
+  height: calc(var(--size) * var(--text));
+}
+.initials[data-size="XS"] {
+  --size: 20px;
+}
+.initials[data-size="S"] {
+  --size: 24px;
+}
+.initials[data-size="L"] {
+  --size: 44px;
+}
+.initials[data-size="XL"] {
+  --size: 80px;
+}
+.initials[data-size="XXL"] {
+  --size: 120px;
+}
+.row > .initials {
+  align-self: center;
+}
+.initials > .name-of {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-size: max(11px, calc(var(--size) * var(--text) * 0.38));
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-text);
+}
+.initials > .lamp {
+  position: absolute;
+  inset: auto -2px -2px auto;
+  width: 36%;
+  height: 36%;
+}
 /* A theme's drawing is the whole lamp. */
 .stage.stage.stage .lamp[data-drawing] {
   background: none;
