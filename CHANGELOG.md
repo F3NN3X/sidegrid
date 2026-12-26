@@ -1,5 +1,9 @@
 # What is new in Sidegrid
 
+## Next
+
+- A new widget, Processes: the programs that use the most processor or memory, with their share, their memory, and how many there are of each. In the order of processor or memory, or the three hungriest large. It needs no sensor program, and it never ends a program.
+
 ## 2026.1226.2-beta.1, 26 December 2026
 
 - A Stream Deck has its own place now: under Screens, beside Remotes, press "Connect a Stream Deck or another remote" and type the code that a key of it shows. Your displays and screens stay as they are.
