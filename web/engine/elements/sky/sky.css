@@ -1,0 +1,6 @@
+/* It lies where a picture behind the card does: see backdrop.css. */
+.backdrop > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

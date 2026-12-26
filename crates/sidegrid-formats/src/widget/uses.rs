@@ -47,6 +47,9 @@ pub(crate) fn uses(
     if let Some(backdrop) = doc.get("backdrop") {
         check.backdrop(backdrop, "");
     }
+    if let Some(sky) = doc.get("sky") {
+        check.sky(sky, "");
+    }
     let layouts = doc.get("layouts").and_then(Value::as_object);
     let layouts = layouts.into_iter().flat_map(Map::values);
     for view in doc.get("view").into_iter().chain(layouts) {

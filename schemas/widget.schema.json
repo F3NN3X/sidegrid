@@ -57,6 +57,10 @@
       "$ref": "backdrop.schema.json",
       "description": "A picture from the data, behind the whole widget."
     },
+    "sky": {
+      "$ref": "sky.schema.json",
+      "description": "A sky that follows the weather, behind it all."
+    },
     "alarms": {
       "type": "boolean",
       "description": "With false, what its values mean never colours the whole card. true when left out."

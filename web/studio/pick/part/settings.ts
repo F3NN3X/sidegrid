@@ -110,6 +110,7 @@ const PLACES: readonly [keyof Widget, string][] = [
   ["idle", "the text when there is nothing"],
   ["hint", "the text when there is nothing"],
   ["backdrop", "the picture behind it"],
+  ["sky", "the sky behind it"],
   ["pick", "which arrangement is shown"],
   ["settings", "which settings are offered"],
   ["details", "what opens about one"],
@@ -336,10 +337,10 @@ export function withoutSetting(widget: Widget, id: string): Gone | Not {
     widget,
     settings.filter((one) => one !== own),
   );
-  for (const key of ["settings", "needs", "idle", "hint", "backdrop", "view", "details", "pick"] as const) {
+  for (const key of ["settings", "needs", "idle", "hint", "backdrop", "sky", "view", "details", "pick"] as const) {
     if (next[key] === undefined) continue;
     const now = settled(next[key], key, own);
-    const isOptional = key === "pick" || key === "backdrop" || key === "needs";
+    const isOptional = key === "pick" || key === "backdrop" || key === "sky" || key === "needs";
     if (now === STUCK || (now === GOES && !isOptional)) return stuck(widget, id);
     if (now !== next[key]) next = putField(next, key, (now === GOES ? undefined : now) as never);
   }

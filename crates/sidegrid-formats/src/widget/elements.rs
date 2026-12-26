@@ -953,6 +953,52 @@ impl Check<'_> {
             self.condition(condition, &join(at, "if"));
         }
     }
+
+    /// A sky that follows the weather.
+    pub(super) fn sky(&mut self, sky: &Value, at: &str) {
+        let Some(object) = sky.as_object() else {
+            return;
+        };
+        let words = [Kind::Text, Kind::Word];
+        self.of_kind(
+            object,
+            "kind",
+            &words,
+            "is a word for the weather",
+            "sky",
+            at,
+        );
+        self.of_kind(object, "stays", &words, "is up or down", "sky", at);
+        for (i, name) in object
+            .get("sun")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .enumerate()
+        {
+            let here = format!("{}[{i}]", join(at, "sun"));
+            if let Some(info) = self.name(name, &here) {
+                self.require(&info, &[Kind::Time], "is a time", "sky", name, &here);
+            }
+        }
+        for key in ["wind", "from", "strength", "speed"] {
+            if let Some(name) = object.get(key).and_then(Value::as_str) {
+                self.number_name(name, &join(at, key));
+            }
+        }
+        let bool = [Kind::Bool];
+        for key in ["lightning", "clouds"] {
+            self.of_kind(object, key, &bool, "switches true or false", "sky", at);
+        }
+        for key in ["show", "blows"] {
+            let words = words_of(&format!("/$defs/Sky/properties/{key}/anyOf/0/enum"));
+            self.word_or_name(object, key, &words, "is a word for the sky", at);
+        }
+        if let Some(condition) = object.get("if") {
+            self.condition(condition, &join(at, "if"));
+        }
+    }
 }
 
 /// The words a schema allows at a place, such as the ones that stand for a number of columns.

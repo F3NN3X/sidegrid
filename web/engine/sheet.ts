@@ -24,6 +24,7 @@ import number from "./elements/number/number.css?inline";
 import range from "./elements/range/range.css?inline";
 import rings from "./elements/rings/rings.css?inline";
 import share from "./elements/share/share.css?inline";
+import sky from "./elements/sky/sky.css?inline";
 import spectrum from "./elements/spectrum/spectrum.css?inline";
 import stat from "./elements/stat/stat.css?inline";
 import swatch from "./elements/swatch/swatch.css?inline";
@@ -76,6 +77,7 @@ const ALL = [
   web,
   video,
   backdrop,
+  sky,
   over,
   island,
   alert,
