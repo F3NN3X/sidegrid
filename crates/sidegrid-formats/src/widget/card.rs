@@ -322,6 +322,7 @@ pub(super) fn bare<'a>(
 ) -> Check<'a> {
     let mut check = Check::start(scope, sink, used, &Value::Null, false, false);
     check.scene = Some(scene);
+    check.is_beside = true;
     check
 }
 
@@ -394,9 +395,7 @@ pub(crate) fn island_value(
     used: &mut Used,
     sink: &mut Sink,
 ) {
-    let mut check = bare(scope, sink, used, scene);
-    check.is_island = true;
-    check.name(name, at);
+    bare(scope, sink, used, scene).name(name, at);
 }
 
 /// A condition of an alert: the only place that may ask for a change.
@@ -439,9 +438,7 @@ pub(crate) fn template(
     used: &mut Used,
     sink: &mut Sink,
 ) {
-    let mut check = bare(scope, sink, used, scene);
-    check.is_island = true;
-    check.template(text, at);
+    bare(scope, sink, used, scene).template(text, at);
 }
 
 /// The same for an alert's text, which may name what the alert holds, and what a notification holds when `notice` says it is for
@@ -469,7 +466,5 @@ pub(crate) fn element(
     used: &mut Used,
     sink: &mut Sink,
 ) {
-    let mut check = bare(scope, sink, used, scene);
-    check.is_island = true;
-    check.element(element, at);
+    bare(scope, sink, used, scene).element(element, at);
 }

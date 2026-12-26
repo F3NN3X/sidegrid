@@ -2105,6 +2105,14 @@ fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
         ),
         (
             vec![(
+                "/pages/0/badge".into(),
+                Some(json!({ "value": "audio.microphone.input-a", "above": 5 })),
+            )],
+            "pages[0].badge",
+            "only for a card",
+        ),
+        (
+            vec![(
                 "/rules/0/when".into(),
                 Some(json!({ "value": "audio.microphone.input-a", "above": 5 })),
             )],

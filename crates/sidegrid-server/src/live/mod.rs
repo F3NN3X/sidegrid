@@ -161,7 +161,8 @@ impl Connections {
         page.seq = seq;
         page.heard = Instant::now();
         let asked = Asked::from(patterns);
-        if *page.asked == asked {
+        // A remote that asks again is told all of them once more.
+        if *page.asked == asked && !page.for_remote {
             return Ok(());
         }
         page.asked = Arc::new(asked);

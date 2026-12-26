@@ -182,8 +182,8 @@ struct Check<'a> {
     happens: bool,
     /// The server decides by it: a rule, an alert or a rule of the island.
     decides: bool,
-    /// It is on the island, which is there on every page.
-    is_island: bool,
+    /// It is outside any card: a badge, a key of the rail or the island, which are there on every page.
+    is_beside: bool,
     /// Set when the widget is a card on a screen: what the screen holds, and where it is.
     scene: Option<&'a Scene<'a>>,
     /// Set when the walk is over a card with its settings filled in, to know what it uses: what each setting is.
@@ -231,7 +231,7 @@ impl<'a> Check<'a> {
             alerts: None,
             happens: false,
             decides: false,
-            is_island: false,
+            is_beside: false,
             scene: None,
             chosen: None,
             whole: HashSet::new(),

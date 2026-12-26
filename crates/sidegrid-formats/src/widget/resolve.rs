@@ -49,11 +49,11 @@ impl Check<'_> {
     /// As `name`, where a few other words are also fine and are suggested too.
     pub(super) fn name_in(&mut self, raw: &str, at: &str, words: &[&str]) -> Option<Info> {
         let (name, summary) = split_summary(raw);
-        if is_microphone(name) && (self.decides || self.is_island || self.alerts.is_some()) {
+        if is_microphone(name) && (self.decides || self.is_beside || self.alerts.is_some()) {
             self.sink.error(
                 Rule::Meaning,
                 at,
-                "the sound of a microphone is only for a card: rules, alerts and the island can't have it",
+                "the sound of a microphone is only for a card: rules, alerts, badges and the island can't have it",
                 "show it in a widget on a page",
             );
             return None;

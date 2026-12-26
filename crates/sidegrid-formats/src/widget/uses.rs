@@ -86,6 +86,7 @@ pub(crate) fn given(
 ) {
     let mut sink = Sink::new("");
     let mut check = bare(scope, &mut sink, used, scene);
+    check.is_beside = false;
     for value in ["settings", "tap", "hold", "swipe"]
         .iter()
         .filter_map(|key| card.get(*key))
