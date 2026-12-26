@@ -29,6 +29,21 @@ pub fn mix_master_db(level: f64) -> Option<f64> {
     (level > 0.0).then(|| round2(34.8 * level.log10()))
 }
 
+/// An input's gain in dB, from Wave Link's own table of `[value, dB]` pairs that go up. None for an empty or a broken one: such a gain
+/// has no dB.
+pub fn gain_db(value: f64, table: &[(f64, f64)]) -> Option<f64> {
+    let (first, last) = (table.first()?, table.last()?);
+    let pair = table
+        .windows(2)
+        .find(|pair| value > pair[0].0 && value <= pair[1].0);
+    let db = match pair {
+        Some([(x0, y0), (x1, y1)]) => y0 + (value - x0) / (x1 - x0) * (y1 - y0),
+        _ if value <= first.0 => first.1,
+        _ => last.1,
+    };
+    Some(round2(db))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -48,5 +63,9 @@ mod tests {
             assert_eq!(fit(0.0), None);
         }
         assert_eq!(mix_master_db(0.1), Some(-34.8));
+        let table = [(0.0, 0.0), (0.5, 20.0), (1.0, 40.0)];
+        let gains = [-1.0, 0.25, 0.75, 2.0].map(|value| gain_db(value, &table));
+        assert_eq!(gains, [0.0, 10.0, 30.0, 40.0].map(Some));
+        assert_eq!(gain_db(0.5, &[]), None);
     }
 }

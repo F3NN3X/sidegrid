@@ -1,5 +1,13 @@
 # What is new in Sidegrid
 
+## Next
+
+- There is more for widgets to show. Of a game: its average, lowest and highest frame rate, its graphics interface, its resolution and how long a frame takes to the display. Of the PC: whether it is on Wi-Fi or cable, how hard the graphics fans run, and what a drive has read, how often it was switched on and how it is formatted. Of the weather: the clouds, where the wind comes from and a colour. Also when a timer ends, when a Steam session began, when a limit of a coding agent is full at this pace, its tokens of today by what they were for, and the viewers of Twitch and YouTube as one number.
+- A calendar card can page through the months, each card for itself, and mark this week and the days that have an appointment.
+- A widget can show a microphone by its pitch. The microphone is only open while a page with that widget is seen, nothing of it is kept, and a widget from a package asks you first.
+- Wave Link: the microphones with their gain, how loud each channel and mix was at most, and a solo. A solo can mute everything else that sounds, or only what is of the same kind, and says how many it muted.
+- Settings, Units: network speeds in bits, for all cards at once. Drives stay in bytes.
+
 ## 2026.1225.2-beta.1, 25 December 2026
 
 - The formats are fixed: until Sidegrid 3.0 a widget, plugin, theme or screen that you make now is read by every version that comes. New versions only add to them.

@@ -15,14 +15,54 @@ use futures_util::future::join3;
 use serde_json::Value;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
-use tokio::sync::Notify;
-use window::{From, Window};
+use tokio::sync::{Notify, watch};
+pub(crate) use window::From;
+use window::Window;
 
 /// Whose connections it reads with, in the order of [`From`].
 const SOURCES: [&str; 2] = ["twitch", "youtube"];
 /// However fast people write, the list goes out only so often.
 const BETWEEN: Duration = Duration::from_millis(250);
 const LOOK: Duration = Duration::from_secs(1);
+
+/// How many watch on one of the two, as its own source reads it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) enum Viewers {
+    /// It isn't connected, or not live.
+    #[default]
+    None,
+    /// It is connected, and nobody knows how many watch.
+    Unknown,
+    Count(u64),
+}
+
+/// Those of each of the two, in the order of [`From`].
+pub(crate) type Crowd = Arc<watch::Sender<[Viewers; 2]>>;
+
+/// Says how many watch there now.
+pub(crate) fn count(crowd: &Crowd, from: From, viewers: Viewers) {
+    crowd.send_if_modified(|all| std::mem::replace(&mut all[from as usize], viewers) != viewers);
+}
+
+/// All of them. A part is never told as if it were all.
+fn sum(all: [Viewers; 2]) -> Option<u64> {
+    let counts = all.into_iter().filter(|one| *one != Viewers::None);
+    let counts = counts.map(|one| match one {
+        Viewers::Count(count) => Some(count),
+        _ => None,
+    });
+    let all: Vec<u64> = counts.collect::<Option<_>>()?;
+    all.into_iter().reduce(u64::saturating_add)
+}
+
+#[test]
+fn a_part_of_the_viewers_is_never_told_as_all_of_them() {
+    use Viewers::{Count, None as Nobody, Unknown};
+    assert_eq!(sum([Count(3), Count(4)]), Some(7));
+    assert_eq!(sum([Count(3), Nobody]), Some(3));
+    assert_eq!(sum([Count(3), Unknown]), None);
+    assert_eq!(sum([Nobody, Nobody]), None);
+}
 
 pub struct Chat {
     stage: Arc<Stage>,
@@ -149,7 +189,7 @@ async fn serve(context: &Context, chat: &Chat) -> Result<(), Stop> {
     let all = join3(
         follow(context, &room, chat, From::Twitch),
         follow(context, &room, chat, From::YouTube),
-        show(context, &room),
+        show(context, &room, &chat.stage.crowd),
     );
     tokio::select! {
         biased;
@@ -179,16 +219,22 @@ async fn follow(context: &Context, room: &Room, chat: &Chat, from: From) {
     }
 }
 
-async fn show(context: &Context, room: &Room) {
+async fn show(context: &Context, room: &Room, crowd: &Crowd) {
     let mut told = None;
+    let mut crowd = crowd.subscribe();
     loop {
-        let (values, state) = room.now();
+        let (mut values, state) = room.now();
+        let all = *crowd.borrow_and_update();
+        values.push(Reading::new("chat.viewers", sum(all)));
         context.publish(values);
         if told.as_ref() != Some(&state) {
             context.state(state.clone());
             told = Some(state);
         }
         tokio::time::sleep(BETWEEN).await;
-        room.is_new.notified().await;
+        tokio::select! {
+            () = room.is_new.notified() => {}
+            Ok(()) = crowd.changed() => {}
+        }
     }
 }

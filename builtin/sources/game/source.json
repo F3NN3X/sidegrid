@@ -23,6 +23,18 @@
       "max": "display.hz",
       "history": true
     },
+    "game.fps.mean": {
+      "label": "Frame rate of this game, average",
+      "unit": "fps"
+    },
+    "game.fps.min": {
+      "label": "Frame rate of this game, lowest",
+      "unit": "fps"
+    },
+    "game.fps.max": {
+      "label": "Frame rate of this game, highest",
+      "unit": "fps"
+    },
     "game.low": {
       "label": "Frame rate, 1 % low",
       "unit": "fps"
@@ -38,6 +50,19 @@
       "max": "auto",
       "format": "1",
       "history": true
+    },
+    "game.latency": {
+      "label": "Time until a frame is on the display",
+      "unit": "ms",
+      "format": "1"
+    },
+    "game.api": {
+      "label": "Graphics interface of the game",
+      "type": "text"
+    },
+    "game.resolution": {
+      "label": "Resolution of the game",
+      "type": "text"
     },
     "game.limit": {
       "label": "What holds the game back",

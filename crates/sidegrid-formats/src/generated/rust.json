@@ -7678,6 +7678,14 @@
               ],
               "description": "The unit of wind. Left out: m/s."
             },
+            "network": {
+              "type": "string",
+              "enum": [
+                "B/s",
+                "bit/s"
+              ],
+              "description": "How speeds over the network are written: in bytes or in bits a second. Left out: B/s."
+            },
             "clock": {
               "type": "string",
               "enum": [
@@ -10583,6 +10591,10 @@
         "unit": {
           "$ref": "#/$defs/Unit",
           "description": "What the number is in."
+        },
+        "network": {
+          "type": "boolean",
+          "description": "A speed over a network, in B/s. It's written in bits a second when the user has chosen that. Left out: false."
         },
         "min": {
           "$ref": "#/$defs/Bound",
@@ -17183,6 +17195,14 @@
             "kn"
           ]
         },
+        "network": {
+          "type": "string",
+          "enum": [
+            "B/s",
+            "bit/s"
+          ],
+          "description": "How speeds over the network are written. Left out: B/s."
+        },
         "clock": {
           "type": "string",
           "enum": [
@@ -17391,6 +17411,10 @@
                   "type": "string"
                 },
                 "description": "What people read for each word."
+              },
+              "network": {
+                "type": "boolean",
+                "description": "A speed over a network, which the user can want in bits."
               },
               "together": {
                 "type": "string",

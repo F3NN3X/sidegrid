@@ -4,12 +4,15 @@ import type {
   WireLive,
   WireLiveNames,
   WireLiveOpen,
+  WireLivePower,
   WireLiveScreen,
   WireLiveSources,
   WireLiveValues,
   WireRows,
   WireSourceState,
 } from "../../formats/types";
+
+import { isMicrophone } from "./microphone";
 
 export type LiveStatus = "connecting" | "open" | "lost";
 export type Listener = (name: string, value: unknown) => void;
@@ -84,6 +87,8 @@ const WELL = 10_000;
 /** What is read of an event that does not end. */
 const LARGEST_EVENT = 8 * 1024 * 1024;
 const MOST_NAMES = 2000;
+/** A microphone is closed when no page has asked for it for 8 seconds, so one that is seen does it again this often. */
+const RENEW = 3000;
 /** What the server says when it won't have one of the names: no name of a value, or none that this display may see. */
 const REFUSES = new Set([403, 422]);
 /** A longer list of names is not put in the address. */
@@ -139,9 +144,12 @@ export function connectLive(options: LiveOptions): Live {
   let closed = false;
   // The next connection asks for no names in its address, because the server refused them there.
   let isBare = false;
+  // The display is dark.
+  let isDark = false;
   let abort: AbortController | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let posting: ReturnType<typeof setTimeout> | undefined;
+  let renewing: ReturnType<typeof setTimeout> | undefined;
   let sweeping: ReturnType<typeof setTimeout> | undefined;
 
   const setStatus = (next: LiveStatus) => {
@@ -152,7 +160,9 @@ export function connectLive(options: LiveOptions): Live {
 
   const names = () => {
     let room = most;
-    const all = [...wanted.keys()].filter((name) => !refused.has(name)).sort();
+    const isSeen = !isDark && globalThis.document?.hidden !== true;
+    const isAsked = (name: string) => !refused.has(name) && (isSeen || !isMicrophone(name));
+    const all = [...wanted.keys()].filter(isAsked).sort();
     const list = all.filter((name) => given.has(name) || room-- > 0);
     return list.length > MOST_NAMES && !refused.has("*") ? ["*"] : list.slice(0, MOST_NAMES);
   };
@@ -251,6 +261,10 @@ export function connectLive(options: LiveOptions): Live {
     } else if (event === "values") onValues(data as WireLiveValues);
     else if (event === "sources") onSources(data as WireLiveSources);
     else {
+      if (event === "power") {
+        isDark = (data as WireLivePower).brightness === 0;
+        sendNames();
+      }
       const version = event === "screen" ? (data as WireLiveScreen).version : screen;
       if (version !== screen) {
         screen = version;
@@ -263,12 +277,14 @@ export function connectLive(options: LiveOptions): Live {
     }
   }
 
-  /** Tells the server which names are wanted now, when that is not what it was told. */
-  function sendNames() {
+  /** Tells the server which names are wanted now, when that is not what it was told, or `isAgain`. */
+  function sendNames(isAgain = false) {
     const list = names();
+    clearTimeout(renewing);
+    if (!closed && list.some(isMicrophone)) renewing = setTimeout(() => sendNames(true), RENEW);
     const current = JSON.stringify(list);
     const sentTo = connection;
-    if (!sentTo || current === told) return;
+    if (!sentTo || (current === told && !isAgain)) return;
     const before = told;
     told = current;
     const body: WireLiveNames = { seq: ++seq, names: list };
@@ -408,6 +424,8 @@ export function connectLive(options: LiveOptions): Live {
     timer = setTimeout(connect, retry(failed++));
   }
 
+  const onSeen = () => sendNames();
+  globalThis.document?.addEventListener("visibilitychange", onSeen);
   void connect();
 
   return {
@@ -459,8 +477,10 @@ export function connectLive(options: LiveOptions): Live {
     },
     close() {
       closed = true;
+      globalThis.document?.removeEventListener("visibilitychange", onSeen);
       clearTimeout(timer);
       clearTimeout(posting);
+      clearTimeout(renewing);
       clearTimeout(sweeping);
       abort?.abort();
     },

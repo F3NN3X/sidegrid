@@ -80,6 +80,14 @@
           ],
           "description": "The unit of wind. Left out: m/s."
         },
+        "network": {
+          "type": "string",
+          "enum": [
+            "B/s",
+            "bit/s"
+          ],
+          "description": "How speeds over the network are written: in bytes or in bits a second. Left out: B/s."
+        },
         "clock": {
           "type": "string",
           "enum": [

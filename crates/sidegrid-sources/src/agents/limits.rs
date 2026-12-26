@@ -17,6 +17,26 @@ pub enum By {
 #[derive(Default)]
 pub struct Limits(BTreeMap<(Agent, By), (u64, Vec<Limit>)>);
 
+const MINUTE: u64 = 60_000;
+const HOUR: u64 = 60 * MINUTE;
+
+/// When it is used up if it goes on as it did since it began, as it was at `at`. None when it begins again before that, when it is too early
+/// to tell, and when nobody knows how long such a limit lasts.
+fn runs_out(limit: &Limit, at: u64) -> Option<u64> {
+    let (lasts, least) = match &limit.name {
+        name if name.starts_with("5 hours") => (5 * HOUR, 15 * MINUTE),
+        name if name.starts_with("Week") => (7 * 24 * HOUR, 6 * HOUR),
+        _ => return None,
+    };
+    let (resets, used) = (limit.resets?, limit.used);
+    let went = at.checked_sub(resets.checked_sub(lasts)?)?;
+    if !(5.0..100.0).contains(&used) || went < least {
+        return None;
+    }
+    let full = at.saturating_add((went as f64 * (100.0 - used) / used) as u64);
+    (full < resets).then_some(full)
+}
+
 impl Limits {
     /// What was said at this time, in the place of what the same one said before that. What the service says is all there is, so an older
     /// word of the agent's goes: that can be of another account.
@@ -36,8 +56,8 @@ impl Limits {
         self.0.remove(&(agent, by)).is_some()
     }
 
-    /// One set of all that was said: each limit as it was said last. None when nobody said any.
-    fn newest(&self, agent: Agent) -> Option<Vec<&Limit>> {
+    /// One set of all that was said: each limit as it was said last, and when. None when nobody said any.
+    fn newest(&self, agent: Agent) -> Option<Vec<(u64, &Limit)>> {
         let said = self.0.iter().filter(|((of, _), _)| *of == agent);
         let mut all: Option<Vec<(u64, &Limit)>> = None;
         for (_, (at, limits)) in said {
@@ -50,17 +70,18 @@ impl Limits {
                 }
             }
         }
-        Some(all?.into_iter().map(|(_, limit)| limit).collect())
+        all
     }
 
     fn rows(&self, agent: Agent, now: u64) -> Option<Vec<Value>> {
         let limits = self.newest(agent)?;
-        let row = |limit: &Limit| {
+        let row = |(at, limit): (u64, &Limit)| {
             let is_over = limit.resets.is_some_and(|at| at <= now);
             let used = (!is_over).then(|| finite(limit.used.min(100.0)));
             let left = (!is_over).then(|| finite((100.0 - limit.used).clamp(0.0, 100.0)));
             let resets = limit.resets.filter(|_| !is_over);
-            json!({ "name": limit.name, "used": used, "left": left, "resets": resets })
+            let full = runs_out(limit, at).filter(|full| *full > now);
+            json!({ "name": limit.name, "used": used, "left": left, "resets": resets, "runs-out": full })
         };
         Some(limits.into_iter().map(row).collect())
     }
@@ -99,12 +120,32 @@ fn a_limit_whose_time_is_over_is_not_known() {
     let of = |now| limits.of(Agent::Claude, now)[0].clone();
     assert_eq!(
         of(99),
-        json!({ "name": "5 hours", "used": 80, "left": 20, "resets": 100 })
+        json!({ "name": "5 hours", "used": 80, "left": 20, "resets": 100, "runs-out": null })
     );
     assert_eq!(
         of(100),
-        json!({ "name": "5 hours", "used": null, "left": null, "resets": null })
+        json!({ "name": "5 hours", "used": null, "left": null, "resets": null, "runs-out": null })
     );
+}
+
+#[test]
+fn a_limit_says_when_it_is_full_only_before_it_begins_again() {
+    let of = |name: &str, used: f64, went: u64| {
+        let resets = Some(1000 * HOUR);
+        let name = name.into();
+        let limit = Limit { name, used, resets };
+        runs_out(&limit, 995 * HOUR + went)
+    };
+    // Half of it in one hour of the five.
+    assert_eq!(of("5 hours", 50.0, HOUR), Some(997 * HOUR));
+    for (name, used, went) in [
+        ("5 hours", 20.0, HOUR),
+        ("5 hours", 50.0, 10 * MINUTE),
+        ("5 hours", 100.0, HOUR),
+        ("Month", 50.0, HOUR),
+    ] {
+        assert_eq!(of(name, used, went), None, "{name} {used} {went}");
+    }
 }
 
 #[test]

@@ -41,9 +41,9 @@ impl Far {
         self.to_source.send(answer.to_string()).await.unwrap();
     }
 
-    /// Answers the two reads, as a made-up Wave Link.
+    /// Answers the three reads, as a made-up Wave Link.
     async fn answer_reads(&mut self) {
-        for _ in 0..2 {
+        for _ in 0..3 {
             let frame = self.next().await;
             let result = match frame["method"].as_str().unwrap() {
                 "getChannels" => json!({ "channels": [
@@ -54,6 +54,11 @@ impl Far {
                 "getMixes" => {
                     json!({ "mixes": [{ "id": "m1", "name": "Mix one", "level": 0.1, "isMuted": false }] })
                 }
+                "getInputDevices" => json!({ "inputDevices": [
+                    { "id": "d1", "name": "Mic one", "inputs": [{ "id": "c1", "name": "Mic one", "isMuted": false,
+                        "gain": { "value": 0.5, "min": 0, "max": 40, "lookUpTable": [[0, 0], [1, 40]] } }] },
+                    { "id": "d2", "name": "Box", "inputs": [{ "id": "i2", "name": "Line", "gain": "bad" }, { "id": "i3", "name": "Two", "gain": { "value": 1, "lookUpTable": [] } }] }
+                ] }),
                 other => panic!("{other}"),
             };
             let answer = json!({ "jsonrpc": "2.0", "id": frame["id"], "result": result });
@@ -207,7 +212,7 @@ async fn channels_and_mixes_are_read_leveled_and_metered_only_while_wanted() {
         .send(json!({ "jsonrpc": "2.0", "method": "channelChanged", "params": {} }).to_string())
         .await
         .unwrap();
-    for _ in 0..2 {
+    for _ in 0..3 {
         let mut frame = far.next().await;
         // The meters were turned on again meanwhile, and ask for the mix's.
         while frame["method"] == json!("setSubscription") {
@@ -215,6 +220,8 @@ async fn channels_and_mixes_are_read_leveled_and_metered_only_while_wanted() {
         }
         let answer = if frame["method"] == json!("getChannels") {
             json!({ "jsonrpc": "2.0", "id": frame["id"], "error": { "message": "no" } })
+        } else if frame["method"] == json!("getInputDevices") {
+            json!({ "jsonrpc": "2.0", "id": frame["id"], "result": null })
         } else {
             json!({ "jsonrpc": "2.0", "id": frame["id"], "result": { "mixes": [{ "id": "m1", "name": "Mix one", "level": 0.1 }] } })
         };
@@ -294,6 +301,7 @@ async fn a_mute_shows_only_once_wave_link_says_so_and_whoever_pressed_hears_how_
     let changed = json!({ "jsonrpc": "2.0", "method": "channelChanged", "params": {} });
     far.to_source.send(changed.to_string()).await.unwrap();
     let (channels, mixes) = (far.next().await, far.next().await);
+    assert_eq!(far.next().await["method"], json!("getInputDevices"));
     let hears = press("c1");
     let asked = far.next().await;
     assert_eq!(asked["params"]["isMuted"], json!(true));
@@ -316,8 +324,10 @@ async fn a_mute_shows_only_once_wave_link_says_so_and_whoever_pressed_hears_how_
     // It is told for a moment, and what was muted from the start never was.
     let just = || host.values()["wavelink.muted"].clone();
     assert_eq!(just(), json!("Channel one"));
-    let read = far.next().await;
-    far.answer(&read, None).await;
+    for _ in 0..2 {
+        let read = far.next().await;
+        far.answer(&read, None).await;
+    }
     settle(9_500).await;
     assert_eq!(just(), json!("Channel one"));
     settle(1_000).await;
@@ -350,5 +360,120 @@ async fn wave_link_not_running_is_ok_and_not_connected() {
         host.states().last(),
         Some((_, State::Ok { note: None }))
     ));
+    running.stop().await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_input_and_a_solo_are_what_wave_link_is_asked_for_and_given_back() {
+    let (to_source, incoming) = mpsc::channel(64);
+    let (outgoing, from_source) = mpsc::channel(64);
+    let mut far = Far {
+        to_source,
+        from_source,
+    };
+    let connection = Connection {
+        incoming,
+        outgoing,
+        guard: Box::new(()),
+    };
+    let host = Arc::new(Recorder::new());
+    let running = start(
+        Arc::new(WaveLink::on(Made(Mutex::new(vec![connection])))),
+        host.clone(),
+    );
+    far.answer_reads().await;
+    settle(300).await;
+    while far.from_source.try_recv().is_ok() {}
+    let meters = json!({ "jsonrpc": "2.0", "method": "levelMeterChanged", "params": {
+        "inputDevices": [{ "id": "d1", "subId": "c1", "levelLeftPercentage": 0.5, "levelRightPercentage": 0.25 }]
+    } });
+    far.to_source.send(meters.to_string()).await.unwrap();
+    settle(100).await;
+    let inputs = host.values()["wavelink.inputs"].clone();
+    assert_eq!(
+        inputs[0],
+        json!({ "id": "c1", "name": "Mic one", "gain": 50, "db": 20, "muted": false, "meter": { "left": 50, "right": 25 }, "peak": -30 })
+    );
+    assert_eq!(
+        (&inputs[1]["name"], &inputs[1]["gain"], &inputs[2]["db"]),
+        (&json!("Box, Line"), &Value::Null, &Value::Null)
+    );
+    let press = |name: &str, with: Value| {
+        let name = name.to_string();
+        let hears = running.asks().ask(Command { name, with });
+        hears.expect("it is taken").expect("it says how it went")
+    };
+
+    let hears = press(
+        "wavelink.input.gain",
+        json!({ "channel": "c1", "value": 25 }),
+    );
+    let asked = far.next().await;
+    assert_eq!(asked["method"], json!("setInputDevice"));
+    let gain = json!({ "id": "d1", "inputs": [{ "id": "c1", "gain": { "value": 0.25 } }] });
+    assert_eq!(asked["params"], gain);
+    far.answer(&asked, None).await;
+    assert_eq!(hears.await, Ok(Ok(())));
+    let hears = press("wavelink.input.mute", json!({ "channel": "c1" }));
+    let asked = far.next().await;
+    let muted = json!({ "id": "d1", "inputs": [{ "id": "c1", "isMuted": true }] });
+    assert_eq!(asked["params"], muted);
+    // The channel of a microphone has the same id. It is not muted because that is, and what is for it goes to it.
+    for (name, with, wanted) in [
+        (
+            "wavelink.mute",
+            json!({ "channel": "c1" }),
+            json!({ "id": "c1", "isMuted": true }),
+        ),
+        (
+            "wavelink.level",
+            json!({ "channel": "c1", "value": 50 }),
+            json!({ "id": "c1", "level": 0.5 }),
+        ),
+        (
+            "wavelink.mute",
+            json!({ "channel": "c1" }),
+            json!({ "id": "c1", "isMuted": false }),
+        ),
+    ] {
+        let hears = press(name, with);
+        let asked = far.next().await;
+        assert_eq!(
+            (&asked["method"], &asked["params"]),
+            (&json!("setChannel"), &wanted)
+        );
+        far.answer(&asked, None).await;
+        assert_eq!(hears.await, Ok(Ok(())));
+    }
+    far.answer(&asked, None).await;
+    assert_eq!(hears.await, Ok(Ok(())));
+    let hears = press(
+        "wavelink.input.gain",
+        json!({ "channel": "c2", "value": 25 }),
+    );
+    assert!(hears.await.is_ok_and(|went| went.is_err()));
+    far.answer_reads().await;
+    settle(100).await;
+
+    // One is muted already: a solo of it is two changes, and whoever pressed hears of both.
+    let hears = press("wavelink.solo", json!({ "channel": "c2" }));
+    let (first, second) = (far.next().await, far.next().await);
+    assert_eq!(first["params"], json!({ "id": "c1", "isMuted": true }));
+    assert_eq!(second["params"], json!({ "id": "c2", "isMuted": false }));
+    far.answer(&first, None).await;
+    far.answer(&second, Some("no")).await;
+    assert_eq!(hears.await, Ok(Err("Wave Link refused this.".into())));
+    for _ in 0..3 {
+        far.next().await;
+    }
+    // Again, and what was muted before it is muted.
+    let hears = press("wavelink.solo", json!({ "channel": "c2" }));
+    let asked = far.next().await;
+    assert_eq!(asked["params"], json!({ "id": "c1", "isMuted": false }));
+    far.answer(&asked, None).await;
+    assert_eq!(hears.await, Ok(Ok(())));
+    far.answer_reads().await;
+    settle(100).await;
+    assert_eq!(host.values()["wavelink.soloed"], Value::Null);
     running.stop().await;
 }

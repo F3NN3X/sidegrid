@@ -67,6 +67,29 @@ pub(super) fn kind(code: i64, day: bool) -> Option<&'static str> {
     })
 }
 
+/// The nearest of eight points of the compass.
+fn point(degrees: f64) -> Option<&'static str> {
+    let points = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
+    let at = (degrees.rem_euclid(360.0) / 45.0).round() as usize % points.len();
+    degrees.is_finite().then(|| points[at])
+}
+
+/// A colour for the weather, that can be seen on a dark card and on a light one.
+fn tint(kind: &str) -> Option<&'static str> {
+    Some(match kind {
+        "clear" => "#f8b03a",
+        "clear-night" => "#5f70b4",
+        "partly" | "partly-night" | "cloud" => "#8094b4",
+        "fog" => "#9698a4",
+        "drizzle" => "#6094d8",
+        "rain" => "#4880d0",
+        "sleet" => "#6ea2de",
+        "snow" => "#94c4ec",
+        "storm" => "#8a60c2",
+        _ => return None,
+    })
+}
+
 pub(super) struct Place {
     pub(super) lat: f64,
     pub(super) lon: f64,
@@ -112,6 +135,10 @@ pub(super) struct Now {
     pub(super) humidity: Option<f64>,
     pub(super) pressure: Option<f64>,
     pub(super) uv: Option<f64>,
+    pub(super) clouds: Option<f64>,
+    /// The degrees that the wind comes from: 0 is north, and 90 is east.
+    #[serde(rename = "wind.from")]
+    pub(super) from: Option<f64>,
 }
 
 #[derive(Serialize)]
@@ -205,6 +232,9 @@ struct Today<'a> {
     place: &'a str,
     #[serde(flatten)]
     all: &'a Forecast,
+    #[serde(rename = "wind.point")]
+    point: Option<&'static str>,
+    tint: Option<&'static str>,
     rain: Option<f64>,
     #[serde(rename = "uv-high")]
     uv_high: Option<f64>,
@@ -231,6 +261,8 @@ impl Forecast {
         let all = Today {
             place,
             all: self,
+            point: self.now.from.and_then(point),
+            tint: self.now.kind.and_then(tint),
             rain: today.and_then(|d| d.rain),
             uv_high: today.and_then(|d| d.uv),
             sun: today.map(|d| d.sun).unwrap_or_default(),

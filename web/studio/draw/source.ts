@@ -4,18 +4,18 @@ import type { Source, Values, Went } from "../../engine/source.ts";
 import type { Live } from "../../engine/values/live.ts";
 import { clock, drawnWith } from "../../screen/source.ts";
 import { files } from "../files/use.ts";
-import { theLive } from "../live.ts";
+import { theHearing, theLive } from "../live.ts";
 import { ask } from "../server.ts";
 import { isUntold, wonder } from "./around.ts";
 import { withExamples } from "./examples.ts";
 
 const NOTHING = async (): Promise<Went> => ({ isDone: false, why: "Nothing is sent from the studio." });
 
-/** `screen` is the name of the one that is drawn, such as `mine/desk`: its files lie beside it. */
-export function sourceOf(screen: string): Source {
+/** `screen` is the name of the one that is drawn, such as `mine/desk`: its files lie beside it. `hears`: a microphone too, when a card names it. */
+export function sourceOf(screen: string, hears = false): Source {
   const with_ = drawnWith(ask, `/api/screens/${screen}/files`);
   return {
-    values: withExamples(theLive(), isUntold),
+    values: withExamples(hears ? theHearing() : theLive(), isUntold),
     clock,
     ...with_,
     async file(name, stop) {

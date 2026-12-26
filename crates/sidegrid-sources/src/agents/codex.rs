@@ -1,5 +1,5 @@
 //! One line of Codex's own record of a session: its project, its model, how many tokens it took up to there, and the limits of the plan.
-use super::tokens::has;
+use super::tokens::{Parts, has};
 use serde::Deserialize;
 use serde::de::IgnoredAny;
 use sidegrid_agent::numbers::Limit;
@@ -45,8 +45,13 @@ pub struct Tokens {
 }
 
 impl Tokens {
-    pub fn all(self) -> u64 {
-        self.input_tokens.saturating_add(self.output_tokens)
+    pub fn parts(self) -> Parts {
+        let cache = self.cached_input_tokens.min(self.input_tokens);
+        Parts {
+            input: self.input_tokens - cache,
+            output: self.output_tokens,
+            cache,
+        }
     }
 }
 

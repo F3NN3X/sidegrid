@@ -28,6 +28,11 @@ pub trait Host: Send + Sync + 'static {
     fn wanted(&self, _source: &str, _pattern: &str) -> bool {
         true
     }
+    /// Whether a page that shows something names this very value now. What a rule, a remote or a wider name such as `audio.*` asks for
+    /// doesn't count. For what is only read while somebody looks at it, such as a microphone.
+    fn seen(&self, _source: &str, _name: &str) -> bool {
+        false
+    }
     /// Hands over a picture (never more than [`PICTURE_LARGEST`], and `media_type` is what its first bytes say). The address that
     /// comes back is what is published as the value; the server keeps the last picture of each name.
     fn picture(
@@ -216,6 +221,11 @@ impl Context {
     /// Whether a page listens to a name under `pattern`, such as `audio.devices`.
     pub fn wanted(&self, pattern: &str) -> bool {
         self.host.wanted(self.source, pattern)
+    }
+
+    /// Whether a page that shows something names this very value.
+    pub fn seen(&self, name: &str) -> bool {
+        self.host.seen(self.source, name)
     }
 
     /// Hands a picture over and gets the address to publish. Not a png, jpeg, webp or gif by its first bytes, or too large: None.

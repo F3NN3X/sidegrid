@@ -91,6 +91,10 @@
         "resets": {
           "type": "time",
           "format": "until"
+        },
+        "runs-out": {
+          "type": "time",
+          "format": "short"
         }
       },
       "private": true
@@ -127,12 +131,31 @@
         "resets": {
           "type": "time",
           "format": "until"
+        },
+        "runs-out": {
+          "type": "time",
+          "format": "short"
         }
       },
       "private": true
     },
     "agents.claude.today": {
       "label": "Claude tokens today",
+      "format": "compact",
+      "private": true
+    },
+    "agents.claude.today-in": {
+      "label": "Claude tokens today, read",
+      "format": "compact",
+      "private": true
+    },
+    "agents.claude.today-out": {
+      "label": "Claude tokens today, written",
+      "format": "compact",
+      "private": true
+    },
+    "agents.claude.today-cache": {
+      "label": "Claude tokens today, from the cache",
       "format": "compact",
       "private": true
     },
@@ -226,12 +249,31 @@
         "resets": {
           "type": "time",
           "format": "until"
+        },
+        "runs-out": {
+          "type": "time",
+          "format": "short"
         }
       },
       "private": true
     },
     "agents.codex.today": {
       "label": "Codex tokens today",
+      "format": "compact",
+      "private": true
+    },
+    "agents.codex.today-in": {
+      "label": "Codex tokens today, read",
+      "format": "compact",
+      "private": true
+    },
+    "agents.codex.today-out": {
+      "label": "Codex tokens today, written",
+      "format": "compact",
+      "private": true
+    },
+    "agents.codex.today-cache": {
+      "label": "Codex tokens today, from the cache",
       "format": "compact",
       "private": true
     },

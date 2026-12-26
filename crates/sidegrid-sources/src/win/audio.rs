@@ -1,7 +1,7 @@
 //! Core Audio on a thread of its own, which owns every COM object. It reads everything when a notification says something
 //! changed, applies the acts it is sent, and measures only while it is asked to. The source never waits for this thread: it
 //! only hears from it.
-use super::capture::{Loopback, Meter};
+use super::capture::{Deaf, Loopback, Meter};
 use super::endpoints::Sound;
 use super::notify::{Msg, Waker};
 use super::{Busy, HUNG};
@@ -11,7 +11,7 @@ use crate::audio::spectrum::{self, WINDOW};
 use crate::audio::{Act, Channel, Kind, Level, Levels, Link, Machine, Measure};
 use crate::reading::Stop;
 use crate::scale;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex};
@@ -30,6 +30,8 @@ const LEVEL_EVERY: Duration = Duration::from_millis(50);
 const SAFETY: Duration = Duration::from_secs(10);
 /// How long to leave a meter or a loopback alone after it could not be opened.
 const RETRY: Duration = Duration::from_secs(2);
+/// The same for a microphone that Windows' privacy settings keep shut. The user has to go there first.
+const RETRY_REFUSED: Duration = Duration::from_secs(30);
 /// A command that waited longer than this is stale, and is not carried out.
 const STALE: Duration = Duration::from_secs(2);
 
@@ -87,14 +89,16 @@ struct Measuring<M = Meter, L = Loopback> {
     meters: HashMap<String, (M, Average)>,
     /// The output that the sound by pitch is of.
     follow: Follow,
-    /// The outputs that are heard, by channel id. One that is followed and chosen too is heard once.
+    /// The outputs and microphones that are heard, by channel id. One that is followed and chosen too is heard once.
     heard: HashMap<String, Heard<L>>,
     /// When what could not be opened is tried again, by channel id.
     retry: HashMap<String, Instant>,
     heard_retry: HashMap<String, Instant>,
+    /// The microphones that Windows' privacy settings keep shut.
+    refused: HashSet<String>,
 }
 
-/// An output that is heard, and the last of what it played.
+/// A device that is heard, and the last of what it played.
 struct Heard<L> {
     loopback: L,
     samples: Vec<f32>,
@@ -149,6 +153,7 @@ impl<M, L> Measuring<M, L> {
             heard: HashMap::new(),
             retry: HashMap::new(),
             heard_retry: HashMap::new(),
+            refused: HashSet::new(),
         }
     }
 
@@ -174,9 +179,11 @@ impl<M, L> Measuring<M, L> {
         playing.map(|c| c.id.clone())
     }
 
-    /// Closes every output but the one that is followed and those that were chosen, as far as they are there. Gives those.
+    /// Closes every device but the output that is followed and those that were chosen, as far as they are there. Gives those.
+    /// A microphone that was muted meanwhile is closed too.
     fn close_others(&mut self, channels: &[Channel]) -> Vec<String> {
-        let is_there = |id: &&String| channels.iter().any(|c| c.id == **id);
+        let is_heard = |c: &Channel| c.kind != Kind::Input || !c.muted;
+        let is_there = |id: &&String| channels.iter().any(|c| c.id == **id && is_heard(c));
         let mut wanted: Vec<String> = self.playing(channels).into_iter().collect();
         for id in self.on.pitch.iter().filter(is_there) {
             if !wanted.contains(id) {
@@ -185,6 +192,7 @@ impl<M, L> Measuring<M, L> {
         }
         self.heard.retain(|id, _| wanted.contains(id));
         self.heard_retry.retain(|id, _| wanted.contains(id));
+        self.refused.retain(|id| wanted.contains(id));
         wanted
     }
 }
@@ -262,6 +270,7 @@ impl Measuring {
                 levels.bands = bands;
             }
         }
+        levels.refused = !self.refused.is_empty();
     }
 
     /// None while it can't be heard. It is tried again after a while.
@@ -274,7 +283,14 @@ impl Measuring {
             {
                 return None;
             }
-            if let Some(loopback) = device_of(sound, id).and_then(|d| Loopback::open(&d)) {
+            let is_input = id.starts_with("input:");
+            let device = device_of(sound, id).ok_or(Deaf::Other);
+            let opened = device.and_then(|d| Loopback::open(&d, is_input));
+            self.refused.remove(id);
+            if is_input && matches!(opened, Err(Deaf::Refused)) {
+                self.refused.insert(id.to_string());
+            }
+            if let Ok(loopback) = opened {
                 let heard = Heard {
                     loopback,
                     samples: Vec::new(),
@@ -286,8 +302,13 @@ impl Measuring {
         let bands = self.heard.get_mut(id).and_then(Heard::bands);
         if bands.is_none() {
             self.heard.remove(id);
+            let wait = if self.refused.contains(id) {
+                RETRY_REFUSED
+            } else {
+                RETRY
+            };
             self.heard_retry
-                .insert(id.to_string(), Instant::now() + RETRY);
+                .insert(id.to_string(), Instant::now() + wait);
         }
         bands
     }
@@ -473,5 +494,27 @@ mod tests {
         assert_eq!(open(), (0, 1), "nothing is followed");
         measuring.want(Measure::default(), &channels);
         assert_eq!(open(), (0, 0), "nobody looks");
+
+        // A microphone that is muted is closed though it is still asked for.
+        let mut mic = output("input:m", false);
+        mic.kind = Kind::Input;
+        measuring.want(
+            Measure {
+                pitch: pitch(&["input:m"]),
+                ..Measure::default()
+            },
+            std::slice::from_ref(&mic),
+        );
+        let heard = Heard {
+            loopback: loopback.clone(),
+            samples: Vec::new(),
+            last: None,
+        };
+        measuring.heard.insert("input:m".into(), heard);
+        measuring.close_others(std::slice::from_ref(&mic));
+        assert_eq!(open(), (0, 1));
+        mic.muted = true;
+        measuring.close_others(&[mic]);
+        assert_eq!(open(), (0, 0));
     }
 }

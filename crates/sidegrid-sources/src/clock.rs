@@ -67,7 +67,7 @@ impl Source for Clock {
 }
 
 /// The day a week begins with, in days after Monday, as `units.week` has it.
-fn first_day(setting: Option<&Value>) -> u8 {
+pub(crate) fn first_day(setting: Option<&Value>) -> u8 {
     match setting.and_then(Value::as_str) {
         Some("monday") => 0,
         Some("saturday") => 5,
@@ -117,9 +117,12 @@ fn every_day(now: OffsetDateTime, first: u8) -> Vec<Reading> {
     let before = date
         .replace_day(1)
         .map_or(0, |start| into_week(start, first));
+    // The day of this month that the week began on, which is below 1 when that was in the one before.
+    let week = i64::from(date.day()) - i64::from(into_week(date, first));
     let days = (1..=time::util::days_in_month(date.month(), date.year())).map(|n| {
         let state = if n == date.day() { "on" } else { "off" };
-        json!({ "id": format!("day-{n}"), "n": n, "state": state })
+        let is_near = (week..week + 7).contains(&i64::from(n));
+        json!({ "id": format!("day-{n}"), "n": n, "state": state, "this-week": is_near })
     });
     let empty = (1..=before).map(|i| json!({ "id": format!("before-{i}") }));
     let weekdays = WEEKDAYS.iter().cycle().skip(usize::from(first)).take(7);
@@ -182,6 +185,8 @@ mod tests {
             let rows = rows.as_array().unwrap();
             assert_eq!(rows.iter().position(|d| d["n"] == 1), Some(before));
             assert_eq!(rows.len(), before + 30);
+            let near = rows.iter().filter(|d| d["this-week"] == true).count();
+            assert_eq!(near, before + 2);
             assert_eq!(read(every_day(noon, first), "calendar.week"), json!(40));
         }
     }

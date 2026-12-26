@@ -182,14 +182,15 @@ function ValueFields({
   const { units } = useAround() ?? {};
   const info = names.info(value) as Info;
   const isNumber = (info.type ?? "number") === "number";
-  const { unit = "" } = info;
+  const { unit = "", network } = info;
   const change = own === undefined ? {} : { levels: own };
   const levels = levelsOf(info, change);
   // It is typed in the unit that is read everywhere else, and is in the file in the value's own.
   const round = (one: number, digits: number) => Number(one.toFixed(digits));
   const shown = (one: number | undefined) =>
-    one === undefined || !units ? one : round(chosen(one, unit, units)[0], 2);
-  const kept = (one: number | undefined) => (one === undefined || !units ? one : round(unchosen(one, unit, units), 6));
+    one === undefined || !units ? one : round(chosen(one, unit, units, network)[0], 2);
+  const kept = (one: number | undefined) =>
+    one === undefined || !units ? one : round(unchosen(one, unit, units, network), 6);
   const set = <K extends keyof Bounds>(key: K, next: Bounds[K] | undefined, as?: string) =>
     onValue({ ...item, levels: setLevel(info, change, key, next).levels as IslandValue["levels"] }, as);
   return (

@@ -632,3 +632,37 @@ fn what_was_private_when_it_was_read_never_reaches_a_remote() {
     values.history.close();
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// A microphone is opened by this, so nothing but a page that names the very one counts.
+#[tokio::test]
+async fn only_a_page_that_names_the_very_microphone_has_it_seen() {
+    const NAME: &str = "audio.microphone.input-a";
+    let (values, root) = server("seen");
+    let read = |names: &[&str]| Pattern::read_all(names.iter().copied()).expect("names");
+    values.stand(read(&[NAME]));
+    let (writing, stop) = (Arc::new(Writing::default()), Stop::default());
+    let who = (Caller::App, None);
+    let feed = live::connect(&values, read(&["*"]), who, false, None, (writing, 1), stop);
+    let mut feed = feed.expect("room");
+    let open = events(&feed.next().await.expect("open"), "open").remove(0);
+    let id = open["connection"].as_str().expect("an id");
+    for (names, is_seen) in [
+        (vec!["*"], false),
+        (vec!["audio.*", "audio.microphone.*"], false),
+        (vec!["audio.spectrum", "audio.microphone.input-b"], false),
+        (vec![NAME], true),
+        (vec![], false),
+    ] {
+        let asked = values.connections.ask(id, &Caller::App, None, read(&names));
+        assert!(asked.is_ok());
+        assert_eq!(values.seen("audio", NAME), is_seen, "{names:?}");
+    }
+    values
+        .connections
+        .ask(id, &Caller::App, None, read(&[NAME]))
+        .ok();
+    drop(feed);
+    assert!(!values.seen("audio", NAME), "the page is gone");
+    values.history.close();
+    let _ = std::fs::remove_dir_all(&root);
+}

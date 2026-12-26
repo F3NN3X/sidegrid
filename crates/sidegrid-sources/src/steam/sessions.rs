@@ -49,6 +49,8 @@ impl Session {
 pub(super) struct Played {
     /// The one that runs, or the last one.
     pub session: Option<i64>,
+    /// When the one that runs began, in milliseconds since 1970.
+    pub started: Option<i64>,
     /// Of a week.
     pub average: Option<i64>,
     pub today: i64,
@@ -132,6 +134,7 @@ impl Sessions {
         let today = own().map(|s| (s.seen.min(now) - s.start.max(midnight)).max(0));
         Played {
             session: last.map(|s| s.lasted() / 1000),
+            started: last.filter(|s| !s.is_over).map(|s| s.start),
             average: week
                 .iter()
                 .sum::<i64>()
@@ -163,12 +166,14 @@ mod tests {
         all.see("me", dota, at(-39));
         let played = all.played("me", at(21), at(0));
         assert_eq!((played.session, played.today), (Some(21 * 60), 21 * 60));
+        assert_eq!(played.started, Some(NOW));
         // Asleep for two hours: it ended when it was last seen, and a new one begins.
         all.see("me", dota, at(141));
         all.see("me", dota, at(151));
         all.see("me", None, at(152));
         let played = all.played("me", at(152), at(0));
         assert_eq!((played.session, played.count), (Some(11 * 60), 2));
+        assert_eq!(played.started, None);
         assert_eq!((played.average, played.today), (Some(16 * 60), 32 * 60));
         assert_eq!(played.last, Some((570, "Dota 2".into())));
         // Too short to count, and another account's are its own.

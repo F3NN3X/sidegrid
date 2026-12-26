@@ -3,8 +3,9 @@
 //! this file turns that into values, and the commands into acts.
 pub(crate) mod average;
 pub(crate) mod follow;
+mod icon;
 mod pitch;
-mod solo;
+pub(crate) mod solo;
 pub(crate) mod spectrum;
 
 use crate::host::{Context, Run, Source};
@@ -71,7 +72,7 @@ pub struct Measure {
     pub meters: bool,
     /// The sound by pitch of the output that is heard.
     pub spectrum: bool,
-    /// And of these outputs, by their channel ids.
+    /// And of these outputs and microphones, by their channel ids. A microphone is open for as long as it is one of them.
     pub pitch: Vec<String>,
 }
 
@@ -93,8 +94,10 @@ pub struct Levels {
     pub devices: Vec<Level>,
     /// 0 to 100 each, from low to high pitch.
     pub bands: Vec<f64>,
-    /// The same of each output that was chosen, by its channel id.
+    /// The same of each device that was chosen, by its channel id.
     pub pitch: Vec<(String, Vec<f64>)>,
+    /// Windows' privacy settings keep a microphone that was chosen from being opened.
+    pub refused: bool,
 }
 
 pub struct Link {
@@ -169,6 +172,16 @@ impl<M: Machine> Audio<M> {
             .collect()
     }
 
+    /// What sounds alone now, and how many are muted for it.
+    fn solo_readings(&self, channels: &[Channel]) -> Vec<Reading> {
+        let (channels, solos) = (self.effective(channels), self.solos());
+        let alone = solo::alone(&channels, &solos);
+        vec![
+            Reading::new("audio.soloed", alone.map(|(id, _)| id)),
+            Reading::new("audio.silenced", alone.map(|(_, count)| count)),
+        ]
+    }
+
     fn remember(&self, acts: &[Act]) {
         let mut asked = self.asked.lock().unwrap_or_else(PoisonError::into_inner);
         for act in acts {
@@ -186,8 +199,9 @@ impl<M: Machine> Audio<M> {
             .ok_or("it needs the channel as text")?;
         let id = id.to_string();
         // A solo that is on can be turned off whether or not its channel is still there.
-        if name == "audio.solo" {
-            let acts = solo::press(channels, &id, &mut self.solos());
+        if name == "audio.solo" || name == "audio.solo-all" {
+            let everything = name == "audio.solo-all";
+            let acts = solo::press(channels, &id, everything, &mut self.solos());
             return if acts.is_empty() && !channels.iter().any(|c| c.id == id) {
                 Err("that channel is gone".into())
             } else {
@@ -243,9 +257,10 @@ impl<M: Machine> Source for Audio<M> {
             let mut off_since = (None::<Instant>, None::<Instant>);
             let mut chosen = pitch::Chosen::default();
             let mut wanted = crate::ticker::every(WANTED_EVERY);
-            let mut waiting = false;
+            let (mut waiting, mut refused) = (false, false);
             context.publish(channel_readings(&channels));
-            context.state(State::Ok { note: None });
+            context.publish(self.solo_readings(&channels));
+            context.state(state_of(waiting, refused));
             loop {
                 tokio::select! {
                     changed = link.channels.changed() => {
@@ -259,6 +274,7 @@ impl<M: Machine> Source for Audio<M> {
                         let acts: Vec<Act> = joined.into_iter().map(|(id, muted)| Act::Mute { id, muted }).collect();
                         self.remember(&acts);
                         acts.into_iter().for_each(&link.send);
+                        context.publish(self.solo_readings(&channels));
                     }
                     changed = link.levels.changed() => {
                         if changed.is_err() {
@@ -266,12 +282,17 @@ impl<M: Machine> Source for Audio<M> {
                         }
                         let levels = link.levels.borrow_and_update().clone();
                         context.publish(level_readings(&levels, &channels, &measuring));
+                        if levels.refused != refused {
+                            refused = levels.refused;
+                            context.state(state_of(waiting, refused));
+                        }
                     }
                     command = context.command() => match command {
                         Some(command) => match self.acts(&command.name, &command.with, &self.effective(&channels)) {
                             Ok(acts) => {
                                 self.remember(&acts);
                                 acts.into_iter().for_each(&link.send);
+                                context.publish(self.solo_readings(&channels));
                             }
                             Err(why) => context.log(&format!("{}: {why}", command.name)),
                         },
@@ -282,7 +303,7 @@ impl<M: Machine> Source for Audio<M> {
                         let hung = (link.hung)();
                         if hung != waiting {
                             waiting = hung;
-                            context.state(if hung { State::Waiting } else { State::Ok { note: None } });
+                            context.state(state_of(waiting, refused));
                         }
                         let (meters, spectrum) = (context.wanted("audio.devices"), context.wanted("audio.spectrum"));
                         let before = measuring.clone();
@@ -291,9 +312,9 @@ impl<M: Machine> Source for Audio<M> {
                             linger(&mut measuring.spectrum, &mut off_since.1, spectrum),
                         );
                         let was_over = chosen.is_over;
-                        let gone = chosen.look(&channels, |name| context.wanted(name));
+                        let gone = chosen.look(&channels, |name| context.wanted(name), |name| context.seen(name));
                         if chosen.is_over && !was_over {
-                            context.log(&format!("more than {} outputs are asked for by pitch, and the others stay empty", pitch::MOST));
+                            context.log(&format!("more than {} devices are asked for by pitch, and the others stay empty", pitch::MOST));
                         }
                         measuring.pitch = chosen.ids();
                         if measuring != before {
@@ -302,6 +323,16 @@ impl<M: Machine> Source for Audio<M> {
                         // What goes off leaves nothing old behind for a page that looks later.
                         if m == Some(false) || sp == Some(false) || !gone.is_empty() {
                             context.publish(emptied(&channels, m == Some(false), sp == Some(false), &gone));
+                        }
+                        // One that is muted isn't opened: it is silent.
+                        if !chosen.newly_muted.is_empty() {
+                            let silent = |id: &String| Reading::new(pitch::name_of(id), vec![0.0; spectrum::BANDS]);
+                            context.publish(chosen.newly_muted.iter().map(silent).collect());
+                        }
+                        // Nothing is measured any more that would say that it is let in.
+                        if refused && !chosen.has_input(&channels) {
+                            refused = false;
+                            context.state(state_of(waiting, refused));
                         }
                     }
                     on = context.pause(Duration::from_secs(3600)) => {
@@ -312,6 +343,16 @@ impl<M: Machine> Source for Audio<M> {
                 }
             }
         })
+    }
+}
+
+fn state_of(is_waiting: bool, is_refused: bool) -> State {
+    if is_waiting {
+        return State::Waiting;
+    }
+    let note = "Windows doesn't let Sidegrid hear the microphone. Allow it in Windows' settings, under Privacy & security, Microphone, also for desktop apps.";
+    State::Ok {
+        note: is_refused.then(|| note.to_string()),
     }
 }
 
@@ -357,6 +398,7 @@ fn row(c: &Channel) -> Value {
         "level": c.level,
         "muted": c.muted,
         "state": if c.muted { "off" } else { "on" },
+        "icon": icon::icon(c),
     })
 }
 

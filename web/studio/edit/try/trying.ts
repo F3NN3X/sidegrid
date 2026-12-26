@@ -20,7 +20,7 @@ type MadeUp = typeof import("./made-up.ts");
 
 /** What the screen is drawn with. `name`: the screen's, such as `mine/desk`. Until the made-up values are there it is as it was. */
 export function useSource(name: string, trying: Trying, known: readonly WireValue[]): Source {
-  const base = useMemo(() => sourceOf(name), [name]);
+  const base = useMemo(() => sourceOf(name, true), [name]);
   const [madeUp, setMadeUp] = useState<MadeUp>();
   const isWanted = trying !== "now" && !madeUp;
   useEffect(() => {

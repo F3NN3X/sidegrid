@@ -55,6 +55,14 @@
       "label": "Chat channel",
       "type": "text",
       "private": true
+    },
+    "chat.viewers": {
+      "label": "Viewers of all your streams",
+      "min": 0,
+      "max": "auto",
+      "format": "int",
+      "history": true,
+      "private": true
     }
   }
 }

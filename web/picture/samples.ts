@@ -46,6 +46,14 @@ const OWN: Record<string, [usual: number, largest: number]> = {
   "net.adapters.use": [0.6, 100],
   "net.cards.speed": [1e9, 1e10],
   "ping.lost": [1.2, 100],
+  "drives.read-total": [2.6e13, 9.9e14],
+  "drives.cycles": [812, 9999],
+  "game.fps.mean": [112, 999],
+  "game.fps.min": [48, 480],
+  "game.fps.max": [143, 999],
+  "game.latency": [21.5, 180],
+  "audio.silenced": [3, 24],
+  "wavelink.silenced": [3, 24],
   "drives.total": [1e12, 9.9e14],
   "drives.hours": [3.1e7, 3.5e8],
   "deck.sidegrid-1.columns": [3.75, 8],
@@ -73,14 +81,21 @@ const OWN: Record<string, [usual: number, largest: number]> = {
   "timer.round": [2, 12],
   "agents.waiting": [1, 12],
   "agents.claude.today": [3.4e6, 9.9e8],
+  "agents.claude.today-in": [2.1e5, 9.9e7],
+  "agents.claude.today-out": [1.6e5, 9.9e7],
+  "agents.claude.today-cache": [3.03e6, 7.9e8],
   "agents.claude.week": [2.1e7, 9.9e9],
   "agents.claude.days.tokens": [4.2e6, 9.9e8],
   "agents.codex.today": [8.6e5, 9.9e8],
+  "agents.codex.today-in": [1.4e5, 9.9e7],
+  "agents.codex.today-out": [6e4, 9.9e7],
+  "agents.codex.today-cache": [6.6e5, 7.9e8],
   "agents.codex.week": [6.2e6, 9.9e9],
   "agents.codex.days.tokens": [1.1e6, 9.9e8],
   "agents.sessions.cost": [1.84, 999],
   "twitch.viewers": [128, 99_999],
   "youtube.viewers": [46, 99_999],
+  "chat.viewers": [174, 199_998],
   // A mild day, and the coldest there is.
   "weather.temp": [14, -38],
   "weather.feels": [12, -52],
@@ -91,6 +106,7 @@ const OWN: Record<string, [usual: number, largest: number]> = {
   "weather.hours.temp": [14, -38],
   "weather.wind": [5, 38],
   "weather.gust": [9, 61],
+  "weather.wind.from": [225, 360],
   "weather.pressure": [1013, 1048],
   "weather.rain": [1.4, 124],
   "weather.days.rain": [2.4, 124],
@@ -105,11 +121,15 @@ const TIMES: Record<string, (i: number) => number> = {
   "weather.days.date": (i) => new Date(NOW).setHours(12, 0, 0, 0) + i * 1440 * MINUTE,
   "calendar.date": () => new Date(NOW).setHours(12, 0, 0, 0),
   "calendar.weekdays.at": (i) => new Date(NOW).setHours(12, 0, 0, 0) + (i - 2) * 1440 * MINUTE,
+  // The timer that is seen has a while to go, and the game was begun this evening.
+  "timer.ends": () => NOW + 17 * MINUTE,
+  "steam.started": () => NOW - 102 * MINUTE,
+  "calendar.month.now.at": () => new Date(NOW).setHours(12, 0, 0, 0) - 29 * 1440 * MINUTE,
   "weather.sunrise": () => new Date(NOW).setHours(7, 12, 0, 0),
   "weather.sunset": () => new Date(NOW).setHours(18, 55, 0, 0),
 };
 /** What stands for any name is one of these. */
-const namedOf = (name: string) => name.replace("*", "sidegrid-1");
+const namedOf = (name: string) => name.replace("*", name.startsWith("calendar.month.") ? "now" : "sidegrid-1");
 /** Lists that are always this long. */
 const ROWS: Record<string, number> = { "calendar.weekdays": 7, "weather.days": 7 };
 /** Lists of many small things. */
@@ -122,6 +142,8 @@ const MANY: Record<string, [number, number]> = {
   "agents.claude.limits": [2, 3],
   "wavelink.channels": [5, 8],
   "wavelink.mixes": [2, 5],
+  "wavelink.inputs": [2, 4],
+  "audio.inputs": [2, 5],
   "audio.channels": [6, 16],
   "audio.outputs": [3, 6],
   "audio.devices": [4, 10],
@@ -187,6 +209,10 @@ const LONGEST: Record<string, string[]> = {
   "weather.place": ["Santa Cruz de Tenerife"],
   "weather.text": ["Thunderstorm with hail"],
   "weather.zone": [HERE],
+  "net.cards.description": ["Intel(R) Ethernet Controller I226-V", "MediaTek Wi-Fi 7 MT7927 Wireless LAN Card"],
+  "game.api": ["Direct3D 12"],
+  "game.resolution": ["7680x2160"],
+  "drives.format": ["exFAT"],
   "steam.status": ["Playing now"],
   "steam.session": ["123:45"],
   "steam.average": ["12:45"],
@@ -227,6 +253,10 @@ const TEXTS: Record<string, string[]> = {
   "weather.place": ["Lakeside"],
   "weather.text": ["Clear"],
   "weather.zone": [HERE],
+  "net.cards.description": ["2.5 Gigabit Ethernet", "Wi-Fi 7 card"],
+  "game.api": ["Vulkan"],
+  "game.resolution": ["2560x1440"],
+  "drives.format": ["NTFS"],
   "steam.status": ["Playing now"],
   "steam.session": ["01:42"],
   "steam.average": ["01:15"],
@@ -280,6 +310,8 @@ const STANDS: Record<string, Partial<Record<Sample, string>>> = {
   "onair.obs.program": { usual: "obs", trouble: "obs", long: "obs", largest: "obs" },
   "onair.meld.program": { usual: "meld", trouble: "meld", long: "meld", largest: "meld" },
   "timer.state": { usual: "running", trouble: "done", long: "paused", largest: "off" },
+  "net.kind": { usual: "cable", trouble: "none", long: "wifi", largest: "wifi" },
+  "weather.wind.point": { usual: "sw", trouble: "nw", long: "ne", largest: "n" },
 };
 
 const HOUR = 60 * MINUTE;
@@ -315,6 +347,8 @@ const eventsOf = (sample: Sample) => {
     };
   });
 };
+/** The days of the month that have an appointment. */
+const BUSY = [3, 8, 9, 14, 17, 22, 24, 29, 30];
 /** The month that is on the pictures, and the longest one there is with the most empty places before it. */
 const daysOf = (sample: Sample) => {
   const [before, days] = sample === "largest" ? [6, 31] : [1, 30];
@@ -323,11 +357,27 @@ const daysOf = (sample: Sample) => {
     id: `day-${i + 1}`,
     n: i + 1,
     state: i === 29 ? "on" : "off",
+    "this-week": i >= 27,
   }));
   return [...empty, ...all];
 };
+/** The same as a card has them that pages through the months. */
+const monthOf = (sample: Sample) =>
+  daysOf(sample).map((day: { id: string; n?: number }) =>
+    day.n !== undefined
+      ? {
+          ...day,
+          at: new Date(NOW).setHours(12, 0, 0, 0) + (day.n - 30) * 1440 * MINUTE,
+          events: sample === "missing" ? null : sample === "largest" || BUSY.includes(day.n),
+        }
+      : day,
+  );
 /** Lists that only make sense as a whole. */
-const WHOLE: Record<string, (sample: Sample) => unknown[]> = { "calendar.events": eventsOf, "calendar.days": daysOf };
+const WHOLE: Record<string, (sample: Sample) => unknown[]> = {
+  "calendar.events": eventsOf,
+  "calendar.days": daysOf,
+  "calendar.month.now.days": monthOf,
+};
 
 /** The last word of each name that a symbol is named by: what stands there is an icon. */
 export const symbols = new Set(["icon"]);
@@ -416,6 +466,8 @@ function rowsOf(name: string, value: Value, sample: Sample, known: Known): unkno
       ];
     });
     const row = Object.fromEntries(fields);
+    // Only the first of them is full before it begins again.
+    if ("runs-out" in row && sample !== "missing") row["runs-out"] = i === 0 ? NOW + 41 * MINUTE : null;
     if ("left" in row && typeof row.used === "number") row.left = Math.max(100 - row.used, 0);
     // The first two are still there.
     if (name === "alerts.history" && i < 2) row.ended = null;
@@ -447,6 +499,8 @@ function sampled(name: string, value: Value, sample: Sample, known: Known, i = 0
     case "id":
       // A page of the screen that comes with Sidegrid.
       if (name === "screen.page") return "pc";
+      if (name === "calendar.month.now.before") return "2026-08";
+      if (name === "calendar.month.now.after") return "2026-10";
       // As the rows are named, so a value that names one finds it.
       return `sidegrid-${i + 1}`;
     case "text":

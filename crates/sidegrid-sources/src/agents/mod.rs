@@ -64,10 +64,25 @@ fn name(agent: Agent, value: &str) -> String {
     format!("agents.{}.{value}", agent.id())
 }
 
+/// What is counted of each agent.
+const COUNTED: [&str; 8] = [
+    "today",
+    "today-in",
+    "today-out",
+    "today-cache",
+    "week",
+    "days",
+    "models",
+    "projects",
+];
+
 /// Nothing is known.
 fn nothing() -> Vec<Reading> {
-    let each = ["limits", "today", "week", "days", "models", "projects"];
-    let of = |agent| each.map(|value| Reading::empty(name(agent, value)));
+    let of = |agent| {
+        let counted = COUNTED.map(|value| Reading::empty(name(agent, value)));
+        let limits = Reading::empty(name(agent, "limits"));
+        counted.into_iter().chain([limits])
+    };
     let all = [
         "agents.sessions",
         "agents.limits",
@@ -154,13 +169,15 @@ fn counted(usage: &Usage, today: jiff::civil::Date) -> Vec<Reading> {
     let of = |agent: Agent| {
         let Some(sum) = usage.sum(agent, today) else {
             // It isn't there, which is not the same as nothing used.
-            return ["today", "week", "days", "models", "projects"]
-                .map(|value| Reading::empty(name(agent, value)));
+            return COUNTED.map(|value| Reading::empty(name(agent, value)));
         };
         let day = |(at, tokens): &(i64, u64)| json!({ "day": at, "tokens": tokens });
         let days: Vec<Value> = sum.days.iter().map(day).collect();
         [
-            Reading::new(name(agent, "today"), sum.today),
+            Reading::new(name(agent, "today"), sum.today.all()),
+            Reading::new(name(agent, "today-in"), sum.today.input),
+            Reading::new(name(agent, "today-out"), sum.today.output),
+            Reading::new(name(agent, "today-cache"), sum.today.cache),
             Reading::new(name(agent, "week"), sum.week),
             Reading::new(name(agent, "days"), days),
             Reading::new(name(agent, "models"), share(sum.models, sum.week)),

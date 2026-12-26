@@ -6107,6 +6107,10 @@ export interface Value {
   type?:
     "number" | "text" | "word" | "bool" | "time" | "list" | "series" | "picture" | "video" | "color" | "meter" | "id";
   unit?: Unit;
+  /**
+   * A speed over a network, in B/s. It's written in bits a second when the user has chosen that. Left out: false.
+   */
+  network?: boolean;
   min?: Bound;
   max?: Bound;
   levels?: Levels;
@@ -6656,6 +6660,10 @@ export interface UnitSettings {
    * The unit of wind. Left out: m/s.
    */
   wind?: "m/s" | "km/h" | "mph" | "kn";
+  /**
+   * How speeds over the network are written: in bytes or in bits a second. Left out: B/s.
+   */
+  network?: "B/s" | "bit/s";
   /**
    * Left out: windows, as Windows has it.
    */
@@ -10884,6 +10892,10 @@ export interface WireCommand {
 export interface WireUnits {
   temperature: "C" | "F";
   wind: "m/s" | "km/h" | "mph" | "kn";
+  /**
+   * How speeds over the network are written. Left out: B/s.
+   */
+  network?: "B/s" | "bit/s";
   clock: "24" | "12";
   /**
    * Whether a clock shows seconds.
@@ -12088,6 +12100,10 @@ export interface WireValue {
   map?: {
     [k: string]: string;
   };
+  /**
+   * A speed over a network, which the user can want in bits.
+   */
+  network?: boolean;
   together?: "sum" | "max" | "min" | "mean";
   /**
    * Its readings are kept, for GET /api/history.

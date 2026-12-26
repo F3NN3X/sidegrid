@@ -1,5 +1,5 @@
-//! Wave Link's JSON-RPC frames, built and read without any connection: the requests, what an incoming frame is, and the channels
-//! and mixes as rows. Levels are whole percents with their dB beside them.
+//! Wave Link's JSON-RPC frames, built and read without any connection: the requests, what an incoming frame is, and the channels,
+//! mixes and inputs as rows. Levels are whole percents with their dB beside them.
 use crate::scale;
 use serde_json::{Value, json};
 
@@ -16,6 +16,25 @@ pub struct Row {
     pub apps: String,
 }
 
+/// A microphone, or another input of a device.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Input {
+    pub id: String,
+    /// The device it is of, which a change has to name too.
+    pub device: String,
+    pub name: String,
+    /// Only when Wave Link says.
+    pub muted: Option<bool>,
+    /// 0 to 100, from the least to the most it can have, and in dB when Wave Link has a table for that.
+    pub gain: Option<u8>,
+    pub db: Option<f64>,
+}
+
+/// What an input goes by here. Wave Link calls the channel of a microphone the same, and the two are never taken for each other.
+pub fn key_of_input(id: &str) -> String {
+    format!("input {id}")
+}
+
 /// What a frame from Wave Link is.
 #[derive(Debug, PartialEq)]
 pub enum Incoming {
@@ -23,9 +42,9 @@ pub enum Incoming {
         id: u64,
         result: Result<Value, String>,
     },
-    /// Something changed in the channels or the mixes: they are read again.
+    /// Something changed in the channels, the mixes or the inputs: they are read again.
     Changed,
-    /// The meters of channels and mixes: id, left and right, each 0 to 1.
+    /// The meters of channels, mixes and inputs: id, left and right, each 0 to 1.
     Meters(Vec<(String, f64, f64)>),
     Other,
 }
@@ -65,9 +84,12 @@ pub fn classify(text: &str) -> Incoming {
             "levelMeterChanged" => {
                 Incoming::Meters(frame.get("params").map(meters).unwrap_or_default())
             }
-            "channelsChanged" | "channelChanged" | "mixesChanged" | "mixChanged" => {
-                Incoming::Changed
-            }
+            "channelsChanged"
+            | "channelChanged"
+            | "mixesChanged"
+            | "mixChanged"
+            | "inputDevicesChanged"
+            | "inputDeviceChanged" => Incoming::Changed,
             _ => Incoming::Other,
         };
     }
@@ -91,11 +113,21 @@ fn meters(params: &Value) -> Vec<(String, f64, f64)> {
             .and_then(Value::as_f64)
             .map_or(0.0, |v| v.clamp(0.0, 1.0))
     };
-    ["channels", "mixes"]
-        .iter()
-        .flat_map(|group| list(params, group))
-        .filter_map(|m| {
-            let id = text(m, "id");
+    // An input is named by its `subId`, and by its device's id when it has none.
+    let input = |m: &Value| {
+        let ids = ["subId", "id"].map(|key| text(m, key));
+        ids.into_iter()
+            .find(|id| !id.is_empty())
+            .unwrap_or_default()
+    };
+    let all = ["channels", "mixes"].iter();
+    let all = all.flat_map(|group| list(params, group).iter().map(|m| (m, text(m, "id"))));
+    let inputs = list(params, "inputDevices").iter();
+    let inputs = inputs
+        .map(|m| (m, input(m)))
+        .filter(|(_, id)| !id.is_empty());
+    all.chain(inputs.map(|(m, id)| (m, key_of_input(&id))))
+        .filter_map(|(m, id)| {
             (!id.is_empty()).then(|| {
                 (
                     id,
@@ -163,6 +195,42 @@ pub fn mixes_of(result: &Value) -> Option<Vec<Row>> {
     Some(rows(list(result, "mixes"), scale::mix_master_db))
 }
 
+/// The inputs of all devices in a `getInputDevices` result; None when the answer is not a list of devices. One of a device that has
+/// more goes by both names.
+pub fn inputs_of(result: &Value) -> Option<Vec<Input>> {
+    result.get("inputDevices")?.as_array()?;
+    let mut all: Vec<Input> = Vec::new();
+    for device in list(result, "inputDevices") {
+        let (of, title) = (text(device, "id"), text(device, "name"));
+        let inputs = list(device, "inputs");
+        for input in inputs {
+            let (id, own) = (text(input, "id"), text(input, "name"));
+            if of.is_empty() || id.is_empty() || all.iter().any(|i| i.id == id) {
+                continue;
+            }
+            let gain = input.pointer("/gain/value").and_then(Value::as_f64);
+            let table = input.pointer("/gain/lookUpTable");
+            let pairs = table.and_then(Value::as_array).into_iter().flatten();
+            let pairs: Vec<(f64, f64)> = pairs
+                .filter_map(|pair| Some((pair.get(0)?.as_f64()?, pair.get(1)?.as_f64()?)))
+                .collect();
+            all.push(Input {
+                id,
+                device: of.clone(),
+                name: match (own.is_empty(), inputs.len() > 1 && own != title) {
+                    (true, _) => title.clone(),
+                    (_, true) => format!("{title}, {own}"),
+                    _ => own,
+                },
+                muted: input.get("isMuted").and_then(Value::as_bool),
+                gain: gain.map(|g| (g * 100.0).round().clamp(0.0, 100.0) as u8),
+                db: gain.and_then(|g| scale::gain_db(g, &pairs)),
+            });
+        }
+    }
+    Some(all)
+}
+
 /// The request that changes something of a channel or a mix.
 fn set(id: u64, row: &str, is_mix: bool, key: &str, value: Value) -> String {
     let method = if is_mix { "setMix" } else { "setChannel" };
@@ -175,4 +243,20 @@ pub fn set_level(id: u64, row: &str, is_mix: bool, level: u8) -> String {
 
 pub fn set_mute(id: u64, row: &str, is_mix: bool, muted: bool) -> String {
     set(id, row, is_mix, "isMuted", muted.into())
+}
+
+/// The request that changes something of an input, as Elgato's own plugin sends it.
+fn set_input(id: u64, input: &Input, key: &str, value: Value) -> String {
+    let inputs = json!([{ "id": input.id, key: value }]);
+    let params = json!({ "id": input.device, "inputs": inputs });
+    request(id, "setInputDevice", Some(params))
+}
+
+pub fn set_gain(id: u64, input: &Input, gain: u8) -> String {
+    let gain = json!({ "value": f64::from(gain) / 100.0 });
+    set_input(id, input, "gain", gain)
+}
+
+pub fn mute_input(id: u64, input: &Input, muted: bool) -> String {
+    set_input(id, input, "isMuted", muted.into())
 }

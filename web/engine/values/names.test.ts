@@ -46,6 +46,18 @@ it("asks the server only for what the screen may have, and never for what is no 
   expect([...asked].sort()).toEqual(["cpu.load", "cpu.name", "drives", "sensors.a.b"]);
 });
 
+it("has a name stand for a microphone only when the file itself says so", () => {
+  const known = new Known(new Map(), ["audio.*.*", "audio.microphone.*"]);
+  const mic = "audio.microphone.input-a";
+  const settings = ["microphone", "input-a", mic].map((value, i) => ({ type: "text", id: `s${i}`, default: value }));
+  const widget = { settings, source: "audio" } as unknown as Widget;
+  const names = Names.of({ id: "a", widget: "mine/a" }, widget, known, new Map([["of", mic]]));
+  const look = { live: () => undefined, own: () => {}, state: () => undefined, isOld: () => false, now: () => 0 };
+  for (const raw of [mic, "audio.microphone.{set.s1}"]) expect(names.whole(raw)(look), raw).toBe(mic);
+  for (const raw of ["audio.{set.s0}.{set.s1}", "{set.s2}", "{my.of}", "this.microphone.input-a"])
+    expect(names.whole(raw)(look), raw).toBe("");
+});
+
 it("calls a value of one in a list by its row's name and the field", () => {
   const disks = { type: "list", key: "id", fields: { id: {}, name: {}, temp: {}, rms: { label: "Average" } } } as Info;
   const cores = { type: "list", key: "id", fields: { id: {}, load: {} } } as Info;

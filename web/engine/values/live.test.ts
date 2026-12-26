@@ -46,8 +46,8 @@ function fakeServer() {
 }
 
 async function until(what: string, done: () => boolean) {
-  for (let i = 0; i < 250 && !done(); i++) await new Promise((r) => setTimeout(r, 20));
-  if (!done()) throw new Error(`${what} did not happen in five seconds`);
+  for (let i = 0; i < 500 && !done(); i++) await new Promise((r) => setTimeout(r, 20));
+  if (!done()) throw new Error(`${what} did not happen in ten seconds`);
 }
 
 describe("the live connection", () => {
@@ -87,6 +87,25 @@ describe("the live connection", () => {
     expect(live.age("cpu.load")).toBe(0);
     expect(live.get("mem.load")).toBe(40);
     expect(live.get("nothing.here")).toBeUndefined();
+  });
+
+  it("goes on asking for a microphone, and for nothing else, until the display is dark", {
+    timeout: 15_000,
+  }, async () => {
+    const server = fakeServer();
+    live = connectLive({ url: URL, fetch: server.fetch });
+    await until("the connection", () => server.streams.length === 1);
+    live.listen("cpu.load", () => {});
+    await until("the names", () => server.posted.length === 1);
+    const mic = "audio.microphone.input-a";
+    live.listen(mic, () => {});
+    await until("the same names again", () => server.posted.length === 4);
+    expect(server.posted.slice(1).map(({ body }) => body.names)).toEqual(Array(3).fill([mic, "cpu.load"]));
+    server.send(0, "power", { brightness: 0 });
+    await until("without it", () => server.posted.length === 5);
+    expect(server.posted[4].body.names).toEqual(["cpu.load"]);
+    await new Promise((done) => setTimeout(done, 3300));
+    expect(server.posted).toHaveLength(5);
   });
 
   it("comes back within 3 seconds, keeps what it had while it was gone, and takes all of now again", async () => {

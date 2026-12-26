@@ -123,7 +123,7 @@ pub fn all() -> Vec<Arc<dyn Source>> {
         Arc::new(Ping::default()),
         Arc::new(deck::StreamDeck::default()),
         Arc::new(Steam),
-        Arc::new(Twitch::new(Arc::clone(&began))),
+        Arc::new(Twitch::new(Arc::clone(&began), Arc::clone(&stage.crowd))),
         Arc::new(YouTube::new(Arc::clone(&stage))),
         Arc::new(Chat::new(stage, began)),
         Arc::new(agents::CodingAgents),

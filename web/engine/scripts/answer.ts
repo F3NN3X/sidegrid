@@ -3,6 +3,7 @@
 import shapes from "virtual:shapes";
 import type { Element } from "../../formats/types";
 import { FAR } from "../effects/limits";
+import { isMicrophone } from "../values/microphone";
 import { pieces } from "../values/names";
 import { MOST_PLACES } from "./limits";
 import { at, hold, isThing, type Leaf, short, type Thing, type Walk, Wrong } from "./shape";
@@ -52,7 +53,8 @@ function known(name: string, rules: Rules, where: () => string) {
   const value = bare(name);
   // Up to the first part that is filled in, it has to be one of a list that is read.
   const fixed = value.split("{")[0];
-  if (rules.reads.some((read) => read === value || (read.includes("{") ? value : fixed).startsWith(`${read}.`))) return;
+  const reads = isMicrophone(value) ? rules.reads.filter(isMicrophone) : rules.reads;
+  if (reads.some((read) => read === value || (read.includes("{") ? value : fixed).startsWith(`${read}.`))) return;
   throw new Wrong(`${where()} shows ${short(name)}, which isn't in "reads"`);
 }
 

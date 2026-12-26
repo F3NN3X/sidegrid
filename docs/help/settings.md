@@ -24,6 +24,7 @@ A setting is saved and used at once, and `Ctrl+Z` takes it back. Two wait for a 
 
 - **Temperature.**
 - **Wind.**
+- **Network speed.** Bits are what internet connections are sold in. Drives stay in bytes.
 - **Clock.** Everywhere a time is shown, except on a clock that has a choice of its own.
 - **Seconds on the island.** Where the island has no choice of its own. A clock on a card has its own setting for it.
 - **Language of dates.** The names of days and months, and their order.

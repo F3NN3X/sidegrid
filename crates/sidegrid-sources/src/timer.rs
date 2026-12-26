@@ -181,11 +181,17 @@ impl Timer {
             Phase::Done(_) => "done",
         };
         let seconds = |ms: Option<u64>| ms.map_or(Value::Null, |ms| Value::from(ms.div_ceil(1000)));
+        // A pause ends whenever somebody ends it.
+        let ends = match self.phase {
+            Phase::Running(end) => Some(end),
+            _ => None,
+        };
         let kind = |f: Focus| if f.is_break { "break" } else { "focus" };
         vec![
             Reading::new("timer.length", seconds(self.length)),
             Reading::new("timer.left", seconds(self.left(now))),
             Reading::new("timer.state", word),
+            Reading::new("timer.ends", ends),
             Reading::new("timer.round", json!(self.focus.map(|f| f.round))),
             Reading::new("timer.round.kind", json!(self.focus.map(kind))),
         ]

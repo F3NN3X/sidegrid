@@ -107,6 +107,10 @@
             },
             "description": "What people read for each word."
           },
+          "network": {
+            "type": "boolean",
+            "description": "A speed over a network, which the user can want in bits."
+          },
           "together": {
             "type": "string",
             "enum": [

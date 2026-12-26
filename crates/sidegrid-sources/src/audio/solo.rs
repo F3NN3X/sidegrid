@@ -1,60 +1,88 @@
-//! Solo: one channel is left sounding and the others of its kind are muted. Pressed again, every one is as it was before.
+//! Solo: one channel is left sounding and the others of its kind are muted, or everything else. Pressed again, every one is as it was
+//! before.
 use super::{Channel, Kind};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 /// What a solo found, so that it can give it back.
 pub struct Memory {
     id: String,
-    /// The mute of each channel of the kind before the solo.
+    /// The kinds that it mutes.
+    kinds: Vec<Kind>,
+    /// The mute of each channel it is about, before the solo.
     was: Vec<(String, bool)>,
     /// Channels of the solo that closed during it: when one is back it is silenced again.
     gone: HashSet<String>,
 }
 
-/// One kind has one solo at a time.
-pub type Memories = HashMap<Kind, Memory>;
+/// The newest last. No two are about the same channel.
+pub type Memories = Vec<Memory>;
 
 /// The mutes to set (channel id, muted) when `id` is pressed. Pressed again, everything is given back as it was, whether or not
 /// it differs from what the channels are now (what they are now may not be what Windows will say in a moment).
-pub fn press(channels: &[Channel], id: &str, memories: &mut Memories) -> Vec<(String, bool)> {
-    let soloed = memories.iter().find(|(_, m)| m.id == id).map(|(k, _)| *k);
-    if let Some(memory) = soloed.and_then(|kind| memories.remove(&kind)) {
-        return memory.was;
+/// `everything`: apps and microphones are muted, whatever the channel is. An output never is, or nothing at all would be heard.
+pub fn press(
+    channels: &[Channel],
+    id: &str,
+    everything: bool,
+    memories: &mut Memories,
+) -> Vec<(String, bool)> {
+    if let Some(at) = memories.iter().position(|m| m.id == id) {
+        return memories.remove(at).was;
     }
     let Some(me) = channels.iter().find(|c| c.id == id) else {
         return Vec::new();
     };
-    let mut target: Vec<(String, bool)> = channels
+    let kinds = if everything {
+        vec![Kind::App, Kind::Input]
+    } else {
+        vec![me.kind]
+    };
+    let is_of_it = |c: &&Channel| kinds.contains(&c.kind) || c.id == id;
+    let own: HashSet<&str> = channels
         .iter()
-        .filter(|c| c.kind == me.kind)
-        .map(|c| (c.id.clone(), c.muted))
+        .filter(is_of_it)
+        .map(|c| c.id.as_str())
         .collect();
-    // Another solo of the kind is given back first.
-    if let Some(other) = memories.remove(&me.kind) {
-        for (id, was) in &other.was {
-            if let Some(one) = target.iter_mut().find(|(other, _)| other == id) {
-                one.1 = *was;
-            }
+    let mut target: Vec<(String, bool)> =
+        channels.iter().map(|c| (c.id.clone(), c.muted)).collect();
+    // Another solo that is about some of the same is given back first.
+    let shares = |m: &Memory| m.was.iter().any(|(id, _)| own.contains(id.as_str()));
+    let (others, rest) = std::mem::take(memories)
+        .into_iter()
+        .partition::<Vec<_>, _>(shares);
+    *memories = rest;
+    for (id, was) in others.iter().flat_map(|other| &other.was) {
+        if let Some(one) = target.iter_mut().find(|(other, _)| other == id) {
+            one.1 = *was;
         }
     }
-    memories.insert(
-        me.kind,
-        Memory {
-            id: id.to_string(),
-            was: target.clone(),
-            gone: HashSet::new(),
-        },
-    );
+    let is_own = |(id, _): &&(String, bool)| own.contains(id.as_str());
+    memories.push(Memory {
+        id: id.to_string(),
+        kinds,
+        was: target.iter().filter(is_own).cloned().collect(),
+        gone: HashSet::new(),
+    });
     for (other, muted) in &mut target {
-        *muted = other != id;
+        if own.contains(other.as_str()) {
+            *muted = other != id;
+        }
     }
     changes(channels, target)
+}
+
+/// The channel that sounds alone now, by the newest solo there is, and how many others are muted by it.
+pub fn alone<'a>(channels: &[Channel], memories: &'a Memories) -> Option<(&'a str, usize)> {
+    let memory = memories.last()?;
+    let is_silent = |id: &str| channels.iter().any(|c| c.id == id && c.muted);
+    let others = memory.was.iter().filter(|(id, _)| *id != memory.id);
+    Some((&memory.id, others.filter(|(id, _)| is_silent(id)).count()))
 }
 
 /// What a solo that is on does to channels that came after it began: they are muted, and remembered as they were.
 pub fn joined(channels: &[Channel], memories: &mut Memories) -> Vec<(String, bool)> {
     let mut mutes = Vec::new();
-    for (kind, memory) in memories.iter_mut() {
+    for memory in memories.iter_mut() {
         let there = |id: &str| channels.iter().any(|c| c.id == id);
         let left: Vec<String> = memory
             .was
@@ -66,7 +94,7 @@ pub fn joined(channels: &[Channel], memories: &mut Memories) -> Vec<(String, boo
         // One that closed and is back sounds again: it is silenced. One the user unmuted meanwhile, and never closed, is left.
         for c in channels
             .iter()
-            .filter(|c| c.kind == *kind && memory.gone.remove(&c.id))
+            .filter(|c| memory.kinds.contains(&c.kind) && memory.gone.remove(&c.id))
         {
             if !c.muted {
                 mutes.push((c.id.clone(), true));
@@ -75,7 +103,7 @@ pub fn joined(channels: &[Channel], memories: &mut Memories) -> Vec<(String, boo
         let new: Vec<&Channel> = channels
             .iter()
             .filter(|c| {
-                c.kind == *kind
+                memory.kinds.contains(&c.kind)
                     && c.id != memory.id
                     && !memory.was.iter().any(|(id, _)| *id == c.id)
             })
@@ -137,29 +165,29 @@ mod tests {
         let mut channels = apps([false, true, false]);
         let before = channels.clone();
         let mut memories = Memories::new();
-        let changes = press(&channels, "app:b", &mut memories);
+        let changes = press(&channels, "app:b", false, &mut memories);
         apply(&mut channels, changes);
         let muted: Vec<bool> = channels.iter().map(|c| c.muted).collect();
         // The one pressed sounds, the others of its kind do not, and the output is not touched.
         assert_eq!(muted, [true, false, true, false]);
         // Another solo in the middle of it still gives back what was before the first.
-        let changes = press(&channels, "app:c", &mut memories);
+        let changes = press(&channels, "app:c", false, &mut memories);
         apply(&mut channels, changes);
         assert_eq!(
             channels.iter().map(|c| c.muted).collect::<Vec<_>>(),
             [true, true, false, false]
         );
-        let changes = press(&channels, "app:c", &mut memories);
+        let changes = press(&channels, "app:c", false, &mut memories);
         apply(&mut channels, changes);
         assert_eq!(channels, before);
-        assert!(press(&channels, "app:gone", &mut memories).is_empty());
+        assert!(press(&channels, "app:gone", false, &mut memories).is_empty());
     }
 
     #[test]
     fn a_new_app_is_silenced_and_the_soloed_one_gone_can_still_be_turned_off() {
         let mut channels = apps([false, false, true]);
         let mut memories = Memories::new();
-        let changes = press(&channels, "app:a", &mut memories);
+        let changes = press(&channels, "app:a", false, &mut memories);
         apply(&mut channels, changes);
         let mut new = channels[0].clone();
         new.id = "app:new".into();
@@ -170,7 +198,7 @@ mod tests {
         apply(&mut channels, changes);
         // The soloed app quits: its second press still gives back everything, the new app unmuted as it came.
         channels.retain(|c| c.id != "app:a");
-        let back = press(&channels, "app:a", &mut memories);
+        let back = press(&channels, "app:a", false, &mut memories);
         assert!(back.contains(&("app:new".to_string(), false)));
         assert!(back.contains(&("app:c".to_string(), true)));
         assert!(back.contains(&("app:b".to_string(), false)));
@@ -180,7 +208,7 @@ mod tests {
     fn an_app_that_closes_during_a_solo_is_silenced_when_it_is_back_and_one_that_stayed_is_left() {
         let mut channels = apps([false, false, false]);
         let mut memories = Memories::new();
-        let changes = press(&channels, "app:a", &mut memories);
+        let changes = press(&channels, "app:a", false, &mut memories);
         apply(&mut channels, changes);
         // c closes: nothing to do. b is unmuted by the user, and never closed: left alone.
         let mut b_open = channels.clone();
@@ -191,5 +219,30 @@ mod tests {
         let back = apps([false, false, false]);
         assert_eq!(joined(&back, &mut memories), [("app:c".to_string(), true)]);
         assert!(joined(&back, &mut memories).is_empty());
+    }
+
+    #[test]
+    fn a_solo_of_everything_mutes_apps_and_microphones_and_never_an_output() {
+        let mut channels = apps([false, true, false]);
+        let mut mic = channels[3].clone();
+        (mic.id, mic.kind) = ("input:m".into(), Kind::Input);
+        channels.push(mic);
+        let before = channels.clone();
+        let muted = |channels: &[Channel]| channels.iter().map(|c| c.muted).collect::<Vec<_>>();
+        let mut memories = Memories::new();
+        // One of the apps alone comes first, and is given back by what comes after it.
+        let changes = press(&channels, "app:c", false, &mut memories);
+        apply(&mut channels, changes);
+        assert_eq!(alone(&channels, &memories), Some(("app:c", 2)));
+        let changes = press(&channels, "app:a", true, &mut memories);
+        apply(&mut channels, changes);
+        assert_eq!(muted(&channels), [false, true, true, false, true]);
+        assert_eq!(alone(&channels, &memories), Some(("app:a", 3)));
+        let changes = press(&channels, "app:a", false, &mut memories);
+        apply(&mut channels, changes);
+        assert_eq!((&channels, memories.len()), (&before, 0));
+        let changes = press(&channels, "output:x", true, &mut memories);
+        apply(&mut channels, changes);
+        assert_eq!(muted(&channels), [true, true, true, false, true]);
     }
 }

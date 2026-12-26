@@ -34,6 +34,7 @@ use pictures::{Picture, Pictures};
 use plugins::OfPlugins;
 use serde_json::{Value, json};
 use sidegrid_formats::embedded_sources;
+use sidegrid_formats::names::is_microphone;
 use sidegrid_sources::{
     Connection, Described, Host, Notice, Reading, Secret, Source, State, Token, Unread,
 };
@@ -530,6 +531,16 @@ impl Host for Values {
             self.connections.want(&pattern, for_remotes)
                 || lock(&self.standing).names_some(&pattern)
         })
+    }
+
+    fn seen(&self, _source: &str, name: &str) -> bool {
+        if is_microphone(name) {
+            return self.connections.hears(name);
+        }
+        let pages = self.connections.shown();
+        pages
+            .iter()
+            .any(|asked| asked.names().any(|own| own == name))
     }
 
     fn picture(

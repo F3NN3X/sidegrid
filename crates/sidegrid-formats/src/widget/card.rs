@@ -385,6 +385,20 @@ pub(crate) fn value_name(
     bare(scope, sink, used, scene).name(name, at);
 }
 
+/// A value the island shows.
+pub(crate) fn island_value(
+    name: &str,
+    scope: &Scope<'_>,
+    scene: &Scene<'_>,
+    at: &str,
+    used: &mut Used,
+    sink: &mut Sink,
+) {
+    let mut check = bare(scope, sink, used, scene);
+    check.is_island = true;
+    check.name(name, at);
+}
+
 /// A condition of an alert: the only place that may ask for a change.
 pub(crate) fn alert_condition(
     condition: &Value,
@@ -416,7 +430,7 @@ pub(crate) fn moment_condition(
     check.condition(condition, at);
 }
 
-/// What a text says in braces, as a card or a rule says it.
+/// What a text of the island says in braces.
 pub(crate) fn template(
     text: &str,
     scope: &Scope<'_>,
@@ -425,7 +439,9 @@ pub(crate) fn template(
     used: &mut Used,
     sink: &mut Sink,
 ) {
-    bare(scope, sink, used, scene).template(text, at);
+    let mut check = bare(scope, sink, used, scene);
+    check.is_island = true;
+    check.template(text, at);
 }
 
 /// The same for an alert's text, which may name what the alert holds, and what a notification holds when `notice` says it is for
@@ -453,5 +469,7 @@ pub(crate) fn element(
     used: &mut Used,
     sink: &mut Sink,
 ) {
-    bare(scope, sink, used, scene).element(element, at);
+    let mut check = bare(scope, sink, used, scene);
+    check.is_island = true;
+    check.element(element, at);
 }

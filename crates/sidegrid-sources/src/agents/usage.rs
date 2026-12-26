@@ -2,6 +2,7 @@
 //! count ended, a line at a time, and nothing of it is kept but numbers and names.
 use super::codex::Tokens;
 use super::files::{self, File};
+use super::tokens::Parts;
 use super::{codex, tokens};
 use jiff::civil::Date;
 use jiff::tz::TimeZone;
@@ -44,7 +45,7 @@ struct Read {
 struct Session {
     id: Option<String>,
     /// The tokens up to there.
-    total: u64,
+    total: Parts,
     /// Stands for every count up to there.
     counts: u64,
     /// It can begin with what another record has, written once more: it goes on from another session, or was written anew.
@@ -67,9 +68,9 @@ pub struct Usage {
     zone: TimeZone,
     files: HashMap<PathBuf, Read>,
     /// By agent, day, model and project.
-    counted: BTreeMap<Key, u64>,
+    counted: BTreeMap<Key, Parts>,
     /// What was counted for each answer: it can be there more than once, also in a session that was taken up again.
-    answers: HashMap<u64, u64>,
+    answers: HashMap<u64, Parts>,
     /// Each count of Codex, with all that came before it in its record.
     counts: HashSet<u64>,
     hasher: RandomState,
@@ -82,7 +83,7 @@ pub struct Usage {
 
 /// What is shown of one agent.
 pub struct Sum {
-    pub today: u64,
+    pub today: Parts,
     pub week: u64,
     /// When each day began, in ms, and its tokens.
     pub days: Vec<(i64, u64)>,
@@ -162,11 +163,11 @@ impl Usage {
         self.files.insert(file.path.clone(), read);
     }
 
-    fn add(&mut self, agent: Agent, at: Timestamp, read: &Read, tokens: u64) {
+    fn add(&mut self, agent: Agent, at: Timestamp, read: &Read, tokens: Parts) {
         let day = at.to_zoned(self.zone.clone()).date();
         let key = (agent, day, read.model.clone(), read.project.clone());
         let counted = self.counted.entry(key).or_default();
-        *counted = counted.saturating_add(tokens);
+        *counted = counted.and(tokens);
     }
 
     fn claude(&mut self, read: &mut Read, line: &[u8]) {
@@ -186,9 +187,9 @@ impl Usage {
             None => self.hasher.hash_one(line),
         };
         let before = self.answers.entry(id).or_default();
-        let new = answer.tokens.saturating_sub(*before);
-        *before = answer.tokens.max(*before);
-        if new > 0 {
+        let new = answer.tokens.without(*before);
+        *before = answer.tokens.most(*before);
+        if new.all() > 0 {
             self.add(Agent::Claude, answer.at, read, new);
         }
     }
@@ -212,27 +213,26 @@ impl Usage {
         }
         if let Some(total) = told.tokens {
             let new = self.new_of(&mut read.codex, total, told.last);
-            if new > 0 {
+            if new.all() > 0 {
                 self.add(Agent::Codex, told.at, read, new);
             }
         }
     }
 
     /// How many tokens a count has that weren't counted yet.
-    fn new_of(&mut self, session: &mut Session, total: Tokens, last: Option<Tokens>) -> u64 {
+    fn new_of(&mut self, session: &mut Session, total: Tokens, last: Option<Tokens>) -> Parts {
         session.counts = self.hasher.hash_one((session.counts, total));
         let is_new = self.counts.insert(session.counts);
         let before = session.total;
-        session.total = total.all().max(before);
+        session.total = total.parts().most(before);
         if session.repeats && !is_new {
-            return 0;
+            return Parts::default();
         }
-        let new = total.all().saturating_sub(before);
+        let new = total.parts().without(before);
         // It can also begin with the sum of the other one, without how that came about.
-        match last.filter(|_| session.repeats && before == 0) {
-            Some(last) => new.min(last.all()),
-            None => new,
-        }
+        let last = last.filter(|_| session.repeats && before == Parts::default());
+        let last = last.map(Tokens::parts);
+        last.filter(|last| last.all() < new.all()).unwrap_or(new)
     }
 
     /// None when the agent has no records here.
@@ -240,17 +240,19 @@ impl Usage {
         self.are_here[agent as usize].then_some(())?;
         let first = |days: i64| today.saturating_sub((days - 1).days());
         let own = self.counted.iter().filter(|((of, ..), _)| *of == agent);
-        let mut by_day: BTreeMap<Date, u64> = BTreeMap::new();
+        let mut by_day: BTreeMap<Date, Parts> = BTreeMap::new();
         let (mut models, mut projects) = (HashMap::new(), HashMap::new());
         for ((_, day, model, project), tokens) in own {
-            more(by_day.entry(*day).or_default(), *tokens);
+            let of_day = by_day.entry(*day).or_default();
+            *of_day = of_day.and(*tokens);
+            let tokens = tokens.all();
             if (first(WEEK)..=today).contains(day) {
                 let name = |of: &Option<String>| of.clone().unwrap_or_else(|| "Other".into());
-                more(models.entry(name(model)).or_default(), *tokens);
-                more(projects.entry(name(project)).or_default(), *tokens);
+                more(models.entry(name(model)).or_default(), tokens);
+                more(projects.entry(name(project)).or_default(), tokens);
             }
         }
-        let of = |day: Date| by_day.get(&day).copied().unwrap_or_default();
+        let of = |day: Date| by_day.get(&day).map_or(0, |parts| parts.all());
         let days = first(DAYS).series(1.day()).take_while(|day| *day <= today);
         let began = |day: Date| {
             let at = day.to_zoned(self.zone.clone()).ok()?;
@@ -258,7 +260,7 @@ impl Usage {
         };
         let week = first(WEEK).series(1.day()).take_while(|day| *day <= today);
         Some(Sum {
-            today: of(today),
+            today: by_day.get(&today).copied().unwrap_or_default(),
             week: week.map(of).fold(0, u64::saturating_add),
             days: days.filter_map(began).collect(),
             models: largest(models, MODELS),
@@ -377,7 +379,16 @@ mod tests {
         usage.count();
         usage.count();
         let sum = usage.sum(Agent::Claude, today()).expect("here");
-        assert_eq!((sum.today, sum.week), (50, 60));
+        assert_eq!((sum.today.all(), sum.week), (50, 60));
+        let (input, output, cache) = (5, 10, 35);
+        assert_eq!(
+            sum.today,
+            Parts {
+                input,
+                output,
+                cache
+            }
+        );
         assert_eq!(sum.days.len(), 30);
         assert_eq!(sum.days.iter().map(|(_, tokens)| tokens).sum::<u64>(), 80);
         assert_eq!(sum.models, [("opus-5".into(), 60)]);
@@ -385,7 +396,7 @@ mod tests {
         home.write(file, &[claude("4", 0, 1)]);
         usage.count();
         let sum = usage.sum(Agent::Claude, today()).expect("here");
-        assert_eq!(sum.today, 60, "only what is new is read");
+        assert_eq!(sum.today.all(), 60, "only what is new is read");
         // One without a name, in a record that is cut then.
         let nameless = |tokens: u64| {
             let mut one = claude("", 0, tokens);
@@ -399,13 +410,13 @@ mod tests {
         home.write(cut, &[kept]);
         usage.count();
         let sum = usage.sum(Agent::Claude, today()).expect("here");
-        assert_eq!(sum.today, 100, "nothing is counted again");
+        assert_eq!(sum.today.all(), 100, "nothing is counted again");
         let mut most = claude("7", 0, 1);
         most["message"]["usage"]["input_tokens"] = u64::MAX.into();
         home.write(cut, &[most, claude("8", 1, 1)]);
         usage.count();
         let sum = usage.sum(Agent::Claude, today()).expect("here");
-        assert_eq!((sum.today, sum.week), (u64::MAX, u64::MAX));
+        assert_eq!((sum.today.all(), sum.week), (u64::MAX, u64::MAX));
         assert_eq!(sum.days[28].1, 10, "what comes after it counts too");
     }
 
@@ -444,7 +455,12 @@ mod tests {
         let mut usage = home.usage();
         usage.count();
         let sum = usage.sum(Agent::Codex, today()).expect("here");
-        assert_eq!((sum.today, sum.projects), (31, vec![("garden".into(), 31)]));
+        assert_eq!(
+            (sum.today.all(), sum.projects),
+            (31, vec![("garden".into(), 31)])
+        );
+        let parts = (sum.today.input, sum.today.output, sum.today.cache);
+        assert_eq!(parts, (0, 1, 30));
         assert_eq!(sum.models, [("gpt-6".into(), 31)]);
         // Two that go on from it: one has all of it once more, at other times, and one only its sum.
         let fork = |id: &str| {
@@ -459,7 +475,7 @@ mod tests {
         home.write(".codex/sessions/2026/01/31/rollout-c.jsonl", &referred);
         usage.count();
         let sum = usage.sum(Agent::Codex, today()).expect("here");
-        assert_eq!(sum.today, 31 + 10 + 5, "only what is new in them");
+        assert_eq!(sum.today.all(), 31 + 10 + 5, "only what is new in them");
         let (_, limits) = usage.codex_limits().expect("said");
         assert_eq!((limits[0].name.as_str(), limits[0].used), ("5 hours", 9.0));
     }

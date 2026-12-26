@@ -80,6 +80,7 @@ export const NONE = { text: "", number: 0, bool: false };
 const LEAST: Readonly<Record<string, number>> = {
   "audio.level value": 10,
   "wavelink.level value": 10,
+  "wavelink.input.gain value": 50,
   "screen.brightness value": 10,
   // The start of the track.
   "media.seek value": 0,

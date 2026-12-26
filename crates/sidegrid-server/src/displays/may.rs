@@ -230,6 +230,61 @@ mod tests {
         assert!(!may.value("calendar.next.at") && !may.value("calendar.events"));
     }
 
+    /// Only what is written in a widget's file opens a microphone: not what a setting, a row or the memory makes of a name.
+    #[test]
+    fn a_microphone_is_only_for_a_file_that_says_so_itself() {
+        const MIC: &str = "audio.microphone.input-a";
+        let root = std::env::temp_dir().join(format!("sidegrid-may-{}", std::process::id()));
+        let may = |name: &str, more: Value| {
+            let mut widget = json!({ "format": 1, "title": "One", "settings": [
+                { "id": "kind", "type": "text", "title": "Kind", "default": "microphone" },
+                { "id": "id", "type": "text", "title": "Id", "default": "input-a" },
+                { "id": "value", "type": "value", "title": "Value", "default": MIC }
+            ], "my": { "of": MIC }, "view": { "repeat": "audio.inputs", "as": { "spectrum": name } } });
+            let source = more.get("source").cloned();
+            widget
+                .as_object_mut()
+                .expect("one")
+                .extend(source.map(|s| ("source".into(), s)));
+            let folder = root.join("mine/widgets/one");
+            std::fs::create_dir_all(&folder).expect("a folder");
+            std::fs::write(folder.join("widget.json"), widget.to_string()).expect("written");
+            let mut doc = json!({ "theme": "sidegrid/classic", "pages": [{ "id": "one", "cards": [
+                { "id": "a", "widget": "mine/one", "at": [0, 0, 1, 1] }
+            ] }] });
+            doc.as_object_mut()
+                .expect("one")
+                .extend(more.get("island").map(|i| ("island".into(), i.clone())));
+            May::of(&sidegrid_formats::screen::shown(&root, doc), &Map::new())
+        };
+        for name in [
+            "audio.microphone.{item.id}",
+            "audio.microphone.{set.id}",
+            MIC,
+        ] {
+            assert!(may(name, json!({})).value(MIC), "{name}");
+        }
+        for name in [
+            "audio.{set.kind}.{item.id}",
+            "audio.{set.kind}.input-a",
+            "audio.{item.name}.{item.id}",
+            "{set.value}",
+            "{my.of}",
+        ] {
+            let may = may(name, json!({}));
+            assert!(!may.value(MIC), "{name}: {:?}", may.values());
+            assert!(!may.ask(&Pattern::read(MIC).expect("a name")), "{name}");
+        }
+        assert!(!may("this.microphone.{item.id}", json!({ "source": "audio" })).value(MIC));
+        assert!(!may("this.microphone.input-a", json!({ "source": "audio" })).value(MIC));
+        // Nor the island, which is there on every page.
+        let island = json!({ "idle": ["values"], "values": [{ "value": MIC }], "rules": [
+            { "id": "a", "when": "timer.running", "show": format!("{{{MIC}}}"), "open": { "spectrum": MIC } }
+        ] });
+        assert!(!may("audio.spectrum", json!({ "island": island })).value(MIC));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     #[test]
     fn it_knows_the_title_of_no_place_but_its_own() {
         let may = may("weather.oslo.temp");

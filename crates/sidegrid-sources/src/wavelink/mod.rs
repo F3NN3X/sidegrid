@@ -1,9 +1,11 @@
-//! Elgato Wave Link: its channels and mixes, their levels in percent and dB, and their meters while a page looks. It follows Wave
+//! Elgato Wave Link: its channels, mixes and inputs, their levels in percent and dB, and their meters while a page looks. It follows Wave
 //! Link's local connection as 1.x does. Wave Link not running is not an error: `wavelink.connected` says so, and it is looked for
 //! again after a while.
 mod link;
 mod wire;
 
+use crate::audio::solo::{self, Memories};
+use crate::audio::{Channel, Kind};
 use crate::host::{Context, Run, Source};
 use crate::just::Just;
 use crate::reading::{Asked, Command, Reading, State, finite};
@@ -14,9 +16,10 @@ use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::pin::Pin;
 use std::time::Duration;
+use tokio::sync::Mutex;
 use tokio::sync::mpsc;
 use tokio::time::{Instant, sleep_until};
-use wire::{Incoming, Row};
+use wire::{Incoming, Input, Row};
 
 /// Between looks for Wave Link while it is not there.
 const ABSENT: Duration = Duration::from_secs(5);
@@ -52,7 +55,11 @@ pub trait Connector: Send + Sync + 'static {
     ) -> Pin<Box<dyn Future<Output = Result<Option<Connection>, String>> + Send + '_>>;
 }
 
-pub struct WaveLink<C: Connector = link::Websocket>(C);
+pub struct WaveLink<C: Connector = link::Websocket> {
+    connector: C,
+    /// A solo is kept here, so that it can be given back after Wave Link was away.
+    solos: Mutex<Memories>,
+}
 
 impl Default for link::Websocket {
     fn default() -> Self {
@@ -68,7 +75,10 @@ impl Default for WaveLink {
 
 impl<C: Connector> WaveLink<C> {
     pub fn on(connector: C) -> Self {
-        Self(connector)
+        Self {
+            connector,
+            solos: Mutex::default(),
+        }
     }
 
     /// Waits while Wave Link is away. What is asked of it meanwhile is not kept: false when the source is to stop.
@@ -107,7 +117,7 @@ impl<C: Connector> Source for WaveLink<C> {
             let mut said = None;
             loop {
                 let connected = tokio::select! {
-                    connected = self.0.connect() => connected,
+                    connected = self.connector.connect() => connected,
                     on = context.pause(Duration::from_secs(3600)) => {
                         if !on {
                             return Ok(());
@@ -118,7 +128,7 @@ impl<C: Connector> Source for WaveLink<C> {
                 match connected {
                     Ok(Some(connection)) => {
                         said = None;
-                        match session(context, connection).await {
+                        match session(context, connection, &mut *self.solos.lock().await).await {
                             Ended::Stop => return Ok(()),
                             Ended::Lost(why) => {
                                 context.log(&format!("the connection ended: {why}"))
@@ -137,7 +147,10 @@ impl<C: Connector> Source for WaveLink<C> {
                     Reading::new("wavelink.connected", false),
                     Reading::new("wavelink.channels", Vec::<Value>::new()),
                     Reading::new("wavelink.mixes", Vec::<Value>::new()),
-                    Reading::new("wavelink.muted", Value::Null),
+                    Reading::new("wavelink.inputs", Vec::<Value>::new()),
+                    Reading::empty("wavelink.muted"),
+                    Reading::empty("wavelink.soloed"),
+                    Reading::empty("wavelink.silenced"),
                 ]);
                 context.state(State::Ok { note: None });
                 if !Self::wait_away(context, ABSENT).await {
@@ -157,6 +170,7 @@ enum Ended {
 enum Read {
     Channels,
     Mixes,
+    Inputs,
 }
 
 /// What a session knows of Wave Link.
@@ -164,18 +178,45 @@ enum Read {
 struct Known {
     channels: Option<Vec<Row>>,
     mixes: Option<Vec<Row>>,
+    /// Empty until they are read, and for a Wave Link that doesn't give them.
+    inputs: Vec<Input>,
+    /// What sounds alone, and how many channels are muted for it.
+    alone: Option<(String, usize)>,
     /// The loudest each meter was since it was last published.
     peaks: HashMap<String, (f64, f64)>,
     /// What each meter was last said to be, and when: Wave Link sends only the meters that moved.
     held: HashMap<String, (f64, f64, Instant)>,
     news: bool,
-    /// Whether a channel was asked to be muted, until it is read again. Never shown: what shows is what Wave Link last said.
+    /// Whether a channel, a mix or an input was asked to be muted, until it is read again. Never shown: what shows is what Wave Link last said.
     asked: HashMap<String, bool>,
     /// The channel or mix that was just muted, here or in Wave Link: its id and its name.
     muted: Just<(String, String)>,
 }
 
 impl Known {
+    /// Whether it is muted, with what was asked for and not answered yet.
+    fn is_muted(&self, id: &str, said: Option<bool>) -> Option<bool> {
+        said.map(|said| self.asked.get(id).copied().unwrap_or(said))
+    }
+
+    /// The channels as a solo sees them: all of one kind.
+    fn for_solo(&self) -> Vec<Channel> {
+        let one = |row: &Row| Channel {
+            id: row.id.clone(),
+            name: String::new(),
+            kind: Kind::App,
+            level: 0,
+            muted: self.is_muted(&row.id, row.muted) == Some(true),
+            in_use: false,
+        };
+        self.channels.iter().flatten().map(one).collect()
+    }
+
+    fn look_alone(&mut self, solos: &Memories) {
+        let alone = solo::alone(&self.for_solo(), solos);
+        self.alone = alone.map(|(id, count)| (id.to_string(), count));
+    }
+
     /// Looks at what was muted since the last read. One that isn't any more is no news.
     fn hear(&mut self, before: &[Row], rows: &[Row]) {
         for row in rows {
@@ -191,16 +232,25 @@ impl Known {
     }
 }
 
-/// A command that Wave Link has yet to answer. Whoever sent it hears that it wasn't done when the session ends first.
+/// A request that Wave Link has yet to answer.
 struct Sent {
-    asked: Asked,
+    /// The number of the command it is of.
+    of: u64,
     row: String,
     at: Instant,
 }
 
-async fn session(context: &Context, mut connection: Connection) -> Ended {
+/// A command, with how many of its requests aren't answered. Whoever sent it hears that it wasn't done when the session ends first.
+struct Waiting {
+    asked: Asked,
+    left: usize,
+    is_refused: bool,
+}
+
+async fn session(context: &Context, mut connection: Connection, solos: &mut Memories) -> Ended {
     let (mut next_id, mut pending) = (0u64, HashMap::<u64, (Read, Instant)>::new());
     let mut sent = HashMap::<u64, Sent>::new();
+    let mut commands = HashMap::<u64, Waiting>::new();
     let mut known = Known::default();
     let mut subscribed = HashSet::<String>::new();
     let mut meters_wanted = false;
@@ -238,15 +288,34 @@ async fn session(context: &Context, mut connection: Connection) -> Ended {
                         if let Some(command) = sent.remove(&id) {
                             // One that took long can have been read too early.
                             due.get_or_insert(Instant::now() + SETTLE);
-                            let went = result.map(drop).map_err(|_| {
-                                context.log(&format!("Wave Link refused {}", command.asked.command.name));
+                            if result.is_err() {
                                 known.asked.remove(&command.row);
-                                "Wave Link refused this.".to_string()
-                            });
-                            command.asked.answer(went);
+                            }
+                            if let Some(waiting) = commands.get_mut(&command.of) {
+                                waiting.left -= 1;
+                                waiting.is_refused |= result.is_err();
+                            }
+                            let is_done = |_: &u64, waiting: &mut Waiting| waiting.left == 0;
+                            for (_, Waiting { asked, is_refused, .. }) in commands.extract_if(is_done) {
+                                if is_refused {
+                                    context.log(&format!("Wave Link refused {}", asked.command.name));
+                                }
+                                let why = "Wave Link refused this.".to_string();
+                                asked.answer(if is_refused { Err(why) } else { Ok(()) });
+                            }
                             continue;
                         }
                         let Some((read, _)) = pending.remove(&id) else { continue };
+                        if read == Read::Inputs {
+                            if let Some(inputs) = result.ok().as_ref().and_then(wire::inputs_of) {
+                                known.asked.retain(|id, _| sent.values().any(|s| s.row == *id) || !inputs.iter().any(|i| wire::key_of_input(&i.id) == *id));
+                                known.inputs = inputs;
+                            }
+                            if known.channels.is_some() && known.mixes.is_some() {
+                                publish(context, &known, meters_wanted);
+                            }
+                            continue;
+                        }
                         // A read that is refused, or answered with something else, leaves the rows that there were.
                         let rows = match &result {
                             Ok(value) if read == Read::Channels => wire::channels_of(value),
@@ -266,6 +335,7 @@ async fn session(context: &Context, mut connection: Connection) -> Ended {
                         *kept = Some(rows.clone());
                         known.hear(&before.unwrap_or_default(), &rows);
                         if known.channels.is_some() && known.mixes.is_some() {
+                            known.look_alone(solos);
                             publish(context, &known, meters_wanted);
                             context.state(State::Ok { note: None });
                         }
@@ -286,11 +356,15 @@ async fn session(context: &Context, mut connection: Connection) -> Ended {
             }
             asked = context.asked() => {
                 let Some(asked) = asked else { return Ended::Stop };
-                next_id += 1;
-                match request_of(&asked.command, &mut known, next_id) {
-                    Ok((row, text)) => {
-                        sent.insert(next_id, Sent { asked, row, at: Instant::now() });
-                        send!(text);
+                match requests_of(&asked.command, &mut known, solos, &mut next_id) {
+                    Ok(all) if all.is_empty() => asked.answer(Ok(())),
+                    Ok(all) => {
+                        let (of, left) = (next_id, all.len());
+                        commands.insert(of, Waiting { asked, left, is_refused: false });
+                        for (id, row, text) in all {
+                            sent.insert(id, Sent { of, row, at: Instant::now() });
+                            send!(text);
+                        }
                         // What is being read can be from before this.
                         pending.clear();
                         due = Some(Instant::now() + SETTLE);
@@ -303,10 +377,9 @@ async fn session(context: &Context, mut connection: Connection) -> Ended {
             }
             () = async { match due { Some(at) => sleep_until(at).await, None => std::future::pending().await } } => {
                 due = None;
-                for read in [Read::Channels, Read::Mixes] {
+                for (read, method) in [(Read::Channels, "getChannels"), (Read::Mixes, "getMixes"), (Read::Inputs, "getInputDevices")] {
                     next_id += 1;
                     pending.insert(next_id, (read, Instant::now()));
-                    let method = if read == Read::Channels { "getChannels" } else { "getMixes" };
                     send!(wire::request(next_id, method, None));
                 }
             }
@@ -323,7 +396,7 @@ async fn session(context: &Context, mut connection: Connection) -> Ended {
                 if known.muted.look() && known.channels.is_some() {
                     publish(context, &known, meters_wanted);
                 }
-                let now = context.wanted("wavelink.channels") || context.wanted("wavelink.mixes");
+                let now = ["wavelink.channels", "wavelink.mixes", "wavelink.inputs"].iter().any(|name| context.wanted(name));
                 if now {
                     unwanted_since = None;
                     if !meters_wanted {
@@ -375,72 +448,133 @@ fn find<'a>(rows: &'a Option<Vec<Row>>, id: &str) -> Option<&'a Row> {
     rows.iter().flatten().find(|r| r.id == id)
 }
 
-/// The request that a command makes, with the channel or mix it is for, or why it makes none.
-fn request_of(command: &Command, known: &mut Known, id: u64) -> Result<(String, String), String> {
+/// A request: its number, the channel, mix or input it is for, and the frame.
+type Request = (u64, String, String);
+
+/// The requests that a command makes, or why it makes none. A solo makes one for each channel that changes. `next` is the number of the
+/// last request.
+fn requests_of(
+    command: &Command,
+    known: &mut Known,
+    solos: &mut Memories,
+    next: &mut u64,
+) -> Result<Vec<Request>, String> {
     let row = command
         .with
         .get("channel")
         .and_then(Value::as_str)
         .ok_or("it needs the channel as text")?;
+    if command.name == "wavelink.solo" {
+        let channels = known.for_solo();
+        let is_there = channels.iter().any(|c| c.id == row);
+        let mutes = solo::press(&channels, row, false, solos);
+        if mutes.is_empty() && !is_there {
+            return Err("that channel is gone".into());
+        }
+        // What is given back can be of a channel that is gone.
+        let mutes = mutes.into_iter().filter(|(id, muted)| {
+            let mut channels = channels.iter();
+            channels.any(|c| c.id == *id && c.muted != *muted)
+        });
+        let mut all = Vec::new();
+        for (id, muted) in mutes {
+            *next += 1;
+            known.asked.insert(id.clone(), muted);
+            let frame = wire::set_mute(*next, &id, false, muted);
+            all.push((*next, id, frame));
+        }
+        return Ok(all);
+    }
+    *next += 1;
+    let id = *next;
+    let value = || {
+        let value = command.with.get("value").and_then(Value::as_f64);
+        let value = value.filter(|v| v.is_finite());
+        let value = value.ok_or("it needs a number as value")?;
+        Ok::<u8, String>(value.round().clamp(0.0, 100.0) as u8)
+    };
+    let one = |frame: String| Ok(vec![(id, row.to_string(), frame)]);
+    let unsaid = "Wave Link does not say whether it is muted";
+    // The channel of a microphone can have the same id, so only the command says which of the two is meant.
+    if let Some(what) = command.name.strip_prefix("wavelink.input.") {
+        let input = known.inputs.iter().find(|i| i.id == row);
+        let input = input.ok_or("that microphone is gone")?;
+        let key = wire::key_of_input(row);
+        let frame = match what {
+            "gain" if input.gain.is_none() => return Err("it has no gain".into()),
+            "gain" => wire::set_gain(id, input, value()?),
+            "mute" => {
+                let muted = !known.is_muted(&key, input.muted).ok_or(unsaid)?;
+                let frame = wire::mute_input(id, input, muted);
+                known.asked.insert(key.clone(), muted);
+                frame
+            }
+            _ => return Err("it is not a command of Wave Link".into()),
+        };
+        return Ok(vec![(id, key, frame)]);
+    }
     let (own, is_mix) = match (find(&known.channels, row), find(&known.mixes, row)) {
         (Some(channel), _) => (channel, false),
         (_, Some(mix)) => (mix, true),
         _ => return Err("that channel is gone".into()),
     };
     match command.name.as_str() {
-        "wavelink.level" => {
-            let value = command
-                .with
-                .get("value")
-                .and_then(Value::as_f64)
-                .filter(|v| v.is_finite())
-                .ok_or("it needs a number as value")?;
-            let level = value.round().clamp(0.0, 100.0) as u8;
-            Ok((row.into(), wire::set_level(id, row, is_mix, level)))
-        }
+        "wavelink.level" => one(wire::set_level(id, row, is_mix, value()?)),
         "wavelink.mute" => {
-            let said = own
-                .muted
-                .ok_or("Wave Link does not say whether it is muted")?;
             // Two presses in a row are two changes, also before Wave Link has said that the first was done.
-            let muted = !known.asked.get(row).copied().unwrap_or(said);
+            let muted = !known.is_muted(row, own.muted).ok_or(unsaid)?;
             known.asked.insert(row.into(), muted);
-            Ok((row.into(), wire::set_mute(id, row, is_mix, muted)))
+            one(wire::set_mute(id, row, is_mix, muted))
         }
         _ => Err("it is not a command of Wave Link".into()),
     }
 }
 
 fn publish(context: &Context, known: &Known, meters: bool) {
-    let rows = |rows: &Option<Vec<Row>>| -> Vec<Value> {
-        rows.iter()
-            .flatten()
-            .map(|r| {
-                // The loudest of the last moments, else what was last said, and nothing before anything was said.
-                let meter = known
-                    .held
-                    .get(&r.id)
-                    .filter(|_| meters)
-                    .map(|(l, rt, _)| known.peaks.get(&r.id).copied().unwrap_or((*l, *rt)))
-                    .map(|(l, rt)| {
-                        json!({ "left": finite(scale::round2(l * 100.0)), "right": finite(scale::round2(rt * 100.0)) })
-                    });
-                json!({
-                    "id": r.id,
-                    "name": r.name,
-                    "level": r.level,
-                    "db": r.db.map_or(Value::Null, finite),
-                    "muted": r.muted,
-                    "meter": meter,
-                    "apps": (!r.apps.is_empty()).then_some(r.apps.as_str()),
-                })
-            })
-            .collect()
+    // The loudest of the last moments, else what was last said, and nothing before anything was said.
+    let metered = |id: &str, mut row: Value| {
+        let held = known.held.get(id).filter(|_| meters);
+        let level = held.map(|(l, r, _)| known.peaks.get(id).copied().unwrap_or((*l, *r)));
+        row["meter"] = json!(level.map(|(l, r)| {
+            json!({ "left": finite(scale::round2(l * 100.0)), "right": finite(scale::round2(r * 100.0)) })
+        }));
+        let peak = level.and_then(|(l, r)| scale::meter_db(l.max(r)));
+        row["peak"] = peak.map_or(Value::Null, finite);
+        row
     };
+    let rows = |rows: &Option<Vec<Row>>| -> Vec<Value> {
+        let one = |r: &Row| {
+            let row = json!({
+                "id": r.id,
+                "name": r.name,
+                "level": r.level,
+                "db": r.db.map_or(Value::Null, finite),
+                "muted": r.muted,
+                "apps": (!r.apps.is_empty()).then_some(r.apps.as_str()),
+            });
+            metered(&r.id, row)
+        };
+        rows.iter().flatten().map(one).collect()
+    };
+    let input = |i: &Input| {
+        let row = json!({
+            "id": i.id,
+            "name": i.name,
+            "gain": i.gain,
+            "db": i.db.map_or(Value::Null, finite),
+            "muted": i.muted,
+        });
+        metered(&wire::key_of_input(&i.id), row)
+    };
+    let inputs: Vec<Value> = known.inputs.iter().map(input).collect();
+    let alone = known.alone.as_ref();
     context.publish(vec![
         Reading::new("wavelink.connected", true),
         Reading::new("wavelink.channels", rows(&known.channels)),
         Reading::new("wavelink.mixes", rows(&known.mixes)),
+        Reading::new("wavelink.inputs", inputs),
+        Reading::new("wavelink.soloed", alone.map(|(id, _)| id.as_str())),
+        Reading::new("wavelink.silenced", alone.map(|(_, count)| *count)),
         Reading::new(
             "wavelink.muted",
             json!(known.muted.now().map(|(_, name)| name)),

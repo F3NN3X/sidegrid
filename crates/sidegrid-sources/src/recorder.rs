@@ -175,6 +175,12 @@ impl Host for Recorder {
             && (only.is_empty() || only.iter().any(|name| name == pattern))
     }
 
+    /// Only what a test names: that all is wanted names nothing.
+    fn seen(&self, _source: &str, name: &str) -> bool {
+        let only = self.only.lock().unwrap_or_else(PoisonError::into_inner);
+        !self.unwanted.load(Ordering::SeqCst) && only.iter().any(|own| own == name)
+    }
+
     fn picture(
         &self,
         _source: &str,

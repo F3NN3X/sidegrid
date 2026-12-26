@@ -2,6 +2,7 @@
 //! source finds out while it runs.
 use serde_json::{Map, Value, json};
 use sidegrid_formats::embedded_sources;
+use sidegrid_formats::names::is_microphone;
 use sidegrid_sources::{Described, Kind};
 use std::collections::HashMap;
 use std::sync::{Arc, PoisonError, RwLock};
@@ -143,9 +144,10 @@ fn for_places(values: &Value) -> Value {
     Value::Object(all.collect())
 }
 
-/// Whether a name fits one in which `*` stands for one part.
+/// Whether a name fits one in which `*` stands for one part. The sound of a microphone fits only one that says so itself.
 pub fn fits(pattern: &str, name: &str) -> bool {
-    pattern.split('.').count() == name.split('.').count()
+    is_microphone(pattern) == is_microphone(name)
+        && pattern.split('.').count() == name.split('.').count()
         && pattern
             .split('.')
             .zip(name.split('.'))
@@ -421,11 +423,14 @@ mod tests {
             "audio.devices",
             "audio.spectrum",
             "audio.pitch.output-a",
+            "audio.microphone.input-a",
             "wavelink.mixes",
         ] {
             assert!(about.traits(name).fast, "{name}");
         }
         assert!(!about.traits("audio.channels").fast);
+        let is_open = |name: &str| about.is_for_remotes(name) && !about.traits(name).private;
+        assert!(is_open("audio.pitch.output-a") && !is_open("audio.microphone.input-a"));
         // One of several places is kept as the first is.
         assert!(about.has_history("ping.nas.ms") && !about.has_history("ping.nas.name"));
     }

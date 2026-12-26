@@ -61,6 +61,7 @@ What is known about a value before it has been read: its type, unit, scale and n
 | `label` | text | The name people see when they choose a value. | no |
 | `type` | `number`, `text`, `word`, `bool`, `time`, `list`, `series`, `picture`, `video`, `color`, `meter` or `id` | Left out, it's a number. time is milliseconds since 1970. Default: `number`. | no |
 | `unit` | [Unit](README.md#unit) | What the number is in. | no |
+| `network` | `true` or `false` | A speed over a network, in B/s. It's written in bits a second when the user has chosen that. Left out: false. | no |
 | `min` | number, `auto` or [ValueName](README.md#valuename) | The lowest it can be. | no |
 | `max` | number, `auto` or [ValueName](README.md#valuename) | The highest it can be. A gauge or a bar needs one. | no |
 | `levels` | [Levels](#levels) | When it is worth a colour. | no |
@@ -152,15 +153,21 @@ Claude and Codex: sessions, limits and tokens.
 | Name | What it is | Takes |
 | --- | --- | --- |
 | `agents.sessions` | Coding agents | list of items with id, name, agent, model, state, tool, since, context, cost |
-| `agents.limits` | Agent limits | list of items with id, agent, name, used, left, resets |
-| `agents.claude.limits` | Claude limits | list of items with name, used, left, resets |
+| `agents.limits` | Agent limits | list of items with id, agent, name, used, left, resets, runs-out |
+| `agents.claude.limits` | Claude limits | list of items with name, used, left, resets, runs-out |
 | `agents.claude.today` | Claude tokens today | number |
+| `agents.claude.today-in` | Claude tokens today, read | number |
+| `agents.claude.today-out` | Claude tokens today, written | number |
+| `agents.claude.today-cache` | Claude tokens today, from the cache | number |
 | `agents.claude.week` | Claude tokens this week | number |
 | `agents.claude.days` | Claude tokens by day | list of items with day, tokens |
 | `agents.claude.models` | Claude tokens by model | list of items with name, tokens, share |
 | `agents.claude.projects` | Claude tokens by project | list of items with name, tokens, share |
-| `agents.codex.limits` | Codex limits | list of items with name, used, left, resets |
+| `agents.codex.limits` | Codex limits | list of items with name, used, left, resets, runs-out |
 | `agents.codex.today` | Codex tokens today | number |
+| `agents.codex.today-in` | Codex tokens today, read | number |
+| `agents.codex.today-out` | Codex tokens today, written | number |
+| `agents.codex.today-cache` | Codex tokens today, from the cache | number |
 | `agents.codex.week` | Codex tokens this week | number |
 | `agents.codex.days` | Codex tokens by day | list of items with day, tokens |
 | `agents.codex.models` | Codex tokens by model | list of items with name, tokens, share |
@@ -208,12 +215,15 @@ Sound outputs, microphones and apps with a volume, and how loud it is.
 | --- | --- | --- |
 | `audio.spectrum` | Sound by pitch, of the output that plays | series |
 | `audio.pitch.*` | Sound by pitch of one output, by its id | series |
+| `audio.microphone.*` | A microphone's sound in 32 pitches, up to 20 times a second | series |
+| `audio.soloed` | What sounds alone, by its id | id |
+| `audio.silenced` | How many are muted by a solo | number |
 | `audio.id` | Output in use, as in the list of them | id |
 | `audio.device` | Output in use | text |
-| `audio.outputs` | Sound outputs | list of items with id, name, kind, level, muted, state |
-| `audio.inputs` | Microphones | list of items with id, name, kind, level, muted, state |
-| `audio.apps` | Apps with sound | list of items with id, name, kind, level, muted, state |
-| `audio.channels` | Everything with a volume | list of items with id, name, kind, level, muted, state |
+| `audio.outputs` | Sound outputs | list of items with id, name, kind, level, icon, muted, state |
+| `audio.inputs` | Microphones | list of items with id, name, kind, level, icon, muted, state |
+| `audio.apps` | Apps with sound | list of items with id, name, kind, level, icon, muted, state |
+| `audio.channels` | Everything with a volume | list of items with id, name, kind, level, icon, muted, state |
 | `audio.devices` | Sound levels | list of items with id, name, kind, meter, peak, rms, level |
 
 | Command | What it does | Needs |
@@ -221,6 +231,7 @@ Sound outputs, microphones and apps with a volume, and how loud it is.
 | `audio.level` | Set a volume | channel (text), value (number) |
 | `audio.mute` | Mute or unmute | channel (text) |
 | `audio.solo` | Mute everything else | channel (text) |
+| `audio.solo-all` | Mute all other apps and every microphone | channel (text) |
 | `audio.use` | Use this output | channel (text) |
 
 ### Batteries
@@ -241,6 +252,10 @@ What is in your calendar today.
 | `calendar.next` | Next appointment | text |
 | `calendar.next.at` | Time of the next appointment | time |
 | `calendar.next.near` | How near the next appointment is | number, % |
+| `calendar.month.*.days` | Days of a month, by now or such as 2026-11 | list of items with id, n, at, state, events, this-week |
+| `calendar.month.*.at` | A month, by now or such as 2026-11 | time |
+| `calendar.month.*.before` | The month before this one, to page to | id |
+| `calendar.month.*.after` | The month after this one, to page to | id |
 
 ### Chat
 
@@ -250,6 +265,7 @@ The messages of your stream chat.
 | --- | --- | --- |
 | `chat` | Chat messages | list of items with id, service, name, badge, mention, text, tint, at |
 | `chat.channel` | Chat channel | text |
+| `chat.viewers` | Viewers of all your streams | number |
 
 ### Clock
 
@@ -262,7 +278,7 @@ The time, how far the minute, day, week and year are, and the parts of this mont
 | `clock.day` | How far the day is | number, % |
 | `clock.week` | How far the week is | number, % |
 | `clock.year` | How far the year is | number, % |
-| `calendar.days` | Days of this month | list of items with id, n, state |
+| `calendar.days` | Days of this month | list of items with id, n, state, this-week |
 | `calendar.weekdays` | Weekday letters | list of items with id, name, at |
 | `calendar.date` | Today | time |
 | `calendar.month` | Month and year | text |
@@ -297,9 +313,15 @@ The game being played: frame rate, frame times and what holds it back.
 | `game.name` | Game being played | text |
 | `game.since` | Playing since | time |
 | `game.fps` | Frame rate | number, fps |
+| `game.fps.mean` | Frame rate of this game, average | number, fps |
+| `game.fps.min` | Frame rate of this game, lowest | number, fps |
+| `game.fps.max` | Frame rate of this game, highest | number, fps |
 | `game.low` | Frame rate, 1 % low | number, fps |
 | `game.worst` | Frame rate, 0.1 % low | number, fps |
 | `game.frametime` | Frame time | number, ms |
+| `game.latency` | Time until a frame is on the display | number, ms |
+| `game.api` | Graphics interface of the game | text |
+| `game.resolution` | Resolution of the game | text |
 | `game.limit` | What holds the game back | word: cpu, gpu, memory, heat, power, none |
 | `game.why` | Why it is held back | text |
 | `game.every` | The sensor program gives every frame | bool |
@@ -393,7 +415,7 @@ OBS or Meld Studio, whichever is on air, else the one that records, else the one
 
 | Name | What it is | Takes |
 | --- | --- | --- |
-| `onair.auto.program` | Program | word:  |
+| `onair.auto.program` | Program | word: obs, meld |
 | `onair.auto.connected` | Is running | bool |
 | `onair.auto.streaming` | Streaming | bool |
 | `onair.auto.recording` | Recording | bool |
@@ -450,11 +472,12 @@ What the sensors of this PC say: processor, graphics card, memory, drives, netwo
 | `gpu.clock` | Graphics card speed | number, Hz |
 | `gpu.memclock` | Graphics memory speed | number, Hz |
 | `gpu.fan` | Graphics card fan | number, rpm |
+| `gpu.fan.duty` | Graphics fans, how hard they run | number, % |
 | `gpu.vram` | Graphics memory used | number, iB |
 | `gpu.vram.total` | Graphics memory | number, iB |
 | `gpu.vram.load` | Graphics memory load | number, % |
 | `gpu.vram.free` | Graphics memory free | number, iB |
-| `gpus` | Graphics cards | list of items with id, name, load, temp, hotspot, memtemp, power, power-limit, power-share, clock, memclock, fan, vram, vram-total, vram-load, vram-free |
+| `gpus` | Graphics cards | list of items with id, name, load, temp, hotspot, memtemp, power, power-limit, power-share, clock, memclock, fan, fan-duty, vram, vram-total, vram-load, vram-free |
 | `mem.load` | Memory load | number, % |
 | `mem.used` | Memory used | number, iB |
 | `mem.free` | Memory free | number, iB |
@@ -470,8 +493,9 @@ What the sensors of this PC say: processor, graphics card, memory, drives, netwo
 | `net.up.total` | Uploaded since start | number, B |
 | `net.use` | Adapter use | number, % |
 | `net.adapters` | Network adapters | list of items with id, name, down, up, down-total, up-total, use |
-| `net.cards` | Network cards | list of items with name, state, speed, ip4, ip6 |
-| `drives` | Drives | list of items with name, model, load, used, free, total, temp, life, read, write, busy, written, hours, spare, limit |
+| `net.kind` | How this PC is connected | word: wifi, cable, none |
+| `net.cards` | Network cards | list of items with name, description, state, speed, ip4, ip6 |
+| `drives` | Drives | list of items with name, model, load, used, free, total, temp, life, read, write, busy, written, hours, spare, read-total, cycles, format, limit |
 | `drives.read` | All drives, reading | number, B/s |
 | `drives.write` | All drives, writing | number, B/s |
 | `drives.hottest` | Hottest drive | number, °C |
@@ -543,6 +567,7 @@ Your Steam profile, friends, current game, achievements and library.
 | `steam.status` | What Steam says about the game | text |
 | `steam.session` | Time in this session | text |
 | `steam.played` | Time in this game | number, s |
+| `steam.started` | When this session began | time |
 | `steam.average` | Average session | text |
 | `steam.banner` | Game banner | picture |
 | `steam.logo` | Game logo | picture |
@@ -571,6 +596,7 @@ A timer that counts down, and focus rounds with breaks.
 | `timer.length` | Timer length | number, s |
 | `timer.left` | Time left | number, s |
 | `timer.state` | Timer state | word: running, paused, done, off |
+| `timer.ends` | When the timer ends | time |
 | `timer.round` | Focus round | number |
 | `timer.round.kind` | Focus or break | word: focus, break |
 
@@ -598,14 +624,20 @@ The channels and mixes of Elgato Wave Link.
 | Name | What it is | Takes |
 | --- | --- | --- |
 | `wavelink.connected` | Wave Link is running | bool |
-| `wavelink.channels` | Wave Link channels | list of items with id, name, level, db, muted, meter, apps |
-| `wavelink.mixes` | Wave Link mixes | list of items with id, name, level, db, muted, meter, apps |
+| `wavelink.channels` | Wave Link channels | list of items with id, name, level, db, muted, meter, peak, apps |
+| `wavelink.mixes` | Wave Link mixes | list of items with id, name, level, db, muted, meter, peak, apps |
+| `wavelink.inputs` | Wave Link microphones | list of items with id, name, gain, db, muted, meter, peak |
+| `wavelink.soloed` | Channel that sounds alone in Wave Link, by its id | id |
+| `wavelink.silenced` | How many are muted by a solo in Wave Link | number |
 | `wavelink.muted` | Just muted in Wave Link | text |
 
 | Command | What it does | Needs |
 | --- | --- | --- |
 | `wavelink.level` | Set a Wave Link volume | channel (text), value (number) |
 | `wavelink.mute` | Mute or unmute in Wave Link | channel (text) |
+| `wavelink.input.mute` | Mute or unmute a Wave Link microphone | channel (text) |
+| `wavelink.input.gain` | Set the gain of a Wave Link microphone | channel (text), value (number) |
+| `wavelink.solo` | Mute every other Wave Link channel | channel (text) |
 
 ### Weather
 
@@ -615,11 +647,15 @@ The weather where you are: now, the next hours and the next days. Weather data b
 | --- | --- | --- |
 | `weather.place` | Weather place | text |
 | `weather.text` | Weather in words | text |
-| `weather.kind` | Weather kind | word:  |
+| `weather.kind` | Weather kind | word: clear, clear-night, partly, partly-night, cloud, fog, drizzle, rain, sleet, snow, storm, wind |
 | `weather.temp` | Outside temperature | number, °C |
 | `weather.feels` | Feels like | number, °C |
 | `weather.wind` | Wind speed | number, m/s |
 | `weather.gust` | Wind gusts | number, m/s |
+| `weather.wind.from` | Where the wind comes from, in degrees | number |
+| `weather.wind.point` | Where the wind comes from | word: n, ne, e, se, s, sw, w, nw |
+| `weather.clouds` | Clouds | number, % |
+| `weather.tint` | Colour of the weather | color |
 | `weather.humidity` | Humidity | number, % |
 | `weather.pressure` | Air pressure | number, hPa |
 | `weather.rain` | Rain today | number, mm |
@@ -627,7 +663,7 @@ The weather where you are: now, the next hours and the next days. Weather data b
 | `weather.high` | Highest temperature in the coming days | number, °C |
 | `weather.uv` | UV index without clouds | number |
 | `weather.uv-high` | Highest UV index today, without clouds | number |
-| `weather.sun` | Whether the sun rises and sets today | word:  |
+| `weather.sun` | Whether the sun rises and sets today | word: usual, up, down |
 | `weather.sunrise` | Sunrise | time |
 | `weather.sunset` | Sunset | time |
 | `weather.zone` | Time zone of the place | text |

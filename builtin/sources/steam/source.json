@@ -119,6 +119,11 @@
       "unit": "s",
       "format": "hours"
     },
+    "steam.started": {
+      "label": "When this session began",
+      "type": "time",
+      "format": "clock"
+    },
     "steam.average": {
       "label": "Average session",
       "type": "text"

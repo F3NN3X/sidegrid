@@ -17,7 +17,8 @@ pub(super) fn url(p: &Place) -> Url {
             "current",
             concat!(
                 "temperature_2m,apparent_temperature,relative_humidity_2m,",
-                "weather_code,wind_speed_10m,wind_gusts_10m,pressure_msl,is_day,uv_index_clear_sky"
+                "weather_code,wind_speed_10m,wind_gusts_10m,pressure_msl,is_day,uv_index_clear_sky,",
+                "cloud_cover,wind_direction_10m"
             ),
         )
         .append_pair(
@@ -25,7 +26,7 @@ pub(super) fn url(p: &Place) -> Url {
             concat!(
                 "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,",
                 "wind_speed_10m,wind_gusts_10m,pressure_msl,precipitation_probability,is_day,",
-                "uv_index_clear_sky"
+                "uv_index_clear_sky,cloud_cover,wind_direction_10m"
             ),
         )
         .append_pair(
@@ -111,6 +112,8 @@ pub(super) fn forecast(v: &Value, p: &Place, now: i64, here: &TimeZone) -> Optio
         humidity: number_at(block, "relative_humidity_2m", row),
         pressure: number_at(block, "pressure_msl", row),
         uv: number_at(block, "uv_index_clear_sky", row),
+        clouds: number_at(block, "cloud_cover", row),
+        from: number_at(block, "wind_direction_10m", row),
     };
     // `timezone=auto` gives local midnights; half a day on top keeps the date right where the offset changed that day.
     let offset = v["utc_offset_seconds"]

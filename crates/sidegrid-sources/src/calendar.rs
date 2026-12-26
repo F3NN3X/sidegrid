@@ -1,11 +1,13 @@
 //! One private iCalendar feed per connection. The server gets only the next fortnight,
 //! never a subscription address or a parser error containing part of the calendar.
 mod ical;
+mod month;
 
 use crate::connection::{Connection, Secret};
 use crate::host::{Context, Run, Source};
 use crate::net::{Answer, Net, Reach, Validators};
 use crate::reading::{Reading, State, Stop};
+use crate::ticker::every;
 use futures_util::{StreamExt, stream};
 use ical::{DAY_MS, LocalZone, Occurrence, midnight};
 use jiff::Timestamp;
@@ -18,6 +20,8 @@ use url::Url;
 const LIMIT: usize = 10_000_000;
 const MINUTE: Duration = Duration::from_secs(60);
 const FETCH: Duration = Duration::from_secs(900);
+/// How often it is looked which months are shown: a touch on a card brings another one.
+const LOOK: Duration = Duration::from_millis(250);
 /// How far ahead the values look.
 const WINDOW: i64 = 14 * DAY_MS;
 
@@ -190,11 +194,13 @@ async fn serve(context: &Context) -> Result<(), Stop> {
     let mut tick = tokio::time::interval(MINUTE);
     tick.set_missed_tick_behavior(MissedTickBehavior::Skip);
     let epoch = tick.tick().await;
+    let mut looks = every(LOOK);
+    let mut months = Vec::new();
     let mut is_start = true;
     loop {
         feeds = feeds_of(context.connections(), feeds, is_start);
         is_start = false;
-        publish(context, &feeds);
+        publish(context, &feeds, &months).await;
         // A slow subscription must not keep the other calendars or the countdown waiting.
         let started = Instant::now();
         let requests: Vec<_> = feeds
@@ -221,7 +227,14 @@ async fn serve(context: &Context) -> Result<(), Stop> {
                         break;
                     }
                     // Only a setting changed (how near is near): nothing is asked again.
-                    publish(context, &feeds);
+                    publish(context, &feeds, &months).await;
+                }
+                _ = looks.tick() => {
+                    let shown = month::shown(context, Timestamp::now().as_millisecond());
+                    if shown != months {
+                        months = shown;
+                        month::publish(context, &feeds, &months).await;
+                    }
                 }
                 Some((i, result)) = pending.next() => {
                     let feed = &mut feeds[i];
@@ -242,13 +255,13 @@ async fn serve(context: &Context) -> Result<(), Stop> {
                         }
                     }
                     work_out(feed).await;
-                    publish(context, &feeds);
+                    publish(context, &feeds, &months).await;
                 }
                 _ = tick.tick() => {
                     for feed in &mut feeds {
                         work_out(feed).await;
                     }
-                    publish(context, &feeds);
+                    publish(context, &feeds, &months).await;
                     if futures_util::stream::FusedStream::is_terminated(&pending) {break;}
                 }
             }
@@ -256,7 +269,7 @@ async fn serve(context: &Context) -> Result<(), Stop> {
     }
 }
 
-fn publish(context: &Context, feeds: &[Feed]) {
+async fn publish(context: &Context, feeds: &[Feed], months: &[(String, i32)]) {
     let near = context
         .setting("calendar.near")
         .and_then(|v| v.as_f64())
@@ -272,6 +285,7 @@ fn publish(context: &Context, feeds: &[Feed]) {
     for feed in feeds {
         context.connection(&feed.id, feed.state());
     }
+    month::publish(context, feeds, months).await;
 }
 
 /// Whether it goes on for days. One over a single night doesn't.

@@ -4,6 +4,7 @@ use std::ffi::c_void;
 
 /// The format tag of a format with more than the basics, which then says what it holds in `SubFormat`.
 const EXTENSIBLE: u16 = 0xFFFE;
+use windows::Win32::Foundation::E_ACCESSDENIED;
 use windows::Win32::Media::Audio::Endpoints::IAudioMeterInformation;
 use windows::Win32::Media::Audio::{
     AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_LOOPBACK,
@@ -36,7 +37,15 @@ impl Meter {
     }
 }
 
-/// What an output plays, heard again as samples.
+/// Why a device can't be heard.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Deaf {
+    /// Windows' privacy settings forbid it.
+    Refused,
+    Other,
+}
+
+/// What an output plays, heard again as samples, or what a microphone hears.
 pub struct Loopback {
     client: IAudioClient,
     capture: IAudioCaptureClient,
@@ -46,12 +55,24 @@ pub struct Loopback {
 }
 
 impl Loopback {
-    pub fn open(device: &IMMDevice) -> Option<Self> {
+    /// `is_input`: it is a microphone, which is open from here until this is dropped.
+    pub fn open(device: &IMMDevice, is_input: bool) -> Result<Self, Deaf> {
+        let deaf = |error: windows::core::Error| match error.code() {
+            E_ACCESSDENIED => Deaf::Refused,
+            _ => Deaf::Other,
+        };
+        let how = if is_input {
+            0
+        } else {
+            AUDCLNT_STREAMFLAGS_LOOPBACK
+        };
         // SAFETY: COM calls on this thread's interfaces; the format Windows gives is read before it is freed, and the stream
         // is started only once it is set up.
         unsafe {
-            let client = device.Activate::<IAudioClient>(CLSCTX_ALL, None).ok()?;
-            let format: *mut WAVEFORMATEX = client.GetMixFormat().ok()?;
+            let client = device
+                .Activate::<IAudioClient>(CLSCTX_ALL, None)
+                .map_err(deaf)?;
+            let format: *mut WAVEFORMATEX = client.GetMixFormat().map_err(deaf)?;
             let (channels, bits, rate) = (
                 usize::from((*format).nChannels),
                 (*format).wBitsPerSample,
@@ -67,23 +88,16 @@ impl Loopback {
                 u32::from(tag)
             };
             let readable = matches!((sub, bits), (3, 32) | (1, 16));
-            let started = client
-                .Initialize(
-                    AUDCLNT_SHAREMODE_SHARED,
-                    AUDCLNT_STREAMFLAGS_LOOPBACK,
-                    2_000_000,
-                    0,
-                    format,
-                    None,
-                )
-                .is_ok();
+            let ready =
+                client.Initialize(AUDCLNT_SHAREMODE_SHARED, how, 2_000_000, 0, format, None);
             CoTaskMemFree(Some(format.cast::<c_void>()));
-            if !started || channels == 0 || !readable {
-                return None;
+            ready.map_err(deaf)?;
+            if channels == 0 || !readable {
+                return Err(Deaf::Other);
             }
-            let capture = client.GetService::<IAudioCaptureClient>().ok()?;
-            client.Start().ok()?;
-            Some(Self {
+            let capture = client.GetService::<IAudioCaptureClient>().map_err(deaf)?;
+            client.Start().map_err(deaf)?;
+            Ok(Self {
                 client,
                 capture,
                 channels,

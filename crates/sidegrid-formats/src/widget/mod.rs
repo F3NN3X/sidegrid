@@ -17,8 +17,8 @@ use crate::names::{PLUGIN, Scope, nearest};
 use crate::screen::Scene;
 use crate::used::Used;
 pub(crate) use card::{
-    action, alert_condition, alert_template, card, condition, element, moment_condition,
-    rule_condition, swipe, template, value_name,
+    action, alert_condition, alert_template, card, condition, element, island_value,
+    moment_condition, rule_condition, swipe, template, value_name,
 };
 use info::Info;
 use resolve::Frame;
@@ -182,6 +182,8 @@ struct Check<'a> {
     happens: bool,
     /// The server decides by it: a rule, an alert or a rule of the island.
     decides: bool,
+    /// It is on the island, which is there on every page.
+    is_island: bool,
     /// Set when the widget is a card on a screen: what the screen holds, and where it is.
     scene: Option<&'a Scene<'a>>,
     /// Set when the walk is over a card with its settings filled in, to know what it uses: what each setting is.
@@ -229,6 +231,7 @@ impl<'a> Check<'a> {
             alerts: None,
             happens: false,
             decides: false,
+            is_island: false,
             scene: None,
             chosen: None,
             whole: HashSet::new(),
