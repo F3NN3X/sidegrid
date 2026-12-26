@@ -7,6 +7,7 @@
 - Friends can have a badge with the first letters of each name, and a view with keys on the card: all, online and playing.
 - What holds it back can wait with its answer until the same thing has held the game back for some seconds, and show the last 5 minutes as a strip.
 - Lowest and highest has a view with bars: each goes from the lowest to the highest of the day, with a mark for now.
+- A key can open Windows' sound settings on your PC. It is among the keys that are ready for a rail, and any key can do it: under Sound, "Open Windows' sound settings".
 - Whoever makes widgets: `tint` on a text takes a colour from the data, `foot` on a `repeat` begins at the foot, and `letters` on a `lamp` makes a badge of a name. `decides` works out one word by conditions, which can have to last, and `state` on `blocks` shows what conditions said. `range` can have a `mark`, and without `within` it lies on the scale of its values.
 
 ## 2026.1226.3-beta.1, 26 December 2026

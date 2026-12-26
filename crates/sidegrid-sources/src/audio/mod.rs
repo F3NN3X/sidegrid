@@ -115,6 +115,8 @@ pub struct Link {
 /// Where the sound comes from. Windows is the one that matters; a test has a made-up one.
 pub trait Machine: Send + Sync + 'static {
     fn open(&self) -> Result<Link, Stop>;
+    /// Shows Windows' own page for sound on this PC. Always that one page: nothing says which.
+    fn settings(&self);
 }
 
 #[cfg(windows)]
@@ -128,6 +130,8 @@ impl Machine for System {
     fn open(&self) -> Result<Link, Stop> {
         Err(Stop::new("unavailable", "There is no sound system here."))
     }
+
+    fn settings(&self) {}
 }
 
 pub struct Audio<M: Machine = System> {
@@ -288,6 +292,7 @@ impl<M: Machine> Source for Audio<M> {
                         }
                     }
                     command = context.command() => match command {
+                        Some(command) if command.name == "audio.settings" => self.machine.settings(),
                         Some(command) => match self.acts(&command.name, &command.with, &self.effective(&channels)) {
                             Ok(acts) => {
                                 self.remember(&acts);

@@ -23,6 +23,9 @@ use windows::Win32::Media::Audio::{
 use windows::Win32::System::Com::{
     CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize,
 };
+use windows::Win32::UI::Shell::ShellExecuteW;
+use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+use windows_core::w;
 
 /// How often the levels are measured while they are wanted: 20 a second.
 const LEVEL_EVERY: Duration = Duration::from_millis(50);
@@ -80,6 +83,23 @@ impl Machine for System {
             hung: Box::new(move || busy.hung(HUNG)),
             guard: Box::new(Guard { stop, wake }),
         })
+    }
+
+    /// It isn't waited for: Windows takes its time to start its settings.
+    fn settings(&self) {
+        std::thread::spawn(|| {
+            // SAFETY: both texts are fixed and end with a zero.
+            let _ = unsafe {
+                ShellExecuteW(
+                    None,
+                    w!("open"),
+                    w!("ms-settings:sound"),
+                    None,
+                    None,
+                    SW_SHOWNORMAL,
+                )
+            };
+        });
     }
 }
 
