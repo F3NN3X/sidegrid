@@ -46,7 +46,7 @@
       "default": 8,
       "if": { "value": "set.view", "is": "list" }
     },
-    { "type": "switch", "id": "count", "title": "Count of all processes", "default": true, "more": true },
+    { "type": "switch", "id": "count", "title": "Count of all processes", "default": true },
     {
       "type": "number",
       "id": "warm",
@@ -59,8 +59,8 @@
     }
   ],
   "presets": [
-    { "id": "processor", "title": "By processor", "settings": { "order": "-item.cpu" } },
-    { "id": "memory", "title": "By memory", "settings": { "order": "-item.memory" } },
+    { "id": "processor", "title": "By processor", "settings": { "view": "list", "order": "-item.cpu" } },
+    { "id": "memory", "title": "By memory", "settings": { "view": "list", "order": "-item.memory" } },
     { "id": "three", "title": "The three hungriest", "settings": { "view": "three" } }
   ],
   "pick": [
@@ -72,21 +72,22 @@
   "view": {
     "col": [
       {
-        "heading": "Processes",
-        "icon": "cpu",
+        "col": [
+          {
+            "heading": "Processes",
+            "icon": "cpu",
+            "note": "{programs.count} in all",
+            "if": { "all": ["set.count", "programs.count"] }
+          },
+          {
+            "heading": "Processes",
+            "icon": "cpu",
+            "if": { "any": [{ "value": "set.count", "is": false }, { "value": "programs.count", "missing": true }] }
+          }
+        ],
         "id": "heading",
         "optional": "Heading",
-        "drop": 3,
-        "note": "{programs.count} in all",
-        "if": { "all": ["set.count", "programs.count"] }
-      },
-      {
-        "heading": "Processes",
-        "icon": "cpu",
-        "id": "heading",
-        "optional": "Heading",
-        "drop": 3,
-        "if": { "any": [{ "value": "set.count", "is": false }, { "value": "programs.count", "missing": true }] }
+        "drop": 3
       },
       {
         "table": "programs",
@@ -185,21 +186,22 @@
     "small": {
       "col": [
         {
-          "heading": "Processes",
-          "icon": "cpu",
+          "col": [
+            {
+              "heading": "Processes",
+              "icon": "cpu",
+              "note": "{programs.count} in all",
+              "if": { "all": ["set.count", "programs.count"] }
+            },
+            {
+              "heading": "Processes",
+              "icon": "cpu",
+              "if": { "any": [{ "value": "set.count", "is": false }, { "value": "programs.count", "missing": true }] }
+            }
+          ],
           "id": "heading",
           "optional": "Heading",
-          "drop": 1,
-          "note": "{programs.count} in all",
-          "if": { "all": ["set.count", "programs.count"] }
-        },
-        {
-          "heading": "Processes",
-          "icon": "cpu",
-          "id": "heading",
-          "optional": "Heading",
-          "drop": 1,
-          "if": { "any": [{ "value": "set.count", "is": false }, { "value": "programs.count", "missing": true }] }
+          "drop": 1
         },
         {
           "table": "programs",
@@ -267,21 +269,22 @@
     "tall": {
       "col": [
         {
-          "heading": "Processes",
-          "icon": "cpu",
+          "col": [
+            {
+              "heading": "Processes",
+              "icon": "cpu",
+              "note": "{programs.count} in all",
+              "if": { "all": ["set.count", "programs.count"] }
+            },
+            {
+              "heading": "Processes",
+              "icon": "cpu",
+              "if": { "any": [{ "value": "set.count", "is": false }, { "value": "programs.count", "missing": true }] }
+            }
+          ],
           "id": "heading",
           "optional": "Heading",
-          "drop": 1,
-          "note": "{programs.count} in all",
-          "if": { "all": ["set.count", "programs.count"] }
-        },
-        {
-          "heading": "Processes",
-          "icon": "cpu",
-          "id": "heading",
-          "optional": "Heading",
-          "drop": 1,
-          "if": { "any": [{ "value": "set.count", "is": false }, { "value": "programs.count", "missing": true }] }
+          "drop": 1
         },
         {
           "repeat": "programs",
@@ -377,14 +380,7 @@
           "as": {
             "row": [
               { "text": "{item.name}", "grow": 1 },
-              {
-                "text": "×{item.count}",
-                "style": "label",
-                "if": { "value": "item.count", "above": 1 },
-                "id": "times",
-                "optional": "How many",
-                "drop": 2
-              },
+              { "text": "×{item.count}", "style": "label", "if": { "value": "item.count", "above": 1 }, "drop": 2 },
               {
                 "number": "item.cpu",
                 "levels": { "warning": "set.warm" },
@@ -431,14 +427,7 @@
           "as": {
             "row": [
               { "text": "{item.name}", "grow": 1 },
-              {
-                "text": "×{item.count}",
-                "style": "label",
-                "if": { "value": "item.count", "above": 1 },
-                "id": "times",
-                "optional": "How many",
-                "drop": 2
-              },
+              { "text": "×{item.count}", "style": "label", "if": { "value": "item.count", "above": 1 }, "drop": 2 },
               {
                 "number": "item.cpu",
                 "levels": { "warning": "set.warm" },
@@ -479,21 +468,22 @@
     "three": {
       "col": [
         {
-          "heading": "Processes",
-          "icon": "cpu",
+          "col": [
+            {
+              "heading": "Processes",
+              "icon": "cpu",
+              "note": "{programs.count} in all",
+              "if": { "all": ["set.count", "programs.count"] }
+            },
+            {
+              "heading": "Processes",
+              "icon": "cpu",
+              "if": { "any": [{ "value": "set.count", "is": false }, { "value": "programs.count", "missing": true }] }
+            }
+          ],
           "id": "heading",
           "optional": "Heading",
-          "drop": 2,
-          "note": "{programs.count} in all",
-          "if": { "all": ["set.count", "programs.count"] }
-        },
-        {
-          "heading": "Processes",
-          "icon": "cpu",
-          "id": "heading",
-          "optional": "Heading",
-          "drop": 2,
-          "if": { "any": [{ "value": "set.count", "is": false }, { "value": "programs.count", "missing": true }] }
+          "drop": 2
         },
         {
           "repeat": "programs",
@@ -510,14 +500,7 @@
               {
                 "row": [
                   { "text": "{item.name}", "style": "title", "grow": 1 },
-                  {
-                    "text": "×{item.count}",
-                    "style": "label",
-                    "if": { "value": "item.count", "above": 1 },
-                    "id": "times",
-                    "optional": "How many",
-                    "drop": 2
-                  }
+                  { "text": "×{item.count}", "style": "label", "if": { "value": "item.count", "above": 1 }, "drop": 2 }
                 ],
                 "gap": 8,
                 "align": "center"
@@ -595,14 +578,7 @@
               {
                 "row": [
                   { "text": "{item.name}", "style": "title", "grow": 1 },
-                  {
-                    "text": "×{item.count}",
-                    "style": "label",
-                    "if": { "value": "item.count", "above": 1 },
-                    "id": "times",
-                    "optional": "How many",
-                    "drop": 2
-                  }
+                  { "text": "×{item.count}", "style": "label", "if": { "value": "item.count", "above": 1 }, "drop": 2 }
                 ],
                 "gap": 8,
                 "align": "center"
