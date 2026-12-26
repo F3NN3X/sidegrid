@@ -44,6 +44,10 @@ pub trait Host: Send + Sync + 'static {
     ) -> Option<String> {
         None
     }
+    /// The same for a picture that is a file already, which is read when a page asks for it, and in the size it is drawn in.
+    fn picture_file(&self, _source: &str, _name: &str, _file: PictureFile) -> Option<String> {
+        None
+    }
     /// A notification of Windows that is new. What it says is never logged.
     fn notice(&self, _source: &str, _notice: Notice) {}
     /// A notification that was handed over has gone.
@@ -91,6 +95,15 @@ pub trait Host: Send + Sync + 'static {
 /// What a source kept can't be read right now.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Unread;
+
+/// Where a picture is that a source doesn't read itself.
+#[derive(Debug, Clone, Copy)]
+pub enum PictureFile<'a> {
+    /// A file, and a number that is another one when it was written again.
+    Path(&'a std::path::Path, u64),
+    /// One of the user's library: `mine/<name>`.
+    Library(&'a str),
+}
 
 /// The largest picture a source may hand over.
 pub const PICTURE_LARGEST: usize = 4 * 1024 * 1024;
@@ -241,6 +254,11 @@ impl Context {
             return None;
         };
         self.host.picture(self.source, name, bytes, media_type)
+    }
+
+    /// Hands over where a picture is, and gets the address to publish. It is read once a page draws it.
+    pub fn picture_file(&self, name: &str, file: PictureFile) -> Option<String> {
+        self.host.picture_file(self.source, name, file)
     }
 
     /// The connections saved for this source.

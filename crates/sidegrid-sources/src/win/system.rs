@@ -152,7 +152,7 @@ fn u64_at(b: &[u8], at: usize) -> Option<u64> {
 
 /// Every process, with the times and sizes that one call gives. The entries are read by their places in the 64-bit layout of
 /// `SYSTEM_PROCESS_INFORMATION`: the next entry, the thread count, the times, the name, the id and the working set.
-fn processes() -> Option<Vec<Process>> {
+pub fn processes() -> Option<Vec<Process>> {
     if cfg!(not(target_pointer_width = "64")) {
         return None;
     }

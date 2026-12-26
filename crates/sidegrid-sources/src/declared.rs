@@ -4,7 +4,7 @@ use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
 /// The source.json of every source that is written here. `app` comes with the server.
-const BUILTIN: [(&str, &str); 21] = [
+const BUILTIN: [(&str, &str); 22] = [
     (
         "agents",
         include_str!("../../../builtin/sources/agents/source.json"),
@@ -36,6 +36,10 @@ const BUILTIN: [(&str, &str); 21] = [
     (
         "game",
         include_str!("../../../builtin/sources/game/source.json"),
+    ),
+    (
+        "games",
+        include_str!("../../../builtin/sources/games/source.json"),
     ),
     (
         "media",

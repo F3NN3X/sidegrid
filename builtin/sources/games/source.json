@@ -1,0 +1,47 @@
+{
+  "format": 1,
+  "title": "Games",
+  "about": "The games on this PC, from Steam, Epic and Xbox, and those you added. Nothing is asked of anybody: it is what the shops keep here.",
+  "values": {
+    "games": {
+      "label": "Games on this PC",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": { "type": "id" },
+        "name": { "type": "text", "label": "Name" },
+        "shop": {
+          "type": "word",
+          "label": "Shop",
+          "map": { "steam": "Steam", "epic": "Epic", "xbox": "Xbox", "own": "Your own" }
+        },
+        "cover": { "type": "picture", "label": "Cover" },
+        "wide": { "type": "picture", "label": "Wide picture" },
+        "color": { "type": "color", "label": "A colour made from its name" },
+        "played": { "type": "time", "label": "Played last" },
+        "time": { "label": "Played in all", "unit": "s", "format": "hours" },
+        "size": { "label": "Size", "unit": "B" },
+        "running": { "type": "bool", "label": "It runs now" }
+      }
+    },
+    "games.shops": {
+      "label": "Shops with games on this PC",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": { "type": "id" },
+        "name": { "type": "text" },
+        "count": { "label": "Games" }
+      }
+    }
+  },
+  "commands": {
+    "games.start": {
+      "title": "Start a game",
+      "about": "One that is on this PC, once you have allowed games in Settings, under Safety.",
+      "with": {
+        "game": { "type": "text", "required": true, "about": "Its id in the list games, such as steam-10." }
+      }
+    }
+  }
+}

@@ -18,6 +18,7 @@ mod clock;
 mod connection;
 pub mod deck;
 mod declared;
+pub mod games;
 mod host;
 mod just;
 mod machine;
@@ -51,7 +52,8 @@ pub use chat::Chat;
 pub use clock::Clock;
 pub use connection::{Connection, Secret};
 pub use declared::Declared;
-pub use host::{Context, Host, Run, Source, Token, Unread};
+pub use games::Games;
+pub use host::{Context, Host, PictureFile, Run, Source, Token, Unread};
 pub use machine::{Machine, NAMES as WINDOWS_NAMES};
 pub use media::Media;
 pub use meld::Meld;
@@ -123,6 +125,7 @@ pub fn all() -> Vec<Arc<dyn Source>> {
         Arc::new(Ping::default()),
         Arc::new(deck::StreamDeck::default()),
         Arc::new(Steam),
+        Arc::new(Games),
         Arc::new(Twitch::new(Arc::clone(&began), Arc::clone(&stage.crowd))),
         Arc::new(YouTube::new(Arc::clone(&stage))),
         Arc::new(Chat::new(stage, began)),

@@ -142,7 +142,7 @@ fn cache() -> &'static Mutex<HashMap<String, Option<String>>> {
 }
 
 /// Whether a path is on another PC, where opening a file can wait for a long time.
-pub(super) fn remote(path: &str) -> bool {
+pub fn remote(path: &str) -> bool {
     let path = path.strip_prefix("\\\\?\\").unwrap_or(path);
     if path.starts_with("\\\\") || path.starts_with("UNC\\") {
         return true;
