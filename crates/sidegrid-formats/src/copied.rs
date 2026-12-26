@@ -1,5 +1,6 @@
 //! What a copy says otherwise than what it was made from, so that all it names still is the same thing: a package calls its own plugin
 //! `this.`, and names no connection.
+use crate::foreign::take_starts;
 use crate::known::Known;
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -25,6 +26,10 @@ pub fn copied(
 ) -> Vec<String> {
     let mut unsure = Vec::new();
     let package = from.split('/').next().unwrap_or_default();
+    // The copy is the user's own, and what a package can't do it doesn't bring to the user either.
+    if crate::names::is_package(package) {
+        take_starts(doc);
+    }
     match kind {
         "widgets" => {
             let brings = Known::installed_of(root, |id| id == package).pop();

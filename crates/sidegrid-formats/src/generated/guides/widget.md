@@ -70,6 +70,7 @@ Until `needs` holds, the widget shows `idle` instead. `repeat` draws its `as` on
 - The icon of a `symbol` can come from a value too: `"symbol": "{item.icon}"`. The value then has to be the name of one of the icons in the reference. For two or three states, use a symbol with `if` for each.
 - When the name itself comes from a setting or an item, it stands in braces: `"number": "{set.value}"`.
 - `this.` is a value of the plugin in the same package, `set.` a setting, `my.` the widget's own memory, `item.` one item of a list. Sidegrid's own values are listed in the reference.
+- `games.start` in a package does nothing: Sidegrid takes it out of its screens and widgets, and out of a copy of them, because the id of a game is the same on every PC. To let people start games, put the widgets `sidegrid/games` or `sidegrid/one-game` on the screen. `programs.start` starts only what the user allowed and chose themselves.
 
 ## What makes a good widget
 
@@ -1304,7 +1305,7 @@ A widget reads these by name.
 - **Clock**: `now`, `clock.minute`, `clock.day`, `clock.week`, `clock.year`, `calendar.days`, `calendar.weekdays`, `calendar.date`, `calendar.month`, `calendar.week`.
 - **Stream Deck**: `deck.connected`, `deck.decks`, `deck.*.name`, `deck.*.columns`, `deck.*.page`, `deck.*.pages`, `deck.*.keys`. Commands: `deck.press`, `deck.page`.
 - **Game**: `game.running`, `game.name`, `game.since`, `game.fps`, `game.fps.mean`, `game.fps.min`, `game.fps.max`, `game.low`, `game.worst`, `game.frametime`, `game.latency`, `game.api`, `game.resolution`, `game.limit`, `game.why`, `game.every`, `game.frames`, `game.spread`, `game.spread.10s`, `game.spread.1m`, `game.spread.5m`.
-- **Games**: `games`, `games.last`, `games.shops`. Commands: `games.start`.
+- **Games**: `games`, `games.last`, `games.pick`, `games.shops`. Commands: `games.start`.
 - **Music**: `media.title`, `media.artist`, `media.album`, `media.app`, `media.cover`, `media.tint`, `media.playing`, `media.length`, `media.position`. Commands: `media.play`, `media.next`, `media.back`, `media.seek`.
 - **Meld Studio**: `meld.connected`, `meld.streaming`, `meld.recording`, `meld.state`, `meld.since`, `meld.recording-since`, `meld.muted`, `meld.level`, `meld.scenes`. Commands: `meld.scene`, `meld.mic`, `meld.replay`, `meld.screenshot`, `meld.record`, `meld.stream`.
 - **OBS**: `obs.connected`, `obs.streaming`, `obs.recording`, `obs.state`, `obs.since`, `obs.recording-since`, `obs.bitrate`, `obs.fps`, `obs.dropped`, `obs.muted`, `obs.paused`, `obs.buffer`, `obs.level`, `obs.scenes`. Commands: `obs.scene`, `obs.mic`, `obs.replay`, `obs.record`, `obs.pause`, `obs.stream`.

@@ -2,6 +2,7 @@
 //! it sends, and the files it is drawn with. What only the server reads, such as the conditions of its rules, is not in it.
 use super::{Around, Scene, items, text};
 use crate::finding::Sink;
+use crate::foreign::take_starts;
 use crate::installed::{self, Use};
 use crate::known::{Known, OWN, plugin_of};
 use crate::limit;
@@ -103,7 +104,10 @@ pub fn shown(root: &Path, doc: Value) -> Shown {
     shown_of(root, None, doc)
 }
 
-fn shown_of(root: &Path, owner: Option<&str>, doc: Value) -> Shown {
+fn shown_of(root: &Path, owner: Option<&str>, mut doc: Value) -> Shown {
+    if owner.is_some() {
+        take_starts(&mut doc);
+    }
     let mine = Known::read(&root.join("mine"), "mine");
     // Only those it names are looked at.
     let all = doc.to_string();
@@ -316,6 +320,11 @@ impl Walk<'_> {
                     .agreed
                     .contains(&(package.to_string(), from.to_string()))
         };
+        let mut own = found.clone();
+        if package.contains('.') {
+            take_starts(&mut own);
+        }
+        let found = &own;
         let plugin = plugin_of(found).filter(|from| is_agreed(from));
         let known = plugin.map_or(known, |id| self.scene.uses(id));
         if let Some(id) = plugin.filter(|_| known.is_none()) {

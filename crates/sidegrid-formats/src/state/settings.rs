@@ -29,6 +29,9 @@ pub(super) fn check(doc: &Value, root: &Path, sink: &mut Sink) {
         })
         .collect();
     unique("approved program", &ids, sink);
+    let own = items(doc.pointer("/games/own")).iter().enumerate();
+    let own = own.map(|(i, game)| (format!("games.own[{i}].id"), text(game, "id").to_string()));
+    unique("game", &own.collect::<Vec<_>>(), sink);
     for (i, program) in programs.iter().enumerate() {
         let run = text(program, "run");
         if !absolute(run) {

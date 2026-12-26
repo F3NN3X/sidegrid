@@ -17,6 +17,7 @@ mod dups;
 mod effect;
 pub mod explain;
 pub mod finding;
+mod foreign;
 pub mod installed;
 pub mod known;
 mod later;

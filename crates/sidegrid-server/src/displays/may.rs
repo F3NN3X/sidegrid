@@ -109,7 +109,9 @@ impl May {
             }
             let is_it = |(key, given): (&String, &Given)| match (given, with.get(key)) {
                 (_, None) => false,
-                // A program is started only when the screen itself says which: not a row, a value or a script.
+                // A program is started only when the screen itself says which: not a row, a value or a script. A game can be the one of a
+                // row, as on a wall of them. Its id is the same on every PC, so what a package says of one was taken out of its files
+                // before this was made (see `foreign` in sidegrid-formats): only the built-in widgets and the user's own start one.
                 (Given::Any, Some(_)) => command != START,
                 (Given::This(wanted), Some(value)) => same(wanted, value),
             };

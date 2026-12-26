@@ -17298,12 +17298,13 @@
                 "type": "string",
                 "enum": [
                   "started",
+                  "handed",
                   "tried",
                   "failed",
                   "off",
                   "unknown"
                 ],
-                "description": "tried: it was only written down. failed: say says why. off: it is switched off. unknown: it isn't on the list."
+                "description": "handed: Windows was given the address of a shop, which starts the game. tried: it was only written down. failed: say says why. off: it is switched off. unknown: it isn't on the list."
               },
               "say": {
                 "type": "string"
