@@ -659,7 +659,7 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/alerts` | Alerts: The alerts and Windows' notifications that are there now and those that were, the newest first. | 240 x 110 | `view`, `history`, `limit` |
 | `sidegrid/batteries` | Batteries: How full the batteries of your mouse, keyboard and other devices are. | 150 x 130 | `view`, `device`, `icon`, `charge`, `percent`, `name`, `note`, `bolt`, `heading`, `devices`, `without`, `away`, `order` |
 | `sidegrid/buttons` | Buttons: Your own keys for touch: open a page, play music, press a Stream Deck key, switch OBS or Meld Studio. | 180 x 120 | `buttons`, `columns` |
-| `sidegrid/chat-feed` | Chat: The newest messages of your stream chat, with who is who and those that name you picked out. | 220 x 160 | `source`, `highlight`, `limit`, `colors` |
+| `sidegrid/chat-feed` | Chat: The newest messages of your stream chat, with who is who and those that name you picked out. | 220 x 160 | `source`, `highlight`, `limit`, `colors`, `foot` |
 | `sidegrid/clock` | Clock: The time and the date, here or in another time zone. | 160 x 100 | `face`, `show-seconds`, `blink`, `zone` |
 | `sidegrid/cores` | Cores: The load, speed, power or voltage of every processor core, as a field of colour or as numbers. | 180 x 90 | `device`, `metric`, `values`, `ramp`, `summary` |
 | `sidegrid/countdown` | Countdown: How long until a day you choose, or how long it has been since. | 220 x 120 | `name`, `at`, `view`, `after`, `show-seconds` |

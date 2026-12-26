@@ -325,7 +325,7 @@ You choose: View, Days, Hours, Also show, Colours, Moving sky, Show, How strong,
 
 The newest messages of your stream chat, with who is who and those that name you picked out.
 
-You choose: Chat, Pick out messages with, Messages at most, Name colours.
+You choose: Chat, Pick out messages with, Messages at most, Name colours, Newest at the foot.
 
 ### On air
 

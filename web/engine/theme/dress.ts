@@ -52,7 +52,8 @@ export function useDress(
     const [dresses, sheets] = [new Map<string, number>(), new Set<CSSStyleSheet>()];
     const [said, palettes]: [string[], Map<string, Palette>] = [[], new Map()];
     const [looks, pads] = [new Map<string, CardLook>(), new Map<string, Padded>()];
-    if (!outfit) return { dresses, sheets, said, palettes, looks, pads };
+    const grounds = new Map<string, () => string[]>();
+    if (!outfit) return { dresses, sheets, said, palettes, looks, pads, grounds };
     const page = groundOf(backOf(screen, shown), outfit.whole, tones);
     // What stands on a rail comes after it, and has no surface but that of the rail under it.
     let rail = page;
@@ -63,6 +64,11 @@ export function useDress(
       const { id, colors, surface, opacity: wanted = screen?.cards?.opacity } = card;
       const opacity = wanted === undefined ? undefined : Math.max(wanted, outfit.whole.least);
       const ground = isOnRail ? rail : page;
+      let known: string[] | undefined;
+      grounds.set(id, () => {
+        known ??= groundOn(outfit.whole, { colors, surface, opacity }, ground);
+        return known;
+      });
       try {
         if (spots) rail = groundOn(outfit.whole, { colors, surface, opacity }, page);
         const pad = look && !spots && padOf(outfit.whole, { look, surface }, box);
@@ -80,7 +86,7 @@ export function useDress(
         said.push(`The card ${id} is as the theme has it, since its own look can't be drawn: ${error}`);
       }
     }
-    return { dresses, sheets, said, palettes, looks, pads };
+    return { dresses, sheets, said, palettes, looks, pads, grounds };
   }, [items, screen, shown, tones, outfit]);
 }
 
@@ -88,11 +94,11 @@ export function useDress(
 export function useTheme(
   root: ShadowRoot | undefined,
   outfit: Outfit | undefined,
-  { sheets: own, said, palettes, looks }: Pick<Dressed, "sheets" | "said" | "palettes" | "looks">,
+  { sheets: own, said, palettes, looks, grounds }: Pick<Dressed, "sheets" | "said" | "palettes" | "looks" | "grounds">,
   { shared, all, worn }: { shared?: Shared; all: Dressables; worn?: (outfit: Outfit) => void },
 ) {
   // What is drawn for the first time now reads it before the page is laid out.
-  if (shared) Object.assign(shared.dress, { outfit, palettes, looks });
+  if (shared) Object.assign(shared.dress, { outfit, palettes, looks, grounds });
   const painter = useMemo(() => root && new Painter(root), [root]);
   useEffect(() => () => painter?.close(), [painter]);
   useLayoutEffect(() => {

@@ -7181,6 +7181,10 @@
           "minimum": 0,
           "maximum": 40
         },
+        "foot": {
+          "$ref": "#/$defs/SwitchOrName",
+          "description": "The first item lies at the foot and the others above it, as in a chat whose newest message is sorted first. Only for items below each other."
+        },
         "wide": {
           "oneOf": [
             {
@@ -9831,6 +9835,10 @@
           ],
           "description": "What kind of text it is. A label is quieter, a chip has a surface.",
           "title": "TextKind"
+        },
+        "tint": {
+          "$ref": "#/$defs/ValueName",
+          "description": "A value with a colour from the data for the text, such as that of a name in a chat. It is made lighter or darker until it can be read there. Without a colour the text is as the theme has it."
         },
         "lines": {
           "type": "integer",

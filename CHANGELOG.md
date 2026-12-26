@@ -3,6 +3,8 @@
 ## Next
 
 - Sidegrid and its Help name only Rust Panel for the sensors of your PC. They named InfoPanel too, and Sidegrid can't read InfoPanel 2.
+- Chat can have the newest message at the foot, and the name itself in the chatter's own colour, made lighter or darker until it can be read on the card.
+- Whoever makes widgets: `tint` on a text takes a colour from the data, and `foot` on a `repeat` begins at the foot.
 
 ## 2026.1226.3-beta.1, 26 December 2026
 

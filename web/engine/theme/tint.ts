@@ -2,7 +2,7 @@
 // be read there is decided as it is for a theme's own colours.
 import type { Look } from "../values/readers";
 import { isDrawn, type Rules } from "./box";
-import { luminance, mix, readable as moved, type Palette, writtenIn } from "./colors";
+import { luminance, mix, readable as moved, type Palette, readOnAll, writtenIn } from "./colors";
 import { behind, plainOf } from "./paint";
 import { readable } from "./sheet";
 import { behindCards, type Whole } from "./whole";
@@ -31,6 +31,16 @@ export function tintedBy(node: Element, look: Look, palette: Palette): Palette {
   const found = all.get(lit) ?? { ...palette, lit };
   all.set(lit, found);
   return found;
+}
+
+/** A colour from the data for a text, as it can be read on this card, and on a tile there. Undefined for what is no colour. */
+export function inked(whole: Whole, palette: Palette, tint: unknown, card: string[]) {
+  const color = tintOf(palette, tint);
+  if (!color) return undefined;
+  const on = (grounds: string[]) => readOnAll({ text: color }, grounds, 4.5).text ?? color;
+  // One that means something else is in a colour of its own, and its text is as the theme has it: see text.css.
+  const tiles = ["tile", "tile:info"].flatMap((key) => behind(whole.styles.get(key)?.box?.fill, card, palette));
+  return { card: on(card), tile: on(tiles) };
 }
 
 /** What a tile has on itself then, or elements without a surface of their own (`isTile` false). Undefined for what is no colour. */

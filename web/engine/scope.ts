@@ -57,6 +57,8 @@ export interface Dress {
   palettes?: ReadonlyMap<string, Palette>;
   /** How the cards are drawn that chose something of it. */
   looks?: ReadonlyMap<string, CardLook>;
+  /** What stands on each card has under it, by their ids. Worked out only for who asks. */
+  grounds?: ReadonlyMap<string, () => string[]>;
 }
 /** What readers of that ask for, to run again with another theme. */
 export const WORN = "theme";
@@ -258,6 +260,12 @@ export class Scope {
   worn(look: Look): Outfit | undefined {
     look.own(WORN);
     return this.#dress.outfit;
+  }
+
+  /** What a text on this card has under it. Who asks runs again with another theme. */
+  ground(look: Look): string[] {
+    look.own(WORN);
+    return this.#dress.grounds?.get(this.card.id)?.() ?? [];
   }
 
   /** Something of the card itself is another. */

@@ -5,6 +5,7 @@ import { roomOf } from "../../fit/rows";
 import type { Scope } from "../../scope";
 import { within } from "../../theme/paint";
 import { mark } from "../../write";
+import { switchOf } from "../sound/given";
 import { Line } from "../text/text";
 import { List } from "./list";
 
@@ -87,12 +88,18 @@ export function RepeatElement({ spec, scope }: { spec: Repeat; scope: Scope }) {
   const { across, fill, aligned, along, lines } = spec;
   const start = useMemo(
     () => (node: HTMLDivElement) => {
-      const { gap, wide, across } = spec;
+      const { gap, wide, across, foot } = spec;
       const put = (name: string, size: number | undefined) =>
         size === undefined ? node.style.removeProperty(name) : node.style.setProperty(name, `${size}px`);
       put("--gap", gap);
       const isNamed = typeof wide === "string";
       if (!isNamed) put("--wide", wide);
+      if (foot !== undefined && across === undefined) {
+        const isTurned = switchOf(scope, foot);
+        return scope.add((look) => {
+          if (mark(node, "data-foot", isTurned(look) ? "" : undefined)) scope.reshaped();
+        });
+      }
       if (wayOf(across) !== "count" && !isNamed) return () => {};
       const readWide = isNamed ? scope.raw(wide) : undefined;
       let wideHad: number | undefined;

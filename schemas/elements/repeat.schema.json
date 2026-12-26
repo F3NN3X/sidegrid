@@ -57,6 +57,10 @@
       "minimum": 0,
       "maximum": 40
     },
+    "foot": {
+      "$ref": "../switch-or-name.schema.json",
+      "description": "The first item lies at the foot and the others above it, as in a chat whose newest message is sorted first. Only for items below each other."
+    },
     "wide": {
       "anyOf": [
         {

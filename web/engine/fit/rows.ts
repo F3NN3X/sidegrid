@@ -9,6 +9,13 @@ export const partsOf = (list: Element) => ({
 });
 export const itemsOf = (list: Element) => [...partsOf(list).body.querySelectorAll<HTMLElement>(":scope > .item")];
 
+/** Where an item begins and ends, in px from the edge that the list begins at: the top, or the foot. */
+export function spanOf(body: HTMLElement, { offsetTop, offsetHeight }: HTMLElement): { from: number; to: number } {
+  if (!body.hasAttribute("data-foot")) return { from: offsetTop, to: offsetTop + offsetHeight };
+  const to = body.clientHeight - offsetTop;
+  return { from: to - offsetHeight, to };
+}
+
 /** How high the line is that says how many more there are, to a part of a px: rounded, a row can stick out by as much. */
 export const heightOfMore = (more: Element | null) =>
   more ? Number.parseFloat(getComputedStyle(more).height) || 0 : 0;
@@ -77,9 +84,11 @@ function countAcross(body: HTMLElement, all: number): number {
 /** By this many px a row may stick out: sizes are told in whole px. With more, a g loses its tail. */
 const BELOW = 1;
 
-/** How far the rows that are shown reach down. */
-const reachOf = (list: Element) =>
-  Math.max(0, ...itemsOf(list).map((item) => (item.offsetHeight > 0 ? item.offsetTop + item.offsetHeight : 0)));
+/** How far the rows that are shown reach. */
+function reachOf(list: Element) {
+  const { body } = partsOf(list);
+  return Math.max(0, ...itemsOf(list).map((item) => (item.offsetHeight > 0 ? spanOf(body, item).to : 0)));
+}
 
 /**
  * Whether the rows have to be counted again: those that are shown are higher than there is room, or lower than they were while others
@@ -93,11 +102,11 @@ export function isMiscounted(list: HTMLElement, had: number): { reach: number; i
 }
 
 /** How many rows have room when they take turns: as many as in every turn. None when one of them has no room by itself. */
-function countTurns(items: HTMLElement[], room: number): number {
+function countTurns(body: HTMLElement, items: HTMLElement[], room: number): number {
   for (let count = items.length; count > 0; count--) {
     const isRoomy = items.every((item, i) => {
       const first = items[i - (i % count)];
-      return item.offsetTop + item.offsetHeight - first.offsetTop <= room + BELOW;
+      return spanOf(body, item).to - spanOf(body, first).from <= room + BELOW;
     });
     if (isRoomy) return count;
   }
@@ -106,7 +115,8 @@ function countTurns(items: HTMLElement[], room: number): number {
 
 const isTurning = (list: Element) => list.getAttribute("data-overflow") === "turn";
 /** The height there is for rows that take turns: the head of a table is there in every turn. */
-const roomForTurns = (body: HTMLElement, items: HTMLElement[]) => body.clientHeight - (items[0]?.offsetTop ?? 0);
+const roomForTurns = (body: HTMLElement, items: HTMLElement[]) =>
+  body.clientHeight - (items[0] ? spanOf(body, items[0]).from : 0);
 
 /** How many rows there is room for, with the line for the others when not all of them have. */
 export function countRows(list: Element): number {
@@ -114,8 +124,8 @@ export function countRows(list: Element): number {
   if (list.getAttribute("data-overflow") === "scroll") return items.length;
   const { body, more } = partsOf(list);
   if (isAcross(list)) return countAcross(body, items.length);
-  if (isTurning(list)) return countTurns(items, roomForTurns(body, items));
-  const ends = items.map((item) => item.offsetTop + item.offsetHeight);
+  if (isTurning(list)) return countTurns(body, items, roomForTurns(body, items));
+  const ends = items.map((item) => spanOf(body, item).to);
   const within = (room: number) => {
     const first = ends.findIndex((end) => end > room + BELOW);
     return first < 0 ? items.length : first;

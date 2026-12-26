@@ -170,6 +170,7 @@ It starts with the word `text`.
 | --- | --- | --- | --- |
 | `text` | [Template](README.md#template) | The text. | yes |
 | `style` | `text`, `title`, `label` or `chip` | What kind of text it is. A label is quieter, a chip has a surface. | no |
+| `tint` | [ValueName](README.md#valuename) | A value with a colour from the data for the text, such as that of a name in a chat. It is made lighter or darker until it can be read there. Without a colour the text is as the theme has it. | no |
 | `lines` | whole number (1 to 12) | How many lines it may take. | no |
 | `zone` | [Template](README.md#template) | The times in it are those of another time zone, such as Europe/Oslo. Empty: this PC's. | no |
 | `blink` | [SwitchOrName](README.md#switchorname) | The colons in it are there one second and gone the next, as on a clock without seconds. They stand still with less movement. | no |
@@ -481,6 +482,7 @@ It starts with the word `repeat`.
 | `fill` | `true` or `false` | Shares all the height there is. | no |
 | `aligned` | `true` or `false` | With fill: the first part of each item, such as a ring, is as high as that of those beside it, and what follows begins on the same line. as is a column of two parts then, or of such a column for each kind of item. A column with one part has the room of both. | no |
 | `gap` | number (0 to 40) | The space between them. | no |
+| `foot` | [SwitchOrName](README.md#switchorname) | The first item lies at the foot and the others above it, as in a chat whose newest message is sorted first. Only for items below each other. | no |
 | `wide` | number (8 to 1000) or [ValueName](README.md#valuename) | With auto or all: how wide each is at least, in px. | no |
 | `along` | [Id](README.md#id) | With lines: the field with a number that goes up from item to item, such as where each bar begins. | no |
 | `lines` | list of [RepeatLine](widget.md#repeatline) | Level lines through items on one line (across is all), such as what 60 frames a second takes. It needs along. | no |

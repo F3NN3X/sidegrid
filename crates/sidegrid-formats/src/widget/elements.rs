@@ -138,7 +138,14 @@ impl Check<'_> {
         } else {
             &[Kind::Color]
         };
-        self.of_kind(object, "tint", colors, "tints with a color", "tile", at);
+        self.of_kind(
+            object,
+            "tint",
+            colors,
+            "tints with a color",
+            if kind == "text" { "text" } else { "tile" },
+            at,
+        );
         if matches!(kind, "col" | "row") {
             let boxes = ["tile", "plain"];
             self.word_or_name(object, "box", &boxes, "is a word for a surface", at);
@@ -700,6 +707,8 @@ impl Check<'_> {
             self.template(text, &join(at, "empty"));
         }
         if kind == "repeat" {
+            let bool = [Kind::Bool];
+            self.of_kind(object, "foot", &bool, "switches true or false", kind, at);
             field(self, "along", Some(&NUMBERS));
             self.levels_across(object, at);
         }

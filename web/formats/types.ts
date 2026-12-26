@@ -2712,6 +2712,7 @@ export interface Text {
    * What kind of text it is. A label is quieter, a chip has a surface.
    */
   style?: "text" | "title" | "label" | "chip";
+  tint?: ValueName;
   /**
    * How many lines it may take.
    */
@@ -3524,6 +3525,7 @@ export interface Repeat {
    * The space between them.
    */
   gap?: number;
+  foot?: SwitchOrName;
   /**
    * With auto or all: how wide each is at least, in px.
    */

@@ -660,6 +660,7 @@ It starts with the word `text`.
 
 - `text` (Template, needed): The text.
 - `style` (`text`, `title`, `label` or `chip`): What kind of text it is. A label is quieter, a chip has a surface.
+- `tint` (ValueName): A value with a colour from the data for the text, such as that of a name in a chat. It is made lighter or darker until it can be read there. Without a colour the text is as the theme has it.
 - `lines` (whole number (1 to 12)): How many lines it may take.
 - `zone` (Template): The times in it are those of another time zone, such as Europe/Oslo. Empty: this PC's.
 - `blink` (SwitchOrName): The colons in it are there one second and gone the next, as on a clock without seconds. They stand still with less movement.
@@ -986,6 +987,7 @@ It starts with the word `repeat`.
 - `fill` (`true` or `false`): Shares all the height there is.
 - `aligned` (`true` or `false`): With fill: the first part of each item, such as a ring, is as high as that of those beside it, and what follows begins on the same line. as is a column of two parts then, or of such a column for each kind of item. A column with one part has the room of both.
 - `gap` (number (0 to 40)): The space between them.
+- `foot` (SwitchOrName): The first item lies at the foot and the others above it, as in a chat whose newest message is sorted first. Only for items below each other.
 - `wide` (number (8 to 1000) or ValueName): With auto or all: how wide each is at least, in px.
 - `along` (Id): With lines: the field with a number that goes up from item to item, such as where each bar begins.
 - `lines` (list of RepeatLine): Level lines through items on one line (across is all), such as what 60 frames a second takes. It needs along.
