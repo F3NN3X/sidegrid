@@ -22,6 +22,7 @@ import { SkyLayer } from "./elements/sky/sky";
 import { Line } from "./elements/text/text";
 import type { Box, Item } from "./grid/place";
 import { hiding } from "./hidden";
+import { Decisions } from "./logic/decide";
 import { Details } from "./over/details";
 import { AskOnCard } from "./over/panels";
 import { Scope, type Shared, type Told } from "./scope";
@@ -157,23 +158,29 @@ type Room = Pick<Box, "width" | "height">;
 /** With its names, and what its script gave when it has one. */
 type Named = Whole & ReturnType<typeof useNames> & { script?: Script; slots?: Slots; failed: (error: unknown) => void };
 
+interface Remembered {
+  names: Names;
+  my: Map<string, unknown>;
+  decisions: Decisions;
+}
 /** The names of a card, and what its widget remembers: the same ones until it has to be built again. */
-function useNames({ card, widget, known, shared }: Whole): { names: Names; my: Map<string, unknown> } {
+function useNames({ card, widget, known, shared }: Whole): Remembered {
   // What the widget remembers stays as long as the widget is there, also when its settings are others.
   const my = useMemo(() => new Map<string, unknown>(Object.entries(widget.my ?? {})), [widget]);
-  const last = useRef<{ names: Names; my: Map<string, unknown>; of: unknown[] }>(undefined);
+  const last = useRef<Remembered & { of: unknown[] }>(undefined);
   const { connections } = shared.sent;
   const of = [card, widget, shared, my, card.connections && connections];
   const before = last.current;
   if (before?.of.every((one, i) => one === of[i]) && before.names.takes(known)) return before;
-  last.current = {
-    names: Names.of(card, widget, known, my, {
-      stats: shared.stats,
-      several: shownOn(card, connections ?? [], widget.source),
-    }),
-    my,
-    of,
-  };
+  const names = Names.of(card, widget, known, my, {
+    stats: shared.stats,
+    several: shownOn(card, connections ?? [], widget.source),
+  });
+  const decisions = new Decisions(widget, names, my);
+  // What it decides is there before anything on it is drawn.
+  if (!decisions.isEmpty)
+    for (const [id, word] of shared.readers.once((look) => decisions.look(look))) my.set(id, word);
+  last.current = { names, my, decisions, of };
   return last.current;
 }
 
@@ -253,7 +260,7 @@ function Scripted(given: Named) {
 }
 
 function Shown(given: Named & { isCovered?: boolean }) {
-  const { card, widget, shared, box, shape, failed, isCovered } = given;
+  const { card, widget, shared, box, shape, failed, isCovered, decisions } = given;
   const body = useRef<HTMLDivElement>(null);
   const { fitter, loads, lit } = shared;
   const meaning = useMemo(() => new Meaning(), []);
@@ -283,6 +290,12 @@ function Shown(given: Named & { isCovered?: boolean }) {
     };
   }, [meaning, loads, card.id]);
   const { scope, view, name } = useArranged(given, told);
+  useLayoutEffect(() => {
+    if (decisions.isEmpty) return;
+    return scope.add((look) => {
+      for (const [id, word] of decisions.look(look)) scope.remember(id, word);
+    });
+  }, [scope, decisions]);
   // By now everything on it has read its values.
   useLayoutEffect(() => {
     const node = body.current?.parentElement;
@@ -356,7 +369,7 @@ function useOwnTouch(body: RefObject<HTMLElement | null>, card: Placed, scope: S
 }
 
 /** Puts what the widget remembers back to its start, so many seconds after the last touch on it. */
-function useRest(body: RefObject<HTMLElement | null>, { rest, my }: Widget, scope: Scope) {
+function useRest(body: RefObject<HTMLElement | null>, { rest, my, decides }: Widget, scope: Scope) {
   useEffect(() => {
     if (!rest || !my) return;
     const { fingers, card } = scope;
@@ -365,7 +378,7 @@ function useRest(body: RefObject<HTMLElement | null>, { rest, my }: Widget, scop
       clearTimeout(timer);
       timer = setTimeout(() => {
         if (fingers.isDown) return wait();
-        for (const [id, start] of Object.entries(my)) scope.remember(id, start);
+        for (const [id, start] of Object.entries(my)) if (!decides?.[id]) scope.remember(id, start);
       }, rest * 1000);
     };
     const isOn = (one: EventTarget) =>
@@ -375,7 +388,7 @@ function useRest(body: RefObject<HTMLElement | null>, { rest, my }: Widget, scop
       deaf();
       clearTimeout(timer);
     };
-  }, [body, rest, my, scope]);
+  }, [body, rest, my, decides, scope]);
 }
 
 const versions = new WeakMap<Widget, number>();

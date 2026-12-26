@@ -113,6 +113,7 @@ const PLACES: readonly [keyof Widget, string][] = [
   ["sky", "the sky behind it"],
   ["pick", "which arrangement is shown"],
   ["settings", "which settings are offered"],
+  ["decides", "what it works out by itself"],
   ["details", "what opens about one"],
 ];
 /** The parts that say something by it, and in words where else it is read. */
@@ -337,7 +338,18 @@ export function withoutSetting(widget: Widget, id: string): Gone | Not {
     widget,
     settings.filter((one) => one !== own),
   );
-  for (const key of ["settings", "needs", "idle", "hint", "backdrop", "sky", "view", "details", "pick"] as const) {
+  for (const key of [
+    "settings",
+    "needs",
+    "idle",
+    "hint",
+    "backdrop",
+    "sky",
+    "decides",
+    "view",
+    "details",
+    "pick",
+  ] as const) {
     if (next[key] === undefined) continue;
     const now = settled(next[key], key, own);
     const isOptional = key === "pick" || key === "backdrop" || key === "sky" || key === "needs";

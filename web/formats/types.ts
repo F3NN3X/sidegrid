@@ -1532,6 +1532,12 @@ export interface Blocks {
    */
   count?: number;
   well?: Template;
+  /**
+   * Instead of the level: each block is in the colour of what held then, a condition per word. Only known from when the card is shown.
+   */
+  state?: {
+    [k: string]: Condition;
+  };
 }
 /**
  * How a surface looks.
@@ -8501,6 +8507,12 @@ export interface Widget {
     [k: string]: string | number | boolean;
   };
   /**
+   * What the widget works out by itself and remembers, by its name in my.
+   */
+  decides?: {
+    [k: string]: Decision;
+  };
+  /**
    * Seconds without a touch before my goes back to the start.
    */
   rest?: number;
@@ -8586,6 +8598,29 @@ export interface Preset {
    * Settings and their values.
    */
   settings: {};
+}
+/**
+ * One word out of several.
+ */
+export interface Decision {
+  /**
+   * The word of the first one that holds counts. With none it is what my starts with.
+   *
+   * @minItems 1
+   * @maxItems 24
+   */
+  first: [DecisionWord, ...DecisionWord[]];
+  /**
+   * Another word counts only once it has been the one for so many seconds. 0 when left out.
+   */
+  lasts?: number | ValueName;
+}
+/**
+ * A word, and when it is the one.
+ */
+export interface DecisionWord {
+  if?: Condition;
+  say: Id;
 }
 export interface Pick {
   below?: CardSize;

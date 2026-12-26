@@ -1052,6 +1052,17 @@
         "well": {
           "$ref": "#/$defs/Template",
           "description": "For a value that is a word or on and off: what it says when all is well. Each block then is ok or danger. Words are only known from when the card is shown."
+        },
+        "state": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/StateWord"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/Condition"
+          },
+          "minProperties": 1,
+          "description": "Instead of the level: each block is in the colour of what held then, a condition per word. Only known from when the card is shown."
         }
       },
       "required": [
@@ -11863,6 +11874,63 @@
           },
           "maxProperties": 20,
           "description": "The widget's own memory, with what it starts as. Read it as my. and its name."
+        },
+        "decides": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/Id"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "title": "Decision",
+            "description": "One word out of several.",
+            "properties": {
+              "first": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "title": "DecisionWord",
+                  "description": "A word, and when it is the one.",
+                  "properties": {
+                    "if": {
+                      "$ref": "#/$defs/Condition",
+                      "description": "Left out: always."
+                    },
+                    "say": {
+                      "$ref": "#/$defs/Id",
+                      "description": "The word."
+                    }
+                  },
+                  "required": [
+                    "say"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 24,
+                "description": "The word of the first one that holds counts. With none it is what my starts with."
+              },
+              "lasts": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 60
+                  },
+                  {
+                    "$ref": "#/$defs/ValueName"
+                  }
+                ],
+                "description": "Another word counts only once it has been the one for so many seconds. 0 when left out."
+              }
+            },
+            "required": [
+              "first"
+            ],
+            "additionalProperties": false
+          },
+          "maxProperties": 8,
+          "description": "What the widget works out by itself and remembers, by its name in my."
         },
         "rest": {
           "type": "number",

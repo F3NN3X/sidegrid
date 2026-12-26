@@ -601,6 +601,10 @@ impl Check<'_> {
             let Some(info) = self.name(&name, &at) else {
                 continue;
             };
+            // Its blocks are what the conditions say, and no reading of it.
+            if kind == "blocks" && object.contains_key("state") {
+                continue;
+            }
             if kind == "blocks" && object.contains_key("well") {
                 let words = [Kind::Word, Kind::Text, Kind::Bool];
                 let what = "with \"well\" shows a word, or on and off";

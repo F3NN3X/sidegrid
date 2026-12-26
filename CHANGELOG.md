@@ -5,7 +5,8 @@
 - Sidegrid and its Help name only Rust Panel for the sensors of your PC. They named InfoPanel too, and Sidegrid can't read InfoPanel 2.
 - Chat can have the newest message at the foot, and the name itself in the chatter's own colour, made lighter or darker until it can be read on the card.
 - Friends can have a badge with the first letters of each name, and a view with keys on the card: all, online and playing.
-- Whoever makes widgets: `tint` on a text takes a colour from the data, `foot` on a `repeat` begins at the foot, and `letters` on a `lamp` makes a badge of a name.
+- What holds it back can wait with its answer until the same thing has held the game back for some seconds, and show the last 5 minutes as a strip.
+- Whoever makes widgets: `tint` on a text takes a colour from the data, `foot` on a `repeat` begins at the foot, and `letters` on a `lamp` makes a badge of a name. `decides` works out one word by conditions, which can have to last, and `state` on `blocks` shows what conditions said.
 
 ## 2026.1226.3-beta.1, 26 December 2026
 

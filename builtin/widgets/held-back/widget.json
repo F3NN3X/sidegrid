@@ -67,8 +67,76 @@
         { "value": 96.9999, "title": "97 %" },
         { "value": 98.9999, "title": "99 %" }
       ]
+    },
+    {
+      "type": "number",
+      "id": "lasts",
+      "title": "Counts once it has lasted",
+      "hint": "What holds the game back is said only when it stays the same for so long. 0 says it at once.",
+      "unit": "s",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "type": "switch",
+      "id": "strip",
+      "title": "The last 5 minutes",
+      "hint": "As a strip, from when the card is first shown.",
+      "default": false
     }
   ],
+  "presets": [{ "id": "strip", "title": "With the last 5 minutes", "settings": { "strip": true, "lasts": 5 } }],
+  "my": { "verdict": "" },
+  "decides": {
+    "verdict": {
+      "first": [
+        { "if": { "value": "game.limit", "is": "cpu" }, "say": "cpu" },
+        { "if": { "value": "game.limit", "is": "gpu" }, "say": "gpu" },
+        { "if": { "value": "game.limit", "is": "memory" }, "say": "memory" },
+        { "if": { "value": "game.limit", "is": "heat" }, "say": "heat" },
+        { "if": { "value": "game.limit", "is": "power" }, "say": "power" },
+        { "if": { "value": "game.limit", "is": "none" }, "say": "none" },
+        {
+          "if": {
+            "all": [{ "value": "game.limit", "missing": true }, { "value": "gpu.vram.load", "above": "set.memory" }]
+          },
+          "say": "memory"
+        },
+        {
+          "if": { "all": [{ "value": "game.limit", "missing": true }, { "value": "gpu.load", "above": "set.gpu" }] },
+          "say": "gpu"
+        },
+        {
+          "if": {
+            "all": [
+              { "value": "game.limit", "missing": true },
+              { "value": "cpu.peak", "above": "set.cpu" },
+              { "any": [{ "value": "gpu.load", "below": 89.9999 }, { "value": "gpu.load", "missing": true }] }
+            ]
+          },
+          "say": "cpu"
+        },
+        {
+          "if": {
+            "all": [
+              { "value": "game.limit", "missing": true },
+              {
+                "any": [
+                  { "value": "gpu.load", "above": -1 },
+                  { "value": "cpu.peak", "above": -1 },
+                  { "value": "gpu.vram.load", "above": -1 }
+                ]
+              }
+            ]
+          },
+          "say": "none"
+        }
+      ],
+      "lasts": "set.lasts"
+    }
+  },
   "pick": [{ "below": { "width": 300, "height": 150 }, "use": "small" }],
   "view": {
     "col": [
@@ -117,41 +185,12 @@
             }
           },
           {
-            "text": "{game.limit}",
-            "style": "title",
-            "size": "XL",
-            "lines": 2,
-            "state": "game.limit",
-            "if": { "value": "game.limit", "has": "" }
-          },
-          {
-            "text": "Graphics memory",
-            "style": "title",
-            "size": "XL",
-            "lines": 2,
-            "state": "warning",
-            "if": {
-              "all": [{ "value": "game.limit", "missing": true }, { "value": "gpu.vram.load", "above": "set.memory" }]
-            }
-          },
-          {
             "text": "Graphics card",
             "style": "title",
             "size": "XL",
             "lines": 2,
             "state": "ok",
-            "if": {
-              "all": [
-                { "value": "game.limit", "missing": true },
-                {
-                  "any": [
-                    { "value": "gpu.vram.load", "below": "set.memory" },
-                    { "value": "gpu.vram.load", "missing": true }
-                  ]
-                },
-                { "value": "gpu.load", "above": "set.gpu" }
-              ]
-            }
+            "if": { "value": "my.verdict", "is": "gpu" }
           },
           {
             "text": "Processor",
@@ -159,24 +198,31 @@
             "size": "XL",
             "lines": 2,
             "state": "warning",
-            "if": {
-              "all": [
-                { "value": "game.limit", "missing": true },
-                {
-                  "any": [
-                    { "value": "gpu.vram.load", "below": "set.memory" },
-                    { "value": "gpu.vram.load", "missing": true }
-                  ]
-                },
-                { "any": [{ "value": "gpu.load", "below": "set.gpu" }, { "value": "gpu.load", "missing": true }] },
-                {
-                  "all": [
-                    { "value": "cpu.peak", "above": "set.cpu" },
-                    { "any": [{ "value": "gpu.load", "below": 89.9999 }, { "value": "gpu.load", "missing": true }] }
-                  ]
-                }
-              ]
-            }
+            "if": { "value": "my.verdict", "is": "cpu" }
+          },
+          {
+            "text": "Graphics memory",
+            "style": "title",
+            "size": "XL",
+            "lines": 2,
+            "state": "warning",
+            "if": { "value": "my.verdict", "is": "memory" }
+          },
+          {
+            "text": "Heat",
+            "style": "title",
+            "size": "XL",
+            "lines": 2,
+            "state": "danger",
+            "if": { "value": "my.verdict", "is": "heat" }
+          },
+          {
+            "text": "Power",
+            "style": "title",
+            "size": "XL",
+            "lines": 2,
+            "state": "warning",
+            "if": { "value": "my.verdict", "is": "power" }
           },
           {
             "text": "Nothing",
@@ -184,55 +230,21 @@
             "size": "XL",
             "lines": 2,
             "state": "ok",
-            "if": {
-              "all": [
-                { "value": "game.limit", "missing": true },
-                {
-                  "any": [
-                    { "value": "gpu.vram.load", "below": "set.memory" },
-                    { "value": "gpu.vram.load", "missing": true }
-                  ]
-                },
-                { "any": [{ "value": "gpu.load", "below": "set.gpu" }, { "value": "gpu.load", "missing": true }] },
-                {
-                  "any": [
-                    { "any": [{ "value": "cpu.peak", "below": "set.cpu" }, { "value": "cpu.peak", "missing": true }] },
-                    { "value": "gpu.load", "above": 89.9999 }
-                  ]
-                },
-                {
-                  "any": [
-                    { "value": "gpu.load", "above": -1 },
-                    { "value": "cpu.peak", "above": -1 },
-                    { "value": "gpu.vram.load", "above": -1 }
-                  ]
-                }
-              ]
-            }
+            "if": { "value": "my.verdict", "is": "none" }
           },
-          {
-            "text": "Not known",
-            "style": "title",
-            "size": "XL",
-            "lines": 2,
-            "if": {
-              "all": [
-                { "value": "game.limit", "missing": true },
-                {
-                  "all": [
-                    { "value": "gpu.vram.load", "missing": true },
-                    { "value": "gpu.load", "missing": true },
-                    { "value": "cpu.peak", "missing": true }
-                  ]
-                }
-              ]
-            }
-          },
+          { "text": "Not known", "style": "title", "size": "XL", "lines": 2, "if": "!my.verdict" },
           {
             "text": "{game.why}",
             "style": "label",
             "lines": 2,
-            "if": "game.why",
+            "if": {
+              "all": [
+                "game.why",
+                {
+                  "any": [{ "value": "game.limit", "missing": true }, { "value": "game.limit", "is": "{my.verdict}" }]
+                }
+              ]
+            },
             "id": "why",
             "optional": "Why",
             "drop": 5
@@ -241,6 +253,24 @@
         "grow": 1,
         "justify": "center",
         "gap": 2
+      },
+      {
+        "col": [
+          { "text": "The last 5 minutes", "style": "label", "size": "XS" },
+          {
+            "blocks": "my.verdict",
+            "minutes": 5,
+            "count": 60,
+            "state": {
+              "ok": { "value": "my.verdict", "is": ["gpu", "none"] },
+              "warning": { "value": "my.verdict", "is": ["cpu", "memory", "power"] },
+              "danger": { "value": "my.verdict", "is": "heat" }
+            }
+          }
+        ],
+        "gap": 3,
+        "if": "set.strip",
+        "drop": 1
       },
       {
         "col": [
@@ -357,41 +387,12 @@
           }
         },
         {
-          "text": "{game.limit}",
-          "style": "title",
-          "size": "M",
-          "lines": 2,
-          "state": "game.limit",
-          "if": { "value": "game.limit", "has": "" }
-        },
-        {
-          "text": "Graphics memory",
-          "style": "title",
-          "size": "M",
-          "lines": 2,
-          "state": "warning",
-          "if": {
-            "all": [{ "value": "game.limit", "missing": true }, { "value": "gpu.vram.load", "above": "set.memory" }]
-          }
-        },
-        {
           "text": "Graphics card",
           "style": "title",
           "size": "M",
           "lines": 2,
           "state": "ok",
-          "if": {
-            "all": [
-              { "value": "game.limit", "missing": true },
-              {
-                "any": [
-                  { "value": "gpu.vram.load", "below": "set.memory" },
-                  { "value": "gpu.vram.load", "missing": true }
-                ]
-              },
-              { "value": "gpu.load", "above": "set.gpu" }
-            ]
-          }
+          "if": { "value": "my.verdict", "is": "gpu" }
         },
         {
           "text": "Processor",
@@ -399,24 +400,31 @@
           "size": "M",
           "lines": 2,
           "state": "warning",
-          "if": {
-            "all": [
-              { "value": "game.limit", "missing": true },
-              {
-                "any": [
-                  { "value": "gpu.vram.load", "below": "set.memory" },
-                  { "value": "gpu.vram.load", "missing": true }
-                ]
-              },
-              { "any": [{ "value": "gpu.load", "below": "set.gpu" }, { "value": "gpu.load", "missing": true }] },
-              {
-                "all": [
-                  { "value": "cpu.peak", "above": "set.cpu" },
-                  { "any": [{ "value": "gpu.load", "below": 89.9999 }, { "value": "gpu.load", "missing": true }] }
-                ]
-              }
-            ]
-          }
+          "if": { "value": "my.verdict", "is": "cpu" }
+        },
+        {
+          "text": "Graphics memory",
+          "style": "title",
+          "size": "M",
+          "lines": 2,
+          "state": "warning",
+          "if": { "value": "my.verdict", "is": "memory" }
+        },
+        {
+          "text": "Heat",
+          "style": "title",
+          "size": "M",
+          "lines": 2,
+          "state": "danger",
+          "if": { "value": "my.verdict", "is": "heat" }
+        },
+        {
+          "text": "Power",
+          "style": "title",
+          "size": "M",
+          "lines": 2,
+          "state": "warning",
+          "if": { "value": "my.verdict", "is": "power" }
         },
         {
           "text": "Nothing",
@@ -424,50 +432,9 @@
           "size": "M",
           "lines": 2,
           "state": "ok",
-          "if": {
-            "all": [
-              { "value": "game.limit", "missing": true },
-              {
-                "any": [
-                  { "value": "gpu.vram.load", "below": "set.memory" },
-                  { "value": "gpu.vram.load", "missing": true }
-                ]
-              },
-              { "any": [{ "value": "gpu.load", "below": "set.gpu" }, { "value": "gpu.load", "missing": true }] },
-              {
-                "any": [
-                  { "any": [{ "value": "cpu.peak", "below": "set.cpu" }, { "value": "cpu.peak", "missing": true }] },
-                  { "value": "gpu.load", "above": 89.9999 }
-                ]
-              },
-              {
-                "any": [
-                  { "value": "gpu.load", "above": -1 },
-                  { "value": "cpu.peak", "above": -1 },
-                  { "value": "gpu.vram.load", "above": -1 }
-                ]
-              }
-            ]
-          }
+          "if": { "value": "my.verdict", "is": "none" }
         },
-        {
-          "text": "Not known",
-          "style": "title",
-          "size": "M",
-          "lines": 2,
-          "if": {
-            "all": [
-              { "value": "game.limit", "missing": true },
-              {
-                "all": [
-                  { "value": "gpu.vram.load", "missing": true },
-                  { "value": "gpu.load", "missing": true },
-                  { "value": "cpu.peak", "missing": true }
-                ]
-              }
-            ]
-          }
-        }
+        { "text": "Not known", "style": "title", "size": "M", "lines": 2, "if": "!my.verdict" }
       ],
       "justify": "center",
       "gap": 2

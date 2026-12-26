@@ -188,6 +188,7 @@ widget.json: which values to show and how they belong together. No colours, no s
 | `settings` | list of [Setting](#setting) | What the user can choose. | no |
 | `presets` | list of [Preset](#preset) | Ready-made choices of settings. | no |
 | `my` | object of text, number or `true` or `false`, by name | The widget's own memory, with what it starts as. Read it as my. and its name. | no |
+| `decides` | object of [Decision](#decision), by name | What the widget works out by itself and remembers, by its name in my. | no |
 | `rest` | number (5 to 3600) | Seconds without a touch before my goes back to the start. | no |
 | `view` | [Element](elements.md#element) | What the widget shows. | no |
 | `layouts` | object of [Element](elements.md#element), by name | Other arrangements, by name. pick chooses them, or the card. | no |
@@ -430,6 +431,24 @@ A name for a set of settings.
 | `id` | [Id](README.md#id) | What the studio calls it. Never change it once it is shared. | yes |
 | `title` | text | The name people see. | yes |
 | `settings` | object | Settings and their values. | yes |
+
+## Decision
+
+One word out of several.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `first` | list of [DecisionWord](#decisionword) | The word of the first one that holds counts. With none it is what my starts with. | yes |
+| `lasts` | number (0 to 60) or [ValueName](README.md#valuename) | Another word counts only once it has been the one for so many seconds. 0 when left out. | no |
+
+## DecisionWord
+
+A word, and when it is the one.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `if` | [Condition](conditions-and-actions.md#condition) | Left out: always. | no |
+| `say` | [Id](README.md#id) | The word. | yes |
 
 ## Swipe
 

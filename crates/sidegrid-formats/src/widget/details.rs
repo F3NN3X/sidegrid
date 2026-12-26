@@ -143,6 +143,31 @@ impl Check<'_> {
         }
     }
 
+    /// What it works out by itself: each has to be something it remembers, and words.
+    pub(super) fn decides(&mut self, doc: &Value) {
+        let all = doc.get("decides").and_then(Value::as_object);
+        for (id, one) in all.into_iter().flatten() {
+            let at = join("decides", id);
+            if !doc["my"][id].is_string() {
+                self.sink.error(
+                    Rule::Names,
+                    &at,
+                    format!("\"my\" has no text called \"{id}\" to remember it as"),
+                    format!("add \"{id}\": \"\" to \"my\""),
+                );
+            }
+            let first = one.get("first").and_then(Value::as_array);
+            for (i, word) in first.into_iter().flatten().enumerate() {
+                if let Some(condition) = word.get("if") {
+                    self.condition(condition, &format!("{at}.first[{i}].if"));
+                }
+            }
+            if let Some(name) = one.get("lasts").and_then(Value::as_str) {
+                self.number_name(name, &join(&at, "lasts"));
+            }
+        }
+    }
+
     /// More about one item of a list.
     pub(super) fn details(&mut self, doc: &Value) {
         let Some(details) = doc.get("details") else {

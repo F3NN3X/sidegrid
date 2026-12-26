@@ -175,7 +175,7 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/game-news` | Game news: The latest headlines about the games you play. | 200 x 100 | none |
 | `sidegrid/glance` | At a glance: Load, temperature and network speed as one tile each. | 280 x 72 | none |
 | `sidegrid/gpu` | GPU: How busy the graphics card is, with its memory, temperatures, power, speed and fan. | 220 x 130 | `view`, `device`, `outer`, `inner`, `warm`, `hot` |
-| `sidegrid/held-back` | What holds it back: What keeps the game from being faster: the processor, the graphics card, its memory, heat or power. | 180 x 80 | `temp`, `gpu`, `cpu`, `memory` |
+| `sidegrid/held-back` | What holds it back: What keeps the game from being faster: the processor, the graphics card, its memory, heat or power. | 180 x 80 | `temp`, `gpu`, `cpu`, `memory`, `lasts`, `strip` |
 | `sidegrid/history` | History: A graph of one value. | 420 x 160 | `minutes` |
 | `sidegrid/levels` | Wave Link levels: How loud each Wave Link channel is, live: only to look at. | 340 x 100 | `hide` |
 | `sidegrid/library` | Steam library: How many games you have, how long you played, what you played lately, and the news about it. | 240 x 110 | `news`, `bars` |

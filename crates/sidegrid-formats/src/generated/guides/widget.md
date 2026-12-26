@@ -242,6 +242,7 @@ widget.json: which values to show and how they belong together. No colours, no s
 - `settings` (list of Setting): What the user can choose.
 - `presets` (list of Preset): Ready-made choices of settings.
 - `my` (object of text, number or `true` or `false`, by name): The widget's own memory, with what it starts as. Read it as my. and its name.
+- `decides` (object of Decision, by name): What the widget works out by itself and remembers, by its name in my.
 - `rest` (number (5 to 3600)): Seconds without a touch before my goes back to the start.
 - `view` (Element): What the widget shows.
 - `layouts` (object of Element, by name): Other arrangements, by name. pick chooses them, or the card.
@@ -480,6 +481,20 @@ A name for a set of settings.
 - `id` (Id, needed): What the studio calls it. Never change it once it is shared.
 - `title` (text, needed): The name people see.
 - `settings` (object, needed): Settings and their values.
+
+## Decision
+
+One word out of several.
+
+- `first` (list of DecisionWord, needed): The word of the first one that holds counts. With none it is what my starts with.
+- `lasts` (number (0 to 60) or ValueName): Another word counts only once it has been the one for so many seconds. 0 when left out.
+
+## DecisionWord
+
+A word, and when it is the one.
+
+- `if` (Condition): Left out: always.
+- `say` (Id, needed): The word.
 
 ## Element
 
@@ -952,6 +967,7 @@ It starts with the word `blocks`.
 - `minutes` (Minutes): How far back. 30 when left out.
 - `count` (whole number (5 to 120)): How many blocks. 40 when left out.
 - `well` (Template): For a value that is a word or on and off: what it says when all is well. Each block then is ok or danger. Words are only known from when the card is shown.
+- `state` (object of Condition, by name): Instead of the level: each block is in the colour of what held then, a condition per word. Only known from when the card is shown.
 
 It also takes everything in ElementCommon and ElementReading.
 

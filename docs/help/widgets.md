@@ -273,7 +273,7 @@ Your picture, status and level on Steam, and how many friends are there.
 
 What keeps the game from being faster: the processor, the graphics card, its memory, heat or power.
 
-You choose: Temperature of the graphics card, Graphics card is the limit from, Processor is the limit from, Graphics memory is full from.
+You choose: Temperature of the graphics card, Graphics card is the limit from, Processor is the limit from, Graphics memory is full from, Counts once it has lasted, The last 5 minutes.
 
 
 ## Time and weather

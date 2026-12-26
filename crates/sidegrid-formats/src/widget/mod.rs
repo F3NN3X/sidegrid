@@ -82,6 +82,7 @@ pub fn check(
             check.template(text, key);
         }
     }
+    check.decides(doc);
     check.size(doc);
     check.settings(doc);
     check.presets(doc);
