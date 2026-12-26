@@ -1,6 +1,6 @@
 # What is new in Sidegrid
 
-## Next
+## 2026.1226.3-beta.1, 26 December 2026
 
 - A page can belong to another one, under "Belongs to" on its panel in Edit. It has no key on the page rail, and the key of the page it belongs to stays marked while it is shown. A swipe comes to it as before.
 - A second rail: under Pinned, Add. It has keys for the pages that belong to the one that is shown, and where there are none it isn't there and the page has its room. Or it has keys of your own.
