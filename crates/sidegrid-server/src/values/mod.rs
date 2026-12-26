@@ -33,6 +33,7 @@ use pattern::{Asked, Pattern};
 use pictures::{Picture, Pictures};
 use plugins::OfPlugins;
 use serde_json::{Value, json};
+use sidegrid_agent::Agent;
 use sidegrid_formats::embedded_sources;
 use sidegrid_formats::names::is_microphone;
 use sidegrid_sources::{
@@ -40,7 +41,7 @@ use sidegrid_sources::{
 };
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
 use tokio::sync::{Mutex as Taken, mpsc, watch};
@@ -79,8 +80,10 @@ pub struct Values {
     pub asks: Arc<Requests>,
     /// The user's folder, once the coding agents are switched on.
     agents: Mutex<Option<PathBuf>>,
-    /// Claude's limits are asked for directly.
-    agent_limits: AtomicBool,
+    /// Whose limits are asked for directly.
+    agent_limits: Mutex<Vec<Agent>>,
+    /// Why there are none of those now.
+    agents_say: Mutex<HashMap<Agent, String>>,
     /// What the user connected, for the sources that need it.
     pub saved: Arc<Saved>,
     /// Held while what a source keeps is written or taken away.
@@ -127,7 +130,8 @@ impl Values {
             connections: Connections::default(),
             asks: Arc::default(),
             agents: Mutex::default(),
-            agent_limits: AtomicBool::default(),
+            agent_limits: Mutex::default(),
+            agents_say: Mutex::default(),
             slow: watch::Sender::new(()),
             fast: watch::Sender::new(()),
             standing: Mutex::default(),
@@ -219,12 +223,16 @@ impl Values {
         look(&held, clock::millis(), Instant::now())
     }
 
-    /// Has the coding agents read, with the user's folder, or not any more; and Claude's limits asked for directly.
-    pub fn set_agents(&self, home: Option<PathBuf>, limits: bool) {
-        self.agent_limits
-            .store(limits && home.is_some(), Ordering::Relaxed);
+    /// Has the coding agents read, with the user's folder, or not any more; and the limits of these asked for directly.
+    pub fn set_agents(&self, home: Option<PathBuf>, limits: Vec<Agent>) {
+        *lock(&self.agent_limits) = if home.is_some() { limits } else { Vec::new() };
         *lock(&self.agents) = home;
         self.saved.changed();
+    }
+
+    /// Why there are no limits of this one now, though they are asked for directly.
+    pub fn agent_said(&self, agent: Agent) -> Option<String> {
+        lock(&self.agents_say).get(&agent).cloned()
     }
 
     /// Has the sources read these all the time.
@@ -478,8 +486,16 @@ impl Host for Values {
         lock(&self.agents).clone()
     }
 
-    fn agent_limits(&self) -> bool {
-        self.agent_limits.load(Ordering::Relaxed)
+    fn agent_limits(&self, agent: Agent) -> bool {
+        lock(&self.agent_limits).contains(&agent)
+    }
+
+    fn agent_says(&self, agent: Agent, say: Option<&str>) {
+        let mut all = lock(&self.agents_say);
+        match say {
+            Some(say) => _ = all.insert(agent, say.to_string()),
+            None => _ = all.remove(&agent),
+        }
     }
 
     fn changed(&self) -> watch::Receiver<u64> {

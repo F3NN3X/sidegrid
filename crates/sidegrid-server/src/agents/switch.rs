@@ -18,12 +18,34 @@ use std::path::{Path, PathBuf};
 #[serde(default)]
 pub struct Kept {
     pub on: bool,
-    /// Claude's limits are asked for directly. Never without the other.
+    /// Claude's limits are asked for directly. Never without the first.
     pub limits: bool,
+    /// The same for Codex'.
+    pub codex_limits: bool,
     /// The files that have something of ours, by the id of the agent.
     files: BTreeMap<Agent, Written>,
     /// Where the lines of 1.x were taken out: the name of the copy from before that.
     from_1x: BTreeMap<Agent, String>,
+}
+
+impl Kept {
+    pub fn limits_of(&mut self, agent: Agent) -> &mut bool {
+        match agent {
+            Agent::Claude => &mut self.limits,
+            Agent::Codex => &mut self.codex_limits,
+        }
+    }
+
+    /// Whose limits are asked for directly.
+    pub fn asked(&self) -> Vec<Agent> {
+        let all = [
+            (Agent::Claude, self.limits),
+            (Agent::Codex, self.codex_limits),
+        ];
+        all.into_iter()
+            .filter_map(|(agent, on)| on.then_some(agent))
+            .collect()
+    }
 }
 
 /// What a file was like before we wrote in it.

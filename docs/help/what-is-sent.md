@@ -59,7 +59,11 @@ Signing in to Steam, Twitch or YouTube opens their own page in your browser. Rem
 
 **A package with a data source** talks to the servers that the question before installing names, and to the address you type, with the key you enter for it. To end that, turn off or remove its connection, or remove the package. The script of a widget or a theme has no network at all.
 
-**Claude's limits** are asked for only after you press **Read the login and ask for Claude's limits**. Sidegrid then reads the login that Claude Code keeps, and sends it to `api.anthropic.com`, at most every five minutes. **Stop asking for Claude's limits** ends it. The other things about [coding agents](coding-agents.md) stay on this PC.
+**Claude's limits** are asked for only after you press **Read the login and ask for Claude's limits**. Sidegrid then reads the login that Claude Code keeps, and sends it to `api.anthropic.com`, at most every five minutes. **Stop asking for Claude's limits** ends it.
+
+**Codex' limits** are asked for only after you press **Start Codex and ask for its limits**. Codex itself then asks OpenAI for them with its own login, at most every five minutes, and tells OpenAI that Sidegrid is the program that asks. Sidegrid sends nothing. **Stop asking for Codex' limits** ends it.
+
+The other things about [coding agents](coding-agents.md) stay on this PC.
 
 Music, volumes and notifications are read from Windows, and aren't sent to any service.
 

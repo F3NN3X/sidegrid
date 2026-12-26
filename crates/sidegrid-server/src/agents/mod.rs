@@ -20,8 +20,7 @@ use sha2::{Digest, Sha256};
 use sidegrid_agent::ask::Answered;
 use sidegrid_agent::signed::{For, Key, proven, sign};
 use sidegrid_agent::{Agent, Said, home, key, shell};
-use sidegrid_sources::State;
-use sidegrid_sources::agents::{SAID, login_file};
+use sidegrid_sources::agents::{SAID, codex_program, login_file};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use switch::{Is, Kept, Seen, Switch};
@@ -85,14 +84,14 @@ impl Agents {
             key: RwLock::default(),
             answers: Answers::default(),
         };
-        if kept.on && agents.begin(kept.limits).is_err() {
+        if kept.on && agents.begin(kept.asked()).is_err() {
             crate::log::say("the coding agents are switched on, but there is no key for them");
         }
         agents
     }
 
     /// Has a key for the program, and the source read.
-    fn begin(&self, limits: bool) -> Result<(), String> {
+    fn begin(&self, limits: Vec<Agent>) -> Result<(), String> {
         let Some(home) = self.switch.home.clone() else {
             return Ok(());
         };
@@ -113,7 +112,7 @@ impl Agents {
 
     fn end(&self) {
         *self.key.write().unwrap_or_else(PoisonError::into_inner) = None;
-        self.values.set_agents(None, false);
+        self.values.set_agents(None, Vec::new());
         let _ = self.store.remove_own_file(key::NAME);
     }
 
@@ -170,7 +169,8 @@ impl Agents {
             return self.told(&kept, &[]);
         }
         let answers = self.answers.all(&self.store);
-        let view = json!({ "on": false, "limits": self.limits(&kept), "answers": answers });
+        let mut view = json!({ "on": false, "answers": answers });
+        self.with_limits(&mut view, &kept);
         self.with_copies(view)
     }
 
@@ -182,35 +182,42 @@ impl Agents {
         view
     }
 
-    /// Whether Claude's limits are asked for directly, how that goes, and which file is read for it. That is not opened here.
-    fn limits(&self, kept: &Kept) -> Value {
-        let mut limits = json!({ "on": kept.limits });
-        if let Some(home) = &self.switch.home {
-            limits["file"] = login_file(home).to_string_lossy().into();
+    /// Whether the limits of each are asked for directly, how that goes, and which file is read or which program is started for it. Neither
+    /// is touched here.
+    fn with_limits(&self, view: &mut Value, kept: &Kept) {
+        let asked = kept.asked();
+        for (agent, name) in [(Agent::Claude, "limits"), (Agent::Codex, "codex")] {
+            let on = asked.contains(&agent);
+            let mut limits = json!({ "on": on });
+            let file = self.switch.home.as_ref().and_then(|home| match agent {
+                Agent::Claude => Some(login_file(home)),
+                Agent::Codex => codex_program(home),
+            });
+            if let Some(file) = file {
+                limits["file"] = file.to_string_lossy().into();
+            }
+            if let Some(say) = self.values.agent_said(agent).filter(|_| on) {
+                limits["say"] = say.into();
+            }
+            view[name] = limits;
         }
-        let states = self.values.states();
-        let own = states.iter().find(|(id, _)| **id == *"agents");
-        if let Some((_, State::Ok { note: Some(say) })) = own.filter(|_| kept.limits) {
-            limits["say"] = say.clone().into();
-        }
-        limits
     }
 
-    /// Switches that. It goes with the rest when the agents are switched off, and doesn't come back by itself.
-    pub fn turn_limits(&self, on: bool) -> Result<Value, NotSwitched> {
+    /// Switches that for one of them. It goes with the rest when the agents are switched off, and doesn't come back by itself.
+    pub fn turn_limits(&self, agent: Agent, on: bool) -> Result<Value, NotSwitched> {
         let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
         let why = |why: &str| NotSwitched::Why(why.to_string());
         if on && !kept.on {
             return Err(why("Switch the coding agents on first."));
         }
-        let was = std::mem::replace(&mut kept.limits, on);
+        let was = std::mem::replace(kept.limits_of(agent), on);
         if !on {
             // Whatever comes of saving it, nothing is asked from here on.
             self.set_limits(&kept);
         }
         let done = self.store.write_own_file(switch::NAME, &written(&kept));
         if done.is_err() {
-            kept.limits = was && on;
+            *kept.limits_of(agent) = was && on;
             return Err(why(
                 "This couldn't be saved. It is off until the next start.",
             ));
@@ -221,7 +228,7 @@ impl Agents {
 
     fn set_limits(&self, kept: &Kept) {
         let home = self.switch.home.clone().filter(|_| kept.on);
-        self.values.set_agents(home, kept.limits);
+        self.values.set_agents(home, kept.asked());
     }
 
     fn told(&self, kept: &Kept, why: &[(Agent, String)]) -> Value {
@@ -234,10 +241,11 @@ impl Agents {
             as_file(one)
         };
         let files: Vec<Value> = all.into_iter().map(file).collect();
-        self.with_copies(json!({
-            "on": kept.on, "limits": self.limits(kept), "seen": seen, "files": files,
-            "answers": self.answers.all(&self.store),
-        }))
+        let mut view = json!({
+            "on": kept.on, "seen": seen, "files": files, "answers": self.answers.all(&self.store),
+        });
+        self.with_limits(&mut view, kept);
+        self.with_copies(view)
     }
 
     /// Switches it, and says how it is then. A file that couldn't be changed says why, and the rest goes on. `instead`: what 1.x wrote goes.
@@ -260,14 +268,17 @@ impl Agents {
                 return Err(NotSwitched::Changed);
             }
         }
-        let (was, limits) = (std::mem::replace(&mut kept.on, on), kept.limits);
+        let was = std::mem::replace(&mut kept.on, on);
+        let limits = (kept.limits, kept.codex_limits);
         kept.limits &= on;
+        kept.codex_limits &= on;
         if let Err(say) = save(&kept) {
-            (kept.on, kept.limits) = (was, limits);
+            kept.on = was;
+            (kept.limits, kept.codex_limits) = limits;
             return Err(NotSwitched::Why(say));
         }
         if on {
-            if let Err(say) = self.begin(kept.limits) {
+            if let Err(say) = self.begin(kept.asked()) {
                 kept.on = was;
                 let _ = save(&kept);
                 return Err(NotSwitched::Why(say));
@@ -341,7 +352,8 @@ fn as_file(one: Seen) -> Value {
 pub fn forget(root: &Path) -> Vec<String> {
     let file = root.join("state").join(switch::NAME);
     let mut kept = read(disk::read(root, &file).ok().flatten());
-    (kept.on, kept.limits) = (false, false);
+    kept.on = false;
+    (kept.limits, kept.codex_limits) = (false, false);
     let save = |kept: &Kept| {
         let done = disk::write(root, &file, &written(kept));
         done.map_err(|e| format!("{} can't be written: {e}", file.display()))

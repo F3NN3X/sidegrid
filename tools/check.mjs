@@ -43,7 +43,7 @@ function partsOfRust() {
   const others = testsIn(readdirSync("crates").filter((crate) => crate !== "sidegrid-server"));
   // What the tests start. A run of all tests builds these by itself.
   const programs =
-    "cargo build --workspace --locked --quiet --bin sidegrid-script-helper --bin sidegrid-hook --example started --example looked_at";
+    "cargo build --workspace --locked --quiet --bin sidegrid-script-helper --bin sidegrid-hook --example started --example looked_at --example codex";
   const tests = (which) => [["rust tests", `${programs} && cargo test --workspace --locked --quiet${which.join("")}`]];
   const [format, lint, , packages] = ROWS.rust;
   return {

@@ -2,9 +2,9 @@ import { useCallback, useState } from "react";
 import type {
   WireAgentAnswer,
   WireAgentFile,
-  WireAgentLimits,
   WireAgentLine,
   WireAgents,
+  WireAgentsLimits,
   WireSwitchAgentLimits,
   WireSwitchAgents,
 } from "../../formats/types.ts";
@@ -204,7 +204,7 @@ function File({ file, on }: { file: WireAgentFile; on: boolean }) {
 }
 
 /** Asking for Claude's limits directly: what is read for that is said before it is switched on. */
-function Limits(props: { limits: WireAgentLimits; busy: boolean; turn: (on: boolean) => void }) {
+function Limits(props: { limits: WireAgentsLimits; busy: boolean; turn: (on: boolean) => void }) {
   const { on, file, say } = props.limits;
   if (!file) return null;
   return (
@@ -220,6 +220,30 @@ function Limits(props: { limits: WireAgentLimits; busy: boolean; turn: (on: bool
       <div>
         <Button disabled={props.busy} onClick={() => props.turn(!on)}>
           {on ? "Stop asking for Claude's limits" : "Read the login and ask for Claude's limits"}
+        </Button>
+      </div>
+      {on && say && <p>{say}</p>}
+    </article>
+  );
+}
+
+/** The same for Codex, which is started for it and keeps its login to itself. */
+function CodexLimits(props: { limits: WireAgentsLimits; busy: boolean; turn: (on: boolean) => void }) {
+  const { on, file, say } = props.limits;
+  if (!file && !on) return null;
+  return (
+    <article className={part.card}>
+      <h3>Codex' limits when you don't use it here</h3>
+      <p>
+        Codex only writes your limits down while you use it on this PC, so they can be old. Sidegrid can ask Codex for
+        them. For that it starts {file ? <code>{file}</code> : "Codex"} without a window, asks it for your limits and
+        nothing else, and ends it: at most every 5 minutes, and only while a screen or an alert uses them. Codex asks
+        OpenAI with its own login, and may renew that as it always does. Sidegrid never sees the login. When there is no
+        answer, the numbers of your last session stay, and a card says how old they are.
+      </p>
+      <div>
+        <Button disabled={props.busy} onClick={() => props.turn(!on)}>
+          {on ? "Stop asking for Codex' limits" : "Start Codex and ask for its limits"}
         </Button>
       </div>
       {on && say && <p>{say}</p>}
@@ -336,6 +360,13 @@ export function Agents() {
         ))}
         {on && (
           <Limits limits={known.limits} busy={busy} turn={(limits) => put("/api/agents/limits", { on: limits })} />
+        )}
+        {on && (
+          <CodexLimits
+            limits={known.codex}
+            busy={busy}
+            turn={(limits) => put("/api/agents/limits", { on: limits, agent: "codex" })}
+          />
         )}
         <Answers answers={known.answers} />
         {known.copies && (

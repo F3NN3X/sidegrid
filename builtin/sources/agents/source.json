@@ -95,6 +95,10 @@
         "runs-out": {
           "type": "time",
           "format": "short"
+        },
+        "as-of": {
+          "type": "time",
+          "format": "ago"
         }
       },
       "private": true
@@ -135,6 +139,10 @@
         "runs-out": {
           "type": "time",
           "format": "short"
+        },
+        "as-of": {
+          "type": "time",
+          "format": "ago"
         }
       },
       "private": true
@@ -253,6 +261,10 @@
         "runs-out": {
           "type": "time",
           "format": "short"
+        },
+        "as-of": {
+          "type": "time",
+          "format": "ago"
         }
       },
       "private": true

@@ -382,6 +382,13 @@
                           "drop": 6
                         },
                         {
+                          "text": "from {item.as-of} ago",
+                          "style": "label",
+                          "size": "XS",
+                          "if": "item.as-of",
+                          "drop": 5
+                        },
+                        {
                           "number": "item.{set.percent}",
                           "size": "S",
                           "if": {
@@ -507,6 +514,14 @@
                       "drop": 6
                     },
                     {
+                      "text": "from {item.as-of} ago",
+                      "style": "label",
+                      "size": "XS",
+                      "if": "item.as-of",
+                      "align": "center",
+                      "drop": 5
+                    },
+                    {
                       "text": "full at {item.runs-out:clock}",
                       "state": "warning",
                       "size": "XS",
@@ -617,6 +632,13 @@
                       "size": "XS",
                       "if": "item.resets",
                       "drop": 6
+                    },
+                    {
+                      "text": "from {item.as-of} ago",
+                      "style": "label",
+                      "size": "XS",
+                      "if": "item.as-of",
+                      "drop": 5
                     },
                     {
                       "text": "full at {item.runs-out:clock}",
@@ -1264,6 +1286,13 @@
                     "drop": 6
                   },
                   {
+                    "text": "from {item.as-of} ago",
+                    "style": "label",
+                    "size": "XS",
+                    "if": "item.as-of",
+                    "drop": 5
+                  },
+                  {
                     "number": "item.{set.percent}",
                     "size": "S",
                     "if": {
@@ -1389,6 +1418,14 @@
                 "drop": 6
               },
               {
+                "text": "from {item.as-of} ago",
+                "style": "label",
+                "size": "XS",
+                "if": "item.as-of",
+                "align": "center",
+                "drop": 5
+              },
+              {
                 "text": "full at {item.runs-out:clock}",
                 "state": "warning",
                 "size": "XS",
@@ -1499,6 +1536,13 @@
                 "size": "XS",
                 "if": "item.resets",
                 "drop": 6
+              },
+              {
+                "text": "from {item.as-of} ago",
+                "style": "label",
+                "size": "XS",
+                "if": "item.as-of",
+                "drop": 5
               },
               {
                 "text": "full at {item.runs-out:clock}",
@@ -2165,6 +2209,13 @@
                     "drop": 6
                   },
                   {
+                    "text": "from {item.as-of} ago",
+                    "style": "label",
+                    "size": "XS",
+                    "if": "item.as-of",
+                    "drop": 5
+                  },
+                  {
                     "number": "item.{set.percent}",
                     "size": "S",
                     "if": {
@@ -2337,6 +2388,13 @@
                     "drop": 6
                   },
                   {
+                    "text": "from {item.as-of} ago",
+                    "style": "label",
+                    "size": "XS",
+                    "if": "item.as-of",
+                    "drop": 5
+                  },
+                  {
                     "number": "item.{set.percent}",
                     "size": "S",
                     "if": {
@@ -2460,6 +2518,14 @@
                 "drop": 6
               },
               {
+                "text": "from {item.as-of} ago",
+                "style": "label",
+                "size": "XS",
+                "if": "item.as-of",
+                "align": "center",
+                "drop": 5
+              },
+              {
                 "text": "full at {item.runs-out:clock}",
                 "state": "warning",
                 "size": "XS",
@@ -2565,6 +2631,13 @@
                 "size": "XS",
                 "if": "item.resets",
                 "drop": 6
+              },
+              {
+                "text": "from {item.as-of} ago",
+                "style": "label",
+                "size": "XS",
+                "if": "item.as-of",
+                "drop": 5
               },
               {
                 "text": "full at {item.runs-out:clock}",
