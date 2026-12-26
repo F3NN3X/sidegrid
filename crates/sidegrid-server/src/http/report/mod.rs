@@ -20,7 +20,7 @@ use std::sync::Arc;
 /// So many lines of each log are in it, the last ones.
 const LAST: usize = 60;
 /// Why a source or a connection doesn't read, as the sources say it. Any other word isn't told.
-pub(super) const CODES: [&str; 31] = [
+pub(super) const CODES: [&str; 34] = [
     "calendar.client",
     "calendar.fetch",
     "client",
@@ -34,14 +34,17 @@ pub(super) const CODES: [&str; 31] = [
     "meld",
     "network",
     "not-allowed",
+    "not-connected",
     "not-found",
     "not-running",
     "obs",
+    "other-version",
     "pair",
     "ping.host",
     "ping.no-answer",
     "ping.no-network",
     "ping.not-found",
+    "refused",
     "service",
     "thread",
     "twitch",
@@ -96,9 +99,11 @@ fn tally(all: impl Iterator<Item = String>) -> String {
     counts.into_iter().map(one).collect::<Vec<_>>().join(", ")
 }
 
-/// The ids of Sidegrid's own sources.
+/// The ids of Sidegrid's own sources, and of InfoPanel 2, which one of them reads.
 pub(super) fn own_sources() -> Vec<&'static str> {
-    sidegrid_sources::all().iter().map(|s| s.id()).collect()
+    let all = sidegrid_sources::all();
+    let ids = all.iter().map(|s| s.id());
+    ids.chain([sidegrid_sources::infopanel::ID]).collect()
 }
 
 fn sources(shared: &Shared, own: &[&str]) -> Vec<String> {

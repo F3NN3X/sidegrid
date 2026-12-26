@@ -11,6 +11,7 @@ use crate::deck;
 use crate::host::Context;
 use crate::net::service::{Ask, Said, Sent};
 use crate::net::{Fail, Net, Pace};
+use crate::sensors::infopanel;
 use serde_json::Value;
 use std::future::Future;
 use std::time::Duration;
@@ -70,6 +71,8 @@ pub fn goes_to(source: &str, secret: &str) -> Option<&'static str> {
         ("youtube", REFRESH | google::SECRET) => google::TOKEN,
         ("steam", steam::KEY) => steam::API,
         ("deck", deck::KEY) => deck::PLACE,
+        // On this PC and nowhere else, at whichever port it has.
+        ("infopanel", infopanel::KEY) => "http://127.0.0.1",
         _ => return None,
     })
 }
@@ -104,6 +107,9 @@ pub fn not_revoked(source: &str) -> &'static str {
     match source {
         "twitch" => {
             "Sidegrid couldn't sign you out at Twitch. You can do that there, under Connections."
+        }
+        "infopanel" => {
+            "Sidegrid has thrown its key for InfoPanel 2 away. InfoPanel still knows it, as “Sidegrid”: only its editor can revoke it. The key could only read."
         }
         _ => {
             "Sidegrid couldn't sign you out at Google. You can do that in your Google Account, under linked apps."

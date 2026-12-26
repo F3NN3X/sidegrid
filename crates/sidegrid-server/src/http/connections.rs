@@ -13,6 +13,7 @@ use sidegrid_formats::types::{
 };
 use sidegrid_sources::Connection;
 use sidegrid_sources::accounts::not_revoked;
+use sidegrid_sources::infopanel;
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
@@ -74,14 +75,30 @@ pub async fn kinds(State(shared): App) -> Answer {
     Ok(json(StatusCode::OK, &value!({ "kinds": kinds })))
 }
 
+/// What is pasted for InfoPanel 2 can do everything there. It is used here for a key that only reads, and only that one is kept.
+async fn lesser(mut typed: Typed) -> Result<Typed, Wrong> {
+    let pasted = typed.secret(infopanel::KEY);
+    let Some(pasted) = pasted.filter(|_| typed.belongs == infopanel::ID) else {
+        return Ok(typed);
+    };
+    let key = timeout(PATIENCE, infopanel::key_of(pasted)).await;
+    let key = key.unwrap_or_else(|_| Err(LATE.into()));
+    typed.put_secret(infopanel::KEY, key.map_err(Not::Typed)?);
+    Ok(typed)
+}
+
 pub async fn add(State(shared): App, body: Bytes) -> Answer {
     let typed = typed(&body)?;
+    if typed.belongs == infopanel::ID && shared.values.saved.has(infopanel::ID) {
+        return Err(Not::One.into());
+    }
+    let typed = lesser(typed).await?;
     let id = files(shared, move |saved| saved.add(typed)).await?;
     Ok(json(StatusCode::CREATED, &WireAddedConnection { id }))
 }
 
 pub async fn change(State(shared): App, Path(id): Path<String>, body: Bytes) -> Answer {
-    let typed = typed(&body)?;
+    let typed = lesser(typed(&body)?).await?;
     files(shared, move |saved| saved.change(&id, typed)).await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
@@ -104,7 +121,8 @@ pub async fn remove(State(shared): App, Path(id): Path<String>) -> Answer {
         Some(leaving) => leaving.await.unwrap_or(false),
         None => true,
     };
-    if is_over {
+    // The key of InfoPanel 2 only reads, so it can't revoke itself.
+    if is_over && source != infopanel::ID {
         return Ok(StatusCode::NO_CONTENT.into_response());
     }
     let say = not_revoked(&source).to_string();

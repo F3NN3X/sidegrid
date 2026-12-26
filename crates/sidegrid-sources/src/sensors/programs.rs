@@ -1,6 +1,7 @@
 //! The programs that have the readings: where they listen, what they say they are, and which one is read. That is the main one, and any
 //! other that answers is extra.
-use super::wire;
+use super::{infopanel, wire};
+use crate::connection::{Connection, Secret};
 use crate::host::Context;
 use crate::reading::Stop;
 use serde_json::Value;
@@ -41,6 +42,8 @@ pub(super) enum Miss {
     Gone(String),
     Says(reqwest::StatusCode),
     Large,
+    /// It can't be read.
+    Nonsense,
 }
 
 impl fmt::Display for Miss {
@@ -49,6 +52,7 @@ impl fmt::Display for Miss {
             Self::Gone(why) => f.write_str(why),
             Self::Says(status) => write!(f, "it says {status}"),
             Self::Large => f.write_str("the answer is too large"),
+            Self::Nonsense => f.write_str("the answer can't be read"),
         }
     }
 }
@@ -66,7 +70,7 @@ impl From<&Miss> for Not {
         match miss {
             Miss::Gone(_) => Self::Nobody,
             Miss::Says(status) if matches!(status.as_u16(), 401 | 403) => Self::Shut,
-            Miss::Says(_) | Miss::Large => Self::Nonsense,
+            Miss::Says(_) | Miss::Large | Miss::Nonsense => Self::Nonsense,
         }
     }
 }
@@ -157,6 +161,7 @@ pub(super) fn candidates(chosen: Option<&String>) -> Vec<String> {
 }
 
 /// An address on this PC is asked straight: a proxy that the environment names must not get what is meant for it.
+#[derive(Clone)]
 pub(super) struct Client {
     near: reqwest::Client,
     far: reqwest::Client,
@@ -170,6 +175,13 @@ impl Client {
             true => &self.near,
             false => &self.far,
         }
+    }
+
+    /// Sends this to a program on this PC, with its key.
+    pub async fn post(&self, address: String, key: &Secret, what: &Value) -> Result<Vec<u8>, Miss> {
+        let sent = self.near.post(address).bearer_auth(key.expose());
+        let sent = sent.header("Content-Type", "application/json");
+        answer(sent.body(what.to_string())).await
     }
 }
 
@@ -195,15 +207,29 @@ pub(super) fn client(within: Duration) -> Result<Client, String> {
     Ok(Client { near, far })
 }
 
+/// One that waits as long as a person does.
+pub(super) fn patient() -> Result<Client, String> {
+    client(PATIENCE)
+}
+
+/// `key`: only for a program that has given one, and never for the others.
+pub(super) async fn get(
+    client: &Client,
+    address: String,
+    key: Option<&Secret>,
+) -> Result<Vec<u8>, Miss> {
+    let asked = client.to(&address).get(address);
+    answer(match key {
+        Some(key) => asked.bearer_auth(key.expose()),
+        None => asked,
+    })
+    .await
+}
+
 /// One answer, never more than `wire::LARGEST` of it: not by what it says it has, and not by what comes.
-async fn get(client: &Client, address: String) -> Result<Vec<u8>, Miss> {
+async fn answer(asked: reqwest::RequestBuilder) -> Result<Vec<u8>, Miss> {
     let gone = |e: reqwest::Error| Miss::Gone(e.without_url().to_string());
-    let mut response = client
-        .to(&address)
-        .get(address)
-        .send()
-        .await
-        .map_err(gone)?;
+    let mut response = asked.send().await.map_err(gone)?;
     if !response.status().is_success() {
         return Err(Miss::Says(response.status()));
     }
@@ -224,7 +250,18 @@ async fn get(client: &Client, address: String) -> Result<Vec<u8>, Miss> {
 }
 
 pub(super) async fn readings(client: &Client, base: &str) -> Result<Vec<u8>, Miss> {
-    get(client, format!("{base}/api/sensors")).await
+    get(client, format!("{base}/api/sensors"), None).await
+}
+
+/// Whether one of those that are asked first answers with readings now.
+pub(super) async fn is_usual_there(client: Client) -> bool {
+    for base in usual() {
+        let body = readings(&client, &base).await;
+        if body.is_ok_and(|body| wire::parse(&body).is_ok()) {
+            return true;
+        }
+    }
+    false
 }
 
 /// What a program says it is, such as "Rust Panel 0.3.1". One without `app` that has a name is InfoPanel.
@@ -245,24 +282,30 @@ fn title(index: &Value) -> Option<String> {
 }
 
 pub(super) async fn title_of(client: &Client, base: &str) -> Option<String> {
-    let index = get(client, format!("{base}/api")).await.ok()?;
+    let index = get(client, format!("{base}/api"), None).await.ok()?;
     title(&serde_json::from_slice(&index).ok()?)
 }
 
-/// The programs there are now: the one that is read or was chosen, and those that answer where they usually do.
-pub async fn programs(chosen: Option<&str>) -> Vec<Program> {
+/// The programs there are now: the one that is read or was chosen, and those that answer where they usually do. `infopanel` is what is
+/// saved for InfoPanel 2.
+pub async fn programs(chosen: Option<&str>, infopanel: Option<&Connection>) -> Vec<Program> {
     let reads = READS.lock().unwrap_or_else(PoisonError::into_inner).clone();
     let chosen = chosen.map(trimmed);
     let main = chosen.clone().or_else(|| reads.clone());
     let mut all: Vec<_> = main.iter().cloned().collect();
-    all.extend(usual().into_iter().filter(|a| Some(a) != main.as_ref()));
-    let Ok(client) = client(PATIENCE) else {
+    let own = infopanel.map(|_| infopanel::PLACE.to_string());
+    let others = usual().into_iter().chain(own);
+    all.extend(others.filter(|a| Some(a) != main.as_ref()));
+    let Ok(client) = patient() else {
         return Vec::new();
     };
     let one = |address: String| {
         let (client, main, reads) = (&client, &main, &reads);
         async move {
-            let title = title_of(client, &address).await;
+            let title = match address == infopanel::PLACE {
+                true => infopanel::title_of(client, infopanel).await,
+                false => title_of(client, &address).await,
+            };
             let is = |other: &Option<String>| other.as_ref() == Some(&address);
             Program {
                 main: is(main),
@@ -294,7 +337,7 @@ pub async fn attempt(address: &str) -> Result<String, String> {
     let base = plain(address).ok_or(
         "Write the address as http://host:port, such as http://192.168.1.20:39210, and nothing else.",
     )?;
-    let client = client(PATIENCE)?;
+    let client = patient()?;
     let who = title_of(&client, &base).await;
     let place = format!("at {base}");
     let body = match readings(&client, &base).await {
@@ -307,7 +350,7 @@ pub async fn attempt(address: &str) -> Result<String, String> {
             return Err(not.stop(&place).say);
         }
     };
-    let Ok(answer) = super::parse(&body).await else {
+    let Ok(answer) = super::parse(&super::Body::Api(body)).await else {
         return Err(Not::Nonsense.stop(&place).say);
     };
     let count = answer.sensors.len();

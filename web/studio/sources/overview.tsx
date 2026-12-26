@@ -51,7 +51,13 @@ export function Overview({ list, known, isFormOpen, onForm }: Props) {
     <Parts>
       {known.note && <Note kind="alert">{known.note}</Note>}
       {list.sources.some(({ reader }) => reader === SENSORS) && (
-        <Sensors state={states[SENSORS]} count={counts.get("sensors") ?? 0} isOpen={isFormOpen} onOpen={onForm} />
+        <Sensors
+          state={states[SENSORS]}
+          infopanel={known.connections.find((one) => one.for === "infopanel")}
+          count={counts.get("sensors") ?? 0}
+          isOpen={isFormOpen}
+          onOpen={onForm}
+        />
       )}
       {needs.length > 0 && (
         <section>

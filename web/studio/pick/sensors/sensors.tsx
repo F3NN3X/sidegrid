@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import type {
+  WireConnection,
   WireSensorProgram,
   WireSensorPrograms,
   WireSensorTry,
@@ -11,9 +12,10 @@ import { Details, Group } from "../../../ui/details.tsx";
 import { Field, Text } from "../../../ui/field.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { Row, Rows } from "../../../ui/rows.tsx";
-import { addressIn, addressOf, NO_ADDRESS, short, withAddress } from "../../files/sensor-address.ts";
+import { addressIn, addressOf, INFOPANEL, NO_ADDRESS, short, withAddress } from "../../files/sensor-address.ts";
 import { troubleOf } from "../../files/trouble.ts";
 import { useFile } from "../../files/use.ts";
+import { go } from "../../frame/address.ts";
 import { say } from "../../frame/messages.tsx";
 import { isTyped, leave, useUnsaved } from "../../frame/unsaved.tsx";
 import { theLive } from "../../live.ts";
@@ -63,6 +65,8 @@ function useBatteries(): boolean | undefined {
 
 interface Props {
   state: WireSourceState | undefined;
+  /** What is saved for InfoPanel 2. */
+  infopanel?: WireConnection;
   /** How many readings there are. */
   count: number;
   isOpen: boolean;
@@ -70,7 +74,7 @@ interface Props {
 }
 
 /** Which program the sensors of the PC come from, and what helps when there is none. */
-export function Sensors({ state, count, isOpen, onOpen }: Props) {
+export function Sensors({ state, infopanel, count, isOpen, onOpen }: Props) {
   const { file, ...settings } = useFile("settings");
   const chosen = addressIn(settings.doc);
   const programs = usePrograms(`${state?.state} ${state?.code} ${chosen}`) ?? [];
@@ -89,13 +93,18 @@ export function Sensors({ state, count, isOpen, onOpen }: Props) {
   const makeMain = ({ address, title = SOME }: WireSensorProgram) =>
     void save(file, address, `${title} is the main one now.`);
   /** Without the address, which the server says to nobody. */
-  const why = state?.say && (chosen ? `${state.say} The address is ${short(chosen)}.` : state.say);
+  const why =
+    state?.say && (chosen && chosen !== INFOPANEL ? `${state.say} The address is ${short(chosen)}.` : state.say);
+  const openInfoPanel = () =>
+    go("sources", "connections", ...(infopanel ? ["open", infopanel.id] : ["add", "infopanel"]));
+  /** It has a row already when it is read, or answers beside the one that is. */
+  const isListed = programs.some((one) => one.address === INFOPANEL && (one.answers || (one.main && isRead)));
   const isRustPanel = main?.title?.startsWith("Rust Panel") ?? false;
   return (
     <section aria-label="Sensors of this PC">
       <h2>Sensors of this PC</h2>
       <p className={styles.lead}>
-        Processor, graphics card, memory, drives, fans, games and batteries. They come from Rust Panel.
+        Processor, graphics card, memory, drives, fans, games and batteries. They come from Rust Panel or InfoPanel 2.
       </p>
       {trouble && <Note kind="alert">{trouble}</Note>}
       <Rows label="Sensor programs">
@@ -110,13 +119,22 @@ export function Sensors({ state, count, isOpen, onOpen }: Props) {
               </>
             }
             on={isOpen}
-            actions={button}
+            actions={
+              <>
+                {main?.address === INFOPANEL && (
+                  <Button aria-label="Open the connection to InfoPanel 2" onClick={openInfoPanel}>
+                    Connection
+                  </Button>
+                )}
+                {button}
+              </>
+            }
           />
         ) : (
           <Row
             state={state?.state === "stopped" ? "bad" : "none"}
             title={state?.state === "stopped" ? "No sensors yet" : "Looking for the sensors…"}
-            about={isNone ? "Rust Panel doesn't answer on this PC." : why}
+            about={isNone ? "No sensor program answers on this PC." : why}
             on={isOpen}
             actions={button}
           >
@@ -134,7 +152,7 @@ export function Sensors({ state, count, isOpen, onOpen }: Props) {
             key={one.address}
             state="none"
             title={one.title ?? SOME}
-            about={`Extra: it answers too, at ${short(one.address)}, and only the main one is read.`}
+            about={`Extra: it answers too, ${one.address === INFOPANEL ? "on" : "at"} ${short(one.address)}, and only the main one is read.`}
             actions={
               <Button
                 aria-label={`Make ${one.title ?? SOME} the main one`}
@@ -146,6 +164,20 @@ export function Sensors({ state, count, isOpen, onOpen }: Props) {
             }
           />
         ))}
+        {!isListed && (
+          <Row
+            state={infopanel?.state === "wrong" ? "bad" : infopanel?.state === "key" ? "warn" : "none"}
+            title="InfoPanel 2"
+            about={
+              infopanel
+                ? (infopanel.say ?? (infopanel.state === "off" ? "Off" : "Connected before, and not read now."))
+                : "It can give the sensors too. It has to be connected first."
+            }
+            actions={
+              <Button onClick={openInfoPanel}>{infopanel ? "Change InfoPanel 2" : "Connect InfoPanel 2"}</Button>
+            }
+          />
+        )}
         {isRead && hasBatteries === false && (
           <Row
             state="none"
@@ -227,7 +259,8 @@ export function SensorForm({ onDone }: { onDone: () => void }) {
       >
         <Group>
           <p className={styles.about}>
-            Left empty, Sidegrid finds Rust Panel on this PC by itself. Give an address when it runs on another PC.
+            Left empty, Sidegrid finds Rust Panel on this PC by itself, and else reads InfoPanel 2 when that is
+            connected. Give an address when Rust Panel runs on another PC.
           </p>
           {settings.doc && (
             <Field label="Address" hint="Another PC has to allow it in the program's settings and in its firewall.">

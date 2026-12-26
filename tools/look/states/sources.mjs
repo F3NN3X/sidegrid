@@ -38,7 +38,7 @@ const doing = (sources, set = {}) =>
     .map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
     .join("");
 const main = { address: "http://127.0.0.1:5000", title: "Rust Panel 1.2", main: true, answers: true };
-const other = { address: "http://127.0.0.1:5001", title: "InfoPanel", main: false, answers: true };
+const other = { address: "http://infopanel-2.localhost", title: "InfoPanel 2.0.0", main: false, answers: true };
 const uses = [
   { kind: "screens", id: "mine/desk", title: "Desk", pages: ["Work", "Games"], rules: true },
   { kind: "screens", id: "mine/long", title: LONG, everywhere: true },

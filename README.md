@@ -1,6 +1,6 @@
 # Sidegrid
 
-Your own dashboard on a small display beside your screen: PC sensors, music, games, weather, servers and more. For the sensors it needs [Rust Panel](https://rustpanel.themely.dev) running beside it.
+Your own dashboard on a small display beside your screen: PC sensors, music, games, weather, servers and more. For the sensors it needs [Rust Panel](https://rustpanel.themely.dev) or [InfoPanel 2](https://github.com/habibrehmansg/infopanel) running beside it.
 
 **Sidegrid is in beta.** It is written from scratch, and comes after InfoPanel Studio, whose last version, 1.4, was already called Sidegrid.
 

@@ -9,8 +9,11 @@ export const addressIn = (doc: Settings | undefined) => doc?.network?.data?.addr
 export const withAddress = (doc: Settings, address: string | undefined): Settings =>
   put(doc, "network", orNone(put(doc.network ?? {}, "data", address ? { address } : undefined)));
 
+/** What the server calls InfoPanel 2, whose port is another one each time. It is always on this PC. */
+export const INFOPANEL = "http://infopanel-2.localhost";
+
 /** As it is shown: without what every address begins with. */
-export const short = (address: string) => address.replace(/^http:\/\//, "");
+export const short = (address: string) => (address === INFOPANEL ? "this PC" : address.replace(/^http:\/\//, ""));
 
 /** What was typed as an address. Undefined when it is none, or has something in it that is no part of where a program is. */
 export function addressOf(typed: string): string | undefined {

@@ -20,6 +20,16 @@ Any calendar that gives a private link, such as Google's, Outlook's or iCloud's.
 
 How long hosts of your choice take to answer, such as your router, a server or a website.
 
+## InfoPanel 2
+
+The sensors of this PC from InfoPanel 2, for who doesn't run Rust Panel. Its editor is by invitation for now, so the way in is a link that it prints when you start it from a terminal. Sidegrid makes itself a key from it that can only read, and forgets the link.
+
+1. Quit InfoPanel: right-click its icon beside the clock.
+2. Open Terminal, paste this and press Enter: & "C:\Program Files\InfoPanel\InfoPanel.exe"
+3. It prints a line with “Pair the client at”. Copy the link behind that, to its very end.
+4. Paste the link here and press Save.
+5. Now you can close Terminal, which ends InfoPanel, and start InfoPanel as always.
+
 ## Meld Studio
 
 Meld Studio: whether you are on air, with the scenes and the microphone.
