@@ -135,7 +135,7 @@
       "additionalProperties": {
         "$ref": "element.schema.json"
       },
-      "maxProperties": 12,
+      "maxProperties": 24,
       "description": "Other arrangements, by name. pick chooses them, or the card."
     },
     "pick": {

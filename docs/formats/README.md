@@ -115,6 +115,18 @@ The colour of a line in a graph.
 
 The words: `lit`, `series-1`, `series-2`, `series-3`, `series-4`, `series-5`, `series-6`.
 
+### SoundColoring
+
+What it is coloured in. one is the colour of what stands out. across, up and round are gradients of three colours: what stands out, series-2 and series-3, from low to high pitches, from where bars grow, and from the middle. The others are by how loud it is: levels in the theme's ok, warning and danger, ramp in the three colours, and thermal, viridis, magma, ice, synth and mono in colours of their own.
+
+The words: `one`, `across`, `up`, `round`, `levels`, `ramp`, `thermal`, `viridis`, `magma`, `ice`, `synth`, `mono`.
+
+### SoundStyle
+
+How sound by pitch is drawn. bars grow from the foot, and segments and dots are bars made of steps. line goes from pitch to pitch. mirror has the bars up and down from the middle, and wave three curves over each other. radial has spokes round a disc, and blob is a soft shape that swells. scroll is how loud it was in the last seconds, and runs to the left.
+
+The words: `bars`, `segments`, `dots`, `line`, `mirror`, `wave`, `radial`, `blob`, `scroll`.
+
 ### StateWord
 
 What a state means. current is the one that's chosen, or going on now. up and down only say which way something went: they have the colours of ok and danger, and are never an alarm. The theme decides how it looks.

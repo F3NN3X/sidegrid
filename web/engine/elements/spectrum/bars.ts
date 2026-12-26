@@ -1,24 +1,65 @@
 // Sound by pitch on one canvas. A frame is a few paths on it: nothing is laid out, no node is made, and nothing is drawn while
 // nobody can see it or while it would look the same.
-import type { ElementStyles } from "../../../formats/types";
+import type { ElementStyles, SoundColoring, SoundEnds, SoundGlow, SoundLine, SoundStyle } from "../../../formats/types";
 import type { Palette } from "../../theme/colors";
-import { endsOf, isGradient, stopsOf } from "../../theme/gradient";
 import { within } from "../../theme/paint";
-import { Drawing, Follower, soonest } from "../sound/follow";
+import { Drawing, Follower, FRAME, soonest } from "../sound/follow";
+import { DRAW, type Drawn } from "./draw";
+import { STEP as PASSES, Past } from "./past";
 import { type Lately, PLAIN, placed, type Shape, shaped } from "./shape";
+import { type Tones, tonesOf } from "./tones";
 
 type Style = NonNullable<ElementStyles["spectrum"]>;
 
 /** The fewest bars there are when nobody says how many. */
 const FEWEST = 6;
-/** The height of a segment with the room over it, and of what is lit of it, in px. */
-const [STEP, LIT] = [5, 3];
 /** A mark of the theme's falls at once, in seconds: this is as good as none and still one. */
 const SOON = 0.001;
 /** How often a boost goes on while the sound stays the same, in ms: as often as readings come. */
 const AGAIN = 50;
 /** Of the place of a bar at most this much is left free, when there are more bars than there is room for. */
 const MOST_GAP = 0.35;
+
+/** Of the place of a bar this much is left free. */
+export const SPACES = { none: 0, narrow: 0.15, medium: 0.35, wide: 0.6 };
+/** In px. */
+export const LINES: Record<SoundLine, number> = { thin: 1, medium: 2.5, thick: 5 };
+/** How far the light reaches, in px. */
+const GLOWS: Record<SoundGlow, number> = { none: 0, soft: 4, strong: 9 };
+/** So many px across are one spoke, or one moment that has gone by, and how many of them there are. */
+const [SPOKE, FEWEST_SPOKES, MOST_SPOKES] = [3.75, 8, 64];
+const [MOMENT, FEWEST_MOMENTS, MOST_MOMENTS] = [5, 8, 200];
+
+/** What a widget says of the drawing, in the place of the theme. */
+export interface OwnLook {
+  style?: SoundStyle;
+  ends?: SoundEnds;
+  /** Without it a line is as the theme has it. */
+  smooth?: boolean;
+  space?: keyof typeof SPACES;
+  line?: SoundLine;
+  from?: "foot" | "top" | "left";
+  coloring?: SoundColoring;
+  /** A role, for the marks. */
+  marks?: string;
+  glow?: SoundGlow;
+  /** In per cent. */
+  opacity?: number;
+  /** In per cent of the height. */
+  rest?: number;
+  /** In px. */
+  fade?: number;
+}
+
+/** These cost the most to draw, so there are so many ms between two drawings, as with a meter: readings come only every 50. */
+const [SPARED, SPARE] = [new Set<SoundStyle>(["wave", "radial", "blob"]), 26];
+
+/** Those that can grow from another side, that are seen in silence too, and that have no ends that could fade out. */
+const TURNED = new Set<SoundStyle>(["bars", "segments", "dots", "line", "mirror"]);
+const RESTING = new Set<SoundStyle>(["bars", "segments", "dots", "mirror", "radial", "scroll"]);
+const ENDLESS = new Set<SoundStyle>(["radial", "blob"]);
+/** Where it grows from now: what a style has no use for does nothing. */
+export const fromOf = (style: SoundStyle, from: OwnLook["from"]) => (TURNED.has(style) ? from : undefined);
 
 /** How a widget has the sound shown. */
 export interface How {
@@ -31,8 +72,13 @@ export interface How {
   drops?: boolean;
   /** How many bars. Undefined: as many as there is room for. */
   count?: number;
+  look?: OwnLook;
 }
 export const AS_IT_COMES: How = { shape: PLAIN, rise: 0, fall: 0 };
+
+/** As many as fit, each so many px wide. */
+const fitting = (room: number, each: number, fewest: number, most: number) =>
+  Math.min(Math.max(Math.floor(room / each), fewest), most);
 
 export class Bars {
   readonly #canvas: HTMLCanvasElement;
@@ -40,14 +86,24 @@ export class Bars {
   #palette: Palette = {};
   #bands: number[] = [];
   #how = AS_IT_COMES;
+  #said = "";
   /** How high each band is to be, and each bar on its way there. */
   #levels: number[] = [];
   #bars: Follower[] = [];
   readonly #lately: Lately = { highest: 0 };
+  readonly #past = new Past();
+  #runs = false;
+  #isAway = false;
   readonly #drawing = new Drawing((now) => this.#draw(now));
   #size: [number, number] = [0, 0];
-  /** The colours of what is lit and what isn't, read from the sheet once for a theme. */
-  #colors: [string | CanvasGradient, string] | undefined;
+  /** So many px of the canvas are one of the page. On another monitor it is another one, and the canvas is as it was made. */
+  #scale = 1;
+  /** Its colours, read from the sheet once for a theme and a size, and how its two ends fade out. */
+  #tones: Tones | undefined;
+  #fade: { edge: number; first: CanvasGradient; last: CanvasGradient } | undefined;
+  /** What is drawn, filled again for each frame. */
+  readonly #shown: number[] = [];
+  readonly #marks: number[] = [];
 
   constructor(canvas: HTMLCanvasElement) {
     this.#canvas = canvas;
@@ -55,24 +111,25 @@ export class Bars {
 
   size(width: number, height: number) {
     const scale = window.devicePixelRatio || 1;
-    this.#size = [width, height];
+    [this.#size, this.#scale] = [[width, height], scale];
     this.#canvas.width = Math.round(width * scale);
     this.#canvas.height = Math.round(height * scale);
-    this.#canvas.getContext("2d")?.setTransform(scale, 0, 0, scale, 0, 0);
-    this.#colors = undefined;
+    this.#tones = undefined;
     this.draw();
   }
 
   wear(style: Style, palette: Palette = {}) {
     [this.#style, this.#palette] = [style, palette];
-    this.#colors = undefined;
+    this.#tones = undefined;
     this.draw();
   }
 
-  /** Another scale or another way to move. */
+  /** Another scale, another way to move or another drawing. */
   go(how: How) {
-    if (JSON.stringify(how) === JSON.stringify(this.#how)) return;
-    this.#how = how;
+    const said = JSON.stringify(how);
+    if (said === this.#said) return;
+    [this.#how, this.#said] = [how, said];
+    this.#tones = undefined;
     this.#shape();
     this.draw();
   }
@@ -83,7 +140,8 @@ export class Bars {
     this.#bands = bands;
     this.#shape();
     this.#tell(performance.now());
-    this.#drawing.wake();
+    // What runs by comes to it by itself.
+    if (!this.#runs) this.#drawing.wake();
   }
 
   #shape() {
@@ -94,6 +152,13 @@ export class Bars {
     placed(this.#levels, this.#bars.length).forEach((level, i) => {
       this.#bars[i].tell(level, now);
     });
+  }
+
+  /** The display is dark, or something covers the card: nothing runs by itself then. */
+  away(isAway: boolean) {
+    if (isAway === this.#isAway) return;
+    this.#isAway = isAway;
+    this.draw();
   }
 
   /** Draws it now, whatever of it is another. */
@@ -111,119 +176,132 @@ export class Bars {
     this.#tell(now);
   }
 
-  /** The gradient of the theme over all of it, or undefined for one that has a colour. */
-  #gradient(context: CanvasRenderingContext2D): CanvasGradient | undefined {
-    const { color } = this.#style;
-    const stops = isGradient(color) ? stopsOf(color, "shape", this.#palette) : undefined;
-    if (!isGradient(color) || !stops) return undefined;
-    const made = context.createLinearGradient(...endsOf(color, ...this.#size));
-    const { style } = this.#canvas;
-    // A canvas knows no colour by its name, so each is asked for.
-    for (const [name, at] of stops) {
-      style.setProperty("color", name);
-      made.addColorStop(at, getComputedStyle(this.#canvas).color);
-    }
-    style.removeProperty("color");
-    return made;
+  /** How it is drawn now. With less movement nothing runs by: the bars are there instead. */
+  get #drawn(): SoundStyle {
+    const style = this.#how.look?.style ?? this.#style.style ?? "bars";
+    return style === "scroll" && this.#how.drops ? "bars" : style;
+  }
+
+  /** The colours and the light, and how it fades out. Only for another theme, size or look. */
+  #dress(context: CanvasRenderingContext2D, style: SoundStyle, size: [number, number]): Tones {
+    const {
+      coloring = this.#style.coloring,
+      marks,
+      glow = this.#style.glow,
+      opacity = 100,
+      fade = 0,
+    } = this.#how.look ?? {};
+    const [theme, palette] = [this.#style, this.#palette];
+    const tones = tonesOf(this.#canvas, context, { theme, palette, style, coloring, marks, size });
+    const light = GLOWS[glow ?? "none"] ?? 0;
+    // The browser lights the whole canvas at once, which costs less than a shadow for each bar.
+    this.#canvas.style.filter = light > 0 ? `drop-shadow(0 0 ${light}px ${tones.glow})` : "";
+    this.#canvas.style.opacity = opacity < 100 ? String(opacity / 100) : "";
+    const edge = ENDLESS.has(style) ? 0 : Math.min(fade, size[0] / 2);
+    const out = (from: number, to: number) => {
+      const made = context.createLinearGradient(from, 0, to, 0);
+      made.addColorStop(0, "#000");
+      made.addColorStop(1, "transparent");
+      return made;
+    };
+    this.#fade = edge > 0 ? { edge, first: out(0, edge), last: out(size[0], size[0] - edge) } : undefined;
+    this.#tones = tones;
+    return tones;
+  }
+
+  #count(style: SoundStyle, width: number, height: number, each: number): number {
+    if (style === "scroll") return fitting(width, MOMENT, FEWEST_MOMENTS, MOST_MOMENTS);
+    // It has a few bulges, and takes all there is for them.
+    if (style === "blob") return Math.max(this.#bands.length, FEWEST);
+    if (this.#how.count !== undefined) return this.#how.count;
+    if (style === "radial") return fitting(Math.min(width, height), SPOKE, FEWEST_SPOKES, MOST_SPOKES);
+    // A curve has all there is, however wide it is.
+    if (style === "wave") return Math.max(this.#bands.length, FEWEST);
+    return fitting(width, each, FEWEST, Math.max(this.#bands.length, 32));
   }
 
   #draw(now: number): number | undefined {
-    const [width, height] = this.#size;
     const context = this.#canvas.getContext("2d");
-    if (!context || width < 1 || height < 1 || document.hidden) return undefined;
-    if (!this.#colors) {
-      const { color, caretColor } = getComputedStyle(this.#canvas);
-      this.#colors = [this.#gradient(context) ?? color, caretColor];
-    }
-    const [lit, off] = this.#colors;
-    const { style = "bars" } = this.#style;
+    this.#runs = false;
+    if (!context || this.#size[0] < 1 || this.#size[1] < 1 || document.hidden) return undefined;
+    const { look = {}, shape, hold, rise, fall, drops } = this.#how;
+    const { space, line = this.#style.line, ends = this.#style.ends } = look;
+    const style = this.#drawn;
+    const from = fromOf(style, look.from);
+    const rest = RESTING.has(style) ? (look.rest ?? 0) : 0;
+    this.#drawing.least = SPARED.has(style) ? SPARE : FRAME;
+    // On its side it is drawn as if it stood, and turned.
+    const [width, height] = from === "left" ? [this.#size[1], this.#size[0]] : this.#size;
+    const scale = this.#scale;
+    if (from === "left") context.setTransform(0, scale, -scale, 0, height * scale, 0);
+    else if (from === "top") context.setTransform(scale, 0, 0, -scale, 0, height * scale);
+    else context.setTransform(scale, 0, 0, scale, 0, 0);
+    const tones = this.#tones ?? this.#dress(context, style, [width, height]);
+
     const wanted = within(this.#style.gap ?? 3, 0, 30) ?? 3;
     const wide = within(this.#style.width ?? 14, 1, 60) ?? 14;
-    const fitting = Math.min(Math.max(Math.floor(width / (wide + wanted)), FEWEST), Math.max(this.#bands.length, 32));
-    const count = this.#how.count ?? fitting;
+    const count = this.#count(style, width, height, wide + wanted);
     const pitch = width / count;
-    const gap = this.#how.count === undefined ? wanted : Math.min(wanted, pitch * MOST_GAP);
-    const bar = Math.max(pitch - gap, 1);
-    const isBoosting = this.#how.shape.isBoosted && this.#levels.some((level) => level > 0);
+    const isRoomy = this.#how.count === undefined && style !== "scroll" && style !== "radial";
+    const gap = space !== undefined ? pitch * SPACES[space] : isRoomy ? wanted : Math.min(wanted, pitch * MOST_GAP);
+
+    const isBoosting = shape.isBoosted && this.#levels.some((level) => level > 0);
     if (isBoosting && !this.#lately.rests) this.#shape();
-    this.#have(count, now);
-    const { hold, rise, fall, drops } = this.#how;
+    // What runs by has no bars that rise and fall.
+    this.#have(style === "scroll" ? 0 : count, now);
     // A theme's marks fall as the readings come, and ask for no frame of their own.
     const isMarked = hold === undefined ? this.#style.peak === true : hold > 0;
     const isStill = hold === undefined && rise === 0 && fall === 0;
     const moves = { rise, fall, hold: isMarked ? (hold ?? SOON) : 0, drops: hold !== undefined && drops };
-    const next = soonest(this.#bars.map((one) => one.step(now, moves)));
-    const levels = this.#bars.map(({ level }) => level);
+    const [least, bars] = [rest / 100, this.#bars];
+    let next: number | undefined;
+    let isSilent = true;
+    this.#shown.length = this.#marks.length = bars.length;
+    bars.forEach((one, i) => {
+      const asks = one.step(now, moves);
+      if (asks !== undefined) next = Math.min(next ?? asks, asks);
+      if (one.level !== 0) isSilent = false;
+      this.#shown[i] = Math.max(one.level, least);
+    });
     // Silence holds nothing up where no frame would come to let it fall.
-    if (isStill && levels.every((level) => level === 0)) for (const one of this.#bars) one.mark = 0;
-    const peaks = isMarked ? this.#bars.map(({ mark }) => mark) : undefined;
-    const after = soonest([isStill ? undefined : next, isBoosting && !this.#lately.rests ? AGAIN : undefined]);
+    if (isStill && isSilent) for (const one of bars) one.mark = 0;
+    bars.forEach((one, i) => {
+      this.#marks[i] = one.mark;
+    });
+    let after = soonest([isStill ? undefined : next, isBoosting && !this.#lately.rests ? AGAIN : undefined]);
+    let marks = isMarked ? this.#marks : undefined;
+    if (style === "scroll") {
+      this.#runs = this.#past.on(now, this.#levels, count) && !this.#isAway;
+      this.#past.into(this.#shown, count, least);
+      [marks, after] = [undefined, this.#runs ? PASSES : undefined];
+    }
 
     context.clearRect(0, 0, width, height);
-    if (style === "line") {
-      this.#line(context, levels, peaks, lit);
-      return after;
-    }
-    const [on, rest] = [new Path2D(), new Path2D()];
-    const isStepped = style === "segments" || style === "dots";
-    const step = style === "dots" ? Math.min(bar + gap, height) : STEP;
-    const steps = Math.max(Math.floor(height / step), 1);
-    const put = (path: Path2D, x: number, y: number, high: number) => {
-      if (style !== "dots") return path.rect(x, y, bar, high);
-      const radius = Math.min(bar, step) / 2;
-      path.moveTo(x + bar / 2 + radius, y + high / 2);
-      path.arc(x + bar / 2, y + high / 2, radius, 0, Math.PI * 2);
-    };
-    levels.forEach((level, i) => {
-      const x = i * pitch + gap / 2;
-      if (isStepped) {
-        const [full, peak] = [Math.round(level * steps), Math.round((peaks?.[i] ?? 0) * steps) - 1];
-        const high = style === "dots" ? step : LIT;
-        for (let k = 0; k < steps; k++) put(k < full || k === peak ? on : rest, x, height - k * step - high, high);
-        return;
-      }
-      const high = Math.max(level * height, 1);
-      const y = style === "mirror" ? (height - high) / 2 : height - high;
-      if (this.#style.off !== undefined) rest.rect(x, 0, bar, height);
-      on.rect(x, y, bar, high);
-      const top = peaks?.[i] ?? 0;
-      if (top > level && style === "mirror") {
-        on.rect(x, (height - top * height) / 2, bar, 2);
-        on.rect(x, (height + top * height) / 2 - 2, bar, 2);
-      } else if (top > level) on.rect(x, height - top * height, bar, 2);
-    });
-    context.fillStyle = off;
-    context.fill(rest);
-    context.fillStyle = lit;
-    context.fill(on);
-    return after;
-  }
-
-  #line(
-    context: CanvasRenderingContext2D,
-    levels: number[],
-    peaks: number[] | undefined,
-    color: string | CanvasGradient,
-  ) {
-    const [width, height] = this.#size;
-    const x = (i: number) => (i / Math.max(levels.length - 1, 1)) * width;
-    const y = (level: number) => height - 1 - level * (height - 2);
-    const line = new Path2D();
-    levels.forEach((level, i) => {
-      if (i === 0) line.moveTo(x(i), y(level));
-      else line.lineTo(x(i), y(level));
-    });
-    context.strokeStyle = color;
-    context.lineWidth = Math.min(within(this.#style.width ?? 2, 1, 60) ?? 2, 4);
-    context.lineJoin = "round";
-    context.stroke(line);
-    const area = new Path2D(line);
-    area.lineTo(width, height);
-    area.lineTo(0, height);
-    context.fillStyle = color;
-    context.globalAlpha = 0.16;
-    context.fill(area);
     context.globalAlpha = 1;
-    for (const [i, top] of (peaks ?? []).entries()) if (top > levels[i]) context.fillRect(x(i) - 3, y(top) - 1, 6, 2);
+    const drawn: Drawn = {
+      width,
+      height,
+      levels: this.#shown,
+      marks,
+      pitch,
+      bar: Math.max(pitch - gap, 1),
+      ends,
+      isSmooth: look.smooth === true || this.#style.smooth === true,
+      thick: line ? (LINES[line] ?? 2) : Math.min(within(this.#style.width ?? 2, 1, 60) ?? 2, 4),
+      hasOff: this.#style.off !== undefined && style !== "scroll",
+      tones,
+    };
+    // A word of a theme for a later version is drawn as bars.
+    (DRAW[style] ?? DRAW.bars)(context, drawn);
+    if (this.#fade) {
+      context.globalCompositeOperation = "destination-out";
+      const { edge, first, last } = this.#fade;
+      context.fillStyle = first;
+      context.fillRect(0, 0, edge, height);
+      context.fillStyle = last;
+      context.fillRect(width - edge, 0, edge, height);
+      context.globalCompositeOperation = "source-over";
+    }
+    return after;
   }
 }

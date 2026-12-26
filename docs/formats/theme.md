@@ -569,12 +569,17 @@ Every spectrum of sound.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `style` | `bars`, `segments`, `dots`, `line` or `mirror` | How it is drawn. mirror has the bars up and down from the middle. | no |
+| `style` | [SoundStyle](README.md#soundstyle) | How it is drawn. | no |
 | `width` | number (1 to 60) | How wide a bar is, in px. 14 when left out. | no |
 | `gap` | number (0 to 30) | Between two bars, in px. 3 when left out. | no |
 | `color` | [LineColor](#linecolor) | The colour of the bars. | no |
 | `off` | [Color](README.md#color) | The colour of what is not lit. Left out: it is not drawn. | no |
 | `peak` | `true` or `false` | A mark where a bar was highest, when the widget doesn't say. | no |
+| `ends` | `square`, `round` or `pill` | The ends of bars and spokes. square when left out, and round for spokes. | no |
+| `smooth` | `true` or `false` | line goes in a curve instead of straight from pitch to pitch. | no |
+| `line` | `thin`, `medium` or `thick` | How thick the line of line and wave is. Left out, width says it. | no |
+| `coloring` | [SoundColoring](README.md#soundcoloring) | What it is coloured in, instead of color. | no |
+| `glow` | `none`, `soft` or `strong` | Light round what is drawn. none when left out. | no |
 
 ## Motion
 

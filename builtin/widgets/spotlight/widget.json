@@ -9,7 +9,7 @@
   "hint": "Sign in to Steam under Connections, or see there what is wrong",
   "backdrop": {
     "image": "steam.banner",
-    "drift": true,
+    "drift": "set.drift",
     "if": { "all": ["set.picture", { "value": "set.look", "not": "poster" }] }
   },
   "settings": [
@@ -36,6 +36,13 @@
     },
     {
       "type": "switch",
+      "id": "drift",
+      "title": "The picture moves slowly",
+      "if": { "all": ["set.picture", { "value": "set.look", "not": "poster" }] },
+      "default": true
+    },
+    {
+      "type": "switch",
       "id": "logo",
       "title": "Game's logo",
       "if": { "value": "set.look", "not": ["poster", "line"] },
@@ -49,6 +56,48 @@
       "if": { "value": "set.look", "is": "music" },
       "default": "wave",
       "options": [{ "value": "wave", "title": "Wave" }, { "value": "sound", "title": "Sound" }]
+    },
+    {
+      "type": "choice",
+      "id": "style",
+      "title": "Style of the sound",
+      "if": { "all": [{ "value": "set.look", "is": "music" }, { "value": "set.progress", "is": "sound" }] },
+      "default": "theme",
+      "options": [
+        { "value": "theme", "title": "As the theme" },
+        { "value": "bars", "title": "Bars" },
+        { "value": "segments", "title": "Segments" },
+        { "value": "dots", "title": "Dots" },
+        { "value": "line", "title": "Line" },
+        { "value": "mirror", "title": "Mirrored bars" },
+        { "value": "wave", "title": "Waves" },
+        { "value": "radial", "title": "Round" },
+        { "value": "blob", "title": "Blob" },
+        { "value": "scroll", "title": "The last seconds" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "coloring",
+      "title": "Colours of the sound",
+      "hint": "Your own: under Look of the card give What stands out, Second line and Third line another colour.",
+      "if": { "all": [{ "value": "set.look", "is": "music" }, { "value": "set.progress", "is": "sound" }] },
+      "default": "theme",
+      "options": [
+        { "value": "theme", "title": "As the theme" },
+        { "value": "one", "title": "One colour" },
+        { "value": "across", "title": "Gradient, left to right" },
+        { "value": "up", "title": "Gradient, from the foot up" },
+        { "value": "round", "title": "Gradient, from the middle" },
+        { "value": "levels", "title": "By loudness: good, warning, wrong" },
+        { "value": "ramp", "title": "By loudness: your three colours" },
+        { "value": "thermal", "title": "By loudness: thermal" },
+        { "value": "viridis", "title": "By loudness: viridis" },
+        { "value": "magma", "title": "By loudness: magma" },
+        { "value": "ice", "title": "By loudness: ice" },
+        { "value": "synth", "title": "By loudness: synth" },
+        { "value": "mono", "title": "By loudness: grey" }
+      ]
     },
     {
       "type": "switch",
@@ -411,7 +460,12 @@
                   "wave": true,
                   "if": { "all": [{ "value": "set.progress", "is": "wave" }, "media.length"] }
                 },
-                { "spectrum": "audio.spectrum", "grow": 1, "if": { "value": "set.progress", "is": "sound" } }
+                {
+                  "spectrum": "audio.spectrum",
+                  "grow": 1,
+                  "if": { "value": "set.progress", "is": "sound" },
+                  "look": { "style": "set.style", "coloring": "set.coloring" }
+                }
               ],
               "box": "tile",
               "gap": 10,

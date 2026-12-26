@@ -209,7 +209,7 @@ function lookAtDrawings(card: Element): Problem[] {
     [".plot", GRAPH, "height"],
     [".plot", GRAPH, "width"],
     [".meter[data-upright]", GRAPH, "height"],
-    [".spectrum", GRAPH, "height"],
+    [".spectrum:not([data-size])", GRAPH, "height"],
     [".fader > .slide", GAUGE, "height"],
     [".rings", GAUGE, "width"],
     [".rings", GAUGE, "height"],

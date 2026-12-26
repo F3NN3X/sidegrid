@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SoundLine",
+  "description": "How thick the line of line and wave is.",
+  "type": "string",
+  "enum": [
+    "thin",
+    "medium",
+    "thick"
+  ]
+}

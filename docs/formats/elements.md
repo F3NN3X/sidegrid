@@ -354,15 +354,17 @@ It starts with the word `spectrum`.
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `spectrum` | [ValueName](README.md#valuename) | The value with the sound, of the type meter. | yes |
-| `bands` | whole number (0 to 32) or [ValueName](README.md#valuename) | How many bars it has. 0 or left out: as many as there is room for. | no |
+| `bands` | whole number (0 to 64) or [ValueName](README.md#valuename) | How many bars it has. 0 or left out: as many as there is room for. The sound has 32 pitches, and more bars than that are filled in between them. | no |
 | `min` | number (-70 to -10) or [ValueName](README.md#valuename) | Where a bar begins, in dB. -70 when left out, and nothing says less. | no |
 | `max` | number (-40 to 0) or [ValueName](README.md#valuename) | Where a bar is full, in dB. 0 when left out, which is as loud as sound gets. | no |
 | `tilt` | number (0 to 6) or [ValueName](README.md#valuename) | Lifts high pitches and lowers deep ones, by so many dB for each octave from 1 kHz. Music looks even with 3. 0 when left out. | no |
 | `rise` | number (0 to 2) or [ValueName](README.md#valuename) | How many seconds a bar takes for most of its way up. 0 when left out: at once. | no |
 | `fall` | number (0 to 5) or [ValueName](README.md#valuename) | How many seconds a bar takes for most of its way down. 0 when left out: at once. | no |
-| `linger` | number (0 to 10) or [ValueName](README.md#valuename) | How many seconds a mark stays where a bar was highest, before it falls. 0: no marks. Left out, the theme decides. | no |
+| `linger` | number (0 to 10) or [ValueName](README.md#valuename) | How many seconds a mark stays where a bar was highest, before it falls. 0: no marks. A switch stands for 1 and 0. Left out, the theme decides. | no |
 | `boost` | [SwitchOrName](README.md#switchorname) | Makes quiet sound larger, up to four times, so that the highest bar comes near the top. | no |
 | `gain` | number (0.1 to 4) or [ValueName](README.md#valuename) | Makes every bar so many times as high, after boost. 1 when left out. | no |
+| `look` | [SpectrumLook](widget.md#spectrumlook) | How it is drawn, where the widget says so instead of the theme. | no |
+| `axis` | [SwitchOrName](README.md#switchorname) | Shows the pitches under it, in Hz. For the sound of this PC, which goes from 40 Hz to 16 kHz. | no |
 
 It also takes everything in [ElementCommon](#elementcommon).
 
@@ -562,7 +564,7 @@ It starts with the word `image`.
 | --- | --- | --- | --- |
 | `image` | [ValueName](README.md#valuename) | The value with the picture. | yes |
 | `letters` | [Template](README.md#template) | A name. Its first letters are shown when there's no picture. | no |
-| `style` | `plain`, `cover`, `avatar` or `disc` | plain, in the theme's frame for covers or portraits, or as a record. | no |
+| `style` | `plain`, `cover`, `avatar`, `disc` or `record` | plain, in the theme's frame for covers or portraits, or round as a disc. record is a black record with the picture on its label, and an arm that lies on it while it turns. | no |
 | `fit` | `contain` or `cover` | contain shows all of it, cover fills the space. | no |
 | `ratio` | text | Width to height, such as 16/9. | no |
 | `align` | `start`, `center` or `end` | Where it stands. | no |

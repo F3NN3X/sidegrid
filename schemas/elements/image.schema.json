@@ -29,9 +29,10 @@
         "plain",
         "cover",
         "avatar",
-        "disc"
+        "disc",
+        "record"
       ],
-      "description": "plain, in the theme's frame for covers or portraits, or as a record."
+      "description": "plain, in the theme's frame for covers or portraits, or round as a disc. record is a black record with the picture on its label, and an arm that lies on it while it turns."
     },
     "fit": {
       "type": "string",

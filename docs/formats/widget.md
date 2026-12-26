@@ -136,7 +136,7 @@ A picture from the data, behind the content. The app keeps the text on it readab
 | --- | --- | --- | --- |
 | `image` | [ValueName](README.md#valuename) | The value with the picture. | yes |
 | `if` | [Condition](conditions-and-actions.md#condition) | Only while this holds. | no |
-| `drift` | `true` or `false` | Moves slowly. Stands still when the user wants less movement. | no |
+| `drift` | [SwitchOrName](README.md#switchorname) | Moves slowly, or a switch for that. Stands still when the user wants less movement. | no |
 
 ## Setting
 
@@ -368,6 +368,26 @@ From how many dB on it is amber, and red.
 | --- | --- | --- | --- |
 | `warning` | number (-60 to 0) or [ValueName](README.md#valuename) | Amber from here on. | no |
 | `danger` | number (-60 to 0) or [ValueName](README.md#valuename) | Red from here on. | no |
+
+## SpectrumLook
+
+How a spectrum is drawn on this widget. What is left out is as the theme has it, and so is a word that isn't known, such as theme. What a style has no use for does nothing.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `style` | [SoundStyle](README.md#soundstyle) or [ValueName](README.md#valuename) | How it is drawn. | no |
+| `ends` | `square`, `round` or `pill` or [ValueName](README.md#valuename) | The ends of bars and spokes. | no |
+| `smooth` | [SwitchOrName](README.md#switchorname) | line goes in a curve instead of straight from pitch to pitch. Off or left out, it is as the theme has it. | no |
+| `space` | `none`, `narrow`, `medium` or `wide` or [ValueName](README.md#valuename) | The room between two bars, as a share of a bar's place. It goes before the theme's gap. | no |
+| `line` | `thin`, `medium` or `thick` or [ValueName](README.md#valuename) | How thick the line of line and wave is. | no |
+| `from` | `foot`, `top` or `left` or [ValueName](README.md#valuename) | Where bars, segments, dots, line and mirror grow from. foot when left out. From the left they lie, with the low pitches on top. | no |
+| `coloring` | [SoundColoring](README.md#soundcoloring) or [ValueName](README.md#valuename) | What it is coloured in. | no |
+| `marks` | [ColorRole](README.md#colorrole) or [ValueName](README.md#valuename) | The colour of the marks where it was loudest. As the bars when left out. | no |
+| `glow` | `none`, `soft` or `strong` or [ValueName](README.md#valuename) | Light round what is drawn. | no |
+| `opacity` | number (10 to 100) or [ValueName](README.md#valuename) | How solid it is, in per cent. 100 when left out. | no |
+| `rest` | number (0 to 50) or [ValueName](README.md#valuename) | How high a bar is at least, in per cent, so that silence is seen too. 0 when left out. | no |
+| `fade` | number (0 to 200) or [ValueName](README.md#valuename) | How wide its two ends fade out, in px. 0 when left out. | no |
+| `size` | `XS`, `S`, `M`, `L`, `XL` or `XXL` | As high as an icon of that size, and in a row as wide as that: for a few bars beside a text. Left out, it takes the room there is. | no |
 
 ## TrendLine
 

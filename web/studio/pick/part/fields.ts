@@ -233,7 +233,17 @@ const OF: Readonly<Record<string, Kind>> = {
   image: {
     shows: [need("image", "Picture", value("picture")), f("letters", "Letters of, without a picture", TEXT)],
     looks: [
-      f("style", "Frame", choice({ plain: "None", cover: "As a cover", avatar: "As a portrait", disc: "As a record" })),
+      f(
+        "style",
+        "Frame",
+        choice({
+          plain: "None",
+          cover: "As a cover",
+          avatar: "As a portrait",
+          disc: "Round, as a disc",
+          record: "As a black record",
+        }),
+      ),
       size,
       fit,
       align,

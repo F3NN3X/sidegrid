@@ -5,6 +5,7 @@ import { middleOf } from "../../theme/paint";
 import type { Look } from "../../values/readers";
 import { mark } from "../../write";
 import { shows } from "../image/image";
+import { switchOf } from "../sound/given";
 
 /** How much of it is seen, and how sharp it is, when the card says so. */
 const looks = ({ dim, blur, middle }: CardBackdrop): CSSProperties => ({
@@ -22,6 +23,7 @@ export function BackdropLayer({ spec, own = {}, scope }: { spec: Backdrop; own?:
       if (!node || !spec.image) return undefined;
       const read = scope.raw(spec.image);
       const holds = spec.if === undefined ? undefined : scope.condition(spec.if);
+      const drifts = switchOf(scope, spec.drift);
       const picture = node.firstElementChild as HTMLImageElement;
       const shown = shows(picture, scope.source, (isThere) => mark(node, "data-there", isThere ? "" : undefined));
       const stop = scope.add((look: Look) => {
@@ -30,6 +32,7 @@ export function BackdropLayer({ spec, own = {}, scope }: { spec: Backdrop; own?:
         mark(node, "data-wanted", name);
         shown.show(name);
         mark(node, "data-old", isOld ? "" : undefined);
+        mark(node, "data-drift", drifts(look) ? "" : undefined);
       });
       return () => {
         stop();
@@ -39,7 +42,7 @@ export function BackdropLayer({ spec, own = {}, scope }: { spec: Backdrop; own?:
     [scope, spec],
   );
   return (
-    <div className="backdrop" aria-hidden="true" data-drift={spec.drift ? "" : undefined} ref={ref}>
+    <div className="backdrop" aria-hidden="true" ref={ref}>
       <img alt="" draggable={false} style={looks(own)} />
     </div>
   );

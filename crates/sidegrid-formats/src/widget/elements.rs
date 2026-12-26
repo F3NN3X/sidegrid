@@ -274,9 +274,7 @@ impl Check<'_> {
 
     /// How a meter or a spectrum follows the sound: numbers, a switch and a word, each of which can be a setting too.
     fn sound(&mut self, kind: &str, object: &Object, at: &str) {
-        for key in [
-            "min", "max", "bands", "tilt", "rise", "fall", "linger", "gain",
-        ] {
+        for key in ["min", "max", "bands", "tilt", "rise", "fall", "gain"] {
             if let Some(name) = object.get(key).and_then(Value::as_str) {
                 self.number_name(name, &join(at, key));
             }
@@ -286,6 +284,13 @@ impl Check<'_> {
             if let Some(name) = level.and_then(Value::as_str) {
                 self.number_name(name, &join(&join(at, "levels"), key));
             }
+        }
+        // With a switch the marks of a spectrum stay a second, or there are none.
+        let lingers = [Kind::Number, Kind::Bool];
+        let wanted = &lingers[..if kind == "spectrum" { 2 } else { 1 }];
+        self.of_kind(object, "linger", wanted, "is a number", kind, at);
+        if let Some(look) = object.get("look").and_then(Value::as_object) {
+            self.sound_look(look, &join(at, "look"));
         }
         let bool = [Kind::Bool];
         for key in ["axis", "boost"] {
@@ -304,13 +309,7 @@ impl Check<'_> {
             ),
         ];
         for (key, words, what) in of_words {
-            let here = join(at, key);
-            if let Some(name) = object.get(key).and_then(Value::as_str)
-                && !words.contains(&name)
-                && let Some(info) = self.name_in(name, &here, &words)
-            {
-                self.require(&info, &[Kind::Text, Kind::Word], what, key, name, &here);
-            }
+            self.word_or_name(object, key, &words, what, at);
         }
         let numbers = ["min", "max"].map(|key| object.get(key).and_then(Value::as_f64));
         if let [Some(min), Some(max)] = numbers
@@ -322,6 +321,52 @@ impl Check<'_> {
                 format!("it ends at {max} dB and begins at {min} dB: that is no scale"),
                 "leave at least 6 dB between them",
             );
+        }
+    }
+
+    /// How a spectrum is drawn: words and numbers, each of which can be a setting too.
+    fn sound_look(&mut self, look: &Object, at: &str) {
+        for key in ["opacity", "rest", "fade"] {
+            if let Some(name) = look.get(key).and_then(Value::as_str) {
+                self.number_name(name, &join(at, key));
+            }
+        }
+        let bool = [Kind::Bool];
+        self.of_kind(
+            look,
+            "smooth",
+            &bool,
+            "switches true or false",
+            "spectrum",
+            at,
+        );
+        let own = |key: &str| {
+            words_of(&format!(
+                "/$defs/SpectrumLook/properties/{key}/anyOf/0/enum"
+            ))
+        };
+        for (key, words) in [
+            ("style", words_of("/$defs/SoundStyle/enum")),
+            ("ends", words_of("/$defs/SoundEnds/enum")),
+            ("space", own("space")),
+            ("line", words_of("/$defs/SoundLine/enum")),
+            ("from", own("from")),
+            ("coloring", words_of("/$defs/SoundColoring/enum")),
+            ("marks", words_of("/$defs/ColorRole/enum")),
+            ("glow", words_of("/$defs/SoundGlow/enum")),
+        ] {
+            self.word_or_name(look, key, &words, "is a word for how it is drawn", at);
+        }
+    }
+
+    /// A field with one of these words, or the name of a value that holds one.
+    fn word_or_name(&mut self, object: &Object, key: &str, words: &[&str], what: &str, at: &str) {
+        let here = join(at, key);
+        if let Some(name) = object.get(key).and_then(Value::as_str)
+            && !words.contains(&name)
+            && let Some(info) = self.name_in(name, &here, words)
+        {
+            self.require(&info, &[Kind::Text, Kind::Word], what, key, name, &here);
         }
     }
 
@@ -762,6 +807,8 @@ impl Check<'_> {
             "backdrop",
             at,
         );
+        let bool = [Kind::Bool];
+        self.of_kind(object, "drift", &bool, "drifts by a switch", "backdrop", at);
         if let Some(condition) = object.get("if") {
             self.condition(condition, &join(at, "if"));
         }

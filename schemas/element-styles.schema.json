@@ -170,15 +170,8 @@
       "type": "object",
       "properties": {
         "style": {
-          "type": "string",
-          "enum": [
-            "bars",
-            "segments",
-            "dots",
-            "line",
-            "mirror"
-          ],
-          "description": "How it is drawn. mirror has the bars up and down from the middle."
+          "$ref": "sound-style.schema.json",
+          "description": "How it is drawn."
         },
         "width": {
           "type": "number",
@@ -203,6 +196,26 @@
         "peak": {
           "type": "boolean",
           "description": "A mark where a bar was highest, when the widget doesn't say."
+        },
+        "ends": {
+          "$ref": "sound-ends.schema.json",
+          "description": "The ends of bars and spokes. square when left out, and round for spokes."
+        },
+        "smooth": {
+          "type": "boolean",
+          "description": "line goes in a curve instead of straight from pitch to pitch."
+        },
+        "line": {
+          "$ref": "sound-line.schema.json",
+          "description": "How thick the line of line and wave is. Left out, width says it."
+        },
+        "coloring": {
+          "$ref": "sound-coloring.schema.json",
+          "description": "What it is coloured in, instead of color."
+        },
+        "glow": {
+          "$ref": "sound-glow.schema.json",
+          "description": "Light round what is drawn. none when left out."
         }
       },
       "additionalProperties": false,

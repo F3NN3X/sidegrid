@@ -437,6 +437,16 @@ export class Scope {
         return had?.label ?? name;
       };
     }
+    if (way === "left") {
+      const read = this.value(body);
+      return (look) => {
+        const { value, ends, how, state } = read(look);
+        if (state === "missing" || typeof value !== "number" || ends.high === undefined) return undefined;
+        const left = Math.max(ends.high - value, 0);
+        const { text, unit } = reading(left / how.times, how, { ends, around: about(0, left) }, this.units, 0);
+        return joined([text, unit]);
+      };
+    }
     const reads = body
       .split(" of ")
       .map((name) => this.value(name, way ? { format: way as Info["format"] } : {}, undefined, zone));
