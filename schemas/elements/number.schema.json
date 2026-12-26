@@ -29,6 +29,10 @@
       "type": "boolean",
       "description": "Without the unit."
     },
+    "change": {
+      "$ref": "../minutes.schema.json",
+      "description": "Instead of the value: by how many per cent it rose or fell in so many minutes, with an arrow. Nothing is there while that is less than 1 per cent or not known. The value has to keep its history."
+    },
     "align": {
       "type": "string",
       "enum": [

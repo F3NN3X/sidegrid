@@ -34,6 +34,23 @@
       "if": { "value": "set.cores", "not": "off" }
     },
     {
+      "type": "choice",
+      "id": "ramp",
+      "title": "Colours of the field",
+      "hint": "From little to much.",
+      "default": "theme",
+      "options": [
+        { "value": "theme", "title": "As the theme" },
+        { "value": "thermal", "title": "Thermal" },
+        { "value": "viridis", "title": "Viridis" },
+        { "value": "magma", "title": "Magma" },
+        { "value": "ice", "title": "Ice" },
+        { "value": "synth", "title": "Synth" },
+        { "value": "mono", "title": "Mono" }
+      ],
+      "if": { "value": "set.cores", "is": "field" }
+    },
+    {
       "type": "number",
       "id": "warm",
       "title": "Temperature is a warning from",
@@ -56,7 +73,8 @@
   ],
   "presets": [
     { "id": "field", "title": "Cores as a field", "settings": { "cores": "field" } },
-    { "id": "plain", "title": "Without cores", "settings": { "cores": "off" } }
+    { "id": "plain", "title": "Without cores", "settings": { "cores": "off" } },
+    { "id": "thermal", "title": "Cores from blue to red", "settings": { "cores": "field", "ramp": "thermal" } }
   ],
   "view": {
     "col": [
@@ -74,7 +92,8 @@
           {
             "col": [
               {
-                "stat": "cpus.{set.device}.temp", "levels": { "warning": "set.warm", "danger": "set.hot" },
+                "stat": "cpus.{set.device}.temp",
+                "levels": { "warning": "set.warm", "danger": "set.hot" },
                 "label": "Temp",
                 "if": { "value": "cpus.{set.device}.temp", "above": -1 }
               },
@@ -157,6 +176,7 @@
       {
         "heat": "cpu.{set.device}.cores",
         "of": "load",
+        "ramp": "set.ramp",
         "min": 0,
         "max": 100,
         "levels": "load",
@@ -174,6 +194,7 @@
       {
         "heat": "cpu.{set.device}.cores",
         "of": "clock",
+        "ramp": "set.ramp",
         "min": 0,
         "max": "auto",
         "unit": "Hz",
@@ -215,15 +236,15 @@
           "if": "cpus"
         },
         {
-        "col": [
-          { "text": "No processor readings", "size": "M", "lines": 2, "align": "center" },
-          { "text": "Needs a program that reads the sensors: Rust Panel or InfoPanel", "style": "label", "lines": 3, "align": "center" }
-        ],
-        "gap": 4,
-        "justify": "center",
-        "grow": 1,
-        "if": "!cpus"
-      }
+          "col": [
+            { "text": "No processor readings", "size": "M", "lines": 2, "align": "center" },
+            { "text": "Needs a program that reads the sensors: Rust Panel or InfoPanel", "style": "label", "lines": 3, "align": "center" }
+          ],
+          "gap": 4,
+          "justify": "center",
+          "grow": 1,
+          "if": "!cpus"
+        }
       ],
       "gap": 12
     }

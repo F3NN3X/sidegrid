@@ -95,8 +95,14 @@ impl Check<'_> {
                 }
             }
         }
-        if let Some(Value::String(name)) = object.get("minutes") {
-            self.number_name(name, &join(at, "minutes"));
+        if kind == "heat" {
+            let words = words_of("/$defs/Heat/properties/ramp/anyOf/0/enum");
+            self.word_or_name(object, "ramp", &words, "is a word for its colours", at);
+        }
+        for key in ["minutes", "change"] {
+            if let Some(Value::String(name)) = object.get(key) {
+                self.number_name(name, &join(at, key));
+            }
         }
         let lines = object.get("lines").and_then(Value::as_array);
         for (i, line) in lines.into_iter().flatten().enumerate() {
@@ -203,6 +209,14 @@ impl Check<'_> {
                         self.web(text, &here);
                     }
                 }
+                self.of_kind(
+                    object,
+                    "blink",
+                    &[Kind::Bool],
+                    "switches true or false",
+                    kind,
+                    at,
+                );
             }
             "symbol" => {
                 if let Some(text) = text.filter(|t| t.contains('{')) {
@@ -267,7 +281,16 @@ impl Check<'_> {
                     at,
                 );
             }
-            "trend" | "blocks" => self.history(kind, object, &here),
+            "number" if object.contains_key("change") => {
+                if let Some((info, name)) = &info {
+                    self.keeps(info, "a number with \"change\"", name, &here);
+                }
+            }
+            "trend" | "blocks" => {
+                self.history(kind, object, &here);
+                let bool = [Kind::Bool];
+                self.of_kind(object, "mirror", &bool, "switches true or false", kind, at);
+            }
             "rings" | "range" => {
                 self.several_numbers(kind, object, at);
                 let when = object.get("when").and_then(Value::as_array);
@@ -555,7 +578,7 @@ impl Check<'_> {
         }
     }
 
-    /// A trend and blocks draw readings that were kept.
+    /// A trend, blocks and how much a number changed are of readings that were kept.
     fn history(&mut self, kind: &str, object: &Object, here: &str) {
         let names: Vec<(String, String)> = match object.get(kind) {
             Some(Value::String(name)) => vec![(name.clone(), here.to_string())],
@@ -578,16 +601,46 @@ impl Check<'_> {
                 continue;
             }
             let series = kind == "trend" && info.kind == Kind::Series;
-            if !info.history && info.kind != Kind::Any && !series {
+            if !series {
                 let article = if kind == "trend" { "a trend" } else { "blocks" };
-                self.sink.error(
-                    Rule::Meaning,
-                    &at,
-                    format!(
-                        "{article} needs a value that keeps its history, and \"{name}\" doesn't"
-                    ),
-                    "add \"history\": true to the value in its source",
-                );
+                self.keeps(&info, article, &name, &at);
+            }
+        }
+    }
+
+    /// Says so when nothing is kept of a value that needs it.
+    fn keeps(&mut self, info: &Info, what: &str, name: &str, at: &str) {
+        if !info.history && info.kind != Kind::Any {
+            self.sink.error(
+                Rule::Meaning,
+                at,
+                format!("{what} needs a value that keeps its history, and \"{name}\" doesn't"),
+                "add \"history\": true to the value in its source",
+            );
+        }
+    }
+
+    /// The level lines through items side by side.
+    fn levels_across(&mut self, object: &Object, at: &str) {
+        let lines = object.get("lines").and_then(Value::as_array);
+        if lines.is_some()
+            && !(object.contains_key("along")
+                && object.get("across").and_then(Value::as_str) == Some("all"))
+        {
+            self.sink.error(
+                Rule::Meaning,
+                &join(at, "lines"),
+                "lines need items on one line, and a number that goes up from one to the next",
+                "add \"across\": \"all\", and the field with that number as \"along\"",
+            );
+        }
+        for (i, line) in lines.into_iter().flatten().enumerate() {
+            let here = format!("{}[{i}]", join(at, "lines"));
+            if let Some(label) = line.get("label").and_then(Value::as_str) {
+                self.template(label, &join(&here, "label"));
+            }
+            if let Some(condition) = line.get("if") {
+                self.condition(condition, &join(&here, "if"));
             }
         }
     }
@@ -645,6 +698,10 @@ impl Check<'_> {
         }
         if let Some(text) = object.get("empty").and_then(Value::as_str) {
             self.template(text, &join(at, "empty"));
+        }
+        if kind == "repeat" {
+            field(self, "along", Some(&NUMBERS));
+            self.levels_across(object, at);
         }
         let per_connection = object.get("repeat").and_then(Value::as_str) == Some("connections");
         self.per_connection += usize::from(per_connection);

@@ -4181,6 +4181,25 @@
         "square": {
           "type": "boolean",
           "description": "Every place is a square."
+        },
+        "ramp": {
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "thermal",
+                "viridis",
+                "magma",
+                "ice",
+                "synth",
+                "mono"
+              ]
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "A scale of several colours from weak to strong, the same ones a spectrum can have, instead of one colour and that of its level. Left out, and with a word that isn't known, such as theme, it is as the theme has it."
         }
       },
       "required": [
@@ -5478,6 +5497,10 @@
         "bare": {
           "type": "boolean",
           "description": "Without the unit."
+        },
+        "change": {
+          "$ref": "#/$defs/Minutes",
+          "description": "Instead of the value: by how many per cent it rose or fell in so many minutes, with an arrow. Nothing is there while that is less than 1 per cent or not known. The value has to keep its history."
         },
         "align": {
           "type": "string",
@@ -6991,6 +7014,62 @@
             }
           ],
           "description": "With auto or all: how wide each is at least, in px."
+        },
+        "along": {
+          "$ref": "#/$defs/Id",
+          "description": "With lines: the field with a number that goes up from item to item, such as where each bar begins."
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "RepeatLine",
+            "description": "A level line across items that lie side by side.",
+            "properties": {
+              "at": {
+                "oneOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "$ref": "#/$defs/ValueName"
+                  }
+                ],
+                "description": "Where it lies, on the scale of along: a number, or a value. One before the first item or that isn't known isn't drawn, and one after the last lies at the end."
+              },
+              "per": {
+                "type": "number",
+                "description": "It lies at this divided by at. With 1000 a frame rate lies at the milliseconds of its frames."
+              },
+              "label": {
+                "$ref": "#/$defs/Template",
+                "description": "What is written beside it."
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "dim",
+                  "lit",
+                  "ok",
+                  "info",
+                  "warning",
+                  "danger"
+                ],
+                "description": "Its colour. dim when left out."
+              },
+              "if": {
+                "$ref": "#/$defs/Condition",
+                "description": "Drawn only while this holds."
+              }
+            },
+            "required": [
+              "at"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Level lines through items on one line (across is all), such as what 60 frames a second takes. It needs along.",
+          "minItems": 1,
+          "maxItems": 4
         }
       },
       "required": [
@@ -9474,6 +9553,10 @@
           "$ref": "#/$defs/Template",
           "description": "The times in it are those of another time zone, such as Europe/Oslo. Empty: this PC's."
         },
+        "blink": {
+          "$ref": "#/$defs/SwitchOrName",
+          "description": "The colons in it are there one second and gone the next, as on a clock without seconds. They stand still with less movement."
+        },
         "align": {
           "type": "string",
           "enum": [
@@ -10861,6 +10944,10 @@
           "description": "Level lines, such as 60 and 144 Hz.",
           "minItems": 1,
           "maxItems": 4
+        },
+        "mirror": {
+          "$ref": "#/$defs/SwitchOrName",
+          "description": "The first value goes up from the middle and the others down from it, on one scale, such as download and upload. With one value it does nothing."
         }
       },
       "required": [
@@ -11315,7 +11402,7 @@
     },
     "Web": {
       "title": "Web",
-      "description": "A web page in a closed frame. Its scripts and forms work, but it has no sign-in of yours, no camera, microphone or sound of its own, opens no window and can't reach the page around it. Only https, or an address on your own network that is listed in settings.json under network.pages. Of what this PC knows nothing can be in the address, only what the user types or chooses in a setting. Some sites refuse to be shown in a frame.",
+      "description": "A web page in a closed frame. Its scripts and forms work, but it has no sign-in of yours, no camera, microphone or sound of its own, opens no window and can't reach the page around it. Only https, or an address on your own network that is listed in settings.json under network.pages. Of what this PC knows nothing can be in the address, only what the user types or chooses in a setting. A link to a video on YouTube shows the video alone, which can fill the display. Some sites refuse to be shown in a frame.",
       "type": "object",
       "properties": {
         "id": {

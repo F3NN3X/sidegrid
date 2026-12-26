@@ -1,9 +1,11 @@
 import { memo, useMemo } from "react";
 import type { Repeat } from "../../../formats/types";
 import { Element } from "../../element";
+import { roomOf } from "../../fit/rows";
 import type { Scope } from "../../scope";
 import { within } from "../../theme/paint";
 import { mark } from "../../write";
+import { Line } from "../text/text";
 import { List } from "./list";
 
 /** What the state of a list says is said of each of its rows. */
@@ -29,12 +31,60 @@ const Item = memo(function Item({ spec, scope }: { spec: Repeat; scope: Scope })
   );
 });
 
+/** How far along the items a number lies, in items. `starts` are the numbers of the items, which go up. */
+export function placeOf(at: number, starts: number[]): number | undefined {
+  const i = starts.findLastIndex((start) => start <= at);
+  if (i < 0) return undefined;
+  const wide = (starts[i + 1] ?? 2 * starts[i] - (starts[i - 1] ?? starts[i] - 1)) - starts[i];
+  return i + Math.min((at - starts[i]) / (wide || 1), 1);
+}
+
+/** The level lines, over the items and out of their way. */
+function Lines({ spec, along, lines, scope }: { spec: Repeat; along: string; lines: Lined; scope: Scope }) {
+  const ref = useMemo(
+    () =>
+      scope.write((node: HTMLDivElement) => {
+        const starts = scope.field(spec.repeat, along);
+        const reads = lines.map(({ at, per, if: when }) => ({
+          at: typeof at === "string" ? scope.raw(at) : () => ({ value: at }),
+          per,
+          holds: when === undefined ? () => true : scope.condition(when),
+        }));
+        return (look) => {
+          const all = starts(look).map(({ value }) => Number(value));
+          // Of a list with more than there is room for only the first are there.
+          const shown = Math.min(all.length, roomOf(node.closest(".list") as Element));
+          reads.forEach(({ at, per, holds }, i) => {
+            const value = Number(at(look).value ?? Number.NaN);
+            const along = holds(look) ? placeOf(per === undefined ? value : per / value, all) : undefined;
+            const place = along === undefined || along > shown ? undefined : along / shown;
+            const line = node.children[i] as HTMLElement;
+            mark(line, "data-there", place === undefined ? undefined : place > 0.6 ? "late" : "");
+            if (place !== undefined) line.style.setProperty("--at", place.toFixed(4));
+          });
+        };
+      }),
+    [spec, along, lines, scope],
+  );
+  return (
+    <div className="levels" ref={ref}>
+      {lines.map(({ at, label, role = "dim" }, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: they never change.
+        <span key={`${at} ${i}`} data-role={role}>
+          {label && <Line part="label" template={label} size="XS" scope={scope} />}
+        </span>
+      ))}
+    </div>
+  );
+}
+type Lined = NonNullable<Repeat["lines"]>;
+
 const wayOf = (across: Repeat["across"]) =>
   across === "all" || across === "auto" || across === undefined ? across : "count";
 
 /** The same element for each item of a list: below each other, side by side, or on one line. */
 export function RepeatElement({ spec, scope }: { spec: Repeat; scope: Scope }) {
-  const { across, fill, aligned } = spec;
+  const { across, fill, aligned, along, lines } = spec;
   const start = useMemo(
     () => (node: HTMLDivElement) => {
       const { gap, wide, across } = spec;
@@ -69,8 +119,9 @@ export function RepeatElement({ spec, scope }: { spec: Repeat; scope: Scope }) {
     "data-fill": fill ? "" : undefined,
     "data-aligned": fill && aligned ? "" : undefined,
   };
+  const head = along && lines && across === "all" && <Lines spec={spec} along={along} lines={lines} scope={scope} />;
   return (
-    <List name={spec.repeat} spec={spec} scope={scope} kind="repeat" start={start} rest={rest}>
+    <List name={spec.repeat} spec={spec} scope={scope} kind="repeat" head={head} start={start} rest={rest}>
       {(own, key) => <Item key={key} spec={spec} scope={own} />}
     </List>
   );

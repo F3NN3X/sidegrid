@@ -12,7 +12,9 @@ export function mark(node: Element, name: string, value: string | undefined): bo
 export function say(node: Element, text: string): boolean {
   const own = node.firstChild;
   if ((own?.nodeValue ?? "") === text) return false;
-  if (own) own.nodeValue = text;
+  // A text whose colons stood apart is one again.
+  if (node.childElementCount) node.replaceChildren(text);
+  else if (own) own.nodeValue = text;
   else node.append(text);
   return true;
 }

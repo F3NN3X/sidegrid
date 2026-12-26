@@ -29,6 +29,25 @@
     "square": {
       "type": "boolean",
       "description": "Every place is a square."
+    },
+    "ramp": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "thermal",
+            "viridis",
+            "magma",
+            "ice",
+            "synth",
+            "mono"
+          ]
+        },
+        {
+          "$ref": "../value-name.schema.json"
+        }
+      ],
+      "description": "A scale of several colours from weak to strong, the same ones a spectrum can have, instead of one colour and that of its level. Left out, and with a word that isn't known, such as theme, it is as the theme has it."
     }
   },
   "required": [

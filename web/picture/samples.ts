@@ -333,7 +333,8 @@ const eventsOf = (sample: Sample) => {
     const [at, hours, title, place] = EVENTS[i % EVENTS.length];
     const start = midnight + (at + 72 * Math.floor(i / EVENTS.length)) * HOUR;
     const isLong = sample === "long";
-    const [day, last] = [Math.max(start, midnight), start + (hours - 24) * HOUR];
+    const day = Math.max(new Date(start).setHours(0, 0, 0, 0), midnight);
+    const last = start + (hours - 24) * HOUR;
     return {
       id: `sidegrid-${i + 1}`,
       title: isLong ? `${LONG} ${i + 1}` : title,
@@ -468,6 +469,8 @@ function rowsOf(name: string, value: Value, sample: Sample, known: Known): unkno
     const row = Object.fromEntries(fields);
     // Only the first of them is full before it begins again.
     if ("runs-out" in row && sample !== "missing") row["runs-out"] = i === 0 ? NOW + 41 * MINUTE : null;
+    // The day that is on the pictures is a Wednesday.
+    if (name === "calendar.weekdays") row.state = i === 2 ? "on" : "off";
     if ("left" in row && typeof row.used === "number") row.left = Math.max(100 - row.used, 0);
     // The first two are still there.
     if (name === "alerts.history" && i < 2) row.ended = null;

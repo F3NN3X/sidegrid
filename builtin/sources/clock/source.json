@@ -71,6 +71,17 @@
         },
         "at": {
           "type": "time"
+        },
+        "state": {
+          "type": "word",
+          "states": {
+            "ok": "ok",
+            "info": "info",
+            "warning": "warning",
+            "danger": "danger",
+            "on": "on",
+            "off": "off"
+          }
         }
       }
     },

@@ -156,11 +156,19 @@ const OF: Readonly<Record<string, Kind>> = {
       colour,
       align,
       f("lines", "At most so many lines", { is: "number", min: 1, max: 12 }),
+      byCard(f("blink", "Its colons blink", SWITCH)),
     ],
   },
   number: {
     shows: [need("number", "Value", value(...PLAIN))],
-    looks: [size, colour, align, f("bare", "Without its unit", SWITCH), format],
+    looks: [
+      size,
+      colour,
+      align,
+      f("bare", "Without its unit", SWITCH),
+      format,
+      byCard(f("change", "How much it changed", MINUTES, "Instead of the value, in per cent, over so many minutes.")),
+    ],
   },
   stat: {
     shows: [need("stat", "Value", value(...PLAIN)), label, icon],
@@ -202,6 +210,7 @@ const OF: Readonly<Record<string, Kind>> = {
       f("roles", "Colours", { is: "roles", of: "trend" }),
       colour,
       f("axis", "Shows the scale", SWITCH),
+      byCard(f("mirror", "The first goes up, the others down", SWITCH)),
       ...reading,
     ],
   },
@@ -211,6 +220,20 @@ const OF: Readonly<Record<string, Kind>> = {
     looks: [
       f("rows", "Rows", { is: "number", min: 1, max: 31 }),
       f("square", "Every place is a square", SWITCH),
+      byCard(
+        f(
+          "ramp",
+          "Colours",
+          choice({
+            thermal: "Thermal",
+            viridis: "Viridis",
+            magma: "Magma",
+            ice: "Ice",
+            synth: "Synth",
+            mono: "Mono",
+          }),
+        ),
+      ),
       ...reading,
     ],
   },

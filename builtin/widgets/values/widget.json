@@ -59,12 +59,22 @@
       "max": 1440,
       "default": 5,
       "if": { "value": "set.view", "is": "graphs" }
+    },
+    {
+      "type": "number",
+      "id": "change",
+      "title": "How much it changed in the last minutes",
+      "hint": "In per cent, for values that keep their history. 0 is not shown.",
+      "min": 0,
+      "max": 1440,
+      "default": 0
     }
   ],
   "presets": [
     { "id": "tiles", "title": "Tiles", "settings": { "view": "tiles" } },
     { "id": "rows", "title": "Rows", "settings": { "view": "rows" } },
-    { "id": "graphs", "title": "Tiles with a graph", "settings": { "view": "graphs" } }
+    { "id": "graphs", "title": "Tiles with a graph", "settings": { "view": "graphs" } },
+    { "id": "change", "title": "With how much they changed", "settings": { "view": "tiles", "change": 10 } }
   ],
   "pick": [
     {
@@ -102,6 +112,13 @@
               { "value": "{item}", "missing": true }
             ]
           }
+        },
+        {
+          "number": "{item}",
+          "change": "set.change",
+          "size": "XS",
+          "if": { "all": ["set.change", { "value": "{item}", "above": -1000000000000000 }] },
+          "drop": 2
         },
         {
           "text": "{{item}}",
@@ -145,6 +162,13 @@
           {
             "row": [
               { "text": "{item:label}", "grow": 1, "lines": 2 },
+              {
+                "number": "{item}",
+                "change": "set.change",
+                "size": "XS",
+                "if": { "all": ["set.change", { "value": "{item}", "above": -1000000000000000 }] },
+                "drop": 2
+              },
               {
                 "number": "{item}",
                 "size": "S",
@@ -200,6 +224,13 @@
           {
             "row": [
               { "text": "{item:label}", "lines": 2, "grow": 1 },
+              {
+                "number": "{item}",
+                "change": "set.change",
+                "size": "XS",
+                "if": { "all": ["set.change", { "value": "{item}", "above": -1000000000000000 }] },
+                "drop": 2
+              },
               {
                 "number": "{item}",
                 "size": "M",
@@ -262,6 +293,13 @@
               { "text": "{item:label}", "lines": 2, "grow": 1 },
               {
                 "number": "{item}",
+                "change": "set.change",
+                "size": "XS",
+                "if": { "all": ["set.change", { "value": "{item}", "above": -1000000000000000 }] },
+                "drop": 2
+              },
+              {
+                "number": "{item}",
                 "size": "S",
                 "if": {
                   "any": [
@@ -320,6 +358,13 @@
           {
             "row": [
               { "text": "{item:label}", "lines": 2, "grow": 1 },
+              {
+                "number": "{item}",
+                "change": "set.change",
+                "size": "XS",
+                "if": { "all": ["set.change", { "value": "{item}", "above": -1000000000000000 }] },
+                "drop": 2
+              },
               {
                 "number": "{item}",
                 "size": "S",

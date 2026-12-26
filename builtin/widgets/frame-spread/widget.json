@@ -18,8 +18,22 @@
         { "value": "1m", "title": "The last minute" },
         { "value": "5m", "title": "The last 5 minutes" }
       ]
+    },
+    {
+      "type": "choice",
+      "id": "lines",
+      "title": "Lines at",
+      "many": true,
+      "default": [],
+      "options": [
+        { "value": "60", "title": "60 frames a second" },
+        { "value": "120", "title": "120 frames a second" },
+        { "value": "low", "title": "The 1 % low" },
+        { "value": "worst", "title": "The 0.1 % low" }
+      ]
     }
   ],
+  "presets": [{ "id": "lines", "title": "With lines", "settings": { "lines": ["60", "120", "low"] } }],
   "pick": [
     { "below": { "width": 300, "height": 150 }, "use": "small" },
     { "below": { "height": 120 }, "use": "small" }
@@ -60,6 +74,31 @@
             "grow": 1,
             "gap": 3,
             "wide": 8,
+            "along": "from",
+            "lines": [
+              { "at": 60, "per": 1000, "label": "60 fps", "role": "info", "if": { "value": "set.lines", "has": "60" } },
+              {
+                "at": 120,
+                "per": 1000,
+                "label": "120 fps",
+                "role": "info",
+                "if": { "value": "set.lines", "has": "120" }
+              },
+              {
+                "at": "game.low",
+                "per": 1000,
+                "label": "1 %",
+                "role": "warning",
+                "if": { "value": "set.lines", "has": "low" }
+              },
+              {
+                "at": "game.worst",
+                "per": 1000,
+                "label": "0.1 %",
+                "role": "danger",
+                "if": { "value": "set.lines", "has": "worst" }
+              }
+            ],
             "overflow": "cut",
             "as": {
               "col": [
@@ -178,6 +217,33 @@
               "grow": 1,
               "gap": 1,
               "wide": 8,
+              "along": "from",
+              "lines": [
+                {
+                  "at": 60,
+                  "per": 1000,
+                  "role": "info",
+                  "if": { "value": "set.lines", "has": "60" }
+                },
+                {
+                  "at": 120,
+                  "per": 1000,
+                  "role": "info",
+                  "if": { "value": "set.lines", "has": "120" }
+                },
+                {
+                  "at": "game.low",
+                  "per": 1000,
+                  "role": "warning",
+                  "if": { "value": "set.lines", "has": "low" }
+                },
+                {
+                  "at": "game.worst",
+                  "per": 1000,
+                  "role": "danger",
+                  "if": { "value": "set.lines", "has": "worst" }
+                }
+              ],
               "overflow": "cut",
               "as": {
                 "col": [

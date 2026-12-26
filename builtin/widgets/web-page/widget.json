@@ -18,7 +18,7 @@
       "type": "text",
       "id": "url",
       "title": "Address",
-      "hint": "It starts with https://. Some sites refuse to be shown like this.",
+      "hint": "It starts with https://. A link to a YouTube video shows the video. Some sites refuse to be shown like this.",
       "default": ""
     },
     {

@@ -23,13 +23,18 @@
       "id": "chart",
       "title": "Download and upload",
       "default": "together",
-      "options": [{ "value": "together", "title": "In one graph" }, { "value": "apart", "title": "In a graph each" }],
+      "options": [
+        { "value": "together", "title": "In one graph" },
+        { "value": "mirror", "title": "Download up, upload down" },
+        { "value": "apart", "title": "In a graph each" }
+      ],
       "if": "set.graph"
     }
   ],
   "presets": [
     { "id": "graph", "title": "With a graph", "settings": { "graph": true } },
-    { "id": "apart", "title": "Two graphs", "settings": { "graph": true, "chart": "apart" } }
+    { "id": "apart", "title": "Two graphs", "settings": { "graph": true, "chart": "apart" } },
+    { "id": "mirror", "title": "Download up, upload down", "settings": { "graph": true, "chart": "mirror" } }
   ],
   "view": {
     "col": [
@@ -65,6 +70,15 @@
         "grow": 1,
         "drop": 1,
         "if": { "all": ["set.graph", { "value": "set.chart", "is": "together" }] }
+      },
+      {
+        "trend": ["net.adapters.{set.adapter}.down", "net.adapters.{set.adapter}.up"],
+        "mirror": true,
+        "roles": ["series-1", "series-2"],
+        "names": ["Download", "Upload"],
+        "grow": 1,
+        "drop": 1,
+        "if": { "all": ["set.graph", { "value": "set.chart", "is": "mirror" }] }
       },
       {
         "col": [

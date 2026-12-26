@@ -6,6 +6,27 @@
   "size": { "min": { "width": 180, "height": 110 }, "usual": { "width": 380, "height": 260 } },
   "needs": "power.parts",
   "idle": "No power readings",
+  "settings": [
+    {
+      "type": "number",
+      "id": "limit",
+      "title": "What your power supply gives",
+      "hint": "A bar says how much of it the processor and the graphics card take. The rest of the PC isn't counted. 0 is none.",
+      "min": 0,
+      "max": 5000,
+      "step": 50,
+      "default": 0,
+      "unit": "W"
+    },
+    {
+      "type": "switch",
+      "id": "stats",
+      "title": "Lowest, average and highest",
+      "hint": "Of the last day.",
+      "default": false
+    }
+  ],
+  "presets": [{ "id": "limit", "title": "Against the power supply", "settings": { "limit": 750, "stats": true } }],
   "view": {
     "col": [
       { "heading": "Power", "icon": "bolt", "id": "heading", "optional": "Heading", "drop": 2 },
@@ -16,6 +37,31 @@
         ],
         "gap": 16,
         "grow": 1
+      },
+      {
+        "col": [
+          {
+            "row": [
+              { "text": "Processor and graphics card, of the supply", "style": "label", "grow": 1 },
+              { "text": "{power.total} of {set.limit} W" }
+            ],
+            "gap": 8
+          },
+          { "bar": "power.total", "min": 0, "max": "set.limit", "levels": "load", "size": "S" }
+        ],
+        "gap": 4,
+        "if": "set.limit",
+        "drop": 1
+      },
+      {
+        "row": [
+          { "stat": "power.total@min", "label": "Lowest", "over": true, "size": "S", "grow": 1 },
+          { "stat": "power.total@mean", "label": "Average", "over": true, "size": "S", "grow": 1 },
+          { "stat": "power.total@max", "label": "Highest", "over": true, "size": "S", "grow": 1 }
+        ],
+        "gap": 12,
+        "if": "set.stats",
+        "drop": 3
       },
       { "share": "power.parts", "of": "power", "size": "M", "id": "power-share", "optional": "Shares", "drop": 3 },
       {

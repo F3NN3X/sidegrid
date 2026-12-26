@@ -8,6 +8,7 @@
   "idle": "No game is running",
   "hint": "Needs a program that reads the sensors: Rust Panel or InfoPanel",
   "settings": [
+    { "type": "switch", "id": "temp", "title": "Temperature of the graphics card", "default": false },
     {
       "type": "choice",
       "id": "gpu",
@@ -306,6 +307,13 @@
         "id": "memory",
         "optional": "Graphics memory",
         "drop": 4
+      },
+      {
+        "stat": "gpu.temp",
+        "label": "Graphics card, temp",
+        "size": "S",
+        "if": { "all": ["set.temp", { "value": "gpu.temp", "above": -1 }] },
+        "drop": 3
       }
     ],
     "gap": 8

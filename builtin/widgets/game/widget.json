@@ -17,6 +17,17 @@
       "if": "set.picture",
       "default": "banner",
       "options": [{ "value": "banner", "title": "Banner" }, { "value": "poster", "title": "Poster" }]
+    },
+    {
+      "type": "choice",
+      "id": "also",
+      "title": "Also show",
+      "many": true,
+      "default": [],
+      "options": [
+        { "value": "started", "title": "When the session began" },
+        { "value": "latest", "title": "Latest achievement" }
+      ]
     }
   ],
   "view": {
@@ -51,6 +62,13 @@
           {
             "col": [
               { "stat": "steam.played", "label": "Played", "if": { "value": "steam.played", "above": -1 } },
+              {
+                "stat": "steam.started",
+                "label": "Playing since",
+                "format": "clock",
+                "if": { "all": [{ "value": "set.also", "has": "started" }, "steam.started"] },
+                "drop": 2
+              },
               {
                 "stat": "steam.today",
                 "label": "All games today",
@@ -88,6 +106,21 @@
             "id": "achievements",
             "optional": "Achievements",
             "drop": 2
+          },
+          {
+            "row": [
+              { "image": "steam.latest.picture", "style": "cover", "size": "M", "if": "steam.latest.picture" },
+              {
+                "col": [{ "text": "Latest achievement", "style": "label", "size": "XS" }, { "text": "{steam.latest}" }],
+                "gap": 0,
+                "grow": 1,
+                "justify": "center"
+              }
+            ],
+            "gap": 8,
+            "align": "center",
+            "if": { "all": [{ "value": "set.also", "has": "latest" }, "steam.latest"] },
+            "drop": 3
           }
         ],
         "gap": 8,

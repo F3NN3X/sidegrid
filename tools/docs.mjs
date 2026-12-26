@@ -292,7 +292,7 @@ const PAGES = [
         note: "A command with what it needs to know, from the widget `deck`:",
         second: {
           file: "builtin/widgets/value/widget.json",
-          at: "settings.3.if",
+          at: "settings.4.if",
           note: "A condition that compares: this setting shows while the setting `style` is `gauge`. From the widget `value`:",
         },
       },

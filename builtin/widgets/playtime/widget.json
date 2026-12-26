@@ -7,6 +7,11 @@
   "needs": "steam.name",
   "idle": "Nothing from Steam",
   "hint": "Sign in to Steam under Connections, or see there what is wrong",
+  "settings": [
+    { "type": "switch", "id": "average", "title": "Average session", "default": false },
+    { "type": "switch", "id": "all", "title": "Time in all, for each game", "default": false }
+  ],
+  "presets": [{ "id": "more", "title": "With more figures", "settings": { "average": true, "all": true } }],
   "view": {
     "col": [
       {
@@ -29,6 +34,15 @@
             "id": "sessions",
             "optional": "Sessions",
             "drop": 3
+          },
+          {
+            "stat": "steam.average",
+            "label": "Average session",
+            "over": true,
+            "size": "L",
+            "grow": 1,
+            "if": { "all": ["set.average", "steam.average"] },
+            "drop": 2
           }
         ],
         "gap": 24,
@@ -39,11 +53,23 @@
         "table": "steam.recent",
         "grow": 1,
         "empty": "Nothing played in the last two weeks",
-        "if": { "value": "steam.recent.time", "above": -1 },
+        "if": { "all": ["!set.all", { "value": "steam.recent.time", "above": -1 }] },
         "columns": [
           { "cell": { "swatch": "n" } },
           { "cell": { "text": "{item.name}" }, "grow": 1 },
           { "cell": { "text": "{item.two}" }, "align": "end" }
+        ]
+      },
+      {
+        "table": "steam.recent",
+        "grow": 1,
+        "empty": "Nothing played in the last two weeks",
+        "if": { "all": ["set.all", { "value": "steam.recent.time", "above": -1 }] },
+        "columns": [
+          { "cell": { "swatch": "n" } },
+          { "cell": { "text": "{item.name}" }, "grow": 1 },
+          { "cell": { "text": "{item.two}" }, "align": "end" },
+          { "cell": { "text": "{item.all} in all", "style": "label" }, "align": "end", "drop": 3 }
         ]
       },
       {

@@ -107,7 +107,19 @@
       "hint": "Achievements, games and friends.",
       "default": true
     },
-    { "type": "switch", "id": "news", "title": "News", "if": { "value": "set.look", "is": "all" }, "default": true }
+    { "type": "switch", "id": "news", "title": "News", "if": { "value": "set.look", "is": "all" }, "default": true },
+    {
+      "type": "choice",
+      "id": "also",
+      "title": "Also show",
+      "many": true,
+      "default": [],
+      "options": [
+        { "value": "started", "title": "When the session began" },
+        { "value": "latest", "title": "Latest achievement" }
+      ],
+      "if": { "value": "set.look", "is": ["picture", "poster", "all"] }
+    }
   ],
   "presets": [
     { "id": "poster", "title": "Poster", "settings": { "look": "poster" } },
@@ -168,7 +180,31 @@
           },
           {
             "row": [
+              { "image": "steam.latest.picture", "style": "cover", "size": "M", "if": "steam.latest.picture" },
+              {
+                "col": [{ "text": "Latest achievement", "style": "label", "size": "XS" }, { "text": "{steam.latest}" }],
+                "gap": 0,
+                "grow": 1,
+                "justify": "center"
+              }
+            ],
+            "gap": 8,
+            "align": "center",
+            "if": { "all": [{ "value": "set.also", "has": "latest" }, "steam.latest"] },
+            "drop": 4
+          },
+          {
+            "row": [
               { "stat": "game.fps", "label": "Frame rate", "over": true, "size": "L", "grow": 1, "if": "game.running" },
+              {
+                "stat": "steam.started",
+                "label": "Playing since",
+                "over": true,
+                "size": "L",
+                "grow": 1,
+                "if": { "all": [{ "value": "set.also", "has": "started" }, "steam.started"] },
+                "drop": 4
+              },
               {
                 "stat": "steam.played",
                 "label": "Played",
@@ -239,6 +275,12 @@
                   "col": [
                     { "stat": "steam.session", "label": "Session", "if": "steam.session", "drop": 3 },
                     {
+                      "stat": "steam.started",
+                      "label": "Playing since",
+                      "if": { "all": [{ "value": "set.also", "has": "started" }, "steam.started"] },
+                      "drop": 4
+                    },
+                    {
                       "stat": "steam.played",
                       "label": "Played",
                       "if": { "value": "steam.played", "above": -1 },
@@ -265,6 +307,24 @@
                   "id": "achievements",
                   "optional": "Achievements",
                   "drop": 2
+                },
+                {
+                  "row": [
+                    { "image": "steam.latest.picture", "style": "cover", "size": "M", "if": "steam.latest.picture" },
+                    {
+                      "col": [
+                        { "text": "Latest achievement", "style": "label", "size": "XS" },
+                        { "text": "{steam.latest}" }
+                      ],
+                      "gap": 0,
+                      "grow": 1,
+                      "justify": "center"
+                    }
+                  ],
+                  "gap": 8,
+                  "align": "center",
+                  "if": { "all": [{ "value": "set.also", "has": "latest" }, "steam.latest"] },
+                  "drop": 4
                 }
               ],
               "gap": 8,
@@ -591,6 +651,24 @@
             },
             {
               "row": [
+                { "image": "steam.latest.picture", "style": "cover", "size": "M", "if": "steam.latest.picture" },
+                {
+                  "col": [
+                    { "text": "Latest achievement", "style": "label", "size": "XS" },
+                    { "text": "{steam.latest}" }
+                  ],
+                  "gap": 0,
+                  "grow": 1,
+                  "justify": "center"
+                }
+              ],
+              "gap": 8,
+              "align": "center",
+              "if": { "all": [{ "value": "set.also", "has": "latest" }, "steam.latest"] },
+              "drop": 4
+            },
+            {
+              "row": [
                 {
                   "stat": "steam.played",
                   "label": "Played",
@@ -598,6 +676,15 @@
                   "size": "M",
                   "grow": 1,
                   "if": { "value": "steam.played", "above": -1 }
+                },
+                {
+                  "stat": "steam.started",
+                  "label": "Playing since",
+                  "over": true,
+                  "size": "M",
+                  "grow": 1,
+                  "if": { "all": [{ "value": "set.also", "has": "started" }, "steam.started"] },
+                  "drop": 4
                 },
                 {
                   "stat": "steam.session",

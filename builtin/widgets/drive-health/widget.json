@@ -24,9 +24,20 @@
       "auto": true,
       "default": "auto",
       "if": { "value": "set.view", "is": "one" }
+    },
+    {
+      "type": "switch",
+      "id": "more",
+      "title": "More of the drive",
+      "hint": "What was read from it, how often it was switched on, and how near its temperature is to its limit.",
+      "default": false,
+      "if": { "value": "set.view", "is": "one" }
     }
   ],
-  "presets": [{ "id": "one", "title": "One drive", "settings": { "view": "one" } }],
+  "presets": [
+    { "id": "one", "title": "One drive", "settings": { "view": "one" } },
+    { "id": "more", "title": "All about one drive", "settings": { "view": "one", "more": true } }
+  ],
   "pick": [
     { "below": { "width": 400 }, "if": { "value": "set.view", "is": "one" }, "use": "one-narrow" },
     { "if": { "value": "set.view", "is": "one" }, "use": "one" }
@@ -122,6 +133,16 @@
                     "if": { "value": "item.temp", "above": -1 }
                   },
                   {
+                    "bar": "item.temp",
+                    "min": 0,
+                    "max": "item.limit",
+                    "levels": { "lit": 1000 },
+                    "state": { "danger": { "value": "item.temp", "above": "item.limit" } },
+                    "size": "S",
+                    "if": { "all": ["set.more", "item.limit", { "value": "item.temp", "above": -1 }] },
+                    "drop": 5
+                  },
+                  {
                     "stat": "item.spare",
                     "label": "Spare",
                     "if": { "value": "item.spare", "above": -1 },
@@ -138,12 +159,24 @@
                     "drop": 2
                   },
                   {
+                    "stat": "item.read-total",
+                    "label": "Read",
+                    "if": { "all": ["set.more", { "value": "item.read-total", "above": -1 }] },
+                    "drop": 2
+                  },
+                  {
                     "stat": "item.hours",
                     "label": "On for",
                     "if": { "value": "item.hours", "above": -1 },
                     "id": "hours",
                     "optional": "On for",
                     "drop": 1
+                  },
+                  {
+                    "stat": "item.cycles",
+                    "label": "Switched on",
+                    "if": { "all": ["set.more", { "value": "item.cycles", "above": -1 }] },
+                    "drop": 2
                   }
                 ],
                 "grow": 1,
@@ -201,6 +234,16 @@
                     "if": { "value": "item.temp", "above": -1 }
                   },
                   {
+                    "bar": "item.temp",
+                    "min": 0,
+                    "max": "item.limit",
+                    "levels": { "lit": 1000 },
+                    "state": { "danger": { "value": "item.temp", "above": "item.limit" } },
+                    "size": "S",
+                    "if": { "all": ["set.more", "item.limit", { "value": "item.temp", "above": -1 }] },
+                    "drop": 5
+                  },
+                  {
                     "stat": "item.spare",
                     "label": "Spare",
                     "if": { "value": "item.spare", "above": -1 },
@@ -217,12 +260,24 @@
                     "drop": 2
                   },
                   {
+                    "stat": "item.read-total",
+                    "label": "Read",
+                    "if": { "all": ["set.more", { "value": "item.read-total", "above": -1 }] },
+                    "drop": 2
+                  },
+                  {
                     "stat": "item.hours",
                     "label": "On for",
                     "if": { "value": "item.hours", "above": -1 },
                     "id": "hours",
                     "optional": "On for",
                     "drop": 1
+                  },
+                  {
+                    "stat": "item.cycles",
+                    "label": "Switched on",
+                    "if": { "all": ["set.more", { "value": "item.cycles", "above": -1 }] },
+                    "drop": 2
                   }
                 ],
                 "grow": 3,
