@@ -395,6 +395,29 @@ fn a_source_that_hangs_holds_up_no_end() {
 }
 
 #[test]
+fn a_source_has_the_name_the_user_gave_it_and_says_when_it_is_hidden() {
+    let (values, root) = server("sources");
+    let own = json!({ "format": 1, "sources": { "names": { "pc": "My tower" }, "hidden": ["pc", "gone"] } });
+    std::fs::create_dir_all(root.join("state")).expect("a folder");
+    std::fs::write(root.join("state/settings.json"), own.to_string()).expect("written");
+    values.read_settings();
+    let list = values.list();
+    let source = |id: &str| {
+        let all = list["sources"].as_array().expect("sources").iter();
+        all.clone().find(|one| one["id"] == id).expect("it").clone()
+    };
+    assert_eq!(source("pc")["title"], "My tower");
+    assert_eq!(source("pc")["given"], "This PC");
+    assert_eq!(source("pc")["hidden"], true);
+    assert_eq!(source("clock").get("hidden"), None);
+    // What it brings is all there: it is only not offered.
+    let values_of = list["values"].as_array().expect("values").iter();
+    assert!(values_of.clone().any(|one| one["id"] == "cpu.load"));
+    values.history.close();
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
 fn only_a_name_or_a_prefix_asks_for_meters() {
     let asked =
         |names: &[&str]| Asked::from(Pattern::read_all(names.iter().copied()).expect("names"));

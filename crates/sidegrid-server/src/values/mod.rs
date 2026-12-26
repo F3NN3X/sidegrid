@@ -312,6 +312,9 @@ impl Values {
         if let Some(all) = list["values"].as_array_mut() {
             self.call(all);
         }
+        if let Some(all) = list["sources"].as_array_mut() {
+            self.call_sources(all);
+        }
         list
     }
 

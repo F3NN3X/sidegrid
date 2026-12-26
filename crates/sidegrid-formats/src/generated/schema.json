@@ -8210,6 +8210,40 @@
           },
           "maxProperties": 2000
         },
+        "sources": {
+          "type": "object",
+          "title": "SourceSettings",
+          "properties": {
+            "names": {
+              "type": "object",
+              "description": "The user's own names for sources, by the id of the source: people read this one wherever the source is named. Left out: each has the name it came with.",
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^[^\\s*,{}@]+$",
+                "maxLength": 200
+              },
+              "additionalProperties": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "pattern": "\\S"
+              },
+              "maxProperties": 500
+            },
+            "hidden": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[^\\s*,{}@]+$",
+                "maxLength": 200
+              },
+              "description": "The sources, by their ids, whose values aren't offered where one is chosen. What uses them goes on as it is. Left out: none.",
+              "maxItems": 500
+            }
+          },
+          "additionalProperties": false,
+          "description": "What the user calls the sources, and which are hidden."
+        },
         "updates": {
           "type": "object",
           "properties": {
@@ -18090,7 +18124,15 @@
               },
               "title": {
                 "type": "string",
-                "description": "The name people see."
+                "description": "The name people see: the user's own, when there is one."
+              },
+              "given": {
+                "type": "string",
+                "description": "The name it came with, when title is the user's own."
+              },
+              "hidden": {
+                "type": "boolean",
+                "description": "The user doesn't want its values offered where one is chosen. Left out: false."
               },
               "about": {
                 "type": "string",

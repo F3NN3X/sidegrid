@@ -6856,6 +6856,7 @@ export interface Settings {
   names?: {
     [k: string]: string;
   };
+  sources?: SourceSettings;
   updates?: UpdateSettings;
   safety?: SafetySettings;
   notices?: NoticeSettings;
@@ -7243,6 +7244,23 @@ export interface DataApi {
    * Where the program with the readings answers.
    */
   address: string;
+}
+/**
+ * What the user calls the sources, and which are hidden.
+ */
+export interface SourceSettings {
+  /**
+   * The user's own names for sources, by the id of the source: people read this one wherever the source is named. Left out: each has the name it came with.
+   */
+  names?: {
+    [k: string]: string;
+  };
+  /**
+   * The sources, by their ids, whose values aren't offered where one is chosen. What uses them goes on as it is. Left out: none.
+   *
+   * @maxItems 500
+   */
+  hidden?: string[];
 }
 /**
  * New versions of the app and of packages.
@@ -12340,9 +12358,17 @@ export interface WireSource {
    */
   id: string;
   /**
-   * The name people see.
+   * The name people see: the user's own, when there is one.
    */
   title: string;
+  /**
+   * The name it came with, when title is the user's own.
+   */
+  given?: string;
+  /**
+   * The user doesn't want its values offered where one is chosen. Left out: false.
+   */
+  hidden?: boolean;
   /**
    * What it brings.
    */

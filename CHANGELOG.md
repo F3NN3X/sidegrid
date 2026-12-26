@@ -4,6 +4,9 @@
 
 - Sidegrid and its Help name only Rust Panel for the sensors of your PC. They named InfoPanel too, and Sidegrid can't read InfoPanel 2.
 - A page can come by itself for the program you work in: a rule can ask for "Program in front". Choose it among the programs that run, or type its name. A touch on a display changes nothing about it, and what a window is called is never read.
+- What a widget opens by itself can be switched off on each card, in Edit under "Opens by itself".
+- A data source can have a name of your own, and its values can be left out of the list where you choose one: Data sources, All values, choose the source. Cards that use a hidden one go on.
+- Data sources has two settings that were only in the file: which processor, graphics card and network adapter Auto means, and from how many minutes before it an appointment is near.
 
 ## 2026.1226.3-beta.1, 26 December 2026
 

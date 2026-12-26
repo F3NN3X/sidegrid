@@ -28,7 +28,11 @@ fn read(store: &Store, (file, key, what): (&str, &str, &str)) -> Result<Value, N
     let own = own.unwrap_or_default();
     let is_whole = match &own {
         Value::Array(all) => key != "names" && all.iter().all(Value::is_object),
-        Value::Object(all) => key == "names" && all.values().all(Value::is_string),
+        Value::Object(all) if key == "names" => all.values().all(Value::is_string),
+        Value::Object(all) if key == "sources" => all.get("names").is_none_or(|names| {
+            let names = names.as_object();
+            names.is_some_and(|names| names.values().all(Value::is_string))
+        }),
         other => other.is_null(),
     };
     if is_whole { Ok(own) } else { Err(not()) }
@@ -68,6 +72,8 @@ pub fn words(store: &Store, pc: &str, known: &[&Known], with_names: bool) -> Res
     let connections = read(store, ("connections.json", "connections", "connections"))?;
     let displays = read(store, ("displays.json", "displays", "displays"))?;
     let values = read(store, ("settings.json", "names", "settings"))?;
+    let mut sources = read(store, ("settings.json", "sources", "settings"))?;
+    let sources = sources["names"].take();
     let mut own = Own::default();
     own.words.push(pc.to_string());
     let mut names = Vec::new();
@@ -102,7 +108,8 @@ pub fn words(store: &Store, pc: &str, known: &[&Known], with_names: bool) -> Res
     }
     let displays = displays.as_array().into_iter().flatten();
     names.extend(displays.filter_map(|one| Some(one["title"].as_str()?.to_string())));
-    let values = values.as_object().into_iter().flat_map(Map::values);
+    let values = [&values, &sources].into_iter().filter_map(Value::as_object);
+    let values = values.flat_map(Map::values);
     own.names
         .extend(values.filter_map(|name| Some(name.as_str()?.to_string())));
     if with_names {
