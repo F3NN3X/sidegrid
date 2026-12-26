@@ -12,6 +12,7 @@ impl Pc<'_> {
                 .iter()
                 .map(|s| trimmed(&s.name, &[" Used Space"]).unwrap_or_else(|| s.key.clone())),
         );
+        let volumes = self.volumes();
         let (mut rows, mut temps) = (Vec::new(), Vec::new());
         let (mut reads, mut writes) = (Vec::new(), Vec::new());
         for (sensor, name) in found.iter().zip(&names) {
@@ -62,6 +63,14 @@ impl Pc<'_> {
                 ("write", write.map(finite)),
                 ("busy", at("_total_activity", "%").map(finite)),
                 ("written", at("_data_written", "iB").map(finite)),
+                ("read-total", at("_data_read", "iB").map(finite)),
+                ("cycles", at("_power_on_count", "").map(finite)),
+                (
+                    "format",
+                    total
+                        .and_then(|total| format_of(&volumes, total))
+                        .map(Value::from),
+                ),
                 ("hours", hours.map(finite)),
                 ("spare", at("_available_spare", "%").map(finite)),
                 ("limit", limit.map(finite)),
@@ -91,4 +100,32 @@ impl Pc<'_> {
         );
         temps
     }
+
+    /// The volumes that InfoPanel's own plugin knows, each with its size and how it is formatted. They have letters, and no drive.
+    fn volumes(&self) -> Vec<(f64, String)> {
+        let all = self.by_key.keys();
+        let ids = all.filter_map(|key| {
+            key.strip_prefix(VOLUMES)?
+                .strip_suffix(".format")
+                .filter(|id| !id.contains('.'))
+        });
+        let one = |id: &str| {
+            let of = |what: &str| self.by_key.get(format!("{VOLUMES}{id}.{what}").as_str());
+            let format = of("format")?.text.as_deref()?.trim();
+            let size = of("total_size")?.base().filter(|size| *size > 0.0)?;
+            (!format.is_empty() && format != "-").then(|| (size, format.to_string()))
+        };
+        ids.filter_map(one).collect()
+    }
+}
+
+const VOLUMES: &str = "plugins.drive-info-plugin.";
+
+/// How the drive of this size is formatted: when one volume is as large as it, or several that are all formatted the same. Sizes are
+/// rounded, so a hundredth is no difference.
+fn format_of(volumes: &[(f64, String)], total: f64) -> Option<String> {
+    let is_as_large = |(size, _): &&(f64, String)| (size / total - 1.0).abs() < 0.01;
+    let mut own = volumes.iter().filter(is_as_large).map(|(_, format)| format);
+    let first = own.next()?;
+    own.all(|other| other == first).then(|| first.clone())
 }

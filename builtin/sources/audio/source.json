@@ -11,6 +11,19 @@
       "label": "Sound by pitch of one output, by its id",
       "type": "series"
     },
+    "audio.microphone.*": {
+      "label": "A microphone's sound in 32 pitches, up to 20 times a second",
+      "type": "series",
+      "private": true
+    },
+    "audio.soloed": {
+      "label": "What sounds alone, by its id",
+      "type": "id"
+    },
+    "audio.silenced": {
+      "label": "How many are muted by a solo",
+      "format": "int"
+    },
     "audio.id": {
       "label": "Output in use, as in the list of them",
       "type": "id"
@@ -37,6 +50,9 @@
           "unit": "%",
           "min": 0,
           "max": 100
+        },
+        "icon": {
+          "type": "text"
         },
         "muted": {
           "type": "bool"
@@ -73,6 +89,9 @@
           "min": 0,
           "max": 100
         },
+        "icon": {
+          "type": "text"
+        },
         "muted": {
           "type": "bool"
         },
@@ -108,6 +127,9 @@
           "min": 0,
           "max": 100
         },
+        "icon": {
+          "type": "text"
+        },
         "muted": {
           "type": "bool"
         },
@@ -142,6 +164,9 @@
           "unit": "%",
           "min": 0,
           "max": 100
+        },
+        "icon": {
+          "type": "text"
         },
         "muted": {
           "type": "bool"
@@ -213,6 +238,12 @@
     },
     "audio.solo": {
       "title": "Mute everything else",
+      "with": {
+        "channel": { "type": "text", "required": true }
+      }
+    },
+    "audio.solo-all": {
+      "title": "Mute all other apps and every microphone",
       "with": {
         "channel": { "type": "text", "required": true }
       }

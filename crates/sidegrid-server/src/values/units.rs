@@ -10,6 +10,7 @@ pub fn units(setting: impl Fn(&str) -> Option<Value>) -> Value {
     json!({
         "temperature": chosen("temperature").unwrap_or("C".into()),
         "wind": chosen("wind").unwrap_or("m/s".into()),
+        "network": chosen("network").unwrap_or("B/s".into()),
         "clock": chosen("clock").unwrap_or(clock.into()),
         "showSeconds": chosen("showSeconds").unwrap_or(true.into()),
         "date": chosen("date").unwrap_or_else(|| locale::language().into()),

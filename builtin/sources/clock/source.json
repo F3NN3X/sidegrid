@@ -52,6 +52,9 @@
             "on": "on",
             "off": "off"
           }
+        },
+        "this-week": {
+          "type": "bool"
         }
       }
     },

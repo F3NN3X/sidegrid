@@ -20,6 +20,13 @@ const WORST: [&str; 2] = ["fps-low-0.1", "0.1% low"];
 const NAME: &str = "game";
 const TITLE: [&str; 2] = ["window-title", "windowtitle"];
 const LIMIT: [&str; 2] = ["gpu-limit", "gpu limit"];
+const MEAN: [&str; 2] = ["fps-avg", "avg-fps"];
+const LOWEST: [&str; 2] = ["fps-min", "min-fps"];
+const HIGHEST: [&str; 2] = ["fps-max", "max-fps"];
+const LATENCY: [&str; 2] = ["display-latency", "display latency"];
+/// Only one of the plugins knows these two, so they are taken from any. What the PresentMon ones call `resolution` is the display's.
+const API: &str = "graphics-api";
+const RESOLUTION: &str = "game-resolution";
 const HISTORY: &str = "frametime-history";
 const CARD: &str = "gpu-name";
 const POWER_LIMIT: [&str; 2] = ["gpu-power-limit", "gpu power limit"];
@@ -39,6 +46,30 @@ pub struct Game {
     running: Option<Instant>,
     idle: Option<Instant>,
     frames: Frames,
+    /// One reading a second, for a program that doesn't give every frame.
+    seconds: Frames,
+    rates: Rates,
+}
+
+/// The frame rates of this game since it was first seen, for a plugin that doesn't keep them itself.
+#[derive(Debug, Default)]
+struct Rates {
+    sum: f64,
+    count: u32,
+    ends: Option<(f64, f64)>,
+}
+
+impl Rates {
+    fn add(&mut self, rate: f64) {
+        self.sum += rate;
+        self.count += 1;
+        let (low, high) = self.ends.unwrap_or((rate, rate));
+        self.ends = Some((low.min(rate), high.max(rate)));
+    }
+
+    fn mean(&self) -> Option<f64> {
+        (self.count > 0).then(|| (self.sum / f64::from(self.count) * 10.0).round() / 10.0)
+    }
 }
 
 /// When an answer came, by both clocks.
@@ -72,6 +103,8 @@ impl Game {
             self.since = is_seen.then_some(now.unix);
             self.name = None;
             self.frames.clear();
+            self.seconds.clear();
+            self.rates = Rates::default();
         }
         self.name = name.or(self.name.as_ref()).cloned();
         self.running = Some(now.at);
@@ -137,7 +170,6 @@ pub fn readings(
     let key = prefix.as_ref().map(|prefix| format!("{prefix}{HISTORY}"));
     let mut tables = answer.tables.iter();
     let table = tables.find(|(of, _)| Some(of) == key.as_ref());
-    // One reading now and then says nothing of the frames between: without the table there is no spread.
     match table {
         Some((_, table)) if running && (wants_each || !wanted.is_empty()) => {
             // A game that stands still has an empty one, and goes on from the last.
@@ -147,6 +179,28 @@ pub fn readings(
         }
         _ => game.frames.rest(),
     }
+    // Without the table each second counts as its one reading says.
+    if let (true, None, Some(took)) = (running, table, frametime.or(rate.map(|fps| 1000.0 / fps))) {
+        game.seconds.reading(took, now.at);
+    }
+    if let Some(rate) = rate {
+        game.rates.add(rate);
+    }
+    let own = |kept: Option<f64>| kept.filter(|_| running);
+    let session = |names: &[&str], kept: Option<f64>| own(fps(names).or(kept));
+    let any = |name: &str| {
+        let ends = CONTAINERS.map(|container| format!("{container}{name}"));
+        let is_it = |s: &&Sensor| {
+            ends.iter()
+                .any(|end| s.key.to_ascii_lowercase().ends_with(end))
+        };
+        let said = |s: &Sensor| Some(s.text.as_deref()?.trim().to_string());
+        let mut all = sensors.iter().filter(is_it).filter_map(said);
+        let is_empty = |t: &String| {
+            ["", "-", "unknown", "n/a", "0 x 0", "0x0"].contains(&t.to_ascii_lowercase().as_str())
+        };
+        all.find(|text| !is_empty(text)).filter(|_| running)
+    };
     let limit = text(&LIMIT).filter(|_| running);
     let number = |name: &str, number: Option<f64>| {
         number.map_or_else(|| Reading::empty(name), |n| Reading::number(name, n))
@@ -161,18 +215,44 @@ pub fn readings(
         Reading::new("game.name", name),
         Reading::new("game.since", game.since.filter(|_| running)),
         number("game.fps", rate),
+        number("game.fps.mean", session(&MEAN, game.rates.mean())),
+        number(
+            "game.fps.min",
+            session(&LOWEST, game.rates.ends.map(|(low, _)| low)),
+        ),
+        number(
+            "game.fps.max",
+            session(&HIGHEST, game.rates.ends.map(|(_, high)| high)),
+        ),
         number("game.low", fps(&LOW)),
         number("game.worst", fps(&WORST)),
         number("game.frametime", frametime),
+        number(
+            "game.latency",
+            own(get(&LATENCY, "s")
+                .and_then(|s| s.number)
+                .filter(|ms| *ms > 0.0)),
+        ),
+        Reading::new("game.api", any(API)),
+        Reading::new(
+            "game.resolution",
+            any(RESOLUTION).map(|size| size.replace(' ', "")),
+        ),
         Reading::new("game.limit", limit.as_ref().map(word)),
         Reading::new("game.why", limit),
         Reading::new("game.every", prefix.as_ref().map(|_| table.is_some())),
     ];
-    let each = (running && wants_each).then(|| game.frames.each(now.at));
+    let has_each = table.is_some();
+    let each = (running && has_each && wants_each).then(|| game.frames.each(now.at));
     out.push(Reading::new(EACH, each.filter(|all| !all.is_empty())));
     for (name, span) in SPANS {
         let is_wanted = wanted.iter().any(|(wanted, _)| *wanted == name);
-        let rows = (running && is_wanted).then(|| game.frames.spread(span, now.at));
+        let from = if has_each {
+            &game.frames
+        } else {
+            &game.seconds
+        };
+        let rows = (running && is_wanted).then(|| from.spread(span, now.at));
         let rows = rows.filter(|rows| !rows.is_empty());
         out.push(Reading::new(name, rows));
     }
@@ -265,6 +345,17 @@ mod tests {
             sensor("RustPanel.FPS.fps.frametime", "ms", Some(6.9), None),
             sensor("RustPanel.FPS.fps.window-title", "", None, Some("Game")),
             sensor("RustPanel.FPS.fps.gpu-limit", "", None, Some("GPU bound")),
+            sensor("RustPanel.FPS.fps.fps-avg", "FPS", Some(120.0), None),
+            sensor("RustPanel.FPS.fps.display-latency", "ms", Some(21.5), None),
+            sensor("RustPanel.FPS.fps.graphics-api", "", None, Some("-")),
+            sensor("RustPanel.RTSS.rtss.graphics-api", "", None, Some("Vulkan")),
+            sensor("RustPanel.FPS.fps.resolution", "", None, Some("1 x 1")),
+            sensor(
+                "RustPanel.RTSS.rtss.game-resolution",
+                "",
+                None,
+                Some("1920 x 1080"),
+            ),
         ];
         let infopanel = [
             sensor("fps-plugin.fps.fps", "FPS", Some(144.0), None),
@@ -273,10 +364,19 @@ mod tests {
             sensor("fps-plugin.fps.current frame time", "ms", Some(6.9), None),
             sensor("fps-plugin.fps.windowtitle", "", None, Some("Game")),
             sensor("fps-plugin.fps.gpu limit", "", None, Some("GPU bound")),
+            sensor("fps-plugin.fps.avg-fps", "FPS", Some(120.0), None),
+            sensor("fps-plugin.fps.display latency", "ms", Some(21.5), None),
+            sensor("fps-plugin.fps.graphics-api", "", None, Some("Vulkan")),
+            sensor(
+                "InfoPanel.RTSS.rtss.game-resolution",
+                "",
+                None,
+                Some("1920 x 1080"),
+            ),
         ];
-        for sensors in [rust_panel, infopanel] {
+        for sensors in [rust_panel.to_vec(), infopanel.to_vec()] {
             let answer = Answer {
-                sensors: sensors.into(),
+                sensors,
                 ..Answer::default()
             };
             let v = after(0, &answer, &mut Game::default());
@@ -285,9 +385,18 @@ mod tests {
             assert_eq!((&v["game.low"], &v["game.worst"]), (&json!(90), &json!(60)));
             assert_eq!(v["game.limit"], json!("gpu"));
             assert_eq!(v["game.frametime"], json!(6.9));
-            // It has no table of every frame, and one reading is no spread.
-            assert_eq!(v["game.spread"], json!(null));
-            assert_eq!(v["game.every"], json!(false));
+            // Only the mean is the plugin's here, and the others are what was read.
+            let session = ["mean", "min", "max"].map(|end| v[&format!("game.fps.{end}")].clone());
+            assert_eq!(session, [120, 144, 144].map(|fps| json!(fps)));
+            assert_eq!(v["game.latency"], json!(21.5));
+            assert_eq!(v["game.api"], json!("Vulkan"));
+            assert_eq!(v["game.resolution"], json!("1920x1080"));
+            // It has no table of every frame: each second counts as its one reading.
+            assert_eq!(v["game.spread"], json!([{ "from": 6.0, "share": 100.0 }]));
+            assert_eq!(
+                (&v["game.every"], &v["game.frames"]),
+                (&json!(false), &json!(null))
+            );
         }
     }
 

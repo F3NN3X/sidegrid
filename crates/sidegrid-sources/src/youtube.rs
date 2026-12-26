@@ -4,6 +4,7 @@ pub(crate) mod api;
 mod quota;
 
 use crate::accounts::{Not, while_same};
+use crate::chat::{Crowd, From, Viewers, count};
 use crate::connection::Connection;
 use crate::host::{Context, Run, Source};
 use crate::reading::{Reading, State, Stop};
@@ -32,6 +33,8 @@ pub(crate) struct Stage {
     counted: watch::Sender<()>,
     pub live: watch::Sender<Option<Live>>,
     pub channel: watch::Sender<Option<String>>,
+    /// How many watch here and elsewhere.
+    pub crowd: Crowd,
     /// What others call the channel in a chat: @handle. Known as soon as `channel` is, if it has one.
     pub handle: Mutex<Option<String>>,
 }
@@ -122,10 +125,11 @@ async fn look_on(context: &Context, stage: &Stage) -> Result<(), Stop> {
 /// `live`: whether it is, and how many watch.
 fn publish(context: &Context, stage: &Stage, live: Option<(bool, Option<u64>)>) {
     let channel = live.and(stage.channel.borrow().clone());
+    let viewers = live.and_then(|(_, viewers)| viewers);
     context.publish(vec![
         Reading::new("youtube.channel", channel),
         Reading::new("youtube.live", live.map(|(is_live, _)| is_live)),
-        Reading::new("youtube.viewers", live.and_then(|(_, viewers)| viewers)),
+        Reading::new("youtube.viewers", viewers),
     ]);
 }
 
@@ -141,19 +145,27 @@ async fn run(context: &Context, stage: &Stage, saved: Option<&Connection>) {
     stage.channel.send_replace(None);
     publish(context, stage, None);
     context.state(State::Ok { note: None });
+    let start = saved.map_or(Viewers::None, |_| Viewers::Unknown);
+    count(&stage.crowd, From::YouTube, start);
     let Some(saved) = saved else {
         return std::future::pending().await;
     };
     let mut over = Vec::new();
     loop {
-        until_shown(context, &saved.id, &["youtube.*", "chat", "chat.channel"]).await;
+        until_shown(context, &saved.id, &["youtube.*", "chat.*", "chat"]).await;
         let wait = match look(context, stage, saved, &mut over).await {
             Ok(live) => {
                 publish(context, stage, Some(live));
+                let viewers = match live {
+                    (false, _) => Viewers::None,
+                    (true, viewers) => viewers.map_or(Viewers::Unknown, Viewers::Count),
+                };
+                count(&stage.crowd, From::YouTube, viewers);
                 tell(context, &saved.id, None);
                 if live.0 { COUNT } else { FIND }
             }
             Err(Not::Quota) => {
+                count(&stage.crowd, From::YouTube, Viewers::Unknown);
                 stage.live.send_replace(None);
                 publish(context, stage, None);
                 let at = stage.quota_until().unwrap_or_default();
@@ -161,6 +173,7 @@ async fn run(context: &Context, stage: &Stage, saved: Option<&Connection>) {
                 FIND
             }
             Err(why) => {
+                count(&stage.crowd, From::YouTube, Viewers::Unknown);
                 tell(context, &saved.id, Some(&why));
                 FIND
             }

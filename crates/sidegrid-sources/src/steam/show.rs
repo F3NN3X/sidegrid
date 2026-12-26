@@ -195,6 +195,7 @@ pub(super) fn readings(known: &Known, pictures: &Pictures, now: i64) -> Vec<Read
     let played = known.played.as_ref();
     let session = played.and_then(|p| p.session).map(clock);
     put("steam.session", json!(session));
+    put("steam.started", json!(played.and_then(|p| p.started)));
     let average = played.and_then(|p| p.average).map(clock);
     put("steam.average", json!(average));
     put("steam.today", json!(played.map(|p| p.today)));

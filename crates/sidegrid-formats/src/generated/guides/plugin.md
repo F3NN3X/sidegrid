@@ -369,6 +369,7 @@ What is known about a value before it has been read: its type, unit, scale and n
 - `label` (text): The name people see when they choose a value.
 - `type` (`number`, `text`, `word`, `bool`, `time`, `list`, `series`, `picture`, `video`, `color`, `meter` or `id`): Left out, it's a number. time is milliseconds since 1970. Default: `number`.
 - `unit` (Unit): What the number is in.
+- `network` (`true` or `false`): A speed over a network, in B/s. It's written in bits a second when the user has chosen that. Left out: false.
 - `min` (number, `auto` or ValueName): The lowest it can be.
 - `max` (number, `auto` or ValueName): The highest it can be. A gauge or a bar needs one.
 - `levels` (Levels): When it is worth a colour.

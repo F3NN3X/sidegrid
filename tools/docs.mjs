@@ -11,7 +11,7 @@ const schemasDir = join(root, "schemas");
 const DOCS = "docs/formats";
 const GUIDES = "crates/sidegrid-formats/src/generated/guides";
 const BANNER = "<!-- Generated from schemas/ by tools/docs.mjs. Generated, never edited. -->";
-const MAX_GUIDE = 61000;
+const MAX_GUIDE = 66000;
 const BIG_ENUM = 6;
 // Choices between plain things that are explained once, in the index, instead of at every field.
 const EXPLAINED = ["tunable", "corner", "any-icon", "minutes", "switch-or-name"];
@@ -800,7 +800,7 @@ function valuesText(level, compact = false) {
 function valueKind(v) {
   const type = v.type ?? "number";
   if (type === "list") return `list of items with ${Object.keys(v.fields ?? {}).join(", ")}`;
-  if (type === "word") return `word: ${Object.keys(v.states ?? {}).join(", ")}`;
+  if (type === "word") return `word: ${Object.keys({ ...v.states, ...v.map }).join(", ")}`;
   return v.unit ? `${type}, ${v.unit}` : type;
 }
 

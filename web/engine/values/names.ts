@@ -2,6 +2,7 @@
 import type { Card, Pinned, SettingOption, StateWord, Swipe, Widget } from "../../formats/types";
 import { own } from "../own";
 import type { Known } from "./known";
+import { isMicrophone } from "./microphone";
 import type { Look } from "./readers";
 import type { Info } from "./reading";
 import { type Shown as Connected, FIELDS, joinedRows, together } from "./several";
@@ -272,7 +273,7 @@ export class Names {
     const parts = pieces(raw);
     if (parts.every((part) => typeof part === "string")) {
       const name = this.#real(raw);
-      return () => name;
+      return () => (isMicrophone(name) && !isMicrophone(raw) ? "" : name);
     }
     // {item} stands for a whole name, also when its lowest or highest is asked for: {item}@max.
     const [, after] = parts;
@@ -282,7 +283,10 @@ export class Names {
       const value = this.get(this.whole(part.name)(look), look);
       return isAll ? String(value ?? "") : safe(value);
     };
-    return (look) => this.#real(parts.map((part) => one(part, look)).join(""));
+    return (look) => {
+      const name = this.#real(parts.map((part) => one(part, look)).join(""));
+      return isMicrophone(name) && !isMicrophone(raw) ? "" : name;
+    };
   }
 
   #real(name: string): string {

@@ -259,8 +259,8 @@ async fn a_chosen_output_is_heard_only_while_it_is_shown_and_comes_back_by_itsel
         all.into_iter().map(|on| on.pitch).collect::<Vec<_>>()
     };
     assert!(look(600).await.is_empty(), "nobody looks");
-    // One that is there, one that isn't, and a microphone, which is never opened.
-    host.want_only(&[&name(1), &name(9), "audio.pitch.input-mic"]);
+    // One that is there, and one that isn't.
+    host.want_only(&[&name(1), &name(9)]);
     assert_eq!(look(300).await, [vec![id(1)]]);
     levels.send_replace(Levels {
         pitch: vec![(id(1), vec![7.0])],
@@ -281,10 +281,73 @@ async fn a_chosen_output_is_heard_only_while_it_is_shown_and_comes_back_by_itsel
     let many: Vec<String> = (0..6).map(name).collect();
     host.want_only(&many.iter().map(String::as_str).collect::<Vec<_>>());
     assert_eq!(look(300).await, [vec![id(1), id(0), id(2), id(3)]]);
-    assert!(host.log().join("\n").contains("more than 4 outputs"));
+    assert!(host.log().join("\n").contains("more than 4 devices"));
     host.set_wanted(false);
     assert!(look(1000).await.is_empty(), "a page that comes and goes");
     assert_eq!(look(1500).await, [Vec::<String>::new()]);
     assert_eq!(host.values()[&name(1)], json!([]));
+    running.stop().await;
+}
+
+/// A made-up microphone: that it is one of those that are measured is what opens a real one.
+#[tokio::test(start_paused = true)]
+async fn a_microphone_is_open_only_while_a_page_names_it_and_never_while_it_is_muted() {
+    let mic = |muted| channel("input:mic", Kind::Input, 50, muted, false);
+    let output = channel("output:one", Kind::Output, 50, false, true);
+    let (channels, seen) = watch::channel(Some(vec![output.clone(), mic(false)]));
+    let (levels, heard) = watch::channel(Levels::default());
+    let (measures, measured) = mpsc::channel();
+    let link = Link {
+        channels: seen,
+        levels: heard,
+        send: Box::new(|_| {}),
+        measure: Box::new(move |on: Measure| measures.send(on).unwrap()),
+        hung: Box::new(|| false),
+        guard: Box::new(()),
+    };
+    let host = Arc::new(Recorder::new());
+    let audio = Audio::on(Made(Mutex::new(Some(link))));
+    let running = start(Arc::new(audio), host.clone());
+    let look = async || {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        let last = measured.try_iter().last();
+        last.map(|on: Measure| on.pitch)
+    };
+    const MIC: &str = "audio.microphone.input-mic";
+    let on = Some(vec!["input:mic".to_string()]);
+    // Everything is wanted, as by a wide name or a rule, and no page names it.
+    assert_eq!(look().await, Some(vec!["output:one".to_string()]));
+    host.want_only(&["audio.spectrum"]);
+    look().await;
+    host.want_only(&["audio.pitch.input-mic"]);
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    assert_eq!(look().await, Some(vec![]), "that name is an output's");
+    host.want_only(&[MIC]);
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    assert_eq!(look().await, on);
+    levels.send_replace(Levels {
+        pitch: vec![("input:mic".into(), vec![7.0])],
+        refused: true,
+        ..Levels::default()
+    });
+    settle().await;
+    assert_eq!(host.values()[MIC], json!([7.0]));
+    let note = || match host.states().pop() {
+        Some((_, State::Ok { note })) => note,
+        other => panic!("{other:?}"),
+    };
+    assert!(note().is_some_and(|say| say.contains("microphone")));
+
+    // Muted, it is closed and silent, and heard again after it.
+    channels.send_replace(Some(vec![output.clone(), mic(true)]));
+    assert_eq!(look().await, Some(vec![]));
+    assert_eq!(host.values()[MIC], json!(vec![0.0; spectrum::BANDS]));
+    assert_eq!(note(), None);
+    channels.send_replace(Some(vec![output, mic(false)]));
+    assert_eq!(look().await, on);
+    // Nobody looks: at once, and not after a while as with an output.
+    host.set_wanted(false);
+    assert_eq!(look().await, Some(vec![]));
+    assert_eq!(host.values()[MIC], json!([]));
     running.stop().await;
 }

@@ -33,6 +33,10 @@
       "$ref": "unit.schema.json",
       "description": "What the number is in."
     },
+    "network": {
+      "type": "boolean",
+      "description": "A speed over a network, in B/s. It's written in bits a second when the user has chosen that. Left out: false."
+    },
     "min": {
       "$ref": "bound.schema.json",
       "description": "The lowest it can be."

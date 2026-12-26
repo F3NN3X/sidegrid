@@ -2088,6 +2088,38 @@ fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
             "is a summary of the readings",
         ),
         (
+            vec![(
+                "/island/values/0/value".into(),
+                Some(json!("audio.microphone.input-a")),
+            )],
+            "island.values[0].value",
+            "only for a card",
+        ),
+        (
+            vec![(
+                "/island/rules/0/open".into(),
+                Some(json!({ "spectrum": "audio.microphone.input-a" })),
+            )],
+            "island.rules[0].open",
+            "only for a card",
+        ),
+        (
+            vec![(
+                "/pages/0/badge".into(),
+                Some(json!({ "value": "audio.microphone.input-a", "above": 5 })),
+            )],
+            "pages[0].badge",
+            "only for a card",
+        ),
+        (
+            vec![(
+                "/rules/0/when".into(),
+                Some(json!({ "value": "audio.microphone.input-a", "above": 5 })),
+            )],
+            "rules[0].when.value",
+            "only for a card",
+        ),
+        (
             vec![("/island/rules/0/when".into(), Some(json!("gam.running")))],
             "island.rules[0].when",
             "did you mean \"game.running\"",

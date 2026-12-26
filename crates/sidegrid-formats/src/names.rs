@@ -289,6 +289,7 @@ impl<'a> Scope<'a> {
                 let rest = name.strip_prefix("this.")?;
                 let source = self.source?;
                 Self::own(self.catalog.all_values(), rest, source)
+                    .filter(|(_, declared, _)| !is_microphone(declared))
             }
             "set" | "my" | "item" | "up" | "n" | "pkg" | "pages" | "connections" => None,
             _ => self.catalog.value_of(name, None),
@@ -331,6 +332,9 @@ impl<'a> Scope<'a> {
             .values
             .iter()
             .filter(|(declared, entry)| {
+                if is_microphone(declared) && !is_microphone(pattern) {
+                    return false;
+                }
                 let short = owner.and_then(|o| declared.strip_prefix(o)?.strip_prefix('.'));
                 let short = short.unwrap_or(declared);
                 // Most begin with something else, which is seen at once.
@@ -411,7 +415,7 @@ impl<'a> Scope<'a> {
         let values = &self.catalog.values;
         values
             .iter()
-            .filter(|(_, e)| e.source == source)
+            .filter(|(k, e)| e.source == source && !is_microphone(k))
             .map(|(k, _)| {
                 let short = k.strip_prefix(source).and_then(|r| r.strip_prefix('.'));
                 short.unwrap_or(k)
@@ -435,6 +439,14 @@ impl<'a> Scope<'a> {
             .filter(|(_, e)| e.source != PLUGIN)
             .map(|(k, _)| k.as_str())
     }
+}
+
+/// What the sound of a microphone begins with. Such a name counts only where a file has it like that, before anything is filled in: what a
+/// setting, a row or the memory makes of a name never stands for it. So whoever reads a file sees whether it can open a microphone.
+pub const MICROPHONE: &str = "audio.microphone.";
+
+pub fn is_microphone(name: &str) -> bool {
+    name.starts_with(MICROPHONE)
 }
 
 /// Whether only a page can say what this is: a summary of the readings that are kept, or what its own display does. The server decides

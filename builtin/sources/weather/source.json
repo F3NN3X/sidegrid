@@ -76,6 +76,37 @@
       "unit": "m/s",
       "format": "int"
     },
+    "weather.wind.from": {
+      "label": "Where the wind comes from, in degrees",
+      "min": 0,
+      "max": 360,
+      "format": "int"
+    },
+    "weather.wind.point": {
+      "label": "Where the wind comes from",
+      "type": "word",
+      "map": {
+        "n": "N",
+        "ne": "NE",
+        "e": "E",
+        "se": "SE",
+        "s": "S",
+        "sw": "SW",
+        "w": "W",
+        "nw": "NW"
+      }
+    },
+    "weather.clouds": {
+      "label": "Clouds",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "format": "int"
+    },
+    "weather.tint": {
+      "label": "Colour of the weather",
+      "type": "color"
+    },
     "weather.humidity": {
       "label": "Humidity",
       "unit": "%"

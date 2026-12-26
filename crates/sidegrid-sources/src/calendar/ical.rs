@@ -1108,19 +1108,29 @@ fn expand(
     (out, true)
 }
 
+/// Which of these days (unix ms, one after the other, each to where the next begins) have something of the events. What goes on for days is
+/// on each of them, and all else on the day it begins.
+pub fn busy(events: &[Event], days: &[(i64, i64)], local: LocalZone) -> Vec<bool> {
+    let mut busy = vec![false; days.len()];
+    let mut mark = |ev: &Event, start: i64, end: i64| {
+        let is_long = ev.start.all_day || end - start >= DAY_MS;
+        let end = if is_long {
+            end.max(start + 1)
+        } else {
+            start + 1
+        };
+        let first = days.partition_point(|(_, to)| *to <= start);
+        let its = days.iter().zip(&mut busy).skip(first);
+        for (_, is_busy) in its.take_while(|((from, _), _)| *from < end) {
+            *is_busy = true;
+        }
+    };
+    each(events, days, local, &mut mark);
+    busy
+}
+
 /// The occurrences overlapping [from, to] (unix ms), soonest first.
 pub fn occurrences(events: &[Event], from: i64, to: i64, local: LocalZone) -> Expanded {
-    // Overrides and EXDATEs may be written in UTC against a zoned start: compare instants.
-    let overrides: HashSet<(&str, i64)> = events
-        .iter()
-        .filter_map(|ev| {
-            ev.recurrence_id
-                .as_ref()
-                .map(|r| (ev.uid.as_str(), instant(r, local)))
-        })
-        .collect();
-    let mut total = TOTAL_BUDGET;
-    let mut ran_out = false;
     let mut out = BTreeMap::new();
     let mut push = |ev: &Event, start: i64, end: i64| {
         if end <= from || start > to {
@@ -1145,6 +1155,36 @@ pub fn occurrences(events: &[Event], from: i64, to: i64, local: LocalZone) -> Ex
             out.pop_last();
         }
     };
+    let ran_out = each(events, &[(from, to)], local, &mut push);
+    Expanded {
+        list: out.into_values().collect(),
+        ran_out,
+    }
+}
+
+/// Gives every time of the events that can be in these windows, which follow each other, and some around them. Of a repeat faster than
+/// daily it is the first in each window. Whether a repeat was too big to work out.
+fn each(
+    events: &[Event],
+    windows: &[(i64, i64)],
+    local: LocalZone,
+    push: &mut dyn FnMut(&Event, i64, i64),
+) -> bool {
+    let (Some((from, _)), Some((_, to))) = (windows.first().copied(), windows.last().copied())
+    else {
+        return false;
+    };
+    // Overrides and EXDATEs may be written in UTC against a zoned start: compare instants.
+    let overrides: HashSet<(&str, i64)> = events
+        .iter()
+        .filter_map(|ev| {
+            ev.recurrence_id
+                .as_ref()
+                .map(|r| (ev.uid.as_str(), instant(r, local)))
+        })
+        .collect();
+    let mut total = TOTAL_BUDGET;
+    let mut ran_out = false;
     for ev in events {
         if ev.cancelled {
             continue;
@@ -1156,25 +1196,59 @@ pub fn occurrences(events: &[Event], from: i64, to: i64, local: LocalZone) -> Ex
                 if !rule.partial || (rule.freq.step_ms().is_some() && !rule.by_parts) =>
             {
                 let length = ev.end.wall - ev.start.wall;
-                // The window's start as a wall time of the event's own zone.
-                let near = from.saturating_add(ev.start.wall - first);
-                // Expand in wall time a day past `to` (zones), then convert each start.
-                let (walls, cut) = expand(
-                    ev,
-                    rule,
-                    from,
-                    near,
-                    to.saturating_add(2 * DAY_MS),
-                    local,
-                    &mut total,
-                );
-                ran_out |= cut;
-                for wall in walls {
-                    let start = instant_at(&ev.start, wall, local);
-                    if skip.contains(&start) || overrides.contains(&(ev.uid.as_str(), start)) {
-                        continue;
+                if rule.freq.step_ms().is_some() {
+                    // One that goes on for days is also in a window that it began before.
+                    let before = if windows.len() > 1 && length >= DAY_MS {
+                        length
+                    } else {
+                        0
+                    };
+                    for (from, to) in windows {
+                        let mut from = from.saturating_sub(before);
+                        loop {
+                            // Each that is left out is a step of its own, and there can be many.
+                            if total == 0 {
+                                return true;
+                            }
+                            total -= 1;
+                            let near = from.saturating_add(ev.start.wall - first);
+                            let end = to.saturating_add(2 * DAY_MS);
+                            let (walls, _) = expand(ev, rule, from, near, end, local, &mut total);
+                            let Some(wall) = walls.first() else { break };
+                            let start = instant_at(&ev.start, *wall, local);
+                            if start > *to {
+                                break;
+                            }
+                            if !skip.contains(&start)
+                                && !overrides.contains(&(ev.uid.as_str(), start))
+                            {
+                                push(ev, start, instant_at(&ev.end, wall + length, local));
+                                break;
+                            }
+                            from = start + 1;
+                        }
                     }
-                    push(ev, start, instant_at(&ev.end, wall + length, local));
+                } else {
+                    // The window's start as a wall time of the event's own zone.
+                    let near = from.saturating_add(ev.start.wall - first);
+                    // Expand in wall time a day past `to` (zones), then convert each start.
+                    let (walls, cut) = expand(
+                        ev,
+                        rule,
+                        from,
+                        near,
+                        to.saturating_add(2 * DAY_MS),
+                        local,
+                        &mut total,
+                    );
+                    ran_out |= cut;
+                    for wall in walls {
+                        let start = instant_at(&ev.start, wall, local);
+                        if skip.contains(&start) || overrides.contains(&(ev.uid.as_str(), start)) {
+                            continue;
+                        }
+                        push(ev, start, instant_at(&ev.end, wall + length, local));
+                    }
                 }
             }
             _ => push(ev, first, last),
@@ -1188,10 +1262,7 @@ pub fn occurrences(events: &[Event], from: i64, to: i64, local: LocalZone) -> Ex
             }
         }
     }
-    Expanded {
-        list: out.into_values().collect(),
-        ran_out,
-    }
+    ran_out
 }
 
 #[cfg(test)]

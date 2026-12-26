@@ -201,7 +201,7 @@ function View(props: ViewProps) {
           event.button === 0 && onHold(under(frame.current, event.clientX, event.clientY)?.dataset.at, event)
         }
       >
-        <div className={styles.inside}>{drawn && <Drawing name={on} drawn={drawn} />}</div>
+        <div className={styles.inside}>{drawn && <Drawing name={on} drawn={drawn} hears />}</div>
         {over && (
           <div className={styles.under} style={over.at}>
             <span className={over.at.top < 22 ? `${styles.name} ${styles.low}` : styles.name}>{over.title}</span>

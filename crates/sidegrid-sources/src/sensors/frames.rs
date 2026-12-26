@@ -58,6 +58,12 @@ impl Frames {
         self.cut(now);
     }
 
+    /// One reading of how long frames take now, for a program that doesn't give each: it stands for all of its second.
+    pub fn reading(&mut self, took: f64, now: Instant) {
+        self.kept.push_back((now, took));
+        self.cut(now);
+    }
+
     fn cut(&mut self, now: Instant) {
         let is_old = |(at, _): &(Instant, f64)| now.duration_since(*at) > LONGEST;
         while self.kept.len() > MOST || self.kept.front().is_some_and(is_old) {

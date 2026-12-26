@@ -50,7 +50,7 @@ impl Pattern {
 }
 
 /// Everything one page asks for, so that a name is looked up and not held against each.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, PartialEq)]
 pub struct Asked {
     all: bool,
     names: HashSet<String>,

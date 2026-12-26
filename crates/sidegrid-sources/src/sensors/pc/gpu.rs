@@ -27,6 +27,8 @@ struct Gpu {
     clock: Option<f64>,
     memclock: Option<f64>,
     fan: Option<f64>,
+    /// What its fans are told to do, in percent.
+    duty: Option<f64>,
     vram: Option<f64>,
     total: Option<f64>,
     vram_load: Option<f64>,
@@ -53,6 +55,7 @@ impl<'a> Pc<'a> {
         out.number("gpu.clock", of(|g| g.clock));
         out.number("gpu.memclock", of(|g| g.memclock));
         out.number("gpu.fan", of(|g| g.fan));
+        out.number("gpu.fan.duty", of(|g| g.duty));
         out.number("gpu.vram", of(|g| g.vram));
         out.number("gpu.vram.total", of(|g| g.total));
         out.number("gpu.vram.load", of(|g| g.vram_load));
@@ -76,16 +79,16 @@ impl<'a> Pc<'a> {
         let at =
             |tail: &str, dimension: &str| self.of(base, tail, dimension).and_then(|s| s.live());
         // A fan that stands still reads 0, and that is a reading. A card with one fan gives it no number.
-        let fans: Vec<f64> = self
-            .libre
-            .iter()
-            .filter(|s| {
+        let fans = |tail: &str, dimension: &str| -> Vec<f64> {
+            let is_fan = |s: &&&Sensor| {
                 let rest = s.key.strip_prefix(&format!("{base}_gpu_fan"));
+                let rest = rest.and_then(|rest| rest.strip_suffix(tail));
                 rest.is_some_and(|n| n.is_empty() || n.strip_prefix('_').and_then(number).is_some())
-            })
-            .filter(|s| s.dimension() == Some("rpm"))
-            .filter_map(|s| s.base())
-            .collect();
+            };
+            let all = self.libre.iter().filter(is_fan);
+            let all = all.filter(|s| s.dimension() == Some(dimension));
+            all.filter_map(|s| s.base()).collect()
+        };
         let total = self
             .number(&format!("{base}_gpu_memory_total"), "iB")
             .filter(|m| *m > 0.0);
@@ -111,7 +114,8 @@ impl<'a> Pc<'a> {
             share: at("_gpu_power", "%"),
             clock: at("_gpu_core_clock", "Hz"),
             memclock: at("_gpu_memory_clock", "Hz"),
-            fan: mean(&fans),
+            fan: mean(&fans("", "rpm")),
+            duty: mean(&fans("_control", "%")),
             vram: used,
             total,
             vram_load,
@@ -203,6 +207,7 @@ impl Gpu {
             ("clock", self.clock.map(finite)),
             ("memclock", self.memclock.map(finite)),
             ("fan", self.fan.map(finite)),
+            ("fan-duty", self.duty.map(finite)),
             ("vram", self.vram.map(finite)),
             ("vram-total", self.total.map(finite)),
             ("vram-load", self.vram_load.map(finite)),

@@ -112,6 +112,14 @@ const ALL = [
     path: "units.wind",
   },
   {
+    id: "bits",
+    group: "units",
+    title: "Network speed",
+    hint: "Bits are what internet connections are sold in. Drives stay in bytes.",
+    words: "bits bytes mbps internet download upload",
+    path: "units.network",
+  },
+  {
     id: "clock",
     group: "units",
     title: "Clock",

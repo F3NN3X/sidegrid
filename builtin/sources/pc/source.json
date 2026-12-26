@@ -240,6 +240,12 @@
       "min": 0,
       "max": "auto"
     },
+    "gpu.fan.duty": {
+      "label": "Graphics fans, how hard they run",
+      "unit": "%",
+      "min": 0,
+      "max": 100
+    },
     "gpu.vram": {
       "label": "Graphics memory used",
       "unit": "iB",
@@ -329,6 +335,11 @@
           "min": 0,
           "max": "auto"
         },
+        "fan-duty": {
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        },
         "vram": {
           "unit": "iB",
           "min": 0,
@@ -402,14 +413,16 @@
       "unit": "B/s",
       "min": 0,
       "max": "auto",
-      "history": true
+      "history": true,
+      "network": true
     },
     "net.up": {
       "label": "Upload speed",
       "unit": "B/s",
       "min": 0,
       "max": "auto",
-      "history": true
+      "history": true,
+      "network": true
     },
     "net.down.total": {
       "label": "Downloaded since start",
@@ -440,12 +453,14 @@
         "down": {
           "unit": "B/s",
           "max": "auto",
-          "history": true
+          "history": true,
+          "network": true
         },
         "up": {
           "unit": "B/s",
           "max": "auto",
-          "history": true
+          "history": true,
+          "network": true
         },
         "down-total": {
           "unit": "B"
@@ -461,12 +476,29 @@
         }
       }
     },
+    "net.kind": {
+      "label": "How this PC is connected",
+      "type": "word",
+      "states": {
+        "wifi": "ok",
+        "cable": "ok",
+        "none": "off"
+      },
+      "map": {
+        "wifi": "Wi-Fi",
+        "cable": "Cable",
+        "none": "Offline"
+      }
+    },
     "net.cards": {
       "label": "Network cards",
       "type": "list",
       "key": "name",
       "fields": {
         "name": {
+          "type": "text"
+        },
+        "description": {
           "type": "text"
         },
         "state": {
@@ -565,6 +597,18 @@
             "warning": 40,
             "danger": 15
           }
+        },
+        "read-total": {
+          "label": "Read in all",
+          "unit": "B"
+        },
+        "cycles": {
+          "label": "Times it was switched on",
+          "format": "int"
+        },
+        "format": {
+          "label": "How it is formatted",
+          "type": "text"
         },
         "limit": {
           "unit": "°C"

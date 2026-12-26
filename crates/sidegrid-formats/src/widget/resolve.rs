@@ -4,7 +4,7 @@ use super::info::{Info, Kind};
 use crate::bundle;
 use crate::explain::{join, suggest};
 use crate::finding::Rule;
-use crate::names::{Scope, Slot, list, nearest, only_on_a_page, slots};
+use crate::names::{Scope, Slot, is_microphone, list, nearest, only_on_a_page, slots};
 use crate::used::Typed;
 use serde_json::Value;
 
@@ -49,6 +49,15 @@ impl Check<'_> {
     /// As `name`, where a few other words are also fine and are suggested too.
     pub(super) fn name_in(&mut self, raw: &str, at: &str, words: &[&str]) -> Option<Info> {
         let (name, summary) = split_summary(raw);
+        if is_microphone(name) && (self.decides || self.is_beside || self.alerts.is_some()) {
+            self.sink.error(
+                Rule::Meaning,
+                at,
+                "the sound of a microphone is only for a card: rules, alerts, badges and the island can't have it",
+                "show it in a widget on a page",
+            );
+            return None;
+        }
         if name.contains(['{', '}']) {
             return self.filled(name, summary, at);
         }
@@ -85,6 +94,20 @@ impl Check<'_> {
         self.joined(&info, name, at);
         self.record(name);
         Some(info)
+    }
+
+    /// As `name`, for one that is chosen or kept, and so isn't what the widget's file itself reads.
+    pub(super) fn chosen_name(&mut self, name: &str, at: &str) -> Option<Info> {
+        if !is_microphone(name) {
+            return self.name(name, at);
+        }
+        self.sink.error(
+            Rule::Meaning,
+            at,
+            "the sound of a microphone can't be chosen as a value",
+            "choose another one, or a widget that is made for a microphone",
+        );
+        None
     }
 
     /// Notes a value that was read, for the access list.
@@ -510,7 +533,7 @@ impl Check<'_> {
                 let picked = set.map(|id| self.picked(id)).unwrap_or_default();
                 for name in picked.iter().filter(|name| !name.contains(['{', '}'])) {
                     // Looked up like any other: a plugin's only where that is allowed.
-                    self.name(name, at);
+                    self.chosen_name(name, at);
                 }
                 return Some(Info::any());
             }
@@ -544,6 +567,18 @@ impl Check<'_> {
                 .and_then(|id| self.choices.get(id))
         {
             names = options.iter().filter(|o| *o != "none").cloned().collect();
+        }
+        if !is_microphone(raw) && names.iter().any(|name| is_microphone(name)) {
+            self.sink.error(
+                Rule::Meaning,
+                at,
+                format!("\"{raw}\" can come out as the sound of a microphone, and never stands for it"),
+                "write audio.microphone. in front of the braces, as in audio.microphone.{set.input}",
+            );
+            names.retain(|name| !is_microphone(name));
+            if names.is_empty() {
+                return None;
+            }
         }
         if !self.summary_word(summary, at) {
             return None;

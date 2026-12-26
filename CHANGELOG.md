@@ -2,6 +2,11 @@
 
 ## Next
 
+- There is more for widgets to show. Of a game: its average, lowest and highest frame rate, its graphics interface, its resolution and how long a frame takes to the display. Of the PC: whether it is on Wi-Fi or cable, how hard the graphics fans run, and what a drive has read, how often it was switched on and how it is formatted. Of the weather: the clouds, where the wind comes from and a colour. Also when a timer ends, when a Steam session began, when a limit of a coding agent is full at this pace, its tokens of today by what they were for, and the viewers of Twitch and YouTube as one number.
+- A calendar card can page through the months, each card for itself, and mark this week and the days that have an appointment.
+- A widget can show a microphone by its pitch. The microphone is only open while a page with that widget is seen, nothing of it is kept, and a widget from a package asks you first.
+- Wave Link: the microphones with their gain, how loud each channel and mix was at most, and a solo. A solo can mute everything else that sounds, or only what is of the same kind, and says how many it muted.
+- Settings, Units: network speeds in bits, for all cards at once. Drives stay in bytes.
 - Sound shows by pitch in nine styles: bars, segments, dots, a line, mirrored bars, waves, round, a blob, and how loud it was in the last seconds. The shape, the room between bars, the glow and the colours are chosen on the card: a gradient of three colours of your own, or colours by how loud it is. Up to 64 bars, and a new view with the peak, the pitches and a meter, like a receiver. As long as you choose nothing, all is as the theme has it.
 - Now playing has the same styles and colours, a black record with an arm, a wave across the whole card and a large cover. It can say how long is left and which player it is.
 - The picture behind Game spotlight can stand still.

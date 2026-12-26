@@ -31,6 +31,11 @@
         "off": "Ready"
       }
     },
+    "timer.ends": {
+      "label": "When the timer ends",
+      "type": "time",
+      "format": "clock"
+    },
     "timer.round": {
       "label": "Focus round",
       "format": "int"

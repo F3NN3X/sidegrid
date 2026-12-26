@@ -326,12 +326,39 @@ async fn every_value_that_is_declared_is_sent_by_somebody() {
             json!({ "text": "Acme Graphics X1", "unit": "" }),
         ),
         ("gpu-power-limit", json!({ "value": 300, "unit": "W" })),
+        ("display-latency", json!({ "value": 21.5, "unit": "ms" })),
+        ("graphics-api", json!({ "text": "Vulkan", "unit": "" })),
+        (
+            "game-resolution",
+            json!({ "text": "1920 x 1080", "unit": "" }),
+        ),
         (
             "frametime-history",
             json!({ "text": "-", "unit": "", "table": { "columns": ["ms"], "rows": [["6.90"], ["41,20 ms"]] } }),
         ),
     ] {
         body["sensors"][format!("{game}{name}")] = reading;
+    }
+    let volume = "plugins.drive-info-plugin.C.";
+    for (name, reading) in [
+        (
+            "libre.acme_disk_data_read".to_string(),
+            json!({ "value": 7000, "unit": "GB" }),
+        ),
+        (
+            "libre.acme_disk_power_on_count".into(),
+            json!({ "value": 812, "unit": "1" }),
+        ),
+        (
+            format!("{volume}format"),
+            json!({ "text": "NTFS", "unit": "" }),
+        ),
+        (
+            format!("{volume}total_size"),
+            json!({ "value": 1000, "unit": "GB" }),
+        ),
+    ] {
+        body["sensors"][name] = reading;
     }
     let (address, requests, server) = stand_in(Box::leak(idle.into_boxed_str())).await;
     let host = Arc::new(Recorder::new().with_setting("network.data.address", json!(address)));

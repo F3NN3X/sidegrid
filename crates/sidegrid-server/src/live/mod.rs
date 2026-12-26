@@ -19,7 +19,9 @@ use crate::values::pattern::{Asked, Pattern};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 use tokio::sync::{Notify, watch};
+use tokio::time::Instant;
 
 /// The most at a time. Each takes one of the places there are for connections.
 pub const MOST: usize = 64;
@@ -28,8 +30,16 @@ pub const MOST_REMOTES: usize = 32;
 /// The most of one display or remote: a page that loads again overlaps with itself. One more, and the oldest ends.
 const OF_ONE: usize = 3;
 
+/// So long after a page last asked for its names the microphone it named is still open. One that is seen asks again every 3 seconds.
+const LEASE: Duration = Duration::from_secs(8);
+
 struct Page {
     asked: Arc<Asked>,
+    /// When it last asked, also for the same.
+    heard: Instant,
+    /// Whether it takes what is said to it, and what it may see now. None: it was only just let in, or it may see everything.
+    writing: Option<Arc<Writing>>,
+    told: Option<watch::Receiver<Arc<Told>>>,
     /// The number of the last request that was taken.
     seq: u64,
     /// Told when it listens to something else, and when it has to end.
@@ -114,6 +124,24 @@ impl Connections {
         pages.iter().map(|page| Arc::clone(&page.asked)).collect()
     }
 
+    /// Whether a page is looked at that names this microphone itself. Its last word isn't enough: a tablet that sleeps says nothing more, and
+    /// one whose card is gone may not ask for it any more.
+    pub fn hears(&self, microphone: &str) -> bool {
+        let may = |page: &Page| match (&page.caller, &page.told) {
+            (Caller::App, _) => true,
+            (Caller::Display { .. }, Some(told)) => told.borrow().may.value(microphone),
+            _ => false,
+        };
+        self.all().values().any(|page| {
+            let is_there = page.ended.is_none() && !page.for_remote && !page.is_shut;
+            is_there
+                && page.heard.elapsed() < LEASE
+                && page.asked.names().any(|name| name == microphone)
+                && page.writing.as_ref().is_some_and(|w| !w.is_stuck())
+                && may(page)
+        })
+    }
+
     /// Has a page listen to these names instead of what it did. Only whoever opened the connection can. `seq`: the number of the request,
     /// or None when the last one that comes counts.
     pub fn ask(
@@ -131,7 +159,13 @@ impl Connections {
             return Err(NotTaken::Late(page.seq));
         }
         page.seq = seq;
-        page.asked = Arc::new(patterns.into());
+        page.heard = Instant::now();
+        let asked = Asked::from(patterns);
+        // A remote that asks again is told all of them once more.
+        if *page.asked == asked && !page.for_remote {
+            return Ok(());
+        }
+        page.asked = Arc::new(asked);
         page.new.notify_one();
         drop(all);
         self.asks.send_replace(());
@@ -246,6 +280,9 @@ impl Connections {
         let is_display = matches!(caller, Caller::Display { .. });
         let page = Page {
             asked: Arc::new(patterns.into()),
+            heard: Instant::now(),
+            writing: None,
+            told: None,
             seq: 0,
             new: Arc::clone(&new),
             caller,
@@ -263,6 +300,13 @@ impl Connections {
             self.came.send_replace(());
         }
         Some((id, new))
+    }
+
+    /// What says whether a page is still there and what it may see.
+    fn follow(&self, id: &str, writing: &Arc<Writing>, told: Option<&watch::Receiver<Arc<Told>>>) {
+        if let Some(page) = self.all().get_mut(id) {
+            (page.writing, page.told) = (Some(Arc::clone(writing)), told.cloned());
+        }
     }
 
     fn leave(&self, id: &str) {
@@ -293,6 +337,7 @@ pub fn connect(
     let asks = shows_asks.then(|| values.asks.hear());
     let connections = &values.connections;
     let (id, new) = connections.enter(patterns, caller, shows_asks, is_editor)?;
+    connections.follow(&id, &line.0, told.as_ref());
     let told = told.map(|told| Hearing::new(told, is_shut_in, asks));
     let files = files.filter(|_| !is_shut_in || is_editor);
     let hears = (told, files);
@@ -304,6 +349,72 @@ pub fn connect(
 mod tests {
     use super::*;
     use crate::values::about::About;
+    use futures_util::FutureExt;
+    use serde_json::json;
+
+    /// A page that sleeps, that takes nothing, that was ended, or whose screen has no such card any more keeps no microphone open.
+    #[tokio::test(start_paused = true)]
+    async fn a_microphone_is_heard_only_as_long_as_a_page_goes_on_asking() {
+        const MIC: &str = "audio.microphone.input-a";
+        let seconds = |n| tokio::time::advance(Duration::from_secs(n));
+        let names = || vec![Pattern::read(MIC).expect("a name")];
+        let screen = |value: &str| {
+            let card = json!({ "id": "a", "widget": "mine/one", "at": [0, 0, 1, 1], "values": { (value): {} } });
+            let widget = json!({ "format": 1, "title": "One", "view": { "spectrum": value } });
+            let root = std::env::temp_dir().join(format!("sidegrid-lease-{}", std::process::id()));
+            let folder = root.join("mine/widgets/one");
+            std::fs::create_dir_all(&folder).expect("a folder");
+            std::fs::write(folder.join("widget.json"), widget.to_string()).expect("written");
+            let doc =
+                json!({ "theme": "sidegrid/classic", "pages": [{ "id": "one", "cards": [card] }] });
+            let shown = sidegrid_formats::screen::shown(&root, doc);
+            let _ = std::fs::remove_dir_all(&root);
+            let may = Arc::new(crate::displays::may::May::of(
+                &shown,
+                &serde_json::Map::new(),
+            ));
+            Arc::new(Told {
+                may,
+                ..Told::default()
+            })
+        };
+        let connections = Connections::default();
+        let caller = Caller::Display {
+            id: "desk".into(),
+            key: "key".into(),
+        };
+        let (page, new) = connections
+            .enter(names(), caller.clone(), false, false)
+            .expect("room");
+        assert!(!connections.hears(MIC), "nobody knows yet what it may see");
+        let (told, hears) = watch::channel(screen(MIC));
+        let writing = Arc::new(Writing::default());
+        connections.follow(&page, &writing, Some(&hears));
+        for _ in 0..5 {
+            assert!(connections.hears(MIC));
+            seconds(3).await;
+            assert!(connections.ask(&page, &caller, None, names()).is_ok());
+        }
+        assert!(
+            new.notified().now_or_never().is_none(),
+            "the same names are no news"
+        );
+        seconds(7).await;
+        assert!(connections.hears(MIC));
+        seconds(1).await;
+        assert!(!connections.hears(MIC), "it says nothing more");
+        let again = || connections.ask(&page, &caller, None, names()).is_ok();
+        assert!(again() && connections.hears(MIC));
+        writing.set(true);
+        assert!(!connections.hears(MIC));
+        writing.set(false);
+        told.send_replace(screen("audio.spectrum"));
+        assert!(!connections.hears(MIC), "its card is gone");
+        told.send_replace(screen(MIC));
+        assert!(connections.hears(MIC) && !connections.hears("audio.microphone.input-b"));
+        connections.keep(|_| false);
+        assert!(!connections.hears(MIC));
+    }
 
     #[test]
     fn a_remote_has_nothing_read_that_it_may_not_read() {

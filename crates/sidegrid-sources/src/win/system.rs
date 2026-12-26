@@ -1,7 +1,7 @@
 //! What only Windows knows about this PC, read with a few calls: how long it has been on, its network cards, its main display and
 //! its processes, which all come in one call.
 use super::names;
-use crate::machine::{Card, Display, Pc, Process};
+use crate::machine::{Card, Display, Pc, Process, Way};
 use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, PoisonError};
 use windows::Wdk::System::SystemInformation::{NtQuerySystemInformation, SYSTEM_INFORMATION_CLASS};
@@ -319,8 +319,21 @@ fn cards() -> Option<Vec<Card>> {
             if cards.iter().any(|c| c.name == name) {
                 continue;
             }
+            let has_gateway = !a.FirstGatewayAddress.is_null();
             cards.push(Card {
                 name,
+                description: Some(text(a.Description)).filter(|d| !d.is_empty()),
+                // Ethernet (6) and Wi-Fi (71).
+                kind: match a.IfType {
+                    6 => Some(Way::Cable),
+                    71 => Some(Way::Wifi),
+                    _ => None,
+                },
+                is_real: hardware,
+                cost: has_gateway.then_some(match a.Ipv4Metric {
+                    0 => a.Ipv6Metric,
+                    own => own,
+                }),
                 up: a.OperStatus.0 == 1,
                 speed: Some(a.TransmitLinkSpeed).filter(|s| *s != 0 && *s != u64::MAX),
                 ip4,

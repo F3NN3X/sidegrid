@@ -71,6 +71,12 @@ export const WAYS: Record<RowId, Way> = {
       ["m/s", "km/h", "mph", "kn"].map((value) => ({ value, title: value })),
     ),
   },
+  bits: {
+    control: oneOf("B/s", [
+      { value: "B/s", title: "Bytes" },
+      { value: "bit/s", title: "Bits" },
+    ]),
+  },
   clock: {
     control: oneOf("windows", [
       { value: "windows", title: AS_WINDOWS },

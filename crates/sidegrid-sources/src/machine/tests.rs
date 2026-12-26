@@ -23,6 +23,10 @@ impl Pc for Made {
         }
         Some(vec![Card {
             name: "Card one".into(),
+            description: Some("Example Ethernet".into()),
+            kind: Some(Way::Cable),
+            is_real: true,
+            cost: Some(25),
             up: true,
             speed: Some(1_000_000_000),
             ip4: Some("192.0.2.7".into()),
@@ -75,6 +79,7 @@ async fn the_pcs_own_things_are_published_and_the_programs_only_while_wanted() {
     tokio::time::sleep(Duration::from_secs(3)).await;
     let values = host.values();
     assert_eq!(values["net.cards"][0]["state"], json!("Up"));
+    assert_eq!(values["net.kind"], json!("cable"));
     assert_eq!(values["display.size"], json!("1920x1080"));
     assert_eq!(values["display.hz"], json!(59.94));
     assert_eq!(values["programs"][0]["name"], json!("one"));
@@ -171,8 +176,8 @@ async fn nothing_that_is_wanted_goes_empty_in_two_minutes_and_a_card_list_that_c
             broken.store(true, Ordering::SeqCst);
         }
         for name in NAMES {
-            // The cards are the one thing that is allowed to go, and and only once the minute since they were read is near.
-            if name == "net.cards" && second >= 20 + 50 {
+            // The cards are the one thing that is allowed to go, and only once the minute since they were read is near.
+            if name.starts_with("net.") && second >= 20 + 50 {
                 continue;
             }
             assert_ne!(
@@ -197,6 +202,7 @@ async fn only_what_a_page_listens_to_is_read_and_published() {
         "programs",
         "programs.threads",
         "net.cards",
+        "net.kind",
         "display.size",
         "display.hz",
     ] {
@@ -211,4 +217,27 @@ impl WindowsNames {
     fn has(name: &str) -> bool {
         NAMES.contains(&name)
     }
+}
+
+#[test]
+fn the_way_out_is_the_hardware_that_windows_takes() {
+    let card = |kind, is_real, cost| Card {
+        name: "Card".into(),
+        description: None,
+        kind,
+        is_real,
+        cost,
+        up: true,
+        speed: None,
+        ip4: None,
+        ip6: None,
+    };
+    let (wifi, cable) = (Some(Way::Wifi), Some(Way::Cable));
+    let both = [card(wifi, true, Some(50)), card(cable, true, Some(25))];
+    assert_eq!(way(&both), Some("cable"));
+    // A VPN or a switch over the Wi-Fi.
+    let over = [card(cable, false, Some(5)), card(wifi, true, None)];
+    assert_eq!(way(&over), Some("wifi"));
+    assert_eq!(way(&[card(cable, true, None)]), Some("none"));
+    assert_eq!(way(&[card(None, true, Some(5))]), None);
 }

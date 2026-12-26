@@ -33,6 +33,10 @@
         "meter": {
           "type": "meter"
         },
+        "peak": {
+          "unit": "dB",
+          "format": "1"
+        },
         "apps": {
           "type": "text"
         }
@@ -64,10 +68,55 @@
         "meter": {
           "type": "meter"
         },
+        "peak": {
+          "unit": "dB",
+          "format": "1"
+        },
         "apps": {
           "type": "text"
         }
       }
+    },
+    "wavelink.inputs": {
+      "label": "Wave Link microphones",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "name": {
+          "type": "text"
+        },
+        "gain": {
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        },
+        "db": {
+          "label": "Gain in dB",
+          "unit": "dB",
+          "format": "1"
+        },
+        "muted": {
+          "type": "bool"
+        },
+        "meter": {
+          "type": "meter"
+        },
+        "peak": {
+          "unit": "dB",
+          "format": "1"
+        }
+      }
+    },
+    "wavelink.soloed": {
+      "label": "Channel that sounds alone in Wave Link, by its id",
+      "type": "id"
+    },
+    "wavelink.silenced": {
+      "label": "How many are muted by a solo in Wave Link",
+      "format": "int"
     },
     "wavelink.muted": {
       "label": "Just muted in Wave Link",
@@ -86,6 +135,25 @@
       "title": "Mute or unmute in Wave Link",
       "with": {
         "channel": { "type": "text", "required": true }
+      }
+    },
+    "wavelink.input.mute": {
+      "title": "Mute or unmute a Wave Link microphone",
+      "with": {
+        "channel": { "type": "text", "required": true, "about": "The id of a microphone." }
+      }
+    },
+    "wavelink.input.gain": {
+      "title": "Set the gain of a Wave Link microphone",
+      "with": {
+        "channel": { "type": "text", "required": true, "about": "The id of a microphone." },
+        "value": { "type": "number", "required": true, "about": "0 to 100, as gain in the list." }
+      }
+    },
+    "wavelink.solo": {
+      "title": "Mute every other Wave Link channel",
+      "with": {
+        "channel": { "type": "text", "required": true, "about": "The id of a channel. Sent again, all is as it was before." }
       }
     }
   }

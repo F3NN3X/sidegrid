@@ -37,7 +37,7 @@ impl Check<'_> {
             self.condition(condition, &join(at, "if"));
         }
         if let Some(from) = setting.get("from").and_then(Value::as_str)
-            && let Some(info) = self.name(from, &join(at, "from"))
+            && let Some(info) = self.chosen_name(from, &join(at, "from"))
         {
             self.require(
                 &info,
@@ -72,7 +72,7 @@ impl Check<'_> {
             if let Some(name) = default
                 .as_str()
                 .filter(|n| kind == "value" && !n.is_empty())
-                && let Some(info) = self.name(name, &here)
+                && let Some(info) = self.chosen_name(name, &here)
                 && let Some(only) = setting.get("only").and_then(Value::as_array)
             {
                 {
@@ -99,7 +99,7 @@ impl Check<'_> {
                     .filter_map(Value::as_str)
                     .enumerate()
                 {
-                    self.name(name, &format!("{here}[{i}]"));
+                    self.chosen_name(name, &format!("{here}[{i}]"));
                 }
             }
         }
@@ -126,7 +126,7 @@ impl Check<'_> {
                 format!("\"{auto}\" is no value of a source, and Auto follows one"),
                 "name a value that holds the key of a row, such as gpu.id",
             );
-        } else if let Some(info) = self.name(auto, at) {
+        } else if let Some(info) = self.chosen_name(auto, at) {
             let keys = [Kind::Id, Kind::Text, Kind::Word, Kind::Number];
             self.require(&info, &keys, "takes a key for Auto", "choice", auto, at);
         }
@@ -310,7 +310,7 @@ impl Check<'_> {
             Some("action") => self.action(value, at),
             Some("value") => {
                 if let Some(name) = value.as_str().filter(|n| !n.is_empty()) {
-                    self.name(name, at);
+                    self.chosen_name(name, at);
                 }
             }
             Some("values") => {
@@ -321,7 +321,7 @@ impl Check<'_> {
                     .filter_map(Value::as_str)
                     .enumerate()
                 {
-                    self.name(name, &format!("{at}[{i}]"));
+                    self.chosen_name(name, &format!("{at}[{i}]"));
                 }
             }
             Some("list") => {

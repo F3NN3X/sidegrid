@@ -86,6 +86,7 @@ pub(crate) fn given(
 ) {
     let mut sink = Sink::new("");
     let mut check = bare(scope, &mut sink, used, scene);
+    check.is_beside = false;
     for value in ["settings", "tap", "hold", "swipe"]
         .iter()
         .filter_map(|key| card.get(*key))
@@ -104,7 +105,7 @@ fn anything(check: &mut Check<'_>, value: &Value, is_known: bool) {
             if text.contains('{') {
                 check.template(text, "");
             } else {
-                check.name(text, "");
+                check.chosen_name(text, "");
             }
             let page = text.strip_prefix("https://").filter(|_| !is_known);
             if page.is_some() {
@@ -165,7 +166,7 @@ fn remembered(check: &mut Check<'_>, doc: &Value) {
             names.extend(set.and_then(Value::as_str).map(str::to_string));
         });
         for name in names.iter().filter(|name| !name.contains('{')) {
-            check.name(name, "");
+            check.chosen_name(name, "");
         }
     }
 }

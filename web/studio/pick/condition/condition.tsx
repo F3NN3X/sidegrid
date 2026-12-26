@@ -171,7 +171,7 @@ function Against(props: {
 }) {
   const { of, value, tell, onValue } = props;
   const { names } = useFormAround();
-  const { map = {}, states = {}, unit = "" } = names.info(of);
+  const { map = {}, states = {}, unit = "", network } = names.info(of);
   const { units } = useAround() ?? {};
   const isKept = useKept(value);
   if (isKept) return <span>{tell.word(of, value)}</span>;
@@ -194,9 +194,14 @@ function Against(props: {
   }
   if (typeof value === "number") {
     // It is typed in the unit that is read everywhere else, and is in the file in the value's own.
-    const shown = Number.isNaN(value) ? undefined : units ? tidy(chosen(value, unit, units)[0], value, 2) : value;
+    const shown = Number.isNaN(value)
+      ? undefined
+      : units
+        ? tidy(chosen(value, unit, units, network)[0], value, 2)
+        : value;
     const put = (next: number | undefined) =>
-      next !== undefined && onValue(units ? tidy(unchosen(next, unit, units), next, 6) : next, { as: "typed" });
+      next !== undefined &&
+      onValue(units ? tidy(unchosen(next, unit, units, network), next, 6) : next, { as: "typed" });
     /** The first number counts while it is typed: what waits for it is there before the field is left. */
     const type = (text: string) => text.trim() !== "" && !Number.isNaN(numberIn(text)) && put(numberIn(text));
     return (
@@ -240,9 +245,9 @@ function Against(props: {
 /** The unit behind a number. Where people would read it otherwise, such as 8 GB, it says that. */
 function Unit({ of, value, shown, tell }: { of: string; value: number; shown: number | undefined; tell: Tell }) {
   const { names } = useFormAround();
-  const { unit, suffix } = names.info(of);
+  const { unit, suffix, network } = names.info(of);
   const { units } = useAround() ?? {};
-  const own = unit && units ? chosen(value, unit, units)[1] : (unit ?? suffix);
+  const own = unit && units ? chosen(value, unit, units, network)[1] : (unit ?? suffix);
   if (!own) return null;
   if (shown === undefined) return <small>{own}</small>;
   const said = tell.word(of, value);

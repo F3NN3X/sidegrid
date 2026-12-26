@@ -275,7 +275,9 @@ impl Walk<'_> {
             return;
         };
         for value in items(island.get("values")) {
-            self.name(text(value, "value"));
+            let (scope, scene, used) = (self.scope, self.scene, &mut self.used);
+            let name = text(value, "value");
+            widget::island_value(name, scope, scene, "", used, &mut Sink::new(""));
         }
         if items(island.get("idle")).iter().any(|what| what == "next") {
             NEXT.iter().for_each(|name| self.name(name));

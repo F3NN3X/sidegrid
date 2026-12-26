@@ -49,7 +49,7 @@ impl Run<'_> {
             if let Some(levels) = value.get("levels") {
                 crate::levels::check(levels, &format!("island.values[{i}].levels"), self.sink);
             }
-            widget::value_name(
+            widget::island_value(
                 text(value, "value"),
                 self.scope,
                 self.scene,

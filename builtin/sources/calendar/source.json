@@ -76,6 +76,57 @@
       "min": 0,
       "max": 100,
       "private": true
+    },
+    "calendar.month.*.days": {
+      "label": "Days of a month, by now or such as 2026-11",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "n": {
+          "format": "int"
+        },
+        "at": {
+          "type": "time",
+          "format": "date"
+        },
+        "state": {
+          "type": "word",
+          "states": {
+            "ok": "ok",
+            "info": "info",
+            "warning": "warning",
+            "danger": "danger",
+            "on": "on",
+            "off": "off"
+          }
+        },
+        "events": {
+          "type": "bool"
+        },
+        "this-week": {
+          "type": "bool"
+        }
+      },
+      "private": true
+    },
+    "calendar.month.*.at": {
+      "label": "A month, by now or such as 2026-11",
+      "type": "time",
+      "format": "month",
+      "private": true
+    },
+    "calendar.month.*.before": {
+      "label": "The month before this one, to page to",
+      "type": "id",
+      "private": true
+    },
+    "calendar.month.*.after": {
+      "label": "The month after this one, to page to",
+      "type": "id",
+      "private": true
     }
   }
 }

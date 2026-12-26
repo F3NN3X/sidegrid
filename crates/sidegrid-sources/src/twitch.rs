@@ -3,6 +3,7 @@
 pub(crate) mod api;
 
 use crate::accounts::{Not, while_same};
+use crate::chat::{Crowd, From, Viewers, count};
 use crate::connection::Connection;
 use crate::host::{Context, Run, Source};
 use crate::reading::{Reading, State, Stop};
@@ -20,11 +21,11 @@ pub(crate) const NOT_SHOWN: &str = "Signed in. It is read while a page shows it.
 /// When the stream that is on began, in milliseconds since 1970. None: none is, or it isn't known.
 pub(crate) type Began = Arc<watch::Sender<Option<i64>>>;
 
-pub struct Twitch(Began);
+pub struct Twitch(Began, Crowd);
 
 impl Twitch {
-    pub(crate) fn new(began: Began) -> Self {
-        Self(began)
+    pub(crate) fn new(began: Began, crowd: Crowd) -> Self {
+        Self(began, crowd)
     }
 }
 
@@ -36,18 +37,18 @@ impl Source for Twitch {
         &["twitch"]
     }
     fn run<'a>(&'a self, context: &'a Context) -> Run<'a> {
-        Box::pin(serve(context, &self.0))
+        Box::pin(serve(context, self))
     }
 }
 
-async fn serve(context: &Context, began: &Began) -> Result<(), Stop> {
+async fn serve(context: &Context, own: &Twitch) -> Result<(), Stop> {
     loop {
         let saved = [context.connections().into_iter().next()];
         while_same(
             context,
             &["twitch"],
             &saved,
-            run(context, began, saved[0].as_ref()),
+            run(context, own, saved[0].as_ref()),
         )
         .await;
         if context.stopping() {
@@ -95,16 +96,18 @@ pub(crate) fn tell(context: &Context, id: &str, why: Option<&Not>) {
 }
 
 /// Reads for one connection, until it is another one.
-async fn run(context: &Context, began: &Began, saved: Option<&Connection>) {
+async fn run(context: &Context, Twitch(began, crowd): &Twitch, saved: Option<&Connection>) {
     began.send_replace(None);
     publish(context, None, None);
     context.state(State::Ok { note: None });
+    let start = saved.map_or(Viewers::None, |_| Viewers::Unknown);
+    count(crowd, From::Twitch, start);
     let Some(saved) = saved else {
         return std::future::pending().await;
     };
     let mut channel = None;
     loop {
-        until_shown(context, &saved.id, &["twitch.*", "chat", "chat.channel"]).await;
+        until_shown(context, &saved.id, &["twitch.*", "chat.*", "chat"]).await;
         match look(context, saved, &mut channel).await {
             Ok(now) => {
                 began.send_if_modified(|at| {
@@ -113,9 +116,17 @@ async fn run(context: &Context, began: &Began, saved: Option<&Connection>) {
                     is_new
                 });
                 publish(context, channel.as_deref(), Some(&now));
+                let viewers = match (now.live, now.viewers) {
+                    (false, _) => Viewers::None,
+                    (true, viewers) => viewers.map_or(Viewers::Unknown, Viewers::Count),
+                };
+                count(crowd, From::Twitch, viewers);
                 tell(context, &saved.id, None);
             }
-            Err(why) => tell(context, &saved.id, Some(&why)),
+            Err(why) => {
+                count(crowd, From::Twitch, Viewers::Unknown);
+                tell(context, &saved.id, Some(&why));
+            }
         }
         tokio::time::sleep(EVERY).await;
     }

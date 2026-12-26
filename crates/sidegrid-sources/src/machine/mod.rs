@@ -15,9 +15,10 @@ use std::time::Duration;
 use tokio::time::Instant;
 
 /// Every name this source publishes. No other source publishes one of them.
-pub const NAMES: [&str; 7] = [
+pub const NAMES: [&str; 8] = [
     "pc.uptime",
     "net.cards",
+    "net.kind",
     "programs",
     "programs.count",
     "programs.threads",
@@ -34,9 +35,23 @@ const LAST_GOOD: Duration = Duration::from_secs(60);
 const PROGRAMS_EVERY: Duration = Duration::from_secs(2);
 const COUNTS_EVERY: Duration = Duration::from_secs(5);
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Way {
+    Wifi,
+    Cable,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Card {
     pub name: String,
+    /// The hardware, as its driver calls it.
+    pub description: Option<String>,
+    /// None for one that is neither, such as a mobile one.
+    pub kind: Option<Way>,
+    /// It is hardware of its own, and no switch or VPN.
+    pub is_real: bool,
+    /// How dear it is to go out by it, for one that has a gateway. Windows takes the lowest.
+    pub cost: Option<u32>,
     pub up: bool,
     /// Bits a second.
     pub speed: Option<u64>,
@@ -171,7 +186,9 @@ impl<P: Pc> Source for Machine<P> {
                     }
                     _ = network.tick() => {
                         // Each name is asked for whole, and only what is wanted is read and published.
-                        let (want_cards, want_size, want_hz) = (context.wanted("net.cards"), context.wanted("display.size"), context.wanted("display.hz"));
+                        let (want_rows, want_kind) = (context.wanted("net.cards"), context.wanted("net.kind"));
+                        let want_cards = want_rows || want_kind;
+                        let (want_size, want_hz) = ( context.wanted("display.size"), context.wanted("display.hz"));
                         let want_display = want_size || want_hz;
                         if !want_cards {
                             cards = None;
@@ -195,7 +212,8 @@ impl<P: Pc> Source for Machine<P> {
                                 display.as_ref().filter(|(_, at)| current(*at)).map(|(d, _)| d),
                             );
                             readings.retain(|r| match r.name.as_str() {
-                                "net.cards" => want_cards,
+                                "net.cards" => want_rows,
+                                "net.kind" => want_kind,
                                 "display.size" => want_size,
                                 _ => want_hz,
                             });
@@ -285,6 +303,27 @@ fn row(r: &programs::Row) -> Value {
     })
 }
 
+/// How this PC is connected now: by the card that Windows goes out by. Of a switch or a VPN it is the hardware under it. None when nobody
+/// can say.
+fn way(cards: &[Card]) -> Option<&'static str> {
+    let out = cards.iter().filter(|c| c.up && c.cost.is_some());
+    let mut out: Vec<&Card> = out.collect();
+    out.sort_by_key(|c| (!c.is_real, c.cost));
+    let Some(first) = out.first() else {
+        return Some("none");
+    };
+    let mut under = cards.iter().filter(|c| c.up && c.is_real);
+    let own = if first.is_real {
+        Some(*first)
+    } else {
+        under.next()
+    };
+    Some(match own?.kind? {
+        Way::Wifi => "wifi",
+        Way::Cable => "cable",
+    })
+}
+
 fn network_readings(cards: Option<&[Card]>, display: Option<&Display>) -> Vec<Reading> {
     let rows: Option<Vec<Value>> = cards.map(|cards| {
         cards
@@ -292,6 +331,7 @@ fn network_readings(cards: Option<&[Card]>, display: Option<&Display>) -> Vec<Re
             .map(|c| {
                 json!({
                     "name": c.name,
+                    "description": c.description,
                     "state": if c.up { "Up" } else { "Disconnected" },
                     "speed": c.speed,
                     "ip4": c.ip4,
@@ -305,6 +345,7 @@ fn network_readings(cards: Option<&[Card]>, display: Option<&Display>) -> Vec<Re
             || Reading::empty("net.cards"),
             |rows| Reading::new("net.cards", rows),
         ),
+        Reading::new("net.kind", cards.and_then(way)),
         display.map_or_else(
             || Reading::empty("display.size"),
             |d| Reading::new("display.size", format!("{}x{}", d.width, d.height)),

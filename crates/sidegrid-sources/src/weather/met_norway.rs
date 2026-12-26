@@ -192,6 +192,8 @@ pub(super) fn forecast(
             humidity: details["relative_humidity"].as_f64(),
             pressure: details["air_pressure_at_sea_level"].as_f64(),
             uv,
+            clouds: details["cloud_area_fraction"].as_f64(),
+            from: details["wind_from_direction"].as_f64(),
         });
         if hours.len() < 48 && at < now + 48 * 3600 {
             hours.push(Hour {

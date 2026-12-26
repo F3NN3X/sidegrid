@@ -20,6 +20,14 @@
         "kn"
       ]
     },
+    "network": {
+      "type": "string",
+      "enum": [
+        "B/s",
+        "bit/s"
+      ],
+      "description": "How speeds over the network are written. Left out: B/s."
+    },
     "clock": {
       "type": "string",
       "enum": [

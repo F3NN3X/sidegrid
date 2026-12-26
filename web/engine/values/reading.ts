@@ -81,7 +81,13 @@ export function manner(info: Info, differs: Differs = {}, change: ValueChange = 
   const isShare = unit === "%" && max === undefined;
   const { min, levels, times = 1 } = change;
   return {
-    way: { unit, type: info.type, format: differs.format ?? info.format, decimals: change.decimals },
+    way: {
+      unit,
+      type: info.type,
+      format: differs.format ?? info.format,
+      decimals: change.decimals,
+      ...(info.network && { network: true }),
+    },
     info,
     min: differs.min ?? info.min,
     max: isShare && change.unit === undefined ? 100 : max,

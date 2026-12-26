@@ -9,7 +9,7 @@ pub(super) const MOST: usize = 100;
 const SEEN: usize = 2000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum From {
+pub(crate) enum From {
     Twitch,
     YouTube,
 }
