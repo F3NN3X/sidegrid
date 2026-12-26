@@ -1,6 +1,6 @@
 # What is new in Sidegrid
 
-## Next
+## 2026.1226.1-beta.1, 26 December 2026
 
 - There is more for widgets to show. Of a game: its average, lowest and highest frame rate, its graphics interface, its resolution and how long a frame takes to the display. Of the PC: whether it is on Wi-Fi or cable, how hard the graphics fans run, and what a drive has read, how often it was switched on and how it is formatted. Of the weather: the clouds, where the wind comes from and a colour. Also when a timer ends, when a Steam session began, when a limit of a coding agent is full at this pace, its tokens of today by what they were for, and the viewers of Twitch and YouTube as one number.
 - A calendar card can page through the months, each card for itself, and mark this week and the days that have an appointment.

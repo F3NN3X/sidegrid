@@ -1,6 +1,6 @@
 [package]
 name = "sidegrid-sources"
-version = "2026.1225.2-beta.1"
+version = "2026.1226.1-beta.1"
 edition = "2024"
 publish = false
 
