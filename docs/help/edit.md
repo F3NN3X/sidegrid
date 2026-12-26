@@ -29,6 +29,7 @@ Choose it, and look on the right.
 - **Title** and **Icon** are at the top of the card. What is grey in **Title** stands there by itself, and with **None** the widget has no such line until you type one. Take all letters of the title away, and the card has none.
 - **Tap, hold and swipe** is what a finger on the whole card does. With a swipe of its own, a swipe that begins on it doesn't turn the page.
 - **Look of the card** has its colours, how much shows through it and how large its content is, only for this one. **Picture behind it** is in [Backgrounds and pictures](backgrounds.md#behind-one-card).
+- **Shape and drawing** is how this one differs from the theme: how its graphs and bars are drawn, its corners, the room inside, its edge, and a glow round the card or its numbers. **As the theme** takes a choice back. Where a theme draws the corners or the frame of its cards itself, those stay as they are.
 - **What is on it** switches off parts of the widget, such as its icon, and says what happens to a long list. Some widgets also have an **Arrangement** to choose.
 - **Units, limits and names of values** says when a value counts as too high, and what it is called here.
 

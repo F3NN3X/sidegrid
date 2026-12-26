@@ -1,4 +1,5 @@
 // The drawings and icons a page is drawn with: a theme's own, and where it has none, those that come with the page.
+import type { CardLook } from "../../formats/types";
 import { own } from "../own";
 import { type Drawing, readDrawing } from "./drawing";
 import gaugeHex from "./ready/gauge-hex.svg?raw";
@@ -49,8 +50,9 @@ export class Kit {
   /** For a kind of weather. Undefined when nobody has one. */
   art = (kind: string): Drawing | undefined => this.own(`art-${kind}`) ?? this.#from(CLASSIC, `art-${kind}`);
 
-  /** For the bars, or undefined when they are only filled. */
-  bar(): Drawing | undefined {
+  /** For the bars, or undefined when they are only filled. `chosen` is what a card has for itself. */
+  bar(chosen?: CardLook["bar"]): Drawing | undefined {
+    if (chosen) return chosen === "cells" ? this.cells() : undefined;
     const found =
       this.own("bar") ?? (this.#whole.elements.bar?.style === "cells" ? this.#from(CLASSIC, "bar") : undefined);
     return found?.cell && found;

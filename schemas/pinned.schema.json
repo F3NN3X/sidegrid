@@ -80,6 +80,10 @@
       "minimum": 0,
       "maximum": 100
     },
+    "look": {
+      "$ref": "card-look.schema.json",
+      "description": "How this card is shaped, and how its graphs and bars are drawn, where that differs from the theme. Not for a rail."
+    },
     "backdrop": {
       "type": "object",
       "properties": {

@@ -415,6 +415,13 @@ export type Glow = null | GlowStyle;
  */
 export type FreeColor = string;
 /**
+ * Light round what is drawn.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "SoundGlow".
+ */
+export type SoundGlow = "none" | "soft" | "strong";
+/**
  * When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit. Without any of them it never has a colour.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -547,13 +554,6 @@ export type ColorRole =
   | "series-4"
   | "series-5"
   | "series-6";
-/**
- * Light round what is drawn.
- *
- * This interface was referenced by `Formats`'s JSON-Schema
- * via the `definition` "SoundGlow".
- */
-export type SoundGlow = "none" | "soft" | "strong";
 /**
  * A colour as it's written under colors: #rrggbb, the name of another colour, or a mix of two.
  *
@@ -2190,6 +2190,7 @@ export interface Card {
    * How solid the card is, in per cent, within what the theme allows.
    */
   opacity?: number;
+  look?: CardLook;
   backdrop?: CardBackdrop;
   /**
    * A little larger or smaller than the app would make it.
@@ -2230,6 +2231,40 @@ export interface Card {
    * Can't be moved in the studio by accident.
    */
   locked?: boolean;
+}
+/**
+ * How this card is shaped, and how its graphs and bars are drawn. What is left out is as the theme has it. A widget that says itself how something is drawn goes before this. What a theme shows when something is wrong stays.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "CardLook".
+ */
+export interface CardLook {
+  /**
+   * How graphs over time are drawn: a line, with or without what is under it (area, line), in steps, as columns (bars), as dots, as if drawn by hand, or as columns of short pieces (segments). The chart of a list, such as that of a forecast, keeps its lines.
+   */
+  graph?: "area" | "line" | "steps" | "bars" | "dots" | "hand" | "segments";
+  /**
+   * How bars are drawn: solid is one piece, cells is many small blocks, the theme's own where it has some.
+   */
+  bar?: "solid" | "cells";
+  /**
+   * How thick bars are against the usual: 0.5 is half as thick.
+   */
+  thick?: number;
+  /**
+   * How round its corners are, in px, or pill for as round as they can be. It does nothing in a theme that draws the corners itself: one with cut corners, corner pieces or a frame.
+   */
+  corners?: number | "pill";
+  /**
+   * The room between its edge and what is on it, in px. A side on which the theme has more keeps as much more. A small card takes less, and round corners take what they need.
+   */
+  pad?: number;
+  /**
+   * How wide the line round it is, in px. 0 for none. It does nothing in a theme that draws a frame.
+   */
+  edge?: number;
+  glow?: SoundGlow;
+  numberGlow?: SoundGlow;
 }
 /**
  * The picture behind the card. Without picture it is about the widget's own.
@@ -5752,6 +5787,7 @@ export interface Pinned {
    * How solid the card is, in per cent, within what the theme allows.
    */
   opacity?: number;
+  look?: CardLook;
   backdrop?: CardBackdrop1;
   /**
    * A little larger or smaller than the app would make it.

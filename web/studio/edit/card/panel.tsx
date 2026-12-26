@@ -27,6 +27,7 @@ import { Connection, connectionsFor } from "./connection.tsx";
 import { Dress } from "./dress.tsx";
 import { useLooks } from "./looks.ts";
 import styles from "./panel.module.css";
+import { Shape } from "./shape.tsx";
 import { Parts, Values } from "./shown.tsx";
 import { Touch } from "./touch.tsx";
 
@@ -158,6 +159,7 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
         </Group>
         <Touch {...common} />
         <Dress {...common} />
+        <Shape {...common} box={box} />
         <BehindCard {...common} />
         <Parts {...common} />
         <Values {...common} box={box} />

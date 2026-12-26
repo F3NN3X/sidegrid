@@ -283,6 +283,11 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
   // Dealt out one after the other. What is pinned has the same one on every page.
   const variants = outfit?.whole.styles.get("card")?.vary?.length;
   const first = items.findIndex(({ isPinned }) => isPinned);
+  // In words and numbers, so that a card is only drawn again when one of them is another.
+  const shapeOf = (id: string) => {
+    const [pad, look] = [dress.pads.get(id), dress.looks.get(id)];
+    return { pad: pad?.pad, lessWide: pad?.less.width, lessHigh: pad?.less.height, thick: look?.thick };
+  };
   const draw = (item: Item, i: number) => {
     const { card, floats, isPinned, isOnRail, spots } = item;
     const { id, widget: name, surface } = card;
@@ -303,6 +308,7 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
       isPinned,
       isOnRail,
       surface: surface === "theme" ? undefined : surface,
+      ...shapeOf(id),
       widget,
       code,
       gone: whyGone(name, own) ?? (widget?.script && code === undefined ? whyNoScript(own.scripts) : undefined),

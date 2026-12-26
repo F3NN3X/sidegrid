@@ -78,6 +78,14 @@ impl Run<'_> {
         };
         one_of(self.sink, "widget", "rail");
         one_of(self.sink, "edge", "at");
+        if has("rail") && has("look") {
+            self.sink.error(
+                Rule::Meaning,
+                &join(at, "look"),
+                "a rail has no \"look\": that is for widgets",
+                "remove \"look\"",
+            );
+        }
         if has("at") && !has("edge") {
             for key in ["size", "inset", "drawer"] {
                 if has(key) {

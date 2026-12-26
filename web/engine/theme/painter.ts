@@ -1,10 +1,11 @@
 // Draws on the parts of a stage what a theme says and CSS has nothing for: odd shapes, ornaments, and a frame round the cards. A part is
 // drawn again only for another size, state or theme, never for a value.
-import type { Box } from "../../formats/types";
+import type { Box, CardLook } from "../../formats/types";
 import type { Free } from "../grid/place";
 import { isDrawn, isDressed } from "./box";
 import type { Palette } from "./colors";
 import { asPicture } from "./drawing";
+import { chosenOn, shapedBox } from "./look";
 import { type Dressing, ornament } from "./ornament";
 import { cornersOf, outline, type Size } from "./shape";
 import { type Boxed, boxesOf, type Own, surfaced } from "./sheet";
@@ -40,6 +41,8 @@ export interface Dressable {
   free: Free;
   /** Its colours, when they aren't the theme's. */
   palette?: Palette;
+  /** What was chosen for how it is shaped. */
+  look?: CardLook;
 }
 export interface Dressables {
   cards: ReadonlyMap<string, Dressable>;
@@ -164,25 +167,31 @@ export class Painter {
   }
 
   /** What its box is now, as the sheet would have it. */
-  #boxOf(node: Element, part: string): { box: Box; key: string } {
+  #boxOf(node: Element, part: string, look?: CardLook): { box: Box; key: string; hasOwnCorners: boolean } {
     const all = this.#boxes.get(part) ?? [];
     const now = all.flatMap(({ selector }, i) => (node.matches(selector) ? [i] : []));
-    const box: Box = Object.assign({}, ...now.map((i) => all[i].box));
-    // What somebody chose for this one, such as the island: see over/island/look.ts.
-    const chosen = node.getAttribute("data-box");
-    if (chosen) Object.assign(box, JSON.parse(chosen));
     const own = (node.getAttribute("data-surface") ?? undefined) as Own["surface"];
-    return { box: part === "card" ? (surfaced({ box }, own).box ?? {}) : box, key: `${now} ${own} ${chosen}` };
+    const chosen = part === "card" ? chosenOn((this.#outfit as Outfit).whole, look, own) : undefined;
+    const boxes = now.map((i) => {
+      const { box, key } = all[i];
+      return chosen ? shapedBox(surfaced({ box }, own).box ?? {}, key, chosen) : box;
+    });
+    const box: Box = Object.assign({}, ...boxes);
+    // What somebody chose for this one, such as the island: see over/island/look.ts.
+    const given = node.getAttribute("data-box");
+    if (given) Object.assign(box, JSON.parse(given));
+    const key = `${now} ${own} ${given} ${JSON.stringify(chosen)}`;
+    return { box, key, hasOwnCorners: chosen?.corners !== undefined };
   }
 
   #paint(node: Element, held: Held, size: Size) {
     const outfit = this.#outfit as Outfit;
     const { part, seed } = held;
-    const { box, key: of } = this.#boxOf(node, part);
     const state = node.getAttribute("data-state") ?? "normal";
     const { cards, inside, page } = this.#all;
     const card = cards.get(node.closest(".card")?.getAttribute("data-card") ?? "");
     const isCard = part === "card";
+    const { box, key: of, hasOwnCorners } = this.#boxOf(node, part, card?.look);
     const free = isCard ? card?.free : part === "screen" ? inside : undefined;
     const own = isCard && card?.palette ? node.getAttribute("data-dress") : "";
     const about = box.decor ? JSON.stringify([card?.name, free, page]) : "";
@@ -222,11 +231,13 @@ export class Painter {
       return found ?? [];
     });
     if (small.length > 0) {
-      const corners = small.some(({ isCut }) => isCut) && cornersOf(box);
+      // With other corners than the theme has, what it puts there ends where the card does.
+      const isEnding = (isCut: boolean) => isCut || hasOwnCorners;
+      const corners = small.some(({ isCut }) => isEnding(isCut)) && cornersOf(box);
       const edge = corners ? outline(size, corners, { hand: Number(box.hand ?? 0), seed }) : undefined;
       // One by one, so that each still lies on those before it.
       const lies = small.map(({ node, isCut }) =>
-        isCut && edge ? made("ornaments", { "clip-path": `path("${edge}")` }, node) : node,
+        isEnding(isCut) && edge ? made("ornaments", { "clip-path": `path("${edge}")` }, node) : node,
       );
       parts.push(made("ornaments", {}, ...lies));
     }

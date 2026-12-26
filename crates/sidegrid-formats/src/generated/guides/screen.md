@@ -240,6 +240,7 @@ A widget on a page: where it lies, and what was chosen for it.
 - `colors` (object of FreeColor, by name): Colours for this card, by role.
 - `surface` (`theme`, `plain` or `none`): theme as the theme draws it, plain without its lines and ornaments, none without a surface.
 - `opacity` (number (0 to 100)): How solid the card is, in per cent, within what the theme allows.
+- `look` (CardLook): How this card is shaped, and how its graphs and bars are drawn, where that differs from the theme.
 - `backdrop` (CardBackdrop): The picture behind the card. Without picture it is about the widget's own.
 - `scale` (number (0.7 to 1.5)): A little larger or smaller than the app would make it.
 - `values` (object of ValueChange, by name): Changes to single values, by name.
@@ -252,6 +253,19 @@ A widget on a page: where it lies, and what was chosen for it.
 - `effects` (`true` or `false`): false: no effects on this card.
 - `off` (`true` or `false`): Not shown, but kept.
 - `locked` (`true` or `false`): Can't be moved in the studio by accident.
+
+## CardLook
+
+How this card is shaped, and how its graphs and bars are drawn. What is left out is as the theme has it. A widget that says itself how something is drawn goes before this. What a theme shows when something is wrong stays.
+
+- `graph` (`area`, `line`, `steps`, `bars`, `dots`, `hand` or `segments`): How graphs over time are drawn: a line, with or without what is under it (area, line), in steps, as columns (bars), as dots, as if drawn by hand, or as columns of short pieces (segments). The chart of a list, such as that of a forecast, keeps its lines.
+- `bar` (`solid` or `cells`): How bars are drawn: solid is one piece, cells is many small blocks, the theme's own where it has some.
+- `thick` (number (0.3 to 2)): How thick bars are against the usual: 0.5 is half as thick.
+- `corners` (number (0 to 60) or `pill`): How round its corners are, in px, or pill for as round as they can be. It does nothing in a theme that draws the corners itself: one with cut corners, corner pieces or a frame.
+- `pad` (number (0 to 48)): The room between its edge and what is on it, in px. A side on which the theme has more keeps as much more. A small card takes less, and round corners take what they need.
+- `edge` (number (0 to 12)): How wide the line round it is, in px. 0 for none. It does nothing in a theme that draws a frame.
+- `glow` (`none`, `soft` or `strong`): Light round the card, in its accent.
+- `numberGlow` (`none`, `soft` or `strong`): Light round its numbers and other large text, such as the time on a clock, in its accent, or in the colour of an alarm. It is weaker where the number could not be read on it.
 
 ## CardBackdrop
 
@@ -378,6 +392,7 @@ Something that stays while the pages change: on an edge, or in place on the grid
 - `colors` (object of FreeColor, by name): Colours for this card, by role.
 - `surface` (`theme`, `plain` or `none`): theme as the theme draws it, plain without its lines and ornaments, none without a surface.
 - `opacity` (number (0 to 100)): How solid the card is, in per cent, within what the theme allows.
+- `look` (CardLook): How this card is shaped, and how its graphs and bars are drawn, where that differs from the theme. Not for a rail.
 - `backdrop` (CardBackdrop): The picture behind the card. Without picture it is about the widget's own.
 - `scale` (number (0.7 to 1.5)): A little larger or smaller than the app would make it.
 - `values` (object of ValueChange, by name): Changes to single values, by name.

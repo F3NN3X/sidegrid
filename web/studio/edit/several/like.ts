@@ -11,6 +11,7 @@ const LOOK = [
   "colors",
   "surface",
   "opacity",
+  "look",
   "backdrop",
   "scale",
   "hide",

@@ -7,6 +7,7 @@ import { keysOf } from "../../frame/keys/list.ts";
 import { CommonConnection } from "../card/common-connection.tsx";
 import { Dress } from "../card/dress.tsx";
 import type { SetCard } from "../card/panel.tsx";
+import { Shape } from "../card/shape.tsx";
 import { type Editing, nameOfAll } from "../editing.ts";
 import { unpinHere } from "../pinned/commands.ts";
 import { onCards } from "./changes.ts";
@@ -20,14 +21,25 @@ const LOOK = ["surface", "opacity", "scale", "effects"] as const satisfies (keyo
 function commonOf(cards: readonly Card[]): { card: Card; differs: ReadonlySet<string> } {
   const [first, ...others] = cards as [Card, ...Card[]];
   const differs = new Set<string>(LOOK.filter((key) => others.some((one) => !same(one[key], first[key]))));
-  const colors: NonNullable<Card["colors"]> = {};
-  for (const role of new Set(cards.flatMap((one) => Object.keys(one.colors ?? {})))) {
-    const color = first.colors?.[role];
-    if (color !== undefined && others.every((one) => one.colors?.[role] === color)) colors[role] = color;
-    else differs.add(role);
-  }
-  const look = Object.fromEntries(LOOK.flatMap((key) => (differs.has(key) ? [] : [[key, first[key]]])));
-  return { card: { id: "", widget: "", at: [0, 0, 1, 1], ...look, colors }, differs };
+  /** The fields of one that all of them have the same way. What the others are called is told. */
+  const shared = <T extends object>(of: (card: Card) => T | undefined, name: (key: string) => string): T => {
+    const all = cards.map((card) => (of(card) ?? {}) as Record<string, unknown>);
+    const [mine, ...rest] = all;
+    const keys = [...new Set(all.flatMap(Object.keys))];
+    const isSame = (key: string) => rest.every((one) => one[key] === mine[key]);
+    for (const key of keys) if (!isSame(key)) differs.add(name(key));
+    return Object.fromEntries(keys.filter(isSame).map((key) => [key, mine[key]])) as T;
+  };
+  const colors = shared(
+    (card) => card.colors,
+    (role) => role,
+  );
+  const look = shared(
+    (card) => card.look,
+    (key) => `look.${key}`,
+  );
+  const plain = Object.fromEntries(LOOK.flatMap((key) => (differs.has(key) ? [] : [[key, first[key]]])));
+  return { card: { id: "", widget: "", at: [0, 0, 1, 1], ...plain, colors, look }, differs };
 }
 
 /** What can be done with several cards, and what of their look every card has, whatever its widget is. */
@@ -43,6 +55,9 @@ export function SeveralPanel({ edit }: { edit: Editing }) {
       ),
     [file, ids],
   );
+  const common = commonOf(picked);
+  // A rail has no look.
+  const hasRail = picked.some((card) => "rail" in card);
   const isLocked = areAll(picked, "locked");
   const isOff = areAll(picked, "off");
   const [locked, off] = [picked.filter((card) => card.locked).length, picked.filter((card) => card.off).length];
@@ -79,7 +94,8 @@ export function SeveralPanel({ edit }: { edit: Editing }) {
         </div>
       </Group>
       <CommonConnection edit={edit} cards={picked} />
-      <Dress edit={edit} widget={undefined} setCard={setCard} {...commonOf(picked)} />
+      <Dress edit={edit} widget={undefined} setCard={setCard} {...common} />
+      {!hasRail && <Shape edit={edit} widget={undefined} setCard={setCard} {...common} />}
       {menu}
     </Details>
   );
