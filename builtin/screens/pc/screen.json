@@ -26,10 +26,29 @@
         { "id": "gpu", "widget": "sidegrid/gpu", "at": [8, 0, 8, 12] },
         { "id": "drives", "widget": "sidegrid/drives", "at": [16, 0, 8, 12] }
       ]
+    },
+    {
+      "id": "heat",
+      "title": "Heat",
+      "icon": "heat",
+      "under": "parts",
+      "cards": [
+        { "id": "heat-temps", "widget": "sidegrid/temps", "at": [0, 0, 10, 12] },
+        { "id": "heat-fans", "widget": "sidegrid/fans", "at": [10, 0, 7, 12] },
+        { "id": "heat-power", "widget": "sidegrid/power", "at": [17, 0, 7, 12] }
+      ]
     }
   ],
   "pinned": [
-    { "id": "rail", "name": "Pages", "edge": "left", "mode": "room", "size": 76, "rail": [{ "pages": true }] }
+    { "id": "rail", "name": "Pages", "edge": "left", "mode": "room", "size": 76, "rail": [{ "pages": true }] },
+    {
+      "id": "parts-rail",
+      "name": "The PC's parts",
+      "edge": "right",
+      "mode": "room",
+      "size": 76,
+      "rail": [{ "pages": true, "which": "together" }]
+    }
   ],
   "island": {
     "shape": "notch",

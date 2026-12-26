@@ -133,6 +133,10 @@
   > [data-part="icon"] {
   color: inherit;
 }
+/* Marked only by its colour, the others have another one, also where the theme has all icons in its accent. */
+.rail[data-mark="color"] .key:not([data-marked]) .face:not([data-plate="contrast"], [data-tint]) > [data-part="icon"] {
+  color: color-mix(in srgb, var(--shape-text) 75%, transparent);
+}
 /* The line that marks it: at the edge of the display, or below what lies at the top. */
 .key > .side {
   position: absolute;

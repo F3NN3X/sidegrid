@@ -184,6 +184,7 @@ export function Rail({ item: { card, box, floats, spots }, page, dress, vary, ou
       data-floats={floats ? "" : undefined}
       data-down={isAlong ? "" : undefined}
       data-edge={edge}
+      data-mark={style?.mark}
       data-dress={dress}
       data-vary={vary}
       data-surface={surface === "theme" ? undefined : surface}
