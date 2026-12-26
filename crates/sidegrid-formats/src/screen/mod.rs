@@ -136,6 +136,43 @@ impl<'r> Run<'r> {
             }
         }
         self.unique("page", &pages);
+        self.belonging();
+    }
+
+    /// A page can be under another one that is under none. One that isn't there counts as none, as after somebody took it away.
+    fn belonging(&mut self) {
+        let pages = items(self.doc.get("pages"));
+        let over = |id: &str| {
+            let page = pages.iter().find(|page| text(page, "id") == id)?;
+            let over = text(page, "under");
+            pages.iter().any(|p| text(p, "id") == over).then_some(over)
+        };
+        for (i, page) in pages.iter().enumerate() {
+            let (id, under) = (text(page, "id"), text(page, "under"));
+            if under.is_empty() {
+                continue;
+            }
+            let at = format!("pages[{i}].under");
+            if let Err((problem, fix)) = self.scene.page(under) {
+                self.sink.warning(Rule::Names, &at, problem, fix);
+            } else if under == id {
+                self.sink.error(
+                    Rule::Meaning,
+                    &at,
+                    format!("the page \"{id}\" is under itself"),
+                    "remove \"under\", or name another page",
+                );
+            } else if let Some(above) = over(under) {
+                self.sink.error(
+                    Rule::Meaning,
+                    &at,
+                    format!(
+                        "\"{id}\" is under \"{under}\", and that page is under \"{above}\" itself: there is only one level"
+                    ),
+                    format!("remove \"under\" from one of the two, or put \"{id}\" under a page that is under none"),
+                );
+            }
+        }
     }
 
     fn rules(&mut self) {

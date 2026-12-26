@@ -225,7 +225,59 @@ const railed = screen(
     ],
   },
 );
-const layers = { "screens/rails": railed, "screens/layer": layered, "screens/layer-two": { ...usual, title: "Attic" } };
+/** Pages under a page, and a second rail for them. */
+const together = screen(
+  "Rooms",
+  [
+    main,
+    {
+      ...usual.pages[1],
+      id: "sound",
+      title: "Sound",
+      icon: "volume",
+      cards: [{ id: "clock-sound", widget: "sidegrid/clock", at: [0, 0, 6, 12] }],
+    },
+    {
+      id: "mixer",
+      title: "Mixer",
+      icon: "sliders",
+      under: "sound",
+      cards: [{ id: "clock-mixer", widget: "sidegrid/clock", at: [0, 0, 6, 12] }],
+    },
+    {
+      id: "mics",
+      title: LONG.slice(0, 40),
+      icon: "mic",
+      under: "sound",
+      cards: [{ id: "clock-mics", widget: "sidegrid/clock", at: [0, 0, 6, 12] }],
+    },
+    { id: "games", title: "Games", icon: "game", cards: [] },
+  ],
+  {
+    pinned: [
+      { id: "rail", name: "Pages", edge: "left", size: 80, rail: [{ pages: true, labels: true }] },
+      {
+        id: "second",
+        edge: "right",
+        size: 110,
+        rail: [
+          { pages: true, which: "together", labels: true },
+          { space: true },
+          { id: "lock", title: "Lock", icon: "lock", half: true, tap: { do: "screen.lock" } },
+          { id: "quiet", title: "Mute alerts", icon: "bell", half: true, tap: { do: "screen.mute" } },
+        ],
+        style: { icons: "L", current: "line", keyCorners: 20, corners: "pill" },
+      },
+      { id: "third", edge: "right", size: 60, name: "Beside it", rail: [{ pages: true, which: "together" }] },
+    ],
+  },
+);
+const layers = {
+  "screens/rooms": together,
+  "screens/rails": railed,
+  "screens/layer": layered,
+  "screens/layer-two": { ...usual, title: "Attic" },
+};
 /** The same widget on several pages. */
 const alike = screen(
   "Values",
@@ -687,6 +739,43 @@ export const states = [
     at: "edit/rails/main",
     until: drawn,
     act: async (p) => p.mouse.click(...(await middleOf(p, '[data-pinned-card="rail"]', [0.5, 0.33]))),
+  },
+  { name: "rooms", at: "edit/rooms/mixer", until: drawn },
+  { name: "rooms-over", at: "edit/rooms/sound", until: drawn },
+  { name: "rooms-all", at: "edit/rooms/mixer", until: drawn, open: pagesDrawn },
+  { name: "rooms-list", at: "edit/rooms/mixer/pinned", until: drawn, open: chooseAll("rail") },
+  { name: "rooms-look", at: "edit/rooms/mixer/pinned", until: drawn, open: chooseAll("second") },
+  {
+    name: "rooms-look-below",
+    at: "edit/rooms/mixer/pinned",
+    until: drawn,
+    open: async (p) => {
+      await chooseAll("second")(p);
+      await p.getByLabel("Corners of the keys", { exact: true }).scrollIntoViewIfNeeded();
+      await p.getByRole("radiogroup", { name: "Ready looks" }).scrollIntoViewIfNeeded();
+      await p.waitForTimeout(800);
+    },
+  },
+  { name: "rooms-pages", at: "edit/rooms/mixer/pinned", until: drawn, open: onRail("second", "Pages that") },
+  { name: "rooms-half", at: "edit/rooms/mixer/pinned", until: drawn, open: onRail("second", "Lock") },
+  {
+    name: "rooms-none",
+    at: "edit/rooms/main/pinned",
+    until: drawn,
+    open: async (p) => {
+      await p.keyboard.press("Escape");
+      await p.getByRole("complementary", { name: "Details" }).getByRole("button", { name: "Second rail" }).click();
+    },
+  },
+  {
+    name: "rooms-add",
+    at: "edit/rooms/main/pinned",
+    until: drawn,
+    open: async (p) => {
+      await rest(p);
+      if (!(await picker(p).isVisible())) await button(p, "Add").click();
+      await p.locator("[data-picker]").getByRole("button", { name: "Second rail" }).click();
+    },
   },
   { name: "layer-rail-key", at: "edit/rails/main/pinned", until: drawn, open: onRail("rail", "Microphone") },
   { name: "layer-rail-low", at: "edit/rails/main/pinned", until: drawn, open: onRail("low", LONG.slice(0, 40)) },

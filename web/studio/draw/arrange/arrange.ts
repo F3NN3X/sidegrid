@@ -2,6 +2,7 @@
 // works, on as many pages as that takes. Nothing here is saved or drawn, and the screen it is made from stays as it is.
 
 import type { Size } from "../../../engine/grid/place.ts";
+import { pagesUnder } from "../../../engine/grid/together.ts";
 import type { Card, Page, Pinned, Screen, Widget } from "../../../formats/types.ts";
 import { boxesOn } from "../boxes.ts";
 import { clash, goesOut, meets, overlapsOf } from "../cards.ts";
@@ -331,10 +332,13 @@ export function arrange(from: Screen, size: Size, widgets: Widgets): Arranged | 
         taken.add(id);
         more.push(id);
         const count = ` ${i + 1}`;
+        // Those under this page stay behind all that it is now, and the new one belongs with them.
+        const under = pagesUnder(page, from.pages).length > 0 ? page.id : page.under;
         // One that the rail leaves out is opened by a rule or a key, and nothing would open what is on it now. The same icon
         // would tell none from the others: without one, the letters of its title do.
         const { rail: _, badge: __, icon: ___, ...like } = page;
-        pages.push({ ...like, id, title: page.title.slice(0, LONGEST_TITLE - count.length) + count, cards: own });
+        const title = page.title.slice(0, LONGEST_TITLE - count.length) + count;
+        pages.push({ ...like, ...(under !== undefined && { under }), id, title, cards: own });
       }
     }
     // What is pinned to that page alone is on the new ones too.

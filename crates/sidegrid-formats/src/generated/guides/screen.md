@@ -173,6 +173,7 @@ One page of a screen.
 - `theme` (ThemeChoice): Another theme for this page. It also dresses the rail and the island.
 - `background` (ScreenBackground): What lies behind the cards of this page.
 - `rail` (`true` or `false`): false: no item in the rail. A swipe, and next and back, still come to it.
+- `under` (Id): The page it belongs to, by its id. It then has no key among all pages in the rail, and the key of that page stays marked while this one is shown. A rail item with which: together has a key for it. One level only: no page is under one that is under another itself.
 - `badge` (Condition): A mark on its item in the rail while this holds.
 - `pinned` (`true` or `false`): false: the pinned layer isn't shown on this page.
 - `cards` (list of Card, needed): The widgets on it.
@@ -405,6 +406,7 @@ Something that stays while the pages change: on an edge, or in place on the grid
 - `off` (`true` or `false`): Not shown, but kept.
 - `locked` (`true` or `false`): Can't be moved in the studio by accident.
 - `rail` (list of RailItem): Instead of a widget: the page rail. It runs along its edge, or in place along its longer side.
+- `style` (RailStyle): Only for a rail: how it and its keys are drawn, where that differs from the theme.
 - `name` (text): What the studio calls it.
 - `edge` (`left`, `right`, `top` or `bottom`): Which edge. Several on one edge lie beside each other, the first outermost.
 - `mode` (`room` or `float`): room (when left out) takes its place off the page, float lies over it.
@@ -426,6 +428,7 @@ One thing in the rail.
 ## RailPages
 
 - `pages` (`true`, needed): All pages, in their own order. A new page gets its item by itself.
+- `which` (`all` or `together`): all (when left out) are the pages that are under no other. together are those that belong to the page that is shown: the page they are under, and all under it. Where none belongs to it there are no keys, and a rail with nothing else on it isn't there on that page and takes no room.
 - `labels` (`true` or `false`): Shows their names.
 - `shape` (`as-is`, `rounded` or `circle`): Of the icon.
 - `plate` (`none`, `card` or `contrast`): What lies behind the icon.
@@ -441,6 +444,7 @@ One thing in the rail.
 - `icon` (AnyIcon, needed): The icon on it.
 - `labels` (`true` or `false`): Shows its name.
 - `tint` (`true` or `false`): Drawn in the theme's colour.
+- `half` (`true` or `false`): Half as wide. Two that follow each other stand side by side, and one alone is in the middle. Where half a rail is less than 40 px of the display, they stand under each other.
 - `tap` (Actions, needed): What a touch does.
 - `hold` (Actions): What holding a finger on it does.
 - `badge` (Condition): A mark on it while this holds.
@@ -460,6 +464,18 @@ One thing in the rail.
 - `tap` (Actions): What a touch does, instead of what the widget says.
 - `hold` (Actions): What holding a finger on it does.
 - `colors` (object of FreeColor, by name): Colours for this card, by role.
+
+## RailStyle
+
+How a rail and its keys are drawn. What is left out is as the theme has it, and the colours are always the theme's.
+
+- `icons` (`S`, `M` or `L`): How large the icons are. With S the keys are shorter too.
+- `names` (`S`, `M` or `L`): How large the names on the keys are, where they are shown.
+- `current` (`filled`, `outlined`, `line` or `color`): How the key of the page that is shown is marked: filled in the accent, outlined with it, with a line at its side, or only by the colour of its icon and name.
+- `gap` (`close`, `usual` or `wide`): The space between the keys.
+- `stand` (`start`, `middle`, `end` or `spread`): Where the keys stand when there is more room than they need. It does nothing on a rail with a space in it, which takes that room.
+- `corners` (number (0 to 60) or `pill`): How round the corners of the rail are, in px, or pill for as round as they can be. It does nothing in a theme that draws the corners itself, such as cut ones.
+- `keyCorners` (number (0 to 60) or `pill`): The same for its keys.
 
 ## Island
 

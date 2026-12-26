@@ -104,3 +104,15 @@
   width: 170px;
   min-height: 30px;
 }
+
+/* It belongs to the page before it. */
+.tabs > button[data-under]::before {
+  flex: none;
+  width: 6px;
+  height: 7px;
+  margin: -5px -2px 0 -3px;
+  border: solid var(--dim);
+  border-width: 0 0 1.5px 1.5px;
+  border-bottom-left-radius: 3px;
+  content: "";
+}

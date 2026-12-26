@@ -10,6 +10,11 @@
           "const": true,
           "description": "All pages, in their own order. A new page gets its item by itself."
         },
+        "which": {
+          "type": "string",
+          "enum": ["all", "together"],
+          "description": "all (when left out) are the pages that are under no other. together are those that belong to the page that is shown: the page they are under, and all under it. Where none belongs to it there are no keys, and a rail with nothing else on it isn't there on that page and takes no room."
+        },
         "labels": {
           "type": "boolean",
           "description": "Shows their names."
@@ -77,6 +82,10 @@
         "tint": {
           "type": "boolean",
           "description": "Drawn in the theme's colour."
+        },
+        "half": {
+          "type": "boolean",
+          "description": "Half as wide. Two that follow each other stand side by side, and one alone is in the middle. Where half a rail is less than 40 px of the display, they stand under each other."
         },
         "tap": {
           "$ref": "actions.schema.json",

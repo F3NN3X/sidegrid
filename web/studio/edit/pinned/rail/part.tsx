@@ -2,6 +2,7 @@
 import type { Card, Page, RailItem, RailKey, RailPages, RailWidget } from "../../../../formats/types.ts";
 import { Button, Buttons } from "../../../../ui/button.tsx";
 import { Details, Group } from "../../../../ui/details.tsx";
+import { Segments } from "../../../../ui/segments.tsx";
 import { Switch } from "../../../../ui/switch.tsx";
 import { put } from "../../../files/fields.ts";
 import { Draft } from "../../../form/draft.tsx";
@@ -12,11 +13,27 @@ import { IconChoice } from "../../../pick/icon/icon.tsx";
 import { onPage } from "../../card/changes.ts";
 import { type Editing, titleOf } from "../../editing.ts";
 import { LONGEST_TITLE, railPage, renamePage } from "../../pages/changes.ts";
-import { ALL_PAGES, isKey, isPages, isWidget, knownBy, markPage, onOne, type partOf, withoutPart } from "./changes.ts";
+import {
+  ALL_PAGES,
+  isKey,
+  isPages,
+  isWidget,
+  knownBy,
+  markPage,
+  onOne,
+  pagesTitle,
+  type partOf,
+  withoutPart,
+} from "./changes.ts";
 import { KeyFields } from "./key.tsx";
 import { Look, type SetOne } from "./look.tsx";
 import styles from "./rail.module.css";
 import { WidgetFields } from "./widget.tsx";
+
+const WHICH = [
+  { value: "all", title: "All pages" },
+  { value: "together", title: "Those that belong together" },
+] as const;
 
 /** The key of a page. Its name and icon are those of the page, wherever that is shown. */
 function PageKey({ edit, rail, page }: { edit: Editing; rail: string; page: Page }) {
@@ -92,8 +109,17 @@ function About({ edit, rail, item }: { edit: Editing; rail: string; item: RailIt
   return (
     <>
       <small className={styles.about}>
-        Each page has a key here, in the order over the page. A new one gets its own by itself.
+        {item.which === "together"
+          ? "The page that is shown has a key here, and so have those it belongs with. Where there are none, there are no keys."
+          : "Each page that is under no other has a key here, in the order over the page. A new one gets its own by itself."}
       </small>
+      <Line isTall label="Which pages">
+        <Segments
+          options={WHICH}
+          value={item.which ?? "all"}
+          onValue={(next) => setOne<RailPages>(item)((now) => put(now, "which", next === "all" ? undefined : next))}
+        />
+      </Line>
       <Look item={item} setOne={setOne<RailPages>(item)} />
     </>
   );
@@ -112,7 +138,14 @@ export function RailPart({ edit, card, part }: Props) {
   const { page, item } = "page" in part ? { page: part.page, item: undefined } : { page: undefined, item: part.item };
   const title =
     page?.title ??
-    (item && (isKey(item) ? item.title : isWidget(item) ? titleOf(item as unknown as Card, edit) : "The pages")) ??
+    (item &&
+      (isKey(item)
+        ? item.title
+        : isWidget(item)
+          ? titleOf(item as unknown as Card, edit)
+          : isPages(item)
+            ? pagesTitle(item)
+            : "")) ??
     "";
   const rail = titleOf(card, edit);
   const remove = () => {

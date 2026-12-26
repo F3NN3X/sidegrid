@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RailStyle",
+  "description": "How a rail and its keys are drawn. What is left out is as the theme has it, and the colours are always the theme's.",
+  "type": "object",
+  "properties": {
+    "icons": {
+      "type": "string",
+      "enum": ["S", "M", "L"],
+      "description": "How large the icons are. With S the keys are shorter too."
+    },
+    "names": {
+      "type": "string",
+      "enum": ["S", "M", "L"],
+      "description": "How large the names on the keys are, where they are shown."
+    },
+    "current": {
+      "type": "string",
+      "enum": ["filled", "outlined", "line", "color"],
+      "description": "How the key of the page that is shown is marked: filled in the accent, outlined with it, with a line at its side, or only by the colour of its icon and name."
+    },
+    "gap": {
+      "type": "string",
+      "enum": ["close", "usual", "wide"],
+      "description": "The space between the keys."
+    },
+    "stand": {
+      "type": "string",
+      "enum": ["start", "middle", "end", "spread"],
+      "description": "Where the keys stand when there is more room than they need. It does nothing on a rail with a space in it, which takes that room."
+    },
+    "corners": {
+      "anyOf": [{ "type": "number", "minimum": 0, "maximum": 60 }, { "const": "pill" }],
+      "description": "How round the corners of the rail are, in px, or pill for as round as they can be. It does nothing in a theme that draws the corners itself, such as cut ones."
+    },
+    "keyCorners": {
+      "anyOf": [{ "type": "number", "minimum": 0, "maximum": 60 }, { "const": "pill" }],
+      "description": "The same for its keys."
+    }
+  },
+  "additionalProperties": false,
+  "minProperties": 1
+}

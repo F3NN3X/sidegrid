@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { pageOver } from "../../../engine/grid/together.ts";
 import type { Page } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { useRested } from "../../draw/rested.ts";
@@ -135,11 +136,13 @@ export function AllPages({ edit, onClose, onMore, onKeyDown, nameOf }: Props) {
       <ul ref={list} style={{ "--shape": size.width / size.height } as CSSProperties}>
         {pages.map((page) => {
           const shown = page.cards.filter(({ off }) => !off).length;
+          const over = pageOver(page, pages);
           const mark = !carried ? undefined : carried.before === page.id ? "before" : undefined;
           return (
             <li
               key={page.id}
               data-page-tile={page.id}
+              data-under={over && ""}
               data-carried={carried?.id === page.id || undefined}
               data-mark={mark ?? (carried && !carried.before && page.id === last ? "after" : undefined)}
             >
@@ -158,7 +161,7 @@ export function AllPages({ edit, onClose, onMore, onKeyDown, nameOf }: Props) {
               </button>
               <div className={styles.under}>
                 {nameOf(page)}
-                <small>{shown === 1 ? "1 widget" : `${shown} widgets`}</small>
+                <small>{over ? `Under ${over.title}` : shown === 1 ? "1 widget" : `${shown} widgets`}</small>
                 <Button
                   kind="bare"
                   icon="more"
