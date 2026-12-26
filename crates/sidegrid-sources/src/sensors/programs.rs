@@ -17,7 +17,11 @@ const GIVEN: &str = "SIDEGRID_SENSOR_PORTS";
 /// The setting that says which one to read.
 const CHOSEN: &str = "network.data.address";
 /// How long somebody waits who tries an address.
-const PATIENCE: Duration = Duration::from_secs(5);
+const PATIENCE: Duration = Duration::from_secs(match cfg!(feature = "stand-in") {
+    // A test has a stand-in wait while it does something else, which can take long on a busy PC.
+    true => 30,
+    false => 5,
+});
 /// One that doesn't say what it is.
 const SOME: &str = "A sensor program";
 /// The longest name of a program that is shown.

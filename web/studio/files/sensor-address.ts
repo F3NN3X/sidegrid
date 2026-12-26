@@ -15,7 +15,8 @@ export const INFOPANEL = "http://infopanel-2.localhost";
 const INFOPANEL_NAME = "InfoPanel 2";
 
 /** As it is in the field where it is typed. */
-export const typedFor = (address: string | undefined) => (address === INFOPANEL ? INFOPANEL_NAME : address);
+export const typedFor = <T extends string | undefined>(address: T) =>
+  address === INFOPANEL ? INFOPANEL_NAME : address;
 
 /** As it is shown: without what every address begins with. */
 export const short = (address: string) => (address === INFOPANEL ? "this PC" : address.replace(/^http:\/\//, ""));

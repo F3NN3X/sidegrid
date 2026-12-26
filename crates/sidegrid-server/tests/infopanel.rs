@@ -89,7 +89,7 @@ fn serve(
 fn infopanel(program: &Shared, asked: &str) -> Option<(u16, String)> {
     let key = "libre:/amdcpu/0/load/0";
     let is_session = asked.contains(&format!("Bearer {SESSION}\r\n"));
-    let is_in = is_session || asked.contains(&format!("Bearer {KEY}\r\n"));
+    let is_in = is_session || asked.contains(&format!("Bearer {KEY}"));
     let mut words = asked.split(' ');
     let (method, path) = (words.next()?, words.next()?);
     Some(match (method, path) {
@@ -106,7 +106,7 @@ fn infopanel(program: &Shared, asked: &str) -> Option<(u16, String)> {
             if std::mem::take(&mut program.loses) {
                 return None;
             }
-            (201, json!({ "id": id, "token": KEY }).to_string())
+            (201, json!({ "id": id, "token": format!("{KEY}{id}") }).to_string())
         }
         ("GET", "/api/tokens") if is_session => {
             let one = |id: &String| json!({ "id": id, "name": "Sidegrid" });
@@ -257,6 +257,9 @@ fn a_link_brings_the_sensors_and_neither_it_nor_the_key_is_seen_again() {
 
     // The key can't revoke itself, and that is said, also when another one comes in its place.
     let path = format!("/api/connections/{id}");
+    let same = json!({ "for": "infopanel", "secrets": { "key": KEY } });
+    assert_eq!(studio.ask("PUT", &path, &same).0, 200);
+    assert_eq!(studio.ask("PUT", &path, &same).0, 204);
     let (status, said) = studio.ask("PUT", &path, &link(&here, SESSION));
     assert!(status == 200 && said.to_string().contains("stays in InfoPanel"));
     let (status, said) = studio.ask("DELETE", &path, &Value::Null);

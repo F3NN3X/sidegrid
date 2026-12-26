@@ -86,27 +86,29 @@ fn pasted(typed: &mut Typed) -> Option<Secret> {
     Some(Secret::new(whole))
 }
 
-/// Saves a new one, or another one in the place of the one with this id, and gives its id and whether InfoPanel has another key for it
-/// now. What is pasted for InfoPanel 2 can do everything there: it is used here for a key that only reads, and only that one is kept.
+/// Saves a new one, or another one in the place of the one with this id, and gives its id and whether another key for InfoPanel was kept
+/// before. What is pasted for InfoPanel 2 can do everything there: it is used here for a key that only reads, and only that one is kept.
 async fn save(shared: Arc<Shared>, id: Option<String>, mut typed: Typed) -> Saving {
     let mut made = None;
+    let mut is_other_key = false;
     if let Some(pasted) = pasted(&mut typed) {
-        let (own, id) = (typed.clone(), id.clone());
+        let (own, to) = (typed.clone(), id.clone());
         files(Arc::clone(&shared), move |saved| {
-            saved.could_save(id.as_deref(), own)
+            saved.could_save(to.as_deref(), own)
         })
         .await?;
         let new = infopanel::key_of(&pasted).await.map_err(Not::Typed)?;
+        let kept = (id.as_deref()).and_then(|id| shared.values.saved.kept(id, infopanel::KEY));
+        is_other_key = kept.is_some_and(|kept| kept != new.key);
         typed.put_secret(infopanel::KEY, new.key.clone());
         made = Some(new);
     }
-    let is_new_key = made.is_some();
     let saved = files(shared, move |saved| match id {
         Some(id) => saved.change(&id, typed).map(|()| id),
         None => saved.add(typed),
     });
     let why = match saved.await {
-        Ok(id) => return Ok((id, is_new_key)),
+        Ok(id) => return Ok((id, is_other_key)),
         Err(why) => why,
     };
     let is_none_left = match made {
@@ -134,8 +136,8 @@ pub async fn add(State(shared): App, body: Bytes) -> Answer {
 }
 
 pub async fn change(State(shared): App, Path(id): Path<String>, body: Bytes) -> Answer {
-    let (_, is_new_key) = saving(shared, Some(id), typed(&body)?).await?;
-    if !is_new_key {
+    let (_, is_other_key) = saving(shared, Some(id), typed(&body)?).await?;
+    if !is_other_key {
         return Ok(StatusCode::NO_CONTENT.into_response());
     }
     let say = REPLACED.to_string();

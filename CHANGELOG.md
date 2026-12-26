@@ -3,6 +3,8 @@
 ## Next
 
 - The sensors of your PC can come from InfoPanel 2 too. Press **Connect InfoPanel 2** under Data sources, and paste the link that InfoPanel prints when you start it from a terminal. Sidegrid makes itself a key from it that can only read. A sensor that Rust Panel has too has the same name, so your screens go on. Rust Panel stays the main one when both run. InfoPanel 1.x can't do this.
+- Library and Screens: the cards keep their size when details open beside them. Only how many stand in a row changes.
+- Whoever makes widgets: `sidegrid check` on your own things no longer says that Sidegrid has no source for a widget you copied from a package with a plugin.
 
 ## 2026.1226.3-beta.1, 26 December 2026
 
