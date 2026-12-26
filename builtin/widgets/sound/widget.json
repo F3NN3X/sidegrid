@@ -1,12 +1,75 @@
 {
   "format": 1,
   "title": "Sound",
-  "about": "The sound that is playing, by pitch, as large as the card. Of the output that plays, or of up to four that you choose.",
+  "about": "The sound that is playing, by pitch, as large as the card, in nine styles. Of the output that plays, or of up to four that you choose.",
   "icon": "music",
   "size": { "min": { "width": 120, "height": 60 }, "usual": { "width": 420, "height": 200 } },
   "needs": "audio.outputs",
   "idle": "No sound output",
   "settings": [
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "plain",
+      "options": [
+        { "value": "plain", "title": "Only the sound" },
+        { "value": "receiver", "title": "Spectrum receiver" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "style",
+      "title": "Style",
+      "default": "theme",
+      "options": [
+        { "value": "theme", "title": "As the theme" },
+        { "value": "bars", "title": "Bars" },
+        { "value": "segments", "title": "Segments" },
+        { "value": "dots", "title": "Dots" },
+        { "value": "line", "title": "Line" },
+        { "value": "mirror", "title": "Mirrored bars" },
+        { "value": "wave", "title": "Waves" },
+        { "value": "radial", "title": "Round" },
+        { "value": "blob", "title": "Blob" },
+        { "value": "scroll", "title": "The last seconds" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "ends",
+      "title": "Shape",
+      "if": { "value": "set.style", "is": ["theme", "bars", "mirror", "radial", "scroll"] },
+      "default": "theme",
+      "options": [
+        { "value": "theme", "title": "As the theme" },
+        { "value": "square", "title": "Square" },
+        { "value": "round", "title": "Round where it grows" },
+        { "value": "pill", "title": "Round at both ends" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "coloring",
+      "title": "Colours",
+      "hint": "Your own: under Look of the card give What stands out, Second line and Third line another colour.",
+      "default": "theme",
+      "options": [
+        { "value": "theme", "title": "As the theme" },
+        { "value": "one", "title": "One colour" },
+        { "value": "across", "title": "Gradient, left to right" },
+        { "value": "up", "title": "Gradient, from the foot up" },
+        { "value": "round", "title": "Gradient, from the middle" },
+        { "value": "levels", "title": "By loudness: good, warning, wrong" },
+        { "value": "ramp", "title": "By loudness: your three colours" },
+        { "value": "thermal", "title": "By loudness: thermal" },
+        { "value": "viridis", "title": "By loudness: viridis" },
+        { "value": "magma", "title": "By loudness: magma" },
+        { "value": "ice", "title": "By loudness: ice" },
+        { "value": "synth", "title": "By loudness: synth" },
+        { "value": "mono", "title": "By loudness: grey" }
+      ]
+    },
     {
       "type": "choice",
       "id": "devices",
@@ -23,38 +86,155 @@
       "hint": "0: as many as there is room for.",
       "step": 1,
       "min": 0,
-      "max": 32,
+      "max": 64,
+      "default": 0,
+      "if": { "value": "set.style", "not": ["scroll", "blob"] }
+    },
+    {
+      "type": "switch",
+      "id": "heading",
+      "title": "Heading with name and peak",
+      "if": { "value": "set.view", "is": "plain" },
+      "default": false
+    },
+    {
+      "type": "switch",
+      "id": "marks",
+      "title": "Marks where it was loudest",
+      "default": true,
+      "if": { "value": "set.style", "is": ["theme", "bars", "segments", "dots", "mirror", "line"] }
+    },
+    {
+      "type": "choice",
+      "id": "mark",
+      "title": "Colour of the marks",
+      "if": {
+        "all": ["set.marks", { "value": "set.style", "is": ["theme", "bars", "segments", "dots", "mirror", "line"] }]
+      },
+      "default": "theme",
+      "options": [
+        { "value": "theme", "title": "As the bars" },
+        { "value": "text", "title": "Text" },
+        { "value": "series-2", "title": "Second line" },
+        { "value": "warning", "title": "Warning" },
+        { "value": "danger", "title": "Wrong" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "space",
+      "title": "Room between the bars",
+      "if": { "value": "set.style", "is": ["theme", "bars", "segments", "dots", "mirror", "radial", "scroll"] },
+      "default": "theme",
+      "options": [
+        { "value": "theme", "title": "As the theme" },
+        { "value": "none", "title": "None" },
+        { "value": "narrow", "title": "Narrow" },
+        { "value": "medium", "title": "Medium" },
+        { "value": "wide", "title": "Wide" }
+      ]
+    },
+    {
+      "type": "switch",
+      "id": "smooth",
+      "title": "Smooth line",
+      "if": { "value": "set.style", "is": ["line"] },
+      "default": false
+    },
+    {
+      "type": "choice",
+      "id": "line",
+      "title": "Thickness of the line",
+      "if": { "value": "set.style", "is": ["line", "wave"] },
+      "default": "theme",
+      "options": [
+        { "value": "theme", "title": "As the theme" },
+        { "value": "thin", "title": "Thin" },
+        { "value": "medium", "title": "Medium" },
+        { "value": "thick", "title": "Thick" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "from",
+      "title": "Grows from",
+      "if": { "value": "set.style", "is": ["theme", "bars", "segments", "dots", "mirror", "line"] },
+      "default": "foot",
+      "options": [
+        { "value": "foot", "title": "The foot" },
+        { "value": "top", "title": "The top" },
+        { "value": "left", "title": "The left" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "glow",
+      "title": "Glow",
+      "default": "theme",
+      "options": [
+        { "value": "theme", "title": "As the theme" },
+        { "value": "none", "title": "None" },
+        { "value": "soft", "title": "Soft" },
+        { "value": "strong", "title": "Strong" }
+      ]
+    },
+    {
+      "type": "number",
+      "id": "opacity",
+      "title": "How solid",
+      "unit": "%",
+      "step": 5,
+      "min": 10,
+      "max": 100,
+      "default": 100
+    },
+    {
+      "type": "number",
+      "id": "rest",
+      "title": "Height in silence",
+      "unit": "%",
+      "if": { "value": "set.style", "is": ["theme", "bars", "segments", "dots", "mirror", "radial", "scroll"] },
+      "min": 0,
+      "max": 50,
       "default": 0
     },
-    { "type": "switch", "id": "marks", "title": "Marks where it was loudest", "default": true },
     {
       "type": "number",
-      "id": "gain",
-      "title": "Sensitivity",
-      "step": 0.1,
-      "min": 0.1,
-      "max": 4,
-      "default": 1
+      "id": "fade",
+      "title": "Soft edges",
+      "hint": "How wide the two ends fade out, in px.",
+      "if": { "value": "set.style", "not": ["radial", "blob"] },
+      "step": 10,
+      "min": 0,
+      "max": 200,
+      "default": 0
     },
+    {
+      "type": "switch",
+      "id": "axis",
+      "title": "Pitches under it",
+      "if": {
+        "all": [
+          { "value": "set.view", "is": "plain" },
+          {
+            "any": [
+              { "value": "set.style", "is": ["wave"] },
+              {
+                "all": [
+                  { "value": "set.style", "is": ["theme", "bars", "segments", "dots", "mirror", "line"] },
+                  { "value": "set.from", "not": "left" }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "default": false
+    },
+    { "type": "number", "id": "gain", "title": "Sensitivity", "step": 0.1, "min": 0.1, "max": 4, "default": 1 },
     { "type": "switch", "id": "boost", "title": "Make quiet sound larger", "default": true },
-    {
-      "type": "number",
-      "id": "floor",
-      "title": "Bars from",
-      "unit": "dB",
-      "min": -70,
-      "max": -30,
-      "default": -60
-    },
-    {
-      "type": "number",
-      "id": "top",
-      "title": "Bars up to",
-      "unit": "dB",
-      "min": -30,
-      "max": 0,
-      "default": -12
-    },
+    { "type": "number", "id": "floor", "title": "Bars from", "unit": "dB", "min": -70, "max": -30, "default": -60 },
+    { "type": "number", "id": "top", "title": "Bars up to", "unit": "dB", "min": -30, "max": 0, "default": -12 },
     {
       "type": "number",
       "id": "tilt",
@@ -90,10 +270,16 @@
       "type": "switch",
       "id": "names",
       "title": "Names of the outputs",
-      "if": "set.devices",
+      "if": { "all": [{ "value": "set.view", "is": "plain" }, "set.devices"] },
       "default": true
     },
-    { "type": "switch", "id": "track", "title": "The track above it", "default": false }
+    {
+      "type": "switch",
+      "id": "track",
+      "title": "The track above it",
+      "default": false,
+      "if": { "value": "set.view", "is": "plain" }
+    }
   ],
   "view": {
     "col": [
@@ -105,18 +291,24 @@
         "drop": 2
       },
       {
-        "spectrum": "audio.spectrum",
-        "grow": 1,
-        "bands": "set.bands",
-        "min": "set.floor",
-        "max": "set.top",
-        "tilt": "set.tilt",
-        "rise": "set.rise",
-        "fall": "set.fall",
-        "boost": "set.boost",
-        "gain": "set.gain",
-        "linger": 1,
-        "if": { "all": ["!set.devices", "set.marks"] }
+        "heading": "{audio.device}",
+        "icon": "volume",
+        "note": "{audio.devices.{audio.id}.peak}",
+        "if": { "all": ["set.heading", "!set.devices", { "value": "audio.devices.{audio.id}.peak", "above": -100 }] },
+        "drop": 1
+      },
+      {
+        "heading": "{audio.device}",
+        "icon": "volume",
+        "note": "No sound",
+        "if": {
+          "all": [
+            "set.heading",
+            "!set.devices",
+            { "all": ["audio.devices.{audio.id}.id", { "value": "audio.devices.{audio.id}.peak", "missing": true }] }
+          ]
+        },
+        "drop": 1
       },
       {
         "spectrum": "audio.spectrum",
@@ -129,8 +321,23 @@
         "fall": "set.fall",
         "boost": "set.boost",
         "gain": "set.gain",
-        "linger": 0,
-        "if": { "all": ["!set.devices", "!set.marks"] }
+        "linger": "set.marks",
+        "axis": "set.axis",
+        "look": {
+          "style": "set.style",
+          "ends": "set.ends",
+          "smooth": "set.smooth",
+          "space": "set.space",
+          "line": "set.line",
+          "from": "set.from",
+          "coloring": "set.coloring",
+          "marks": "set.mark",
+          "glow": "set.glow",
+          "opacity": "set.opacity",
+          "rest": "set.rest",
+          "fade": "set.fade"
+        },
+        "if": "!set.devices"
       },
       {
         "repeat": "audio.outputs",
@@ -144,20 +351,27 @@
         "if": "set.devices",
         "as": {
           "col": [
-            { "text": "{item.name}", "style": "label", "if": "set.names", "drop": 3 },
+            { "text": "{item.name}", "style": "label", "if": { "all": ["set.names", "!set.heading"] }, "drop": 3 },
             {
-              "spectrum": "audio.pitch.{item.id}",
-              "grow": 1,
-              "bands": "set.bands",
-              "min": "set.floor",
-              "max": "set.top",
-              "tilt": "set.tilt",
-              "rise": "set.rise",
-              "fall": "set.fall",
-              "boost": "set.boost",
-              "gain": "set.gain",
-              "linger": 1,
-              "if": "set.marks"
+              "heading": "{item.name}",
+              "icon": "volume",
+              "note": "{audio.devices.{item.id}.peak}",
+              "if": { "all": ["set.heading", { "value": "audio.devices.{item.id}.peak", "above": -100 }] },
+              "drop": 3
+            },
+            {
+              "heading": "{item.name}",
+              "icon": "volume",
+              "note": "No sound",
+              "if": {
+                "all": [
+                  "set.heading",
+                  {
+                    "all": ["audio.devices.{item.id}.id", { "value": "audio.devices.{item.id}.peak", "missing": true }]
+                  }
+                ]
+              },
+              "drop": 3
             },
             {
               "spectrum": "audio.pitch.{item.id}",
@@ -170,8 +384,22 @@
               "fall": "set.fall",
               "boost": "set.boost",
               "gain": "set.gain",
-              "linger": 0,
-              "if": "!set.marks"
+              "linger": "set.marks",
+              "axis": "set.axis",
+              "look": {
+                "style": "set.style",
+                "ends": "set.ends",
+                "smooth": "set.smooth",
+                "space": "set.space",
+                "line": "set.line",
+                "from": "set.from",
+                "coloring": "set.coloring",
+                "marks": "set.mark",
+                "glow": "set.glow",
+                "opacity": "set.opacity",
+                "rest": "set.rest",
+                "fade": "set.fade"
+              }
             }
           ],
           "gap": 2
@@ -179,5 +407,189 @@
       }
     ],
     "gap": 8
+  },
+  "presets": [
+    { "id": "mirror", "title": "Mirrored bars", "settings": { "style": "mirror", "ends": "round" } },
+    { "id": "dots", "title": "Dots", "settings": { "style": "dots", "coloring": "levels" } },
+    { "id": "line", "title": "Line", "settings": { "style": "line", "smooth": true } },
+    { "id": "waves", "title": "Waves", "settings": { "style": "wave", "coloring": "across", "fade": 40 } },
+    { "id": "round", "title": "Round", "settings": { "style": "radial", "coloring": "round" } },
+    { "id": "blob", "title": "Blob", "settings": { "style": "blob", "coloring": "round", "glow": "soft" } },
+    { "id": "thermal", "title": "Thermal", "settings": { "style": "bars", "coloring": "thermal", "bands": 48 } },
+    {
+      "id": "receiver",
+      "title": "Spectrum receiver",
+      "settings": { "view": "receiver", "style": "bars", "bands": 64, "space": "narrow" }
+    }
+  ],
+  "pick": [
+    { "below": { "height": 90 }, "if": { "value": "set.view", "is": "receiver" }, "use": "view" },
+    { "if": { "value": "set.view", "is": "receiver" }, "use": "receiver" }
+  ],
+  "layouts": {
+    "receiver": {
+      "col": [
+        {
+          "col": [
+            {
+              "row": [
+                {
+                  "col": [
+                    { "text": "{audio.device}", "style": "label" },
+                    { "number": "audio.devices.{audio.id}.peak", "size": "L" }
+                  ],
+                  "gap": 2,
+                  "grow": 1
+                },
+                {
+                  "text": "Playing",
+                  "style": "chip",
+                  "if": { "value": "audio.devices.{audio.id}.peak", "above": -100 },
+                  "drop": 5
+                },
+                {
+                  "text": "No sound",
+                  "style": "chip",
+                  "if": {
+                    "all": [
+                      "audio.devices.{audio.id}.id",
+                      { "value": "audio.devices.{audio.id}.peak", "missing": true }
+                    ]
+                  },
+                  "drop": 5
+                }
+              ],
+              "gap": 12,
+              "align": "start",
+              "drop": 2
+            },
+            {
+              "spectrum": "audio.spectrum",
+              "grow": 1,
+              "bands": "set.bands",
+              "min": "set.floor",
+              "max": "set.top",
+              "tilt": "set.tilt",
+              "rise": "set.rise",
+              "fall": "set.fall",
+              "boost": "set.boost",
+              "gain": "set.gain",
+              "linger": "set.marks",
+              "axis": true,
+              "look": {
+                "style": "set.style",
+                "ends": "set.ends",
+                "smooth": "set.smooth",
+                "space": "set.space",
+                "line": "set.line",
+                "from": "set.from",
+                "coloring": "set.coloring",
+                "marks": "set.mark",
+                "glow": "set.glow",
+                "opacity": "set.opacity",
+                "rest": "set.rest",
+                "fade": "set.fade"
+              }
+            },
+            {
+              "meter": "audio.devices.{audio.id}.meter",
+              "axis": true,
+              "response": "quick",
+              "linger": 1,
+              "levels": { "warning": -20, "danger": -9 },
+              "drop": 3
+            }
+          ],
+          "gap": 8,
+          "grow": 1,
+          "if": "!set.devices"
+        },
+        {
+          "repeat": "audio.outputs",
+          "where": { "value": "item.id", "is": "{set.devices}" },
+          "limit": 4,
+          "fill": true,
+          "overflow": "cut",
+          "gap": 12,
+          "empty": "That output isn't there now",
+          "grow": 1,
+          "if": "set.devices",
+          "as": {
+            "col": [
+              {
+                "row": [
+                  {
+                    "col": [
+                      { "text": "{item.name}", "style": "label" },
+                      { "number": "audio.devices.{item.id}.peak", "size": "L" }
+                    ],
+                    "gap": 2,
+                    "grow": 1
+                  },
+                  {
+                    "text": "Playing",
+                    "style": "chip",
+                    "if": { "value": "audio.devices.{item.id}.peak", "above": -100 },
+                    "drop": 5
+                  },
+                  {
+                    "text": "No sound",
+                    "style": "chip",
+                    "if": {
+                      "all": [
+                        "audio.devices.{item.id}.id",
+                        { "value": "audio.devices.{item.id}.peak", "missing": true }
+                      ]
+                    },
+                    "drop": 5
+                  }
+                ],
+                "gap": 12,
+                "align": "start",
+                "drop": 2
+              },
+              {
+                "spectrum": "audio.pitch.{item.id}",
+                "grow": 1,
+                "bands": "set.bands",
+                "min": "set.floor",
+                "max": "set.top",
+                "tilt": "set.tilt",
+                "rise": "set.rise",
+                "fall": "set.fall",
+                "boost": "set.boost",
+                "gain": "set.gain",
+                "linger": "set.marks",
+                "axis": true,
+                "look": {
+                  "style": "set.style",
+                  "ends": "set.ends",
+                  "smooth": "set.smooth",
+                  "space": "set.space",
+                  "line": "set.line",
+                  "from": "set.from",
+                  "coloring": "set.coloring",
+                  "marks": "set.mark",
+                  "glow": "set.glow",
+                  "opacity": "set.opacity",
+                  "rest": "set.rest",
+                  "fade": "set.fade"
+                }
+              },
+              {
+                "meter": "audio.devices.{item.id}.meter",
+                "axis": true,
+                "response": "quick",
+                "linger": 1,
+                "levels": { "warning": -20, "danger": -9 },
+                "drop": 3
+              }
+            ],
+            "gap": 6
+          }
+        }
+      ],
+      "gap": 8
+    }
   }
 }

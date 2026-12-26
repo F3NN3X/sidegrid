@@ -7,6 +7,10 @@
 - A widget can show a microphone by its pitch. The microphone is only open while a page with that widget is seen, nothing of it is kept, and a widget from a package asks you first.
 - Wave Link: the microphones with their gain, how loud each channel and mix was at most, and a solo. A solo can mute everything else that sounds, or only what is of the same kind, and says how many it muted.
 - Settings, Units: network speeds in bits, for all cards at once. Drives stay in bytes.
+- Sound shows by pitch in nine styles: bars, segments, dots, a line, mirrored bars, waves, round, a blob, and how loud it was in the last seconds. The shape, the room between bars, the glow and the colours are chosen on the card: a gradient of three colours of your own, or colours by how loud it is. Up to 64 bars, and a new view with the peak, the pitches and a meter, like a receiver. As long as you choose nothing, all is as the theme has it.
+- Now playing has the same styles and colours, a black record with an arm, a wave across the whole card and a large cover. It can say how long is left and which player it is.
+- The picture behind Game spotlight can stand still.
+- Whoever makes widgets and themes: `look` and `axis` on `spectrum`, `record` for `image`, `{media.position:left}` for what is left to the top, a switch for `linger` of a spectrum and for `drift`, up to 24 layouts, and the new styles for a theme's spectrum.
 
 ## 2026.1225.2-beta.1, 25 December 2026
 

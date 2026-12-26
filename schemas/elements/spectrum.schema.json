@@ -18,13 +18,13 @@
         {
           "type": "integer",
           "minimum": 0,
-          "maximum": 32
+          "maximum": 64
         },
         {
           "$ref": "../value-name.schema.json"
         }
       ],
-      "description": "How many bars it has. 0 or left out: as many as there is room for."
+      "description": "How many bars it has. 0 or left out: as many as there is room for. The sound has 32 pitches, and more bars than that are filled in between them."
     },
     "min": {
       "anyOf": [
@@ -102,7 +102,7 @@
           "$ref": "../value-name.schema.json"
         }
       ],
-      "description": "How many seconds a mark stays where a bar was highest, before it falls. 0: no marks. Left out, the theme decides."
+      "description": "How many seconds a mark stays where a bar was highest, before it falls. 0: no marks. A switch stands for 1 and 0. Left out, the theme decides."
     },
     "boost": {
       "$ref": "../switch-or-name.schema.json",
@@ -120,6 +120,14 @@
         }
       ],
       "description": "Makes every bar so many times as high, after boost. 1 when left out."
+    },
+    "look": {
+      "$ref": "../spectrum-look.schema.json",
+      "description": "How it is drawn, where the widget says so instead of the theme."
+    },
+    "axis": {
+      "$ref": "../switch-or-name.schema.json",
+      "description": "Shows the pitches under it, in Hz. For the sound of this PC, which goes from 40 Hz to 16 kHz."
     }
   },
   "required": [

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SoundColoring",
+  "description": "What it is coloured in. one is the colour of what stands out. across, up and round are gradients of three colours: what stands out, series-2 and series-3, from low to high pitches, from where bars grow, and from the middle. The others are by how loud it is: levels in the theme's ok, warning and danger, ramp in the three colours, and thermal, viridis, magma, ice, synth and mono in colours of their own.",
+  "type": "string",
+  "enum": [
+    "one",
+    "across",
+    "up",
+    "round",
+    "levels",
+    "ramp",
+    "thermal",
+    "viridis",
+    "magma",
+    "ice",
+    "synth",
+    "mono"
+  ]
+}

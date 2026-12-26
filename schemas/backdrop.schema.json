@@ -13,10 +13,12 @@
       "description": "Only while this holds."
     },
     "drift": {
-      "type": "boolean",
-      "description": "Moves slowly. Stands still when the user wants less movement."
+      "$ref": "switch-or-name.schema.json",
+      "description": "Moves slowly, or a switch for that. Stands still when the user wants less movement."
     }
   },
   "additionalProperties": false,
-  "required": ["image"]
+  "required": [
+    "image"
+  ]
 }

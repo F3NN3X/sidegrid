@@ -66,7 +66,7 @@ Until `needs` holds, the widget shows `idle` instead. `repeat` draws its `as` on
 ## Names
 
 - An element that shows a value takes the bare name: `"number": "cpu.load"`.
-- In a text a value stands in braces: `"{item.name}"`, `"{temps:count}"`. Write no unit and no rounding yourself: a value is written with its own unit.
+- In a text a value stands in braces: `"{item.name}"`, `"{temps:count}"`, and `"{media.position:left}"` for what is left to its top. Write no unit and no rounding yourself: a value is written with its own unit.
 - The icon of a `symbol` can come from a value too: `"symbol": "{item.icon}"`. The value then has to be the name of one of the icons in the reference. For two or three states, use a symbol with `if` for each.
 - When the name itself comes from a setting or an item, it stands in braces: `"number": "{set.value}"`.
 - `this.` is a value of the plugin in the same package, `set.` a setting, `my.` the widget's own memory, `item.` one item of a list. Sidegrid's own values are listed in the reference.
@@ -297,7 +297,7 @@ A picture from the data, behind the content. The app keeps the text on it readab
 
 - `image` (ValueName, needed): The value with the picture.
 - `if` (Condition): Only while this holds.
-- `drift` (`true` or `false`): Moves slowly. Stands still when the user wants less movement.
+- `drift` (SwitchOrName): Moves slowly, or a switch for that. Stands still when the user wants less movement.
 
 ## Setting
 
@@ -819,17 +819,37 @@ Sound by pitch, live, in the theme's own style.
 It starts with the word `spectrum`.
 
 - `spectrum` (ValueName, needed): The value with the sound, of the type meter.
-- `bands` (whole number (0 to 32) or ValueName): How many bars it has. 0 or left out: as many as there is room for.
+- `bands` (whole number (0 to 64) or ValueName): How many bars it has. 0 or left out: as many as there is room for. The sound has 32 pitches, and more bars than that are filled in between them.
 - `min` (number (-70 to -10) or ValueName): Where a bar begins, in dB. -70 when left out, and nothing says less.
 - `max` (number (-40 to 0) or ValueName): Where a bar is full, in dB. 0 when left out, which is as loud as sound gets.
 - `tilt` (number (0 to 6) or ValueName): Lifts high pitches and lowers deep ones, by so many dB for each octave from 1 kHz. Music looks even with 3. 0 when left out.
 - `rise` (number (0 to 2) or ValueName): How many seconds a bar takes for most of its way up. 0 when left out: at once.
 - `fall` (number (0 to 5) or ValueName): How many seconds a bar takes for most of its way down. 0 when left out: at once.
-- `linger` (number (0 to 10) or ValueName): How many seconds a mark stays where a bar was highest, before it falls. 0: no marks. Left out, the theme decides.
+- `linger` (number (0 to 10) or ValueName): How many seconds a mark stays where a bar was highest, before it falls. 0: no marks. A switch stands for 1 and 0. Left out, the theme decides.
 - `boost` (SwitchOrName): Makes quiet sound larger, up to four times, so that the highest bar comes near the top.
 - `gain` (number (0.1 to 4) or ValueName): Makes every bar so many times as high, after boost. 1 when left out.
+- `look` (SpectrumLook): How it is drawn, where the widget says so instead of the theme.
+- `axis` (SwitchOrName): Shows the pitches under it, in Hz. For the sound of this PC, which goes from 40 Hz to 16 kHz.
 
 It also takes everything in ElementCommon.
+
+## SpectrumLook
+
+How a spectrum is drawn on this widget. What is left out is as the theme has it, and so is a word that isn't known, such as theme. What a style has no use for does nothing.
+
+- `style` (SoundStyle or ValueName): How it is drawn.
+- `ends` (`square`, `round` or `pill` or ValueName): The ends of bars and spokes.
+- `smooth` (SwitchOrName): line goes in a curve instead of straight from pitch to pitch. Off or left out, it is as the theme has it.
+- `space` (`none`, `narrow`, `medium` or `wide` or ValueName): The room between two bars, as a share of a bar's place. It goes before the theme's gap.
+- `line` (`thin`, `medium` or `thick` or ValueName): How thick the line of line and wave is.
+- `from` (`foot`, `top` or `left` or ValueName): Where bars, segments, dots, line and mirror grow from. foot when left out. From the left they lie, with the low pitches on top.
+- `coloring` (SoundColoring or ValueName): What it is coloured in.
+- `marks` (ColorRole or ValueName): The colour of the marks where it was loudest. As the bars when left out.
+- `glow` (`none`, `soft` or `strong` or ValueName): Light round what is drawn.
+- `opacity` (number (10 to 100) or ValueName): How solid it is, in per cent. 100 when left out.
+- `rest` (number (0 to 50) or ValueName): How high a bar is at least, in per cent, so that silence is seen too. 0 when left out.
+- `fade` (number (0 to 200) or ValueName): How wide its two ends fade out, in px. 0 when left out.
+- `size` (`XS`, `S`, `M`, `L`, `XL` or `XXL`): As high as an icon of that size, and in a row as wide as that: for a few bars beside a text. Left out, it takes the room there is.
 
 ## Trend
 
@@ -1008,7 +1028,7 @@ It starts with the word `image`.
 
 - `image` (ValueName, needed): The value with the picture.
 - `letters` (Template): A name. Its first letters are shown when there's no picture.
-- `style` (`plain`, `cover`, `avatar` or `disc`): plain, in the theme's frame for covers or portraits, or as a record.
+- `style` (`plain`, `cover`, `avatar`, `disc` or `record`): plain, in the theme's frame for covers or portraits, or round as a disc. record is a black record with the picture on its label, and an arm that lies on it while it turns.
 - `fit` (`contain` or `cover`): contain shows all of it, cover fills the space.
 - `ratio` (text): Width to height, such as 16/9.
 - `align` (`start`, `center` or `end`): Where it stands.
@@ -1135,6 +1155,12 @@ More about one item of a list. The app decides whether it opens in the card or o
 
 ## Names and words
 
+### ColorRole
+
+What a colour is for.
+
+The words: `screen`, `card`, `line`, `title`, `label`, `text`, `accent`, `lit`, `ok`, `warning`, `danger`, `info`, `dim`, `off`, `on`, `track`, `ink`, `shadow`, `series-1`, `series-2`, `series-3`, `series-4`, `series-5`, `series-6`.
+
 ### IconName
 
 The icons that come with Sidegrid. A theme may redraw any of them.
@@ -1160,6 +1186,18 @@ The version of Sidegrid that saved the file. Sidegrid writes it: an older one th
 The colour of a line in a graph.
 
 The words: `lit`, `series-1`, `series-2`, `series-3`, `series-4`, `series-5`, `series-6`.
+
+### SoundColoring
+
+What it is coloured in. one is the colour of what stands out. across, up and round are gradients of three colours: what stands out, series-2 and series-3, from low to high pitches, from where bars grow, and from the middle. The others are by how loud it is: levels in the theme's ok, warning and danger, ramp in the three colours, and thermal, viridis, magma, ice, synth and mono in colours of their own.
+
+The words: `one`, `across`, `up`, `round`, `levels`, `ramp`, `thermal`, `viridis`, `magma`, `ice`, `synth`, `mono`.
+
+### SoundStyle
+
+How sound by pitch is drawn. bars grow from the foot, and segments and dots are bars made of steps. line goes from pitch to pitch. mirror has the bars up and down from the middle, and wave three curves over each other. radial has spokes round a disc, and blob is a soft shape that swells. scroll is how loud it was in the last seconds, and runs to the left.
+
+The words: `bars`, `segments`, `dots`, `line`, `mirror`, `wave`, `radial`, `blob`, `scroll`.
 
 ### StateWord
 

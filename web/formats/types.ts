@@ -224,6 +224,13 @@ export type Request = string | RequestOptions;
  */
 export type Auth = BearerAuth | BasicAuth | HeaderAuth | QueryAuth | SessionAuth;
 /**
+ * true, false, or a value that is on or off.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "SwitchOrName".
+ */
+export type SwitchOrName = boolean | ValueName;
+/**
  * What a state means. current is the one that's chosen, or going on now. up and down only say which way something went: they have the colours of ok and danger, and are never an alarm. The theme decides how it looks.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -441,13 +448,6 @@ export type Levels =
  */
 export type SeriesRole = "lit" | "series-1" | "series-2" | "series-3" | "series-4" | "series-5" | "series-6";
 /**
- * true, false, or a value that is on or off.
- *
- * This interface was referenced by `Formats`'s JSON-Schema
- * via the `definition` "SwitchOrName".
- */
-export type SwitchOrName = boolean | ValueName;
-/**
  * One building block of a widget. Its first word says which.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -488,6 +488,35 @@ export type Element =
   | Divider
   | Draw;
 /**
+ * How sound by pitch is drawn. bars grow from the foot, and segments and dots are bars made of steps. line goes from pitch to pitch. mirror has the bars up and down from the middle, and wave three curves over each other. radial has spokes round a disc, and blob is a soft shape that swells. scroll is how loud it was in the last seconds, and runs to the left.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "SoundStyle".
+ */
+export type SoundStyle = "bars" | "segments" | "dots" | "line" | "mirror" | "wave" | "radial" | "blob" | "scroll";
+/**
+ * The ends of bars and spokes. round is round where they grow, pill at both ends.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "SoundEnds".
+ */
+export type SoundEnds = "square" | "round" | "pill";
+/**
+ * How thick the line of line and wave is.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "SoundLine".
+ */
+export type SoundLine = "thin" | "medium" | "thick";
+/**
+ * What it is coloured in. one is the colour of what stands out. across, up and round are gradients of three colours: what stands out, series-2 and series-3, from low to high pitches, from where bars grow, and from the middle. The others are by how loud it is: levels in the theme's ok, warning and danger, ramp in the three colours, and thermal, viridis, magma, ice, synth and mono in colours of their own.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "SoundColoring".
+ */
+export type SoundColoring =
+  "one" | "across" | "up" | "round" | "levels" | "ramp" | "thermal" | "viridis" | "magma" | "ice" | "synth" | "mono";
+/**
  * What a colour is for.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -518,6 +547,13 @@ export type ColorRole =
   | "series-4"
   | "series-5"
   | "series-6";
+/**
+ * Light round what is drawn.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "SoundGlow".
+ */
+export type SoundGlow = "none" | "soft" | "strong";
 /**
  * A colour as it's written under colors: #rrggbb, the name of another colour, or a mix of two.
  *
@@ -1402,10 +1438,7 @@ export interface SessionOver {
 export interface Backdrop {
   image: ValueName;
   if?: Condition;
-  /**
-   * Moves slowly. Stands still when the user wants less movement.
-   */
-  drift?: boolean;
+  drift?: SwitchOrName;
 }
 /**
  * How full something is. The value needs a top.
@@ -3070,7 +3103,7 @@ export interface Spectrum {
   drop?: number;
   spectrum: ValueName;
   /**
-   * How many bars it has. 0 or left out: as many as there is room for.
+   * How many bars it has. 0 or left out: as many as there is room for. The sound has 32 pitches, and more bars than that are filled in between them.
    */
   bands?: number | ValueName;
   /**
@@ -3094,7 +3127,7 @@ export interface Spectrum {
    */
   fall?: number | ValueName;
   /**
-   * How many seconds a mark stays where a bar was highest, before it falls. 0: no marks. Left out, the theme decides.
+   * How many seconds a mark stays where a bar was highest, before it falls. 0: no marks. A switch stands for 1 and 0. Left out, the theme decides.
    */
   linger?: number | ValueName;
   boost?: SwitchOrName;
@@ -3102,6 +3135,65 @@ export interface Spectrum {
    * Makes every bar so many times as high, after boost. 1 when left out.
    */
   gain?: number | ValueName;
+  look?: SpectrumLook;
+  axis?: SwitchOrName;
+}
+/**
+ * How a spectrum is drawn on this widget. What is left out is as the theme has it, and so is a word that isn't known, such as theme. What a style has no use for does nothing.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "SpectrumLook".
+ */
+export interface SpectrumLook {
+  /**
+   * How it is drawn.
+   */
+  style?: SoundStyle | ValueName;
+  /**
+   * The ends of bars and spokes.
+   */
+  ends?: SoundEnds | ValueName;
+  smooth?: SwitchOrName;
+  /**
+   * The room between two bars, as a share of a bar's place. It goes before the theme's gap.
+   */
+  space?: ("none" | "narrow" | "medium" | "wide") | ValueName;
+  /**
+   * How thick the line of line and wave is.
+   */
+  line?: SoundLine | ValueName;
+  /**
+   * Where bars, segments, dots, line and mirror grow from. foot when left out. From the left they lie, with the low pitches on top.
+   */
+  from?: ("foot" | "top" | "left") | ValueName;
+  /**
+   * What it is coloured in.
+   */
+  coloring?: SoundColoring | ValueName;
+  /**
+   * The colour of the marks where it was loudest. As the bars when left out.
+   */
+  marks?: ColorRole | ValueName;
+  /**
+   * Light round what is drawn.
+   */
+  glow?: SoundGlow | ValueName;
+  /**
+   * How solid it is, in per cent. 100 when left out.
+   */
+  opacity?: number | ValueName;
+  /**
+   * How high a bar is at least, in per cent, so that silence is seen too. 0 when left out.
+   */
+  rest?: number | ValueName;
+  /**
+   * How wide its two ends fade out, in px. 0 when left out.
+   */
+  fade?: number | ValueName;
+  /**
+   * As high as an icon of that size, and in a row as wide as that: for a few bars beside a text. Left out, it takes the room there is.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
 }
 /**
  * A graph of values that keep their history.
@@ -3589,9 +3681,9 @@ export interface Image {
   image: ValueName;
   letters?: Template;
   /**
-   * plain, in the theme's frame for covers or portraits, or as a record.
+   * plain, in the theme's frame for covers or portraits, or round as a disc. record is a black record with the picture on its label, and an arm that lies on it while it turns.
    */
-  style?: "plain" | "cover" | "avatar" | "disc";
+  style?: "plain" | "cover" | "avatar" | "disc" | "record";
   /**
    * contain shows all of it, cover fills the space.
    */
@@ -4839,10 +4931,7 @@ export interface LampStyle {
  * Every spectrum of sound.
  */
 export interface SpectrumStyle {
-  /**
-   * How it is drawn. mirror has the bars up and down from the middle.
-   */
-  style?: "bars" | "segments" | "dots" | "line" | "mirror";
+  style?: SoundStyle;
   /**
    * How wide a bar is, in px. 14 when left out.
    */
@@ -4857,6 +4946,14 @@ export interface SpectrumStyle {
    * A mark where a bar was highest, when the widget doesn't say.
    */
   peak?: boolean;
+  ends?: SoundEnds;
+  /**
+   * line goes in a curve instead of straight from pitch to pitch.
+   */
+  smooth?: boolean;
+  line?: SoundLine;
+  coloring?: SoundColoring;
+  glow?: SoundGlow;
 }
 /**
  * What a finger does. What can be touched needs "box": "tile".

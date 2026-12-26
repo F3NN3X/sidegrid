@@ -83,7 +83,7 @@ export const soonest = (all: (number | undefined)[]): number | undefined =>
  * Fewer ms than this after the last drawing there is nothing new to see, on a display that is faster than 60 Hz. It is a little less than
  * the 13.3 to 13.9 ms of one frame at 72 and 75 Hz and of two at 144 Hz, which would be missed by a hair otherwise.
  */
-const FRAME = 12;
+export const FRAME = 12;
 
 /** Draws when it is told to, and goes on by itself only as long as `draw` says that something still moves. */
 export class Drawing {
@@ -92,12 +92,12 @@ export class Drawing {
   #next: (() => void) | undefined;
   #timer: ReturnType<typeof setTimeout> | undefined;
   #last = 0;
-  readonly #least: number;
+  /** So many ms are between two drawings of something that moves. */
+  least: number;
 
-  /** `least`: so many ms are between two drawings of something that moves. */
   constructor(draw: (now: number) => number | undefined, least = FRAME) {
     this.#draw = draw;
-    this.#least = least;
+    this.least = least;
   }
 
   /** Something is another. What is moving already takes it with its next frame. */
@@ -117,7 +117,7 @@ export class Drawing {
 
   #ask() {
     this.#next = nextFrame(() => {
-      if (performance.now() - this.#last < this.#least) this.#ask();
+      if (performance.now() - this.#last < this.least) this.#ask();
       else this.now();
     });
   }

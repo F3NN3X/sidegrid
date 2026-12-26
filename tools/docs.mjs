@@ -11,7 +11,7 @@ const schemasDir = join(root, "schemas");
 const DOCS = "docs/formats";
 const GUIDES = "crates/sidegrid-formats/src/generated/guides";
 const BANNER = "<!-- Generated from schemas/ by tools/docs.mjs. Generated, never edited. -->";
-const MAX_GUIDE = 60000;
+const MAX_GUIDE = 66000;
 const BIG_ENUM = 6;
 // Choices between plain things that are explained once, in the index, instead of at every field.
 const EXPLAINED = ["tunable", "corner", "any-icon", "minutes", "switch-or-name"];
@@ -262,7 +262,7 @@ const PAGES = [
       "| `this.drives.disk-1.temp` | One field of one item of a list, by the item's key |",
       "| `this.games.{set.league}` | A name with a part filled in from another value |",
       "",
-      'In a text, a value stands in braces: `"{this.name}"`. After a colon comes how it is written, with one of the words of [ValueFormat](README.md#valueformat) such as `{item.at:ago}` or `{cpu.temp:1}`; `{set.value:label}` is the name people see for a value or for the option that is chosen, and `{this.drives:count}` is how many items a list has. A time with `:seconds` always has its seconds, and one with `:clock` never. A name in braces is only read in a text; an element that shows a value takes the bare name.',
+      'In a text, a value stands in braces: `"{this.name}"`. After a colon comes how it is written, with one of the words of [ValueFormat](README.md#valueformat) such as `{item.at:ago}` or `{cpu.temp:1}`; `{set.value:label}` is the name people see for a value or for the option that is chosen, `{this.drives:count}` is how many items a list has, and `{media.position:left}` is what a number still has to its top. A time with `:seconds` always has its seconds, and one with `:clock` never. A name in braces is only read in a text; an element that shows a value takes the bare name.',
       "",
     ],
     example: {

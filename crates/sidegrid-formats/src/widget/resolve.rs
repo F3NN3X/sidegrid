@@ -668,6 +668,21 @@ impl Check<'_> {
             .unwrap_or_default();
         for found in found {
             match found {
+                Slot::Value {
+                    name,
+                    format: Some(format),
+                } if format == "left" && !self.decides => {
+                    if let Some(info) = self.name(&name, at)
+                        && !(info.kind == Kind::Any || info.kind == Kind::Number && info.top)
+                    {
+                        self.sink.error(
+                            Rule::Meaning,
+                            at,
+                            format!("\"left\" is what a number still has to its top, and \"{name}\" has none"),
+                            "add \"max\" to the value in its source",
+                        );
+                    }
+                }
                 Slot::Value { name, format } => {
                     self.name(&name, at);
                     if let Some(format) = format.filter(|f| !formats.contains(&f.as_str())) {

@@ -64,7 +64,7 @@ Until `needs` holds, the widget shows `idle` instead. `repeat` draws its `as` on
 ## Names
 
 - An element that shows a value takes the bare name: `"number": "cpu.load"`.
-- In a text a value stands in braces: `"{item.name}"`, `"{temps:count}"`. Write no unit and no rounding yourself: a value is written with its own unit.
+- In a text a value stands in braces: `"{item.name}"`, `"{temps:count}"`, and `"{media.position:left}"` for what is left to its top. Write no unit and no rounding yourself: a value is written with its own unit.
 - The icon of a `symbol` can come from a value too: `"symbol": "{item.icon}"`. The value then has to be the name of one of the icons in the reference. For two or three states, use a symbol with `if` for each.
 - When the name itself comes from a setting or an item, it stands in braces: `"number": "{set.value}"`.
 - `this.` is a value of the plugin in the same package, `set.` a setting, `my.` the widget's own memory, `item.` one item of a list. Sidegrid's own values are listed in the reference.

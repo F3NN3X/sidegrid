@@ -422,7 +422,22 @@
         "fall": 0.3,
         "linger": 1,
         "boost": true,
-        "gain": 1.4
+        "gain": 1.4,
+        "axis": true,
+        "look": {
+          "style": "mirror",
+          "ends": "round",
+          "smooth": true,
+          "space": "narrow",
+          "line": "thick",
+          "from": "top",
+          "coloring": "levels",
+          "marks": "danger",
+          "glow": "soft",
+          "opacity": 90,
+          "rest": 4,
+          "fade": 12
+        }
       },
       {
         "trend": [

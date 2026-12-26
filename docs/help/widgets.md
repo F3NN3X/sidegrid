@@ -160,9 +160,9 @@ You choose: View, Device, Show, Devices, Always the output in use too, Name, Num
 
 ### Now playing
 
-The track with its cover, how far it is, and keys for the music: a player for touch. Four presets.
+The track with its cover, how far it is, and keys for the music: a player for touch. Seven presets.
 
-You choose: Preset, Cover, Artist, Album, Cover behind it, Colours, Progress, Progress under the sound, Times, Keys, Outputs, Bars, Marks where it was loudest, Sensitivity, Make quiet sound larger, Bars from, Bars up to, Lift high pitches, Time to rise, Time to fall.
+You choose: Preset, Cover, Artist, Album, Cover behind it, Colours, Progress, Style of the sound, Colours of the sound, Progress under the sound, Times, How long is left, Keys, Name of the player, Small moving bars by the title, Shape of the bars, Smooth line, Glow, Outputs, Bars, Marks where it was loudest, Sensitivity, Make quiet sound larger, Bars from, Bars up to, Lift high pitches, Time to rise, Time to fall.
 
 ### One sound
 
@@ -172,9 +172,9 @@ You choose: View, Sound of, The key, Channel, Wave Link channel, Wave Link mix, 
 
 ### Sound
 
-The sound that is playing, by pitch, as large as the card. Of the output that plays, or of up to four that you choose.
+The sound that is playing, by pitch, as large as the card, in nine styles. Of the output that plays, or of up to four that you choose.
 
-You choose: Outputs, Bars, Marks where it was loudest, Sensitivity, Make quiet sound larger, Bars from, Bars up to, Lift high pitches, Time to rise, Time to fall, Names of the outputs, The track above it.
+You choose: View, Style, Shape, Colours, Outputs, Bars, Heading with name and peak, Marks where it was loudest, Colour of the marks, Room between the bars, Smooth line, Thickness of the line, Grows from, Glow, How solid, Height in silence, Soft edges, Pitches under it, Sensitivity, Make quiet sound larger, Bars from, Bars up to, Lift high pitches, Time to rise, Time to fall, Names of the outputs, The track above it.
 
 ### Volumes
 
@@ -241,7 +241,7 @@ The latest headlines about the games you play.
 
 The game you play, over its own picture. Six presets.
 
-You choose: Preset, Picture behind, Game's logo, Progress of the music, Figures, News.
+You choose: Preset, Picture behind, The picture moves slowly, Game's logo, Progress of the music, Style of the sound, Colours of the sound, Figures, News.
 
 ### Last two weeks
 

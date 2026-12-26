@@ -64,8 +64,17 @@ export function shaped(
   return times === 1 ? all : all.map((one) => Math.min(one * times, 1));
 }
 
-/** The highest of the bands in each of `count` places. */
+/** As many bars as this have a pitch of their own each. */
+const PITCHES = 32;
+
+/** The highest of the bands in each of `count` places. More places than there are pitches are filled in between them, evenly. */
 export function placed(bands: number[], count: number): number[] {
+  if (count > PITCHES && count > bands.length && bands.length > 1)
+    return Array.from({ length: count }, (_, i) => {
+      const at = Math.min(Math.max(((i + 0.5) * bands.length) / count - 0.5, 0), bands.length - 1);
+      const [before, share] = [Math.floor(at), at % 1];
+      return bands[before] + ((bands[before + 1] ?? bands[before]) - bands[before]) * share;
+    });
   return Array.from({ length: count }, (_, i) => {
     const from = Math.floor((i * bands.length) / count);
     const to = Math.max(Math.ceil(((i + 1) * bands.length) / count), from + 1);
