@@ -70,7 +70,7 @@ A package that costs something is bought on Themely, in your browser. Sidegrid n
 What you bought says **Bought** in the list, also on another PC where you are signed in. The button at the top right of the Marketplace opens your account, with all you bought.
 
 - When you were paid back for a package, what is installed stays and works, and gets no newer version.
-- When Sidegrid says **Sign in again**, your sign-in ran out after a year, or you took it back on Themely. What is installed goes on.
+- When Sidegrid says **Sign in again**, your sign-in ran out after a year, or you took it back on Themely. It can also be from before Sidegrid could ask for your favourites and downloads. What is installed goes on.
 - When Themely can't be reached, what is installed goes on too. A new purchase shows once it can be reached again.
 - When you have downloaded a package as often as Themely allows for one purchase, Sidegrid says so. What is installed goes on.
 
