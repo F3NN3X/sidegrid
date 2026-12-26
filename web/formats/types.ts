@@ -11256,6 +11256,14 @@ export interface WirePackage {
    */
   author: string;
   /**
+   * An SPDX name, or "All rights reserved", as its file has it. Left out: its files aren't here.
+   */
+  license?: string;
+  /**
+   * Fonts and pictures in it that others made, each with its licence. Left out: it names none.
+   */
+  credits?: string[];
+  /**
    * ok: it is used. missing: it is on the list, and its files aren't here. changed: its files are not what the user said yes to, so it isn't used. pulled: Themely took this version back, so it isn't used. unvouched: Themely's word for it doesn't hold any more, so it isn't used. unknown: its files are here, and it was never installed.
    */
   state: "ok" | "missing" | "changed" | "pulled" | "unvouched" | "unknown";

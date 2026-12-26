@@ -16196,6 +16196,17 @@
                 "type": "string",
                 "description": "Empty: nobody knows."
               },
+              "license": {
+                "type": "string",
+                "description": "An SPDX name, or \"All rights reserved\", as its file has it. Left out: its files aren't here."
+              },
+              "credits": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Fonts and pictures in it that others made, each with its licence. Left out: it names none."
+              },
               "state": {
                 "type": "string",
                 "enum": [
