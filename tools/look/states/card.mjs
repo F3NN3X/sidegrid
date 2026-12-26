@@ -40,6 +40,10 @@ const screen = {
       card("clock", [4, 0, 3, 4]),
     ]),
     page("empty", []),
+    page("refused", [
+      card("picture", [0, 0, 5, 7], { id: "refused", settings: { picture: "https://pictures.example/gone.png" } }),
+      card("picture", [5, 0, 1, 1], { id: "small", settings: { picture: "https://pictures.example/gone.png" } }),
+    ]),
     page("opens", [{ id: "opens", widget: "mine/looked-drives", at: [0, 0, 4, 6], opens: { hot: false } }]),
     page("programs", [
       card("clock", [0, 0, 3, 4], {
@@ -74,7 +78,7 @@ const drives = {
   icon: "disk",
   size: { min: { width: 200, height: 120 }, usual: { width: 420, height: 240 } },
   my: { open: "" },
-  view: { list: "drives", each: { text: "{item.name}" } },
+  view: { repeat: "drives", as: { text: "{item.name}" } },
   details: {
     open: "my.open",
     from: "drives",
@@ -140,6 +144,9 @@ export const states = [
   at("forecast", { name: "arrangement", act: unfold("What is on it", "Arrangement"), open: down }),
   at("full", { act: unfold("Look of the card") }),
   at("opens"),
+  at("refused", {
+    answers: { "/api/outside-picture": { refuses: { status: 502, code: "picture", say: "It is no picture." } } },
+  }),
   at("system", {
     name: "shape",
     async act(p) {

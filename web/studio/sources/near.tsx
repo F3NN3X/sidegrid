@@ -17,7 +17,7 @@ export function Near() {
     <>
       <Line
         label="An appointment is near, in minutes before it"
-        hint="For all your calendars. From then on the ring of Time rings fills, and How near the next appointment is goes from 0 to 100 %."
+        hint="For all your calendars. From then on the ring of Time rings fills, and the value “How near the next appointment is” goes from 0 to 100 %."
         onReset={near === undefined ? undefined : () => file.change((doc) => withNear(doc, undefined))}
       >
         <NumberField

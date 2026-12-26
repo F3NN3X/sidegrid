@@ -7,10 +7,12 @@
 
 /* It belongs to what stands over it. */
 .auto {
+  display: grid;
+  gap: 8px;
   max-width: 640px;
 }
 
-.auto > h3 {
+.auto > .lead {
   margin-bottom: 4px;
 }
 
