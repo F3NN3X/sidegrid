@@ -434,12 +434,17 @@ Every lamp.
 
 Every spectrum of sound.
 
-- `style` (`bars`, `segments`, `dots`, `line` or `mirror`): How it is drawn. mirror has the bars up and down from the middle.
+- `style` (SoundStyle): How it is drawn.
 - `width` (number (1 to 60)): How wide a bar is, in px. 14 when left out.
 - `gap` (number (0 to 30)): Between two bars, in px. 3 when left out.
 - `color` (LineColor): The colour of the bars.
 - `off` (Color): The colour of what is not lit. Left out: it is not drawn.
 - `peak` (`true` or `false`): A mark where a bar was highest, when the widget doesn't say.
+- `ends` (`square`, `round` or `pill`): The ends of bars and spokes. square when left out, and round for spokes.
+- `smooth` (`true` or `false`): line goes in a curve instead of straight from pitch to pitch.
+- `line` (`thin`, `medium` or `thick`): How thick the line of line and wave is. Left out, width says it.
+- `coloring` (SoundColoring): What it is coloured in, instead of color.
+- `glow` (`none`, `soft` or `strong`): Light round what is drawn. none when left out.
 
 ## Motion
 
@@ -552,6 +557,18 @@ A name: small letters, digits and dashes, at most 48, not starting with a dash.
 ### SavedBy
 
 The version of Sidegrid that saved the file. Sidegrid writes it: an older one that can't read the file leaves it as it is, and says so.
+
+### SoundColoring
+
+What it is coloured in. one is the colour of what stands out. across, up and round are gradients of three colours: what stands out, series-2 and series-3, from low to high pitches, from where bars grow, and from the middle. The others are by how loud it is: levels in the theme's ok, warning and danger, ramp in the three colours, and thermal, viridis, magma, ice, synth and mono in colours of their own.
+
+The words: `one`, `across`, `up`, `round`, `levels`, `ramp`, `thermal`, `viridis`, `magma`, `ice`, `synth`, `mono`.
+
+### SoundStyle
+
+How sound by pitch is drawn. bars grow from the foot, and segments and dots are bars made of steps. line goes from pitch to pitch. mirror has the bars up and down from the middle, and wave three curves over each other. radial has spokes round a disc, and blob is a soft shape that swells. scroll is how loud it was in the last seconds, and runs to the left.
+
+The words: `bars`, `segments`, `dots`, `line`, `mirror`, `wave`, `radial`, `blob`, `scroll`.
 
 ## A drawing of your own
 

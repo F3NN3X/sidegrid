@@ -9,7 +9,7 @@ import { common } from "../common";
 import { roundOf } from "../symbol/symbol";
 
 /** The part of the theme each is. A record is round in all of them. */
-const PARTS = { plain: undefined, cover: "cover", avatar: "avatar", disc: undefined };
+const PARTS = { plain: undefined, cover: "cover", avatar: "avatar", disc: undefined, record: undefined };
 
 /** Of a name, the first letters of its first two words. */
 const lettersOf = (name: string) =>
@@ -85,6 +85,7 @@ export function ImageElement({ spec, scope }: { spec: Image; scope: Scope }) {
           <img alt="" draggable={false} />
           <span className="letters" />
         </span>
+        {style === "record" && <span className="arm" />}
       </span>
     </span>
   );

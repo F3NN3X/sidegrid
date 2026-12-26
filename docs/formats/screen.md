@@ -182,7 +182,7 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/memory` | Memory: How full the memory is, with a graph and the page file. | 170 x 110 | none |
 | `sidegrid/mix` | Wave Link mixer: The channels and mixes of Elgato Wave Link, each with a fader, a mute key and its sound level. | 240 x 180 | `view`, `show`, `channels`, `mixes`, `others`, `value`, `names`, `sub`, `icons`, `mute`, `badge`, `meter`, `response`, `linger`, `floor`, `top`, `amber`, `red`, `curve`, `axis` |
 | `sidegrid/month` | Calendar: Today's date, the days of this month with the week number, and your next appointment. | 220 x 140 | none |
-| `sidegrid/now-playing` | Now playing: The track with its cover, how far it is, and keys for the music: a player for touch. | 240 x 140 | `look`, `art`, `artist`, `album`, `behind`, `colors`, `progress`, `timeline`, `times`, `keys`, `devices`, `bands`, `marks`, `gain`, `boost`, `floor`, `top`, `tilt`, `rise`, `fall` |
+| `sidegrid/now-playing` | Now playing: The track with its cover, how far it is, and keys for the music: a player for touch. | 240 x 140 | `look`, `art`, `artist`, `album`, `behind`, `colors`, `progress`, `style`, `coloring`, `timeline`, `times`, `left`, `keys`, `player`, `beat`, `ends`, `smooth`, `glow`, `devices`, `bands`, `marks`, `gain`, `boost`, `floor`, `top`, `tilt`, `rise`, `fall` |
 | `sidegrid/numbers` | Lowest and highest: What values are now, with their lowest, average and highest of the last day. | 220 x 100 | `values` |
 | `sidegrid/on-air` | On air: Whether OBS or Meld Studio is live, recording or neither, large enough for the whole room, and for how long. | 120 x 56 | `program`, `elapsed`, `show-seconds` |
 | `sidegrid/one-sound` | One sound: One output, microphone, app, Wave Link channel or mix: a large fader, a key that mutes it or leaves only it on, or keys for the output to use. | 170 x 120 | `view`, `of`, `does`, `pc`, `channels`, `mixes`, `outputs`, `name`, `icon`, `value` |
@@ -192,10 +192,10 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/playing` | Current track: The track that is playing, over its cover: only to look at. | — | none |
 | `sidegrid/playtime` | Last two weeks: The games you played in the last two weeks, and how much of the time each one took. | 220 x 120 | none |
 | `sidegrid/power` | Power: What the processor and the graphics card draw together, and each one's part of it. | 180 x 110 | none |
-| `sidegrid/sound` | Sound: The sound that is playing, by pitch, as large as the card. | 120 x 60 | `devices`, `bands`, `marks`, `gain`, `boost`, `floor`, `top`, `tilt`, `rise`, `fall`, `names`, `track` |
+| `sidegrid/sound` | Sound: The sound that is playing, by pitch, as large as the card, in nine styles. | 120 x 60 | `view`, `style`, `ends`, `coloring`, `devices`, `bands`, `heading`, `marks`, `mark`, `space`, `smooth`, `line`, `from`, `glow`, `opacity`, `rest`, `fade`, `axis`, `gain`, `boost`, `floor`, `top`, `tilt`, `rise`, `fall`, `names`, `track` |
 | `sidegrid/sound-bridge` | Meter bridge: How loud each output and microphone of this PC is, live: several beside or below each other, or one of them large. | 200 x 120 | `view`, `device`, `flow`, `devices`, `current`, `name`, `axis`, `details`, `volume`, `mute`, `floor`, `response`, `linger` |
 | `sidegrid/sources` | Data sources: Everything Sidegrid gets its values from, and whether it answers. | 200 x 100 | `view` |
-| `sidegrid/spotlight` | Game spotlight: The game you play, over its own picture. | 240 x 120 | `look`, `picture`, `logo`, `progress`, `figures`, `news` |
+| `sidegrid/spotlight` | Game spotlight: The game you play, over its own picture. | 240 x 120 | `look`, `picture`, `drift`, `logo`, `progress`, `style`, `coloring`, `figures`, `news` |
 | `sidegrid/steam-profile` | Steam profile: Your picture, status and level on Steam, and how many friends are there. | 220 x 110 | none |
 | `sidegrid/stream` | Stream control: OBS or Meld Studio under your finger: its scenes, going live, recording, the microphone and the replay, with how long you have been on and who watches. | 220 x 120 | `program`, `mic`, `replay` |
 | `sidegrid/stream-stats` | Stream stats: How your stream does: who watches on Twitch and YouTube, and the speed, frame rate and lost frames from OBS. | 300 x 130 | `program`, `viewers`, `trend` |

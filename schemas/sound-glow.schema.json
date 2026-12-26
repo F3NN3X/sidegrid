@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SoundGlow",
+  "description": "Light round what is drawn.",
+  "type": "string",
+  "enum": [
+    "none",
+    "soft",
+    "strong"
+  ]
+}

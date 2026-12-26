@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SpectrumLook",
+  "description": "How a spectrum is drawn on this widget. What is left out is as the theme has it, and so is a word that isn't known, such as theme. What a style has no use for does nothing.",
+  "type": "object",
+  "properties": {
+    "style": {
+      "anyOf": [
+        {
+          "$ref": "sound-style.schema.json"
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "How it is drawn."
+    },
+    "ends": {
+      "anyOf": [
+        {
+          "$ref": "sound-ends.schema.json"
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "The ends of bars and spokes."
+    },
+    "smooth": {
+      "$ref": "switch-or-name.schema.json",
+      "description": "line goes in a curve instead of straight from pitch to pitch. Off or left out, it is as the theme has it."
+    },
+    "space": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "none",
+            "narrow",
+            "medium",
+            "wide"
+          ]
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "The room between two bars, as a share of a bar's place. It goes before the theme's gap."
+    },
+    "line": {
+      "anyOf": [
+        {
+          "$ref": "sound-line.schema.json"
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "How thick the line of line and wave is."
+    },
+    "from": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "foot",
+            "top",
+            "left"
+          ]
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "Where bars, segments, dots, line and mirror grow from. foot when left out. From the left they lie, with the low pitches on top."
+    },
+    "coloring": {
+      "anyOf": [
+        {
+          "$ref": "sound-coloring.schema.json"
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "What it is coloured in."
+    },
+    "marks": {
+      "anyOf": [
+        {
+          "$ref": "color-role.schema.json"
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "The colour of the marks where it was loudest. As the bars when left out."
+    },
+    "glow": {
+      "anyOf": [
+        {
+          "$ref": "sound-glow.schema.json"
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "Light round what is drawn."
+    },
+    "opacity": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 100
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "How solid it is, in per cent. 100 when left out."
+    },
+    "rest": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "How high a bar is at least, in per cent, so that silence is seen too. 0 when left out."
+    },
+    "fade": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "How wide its two ends fade out, in px. 0 when left out."
+    },
+    "size": {
+      "type": "string",
+      "enum": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "description": "As high as an icon of that size, and in a row as wide as that: for a few bars beside a text. Left out, it takes the room there is."
+    }
+  },
+  "additionalProperties": false,
+  "minProperties": 1
+}

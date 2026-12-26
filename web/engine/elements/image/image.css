@@ -109,3 +109,60 @@
     animation: round var(--round, 2s) linear infinite var(--play, running);
   }
 }
+/* A record is black in every theme, and its picture is the label. The grooves and the shine turn with it, and the arm stands still. */
+.picture[data-look="record"] > .shown {
+  position: relative;
+}
+.picture[data-look="record"] .view {
+  border-radius: 50%;
+  background:
+    conic-gradient(from 30deg, #fff0 20%, #ffffff1f 25%, #fff0 32% 70%, #ffffff17 75%, #fff0 82%),
+    repeating-radial-gradient(circle, #0b0b0d 0 1.2cqmin, #1d1d22 1.6cqmin 2cqmin);
+  box-shadow: inset 0 0 0 1px #ffffff1a;
+}
+.picture[data-look="record"] :is(img, .letters) {
+  inset: 31%;
+  width: 38%;
+  height: 38%;
+  border-radius: 50%;
+}
+.picture[data-look="record"] .letters {
+  background: #2c2c33;
+  color: #d8d8de;
+  font-size: 13cqmin;
+}
+/* On a small label no letter could be read. */
+@container (max-width: 86px) {
+  .picture[data-look="record"] .letters {
+    display: none;
+  }
+}
+/* The hole in the middle. */
+.picture[data-look="record"] .view::after {
+  content: "";
+  position: absolute;
+  inset: 48%;
+  border-radius: 50%;
+  background: #0b0b0d;
+  box-shadow: 0 0 0 1px #ffffff40;
+}
+.picture .arm {
+  position: absolute;
+  top: 1%;
+  right: 1%;
+  width: 3.4%;
+  height: 58%;
+  border-radius: 99px;
+  background: linear-gradient(#d8d8de, #85858f);
+  box-shadow: 0 1px 3px #0008;
+  transform-origin: 50% 4%;
+  transform: rotate(3deg);
+}
+.picture[data-spins] .arm {
+  transform: rotate(27deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .picture .arm {
+    transition: transform 0.7s;
+  }
+}
