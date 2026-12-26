@@ -44,8 +44,10 @@ export function NoneOwn({ own, account, market, isAsking, onSignIn }: Props) {
   const ids = idsOf(own, account);
   if (own !== "bought" && account?.noLibrary)
     return (
-      <Empty icon={icon} title={`Sign in again to see ${are}`}>
-        <p>You signed in before Sidegrid could ask for them, so Themely doesn't say them yet.</p>
+      <Empty icon={icon} title={`Sign in once more to see ${are}`}>
+        <p>
+          You are signed in, but from before Sidegrid could ask Themely for them. After this one time they are here.
+        </p>
         <Button kind="main" onClick={onSignIn}>
           Sign in again
         </Button>

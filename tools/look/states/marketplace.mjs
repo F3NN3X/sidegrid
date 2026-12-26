@@ -495,7 +495,7 @@ export const states = [
   },
   { name: "account-nothing", ...opened({}, "Signed in to Themely") },
   { name: "account-again", ...opened({ state: "again" }, "Sign in to Themely again") },
-  { name: "account-narrow", ...opened({ library: undefined, noLibrary: true }, "Signed in to Themely") },
+  { name: "account-narrow", ...opened({ library: undefined, noLibrary: true }, "Sign in to Themely again") },
   { name: "favourites", ...list("Favourites", {}, choose("acme.steel")) },
   { name: "favourites-none", ...list("Favourites", lists([], [])) },
   { name: "favourites-gone", ...list("Favourites", lists(["acme.gone"], [])) },

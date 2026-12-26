@@ -26,7 +26,7 @@ While you are signed in to Themely, there is a choice beside the search:
 - **My downloads** has what you downloaded on Themely, and what you installed here while you were signed in.
 - **Bought** has what you bought there.
 
-To sign in, press **Sign in to Themely** at the top right, and then **Get a code**. When Sidegrid says **Sign in again to see your favourites**, you signed in before it could ask for them.
+To sign in, press **Sign in to Themely** at the top right, and then **Get a code**. When Sidegrid says **Sign in once more to see your favourites**, you signed in before it could ask for them.
 
 What you install while you are signed in is added to your downloads on Themely, also when it is free. An update of what is free tells Themely nothing of your account. Sign out if you don't want that.
 
