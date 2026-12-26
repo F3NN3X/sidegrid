@@ -1,6 +1,7 @@
 // What the server says of the programs a key may start, and of what was started.
 import { useEffect, useState } from "react";
 import type { WireProgram, WirePrograms, WireStarts } from "../../../formats/types.ts";
+import { whileSeen } from "../../frame/every.ts";
 import { ask, onServer, send, whyNot } from "../../server.ts";
 
 export const AWAY = "The server doesn't answer.";
@@ -49,11 +50,11 @@ export function useStarts(isWatched = false, when?: unknown): WireStarts | undef
       if (!isOver) setNow((before) => (JSON.stringify(before) === JSON.stringify(told) ? before : told));
     };
     const off = onServer(() => void read());
-    const timer = isWatched ? setInterval(() => void read(), EVERY) : undefined;
+    const end = isWatched ? whileSeen(EVERY, read) : undefined;
     return () => {
       isOver = true;
       off();
-      clearInterval(timer);
+      end?.();
     };
   }, [isWatched, when]);
   return now;

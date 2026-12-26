@@ -387,9 +387,13 @@ fn create(
             of.state::<Places>().write();
             closing::pressed(&of, api);
         }
-        WindowEvent::Destroyed => of.state::<Closing>().forget(&of),
+        WindowEvent::Destroyed => {
+            of.state::<Closing>().forget(&of);
+            of.state::<Engine>().forget(of.label());
+        }
         _ => {}
     });
+    engine::rests(&window);
     // It was made like this before anybody listened.
     engine::rest(&window);
     Ok(())

@@ -1,8 +1,9 @@
 // What the server says of the alerts, and what it is told of them. Whether one holds is only known there.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Alert, WireAlertPast, WireAlertsNow } from "../../../formats/types.ts";
+import { everySeen } from "../../frame/every.ts";
 import { theLive } from "../../live.ts";
-import { ask, onServer, send, whyNot } from "../../server.ts";
+import { ask, send, whyNot } from "../../server.ts";
 
 type Now = WireAlertsNow | "gone" | undefined;
 
@@ -24,18 +25,7 @@ export async function look() {
   put(said ?? "gone");
 }
 
-function begin() {
-  let isThere = false;
-  const stop = onServer(() => {
-    isThere = true;
-    void look();
-  });
-  const timer = setInterval(() => isThere && !document.hidden && look(), EVERY);
-  return () => {
-    stop();
-    clearInterval(timer);
-  };
-}
+const begin = () => everySeen(EVERY, look);
 
 const listen = (call: () => void) => {
   listeners.add(call);
