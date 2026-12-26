@@ -3,6 +3,7 @@
 ## Next
 
 - Sidegrid and its Help name only Rust Panel for the sensors of your PC. They named InfoPanel too, and Sidegrid can't read InfoPanel 2.
+- A page can come by itself for the program you work in: a rule can ask for "Program in front". Choose it among the programs that run, or type its name. A touch on a display changes nothing about it, and what a window is called is never read.
 
 ## 2026.1226.3-beta.1, 26 December 2026
 

@@ -32,6 +32,7 @@ import { Template, useKept } from "../template.tsx";
 import { ValueButton } from "../value/button.tsx";
 import { useNameOf } from "../value/now.ts";
 import styles from "./condition.module.css";
+import { IN_FRONT, Running } from "./running.tsx";
 import {
   type Ask,
   about,
@@ -229,8 +230,12 @@ function Against(props: {
       />
     );
   const words = [...new Set([...Object.keys(map), ...Object.keys(states)])];
-  if (words.length === 0)
-    return <Template aria-label="Word" value={value} maxLength={LONGEST} onValue={(next) => onValue(next, TYPED)} />;
+  if (words.length === 0) {
+    const field = (
+      <Template aria-label="Word" value={value} maxLength={LONGEST} onValue={(next) => onValue(next, TYPED)} />
+    );
+    return of === IN_FRONT ? <Running field={field} value={value} onValue={onValue} /> : field;
+  }
   const all = [...(words.includes(value) ? [] : [value]), ...words];
   return (
     <Choice

@@ -48,6 +48,14 @@ A rule for a page shows it by itself for as long as something is so, such as a p
 2. Under **When**, choose a value and what it has to be.
 3. Under **Show**, choose the page, and press **Add the rule**.
 
+To show a page while you work in a program, such as your keys for a video editor:
+
+1. Press **New rule**, and choose the value **Program in front**.
+2. Leave it at **is**, and press **Running now** to choose the program. When it doesn't run now, type its name as the list of programs has it, with the same capitals.
+3. Choose the page, and press **Add the rule**.
+
+The desktop is no program, so the display goes back when you minimise everything. A touch on a display, or on Sidegrid itself, leaves the program you were in as the one in front. Sidegrid reads only the program's name, and never what its window is called.
+
 **And another one** adds something else that has to be so. **Try it**, beside a rule, shows its page for a moment on a display that has this screen.
 
 The rules are read from the top, and the first one that is true wins. When none is true any more, the display goes back to the page it was on. After a touch the rules wait, so nothing is taken away under your finger: 5 minutes, or as long as you choose for the display under **After a touch, rules wait**. Until then **Rules** says at what time they go on.
