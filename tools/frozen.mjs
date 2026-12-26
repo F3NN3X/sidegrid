@@ -201,9 +201,7 @@ if (import.meta.main) {
   const wrong = [...broken(then, now, READ), ...broken(then, now, SAID, true)];
   for (const line of wrong) console.error(line);
   if (wrong.length > 0) {
-    console.error(
-      "The formats are frozen: a field stays, and means and needs what it did. Put a new one beside it.",
-    );
+    console.error("The formats are frozen: a field stays, and means and needs what it did. Put a new one beside it.");
     process.exitCode = 1;
   } else if (process.argv.includes("--write")) {
     const $comment =
