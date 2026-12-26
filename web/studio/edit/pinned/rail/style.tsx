@@ -140,7 +140,7 @@ export function RailLook({ edit, item }: { edit: Editing; item: Pinned }) {
       />
       {choice("icons", "Icons", SIZES)}
       {choice("names", "Names", SIZES, hasNames ? undefined : "No key shows its name now.")}
-      {choice("mark", "The page that is shown", MARKS)}
+      {choice("mark", "Shown page", MARKS)}
       {choice("space", "Between the keys", SPACES)}
       {choice(
         "stand",

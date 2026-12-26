@@ -228,8 +228,8 @@
       "size": 110,
       "rail": [
         { "pages": true, "which": "together" },
-        { "id": "small-one", "title": "Lock", "icon": "lock", "half": true, "tap": { "do": "screen.lock" } },
-        { "id": "small-two", "title": "Mute", "icon": "bell", "half": true, "tap": { "do": "screen.mute" } }
+        { "id": "small-one", "title": "Lock", "icon": "lock", "half": true, "tap": { "page": "main" } },
+        { "id": "small-two", "title": "Mute", "icon": "bell", "half": true, "tap": { "page": "extra" } }
       ],
       "style": {
         "icons": "L",

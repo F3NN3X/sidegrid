@@ -33,9 +33,9 @@
       "icon": "heat",
       "under": "parts",
       "cards": [
-        { "id": "heat-temps", "widget": "sidegrid/temps", "at": [0, 0, 10, 12] },
-        { "id": "heat-fans", "widget": "sidegrid/fans", "at": [10, 0, 7, 12] },
-        { "id": "heat-power", "widget": "sidegrid/power", "at": [17, 0, 7, 12] }
+        { "id": "heat-temps", "widget": "sidegrid/temps", "at": [0, 0, 8, 12] },
+        { "id": "heat-fans", "widget": "sidegrid/fans", "at": [8, 0, 8, 12] },
+        { "id": "heat-power", "widget": "sidegrid/power", "at": [16, 0, 8, 12] }
       ]
     }
   ],

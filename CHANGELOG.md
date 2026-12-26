@@ -1,5 +1,14 @@
 # What is new in Sidegrid
 
+## Next
+
+- A page can belong to another one, under "Belongs to" on its panel in Edit. It has no key on the page rail, and the key of the page it belongs to stays marked while it is shown. A swipe comes to it as before.
+- A second rail: under Pinned, Add. It has keys for the pages that belong to the one that is shown, and where there are none it isn't there and the page has its room. Or it has keys of your own.
+- You choose how a rail looks: how large its icons and names are, how the shown page is marked, the space between the keys and where they stand, and the corners. Four ready looks are there to begin with. Until you choose one, each rail is as it was.
+- Two keys of your own on a rail can stand side by side, each half as wide.
+- The screen "This PC" that is ready to start with has a page about the heat under Parts, and a second rail to go between the two.
+- Whoever makes screens: `under` on a page, `"which": "together"` beside `"pages": true` on a rail, `half` on a key, and `style` on a pinned rail. A screen without them is drawn as before.
+
 ## 2026.1226.2-beta.1, 26 December 2026
 
 - A Stream Deck has its own place now: under Screens, beside Remotes, press "Connect a Stream Deck or another remote" and type the code that a key of it shows. Your displays and screens stay as they are.

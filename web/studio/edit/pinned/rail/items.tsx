@@ -133,7 +133,12 @@ export function RailItems({ edit, id }: { edit: Editing; id: string }) {
     const item = one as RailItem;
     const id = knownBy(item);
     if (isPages(item))
-      return { id, title: pagesTitle(item), about: "How their keys look", sign: <Icon name="screens" /> };
+      return {
+        id,
+        title: pagesTitle(item),
+        about: item.which === "together" ? undefined : "How their keys look",
+        sign: <Icon name="screens" />,
+      };
     if (isKey(item))
       return { id, title: item.title, about: actionInWords(item.tap, around), sign: <IconSign icon={item.icon} /> };
     if (isWidget(item))

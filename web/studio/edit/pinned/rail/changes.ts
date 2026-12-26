@@ -16,7 +16,7 @@ export const isPages = (item: RailItem): item is RailPages => "pages" in item;
 export const isWidget = (item: RailItem): item is RailWidget => "widget" in item;
 
 export const pagesTitle = ({ which }: RailPages): string =>
-  which === "together" ? "The pages that belong together" : "The pages";
+  which === "together" ? "Pages that belong together" : "The pages";
 
 /** What one is known by as long as it is there. All spaces are alike. */
 export const knownBy = (item: RailItem): string => ("id" in item ? item.id : isPages(item) ? ALL_PAGES : "a space");
