@@ -3,6 +3,8 @@
 ## Next
 
 - Sidegrid and its Help name only Rust Panel for the sensors of your PC. They named InfoPanel too, and Sidegrid can't read InfoPanel 2.
+- Library and Screens: the cards keep their size when details open beside them. Only how many stand in a row changes.
+- Whoever makes widgets: `sidegrid check` on your own things no longer says that Sidegrid has no source for a widget you copied from a package with a plugin.
 
 ## 2026.1226.3-beta.1, 26 December 2026
 
