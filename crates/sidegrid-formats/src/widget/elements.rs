@@ -300,6 +300,9 @@ impl Check<'_> {
             }
             "rings" | "range" => {
                 self.several_numbers(kind, object, at);
+                if let Some(name) = object.get("mark").and_then(Value::as_str) {
+                    self.number_name(name, &join(at, "mark"));
+                }
                 let when = object.get("when").and_then(Value::as_array);
                 for (i, one) in when.into_iter().flatten().enumerate() {
                     if !one.is_boolean() {

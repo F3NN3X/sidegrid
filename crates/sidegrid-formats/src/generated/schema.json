@@ -7040,14 +7040,17 @@
           "items": {
             "$ref": "#/$defs/ValueName"
           },
-          "description": "The lowest and highest of the whole scale.",
+          "description": "The lowest and highest of the whole scale. Left out: the scale of the values themselves, and where that has no top a little more than the highest of them.",
           "minItems": 2,
           "maxItems": 2
+        },
+        "mark": {
+          "$ref": "#/$defs/ValueName",
+          "description": "A value on the same scale that gets a mark, such as what it is now."
         }
       },
       "required": [
-        "range",
-        "within"
+        "range"
       ],
       "additionalProperties": false
     },

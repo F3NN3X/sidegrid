@@ -325,7 +325,8 @@ It starts with the word `range`.
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `range` | list of [ValueName](README.md#valuename) | From and to. | yes |
-| `within` | list of [ValueName](README.md#valuename) | The lowest and highest of the whole scale. | yes |
+| `within` | list of [ValueName](README.md#valuename) | The lowest and highest of the whole scale. Left out: the scale of the values themselves, and where that has no top a little more than the highest of them. | no |
+| `mark` | [ValueName](README.md#valuename) | A value on the same scale that gets a mark, such as what it is now. | no |
 
 It also takes everything in [ElementCommon](#elementcommon), [ElementSize](#elementsize) and [ElementState](#elementstate).
 

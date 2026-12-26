@@ -20,7 +20,7 @@ A package can bring widgets that aren't in this list. Choose one under [Widgets]
 
 What values are now, with their lowest, average and highest of the last day.
 
-You choose: Values.
+You choose: Values, View.
 
 ### Status bar
 

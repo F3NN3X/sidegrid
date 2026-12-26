@@ -11,9 +11,23 @@
       "title": "Values",
       "max": 24,
       "default": ["cpu.load", "cpu.temp", "gpu.load", "gpu.temp", "power.total"]
+    },
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "table",
+      "options": [
+        { "value": "table", "title": "Table" },
+        { "value": "bars", "title": "Bars from the lowest to the highest" }
+      ]
     }
   ],
-  "pick": [{ "below": { "width": 330 }, "use": "small" }],
+  "presets": [{ "id": "bars", "title": "Bars from the lowest to the highest", "settings": { "view": "bars" } }],
+  "pick": [
+    { "if": { "value": "set.view", "is": "bars" }, "use": "bars" },
+    { "below": { "width": 330 }, "use": "small" }
+  ],
   "layouts": {
     "small": {
       "repeat": "set.values",
@@ -54,6 +68,55 @@
         ],
         "gap": 1
       }
+    },
+    "bars": {
+      "col": [
+        { "heading": "Last 24 hours", "icon": "chart", "id": "heading", "optional": "Heading", "drop": 3 },
+        {
+          "repeat": "set.values",
+          "grow": 1,
+          "gap": 12,
+          "empty": "No values chosen",
+          "as": {
+            "col": [
+              {
+                "row": [{ "text": "{item:label}", "grow": 1 }, { "number": "{item}", "size": "S" }],
+                "gap": 8,
+                "align": "center"
+              },
+              { "range": ["{item}@min", "{item}@max"], "mark": "{item}", "size": "S" },
+              {
+                "row": [
+                  { "text": "Low {{item}@min}", "style": "label", "size": "XS", "grow": 1 },
+                  {
+                    "text": "Average {{item}@mean}",
+                    "style": "label",
+                    "size": "XS",
+                    "if": { "value": "{item}@mean", "above": -1000000000000000 }
+                  },
+                  { "text": "High {{item}@max}", "style": "label", "size": "XS", "grow": 1, "align": "end" }
+                ],
+                "gap": 8,
+                "drop": 1
+              },
+              {
+                "text": "Since the page opened",
+                "style": "label",
+                "size": "XS",
+                "if": {
+                  "all": [
+                    { "value": "{item}@mean", "missing": true },
+                    { "value": "{item}@max", "above": -1000000000000000 }
+                  ]
+                },
+                "drop": 2
+              }
+            ],
+            "gap": 3
+          }
+        }
+      ],
+      "gap": 8
     }
   },
   "view": {

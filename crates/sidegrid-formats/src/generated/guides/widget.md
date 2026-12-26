@@ -820,7 +820,8 @@ A stretch on a common scale, such as a day's lowest and highest temperature.
 It starts with the word `range`.
 
 - `range` (list of ValueName, needed): From and to.
-- `within` (list of ValueName, needed): The lowest and highest of the whole scale.
+- `within` (list of ValueName): The lowest and highest of the whole scale. Left out: the scale of the values themselves, and where that has no top a little more than the highest of them.
+- `mark` (ValueName): A value on the same scale that gets a mark, such as what it is now.
 
 It also takes everything in ElementCommon, ElementSize and ElementState.
 

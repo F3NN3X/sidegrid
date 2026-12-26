@@ -3056,12 +3056,13 @@ export interface Range {
    */
   range: [ValueName, ValueName];
   /**
-   * The lowest and highest of the whole scale.
+   * The lowest and highest of the whole scale. Left out: the scale of the values themselves, and where that has no top a little more than the highest of them.
    *
    * @minItems 2
    * @maxItems 2
    */
-  within: [ValueName, ValueName];
+  within?: [ValueName, ValueName];
+  mark?: ValueName;
 }
 /**
  * How loud something is, left and right, live.

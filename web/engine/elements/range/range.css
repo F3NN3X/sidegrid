@@ -10,6 +10,15 @@
   height: auto;
   transform: none;
 }
+/* Where a value is on it, with a little of the card round it, so that it is seen on the stretch and beside it. */
+.range > .here {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--at, 0) * (100% - 4px));
+  width: 4px;
+  background: var(--text-text);
+  box-shadow: 0 0 0 2px var(--own-card);
+}
 /* Its colours are those of the whole scale, and this stretch of them is seen: see data-reveal in bar.css. */
 .range[data-reveal] > [data-part="bar-fill"] {
   --room: calc(100% - var(--size));
