@@ -13639,6 +13639,12 @@
           },
           "description": "What it needs to know."
         },
+        "card": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "The card it comes from, by its id on the screen. For games.start: that card has to be one that may start it."
+        },
         "confirmed": {
           "type": "boolean",
           "description": "It was held, or touched twice, as the command asks."

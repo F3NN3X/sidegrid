@@ -124,6 +124,7 @@
                 "lines": 2,
                 "if": {
                   "all": [
+                    "set.game.auto",
                     "!games.last",
                     "!games.{set.game}.running",
                     "!games.{set.game}.time"
@@ -186,6 +187,7 @@
               "lines": 2,
               "if": {
                 "all": [
+                  "set.game.auto",
                   "!games.last",
                   "!games.{set.game}.running"
                 ]

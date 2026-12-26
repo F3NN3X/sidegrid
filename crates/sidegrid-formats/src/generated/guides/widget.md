@@ -70,7 +70,7 @@ Until `needs` holds, the widget shows `idle` instead. `repeat` draws its `as` on
 - The icon of a `symbol` can come from a value too: `"symbol": "{item.icon}"`. The value then has to be the name of one of the icons in the reference. For two or three states, use a symbol with `if` for each.
 - When the name itself comes from a setting or an item, it stands in braces: `"number": "{set.value}"`.
 - `this.` is a value of the plugin in the same package, `set.` a setting, `my.` the widget's own memory, `item.` one item of a list. Sidegrid's own values are listed in the reference.
-- `games.start` in a package does nothing: Sidegrid takes it out of its screens and widgets, and out of a copy of them, because the id of a game is the same on every PC. To let people start games, put the widgets `sidegrid/games` or `sidegrid/one-game` on the screen. `programs.start` starts only what the user allowed and chose themselves.
+- `games.start` in a package does nothing, also as `this.start` or in a preset: Sidegrid takes it out of its screens and widgets, and out of a copy of them, because the id of a game is the same on every PC. To let people start games, put the widgets `sidegrid/games` or `sidegrid/one-game` on the screen. `programs.start` starts only what the user allowed and chose themselves.
 
 ## What makes a good widget
 

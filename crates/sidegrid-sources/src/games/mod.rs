@@ -153,7 +153,8 @@ fn moment(at: u64) -> Option<u64> {
 }
 
 /// A place that a file of a shop names: a whole path on a drive of this PC. None for any other. Even looking there can send this
-/// user's name to another PC, or wait for it a long time.
+/// user's name to another PC, or wait for it a long time. A link on `C:` that leads to another PC is followed all the same: only somebody
+/// who may write there already can lay one, and looking at each part of each path would cost more than it keeps out.
 fn here(path: &str) -> Option<PathBuf> {
     let path = path.replace('/', "\\");
     let has_drive = path.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)

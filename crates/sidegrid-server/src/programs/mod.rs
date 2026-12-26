@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 pub const START: &str = "programs.start";
 pub const PROGRAM: &str = "program";
 /// The same for a game.
-pub const START_GAME: &str = "games.start";
+pub use sidegrid_formats::foreign::START_GAME;
 pub const GAME: &str = "game";
 
 const LOG: &str = "program-starts.json";
@@ -37,6 +37,7 @@ const NOT_ALLOWED: &str =
     "The program of this game isn't on the list of those that may start, in Settings under Safety.";
 const ODD_GAME: &str = "Its shop doesn't say how this game is started.";
 const SOON: &str = "A game was started a moment ago. Try again in a few seconds.";
+const BUSY: &str = "Another game is being started right now. Wait until that is done.";
 const TRIED: &str = "Only written down: Settings has starting programs on trial, under Safety.";
 
 type Went = Result<(), String>;
@@ -148,7 +149,7 @@ impl Programs {
         let mut last = match self.game.try_lock() {
             Ok(last) => last,
             Err(TryLockError::Poisoned(last)) => last.into_inner(),
-            Err(TryLockError::WouldBlock) => return Err(SOON.into()),
+            Err(TryLockError::WouldBlock) => return Err(BUSY.into()),
         };
         if let Some((at, own, went)) = &*last
             && at.elapsed() < ONE_GAME

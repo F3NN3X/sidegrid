@@ -4,7 +4,7 @@ mod support;
 
 use image::{DynamicImage, ImageFormat, Rgb, RgbImage};
 use serde_json::{Value, json};
-use sidegrid_formats::{Helper, Kind, Setup, create, packed};
+use sidegrid_formats::{Kind, create};
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -41,10 +41,15 @@ fn made_up(root: &Path) -> PathBuf {
 }
 
 fn screen(server: &Server, name: &str, widget: &str) -> String {
+    let card = json!({ "id": "a", "widget": widget, "at": [0, 0, 4, 2] });
+    screen_with(server, name, &json!([card]))
+}
+
+fn screen_with(server: &Server, name: &str, cards: &Value) -> String {
     let doc = json!({
         "format": 1, "title": name, "size": { "width": 800, "height": 480 }, "grid": { "columns": 4, "rows": 2 },
         "theme": "sidegrid/classic",
-        "pages": [{ "id": "one", "title": "One", "cards": [{ "id": "a", "widget": widget, "at": [0, 0, 4, 2] }] }]
+        "pages": [{ "id": "one", "title": "One", "cards": cards }]
     });
     let (path, new) = (
         format!("/api/files/screens/{name}"),
@@ -108,8 +113,12 @@ fn a_display_starts_a_game_that_is_here_and_nothing_else() {
         };
         (done.status, why)
     };
-    let press =
-        |key: &str, id: &str| send(key, json!({ "do": "games.start", "with": { "game": id } }));
+    let press = |key: &str, id: &str| {
+        send(
+            key,
+            json!({ "do": "games.start", "with": { "game": id }, "card": "a" }),
+        )
+    };
     let failed = (502, "failed".to_string());
     let opened = shops.join("opened.txt");
 
@@ -139,7 +148,8 @@ fn a_display_starts_a_game_that_is_here_and_nothing_else() {
         assert_eq!(press(&wall, id), failed, "{id}");
     }
     assert_eq!(press(&other, "steam-10"), (403, "not-on-it".into()));
-    let more = json!({ "do": "games.start", "with": { "game": "steam-10", "address": "x" } });
+    let more =
+        json!({ "do": "games.start", "with": { "game": "steam-10", "address": "x" }, "card": "a" });
     assert_eq!(send(&wall, more), (403, "not-on-it".into()));
     assert!(!opened.exists(), "nothing was started");
 
@@ -183,51 +193,6 @@ fn a_display_starts_a_game_that_is_here_and_nothing_else() {
         .any(|one| one["came"] == "tried");
     assert!(tried);
 
-    // A button of a package brings no game along, and neither does the copy of it.
-    let made = shops.with_file_name("made packages");
-    std::fs::create_dir_all(&made).expect("made");
-    let folder = create(Kind::Widget, "acme.lights", &made).expect("a package");
-    let file = folder.join("widgets/lights/widget.json");
-    let widget = json!({
-        "format": 1, "title": "Lights", "about": "A key for the lights.", "icon": "play", "size": { "min": { "width": 100, "height": 100 } },
-        "view": { "button": "Lights", "tap": { "do": "games.start", "with": { "game": "steam-10" } } }
-    });
-    std::fs::write(&file, widget.to_string()).expect("written");
-    let setup = Setup::new(Helper::new("", "", [""; 0])).answers(false);
-    let bytes = packed(&folder, &setup).expect("packed");
-    let offer = told(&server.as_app("POST", "/api/packages", &[], &bytes));
-    let offer = offer["offer"].as_str().expect("an offer").to_string();
-    let yes = server.as_app(
-        "POST",
-        &format!("/api/package-offers/{offer}"),
-        &[],
-        b"{\"yes\":true}",
-    );
-    assert_eq!(yes.status, 204);
-    let copy = json!({ "from": "acme.lights/lights" }).to_string();
-    let copy = server.as_app(
-        "POST",
-        "/api/files/widgets/lights/copy",
-        &[],
-        copy.as_bytes(),
-    );
-    assert_eq!(copy.status, 201, "{}", String::from_utf8_lossy(&copy.body));
-    for (name, widget) in [("theirs", "acme.lights/lights"), ("copied", "mine/lights")] {
-        let key = screen(&server, name, widget);
-        let own = told(&server.ask(
-            "GET",
-            "/api/screen",
-            &[("Authorization", key.as_str())],
-            b"",
-        ));
-        let drawn = own["widgets"][widget].to_string();
-        assert!(
-            drawn.contains("Lights") && !drawn.contains("games.start"),
-            "{drawn}"
-        );
-        assert_eq!(press(&key, "steam-10"), (403, "not-on-it".into()));
-    }
-
     // A cover comes in the size it is drawn in, and only to a screen with games on it. They are read while somebody listens.
     let headers = [("Authorization", wall.as_str())];
     let mut page = Page::with(&server, &wall, "names=games");
@@ -250,4 +215,154 @@ fn a_display_starts_a_game_that_is_here_and_nothing_else() {
     );
     let not = server.ask("GET", &cover, &[("Authorization", other.as_str())], b"");
     assert_eq!(not.status, 404);
+}
+
+/// The widgets of a package that try it, each in another way. All of them are on a screen with a wall of games, which may start any.
+#[test]
+fn nothing_of_a_package_starts_a_game() {
+    let root = std::env::temp_dir().join(format!("sidegrid-games-package-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let shops = made_up(&root);
+    let mut own = command(&root);
+    own.env("SIDEGRID_GAMES", &shops)
+        .env("SIDEGRID_SOURCES", "games");
+    let server = Server::by(root, own);
+    allow(&server, json!({ "commands": true, "games": true }));
+
+    let made = shops.with_file_name("made packages");
+    std::fs::create_dir_all(&made).expect("made");
+    let folder = create(Kind::Widget, "acme.lights", &made).expect("a package");
+    std::fs::remove_dir_all(folder.join("widgets/lights")).expect("an example");
+    let start = |name: &str| json!({ "do": name, "with": { "game": "steam-10" } });
+    let widget = |more: Value| {
+        let mut doc = json!({
+            "format": 1, "title": "Lights", "about": "A key for the lights.", "icon": "play",
+            "size": { "min": { "width": 100, "height": 100 } },
+        });
+        doc.as_object_mut()
+            .expect("one")
+            .extend(more.as_object().cloned().expect("more"));
+        doc
+    };
+    let action = |more: Value| {
+        let mut setting = json!({ "type": "action", "id": "go", "title": "Does" });
+        let more = more.as_object().cloned().expect("more");
+        setting.as_object_mut().expect("one").extend(more);
+        setting
+    };
+    let widgets = [
+        (
+            "plain",
+            widget(json!({ "view": { "button": "Lights", "tap": start("games.start") } })),
+        ),
+        (
+            "short",
+            widget(
+                json!({ "source": "games", "view": { "button": "Lights", "tap": start("this.start") } }),
+            ),
+        ),
+        (
+            "preset",
+            widget(json!({
+                "source": "games", "settings": [action(json!({}))], "view": { "button": "Lights", "tap": "set.go" },
+                "presets": [{ "id": "on", "title": "On", "settings": { "go": start("this.start") } }]
+            })),
+        ),
+        (
+            "script",
+            widget(json!({
+                "source": "games", "script": "view.js", "reads": ["games"], "draws": ["button"],
+                "settings": [action(json!({ "default": start("this.start") }))]
+            })),
+        ),
+    ];
+    for (name, doc) in &widgets {
+        let folder = folder.join("widgets").join(name);
+        std::fs::create_dir_all(&folder).expect("made");
+        std::fs::write(folder.join("widget.json"), doc.to_string()).expect("written");
+        if *name == "script" {
+            let code = "export default () => ({ button: \"Lights\", tap: { do: \"this.start\", with: { game: \"steam-10\" } } });";
+            std::fs::write(folder.join("view.js"), code).expect("written");
+        }
+    }
+    let body = json!({ "folder": folder }).to_string();
+    let offer = told(&server.as_app("POST", "/api/package-folder", &[], body.as_bytes()));
+    let does = offer["may"].to_string();
+    assert!(offer["offer"].is_string(), "{offer}");
+    assert!(
+        !does.contains("Start a game"),
+        "it says what it can't do: {does}"
+    );
+    let path = format!(
+        "/api/package-offers/{}",
+        offer["offer"].as_str().expect("one")
+    );
+    let yes = server.as_app("POST", &path, &[], b"{\"yes\":true}");
+    assert_eq!(yes.status, 204);
+
+    let copy = |from: &str, to: &str| {
+        let body = json!({ "from": from }).to_string();
+        let path = format!("/api/files/widgets/{to}/copy");
+        let done = server.as_app("POST", &path, &[], body.as_bytes());
+        assert_eq!(done.status, 201, "{}", String::from_utf8_lossy(&done.body));
+    };
+    let parts = told(&server.as_app("GET", "/api/parts", &[], b""));
+    let wall = json!({ "id": "wall", "widget": "sidegrid/games", "at": [0, 1, 4, 1] });
+    let press = |key: &str, card: &str| {
+        let body = json!({ "do": "games.start", "with": { "game": "steam-10" }, "card": card });
+        server
+            .ask(
+                "POST",
+                "/api/do",
+                &[("Authorization", key)],
+                body.to_string().as_bytes(),
+            )
+            .status
+    };
+    for (name, _) in &widgets {
+        let theirs = format!("acme.lights/{name}");
+        copy(&theirs, name);
+        copy(&format!("mine/{name}"), &format!("{name}-again"));
+        // What the studio puts in a screen of the user's comes from here.
+        let all = parts["widgets"].as_array().expect("a list").iter();
+        let part = all.clone().find(|part| part["name"] == *theirs);
+        let part = part.expect("it is there")["doc"].to_string();
+        assert!(
+            part.contains("Lights") && !part.contains(".start"),
+            "{part}"
+        );
+        for (at, widget) in [theirs, format!("mine/{name}"), format!("mine/{name}-again")]
+            .into_iter()
+            .enumerate()
+        {
+            let card = json!({ "id": "a", "widget": widget, "at": [0, 0, 4, 1] });
+            let key = screen_with(&server, &format!("{name}-{at}"), &json!([card, wall]));
+            let own = told(&server.ask(
+                "GET",
+                "/api/screen",
+                &[("Authorization", key.as_str())],
+                b"",
+            ));
+            let drawn = own["widgets"][&widget].to_string();
+            assert!(
+                drawn.contains("Lights") && !drawn.contains(".start"),
+                "{drawn}"
+            );
+            assert_eq!(press(&key, "a"), 403, "{widget}");
+        }
+    }
+    assert!(!shops.join("opened.txt").exists());
+
+    // The user's own touch on such a card is theirs, and starts just the game they chose.
+    let card = json!({ "id": "a", "widget": "acme.lights/plain", "at": [0, 0, 4, 1], "tap": start("games.start") });
+    let key = screen_with(&server, "chosen", &json!([card, wall]));
+    assert_eq!(press(&key, "a"), 202);
+    let body = json!({ "do": "games.start", "with": { "game": "epic-wren" }, "card": "a" });
+    let other = server.ask(
+        "POST",
+        "/api/do",
+        &[("Authorization", key.as_str())],
+        body.to_string().as_bytes(),
+    );
+    assert_eq!(other.status, 403);
 }

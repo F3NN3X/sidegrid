@@ -9607,6 +9607,10 @@ export interface WireDo {
     [k: string]: string | number | boolean;
   };
   /**
+   * The card it comes from, by its id on the screen. For games.start: that card has to be one that may start it.
+   */
+  card?: string;
+  /**
    * It was held, or touched twice, as the command asks.
    */
   confirmed?: boolean;
