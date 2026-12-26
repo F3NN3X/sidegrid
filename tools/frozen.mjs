@@ -202,7 +202,7 @@ if (import.meta.main) {
   for (const line of wrong) console.error(line);
   if (wrong.length > 0) {
     console.error(
-      "The formats are frozen until 3.0: a field stays, and means and needs what it did. Put a new one beside it.",
+      "The formats are frozen: a field stays, and means and needs what it did. Put a new one beside it.",
     );
     process.exitCode = 1;
   } else if (process.argv.includes("--write")) {
