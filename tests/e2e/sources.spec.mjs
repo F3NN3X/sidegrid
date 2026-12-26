@@ -46,6 +46,9 @@ test("from an empty folder to a value that lives, with a name of its own", async
 
   await sensors.getByRole("button", { name: "Change where the sensors come from" }).click();
   const form = page.getByRole("form", { name: "Sensors of this PC" });
+  await form.getByLabel("Address").fill("InfoPanel 2");
+  await form.getByRole("button", { name: "Try" }).click();
+  await expect(form.getByRole("alert")).toContainText("InfoPanel 2 isn't connected");
   await form.getByLabel("Address").fill(`127.0.0.1:${port}`);
   await form.getByRole("button", { name: "Try" }).click();
   await expect(form.getByRole("alert")).toContainText("Nothing answers");

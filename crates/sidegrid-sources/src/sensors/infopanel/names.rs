@@ -181,12 +181,14 @@ fn libre(entries: &[Entry], found: &mut [Option<(String, String)>]) {
         })
         .collect();
     // Two devices of one name: the first has it, and the next is "… #2".
-    let mut devices: Vec<(String, &str)> = Vec::new();
-    for (_, _, (device, ..), entry) in &all {
-        if !devices.iter().any(|(_, id)| id == device) {
-            devices.push((clean(&entry.group), device));
-        }
-    }
+    let mut known = HashSet::new();
+    let each = all
+        .iter()
+        .map(|(_, _, (device, ..), entry)| (*device, entry));
+    let mut devices: Vec<(String, &str)> = each
+        .filter(|(device, _)| known.insert(*device))
+        .map(|(device, entry)| (clean(&entry.group), device))
+        .collect();
     devices.sort_by(|(_, a), (_, b)| compare(a, b));
     let mut seen = HashMap::<String, usize>::new();
     let names: HashMap<&str, String> = devices

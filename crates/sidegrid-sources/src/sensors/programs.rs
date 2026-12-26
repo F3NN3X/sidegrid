@@ -183,6 +183,10 @@ impl Client {
         let sent = sent.header("Content-Type", "application/json");
         answer(sent.body(what.to_string())).await
     }
+
+    pub async fn delete(&self, address: String, key: &Secret) -> Result<Vec<u8>, Miss> {
+        answer(self.near.delete(address).bearer_auth(key.expose())).await
+    }
 }
 
 fn is_this_pc(host: &str) -> bool {
@@ -253,11 +257,11 @@ pub(super) async fn readings(client: &Client, base: &str) -> Result<Vec<u8>, Mis
     get(client, format!("{base}/api/sensors"), None).await
 }
 
-/// Whether one of those that are asked first answers with readings now.
+/// Whether one of those that are asked first answers with readings now. One that has none doesn't take the place of another.
 pub(super) async fn is_usual_there(client: Client) -> bool {
     for base in usual() {
         let body = readings(&client, &base).await;
-        if body.is_ok_and(|body| wire::parse(&body).is_ok()) {
+        if body.is_ok_and(|body| wire::parse(&body).is_ok_and(|a| !a.sensors.is_empty())) {
             return true;
         }
     }
@@ -332,12 +336,16 @@ fn plain(address: &str) -> Option<String> {
     is_plain.then(|| trimmed(url.as_str()))
 }
 
-/// Asks once at this address. What came of it, in a sentence: `Ok` when there are readings.
-pub async fn attempt(address: &str) -> Result<String, String> {
+/// Asks once at this address. What came of it, in a sentence: `Ok` when there are readings. `infopanel` is what is saved for InfoPanel 2.
+pub async fn attempt(address: &str, infopanel: Option<&Connection>) -> Result<String, String> {
     let base = plain(address).ok_or(
         "Write the address as http://host:port, such as http://192.168.1.20:39210, and nothing else.",
     )?;
     let client = patient()?;
+    if base == infopanel::PLACE {
+        let (who, count) = infopanel::count(&client, infopanel).await?;
+        return answers_with(Some(who), count);
+    }
     let who = title_of(&client, &base).await;
     let place = format!("at {base}");
     let body = match readings(&client, &base).await {
@@ -353,7 +361,10 @@ pub async fn attempt(address: &str) -> Result<String, String> {
     let Ok(answer) = super::parse(&super::Body::Api(body)).await else {
         return Err(Not::Nonsense.stop(&place).say);
     };
-    let count = answer.sensors.len();
+    answers_with(who, answer.sensors.len())
+}
+
+fn answers_with(who: Option<String>, count: usize) -> Result<String, String> {
     if count == 0 {
         return Err(empty(who));
     }

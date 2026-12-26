@@ -28,9 +28,10 @@ pub async fn programs(State(shared): App) -> Answer {
 }
 
 /// Asks once, and saves nothing.
-pub async fn attempt(body: Bytes) -> Answer {
+pub async fn attempt(State(shared): App, body: Bytes) -> Answer {
     let asked: WireSensorTry = said(&body)?;
-    let came = try_sensors(&asked.address).await;
+    let connected = shared.values.saved.of(infopanel::ID);
+    let came = try_sensors(&asked.address, connected.first()).await;
     let ok = came.is_ok();
     let say = came.unwrap_or_else(|why| why);
     let certificate = None;

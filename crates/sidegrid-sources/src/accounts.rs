@@ -109,7 +109,7 @@ pub fn not_revoked(source: &str) -> &'static str {
             "Sidegrid couldn't sign you out at Twitch. You can do that there, under Connections."
         }
         "infopanel" => {
-            "Sidegrid has thrown its key for InfoPanel 2 away. InfoPanel still knows it, as “Sidegrid”: only its editor can revoke it. The key could only read."
+            "Sidegrid has thrown its key for InfoPanel 2 away. InfoPanel still knows it until it is removed in InfoPanel's editor. One that Sidegrid made is called “Sidegrid” there, and can only read. A token that you pasted can still do all that you allowed it."
         }
         _ => {
             "Sidegrid couldn't sign you out at Google. You can do that in your Google Account, under linked apps."

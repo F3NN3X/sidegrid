@@ -1,20 +1,25 @@
 //! InfoPanel 2, the other program that the sensors can come from. It has an interface of its own: a list of what there is, and the
 //! readings apart from it, each asked for with a key. What it says becomes the same as Rust Panel's, and everything after that is one.
 //!
-//! It is asked only on this PC, and only a program called `InfoPanel.exe` gets the key: its port is another one at each start.
+//! It is asked only on this PC, and only a program called `InfoPanel.exe` of this Windows user gets the key: its port is
+//! another one at each start.
+mod door;
+mod key;
 mod names;
 mod pasted;
 
-use super::programs::{Client, Miss, Not, get};
+use super::programs::{Client, Miss, Not};
 use super::wire::{Answer, MOST, PARSED_APART, Sensor};
 use crate::connection::{Connection, Secret};
 use crate::host::Context;
 use crate::reading::{State, Stop};
+use door::Door;
+pub use door::StandIns;
+pub use key::{LEFT, attempt, key_of};
 use names::Entry;
-use pasted::Pasted;
-use serde_json::{Value, json};
+use serde_json::Value;
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 /// What its connection belongs to, and the secret in it.
@@ -22,12 +27,6 @@ pub const ID: &str = "infopanel";
 pub const KEY: &str = "key";
 /// Where it is, in the settings and in the list of programs. Its port changes, and this name stays: it is always this PC.
 pub(super) const PLACE: &str = "http://infopanel-2.localhost";
-/// Other ports to look at, for stand-ins: `5000,5001`.
-const GIVEN: &str = "SIDEGRID_INFOPANEL_PORTS";
-#[cfg(windows)]
-const PROGRAM: &str = "InfoPanel.exe";
-/// What the token is called in InfoPanel.
-const TOKEN: &str = "Sidegrid";
 /// The version of its interface that is known here. It only goes up when an older program can't go on.
 const PROTOCOL: u64 = 2;
 /// How long a reading that InfoPanel calls old is still shown: as long as one that doesn't come at all.
@@ -40,73 +39,31 @@ const NOT_RUNNING: &str =
 const REFUSED: &str = "InfoPanel 2 doesn't take Sidegrid's key any more. Open InfoPanel 2 under Connections, and paste a new link.";
 const OTHER_VERSION: &str = "This InfoPanel speaks in another way than Sidegrid knows. Look whether there is a newer Sidegrid.";
 const NONSENSE: &str = "InfoPanel 2 answers, and Sidegrid can't read what it says.";
-const NOT_CONNECTED: &str =
-    "InfoPanel 2 is the main one, and isn't connected. Connect it under Connections.";
+const NOT_CONNECTED: &str = "InfoPanel 2 isn't connected. Connect it under Connections.";
 const MADE_UP: &str = "InfoPanel 2 was started to try it out: its readings are made up.";
 const OLD: &str = "InfoPanel 2 has nothing new of some readings, and they are left out.";
-
-/// The ports that a stand-in listens on now. None: the real program is looked for.
-pub type StandIns = Option<Arc<Mutex<Vec<u16>>>>;
-
-/// As with the others, a debug build never looks for the real program by itself.
-async fn ports(stand_ins: &StandIns) -> Vec<u16> {
-    if let Some(all) = stand_ins {
-        return all.lock().unwrap_or_else(PoisonError::into_inner).clone();
-    }
-    if let Some(given) = std::env::var_os(GIVEN) {
-        let given = given.to_string_lossy();
-        let all = given.split(',').filter_map(|port| port.trim().parse().ok());
-        return all.collect();
-    }
-    if cfg!(any(debug_assertions, test, feature = "stand-in")) {
-        return Vec::new();
-    }
-    running().await
-}
-
-#[cfg(windows)]
-async fn running() -> Vec<u16> {
-    let found = tokio::task::spawn_blocking(|| crate::win::ports::of(PROGRAM)).await;
-    found.unwrap_or_default()
-}
-
-#[cfg(not(windows))]
-async fn running() -> Vec<u16> {
-    Vec::new()
-}
 
 /// The one connection there can be.
 pub(super) fn connection(context: &Context) -> Option<Connection> {
     context.connections_of(ID).into_iter().next()
 }
 
-fn at(port: u16, path: &str) -> String {
-    format!("http://127.0.0.1:{port}{path}")
-}
-
 fn read(body: &[u8]) -> Result<Value, Miss> {
     serde_json::from_slice(body).map_err(|_| Miss::Nonsense)
 }
 
-async fn ask(client: &Client, port: u16, path: &str, key: &Secret) -> Result<Vec<u8>, Miss> {
-    get(client, at(port, path), Some(key)).await
-}
-
-/// What it says of itself at this port, with this key. Nobody gets the key who doesn't say that all is well first.
-async fn session(client: &Client, port: u16, key: &Secret) -> Result<Value, Miss> {
-    let health = get(client, at(port, "/healthz"), None).await?;
-    if health != b"ok" {
-        return Err(Miss::Nonsense);
-    }
-    read(&ask(client, port, "/api/session", key).await?)
+/// What it says of itself, to this key.
+async fn session(client: &Client, door: &Door, key: &Secret) -> Result<Value, Miss> {
+    door.is_well(client).await?;
+    read(&door.ask(client, "/api/session", key).await?)
 }
 
 /// Where it answers to this key, and what it says of itself. Else what is wrong, of the port that says most.
-async fn find(client: &Client, all: Vec<u16>, key: &Secret) -> Result<(u16, Value), Stop> {
+async fn find(client: &Client, all: Vec<Door>, key: &Secret) -> Result<(Door, Value), Stop> {
     let mut not = Not::Nobody;
-    for port in all {
-        match session(client, port, key).await {
-            Ok(own) if own["protocol"] == PROTOCOL => return Ok((port, own)),
+    for door in all {
+        match session(client, &door, key).await {
+            Ok(own) if own["protocol"] == PROTOCOL => return Ok((door, own)),
             Ok(own) if own["protocol"].is_u64() => {
                 return Err(Stop::new("other-version", OTHER_VERSION));
             }
@@ -130,8 +87,20 @@ fn title(own: &Value) -> String {
 /// What it calls itself, when it answers.
 pub(super) async fn title_of(client: &Client, connection: Option<&Connection>) -> Option<String> {
     let key = connection?.secrets.get(KEY)?;
-    let (_, own) = find(client, ports(&None).await, key).await.ok()?;
+    let (_, own) = find(client, door::all(&None).await, key).await.ok()?;
     Some(title(&own))
+}
+
+/// What it calls itself, and how many readings it has. Else what is wrong.
+pub(super) async fn count(
+    client: &Client,
+    connection: Option<&Connection>,
+) -> Result<(String, usize), String> {
+    let opened = Reader::open(client, connection.cloned(), &None).await;
+    let (_, told) = opened.map_err(|why| why.say)?;
+    let title = title_of(client, connection).await;
+    let title = title.unwrap_or_else(|| "InfoPanel 2".into());
+    Ok((title, told.answer.sensors.len()))
 }
 
 /// Its list, with the names that the sensors have here.
@@ -141,6 +110,8 @@ struct List {
     asked: Instant,
     /// How many readings there were then.
     readings: usize,
+    /// How many of it were too many to be taken.
+    cut: usize,
 }
 
 struct Listed {
@@ -154,8 +125,13 @@ fn text(of: &Value, key: &str) -> String {
     of[key].as_str().unwrap_or_default().to_string()
 }
 
-fn listed(list: &Value) -> Result<HashMap<String, Option<Listed>>, Miss> {
+type Named = HashMap<String, Option<Listed>>;
+
+/// The list by the keys that InfoPanel has, and how many of it were too many.
+fn listed(list: &Value) -> Result<(Named, usize), Miss> {
     let list = list.as_array().ok_or(Miss::Nonsense)?;
+    let cut = list.len().saturating_sub(MOST);
+    let list = &list[..list.len() - cut];
     let entry = |of: &Value| Entry {
         key: text(of, "key"),
         group: text(of, "group"),
@@ -175,7 +151,7 @@ fn listed(list: &Value) -> Result<HashMap<String, Option<Listed>>, Miss> {
         })
     };
     let all = entries.iter().map(|e| e.key.clone()).zip(named.map(one));
-    Ok(all.collect())
+    Ok((all.collect(), cut))
 }
 
 /// One answer: what came, and what was made of it.
@@ -196,7 +172,10 @@ impl PartialEq for Told {
 pub(super) struct Reader {
     pub connection: Connection,
     key: Secret,
-    port: u16,
+    door: Door,
+    stand_ins: StandIns,
+    /// The last request failed, so it is looked for again before the next one.
+    is_lost: bool,
     is_made_up: bool,
     list: Option<List>,
     /// Keys that have a reading and are in no list, as it was when that was asked for last.
@@ -218,11 +197,13 @@ impl Reader {
         let connection = connection.ok_or_else(|| Stop::new("not-connected", NOT_CONNECTED))?;
         let key = connection.secrets.get(KEY).cloned();
         let key = key.ok_or_else(|| Stop::new("refused", REFUSED))?;
-        let (port, own) = find(client, ports(stand_ins).await, &key).await?;
+        let (door, own) = find(client, door::all(stand_ins).await, &key).await?;
         let mut reader = Self {
             connection,
             key,
-            port,
+            door,
+            stand_ins: stand_ins.clone(),
+            is_lost: false,
             is_made_up: own["mock"] == true,
             list: None,
             missing: HashSet::new(),
@@ -240,9 +221,25 @@ impl Reader {
         }
     }
 
-    /// The readings as they are now. The list is only asked for when they have something that isn't in it, or for some time less.
+    /// The readings as they are now. After one that failed it is looked for again: it can be at another port by then.
     pub async fn next(&mut self, client: &Client) -> Result<Arc<Told>, Miss> {
-        let body = ask(client, self.port, "/api/sensors/values", &self.key).await?;
+        if self.is_lost {
+            let all = door::all(&self.stand_ins).await;
+            // What is wrong is said by who looks for it from the beginning.
+            let found = find(client, all, &self.key).await;
+            let (door, own) = found.map_err(|_| Miss::Gone("it isn't found".into()))?;
+            self.door = door;
+            self.is_made_up = own["mock"] == true;
+            self.list = None;
+        }
+        let told = self.told(client).await;
+        self.is_lost = told.is_err();
+        told
+    }
+
+    /// The list is only asked for when the readings have something that isn't in it, or for some time less.
+    async fn told(&mut self, client: &Client) -> Result<Arc<Told>, Miss> {
+        let body = self.ask(client, "/api/sensors/values").await?;
         let (body, values) = values(body).await?;
         let is_new = |v: &Value| {
             let key = v["key"].as_str().unwrap_or_default();
@@ -252,8 +249,8 @@ impl Reader {
         let has_less = |list: &List| values.len() < list.readings && list.asked.elapsed() >= SELDOM;
         let is_other = self.list.as_ref().is_none_or(has_less) || values.iter().any(is_new);
         if is_other {
-            let list = ask(client, self.port, "/api/sensors", &self.key).await?;
-            let all = listed(&read(&list)?)?;
+            let list = self.ask(client, "/api/sensors").await?;
+            let (all, cut) = apart(list.len(), move || listed(&read(&list)?)).await?;
             let keys = values.iter().filter_map(|v| v["key"].as_str());
             let missing = keys.filter(|key| !all.contains_key(*key));
             self.missing = missing.map(str::to_string).collect();
@@ -261,11 +258,12 @@ impl Reader {
                 all,
                 asked: Instant::now(),
                 readings: values.len(),
+                cut,
             });
         }
         if self.looked.is_none_or(|at| at.elapsed() >= SELDOM) {
             self.looked = Some(Instant::now());
-            let sources = ask(client, self.port, "/api/sensors/sources", &self.key).await;
+            let sources = self.ask(client, "/api/sensors/sources").await;
             // The readings are good without it.
             let sources = sources.and_then(|body| read(&body));
             self.trouble = sources.ok().and_then(|all| trouble(&all));
@@ -278,12 +276,19 @@ impl Reader {
         }))
     }
 
+    async fn ask(&self, client: &Client, path: &str) -> Result<Vec<u8>, Miss> {
+        self.door.ask(client, path, &self.key).await
+    }
+
     fn answer(&mut self, values: &[Value], now: Instant) -> (Answer, bool) {
         let mut answer = Answer::default();
         let mut has_old = false;
+        // One was old for so long that it isn't shown any more.
+        let mut is_gone = false;
         let Some(list) = &self.list else {
             return (answer, has_old);
         };
+        answer.cut = list.cut;
         let by_key: HashMap<&str, &Value> = values
             .iter()
             .filter_map(|v| Some((v["key"].as_str()?, v)))
@@ -306,7 +311,9 @@ impl Reader {
                 Some("stale") => {
                     has_old = true;
                     let last = self.live.get(own);
-                    last.is_some_and(|last| now.duration_since(*last) < KEPT)
+                    let is_kept = last.is_some_and(|last| now.duration_since(*last) < KEPT);
+                    is_gone |= !is_kept;
+                    is_kept
                 }
                 _ => false,
             });
@@ -317,10 +324,6 @@ impl Reader {
             // A text that isn't there is no reading: it would be taken for a number that can't be read.
             if !listed.is_number && words.is_none() {
                 answer.skipped += 1;
-                continue;
-            }
-            if answer.sensors.len() >= MOST {
-                answer.cut += 1;
                 continue;
             }
             // Rust Panel says this of bytes a second. Here it is what it says.
@@ -337,27 +340,32 @@ impl Reader {
             });
         }
         let made_up = self.is_made_up.then_some(MADE_UP);
-        let notes = [made_up, self.trouble, has_old.then_some(OLD)];
+        let notes = [made_up, self.trouble, is_gone.then_some(OLD)];
         answer.notes = notes.into_iter().flatten().collect();
         (answer, has_old)
     }
 }
 
-/// The readings. Many are read on a thread of their own, so that no other source waits for them.
+/// The readings, with what they were read from.
 async fn values(body: Vec<u8>) -> Result<(Vec<u8>, Vec<Value>), Miss> {
-    let is_large = body.len() > PARSED_APART;
+    let length = body.len();
     let work = move || {
-        let values = serde_json::from_slice::<Vec<Value>>(&body);
-        values
-            .map(|values| (body, values))
-            .map_err(|_| Miss::Nonsense)
+        let values = serde_json::from_slice(&body).map_err(|_| Miss::Nonsense)?;
+        Ok((body, values))
     };
-    if is_large {
-        return tokio::task::spawn_blocking(work)
-            .await
-            .unwrap_or(Err(Miss::Nonsense));
+    apart(length, work).await
+}
+
+/// Reads an answer. A large one is read on a thread of its own, so that no other source waits for it.
+async fn apart<T: Send + 'static>(
+    length: usize,
+    work: impl FnOnce() -> Result<T, Miss> + Send + 'static,
+) -> Result<T, Miss> {
+    if length <= PARSED_APART {
+        return work();
     }
-    work()
+    let done = tokio::task::spawn_blocking(work).await;
+    done.unwrap_or(Err(Miss::Nonsense))
 }
 
 /// What keeps it from reading all of the hardware, in our words: what it says itself goes to every display.
@@ -378,46 +386,6 @@ fn trouble(sources: &Value) -> Option<&'static str> {
         "disabled" => "The reading of the hardware is turned off in InfoPanel 2.",
         _ => "InfoPanel 2 can't read all of the hardware now.",
     })
-}
-
-/// Makes the key that is kept from what was pasted: a token that only reads. The one in a link is good for everything, is used for
-/// this once and goes nowhere else.
-pub async fn key_of(typed: &Secret) -> Result<Secret, String> {
-    let pasted = Pasted::read(typed.expose())?;
-    if pasted.stays() {
-        return Ok(pasted.token);
-    }
-    let client = super::programs::patient()?;
-    let (port, _) = answers(&client, &pasted).await?;
-    let asked = json!({ "name": TOKEN, "scopes": ["read"] });
-    let made = client.post(at(port, "/api/tokens"), &pasted.token, &asked);
-    let made = made.await.and_then(|body| read(&body));
-    let made = made.map_err(|_| "InfoPanel 2 answers, and gives Sidegrid no key.")?;
-    let token = made["token"].as_str().filter(|token| !token.is_empty());
-    Ok(Secret::new(token.ok_or(NONSENSE)?))
-}
-
-async fn answers(client: &Client, pasted: &Pasted) -> Result<(u16, Value), String> {
-    let all = match pasted.port {
-        Some(port) => vec![port],
-        None => ports(&None).await,
-    };
-    let found = find(client, all, &pasted.token).await;
-    found.map_err(|why| match (why.code, pasted.stays()) {
-        ("refused", false) => {
-            "InfoPanel doesn't take this link any more: it is good until InfoPanel ends. Start it from a terminal again, and copy the new one.".into()
-        }
-        ("refused", true) => "InfoPanel doesn't take this token.".into(),
-        _ => why.say,
-    })
-}
-
-/// Asks once with what was typed, or with the key that is kept. It makes no token.
-pub async fn attempt(connection: &Connection) -> Result<(), String> {
-    let typed = connection.secrets.get(KEY).ok_or("Paste the link.")?;
-    let pasted = Pasted::read(typed.expose())?;
-    let client = super::programs::patient()?;
-    answers(&client, &pasted).await.map(|_| ())
 }
 
 /// Says how its connection is doing.

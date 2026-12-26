@@ -31,9 +31,13 @@ InfoPanel 2 has to be connected once. Versions 1.x can't do this. Its editor is 
 4. Under [Data sources](studio:sources), beside **InfoPanel 2**, press **Connect InfoPanel 2**, paste the link, and press **Save**.
 5. Close Terminal, which ends InfoPanel, and start InfoPanel as always. Sidegrid finds it again by itself.
 
-Whoever has the editor can paste a token instead, which begins with `ipi_`. The right to read is enough.
+Whoever has the editor can paste a token instead, which begins with `ipi_`. The right to read is enough: Sidegrid keeps the token as it is, with every right that you gave it.
 
-The link can do everything in InfoPanel. Sidegrid uses it once, to make itself a key that can only read, and forgets it. Only that key is kept, encrypted, and it goes to nothing but InfoPanel on this PC. When you remove the connection, InfoPanel still lists the key as "Sidegrid": only its editor can revoke it.
+The link can do everything in InfoPanel. Sidegrid uses it once, to make itself a key that can only read, and forgets it. Only that key is kept, encrypted. It goes to nothing but InfoPanel on this PC: before each request Sidegrid looks whether the port still belongs to a program called `InfoPanel.exe` that your own Windows user started.
+
+To read is more than the sensors in InfoPanel: whoever has such a key can also see your profiles there, with their pictures, and your displays. Sidegrid asks only for the sensors. InfoPanel has no smaller right to give.
+
+When you remove the connection, or paste another link, InfoPanel still lists the old key as "Sidegrid": it stays there until it is removed in InfoPanel's editor. A token that you made yourself can still do all that you allowed it.
 
 - **When both run**, Rust Panel is the main one, unless you press **Make it the main one** beside InfoPanel 2.
 - **Your screens go on** when you change from one to the other: a sensor that both have has the same name. The sensors of the mainboard, such as its fans, are the exception. InfoPanel names the board and not the chip on it, so a card that shows one of them by its own name has to be given the new one.

@@ -11,7 +11,7 @@
         "type": "secret",
         "id": "key",
         "title": "Link or token",
-        "hint": "The whole link with #engine= in it, or a token that begins with ipi_.",
+        "hint": "The whole link with #engine= in it, or a token that begins with ipi_. A token is kept as it is, with all it may do: to read is enough.",
         "required": true
       }
     ],

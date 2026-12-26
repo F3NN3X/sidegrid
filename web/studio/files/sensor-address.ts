@@ -11,6 +11,11 @@ export const withAddress = (doc: Settings, address: string | undefined): Setting
 
 /** What the server calls InfoPanel 2, whose port is another one each time. It is always on this PC. */
 export const INFOPANEL = "http://infopanel-2.localhost";
+/** What people read and write for it. */
+const INFOPANEL_NAME = "InfoPanel 2";
+
+/** As it is in the field where it is typed. */
+export const typedFor = (address: string | undefined) => (address === INFOPANEL ? INFOPANEL_NAME : address);
 
 /** As it is shown: without what every address begins with. */
 export const short = (address: string) => (address === INFOPANEL ? "this PC" : address.replace(/^http:\/\//, ""));
@@ -18,6 +23,7 @@ export const short = (address: string) => (address === INFOPANEL ? "this PC" : a
 /** What was typed as an address. Undefined when it is none, or has something in it that is no part of where a program is. */
 export function addressOf(typed: string): string | undefined {
   const text = typed.trim();
+  if (text.toLowerCase() === INFOPANEL_NAME.toLowerCase()) return INFOPANEL;
   const whole = /^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `http://${text}`;
   const url = URL.canParse(whole) ? new URL(whole) : undefined;
   if (!url || !/^https?:$/.test(url.protocol) || /[\s@?#]/.test(text)) return undefined;

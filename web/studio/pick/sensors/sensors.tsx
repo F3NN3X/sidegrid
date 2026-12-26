@@ -12,7 +12,15 @@ import { Details, Group } from "../../../ui/details.tsx";
 import { Field, Text } from "../../../ui/field.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { Row, Rows } from "../../../ui/rows.tsx";
-import { addressIn, addressOf, INFOPANEL, NO_ADDRESS, short, withAddress } from "../../files/sensor-address.ts";
+import {
+  addressIn,
+  addressOf,
+  INFOPANEL,
+  NO_ADDRESS,
+  short,
+  typedFor,
+  withAddress,
+} from "../../files/sensor-address.ts";
 import { troubleOf } from "../../files/trouble.ts";
 import { useFile } from "../../files/use.ts";
 import { go } from "../../frame/address.ts";
@@ -232,7 +240,7 @@ export function SensorForm({ onDone }: { onDone: () => void }) {
     const address = typed() ? addressOf(typed()) : undefined;
     if (typed() && !address) return setSaid(no(NO_ADDRESS));
     const words = address
-      ? `The sensors come from ${short(address)} now.`
+      ? `The sensors come from ${address === INFOPANEL ? typedFor(address) : short(address)} now.`
       : "Sidegrid looks for the sensors on this PC.";
     setSaid(undefined);
     setDoing("saving");
@@ -260,11 +268,11 @@ export function SensorForm({ onDone }: { onDone: () => void }) {
         <Group>
           <p className={styles.about}>
             Left empty, Sidegrid finds Rust Panel on this PC by itself, and else reads InfoPanel 2 when that is
-            connected. Give an address when Rust Panel runs on another PC.
+            connected. Give an address when Rust Panel runs on another PC, or write InfoPanel 2 to have that one always.
           </p>
           {settings.doc && (
             <Field label="Address" hint="Another PC has to allow it in the program's settings and in its firewall.">
-              <Text name="address" defaultValue={now} placeholder="Found by itself" maxLength={300} />
+              <Text name="address" defaultValue={typedFor(now)} placeholder="Found by itself" maxLength={300} />
             </Field>
           )}
           {doing && <Note kind="status">{doing === "trying" ? "Trying…" : "Saving…"}</Note>}

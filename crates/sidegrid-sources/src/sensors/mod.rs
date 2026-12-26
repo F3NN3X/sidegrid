@@ -66,7 +66,8 @@ enum Body {
     InfoPanel(Arc<infopanel::Told>),
 }
 
-/// While InfoPanel 2 is read and nothing was chosen, the others are looked for each time after this many answers. They come first.
+/// While InfoPanel 2 is read and nothing was chosen, the others are looked for each time after this many answers: they come first.
+/// The other way round too, while the one that is read has no readings at all.
 const LOOKS: u32 = 10;
 
 /// What is said of a connection that nobody reads.
@@ -96,8 +97,8 @@ impl SensorApi {
         }
     }
 
-    /// For tests: InfoPanel 2 is one of these ports of this PC, and they can become others.
-    pub fn with_infopanel(mut self, ports: Arc<std::sync::Mutex<Vec<u16>>>) -> Self {
+    /// For tests: InfoPanel 2 listens on one of these ports, as this process, and they can become others.
+    pub fn with_infopanel(mut self, ports: Arc<std::sync::Mutex<Vec<(u16, u32)>>>) -> Self {
         self.infopanel = Some(ports);
         self
     }
@@ -148,7 +149,10 @@ impl SensorApi {
         let is_other =
             || chosen(context) != asked || (own.is_some() && infopanel::connection(context) != own);
         reads(Some(found.place()));
+        // The connection to InfoPanel 2 that is known not to be read, and the one that didn't help while there are no readings.
         let mut extra = None;
+        let mut tried = infopanel::connection(context);
+        let mut is_empty = false;
         // The last answer that could be read.
         let mut last: Option<Body> = None;
         // None before the first one, which is always described: what is known by then is of the program that was read before.
@@ -175,14 +179,6 @@ impl SensorApi {
             }
             if own.is_some() && asked.is_none() && first.is_none() && answers % LOOKS == 0 {
                 first = Some(tokio::spawn(is_usual_there(client.clone())));
-            }
-            if own.is_none() {
-                let connected = infopanel::connection(context);
-                if let Some(connection) = connected.as_ref().filter(|_| connected != extra) {
-                    let note = Some(EXTRA.into());
-                    infopanel::say(context, connection, State::Ok { note });
-                }
-                extra = connected;
             }
             if last.as_ref() == Some(&body) {
                 // The same answer twice (the API keeps one for a moment) says nothing new, only that it is still so.
@@ -229,7 +225,8 @@ impl SensorApi {
                         ));
                         readings.push(batteries::readings(&answer.sensors, &unfit));
                         context.publish(readings);
-                        let now = if answer.sensors.is_empty() {
+                        is_empty = answer.sensors.is_empty();
+                        let now = if is_empty {
                             // Displays hear it too, and what the program calls itself isn't for them.
                             State::Stopped {
                                 code: "empty".into(),
@@ -252,6 +249,22 @@ impl SensorApi {
                         failed += 1;
                         last = None;
                     }
+                }
+            }
+            if own.is_none() {
+                let connected = infopanel::connection(context);
+                if is_empty && asked.is_none() {
+                    let is_time = connected != tried || answers % LOOKS == 0;
+                    if connected.is_some() && is_time {
+                        return Ok(());
+                    }
+                    (tried, extra) = (connected, None);
+                } else {
+                    if let Some(connection) = connected.as_ref().filter(|_| connected != extra) {
+                        let note = Some(EXTRA.into());
+                        infopanel::say(context, connection, State::Ok { note });
+                    }
+                    extra = connected;
                 }
             }
             if failed >= FAILURES {
@@ -299,20 +312,28 @@ impl SensorApi {
         }
     }
 
-    /// The first that answers with readings: the one in the settings, or else those that the programs use, and then InfoPanel 2.
+    /// The first that has readings: the one in the settings, or else those that the programs use, and then InfoPanel 2. One that answers
+    /// and has none is taken when nobody has any.
     async fn find(&self, context: &Context, client: &Client) -> Result<(Found, Body), Stop> {
         let chosen = chosen(context);
         let is_infopanel = chosen.as_deref() == Some(infopanel::PLACE);
         let mut found = Not::Nobody;
+        let mut empty = None;
         let bases = candidates(chosen.as_ref()).into_iter();
         for base in bases.filter(|_| !is_infopanel) {
             let not = match readings(client, &base).await {
                 Ok(body) => {
                     let body = Body::Api(Arc::new(body));
-                    if parse(&body).await.is_ok() {
-                        return Ok((Found::Api(base), body));
+                    match parse(&body).await {
+                        Ok(answer) if !answer.sensors.is_empty() => {
+                            return Ok((Found::Api(base), body));
+                        }
+                        Ok(_) => {
+                            empty.get_or_insert((Found::Api(base), body));
+                            continue;
+                        }
+                        Err(_) => Not::Nonsense,
                     }
-                    Not::Nonsense
                 }
                 Err(miss) => Not::from(&miss),
             };
@@ -335,8 +356,11 @@ impl SensorApi {
                 Ok((reader, told)) => {
                     Ok((Found::InfoPanel(Box::new(reader)), Body::InfoPanel(told)))
                 }
-                Err(why) => Err(why),
+                Err(why) => empty.ok_or(why),
             };
+        }
+        if let Some(empty) = empty {
+            return Ok(empty);
         }
         if found == Not::Nobody && chosen.is_none() {
             let say = "Rust Panel doesn't answer on this PC, and InfoPanel 2 isn't connected. Start Rust Panel, with its Data API on, connect InfoPanel 2, or give the address of another PC.";

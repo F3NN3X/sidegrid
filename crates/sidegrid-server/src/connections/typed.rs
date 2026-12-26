@@ -12,7 +12,7 @@ const LONGEST_SECRET: usize = 4000;
 const LONGEST_WORD: usize = 60;
 
 /// As `WireTypedConnection` has it. No `Debug`: anything in it can be a key that was typed in the wrong place.
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Typed {
     #[serde(rename = "for")]

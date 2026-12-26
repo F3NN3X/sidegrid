@@ -1,18 +1,15 @@
 //! InfoPanel 2 against a stand-in that says what the examples of its spec say (`spec/examples/api`, MIT: see
 //! `fixtures/infopanel-2.LICENSE`), and a made-up PC beside them.
 use serde_json::{Value, json};
-use sidegrid_sources::{Connection, Recorder, SensorApi, State, infopanel, start};
+use sidegrid_sources::{Connection, Recorder, SensorApi, State, start};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use tokio::task::JoinHandle;
 
-/// Good for everything, until the program ends.
-const SESSION: &str = "session-4412";
 /// The one of the example.
 const KEY: &str = "ipi_q7R2mK9xT4vB8nL1cW6zY3pF5hJ0sD2gA7eU4iO9kXw";
-const CREATED: &str = r#"{"id": "4f1c2a9be07d43a58c6e1d2f3a4b5c6d", "name": "Sidegrid", "kind": "integration", "scopes": ["read"], "created": "2026-10-27T09:30:00Z", "token": "ipi_q7R2mK9xT4vB8nL1cW6zY3pF5hJ0sD2gA7eU4iO9kXw"}"#;
 const DENIED: &str = r#"{"key": "infopanel:/macos/power/package", "source": "infopanel.macos", "group": "Power", "name": "Package power", "unit": "W", "status": "denied", "type": "number"}"#;
 const IMAGE: &str = r#"{"key": "infopanel:/now-playing/art", "source": "infopanel.now-playing", "group": "Now Playing", "name": "Cover Art", "unit": "", "status": "live", "type": "image", "provider": "now-playing"}"#;
 const IMAGE_NOW: &str = r#"{"key": "infopanel:/now-playing/art", "now": 0, "min": 0, "max": 0, "avg": 0, "unit": "", "text": "3fa9c1d2e4b5a6f7", "status": "live"}"#;
@@ -104,15 +101,11 @@ fn answer(program: &Shared, request: &str) -> (u16, String) {
         assert_eq!(key, "", "who isn't known yet gets no key");
         return (200, "ok".into());
     }
-    let is_session = key == format!("Bearer {SESSION}");
-    if program.refuses || !(is_session || key == format!("Bearer {KEY}")) {
+    if program.refuses || key != format!("Bearer {KEY}") {
         return (401, r#"{"title":"Unauthorized","status":401}"#.into());
     }
     let path = line.split(' ').nth(1).unwrap_or_default();
     match path {
-        "/api/tokens" if is_session && request.contains(r#""scopes":["read"]"#) => {
-            (201, CREATED.into())
-        }
         "/api/session" => (
             200,
             json!({ "engineVersion": "2.0.0-beta.2", "protocol": 2, "mock": false }).to_string(),
@@ -167,7 +160,7 @@ async fn until(what: &str, done: impl Fn() -> bool) {
 async fn infopanel_2_fills_what_rust_panel_does_and_is_found_again_at_another_port() {
     let program = pc();
     let (port, server) = serve(program.clone()).await;
-    let ports = Arc::new(Mutex::new(vec![port]));
+    let ports = Arc::new(Mutex::new(vec![(port, 1)]));
     let host = Arc::new(Recorder::new());
     host.set_connections(
         "infopanel",
@@ -244,11 +237,15 @@ async fn infopanel_2_fills_what_rust_panel_does_and_is_found_again_at_another_po
     assert_eq!(lists().0, 2);
 
     // Another start, another port.
-    server.abort();
+    // The first port is another program's by then: whatever answers there isn't asked, but for a request that was on its way.
+    let asked = || program.lock().expect("held").asked.len();
     ports.lock().expect("held").clear();
+    let before = asked();
     until("a stop", || is_stopped("not-running")).await;
+    assert!(asked() <= before + 1, "{before} {}", asked());
+    server.abort();
     let (other, server) = serve(program.clone()).await;
-    *ports.lock().expect("held") = vec![other];
+    *ports.lock().expect("held") = vec![(other, 2)];
     until("ok again", is_ok).await;
     program.lock().expect("held").refuses = true;
     until("refused", || is_stopped("refused")).await;
@@ -270,41 +267,4 @@ async fn infopanel_2_fills_what_rust_panel_does_and_is_found_again_at_another_po
         host.described()
     );
     assert!(!all.contains(KEY) && !all.contains(&port.to_string()));
-}
-
-#[tokio::test]
-async fn a_link_becomes_a_key_that_only_reads() {
-    let program = pc();
-    let (port, server) = serve(program.clone()).await;
-    let link = |token: &str| {
-        let link = format!("https://editor.example/#engine=http://127.0.0.1:{port}&token={token}");
-        Connection::new("try", "InfoPanel 2").with_secret("key", &link)
-    };
-    // Trying makes none.
-    assert_eq!(
-        sidegrid_sources::attempt("infopanel", &link(SESSION)).await,
-        Ok(())
-    );
-    let made = || {
-        program
-            .lock()
-            .expect("held")
-            .asked
-            .iter()
-            .any(|line| line.starts_with("POST"))
-    };
-    assert!(!made());
-    let key = infopanel::key_of(&link(SESSION).secrets["key"])
-        .await
-        .expect("a key");
-    assert_eq!(key.expose(), KEY);
-    assert!(made());
-    let why = infopanel::key_of(&link("old-session-7").secrets["key"])
-        .await
-        .expect_err("an old one");
-    assert!(
-        why.contains("any more") && !why.contains("old-session"),
-        "{why}"
-    );
-    server.abort();
 }

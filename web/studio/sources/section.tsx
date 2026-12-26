@@ -68,6 +68,7 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
     if (next.id === open?.id && next.for === open?.for) return;
     leave(() => setOpen(next), { whose: FORM });
   };
+  /** It is gone or another one. `say`: what is left to do at the service. */
   const gone = async (say: string) => {
     setSaid(say);
     await look();
@@ -113,9 +114,9 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
         setOpen(undefined);
         void look();
       }}
-      onSaved={() => {
+      onSaved={(say) => {
         setOpen(undefined);
-        void look();
+        void gone(say);
         // What a new one is for comes next.
         if (kind.decks && !open.id) replace("sources", "decks");
       }}
