@@ -5,6 +5,7 @@
 - Games: a wall of the games on this PC, from Steam, Epic and Xbox and those you add yourself, with the covers the shop keeps on this PC. Touch one for its details and Play, or let a touch start it at once. One game shows a single one, large, with a key that starts it.
 - A display can start a game once you turn on "Start games from a display" in Settings, Safety, where you also add games of your own. It is off until then, and starting programs has to be on too.
 - Whoever makes widgets: the values `games`, `games.last` and `games.shops`, the command `games.start`, `whole`, `tint` and `across` for `image`, `even` for `repeat`, and lists of up to 500 rows.
+- A new widget, Processes: the programs that use the most processor or memory, with their share, their memory, and how many there are of each. In the order of processor or memory, or the three hungriest large. It needs no sensor program, and it never ends a program.
 
 ## 2026.1226.2-beta.1, 26 December 2026
 

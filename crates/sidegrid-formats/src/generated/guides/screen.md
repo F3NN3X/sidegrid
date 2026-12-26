@@ -683,6 +683,7 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/playing` | Current track: The track that is playing, over its cover: only to look at. | — | none |
 | `sidegrid/playtime` | Last two weeks: The games you played in the last two weeks, and how much of the time each one took. | 220 x 120 | `average`, `all` |
 | `sidegrid/power` | Power: What the processor and the graphics card draw together, and each one's part of it. | 180 x 110 | `limit`, `stats` |
+| `sidegrid/processes` | Processes: The programs that use the most of the processor or the memory, with what each one takes. | 200 x 80 | `view`, `order`, `show`, `most`, `count`, `warm` |
 | `sidegrid/sound` | Sound: The sound that is playing, by pitch, as large as the card, in nine styles. | 120 x 60 | `view`, `style`, `ends`, `coloring`, `devices`, `microphone`, `bands`, `heading`, `marks`, `mark`, `space`, `smooth`, `line`, `from`, `glow`, `opacity`, `rest`, `fade`, `axis`, `gain`, `boost`, `floor`, `top`, `tilt`, `rise`, `fall`, `names`, `track` |
 | `sidegrid/sound-bridge` | Meter bridge: How loud each output and microphone of this PC is, live: several beside or below each other, or one of them large. | 200 x 120 | `view`, `style`, `coloring`, `device`, `flow`, `devices`, `current`, `name`, `axis`, `details`, `volume`, `mute`, `floor`, `amber`, `red`, `response`, `linger`, `cells`, `sides`, `readings`, `clip`, `live` |
 | `sidegrid/sources` | Data sources: Everything Sidegrid gets its values from, and whether it answers. | 200 x 100 | `view` |
