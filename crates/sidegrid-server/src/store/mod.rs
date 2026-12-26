@@ -43,7 +43,8 @@ pub use copy::built_in_files;
 pub use inside::{Backup, Counts, Inside as InBackup, Package};
 pub use kind::{Doc, Kind};
 pub use library::{
-    Face, LARGEST_FONT, LARGEST_SIDE, Listed as InLibrary, Use, bare, made_again, pack,
+    Face, LARGEST_FONT, LARGEST_SIDE, Listed as InLibrary, Place, Use, WIDTHS, bare, made_again,
+    pack,
 };
 pub use replaced::Copy;
 pub use rescue::{Before, Lost, lost_settings};

@@ -24,6 +24,7 @@
         "running": { "type": "bool", "label": "It runs now" }
       }
     },
+    "games.last": { "label": "Game played last", "type": "id" },
     "games.shops": {
       "label": "Shops with games on this PC",
       "type": "list",

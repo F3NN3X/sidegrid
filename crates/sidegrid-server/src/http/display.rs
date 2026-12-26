@@ -6,7 +6,7 @@ use super::live::not_on_it;
 use super::{Shared, asked, display, pages, said};
 use crate::displays::Caller;
 use crate::logic::{Act, MOST_MUTED, No, SCRIPT, script, words};
-use crate::programs::{PROGRAM, START};
+use crate::programs::{GAME, PROGRAM, START, START_GAME};
 use crate::store::{Refused, disk};
 use crate::themes;
 use crate::values::commands::{NotDone, check};
@@ -296,8 +296,8 @@ pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body:
         with.insert("finger".into(), finger.into());
         with.insert("by".into(), by.into());
     }
-    if command == START {
-        return start(shared, &caller, &with).await;
+    if command == START || command == START_GAME {
+        return start(shared, &caller, &command, &with).await;
     }
     if source == "app" {
         let act = of_display(&command, &with)?;
@@ -313,10 +313,16 @@ pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body:
     Ok(StatusCode::ACCEPTED.into_response())
 }
 
-/// Starts a program of the user's list. All that is taken from what was sent is its id.
-async fn start(shared: Arc<Shared>, caller: &Caller, with: &Map<String, Value>) -> Answer {
-    let program = with.get(PROGRAM).and_then(Value::as_str);
-    let program = program.unwrap_or_default().to_string();
+/// Starts a program of the user's list, or a game on this PC. All that is taken from what was sent is its id.
+async fn start(
+    shared: Arc<Shared>,
+    caller: &Caller,
+    command: &str,
+    with: &Map<String, Value>,
+) -> Answer {
+    let is_game = command == START_GAME;
+    let id = with.get(if is_game { GAME } else { PROGRAM });
+    let id = id.and_then(Value::as_str).unwrap_or_default().to_string();
     let display = match caller {
         Caller::Display { id, .. } => {
             let displays = shared.displays.all();
@@ -327,7 +333,10 @@ async fn start(shared: Arc<Shared>, caller: &Caller, with: &Map<String, Value>) 
         _ => None,
     };
     let programs = Arc::clone(&shared.programs);
-    let went = tokio::task::spawn_blocking(move || programs.start(&program, display.as_deref()));
+    let went = tokio::task::spawn_blocking(move || match is_game {
+        true => programs.start_game(&id, display.as_deref()),
+        false => programs.start(&id, display.as_deref()),
+    });
     went.await
         .map_err(|_| Wrong::failed())?
         .map_err(NotDone::Failed)?;

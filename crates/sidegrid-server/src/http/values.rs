@@ -1,9 +1,10 @@
 //! `/api/values`: what every value is, and a picture of now. And `/api/picture`, for the values that are pictures.
-use super::Shared;
 use super::answer::{Answer, Wrong, json, raw_json};
 use super::live::{all_on_it, names_in};
+use super::{Shared, asked, pages};
 use crate::displays::Caller;
 use crate::displays::may::May;
+use crate::store::Place;
 use crate::values::known::row_of;
 use crate::values::pattern::Pattern;
 use axum::extract::{Extension, Path, State};
@@ -56,6 +57,7 @@ pub async fn picture(
     State(shared): App,
     Extension(caller): Extension<Caller>,
     Path(version): Path<String>,
+    uri: Uri,
 ) -> Answer {
     let may = shared.may(&caller);
     // One in a list is of the list: who may see that, may see it.
@@ -65,11 +67,25 @@ pub async fn picture(
         };
         may.as_ref().is_none_or(fits)
     };
-    let found = shared.values.find_picture(&version, may);
-    let picture = found.ok_or_else(Wrong::missing)?;
+    let Some(picture) = shared.values.find_picture(&version, &may) else {
+        let place = shared.values.place_of_picture(&version, &may);
+        return in_size(shared, place.ok_or_else(Wrong::missing)?, &uri).await;
+    };
     let headers = [
         (header::CONTENT_TYPE, picture.media_type.as_str()),
         (header::CACHE_CONTROL, FOR_EVER),
     ];
     Ok((headers, picture.bytes.clone()).into_response())
+}
+
+/// One that is a file, read now and made as wide as it is drawn.
+async fn in_size(shared: Arc<Shared>, place: Place, uri: &Uri) -> Answer {
+    let wide = asked(uri, "wide").and_then(|wide| wide.parse().ok());
+    let read = shared.files(move |store| store.picture_in_size(&place, wide.unwrap_or(0)));
+    let (ending, bytes) = read.await?;
+    let headers = [
+        (header::CONTENT_TYPE, pages::kind(&format!(".{ending}"))),
+        (header::CACHE_CONTROL, FOR_EVER),
+    ];
+    Ok((headers, bytes).into_response())
 }

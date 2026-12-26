@@ -295,7 +295,7 @@ async fn it_publishes_what_the_source_file_declares() {
     }
     let running = crate::start(Arc::new(Made(folder.0.clone())), host.clone());
     let began = Instant::now();
-    while host.values().len() < 2 {
+    while host.values().len() < 3 {
         assert!(
             began.elapsed() < Duration::from_secs(20),
             "{:?}",
@@ -305,6 +305,7 @@ async fn it_publishes_what_the_source_file_declares() {
     }
     running.stop().await;
     let values = host.values();
+    assert_eq!(values["games.last"], "steam-1");
     assert_eq!(values["games"][0]["cover"], "/pictures/games.steam-1.cover");
     assert_eq!(
         values["games.shops"],

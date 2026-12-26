@@ -11,7 +11,7 @@ type Asked = "history" | "file" | "video" | "stream" | "theme" | "themeFile" | "
 
 /** Where a file is that a screen names, or the picture that a value has now: the server says that as the way to it. */
 function address(name: string, beside: string): string | undefined {
-  if (/^\/api\/(plugin-)?picture\/[\w-]+$/.test(name)) return name;
+  if (/^\/api\/(plugin-)?picture\/[\w-]+(\?wide=\d+)?$/.test(name)) return name;
   // One from the internet is fetched by the server, which knows from the screen that it is on it.
   if (name.startsWith("https://")) return `/api/outside-picture?${new URLSearchParams({ address: name })}`;
   const [from, own] = [name.slice(0, name.indexOf("/")), parts(name.slice(name.indexOf("/") + 1))];

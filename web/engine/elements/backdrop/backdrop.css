@@ -10,8 +10,9 @@
   clip-path: var(--outline, none);
   pointer-events: none;
 }
+/* Its place is known all the same: a picture is asked for in the size of that. */
 .backdrop:not([data-there]) {
-  display: none;
+  visibility: hidden;
 }
 /* Behind a single element it is over that one's surface, and ends where its corners are. */
 [data-pictured] {

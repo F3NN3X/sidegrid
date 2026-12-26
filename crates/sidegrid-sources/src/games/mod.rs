@@ -383,7 +383,9 @@ fn readings(look: &Look, shown: &Shown) -> Vec<Reading> {
     let count = |shop: Shop| look.games.iter().filter(|game| game.shop == shop).count();
     let shops = Shop::ALL.into_iter().filter(|shop| count(*shop) > 0);
     let shops = shops.map(|s| json!({ "id": s.id(), "name": s.title(), "count": count(s) }));
+    let last = look.games.iter().max_by_key(|game| game.played);
     vec![
+        Reading::new("games.last", last.map(|game| game.id.clone())),
         Reading::new("games", look.games.iter().map(row).collect::<Vec<_>>()),
         Reading::new("games.shops", shops.collect::<Vec<_>>()),
     ]
@@ -413,7 +415,7 @@ async fn serve(context: &Context, places: Places) {
     let mut shown = Shown::new();
     context.state(State::Ok { note: None });
     loop {
-        if !["games", "games.shops"]
+        if !["games", "games.last", "games.shops"]
             .iter()
             .any(|name| context.wanted(name))
         {

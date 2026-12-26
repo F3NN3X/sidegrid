@@ -2,7 +2,8 @@ import { type CSSProperties, useMemo } from "react";
 import type { Image } from "../../../formats/types";
 import { setRound } from "../../frames";
 import type { Scope } from "../../scope";
-import { Shown } from "../../theme/pictures";
+import { InSize } from "../../theme/sized";
+import { tintOf } from "../../theme/tint";
 import type { Look } from "../../values/readers";
 import { mark, say } from "../../write";
 import { common } from "../common";
@@ -22,7 +23,7 @@ const lettersOf = (name: string) =>
 
 /** Shows pictures in `node`. */
 export const shows = (node: HTMLImageElement, source: Scope["source"], changed: (isThere: boolean) => void) =>
-  new Shown(source, (now) => {
+  new InSize(source, node.parentElement as Element, (now) => {
     if (now) node.src = now.url;
     else node.removeAttribute("src");
     changed(now !== undefined);
@@ -31,11 +32,13 @@ export const shows = (node: HTMLImageElement, source: Scope["source"], changed: 
 /** A picture from a value. Until it is there, and when there is none, the first letters of a name. */
 export function ImageElement({ spec, scope }: { spec: Image; scope: Scope }) {
   const { style = "plain", fit = style === "plain" ? "contain" : "cover", ratio, letters, align, spin, size } = spec;
+  const { whole, tint, across } = spec;
   const ref = useMemo(
     () => (node: HTMLSpanElement | null) => {
       if (!node) return undefined;
       const [read, readState] = [scope.raw(spec.image), scope.states(spec.state)];
       const name = letters === undefined ? undefined : scope.text(letters);
+      const colored = tint === undefined ? undefined : scope.raw(tint);
       const turns = typeof spin === "string" ? scope.value(spin) : undefined;
       const [box, picture, text] = [
         node.firstElementChild as Element,
@@ -48,7 +51,10 @@ export function ImageElement({ spec, scope }: { spec: Image; scope: Scope }) {
         const wanted = typeof value === "string" && value !== "" ? value : undefined;
         shown.show(wanted);
         mark(node, "data-wanted", wanted);
-        if (name) say(text, lettersOf(name(look).text));
+        if (name) say(text, whole ? name(look).text : lettersOf(name(look).text));
+        const color = colored && tintOf({}, colored(look).value);
+        mark(node, "data-tinted", color ? "" : undefined);
+        if (color) node.style.setProperty("--own-tint", color);
         const now = readState(look);
         mark(box, "data-state", now.join(" ") || undefined);
         scope.means(node, ...now);
@@ -63,7 +69,7 @@ export function ImageElement({ spec, scope }: { spec: Image; scope: Scope }) {
         scope.means(node);
       };
     },
-    [scope, spec.image, spec.state, letters, spin],
+    [scope, spec.image, spec.state, letters, spin, whole, tint],
   );
   const { style: room, ...rest } = common(spec);
   // Nobody knows the shape of a plain one before it is there, so it has all the room and lies in that.
@@ -78,6 +84,8 @@ export function ImageElement({ spec, scope }: { spec: Image; scope: Scope }) {
       data-size={size}
       data-align={align}
       data-fit={fit}
+      data-whole={whole ? "" : undefined}
+      data-across={across ? "" : undefined}
       ref={ref}
     >
       <span className="shown" data-part={PARTS[style]}>

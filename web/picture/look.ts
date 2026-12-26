@@ -60,7 +60,10 @@ function clips(box: DOMRect, node: Element, card: Element): boolean {
     const { left, right, top, bottom } = at.getBoundingClientRect();
     // The line of a text is taller than its letters.
     const line = Number.parseFloat(getComputedStyle(node).fontSize) * 0.25;
-    if (box.left < left - 2 || box.right > right + 2 || box.top < top - line || box.bottom > bottom + line) return true;
+    if (box.left < left - 2 || box.right > right + 2) return true;
+    // What isn't seen of a list that scrolls is a finger away.
+    if (at.matches("[data-overflow=scroll] > .rows")) return false;
+    if (box.top < top - line || box.bottom > bottom + line) return true;
   }
   return false;
 }
