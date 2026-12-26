@@ -6,6 +6,7 @@ import { type Boxes, boxesOn } from "../boxes.ts";
 import { clash, goesOut, meets, overlapsOf } from "../cards.ts";
 import { hasLeast } from "../room.ts";
 import { arrange } from "./arrange.ts";
+import { lying } from "./lying.ts";
 
 const found = import.meta.glob<Widget>("../../../../builtin/widgets/*/widget.json", { eager: true, import: "default" });
 const widgets = Object.fromEntries(
@@ -183,6 +184,8 @@ it("keeps pages that belong together so when one of them becomes several", () =>
   ]);
   expect(pages[0]?.id).toBe("sound");
   expect(groups.filter(([id, under]) => id === "sound" && !under)).toHaveLength(1);
+  // And in the copy that is saved.
+  expect(lying(from, found.screen).pages.map(({ id, under }) => [id.split("-")[0], under])).toEqual(groups);
 });
 
 it("has a card where there is room for it beside what is pinned, and not in the largest room", () => {

@@ -1,0 +1,562 @@
+{
+  "format": 1,
+  "title": "Processes",
+  "about": "The programs that use the most of the processor or the memory, with what each one takes.",
+  "icon": "cpu",
+  "size": { "min": { "width": 200, "height": 80 }, "usual": { "width": 420, "height": 260 } },
+  "needs": "programs",
+  "idle": "No processes are known",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "list",
+      "options": [{ "value": "list", "title": "List" }, { "value": "three", "title": "The three hungriest" }]
+    },
+    {
+      "type": "choice",
+      "id": "order",
+      "title": "Order",
+      "default": "-item.cpu",
+      "options": [{ "value": "-item.cpu", "title": "By processor" }, { "value": "-item.memory", "title": "By memory" }]
+    },
+    {
+      "type": "choice",
+      "id": "show",
+      "title": "Each row shows",
+      "default": "both",
+      "options": [
+        { "value": "both", "title": "Processor and memory" },
+        { "value": "cpu", "title": "Processor" },
+        { "value": "memory", "title": "Memory" }
+      ],
+      "hint": "A small card shows only what it is in the order of."
+    },
+    {
+      "type": "number",
+      "id": "most",
+      "title": "How many at most",
+      "min": 1,
+      "max": 40,
+      "default": 8,
+      "if": { "value": "set.view", "is": "list" }
+    },
+    { "type": "switch", "id": "count", "title": "Count of all processes", "default": true },
+    {
+      "type": "number",
+      "id": "warm",
+      "title": "Processor share is a warning from",
+      "min": 1,
+      "max": 100,
+      "default": 50,
+      "unit": "%",
+      "more": true
+    }
+  ],
+  "presets": [
+    { "id": "processor", "title": "By processor", "settings": { "view": "list", "order": "-item.cpu" } },
+    { "id": "memory", "title": "By memory", "settings": { "view": "list", "order": "-item.memory" } },
+    { "id": "three", "title": "The three hungriest", "settings": { "view": "three" } }
+  ],
+  "pick": [
+    { "below": { "height": 130 }, "use": "line" },
+    { "if": { "value": "set.view", "is": "three" }, "use": "three" },
+    { "below": { "width": 330, "height": 300 }, "use": "small" },
+    { "below": { "width": 330 }, "use": "tall" }
+  ],
+  "view": {
+    "col": [
+      {
+        "col": [
+          {
+            "heading": "Processes",
+            "icon": "cpu",
+            "note": "{programs.count} in all",
+            "if": { "all": ["set.count", "programs.count"] }
+          },
+          {
+            "heading": "Processes",
+            "icon": "cpu",
+            "if": { "any": [{ "value": "set.count", "is": false }, { "value": "programs.count", "missing": true }] }
+          }
+        ],
+        "id": "heading",
+        "optional": "Heading",
+        "drop": 3
+      },
+      {
+        "table": "programs",
+        "sort": "set.order",
+        "empty": "No processes are known",
+        "limit": "set.most",
+        "grow": 1,
+        "columns": [
+          {
+            "cell": {
+              "row": [
+                { "text": "{item.name}" },
+                {
+                  "text": "×{item.count}",
+                  "style": "label",
+                  "if": { "value": "item.count", "above": 1 },
+                  "id": "times",
+                  "optional": "How many",
+                  "drop": 2
+                }
+              ],
+              "gap": 8
+            },
+            "grow": 2
+          },
+          {
+            "id": "bar",
+            "optional": "Bar",
+            "drop": 1,
+            "grow": 1,
+            "cell": {
+              "row": [
+                {
+                  "bar": "item.cpu",
+                  "levels": { "warning": "set.warm" },
+                  "size": "S",
+                  "if": {
+                    "all": [
+                      {
+                        "any": [
+                          { "value": "set.show", "is": "cpu" },
+                          {
+                            "all": [
+                              { "value": "set.show", "is": "both" },
+                              { "value": "set.order", "not": "-item.memory" }
+                            ]
+                          }
+                        ]
+                      },
+                      { "value": "item.cpu", "above": -1 }
+                    ]
+                  },
+                  "grow": 1
+                },
+                {
+                  "bar": "item.memory",
+                  "max": "auto",
+                  "size": "S",
+                  "if": {
+                    "any": [
+                      { "value": "set.show", "is": "memory" },
+                      { "all": [{ "value": "set.show", "is": "both" }, { "value": "set.order", "is": "-item.memory" }] }
+                    ]
+                  },
+                  "grow": 1
+                }
+              ],
+              "gap": 0,
+              "grow": 1
+            }
+          },
+          {
+            "cell": {
+              "number": "item.memory",
+              "if": { "all": [{ "value": "set.show", "not": "cpu" }, { "value": "set.order", "is": "-item.memory" }] }
+            },
+            "align": "end"
+          },
+          {
+            "cell": {
+              "number": "item.cpu",
+              "levels": { "warning": "set.warm" },
+              "if": { "all": [{ "value": "set.show", "not": "memory" }, { "value": "item.cpu", "above": -1 }] }
+            },
+            "align": "end"
+          },
+          {
+            "cell": {
+              "number": "item.memory",
+              "if": { "all": [{ "value": "set.show", "not": "cpu" }, { "value": "set.order", "not": "-item.memory" }] }
+            },
+            "align": "end"
+          }
+        ]
+      }
+    ]
+  },
+  "layouts": {
+    "small": {
+      "col": [
+        {
+          "col": [
+            {
+              "heading": "Processes",
+              "icon": "cpu",
+              "note": "{programs.count} in all",
+              "if": { "all": ["set.count", "programs.count"] }
+            },
+            {
+              "heading": "Processes",
+              "icon": "cpu",
+              "if": { "any": [{ "value": "set.count", "is": false }, { "value": "programs.count", "missing": true }] }
+            }
+          ],
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 1
+        },
+        {
+          "table": "programs",
+          "sort": "set.order",
+          "empty": "No processes are known",
+          "limit": "set.most",
+          "grow": 1,
+          "columns": [
+            {
+              "cell": {
+                "row": [
+                  { "text": "{item.name}" },
+                  {
+                    "text": "×{item.count}",
+                    "style": "label",
+                    "if": { "value": "item.count", "above": 1 },
+                    "id": "times",
+                    "optional": "How many",
+                    "drop": 2
+                  }
+                ],
+                "gap": 8
+              },
+              "grow": 2
+            },
+            {
+              "cell": {
+                "number": "item.cpu",
+                "levels": { "warning": "set.warm" },
+                "if": {
+                  "all": [
+                    {
+                      "any": [
+                        { "value": "set.show", "is": "cpu" },
+                        {
+                          "all": [
+                            { "value": "set.show", "is": "both" },
+                            { "value": "set.order", "not": "-item.memory" }
+                          ]
+                        }
+                      ]
+                    },
+                    { "value": "item.cpu", "above": -1 }
+                  ]
+                }
+              },
+              "align": "end"
+            },
+            {
+              "cell": {
+                "number": "item.memory",
+                "if": {
+                  "any": [
+                    { "value": "set.show", "is": "memory" },
+                    { "all": [{ "value": "set.show", "is": "both" }, { "value": "set.order", "is": "-item.memory" }] }
+                  ]
+                }
+              },
+              "align": "end"
+            }
+          ]
+        }
+      ]
+    },
+    "tall": {
+      "col": [
+        {
+          "col": [
+            {
+              "heading": "Processes",
+              "icon": "cpu",
+              "note": "{programs.count} in all",
+              "if": { "all": ["set.count", "programs.count"] }
+            },
+            {
+              "heading": "Processes",
+              "icon": "cpu",
+              "if": { "any": [{ "value": "set.count", "is": false }, { "value": "programs.count", "missing": true }] }
+            }
+          ],
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 1
+        },
+        {
+          "repeat": "programs",
+          "sort": "set.order",
+          "empty": "No processes are known",
+          "limit": "set.most",
+          "grow": 1,
+          "gap": 8,
+          "as": {
+            "col": [
+              {
+                "row": [
+                  { "text": "{item.name}", "grow": 1 },
+                  {
+                    "text": "×{item.count}",
+                    "style": "label",
+                    "if": { "value": "item.count", "above": 1 },
+                    "id": "times",
+                    "optional": "How many",
+                    "drop": 2
+                  }
+                ],
+                "gap": 8,
+                "align": "center"
+              },
+              {
+                "row": [
+                  {
+                    "number": "item.memory",
+                    "if": {
+                      "all": [{ "value": "set.show", "not": "cpu" }, { "value": "set.order", "is": "-item.memory" }]
+                    }
+                  },
+                  {
+                    "number": "item.cpu",
+                    "levels": { "warning": "set.warm" },
+                    "if": { "all": [{ "value": "set.show", "not": "memory" }, { "value": "item.cpu", "above": -1 }] }
+                  },
+                  {
+                    "number": "item.memory",
+                    "if": {
+                      "all": [{ "value": "set.show", "not": "cpu" }, { "value": "set.order", "not": "-item.memory" }]
+                    }
+                  }
+                ],
+                "gap": 12,
+                "justify": "between"
+              },
+              {
+                "col": [
+                  {
+                    "bar": "item.cpu",
+                    "levels": { "warning": "set.warm" },
+                    "size": "S",
+                    "if": {
+                      "all": [
+                        {
+                          "any": [
+                            { "value": "set.show", "is": "cpu" },
+                            {
+                              "all": [
+                                { "value": "set.show", "is": "both" },
+                                { "value": "set.order", "not": "-item.memory" }
+                              ]
+                            }
+                          ]
+                        },
+                        { "value": "item.cpu", "above": -1 }
+                      ]
+                    }
+                  },
+                  {
+                    "bar": "item.memory",
+                    "max": "auto",
+                    "size": "S",
+                    "if": {
+                      "any": [
+                        { "value": "set.show", "is": "memory" },
+                        {
+                          "all": [{ "value": "set.show", "is": "both" }, { "value": "set.order", "is": "-item.memory" }]
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "id": "bar",
+                "optional": "Bar",
+                "drop": 1
+              }
+            ],
+            "gap": 2
+          }
+        }
+      ]
+    },
+    "line": {
+      "col": [
+        {
+          "repeat": "programs",
+          "sort": "set.order",
+          "empty": "No processes are known",
+          "limit": 1,
+          "overflow": "cut",
+          "fill": true,
+          "grow": 1,
+          "as": {
+            "row": [
+              { "text": "{item.name}", "grow": 1 },
+              {
+                "text": "×{item.count}",
+                "style": "label",
+                "if": { "value": "item.count", "above": 1 },
+                "id": "times",
+                "optional": "How many",
+                "drop": 2
+              },
+              {
+                "number": "item.cpu",
+                "levels": { "warning": "set.warm" },
+                "if": {
+                  "all": [
+                    {
+                      "any": [
+                        { "value": "set.show", "is": "cpu" },
+                        {
+                          "all": [
+                            { "value": "set.show", "is": "both" },
+                            { "value": "set.order", "not": "-item.memory" }
+                          ]
+                        }
+                      ]
+                    },
+                    { "value": "item.cpu", "above": -1 }
+                  ]
+                }
+              },
+              {
+                "number": "item.memory",
+                "if": {
+                  "any": [
+                    { "value": "set.show", "is": "memory" },
+                    { "all": [{ "value": "set.show", "is": "both" }, { "value": "set.order", "is": "-item.memory" }] }
+                  ]
+                }
+              }
+            ],
+            "gap": 10,
+            "align": "center"
+          }
+        }
+      ],
+      "justify": "center"
+    },
+    "three": {
+      "col": [
+        {
+          "col": [
+            {
+              "heading": "Processes",
+              "icon": "cpu",
+              "note": "{programs.count} in all",
+              "if": { "all": ["set.count", "programs.count"] }
+            },
+            {
+              "heading": "Processes",
+              "icon": "cpu",
+              "if": { "any": [{ "value": "set.count", "is": false }, { "value": "programs.count", "missing": true }] }
+            }
+          ],
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 2
+        },
+        {
+          "repeat": "programs",
+          "sort": "set.order",
+          "empty": "No processes are known",
+          "limit": 3,
+          "overflow": "cut",
+          "fill": true,
+          "grow": 1,
+          "gap": 6,
+          "as": {
+            "col": [
+              {
+                "row": [
+                  { "text": "{item.name}", "grow": 1, "style": "title" },
+                  {
+                    "text": "×{item.count}",
+                    "style": "label",
+                    "if": { "value": "item.count", "above": 1 },
+                    "id": "times",
+                    "optional": "How many",
+                    "drop": 2
+                  }
+                ],
+                "gap": 8,
+                "align": "center"
+              },
+              {
+                "row": [
+                  {
+                    "number": "item.memory",
+                    "if": {
+                      "all": [{ "value": "set.show", "not": "cpu" }, { "value": "set.order", "is": "-item.memory" }]
+                    },
+                    "size": "M"
+                  },
+                  {
+                    "number": "item.cpu",
+                    "levels": { "warning": "set.warm" },
+                    "if": { "all": [{ "value": "set.show", "not": "memory" }, { "value": "item.cpu", "above": -1 }] },
+                    "size": "M"
+                  },
+                  {
+                    "number": "item.memory",
+                    "if": {
+                      "all": [{ "value": "set.show", "not": "cpu" }, { "value": "set.order", "not": "-item.memory" }]
+                    },
+                    "size": "M"
+                  }
+                ],
+                "gap": 12,
+                "justify": "between"
+              },
+              {
+                "col": [
+                  {
+                    "bar": "item.cpu",
+                    "levels": { "warning": "set.warm" },
+                    "size": "S",
+                    "if": {
+                      "all": [
+                        {
+                          "any": [
+                            { "value": "set.show", "is": "cpu" },
+                            {
+                              "all": [
+                                { "value": "set.show", "is": "both" },
+                                { "value": "set.order", "not": "-item.memory" }
+                              ]
+                            }
+                          ]
+                        },
+                        { "value": "item.cpu", "above": -1 }
+                      ]
+                    }
+                  },
+                  {
+                    "bar": "item.memory",
+                    "max": "auto",
+                    "size": "S",
+                    "if": {
+                      "any": [
+                        { "value": "set.show", "is": "memory" },
+                        {
+                          "all": [{ "value": "set.show", "is": "both" }, { "value": "set.order", "is": "-item.memory" }]
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "id": "bar",
+                "optional": "Bar",
+                "drop": 1
+              }
+            ],
+            "box": "tile",
+            "justify": "center",
+            "gap": 2
+          }
+        }
+      ]
+    }
+  }
+}

@@ -8,6 +8,7 @@
 - Two keys of your own on a rail can stand side by side, each half as wide.
 - The screen "This PC" that is ready to start with has a page about the heat under Parts, and a second rail to go between the two.
 - Whoever makes screens: `under` on a page, `"which": "together"` beside `"pages": true` on a rail, `half` on a key, and `style` on a pinned rail. A screen without them is drawn as before.
+- A new widget, Processes: the programs that use the most processor or memory, with their share, their memory, and how many there are of each. In the order of processor or memory, or the three hungriest large. It needs no sensor program, and it never ends a program.
 
 ## 2026.1226.2-beta.1, 26 December 2026
 

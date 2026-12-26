@@ -1,7 +1,7 @@
 // Makes a new screen, empty or as a copy for another size: the server copies the screen with its files, and what lies elsewhere in it is saved over that.
 
 import type { Size } from "../../../engine/grid/place.ts";
-import type { Card, Displays, Page, Pinned, Screen } from "../../../formats/types.ts";
+import type { Displays, Screen } from "../../../formats/types.ts";
 import type { Change } from "../../files/document.ts";
 import { onTheirWay } from "../../files/on-its-way.ts";
 import { files } from "../../files/use.ts";
@@ -21,6 +21,7 @@ import {
 import { ask } from "../../server.ts";
 import { isAway } from "../around.ts";
 import { type Arranged, arrange } from "./arrange.ts";
+import { lying } from "./lying.ts";
 
 interface Asked {
   /** The screen it is made from, by name. */
@@ -73,24 +74,6 @@ const lies = ({ size, grid, pinned = [], pages }: Screen) =>
       cards.map(({ id, widget, at, off, scale }) => [id, widget, at, off, scale]),
     ]),
   ]);
-
-/** The copy with everything where it was found to lie. The rest is the copy's: its own files have another name in it. */
-function lying(copy: Screen, { size, grid, pinned, pages }: Screen): Screen {
-  let from: Page = copy.pages[0];
-  const own = pages.map((page): Page => {
-    const same = copy.pages.find(({ id }) => id === page.id);
-    // A new one comes after the one it was split from, and has all of that but what was left out.
-    from = same ?? from;
-    const like = Object.fromEntries(Object.entries(from).filter(([key]) => key in page)) as Page;
-    const cards = page.cards.map(({ id, at }) => ({ ...(from.cards.find((card) => card.id === id) as Card), at }));
-    return { ...like, id: page.id, title: page.title, cards };
-  });
-  const stays = copy.pinned?.map((item, i): Pinned => {
-    const { at, pages: on } = pinned?.[i] ?? item;
-    return { ...item, ...(at && { at }), ...(on && { pages: on }) };
-  });
-  return { ...copy, size, grid, ...(stays && { pinned: stays }), pages: own as Screen["pages"] };
-}
 
 async function arranged(
   id: string,

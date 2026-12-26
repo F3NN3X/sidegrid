@@ -14,7 +14,7 @@ import { Rules } from "../../pick/rules/rules.tsx";
 import { BackgroundGroup } from "../background/panel.tsx";
 import type { Editing } from "../editing.ts";
 import { LONGEST_TITLE, listed, setUnder } from "../pages/changes.ts";
-import { hasPages, isOn } from "../pinned/items.ts";
+import { firstRailOf, hasPages, isOn } from "../pinned/items.ts";
 import { OnPage } from "../pinned/panel.tsx";
 import { onPage, put, setGrid, takenBy } from "./changes.ts";
 import { CommonConnection } from "./common-connection.tsx";
@@ -34,6 +34,7 @@ export function PagePanel({ edit }: { edit: Editing }) {
   const tops = listed(screen.pages).filter((one) => one.id !== id);
   const hasKey = screen.pinned?.some((item) => hasPages(item, "together") && isOn(item, id));
   const pinning = screen.pinned?.length ? "Change what is pinned" : "Pin something to every page";
+  const rails = firstRailOf(screen) ? "Second rail" : "Page rail, and after it Second rail";
   const taken = takenBy(screen);
   const isUsed = taken.columns > 1 || taken.rows > 1;
   const grid = (key: keyof Screen["grid"], label: string, min: number) => (
@@ -90,7 +91,7 @@ export function PagePanel({ edit }: { edit: Editing }) {
                 : over &&
                   (hasKey
                     ? `It has no key on the page rail, and that of ${over.title} is marked while it is shown.`
-                    : `No rail shows the pages that belong together, so this page has no key. To give it one, press ${pinning} below, then Add, and choose Second rail.`)
+                    : `No rail shows the pages that belong together, so this page has no key. To give it one, press ${pinning} below, then Add, and choose ${rails}.`)
             }
           >
             <Choice
