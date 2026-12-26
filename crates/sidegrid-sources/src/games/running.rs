@@ -26,6 +26,8 @@ pub fn those<'a>(
     };
     folders
         .filter_map(|(id, folder)| {
+            // Said by a file of its shop, and looked at here: so never when another PC would have to answer.
+            let folder = &super::here(folder.to_str()?)?;
             let mut own = vec![plain(folder)];
             // Windows can have a package in one place, and show it in another.
             own.extend(folder.canonicalize().ok().map(|path| plain(&path)));

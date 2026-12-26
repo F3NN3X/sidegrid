@@ -13,6 +13,7 @@ mod pictures;
 pub mod plugins;
 mod rows;
 pub mod run;
+mod sized;
 #[cfg(test)]
 mod tests;
 mod units;
@@ -69,6 +70,8 @@ pub struct Values {
     knows_plugins: AtomicBool,
     described: Mutex<HashMap<String, Arc<Vec<Described>>>>,
     pictures: Pictures,
+    /// Those that are files, made as wide as they are drawn.
+    pub sized: sized::Sized,
     settings: Mutex<Arc<Value>>,
     /// The file they were read from: when it was written, and how large it is.
     settings_file: Mutex<Option<(SystemTime, u64)>>,
@@ -117,6 +120,7 @@ impl Values {
             knows_plugins: AtomicBool::default(),
             described: Mutex::default(),
             pictures: Pictures::default(),
+            sized: sized::Sized::default(),
             settings: Mutex::default(),
             settings_file: Mutex::default(),
             saved: Arc::new(Saved::new(Arc::clone(&store))),

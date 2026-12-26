@@ -33,6 +33,12 @@ use uses::Uses;
 const FOLDER: &str = "mine/files";
 /// How wide a picture that a source found is made, in px. The page asks for one of these (web/engine/theme/sized.ts).
 pub const WIDTHS: [u32; 7] = [160, 320, 480, 640, 960, 1280, 1920];
+
+/// The one of them for a picture that is drawn this wide.
+pub fn width_for(wide: u32) -> u32 {
+    let found = WIDTHS.into_iter().find(|own| *own >= wide);
+    found.unwrap_or(WIDTHS[WIDTHS.len() - 1])
+}
 /// The largest file of one, in bytes.
 const MOST_FOUND: u64 = 20 * 1024 * 1024;
 /// Where a picture is that a source found: it isn't read before a page draws it.
@@ -558,7 +564,7 @@ impl Store {
         Ok((sort.ending(), bytes))
     }
 
-    /// A picture that a source found, in the next of [`WIDTHS`] to how wide it is drawn. Never larger than it is.
+    /// A picture that a source found, this wide: one of [`WIDTHS`]. Never larger than it is.
     pub fn picture_in_size(
         &self,
         place: &Place,
@@ -579,9 +585,7 @@ impl Store {
         let Some(Sort::Picture(ending)) = sort else {
             return Err(Refused::Missing);
         };
-        let wide = WIDTHS.into_iter().find(|own| *own >= wide);
-        let size = Size::Fills(wide.unwrap_or(WIDTHS[WIDTHS.len() - 1]), 1);
-        made(&bytes, ending, size)
+        made(&bytes, ending, Size::Fills(wide, 1))
     }
 
     /// A picture small, for the studio's list. It is kept until the file is another one.

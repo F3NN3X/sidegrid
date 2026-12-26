@@ -42,12 +42,12 @@ export function Allowed({ row }: { row: Row }) {
 }
 
 function One({ own, lack }: { own: Program; lack?: string }) {
-  const { file } = useFile("settings");
+  const { file, doc } = useFile("settings");
   const around = useAround();
   const [doing, setDoing] = useState<"change" | "remove">();
   const [why, setWhy] = useState<string>();
   const byRemove = useRef<HTMLButtonElement>(null);
-  const uses = around && usesOf(own.id, around);
+  const uses = around && usesOf(own.id, around, doc?.games?.own);
   const start = async () => {
     setWhy(undefined);
     try {
@@ -111,6 +111,7 @@ const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle
 
 const CAME: Record<WireStart["came"], string> = {
   started: "Started",
+  handed: "Handed to Windows",
   tried: "Only written down",
   failed: "Not started",
   off: "Not started: it was switched off",

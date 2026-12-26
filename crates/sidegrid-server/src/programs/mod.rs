@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use sidegrid_formats::types::{Program, SafetySettings};
 use sidegrid_sources::games::{self, Start};
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError, TryLockError};
 use std::time::{Duration, Instant};
 
 /// The command, and what it is given.
@@ -21,8 +21,12 @@ pub const GAME: &str = "game";
 const LOG: &str = "program-starts.json";
 const MOST: usize = 200;
 const STARTED: &str = "started";
+/// Windows took the address of a shop. Whether the shop then starts the game, nobody here hears.
+const HANDED: &str = "handed";
 /// Pressed again within this time it is the same press: it is done once, and nothing waits.
 const ONCE: Duration = Duration::from_secs(2);
+/// After a game was started no other one is within this time, whichever it is.
+const ONE_GAME: Duration = Duration::from_secs(5);
 
 const OFF: &str = "Starting programs is switched off, in Settings under Safety.";
 const UNKNOWN: &str =
@@ -32,6 +36,7 @@ const NO_GAME: &str = "This game isn't on this PC now.";
 const NOT_ALLOWED: &str =
     "The program of this game isn't on the list of those that may start, in Settings under Safety.";
 const ODD_GAME: &str = "Its shop doesn't say how this game is started.";
+const SOON: &str = "A game was started a moment ago. Try again in a few seconds.";
 const TRIED: &str = "Only written down: Settings has starting programs on trial, under Safety.";
 
 type Went = Result<(), String>;
@@ -48,18 +53,25 @@ struct Asked<'a> {
 struct Run {
     run: String,
     with: Vec<String>,
+    /// It is Windows that is given something to open, and what comes of that is up to others.
+    is_handed: bool,
 }
 
 fn run_of(entry: &Program) -> Run {
     Run {
         run: entry.run.to_string(),
         with: entry.with.iter().map(ToString::to_string).collect(),
+        is_handed: false,
     }
 }
 
 fn approved<'a>(safety: Option<&'a SafetySettings>, id: &str) -> Option<&'a Program> {
     let mut all = safety.into_iter().flat_map(|safety| &safety.approved);
     all.find(|entry| *entry.id == *id)
+}
+
+fn is_start(came: &str) -> bool {
+    came == STARTED || came == HANDED
 }
 
 fn is_trial(safety: Option<&SafetySettings>) -> bool {
@@ -70,6 +82,8 @@ pub struct Programs {
     store: Arc<Store>,
     /// How each went that was started a moment ago. Held while one starts, so two presses are never two starts.
     last: Mutex<HashMap<String, (Instant, Went)>>,
+    /// The game that was started last. Held while one is looked up and started, so there is only ever one of them.
+    game: Mutex<Option<(Instant, String, Went)>>,
     /// `state/program-starts.json`, the newest first. None until it was read.
     log: Mutex<Option<Vec<Value>>>,
 }
@@ -83,6 +97,7 @@ impl Programs {
         Self {
             store,
             last: Mutex::default(),
+            game: Mutex::default(),
             log: Mutex::default(),
         }
     }
@@ -129,6 +144,21 @@ impl Programs {
         if !is_on(|safety| safety.games) {
             return self.refused(&nameless, "off", GAMES_OFF);
         }
+        // Before anything is looked up: a page that sends one after the other keeps no disk busy.
+        let mut last = match self.game.try_lock() {
+            Ok(last) => last,
+            Err(TryLockError::Poisoned(last)) => last.into_inner(),
+            Err(TryLockError::WouldBlock) => return Err(SOON.into()),
+        };
+        if let Some((at, own, went)) = &*last
+            && at.elapsed() < ONE_GAME
+        {
+            return if own == id {
+                went.clone()
+            } else {
+                Err(SOON.into())
+            };
+        }
         let own = settings.games.as_ref().map(|games| json!(games.own));
         let Some(game) = games::find(id, &own.unwrap_or_default()) else {
             return self.refused(&nameless, "unknown", NO_GAME);
@@ -137,6 +167,7 @@ impl Programs {
             Some(Start::Address(address)) => Ok(Run {
                 run: games::opener().to_string_lossy().into_owned(),
                 with: vec![address.clone()],
+                is_handed: true,
             }),
             Some(Start::Program(program)) => {
                 approved(safety, program).map(run_of).ok_or(NOT_ALLOWED)
@@ -147,7 +178,11 @@ impl Programs {
             title: Some(game.name),
             ..nameless
         };
-        self.go(&asked, is_trial(safety), &run)
+        let went = self.go(&asked, is_trial(safety), &run);
+        if went.is_ok() {
+            *last = Some((Instant::now(), id.to_string(), went.clone()));
+        }
+        went
     }
 
     fn refused(&self, asked: &Asked, came: &str, why: &str) -> Went {
@@ -166,7 +201,9 @@ impl Programs {
         last.retain(|_, (at, _)| at.elapsed() < ONCE);
         // Another file or other arguments are another program, and a trial was no start.
         let what = run.as_ref().ok().map(|run| (&run.run, &run.with));
-        let own = json!([asked.id, what, is_trial]).to_string();
+        // The same one is the same start, whichever key or game it is under.
+        let id = what.is_none().then_some(asked.id);
+        let own = json!([id, what, is_trial]).to_string();
         if let Some((_, went)) = last.get(&own) {
             return went.clone();
         }
@@ -178,7 +215,12 @@ impl Programs {
                 (None, Ok(run)) => start::start(&run.run, &run.with),
                 (why, _) => Err(why.unwrap_or(UNKNOWN).into()),
             };
-            let came = if went.is_ok() { STARTED } else { "failed" };
+            let is_handed = run.as_ref().is_ok_and(|run| run.is_handed);
+            let came = match went {
+                Ok(()) if is_handed => HANDED,
+                Ok(()) => STARTED,
+                Err(_) => "failed",
+            };
             self.note(asked, came, went.as_ref().err().map(String::as_str));
             went
         };
@@ -225,13 +267,14 @@ impl Programs {
                         .iter()
                         .all(|key| old[key] == one[key])
             };
-            if came != STARTED && all.iter().any(is_same) {
+            if !is_start(came) && all.iter().any(is_same) {
                 return;
             }
             all.insert(0, one);
             while all.len() > MOST {
                 // What was started stays longest. The newest line is always seen.
-                let refused = all.iter().rposition(|old| old["came"] != STARTED);
+                let mut refused = all.iter();
+                let refused = refused.rposition(|old| !old["came"].as_str().is_some_and(is_start));
                 let goes = refused.filter(|at| *at > 0);
                 all.remove(goes.unwrap_or(all.len() - 1));
             }

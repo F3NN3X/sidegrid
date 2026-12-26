@@ -11935,9 +11935,9 @@ export interface WireStart {
    */
   display?: string;
   /**
-   * tried: it was only written down. failed: say says why. off: it is switched off. unknown: it isn't on the list.
+   * handed: Windows was given the address of a shop, which starts the game. tried: it was only written down. failed: say says why. off: it is switched off. unknown: it isn't on the list.
    */
-  came: "started" | "tried" | "failed" | "off" | "unknown";
+  came: "started" | "handed" | "tried" | "failed" | "off" | "unknown";
   say?: string;
 }
 /**

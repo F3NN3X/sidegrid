@@ -4,6 +4,7 @@ mod support;
 
 use image::{DynamicImage, ImageFormat, Rgb, RgbImage};
 use serde_json::{Value, json};
+use sidegrid_formats::{Helper, Kind, Setup, create, packed};
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -142,14 +143,27 @@ fn a_display_starts_a_game_that_is_here_and_nothing_else() {
     assert_eq!(send(&wall, more), (403, "not-on-it".into()));
     assert!(!opened.exists(), "nothing was started");
 
-    for (id, address) in [
+    for (at, (id, address)) in [
         ("steam-10", "steam://rungameid/10"),
         (
             "epic-wren",
             "com.epicgames.launcher://apps/ab12%3Acd34%3AWren?action=launch&silent=true",
         ),
-    ] {
-        assert_eq!(press(&wall, id).0, 202);
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        // One start every few seconds, whichever game it is. The same one again is the same press.
+        if at > 0 {
+            assert_eq!(press(&wall, id), failed, "one was started just now");
+            assert!(!opened.exists());
+            until("it can start again", || {
+                (press(&wall, id).0 == 202).then_some(())
+            });
+        } else {
+            assert_eq!(press(&wall, id).0, 202);
+            assert_eq!(press(&wall, id).0, 202);
+        }
         let text = until("it is opened", || std::fs::read_to_string(&opened).ok());
         assert_eq!(text, address);
         std::fs::remove_file(&opened).expect("read");
@@ -161,13 +175,58 @@ fn a_display_starts_a_game_that_is_here_and_nothing_else() {
             all["starts"][at]["came"].clone(),
         )
     };
-    assert_eq!(came(0), (json!("Tin Rockets"), json!("started")));
+    assert_eq!(came(0), (json!("Tin Rockets"), json!("handed")));
     let tried = all["starts"]
         .as_array()
         .expect("a list")
         .iter()
         .any(|one| one["came"] == "tried");
     assert!(tried);
+
+    // A button of a package brings no game along, and neither does the copy of it.
+    let made = shops.with_file_name("made packages");
+    std::fs::create_dir_all(&made).expect("made");
+    let folder = create(Kind::Widget, "acme.lights", &made).expect("a package");
+    let file = folder.join("widgets/lights/widget.json");
+    let widget = json!({
+        "format": 1, "title": "Lights", "about": "A key for the lights.", "icon": "play", "size": { "min": { "width": 100, "height": 100 } },
+        "view": { "button": "Lights", "tap": { "do": "games.start", "with": { "game": "steam-10" } } }
+    });
+    std::fs::write(&file, widget.to_string()).expect("written");
+    let setup = Setup::new(Helper::new("", "", [""; 0])).answers(false);
+    let bytes = packed(&folder, &setup).expect("packed");
+    let offer = told(&server.as_app("POST", "/api/packages", &[], &bytes));
+    let offer = offer["offer"].as_str().expect("an offer").to_string();
+    let yes = server.as_app(
+        "POST",
+        &format!("/api/package-offers/{offer}"),
+        &[],
+        b"{\"yes\":true}",
+    );
+    assert_eq!(yes.status, 204);
+    let copy = json!({ "from": "acme.lights/lights" }).to_string();
+    let copy = server.as_app(
+        "POST",
+        "/api/files/widgets/lights/copy",
+        &[],
+        copy.as_bytes(),
+    );
+    assert_eq!(copy.status, 201, "{}", String::from_utf8_lossy(&copy.body));
+    for (name, widget) in [("theirs", "acme.lights/lights"), ("copied", "mine/lights")] {
+        let key = screen(&server, name, widget);
+        let own = told(&server.ask(
+            "GET",
+            "/api/screen",
+            &[("Authorization", key.as_str())],
+            b"",
+        ));
+        let drawn = own["widgets"][widget].to_string();
+        assert!(
+            drawn.contains("Lights") && !drawn.contains("games.start"),
+            "{drawn}"
+        );
+        assert_eq!(press(&key, "steam-10"), (403, "not-on-it".into()));
+    }
 
     // A cover comes in the size it is drawn in, and only to a screen with games on it. They are read while somebody listens.
     let headers = [("Authorization", wall.as_str())];

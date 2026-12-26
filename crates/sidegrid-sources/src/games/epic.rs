@@ -1,6 +1,6 @@
 //! Epic's games: its launcher keeps one file for each that is installed. No hours are in it, and no pictures.
 use super::files::{inside, stamp, text};
-use super::{Game, Shop, Start, named, plain, sized};
+use super::{Game, Origin, Shop, Start, here, named, plain, sized};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
@@ -30,7 +30,8 @@ pub fn address(space: &str, item: &str, app: &str) -> Option<Start> {
     })
 }
 
-fn game(path: &Path) -> Option<Game> {
+/// The one that this file is of.
+pub fn game(path: &Path) -> Option<Game> {
     let file: Value = serde_json::from_str(&text(path, LARGEST)?).ok()?;
     let said = |key: &str| file[key].as_str().unwrap_or_default();
     let app = said("AppName");
@@ -42,7 +43,6 @@ fn game(path: &Path) -> Option<Game> {
     if !is_game || is_more || file["bIsIncompleteInstall"] == true || app.is_empty() {
         return None;
     }
-    let folder = Some(said("InstallLocation")).filter(|folder| !folder.is_empty());
     Some(Game {
         id: format!("epic-{}", plain(app)),
         name: named(said("DisplayName"))?,
@@ -52,7 +52,8 @@ fn game(path: &Path) -> Option<Game> {
         played: None,
         seconds: None,
         size: sized(file["InstallSize"].as_u64()),
-        folder: folder.map(PathBuf::from),
+        folder: here(said("InstallLocation")),
+        origin: Origin::File(path.to_path_buf()),
         start: address(said("CatalogNamespace"), said("CatalogItemId"), app),
     })
 }

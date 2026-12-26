@@ -2,7 +2,9 @@
 //! nothing is written or asked of anybody. It is read while something wants to know, and again only when a file of it is another one.
 mod epic;
 mod files;
+mod known;
 mod running;
+mod shelf;
 mod steam;
 #[cfg(test)]
 mod tests;
@@ -12,12 +14,15 @@ mod xbox;
 use crate::blocking::Calls;
 use crate::host::{Context, PictureFile, Run, Source};
 use crate::reading::{Reading, State};
+use known::Known;
+pub use known::find;
 use running::Running;
 use serde_json::{Value, json};
+use shelf::Shelf;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 pub use xbox::Package;
 
 /// The setting with the user's own.
@@ -26,8 +31,6 @@ const OWN: &str = "games.own";
 const ASKED: Duration = Duration::from_secs(1);
 /// How often it is looked at whether a file is another one, and which games run.
 const EVERY: Duration = Duration::from_secs(5);
-/// How often Windows is asked for its packages, which takes longer.
-const PACKAGES_EVERY: Duration = Duration::from_secs(60);
 /// Nobody has more. What a file says beyond this is left out.
 const MOST: usize = 2_000;
 const LONGEST_NAME: usize = 120;
@@ -92,6 +95,14 @@ impl Picture {
     }
 }
 
+/// What a game was read from, so that starting it reads that and nothing else.
+#[derive(Debug, Clone, PartialEq)]
+enum Origin {
+    File(PathBuf),
+    Package(Package),
+    Settings,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Game {
     pub id: String,
@@ -105,6 +116,7 @@ pub struct Game {
     size: Option<u64>,
     /// Where it is, or the file of the program itself.
     folder: Option<PathBuf>,
+    origin: Origin,
     /// None: what its shop says of it isn't what can be started.
     pub start: Option<Start>,
 }
@@ -140,7 +152,15 @@ fn moment(at: u64) -> Option<u64> {
         .then_some(at * 1000)
 }
 
-/// Whether a path is on another PC, where looking can take a long time.
+/// A place that a file of a shop names: a whole path on a drive of this PC. None for any other. Even looking there can send this
+/// user's name to another PC, or wait for it a long time.
+fn here(path: &str) -> Option<PathBuf> {
+    let path = path.replace('/', "\\");
+    let has_drive = path.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
+        && path.as_bytes().get(1..3) == Some(b":\\");
+    (has_drive && !is_elsewhere(&path)).then(|| PathBuf::from(path))
+}
+
 fn is_elsewhere(path: &str) -> bool {
     #[cfg(windows)]
     return crate::win::names::remote(path);
@@ -182,18 +202,22 @@ fn own(all: &Value) -> Vec<Game> {
             seconds: None,
             size: None,
             folder: None,
+            origin: Origin::Settings,
             start: Some(Start::Program(own["program"].as_str()?.to_string())),
         })
     };
-    all.as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(one)
-        .collect()
+    told_apart(all.as_array().into_iter().flatten().filter_map(one))
+}
+
+/// Each id once. Where two games of a shop come to the same, it is the first of them, for who shows them and for who starts one.
+fn told_apart(all: impl IntoIterator<Item = Game>) -> Vec<Game> {
+    let mut seen = HashSet::new();
+    let all = all.into_iter();
+    all.filter(|game| seen.insert(game.id.clone())).collect()
 }
 
 /// Where the shops keep what they know.
-#[derive(Default)]
+#[derive(Default, Clone)]
 struct Places {
     steam: Option<PathBuf>,
     epic: Option<PathBuf>,
@@ -225,12 +249,12 @@ impl Places {
                 .unwrap_or_default();
         }
         #[cfg(windows)]
-        let steam = crate::win::registry::steam_folder().filter(|path| !is_elsewhere(path));
+        let steam = crate::win::registry::steam_folder();
         #[cfg(not(windows))]
         let steam = None::<String>;
         let data = std::env::var_os("ProgramData").map(PathBuf::from);
         Self {
-            steam: steam.map(|path| PathBuf::from(path.replace('/', "\\"))),
+            steam: steam.and_then(|path| here(&path)),
             epic: data.map(|data| data.join("Epic\\EpicGamesLauncher\\Data\\Manifests")),
             xbox: None,
             asks: true,
@@ -261,35 +285,13 @@ impl Places {
         let of = |root: &Option<PathBuf>, read: fn(&Path) -> Vec<Game>| {
             root.as_deref().map(read).unwrap_or_default()
         };
-        match shop {
+        told_apart(match shop {
             Shop::Steam => of(&self.steam, steam::games),
             Shop::Epic => of(&self.epic, epic::games),
             Shop::Xbox => xbox::games(&self.packages()),
             Shop::Own => self::own(own),
-        }
+        })
     }
-}
-
-/// The game with this id as it is on this PC at this moment, for whoever starts it. Only its own shop is looked through. `own` is what the
-/// settings have of the user's. It waits for the disk.
-pub fn find(id: &str, own: &Value) -> Option<Game> {
-    find_in(&Places::there(), id, own)
-}
-
-fn find_in(places: &Places, id: &str, own: &Value) -> Option<Game> {
-    let (shop, _) = id.split_once('-')?;
-    let shop = Shop::ALL.into_iter().find(|own| own.id() == shop)?;
-    let mut all = places.games(shop, own).into_iter();
-    all.find(|game| game.id == id)
-}
-
-/// What was read, and what of the files it was read from.
-struct Shelf {
-    places: Places,
-    steam: (Option<u64>, Vec<Game>),
-    epic: (Option<u64>, Vec<Game>),
-    xbox: (Option<Instant>, Vec<Game>),
-    running: Running,
 }
 
 /// All there is to say at one moment.
@@ -299,56 +301,12 @@ struct Look {
     running: HashSet<String>,
 }
 
-fn again<T: PartialEq + Copy>(
-    held: &mut (Option<T>, Vec<Game>),
-    now: T,
-    read: impl FnOnce() -> Vec<Game>,
-) {
-    if held.0 != Some(now) {
-        *held = (Some(now), read());
-    }
-}
-
-impl Shelf {
-    fn new(places: Places) -> Self {
-        Self {
-            places,
-            steam: (None, Vec::new()),
-            epic: (None, Vec::new()),
-            xbox: (None, Vec::new()),
-            running: Running::default(),
-        }
-    }
-
-    /// Looks at the files, and reads those of a shop again when one of them is another.
-    fn look(&mut self, own: &Value) -> Look {
-        let places = &self.places;
-        if let Some(root) = &places.steam {
-            again(&mut self.steam, steam::stamped(root), || steam::games(root));
-        }
-        if let Some(root) = &places.epic {
-            again(&mut self.epic, epic::stamped(root), || epic::games(root));
-        }
-        if self.xbox.0.is_none_or(|at| at.elapsed() >= PACKAGES_EVERY) {
-            self.xbox = (Some(Instant::now()), places.games(Shop::Xbox, own));
-        }
-        let shops = [&self.steam.1, &self.epic.1, &self.xbox.1, &self::own(own)];
-        let mut games: Vec<_> = shops.into_iter().flatten().cloned().collect();
-        games.sort_by_cached_key(|game| (game.name.to_lowercase(), game.id.clone()));
-        // One can be in two libraries, after it was moved.
-        let mut seen = HashSet::new();
-        games.retain(|game| seen.insert(game.id.clone()));
-        games.truncate(MOST);
-        let folders = games
-            .iter()
-            .filter_map(|g| Some((g.id.as_str(), g.folder.as_deref()?)));
-        let running = if places.asks {
-            self.running.of(folders)
-        } else {
-            HashSet::new()
-        };
-        Look { games, running }
-    }
+/// All of them as they are shown.
+fn together(all: impl IntoIterator<Item = Game>) -> Vec<Game> {
+    let mut games: Vec<_> = all.into_iter().collect();
+    games.sort_by_cached_key(|game| (game.name.to_lowercase(), game.id.clone()));
+    games.truncate(MOST);
+    games
 }
 
 /// The addresses of the pictures, by the id of the game: first the cover, then the wide one.
@@ -383,9 +341,12 @@ fn readings(look: &Look, shown: &Shown) -> Vec<Reading> {
     let count = |shop: Shop| look.games.iter().filter(|game| game.shop == shop).count();
     let shops = Shop::ALL.into_iter().filter(|shop| count(*shop) > 0);
     let shops = shops.map(|s| json!({ "id": s.id(), "name": s.title(), "count": count(s) }));
-    let last = look.games.iter().max_by_key(|game| game.played);
+    let last = look.games.iter().filter(|game| game.played.is_some());
+    let last = last.max_by_key(|game| game.played);
+    let id = |game: &Game| game.id.clone();
     vec![
-        Reading::new("games.last", last.map(|game| game.id.clone())),
+        Reading::new("games.last", last.map(id)),
+        Reading::new("games.pick", last.or(look.games.first()).map(id)),
         Reading::new("games", look.games.iter().map(row).collect::<Vec<_>>()),
         Reading::new("games.shops", shops.collect::<Vec<_>>()),
     ]
@@ -402,20 +363,24 @@ impl Source for Games {
     }
     fn run<'a>(&'a self, context: &'a Context) -> Run<'a> {
         Box::pin(async move {
-            serve(context, Places::there()).await;
+            serve(context, Places::there(), known::shown()).await;
             Ok(())
         })
     }
 }
 
-async fn serve(context: &Context, places: Places) {
-    let shelf = Arc::new(Mutex::new(Shelf::new(places)));
-    let calls = Calls::default();
+async fn serve(context: &Context, places: Places, known: &Known) {
+    // Each shop by itself: a drive that doesn't answer keeps the others from nothing.
+    let shops = [Shop::Steam, Shop::Epic, Shop::Xbox];
+    let shelves = shops.map(|shop| Arc::new(Mutex::new(Shelf::new(places.clone(), shop))));
+    let calls = shops.map(|_| Calls::default());
+    let mut read: [Option<Vec<Game>>; 3] = Default::default();
+    let (running, runs) = (Arc::new(Mutex::new(Running::default())), Calls::default());
     let mut last: Option<Look> = None;
     let mut shown = Shown::new();
     context.state(State::Ok { note: None });
     loop {
-        if !["games", "games.last", "games.shops"]
+        if !["games", "games.last", "games.pick", "games.shops"]
             .iter()
             .any(|name| context.wanted(name))
         {
@@ -424,26 +389,61 @@ async fn serve(context: &Context, places: Places) {
             }
             continue;
         }
-        let own = context.setting(OWN).unwrap_or_default();
-        let look = move |shelf: &Mutex<Shelf>| {
-            shelf
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .look(&own)
-        };
+        let look = |shelf: &Mutex<Shelf>| locked(shelf).look();
+        let (steam, epic, xbox) = tokio::join!(
+            calls[0].ask(&shelves[0], look),
+            calls[1].ask(&shelves[1], look),
+            calls[2].ask(&shelves[2], look),
+        );
         // None: a disk takes its time. What was known stays until it has answered.
-        if let Some(look) = calls.ask(&shelf, look).await
-            && last.as_ref() != Some(&look)
-        {
-            if last.as_ref().is_none_or(|last| last.games != look.games) {
-                shown = pictures(context, &look.games);
+        for ((shop, now), read) in shops.into_iter().zip([steam, epic, xbox]).zip(&mut read) {
+            if let Some(now) = now {
+                known.learn(shop, &now);
+                *read = Some(now);
             }
-            context.publish(readings(&look, &shown));
-            last = Some(look);
+        }
+        if read.iter().any(Option::is_some) {
+            let own = own(&context.setting(OWN).unwrap_or_default());
+            let all = read.iter().flatten().flatten().cloned();
+            let mut now = Look {
+                games: together(all.chain(own)),
+                running: last.as_ref().map(|l| l.running.clone()).unwrap_or_default(),
+            };
+            let mut say = |now: &Look| {
+                if last.as_ref() == Some(now) {
+                    return;
+                }
+                if last.as_ref().is_none_or(|last| last.games != now.games) {
+                    shown = pictures(context, &now.games);
+                }
+                context.publish(readings(now, &shown));
+                last = Some(now.clone());
+            };
+            say(&now);
+            // Only then what runs: that looks at the folder of each game, wherever its shop says it is.
+            if places.asks {
+                let folders = now.games.iter();
+                let folders = folders.filter_map(|g| Some((g.id.clone(), g.folder.clone()?)));
+                let folders: Vec<_> = folders.collect();
+                let look = move |running: &Mutex<Running>| {
+                    let folders = folders
+                        .iter()
+                        .map(|(id, path)| (id.as_str(), path.as_path()));
+                    locked(running).of(folders)
+                };
+                if let Some(running) = runs.ask(&running, look).await {
+                    now.running = running;
+                    say(&now);
+                }
+            }
         }
         tokio::select! {
             goes_on = context.pause(EVERY) => if !goes_on { return },
             () = context.changed() => {}
         }
     }
+}
+
+fn locked<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }

@@ -51,7 +51,9 @@ To start them with a touch, do this once:
 1. In [Settings › Safety](settings:safety), switch on **Start programs from a display** and **Start games from a display**.
 2. Touch a game on the display, and then **Play**. In the widget's settings, **A touch** can start it at once instead.
 
-A display only says which game it is. Sidegrid looks it up on this PC and starts it the way its shop does, and that shop can ask you something first. **Only write down what would start** counts for games too.
+A display only says which game it is. Sidegrid looks it up on this PC and hands its shop's address to Windows, one game every few seconds. **Handed to Windows** in the list of what was started says just that: whether the shop then starts the game, Sidegrid doesn't hear. The shop can ask you something first. If you have set the shop's program, or a game, to run as administrator, Windows may ask you on this PC whether to allow it. Sidegrid never answers that for you. **Only write down what would start** counts for games too.
+
+A screen or a widget from somebody else can show your games with the widgets **Games** and **One game**, and starts none with a key of its own. When you copy one, choose the game for such a key yourself.
 
 A game that no shop knows is added under **Games of your own**: a name, one of the programs you allowed, and a cover from your library if you like.
 

@@ -1,6 +1,6 @@
 //! Games from the Xbox app: packages of Windows with a `MicrosoftGame.config` in their folder. That file says the name and the pictures.
 use super::files::{first, text, within};
-use super::{Game, Picture, Shop, Start, named, plain};
+use super::{Game, Origin, Picture, Shop, Start, here, named, plain};
 use std::path::{Path, PathBuf};
 
 const LARGEST: u64 = 1024 * 1024;
@@ -60,8 +60,8 @@ pub fn app(family: &str, id: &str) -> Option<Start> {
     is_whole.then(|| Start::Address(format!("shell:AppsFolder\\{family}!{id}")))
 }
 
-fn game(package: &Package) -> Option<Game> {
-    let folder = &package.folder;
+pub fn game(package: &Package) -> Option<Game> {
+    let folder = &here(package.folder.to_str()?)?;
     let config = text(&folder.join(CONFIG), LARGEST)?;
     let looks = |name: &str| attribute(&config, "ShellVisuals", name);
     // It can be a name that only Windows can look up. Then it is the one that Windows says.
@@ -84,6 +84,7 @@ fn game(package: &Package) -> Option<Game> {
         seconds: None,
         size: None,
         folder: Some(folder.clone()),
+        origin: Origin::Package(package.clone()),
         start: id.and_then(|id| app(&package.family, &id)),
     })
 }

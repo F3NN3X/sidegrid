@@ -1,8 +1,9 @@
 //! Steam's games: a manifest for each in the folders of its library, their pictures in its cache, and the times of whoever played last.
 use super::files::{first, inside, stamp, text};
 use super::vdf::Vdf;
-use super::{Game, Picture, Shop, Start, minutes, moment, named, sized};
+use super::{Game, Origin, Picture, Shop, Start, here, minutes, moment, named, sized};
 use std::collections::HashMap;
+use std::fs::Metadata;
 use std::path::{Path, PathBuf};
 
 const LARGEST: u64 = 1024 * 1024;
@@ -24,8 +25,7 @@ fn libraries(root: &Path) -> Vec<PathBuf> {
             Vdf::Text(path) => path.as_str(),
             Vdf::Map(_) => one.text("path")?,
         };
-        let is_whole = path.as_bytes().get(1..3) == Some(b":\\") && !super::is_elsewhere(path);
-        is_whole.then(|| PathBuf::from(path))
+        here(path)
     });
     let mut all = vec![root.to_path_buf()];
     for path in others.take(MOST_LIBRARIES) {
@@ -42,14 +42,14 @@ fn same(path: &Path) -> String {
     path.trim_end_matches('\\').to_string()
 }
 
-fn manifests(folder: &Path) -> Vec<(PathBuf, std::fs::Metadata)> {
+fn manifests(folder: &Path) -> Vec<(PathBuf, Metadata)> {
     inside(folder, |name| {
         name.starts_with("appmanifest_") && name.ends_with(".acf")
     })
 }
 
 /// The settings of whoever used Steam last. The name of the folder is the number of an account, and goes no further than here.
-fn own(root: &Path) -> Option<(PathBuf, std::fs::Metadata)> {
+fn own(root: &Path) -> Option<(PathBuf, Metadata)> {
     let all = inside(&root.join("userdata"), |name| {
         name.bytes().all(|b| b.is_ascii_digit())
     });
@@ -62,12 +62,33 @@ fn own(root: &Path) -> Option<(PathBuf, std::fs::Metadata)> {
 }
 
 pub fn stamped(root: &Path) -> u64 {
-    let list = root.join("steamapps/libraryfolders.vdf");
-    let pictures = root.join("appcache/librarycache");
-    let alone = [list, pictures].into_iter();
-    let alone = alone.filter_map(|path| path.metadata().ok().map(|about| (path, about)));
+    let alone = known([root.join("steamapps/libraryfolders.vdf")]);
     let games = libraries(root).into_iter().flat_map(|own| manifests(&own));
     let all: Vec<_> = alone.chain(own(root)).chain(games).collect();
+    stamp(all.iter().map(|(path, about)| (path.as_path(), about)))
+}
+
+fn known(all: impl IntoIterator<Item = PathBuf>) -> impl Iterator<Item = (PathBuf, Metadata)> {
+    let all = all.into_iter();
+    all.filter_map(|path| path.metadata().ok().map(|about| (path, about)))
+}
+
+/// The same for the pictures of these games: Steam fetches them after the game, and others when the shop has new ones. A new one changes the
+/// folder it comes into, and one that is written over is looked at itself.
+pub fn pictured(root: &Path, games: &[Game]) -> u64 {
+    let cache = root.join("appcache/librarycache");
+    let of = |game: &Game| {
+        let shown = [&game.cover, &game.wide].into_iter().flatten();
+        let shown = shown.filter_map(|picture| match picture {
+            Picture::File(path, _) => Some(path.clone()),
+            Picture::Library(_) => None,
+        });
+        let own = inside(&cache.join(game.id.trim_start_matches("steam-")), |_| true);
+        own.into_iter().chain(known(shown.collect::<Vec<_>>()))
+    };
+    let all: Vec<_> = known([cache.clone()])
+        .chain(games.iter().flat_map(of))
+        .collect();
     stamp(all.iter().map(|(path, about)| (path.as_path(), about)))
 }
 
@@ -82,11 +103,24 @@ fn picture(cache: &Path, folders: &[PathBuf], app: u64, names: &[&str]) -> Optio
     names.iter().find_map(of).and_then(Picture::of)
 }
 
-fn game(manifest: &Path, cache: &Path, played: &HashMap<u64, (u64, u64)>) -> Option<Game> {
+/// The file of a game in one of the folders. It has the number of the game in its name, and one that says another inside is none.
+fn manifest_of(folder: &Path, app: u64) -> PathBuf {
+    folder.join(format!("appmanifest_{app}.acf"))
+}
+
+/// `cache`: where the pictures are, for whoever shows them.
+fn game(manifest: &Path, cache: Option<&Path>, played: &HashMap<u64, (u64, u64)>) -> Option<Game> {
     let file = Vdf::read(&text(manifest, LARGEST)?)?;
     let app = file
         .number("appid")
         .filter(|app| (1..=u64::from(u32::MAX)).contains(app))?;
+    let is_named = manifest
+        .file_name()
+        .zip(manifest_of(Path::new(""), app).file_name())
+        .is_some_and(|(is, wanted)| is.eq_ignore_ascii_case(wanted));
+    if !is_named {
+        return None;
+    }
     if NO_GAMES.contains(&app) || file.number("stateflags")? & INSTALLED == 0 {
         return None;
     }
@@ -94,8 +128,9 @@ fn game(manifest: &Path, cache: &Path, played: &HashMap<u64, (u64, u64)>) -> Opt
     let folder = file
         .text("installdir")
         .and_then(|name| super::files::within(Path::new(""), name));
-    let folders = inside(&cache.join(app.to_string()), |_| true);
+    let folders = cache.map(|cache| inside(&cache.join(app.to_string()), |_| true));
     let folders: Vec<_> = folders
+        .unwrap_or_default()
         .into_iter()
         .filter_map(|(path, about)| about.is_dir().then_some(path))
         .collect();
@@ -114,12 +149,13 @@ fn game(manifest: &Path, cache: &Path, played: &HashMap<u64, (u64, u64)>) -> Opt
         id: format!("steam-{app}"),
         name: named(file.text("name")?)?,
         shop: Shop::Steam,
-        cover: picture(cache, &folders, app, &covers),
-        wide: picture(cache, &folders, app, &wides),
+        cover: cache.and_then(|cache| picture(cache, &folders, app, &covers)),
+        wide: cache.and_then(|cache| picture(cache, &folders, app, &wides)),
         played: moment(at.max(file.number("lastplayed").unwrap_or_default())),
         seconds: minutes(spent),
         size: sized(file.number("sizeondisk")),
         folder: folder.and_then(|name| Some(manifest.parent()?.join("common").join(name))),
+        origin: Origin::File(manifest.to_path_buf()),
         start: Some(Start::Address(format!("steam://rungameid/{app}"))),
     })
 }
@@ -141,9 +177,15 @@ fn times(root: &Path) -> HashMap<u64, (u64, u64)> {
     all.filter_map(of).collect()
 }
 
+/// The one with this number, from its own file. Neither its pictures nor its hours are looked for.
+pub fn one(root: &Path, app: u64) -> Option<Game> {
+    let mut all = libraries(root).into_iter();
+    all.find_map(|folder| game(&manifest_of(&folder, app), None, &HashMap::new()))
+}
+
 pub fn games(root: &Path) -> Vec<Game> {
     let (cache, times) = (root.join("appcache/librarycache"), times(root));
     let all = libraries(root).into_iter().flat_map(|own| manifests(&own));
-    all.filter_map(|(path, _)| game(&path, &cache, &times))
+    all.filter_map(|(path, _)| game(&path, Some(&cache), &times))
         .collect()
 }

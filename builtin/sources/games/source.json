@@ -25,6 +25,7 @@
       }
     },
     "games.last": { "label": "Game played last", "type": "id" },
+    "games.pick": { "label": "Game played last, or the first by name when nobody knows", "type": "id" },
     "games.shops": {
       "label": "Shops with games on this PC",
       "type": "list",

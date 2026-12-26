@@ -339,6 +339,7 @@ The games on this PC, from Steam, Epic and Xbox, and those you added. Nothing is
 | --- | --- | --- |
 | `games` | Games on this PC | list of items with id, name, shop, cover, wide, color, played, time, size, running |
 | `games.last` | Game played last | id |
+| `games.pick` | Game played last, or the first by name when nobody knows | id |
 | `games.shops` | Shops with games on this PC | list of items with id, name, count |
 
 | Command | What it does | Needs |

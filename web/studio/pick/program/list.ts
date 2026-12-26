@@ -1,6 +1,6 @@
 // The programs a key may start, as the user's list in the settings has them. A key has the id of one and nothing else, so what it starts
 // is always what the list says. Pure.
-import type { Program, Settings } from "../../../formats/types.ts";
+import type { OwnGame, Program, Settings } from "../../../formats/types.ts";
 import type { Around } from "../../draw/around.ts";
 import { put } from "../../files/fields.ts";
 import { isItem } from "../../form/settings.ts";
@@ -66,8 +66,12 @@ function count(node: unknown, id: string): number {
   return Object.values(node).reduce((sum: number, one) => sum + count(one, id), own);
 }
 
-/** Where a key starts it: the pages, and the widgets of the user's own. */
-export function usesOf(id: string, { screens, widgets }: Pick<Around, "screens" | "widgets">): string[] {
+/** Where it is started from: the pages with a key for it, the widgets of the user's own, and the games they added. */
+export function usesOf(
+  id: string,
+  { screens, widgets }: Pick<Around, "screens" | "widgets">,
+  games: readonly OwnGame[] = [],
+): string[] {
   const onScreens = [...screens.values()].flatMap(({ doc }) => {
     if (!doc) return [];
     const { pages, ...rest } = doc;
@@ -77,5 +81,6 @@ export function usesOf(id: string, { screens, widgets }: Pick<Around, "screens" 
   const inWidgets = [...widgets.values()].flatMap(({ doc }) =>
     doc && count(doc, id) > 0 ? [`the widget ${doc.title}`] : [],
   );
-  return [...onScreens, ...inWidgets];
+  const inGames = games.filter((game) => game.program === id).map((game) => `your game ${game.title}`);
+  return [...onScreens, ...inWidgets, ...inGames];
 }

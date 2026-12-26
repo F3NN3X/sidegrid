@@ -1,6 +1,8 @@
 //! Made-up shops, in a folder of their own. Nothing here looks at the shops of the PC it runs on.
+use super::known::find_in;
 use super::*;
 use std::fs;
+use std::time::Instant;
 
 struct Folder(PathBuf);
 
@@ -216,26 +218,32 @@ fn a_package_is_a_game_when_it_says_so() {
 fn files_are_read_again_only_when_they_change() {
     let folder = Folder::new("again");
     folder.write("steam/steamapps/appmanifest_1.acf", &manifest(1, "One", ""));
-    let mut shelf = Shelf::new(Places::in_folder(&folder.0));
+    let mut shelf = Shelf::new(Places::in_folder(&folder.0), Shop::Steam);
     let own = json!([{ "id": "a", "title": "Mine", "program": "mine-1", "picture": "mine/a.webp" }, { "id": "b" }]);
-    assert_eq!(shelf.look(&own).games.len(), 2);
+    assert_eq!(shelf.look().len(), 1);
     // Another one in its memory stays there until a file is another.
-    shelf.steam.1[0].name = "As it was read".into();
-    assert_eq!(shelf.look(&own).games[0].name, "As it was read");
+    shelf.games[0].name = "As it was read".into();
+    assert_eq!(shelf.look()[0].name, "As it was read");
     folder.write(
         "steam/steamapps/appmanifest_22.acf",
         &manifest(22, "Two", ""),
     );
-    let names: Vec<_> = shelf
-        .look(&own)
-        .games
-        .into_iter()
-        .map(|game| game.name)
-        .collect();
+    let all = shelf.look().into_iter().chain(super::own(&own));
+    let names: Vec<_> = together(all).into_iter().map(|game| game.name).collect();
     assert_eq!(names, ["Mine", "One", "Two"]);
 
+    // A picture that comes later, and one that is written over.
+    let mut cover = |text: &str| {
+        folder.write("steam/appcache/librarycache/1/library_600x900.jpg", text);
+        shelf.pictures_at = None;
+        shelf.look()[0].cover.clone()
+    };
+    let (first, second) = (cover("a"), cover("another"));
+    assert!(first.is_some() && first != second);
+
     let places = Places::in_folder(&folder.0);
-    let find = |id: &str| find_in(&places, id, &own).and_then(|game| game.start);
+    let known = Known::default();
+    let find = |id: &str| find_in(&places, id, &own, &known).and_then(|game| game.start);
     assert_eq!(find("own-a"), Some(Start::Program("mine-1".into())));
     assert_eq!(
         find("steam-22"),
@@ -251,6 +259,81 @@ fn files_are_read_again_only_when_they_change() {
     ] {
         assert_eq!(find(id), None, "{id}");
     }
+}
+
+#[test]
+fn a_press_starts_what_is_shown_and_reads_only_that() {
+    let folder = Folder::new("press");
+    // The name of its file is the number of a game, also when it says another one inside.
+    folder.write("steam/steamapps/appmanifest_1.acf", &manifest(1, "One", ""));
+    folder.write(
+        "steam/steamapps/appmanifest_2.acf",
+        &manifest(1, "Not one", ""),
+    );
+    let item = |file: &str, app: &str, name: &str| {
+        let one = json!({ "DisplayName": name, "AppName": app, "CatalogNamespace": "ab", "CatalogItemId": "cd" });
+        folder.write(&format!("epic/{file}.item"), &one.to_string());
+    };
+    item("b", "Wren_1", "Shown");
+    item("c", "wren-1", "Not shown");
+    let own = json!([{ "id": "a", "title": "Mine", "program": "x" }, { "id": "a", "title": "Not mine", "program": "y" }]);
+    let (places, known) = (Places::in_folder(&folder.0), Known::default());
+    let names = |shop| {
+        let all = places.games(shop, &own).into_iter();
+        all.map(|game| game.name).collect::<Vec<_>>()
+    };
+    assert_eq!(names(Shop::Steam), ["One"]);
+    assert_eq!(names(Shop::Epic), ["Shown"]);
+    assert_eq!(names(Shop::Own), ["Mine"]);
+    known.learn(Shop::Epic, &places.games(Shop::Epic, &own));
+    let find = |id: &str| find_in(&places, id, &own, &known).map(|game| game.name);
+    // Another one comes in front of it. What was shown is still what starts.
+    item("a", "WREN-1", "In front");
+    item("d", "Later", "Later");
+    assert_eq!(find("epic-wren-1").as_deref(), Some("Shown"));
+    assert_eq!(
+        find("epic-later"),
+        None,
+        "a shop isn't looked through at each press"
+    );
+    assert_eq!(
+        (find("steam-2"), find("own-a")),
+        (None, Some("Mine".into()))
+    );
+}
+
+#[test]
+fn nothing_is_looked_for_on_another_pc() {
+    for path in [
+        "\\\\server\\games\\one",
+        "//server/games/one",
+        "/\\server/games",
+        "\\\\?\\UNC\\server\\games",
+        "\\\\.\\C:\\a",
+        "C:",
+        "C:games",
+        "..\\games",
+        "",
+    ] {
+        assert_eq!(here(path), None, "{path}");
+    }
+    assert_eq!(here("C:/Games/One"), Some(PathBuf::from("C:\\Games\\One")));
+    let folder = Folder::new("elsewhere");
+    let one = json!({
+        "DisplayName": "One", "AppName": "One", "CatalogNamespace": "ab", "CatalogItemId": "cd",
+        "InstallLocation": "\\\\server.invalid\\games\\one",
+    });
+    folder.write("epic/a.item", &one.to_string());
+    assert_eq!(folder.games(Shop::Epic)[0].folder, None);
+    let files = HashSet::from(["\\\\server.invalid\\games\\one\\a.exe".to_string()]);
+    let folders = [("a", Path::new("\\\\server.invalid\\games\\one"))];
+    assert!(running::those(folders.into_iter(), &files).is_empty());
+    let package = Package {
+        family: "Maker.One_8wekyb3d8bbwe".into(),
+        name: "One".into(),
+        folder: "\\\\server.invalid\\games\\one".into(),
+    };
+    assert_eq!(xbox::game(&package), None);
 }
 
 #[test]
@@ -288,14 +371,14 @@ async fn it_publishes_what_the_source_file_declares() {
         }
         fn run<'a>(&'a self, context: &'a Context) -> Run<'a> {
             Box::pin(async move {
-                serve(context, Places::in_folder(&self.0)).await;
+                serve(context, Places::in_folder(&self.0), &Known::default()).await;
                 Ok(())
             })
         }
     }
     let running = crate::start(Arc::new(Made(folder.0.clone())), host.clone());
     let began = Instant::now();
-    while host.values().len() < 3 {
+    while host.values().len() < 4 {
         assert!(
             began.elapsed() < Duration::from_secs(20),
             "{:?}",
@@ -305,7 +388,8 @@ async fn it_publishes_what_the_source_file_declares() {
     }
     running.stop().await;
     let values = host.values();
-    assert_eq!(values["games.last"], "steam-1");
+    assert_eq!(values["games.last"], Value::Null, "nobody says when");
+    assert_eq!(values["games.pick"], "steam-1");
     assert_eq!(values["games"][0]["cover"], "/pictures/games.steam-1.cover");
     assert_eq!(
         values["games.shops"],

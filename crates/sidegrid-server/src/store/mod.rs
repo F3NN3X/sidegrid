@@ -44,7 +44,7 @@ pub use inside::{Backup, Counts, Inside as InBackup, Package};
 pub use kind::{Doc, Kind};
 pub use library::{
     Face, LARGEST_FONT, LARGEST_SIDE, Listed as InLibrary, Place, Use, WIDTHS, bare, made_again,
-    pack,
+    pack, width_for,
 };
 pub use replaced::Copy;
 pub use rescue::{Before, Lost, lost_settings};
