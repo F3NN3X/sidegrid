@@ -292,6 +292,10 @@ impl Making<'_> {
         if pages.is_empty() {
             return Err(Not::Missing);
         }
+        // The page it belongs to stays behind.
+        for own in pages.iter_mut().filter_map(Value::as_object_mut) {
+            own.remove("under");
+        }
         let is_on_it = |item: &Value| {
             let on = item["pages"].as_array();
             on.is_none_or(|on| on.iter().any(|own| own == page))

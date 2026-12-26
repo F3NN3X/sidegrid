@@ -1,6 +1,6 @@
 // How a stage puts a theme on: its sheet, those of the cards that differ from it, and what it draws on them.
 import { useEffect, useLayoutEffect, useMemo } from "react";
-import type { Card, CardLook, Page, Screen, Widget } from "../../formats/types";
+import type { Card, CardLook, Page, Pinned, Screen, Widget } from "../../formats/types";
 import { freeInside, freeRound, type Item, type Size } from "../grid/place";
 import { own as ownOf } from "../own";
 import { type Shared, WORN } from "../scope";
@@ -31,6 +31,8 @@ export function dressablesOf(
   });
   return { cards: new Map(cards), inside: freeInside(boxes, page), page };
 }
+const corneredBy = ({ style }: Pinned): CardLook | undefined =>
+  style?.corners === undefined ? undefined : { corners: style.corners };
 const NO_SIZE: Size = { width: 0, height: 0 };
 
 /** What the look of a card of this size leaves free at its edge. */
@@ -55,15 +57,15 @@ export function useDress(
     // What stands on a rail comes after it, and has no surface but that of the rail under it.
     let rail = page;
     for (const { card, box, spots, isOnRail } of items) {
-      // A rail has no look: it is no card, and nothing is drawn on it.
-      const look = spots || isOnRail ? undefined : card.look;
+      // A rail has none, but its corners can be others: it is no card, and nothing is drawn on it.
+      const look = spots ? corneredBy(card as Pinned) : isOnRail ? undefined : card.look;
       if (look) looks.set(card.id, look);
       const { id, colors, surface, opacity: wanted = screen?.cards?.opacity } = card;
       const opacity = wanted === undefined ? undefined : Math.max(wanted, outfit.whole.least);
       const ground = isOnRail ? rail : page;
       try {
         if (spots) rail = groundOn(outfit.whole, { colors, surface, opacity }, page);
-        const pad = look && padOf(outfit.whole, { look, surface }, box);
+        const pad = look && !spots && padOf(outfit.whole, { look, surface }, box);
         if (pad) pads.set(id, pad);
         const made = cardSheet({ ...outfit, ground }, { colors, surface, opacity, look });
         if (!made) continue;

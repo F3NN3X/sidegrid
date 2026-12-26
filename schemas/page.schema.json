@@ -31,6 +31,10 @@
       "type": "boolean",
       "description": "false: no item in the rail. A swipe, and next and back, still come to it."
     },
+    "under": {
+      "$ref": "id.schema.json",
+      "description": "The page it belongs to, by its id. It then has no key among all pages in the rail, and the key of that page stays marked while this one is shown. A rail item with which: together has a key for it. One level only: no page is under one that is under another itself."
+    },
     "badge": {
       "$ref": "condition.schema.json",
       "description": "A mark on its item in the rail while this holds."

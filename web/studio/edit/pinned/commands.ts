@@ -15,6 +15,7 @@ import { comeOn, MOST_CARDS } from "../several/changes.ts";
 import { areLocked, run } from "../several/commands.ts";
 import {
   addItems,
+  type Begins,
   bare,
   inTurn,
   MOST,
@@ -22,11 +23,12 @@ import {
   pinCards,
   railItem,
   removeItems,
+  secondRail,
   showItems,
   unpin,
   type Where,
 } from "./changes.ts";
-import { acrossOf, EDGES, type Edge, edgeOf, floats, inWayOf, isRail, railOf } from "./items.ts";
+import { acrossOf, EDGES, type Edge, edgeOf, firstRailOf, floats, inWayOf, isRail, railOf } from "./items.ts";
 
 type Cards = readonly Card[];
 const BACK = "Ctrl+Z takes it back.";
@@ -179,6 +181,10 @@ export function pinRail(edit: Editing) {
   focusCard(rail.id);
   return rail.id;
 }
+
+/** One more rail, opposite the page rail. */
+export const pinSecond = (edit: Editing, begins: Begins) =>
+  pinNew(edit, secondRail(firstRailOf(edit.screen), edit.page.id, begins));
 
 /** To an edge or into cells, from the panel. In place it is as large as its widget usually is, or a rail as it was. */
 export function putWhere(edit: Editing, item: Pinned, to: Edge | undefined) {

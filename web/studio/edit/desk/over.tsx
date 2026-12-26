@@ -1,6 +1,7 @@
 import { Fragment, memo, type RefObject, useCallback, useMemo } from "react";
 import type { Card } from "../../../formats/types.ts";
 import { boxesOn } from "../../draw/boxes.ts";
+import { useWorn } from "../../draw/worn.ts";
 import { isKey, isMore } from "../../frame/keys/list.ts";
 import { useKeys } from "../../frame/keys.ts";
 import { stopsIn } from "../../frame/parts.ts";
@@ -43,6 +44,7 @@ export function useDeskApi(
     [frame],
   );
   const chosen = isLayer ? picked : undefined;
+  const whole = useWorn(page.theme ?? screen.theme, drawn).worn?.whole;
   return useMemo(() => {
     const own = chosen
       ? seen(
@@ -53,9 +55,9 @@ export function useDeskApi(
     const on = own.pages.find(({ id }) => id === page.id) ?? page;
     const all = boxesOn({ screen: own, page: on, drawn: { own: { widgets } } });
     const layer = layerBoxes(own, page.id, widgets);
-    const spots = layerSpots(own, page.id, widgets);
+    const spots = layerSpots(own, page.id, widgets, whole);
     return { ...all, ...(chosen && { boxes: layer }), layer, spots, at, node };
-  }, [screen, page, chosen, widgets, at, node]);
+  }, [screen, page, chosen, widgets, whole, at, node]);
 }
 
 /** How large a card is, in words: in cells, or on which edge and how far across that. */

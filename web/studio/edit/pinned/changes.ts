@@ -8,6 +8,7 @@ import { same } from "../../files/parts.ts";
 import { onPage as withPage } from "../card/changes.ts";
 import type { Lying } from "../place/rules.ts";
 import { type Edge, floats, isWorse, settled } from "./items.ts";
+import { newKey, ownKeys } from "./rail/ready.ts";
 
 type At = Card["at"];
 /** As many pinned things as a screen can have. */
@@ -202,6 +203,28 @@ export const railItem: Pinned = {
   size: 80,
   rail: [{ pages: true }],
 };
+
+/** What a second rail can begin with. */
+export type Begins = "together" | "keys" | "empty";
+const OPPOSITE: Record<Edge, Edge> = { left: "right", right: "left", top: "bottom", bottom: "top" };
+
+/** A second rail, on the edge opposite the first one and as wide as that. */
+export function secondRail(first: Pinned | undefined, page: string, begins: Begins): Pinned {
+  const { edge, size = railItem.size, inset } = first ?? {};
+  const rail: Record<Begins, Pinned["rail"]> = {
+    together: [{ pages: true, which: "together" }],
+    keys: [newKey(page), ...ownKeys],
+    empty: [newKey(page)],
+  };
+  return {
+    id: "second-rail",
+    edge: edge ? OPPOSITE[edge] : "right",
+    mode: "room",
+    size,
+    ...(inset && { inset }),
+    rail: rail[begins],
+  };
+}
 
 /** What opens a page that isn't on that screen would have it refused. A key of a rail with nothing to do isn't one: see `railOn`. */
 function withoutLost<T extends object>(one: T, pages: ReadonlySet<string>): T {

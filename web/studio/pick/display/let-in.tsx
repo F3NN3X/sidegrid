@@ -114,7 +114,7 @@ export function LetIn({ displays, which, others, editors, onClose, onDone }: Pro
         <>
           <p className={styles.lead}>
             The remote shows a code of six letters. On a Stream Deck, put a key from <b>Themely</b> on it, and press{" "}
-            <b>Get a code</b> in the settings of that key.
+            <b>Get a code</b> in the settings of that key. Its plugin comes with the first version that is no beta.
           </p>
           <small className={styles.lead}>
             It can then change what your displays show, until you send it away. For a Stream Deck you do this once, for

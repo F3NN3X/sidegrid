@@ -22,8 +22,8 @@ A setting is saved and used at once, and `Ctrl+Z` takes it back. Two wait for a 
 
 ## Units and time
 
-- **Temperature.**
-- **Wind.**
+- **Temperature.** In °C or °F.
+- **Wind.** In m/s, km/h, mph or knots.
 - **Network speed.** Bits are what internet connections are sold in. Drives stay in bytes.
 - **Clock.** Everywhere a time is shown, except on a clock that has a choice of its own.
 - **Seconds on the island.** Where the island has no choice of its own. A clock on a card has its own setting for it.
@@ -79,9 +79,9 @@ A setting is saved and used at once, and `Ctrl+Z` takes it back. Two wait for a 
 
 ## About
 
-- **Sidegrid.**
-- **What is new.**
+- **Sidegrid.** The version you have.
+- **What is new.** What changed in each version.
 - **Licences.** Sidegrid is made with the work of many others.
-- **Website.**
+- **Website.** Sidegrid on the web.
 
 <!-- end -->

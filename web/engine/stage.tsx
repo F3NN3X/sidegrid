@@ -2,7 +2,7 @@
 // outside reaches in, and none gets out.
 import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { Page, TouchTuning, Widget, WireLit, WireLiveAsk } from "../formats/types";
+import type { Page, Pinned, TouchTuning, Widget, WireLit, WireLiveAsk } from "../formats/types";
 import { Fingers, type Holds } from "./actions/fingers";
 import { tuningOf } from "./actions/strokes";
 import { Card, Place } from "./card";
@@ -11,7 +11,7 @@ import { useEffects } from "./effects/use";
 import { Fitter } from "./fit/fit";
 import { keepsPace } from "./frames";
 import { comeIn } from "./grid/come";
-import { type Item, place, type Size } from "./grid/place";
+import { drawersOn, type Item, place, type Size } from "./grid/place";
 import { whyGone, whyNoScript } from "./missing";
 import { Lit } from "./over/lit";
 import { Opened } from "./over/opened";
@@ -29,6 +29,7 @@ import { Back, backOf } from "./theme/back";
 import { relight } from "./theme/blink";
 import { dressablesOf, useDress, useTheme } from "./theme/dress";
 import type { Tones } from "./theme/ground";
+import { takes } from "./theme/look";
 import type { Painter } from "./theme/painter";
 import type { Outfit } from "./theme/wardrobe";
 import { useScene } from "./theme/worn";
@@ -237,7 +238,7 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
   const { screen, display } = own;
   const pages = screen?.pages ?? [];
 
-  const edges = (screen?.pinned ?? []).flatMap(({ drawer, edge }) => (drawer && edge ? [edge] : []));
+  const edges = screen && shown ? drawersOn(screen, shown, display) : [];
   const turn = (by: 1 | -1) => {
     const to = next(pages, shown?.id, by);
     if (to) void source.touch({ page: to.id });
@@ -248,10 +249,12 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
     fingers.holds = holds ?? {};
   }, [fingers, display, holds]);
 
-  const items = useMemo(
-    () => (screen && shown && size ? place(screen, shown, size, { display, widgets: own.widgets, open }) : NOTHING),
-    [screen, shown, size, display, own.widgets, open],
-  );
+  const whole = outfit?.whole;
+  const items = useMemo(() => {
+    if (!screen || !shown || !size) return NOTHING;
+    const cutsCorners = (surface: Pinned["surface"]) => whole !== undefined && !takes(whole, surface).corners;
+    return place(screen, shown, size, { display, widgets: own.widgets, open, cutsCorners });
+  }, [screen, shown, size, display, own.widgets, open, whole]);
   const { cards, boxes, widgets, units, known, sent: now } = useParts(drawn, items);
   // Before any card is drawn with it.
   Object.assign(sent, now);
@@ -294,7 +297,10 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
     const look = { dress: dress.dresses.get(id), vary: variants && (isPinned ? i - first : i) % variants };
     if (!shared) return null;
     const reads = { units, known, shared };
-    if (spots) return <Rail item={{ ...item, spots }} page={shown?.id} {...look} {...reads} />;
+    if (spots) {
+      const wears = { outfit, palette: dress.palettes.get(id) };
+      return <Rail item={{ ...item, spots }} page={shown?.id} {...look} {...wears} {...reads} />;
+    }
     const [made, box] = [cards.get(id), boxes.get(id)];
     if (!name || !made || !box) return null;
     const widget = widgets.get(name);

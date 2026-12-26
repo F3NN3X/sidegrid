@@ -1,10 +1,11 @@
 // What is on a rail, and what is done with it. Each thing on it is found by what it is known by, wherever it is by then. Pure.
+import { pagesUnder } from "../../../../engine/grid/together.ts";
 import type { Page, Pinned, RailItem, RailKey, RailPages, RailWidget, Screen } from "../../../../formats/types.ts";
 import { idsOf, newId } from "../../../draw/ids.ts";
 import type { Change } from "../../../files/document.ts";
 import { put } from "../../../files/fields.ts";
 import { GONE, type ListChange } from "../../../form/settings.ts";
-import { railPage } from "../../pages/changes.ts";
+import { listed, railPage } from "../../pages/changes.ts";
 import { onItem } from "../changes.ts";
 
 /** As many things as can be on one rail. */
@@ -13,6 +14,9 @@ export const MOST = 40;
 export const isKey = (item: RailItem): item is RailKey => "title" in item;
 export const isPages = (item: RailItem): item is RailPages => "pages" in item;
 export const isWidget = (item: RailItem): item is RailWidget => "widget" in item;
+
+export const pagesTitle = ({ which }: RailPages): string =>
+  which === "together" ? "Pages that belong together" : "The pages";
 
 /** What one is known by as long as it is there. All spaces are alike. */
 export const knownBy = (item: RailItem): string => ("id" in item ? item.id : isPages(item) ? ALL_PAGES : "a space");
@@ -31,12 +35,16 @@ export function partOf({ pages }: Screen, rail: readonly RailItem[], part: strin
   return item && { item };
 }
 
-/** Another order of the pages, which is that of their keys. None can go this way. */
+/** Another order of the pages, which is that of their keys, or of those `under` one of them. None can go this way. */
 export const inOrder =
-  (change: ListChange): Change<Screen> =>
+  (change: ListChange, under?: string): Change<Screen> =>
   (doc) => {
-    const next = change(doc.pages);
-    return next === GONE || next.length !== doc.pages.length ? undefined : { ...doc, pages: next as Screen["pages"] };
+    const list = listed(doc.pages, under);
+    const next = change(list);
+    if (next === GONE || next.length !== list.length) return undefined;
+    const tops = under === undefined ? (next as Page[]) : listed(doc.pages);
+    const pages = tops.flatMap((top) => [top, ...(top.id === under ? (next as Page[]) : pagesUnder(top, doc.pages))]);
+    return { ...doc, pages: pages as Screen["pages"] };
   };
 
 /** Another order, or one less. The last one stays: a rail with nothing on it can't be. */

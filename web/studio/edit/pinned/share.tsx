@@ -12,6 +12,7 @@ import { say } from "../../frame/messages.tsx";
 import type { Editing } from "../editing.ts";
 import { besideIn, bring, renamed } from "./beside.ts";
 import { hasPage, layerFrom, layerOn } from "./changes.ts";
+import { railTitle } from "./items.ts";
 import styles from "./pinned.module.css";
 
 const MINE = "mine/";
@@ -27,9 +28,11 @@ export function othersOf({ id, screen, around }: Editing): { id: string; doc: Sc
 
 /** What people call it, on whatever screen it is. */
 const nameIn =
-  ({ around }: Editing) =>
-  ({ name, rail, title, widget = "" }: Pinned): string =>
-    name || (rail ? "Page rail" : title || around.widgets.get(widget)?.doc?.title || widget);
+  ({ around, screen }: Editing) =>
+  (item: Pinned): string => {
+    const { name, rail, title, widget = "" } = item;
+    return name || (rail ? railTitle(item, screen) : title || around.widgets.get(widget)?.doc?.title || widget);
+  };
 
 const AWAY = "the server doesn't answer";
 const isSaved = ({ is }: State<Screen>) => is === "saved" || is === "late";

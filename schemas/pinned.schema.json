@@ -192,6 +192,10 @@
       "minItems": 1,
       "maxItems": 40
     },
+    "style": {
+      "$ref": "rail-style.schema.json",
+      "description": "Only for a rail: how it and its keys are drawn, where that differs from the theme."
+    },
     "name": {
       "type": "string",
       "description": "What the studio calls it.",

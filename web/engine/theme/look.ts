@@ -22,14 +22,17 @@ const isCornerPiece = ({ at, x = 0, y = 0, w, h, clip }: Ornament) =>
 export const hasFrame = ({ files }: Pick<Whole, "files">, surface: string | undefined) =>
   (surface ?? "theme") === "theme" && Boolean(files.drawings?.card?.includes("data-slice"));
 
+const boxesOf = ({ styles }: Pick<Whole, "styles">, part: string): Box[] =>
+  [...styles].flatMap(([key, { box, vary }]) => (key.split(":")[0] === part ? [box ?? {}, ...(vary ?? [])] : []));
+const isCut = (box: Box) => cornersOf(box)?.some(({ kind, across }) => across > 0 && !/^(round|squircle)$/.test(kind));
+
+/** Whether the keys of a rail can have corners of their own here. */
+export const takesOnKeys = (whole: Pick<Whole, "styles">): boolean => !boxesOf(whole, "tab").some(isCut);
+
 /** Whether a card can have corners of its own here, and an edge. Not where the theme draws them. */
 export function takes(whole: Pick<Whole, "files" | "styles">, surface?: string): { corners: boolean; edge: boolean } {
   if (hasFrame(whole, surface)) return { corners: false, edge: false };
-  const boxes = [...whole.styles].flatMap(([key, { box, vary }]) =>
-    /^card\b/.test(key) ? [box ?? {}, ...(vary ?? [])] : [],
-  );
-  const isCut = (box: Box) =>
-    cornersOf(box)?.some(({ kind, across }) => across > 0 && !/^(round|squircle)$/.test(kind));
+  const boxes = boxesOf(whole, "card");
   const hasPieces = (surface ?? "theme") === "theme" && boxes.some(({ decor }) => decor?.some(isCornerPiece));
   return { corners: !hasPieces && !boxes.some(isCut), edge: true };
 }
@@ -52,7 +55,7 @@ export function chosenOn(whole: Whole, look: CardLook | undefined, surface?: str
 }
 
 /** The corners it has then, in the way the theme rounds its own. */
-function rounded(corners: NonNullable<CardLook["corners"]>, box: Box): Box["corners"] {
+export function rounded(corners: NonNullable<CardLook["corners"]>, box: Box): Box["corners"] {
   if (corners === "pill") return "round 50%";
   const isSquircle = cornersOf(box)?.every(({ kind }) => kind === "squircle");
   return isSquircle ? `squircle ${corners}` : corners;

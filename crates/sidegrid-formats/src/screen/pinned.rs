@@ -86,6 +86,14 @@ impl Run<'_> {
                 "remove \"look\"",
             );
         }
+        if has("widget") && has("style") {
+            self.sink.error(
+                Rule::Meaning,
+                &join(at, "style"),
+                "only a rail has a \"style\": a widget has \"look\"",
+                "remove \"style\"",
+            );
+        }
         if has("at") && !has("edge") {
             for key in ["size", "inset", "drawer"] {
                 if has(key) {

@@ -140,6 +140,7 @@
       "icon": { "letters": "X" },
       "theme": { "use": "sidegrid/classic", "palette": "light" },
       "rail": false,
+      "under": "main",
       "pinned": false,
       "cards": [
         {
@@ -220,7 +221,26 @@
       "pages": ["extra"],
       "locked": true
     },
-    { "id": "corner", "widget": "sidegrid/cpu", "at": [0, 4, 2, 2], "off": true }
+    { "id": "corner", "widget": "sidegrid/cpu", "at": [0, 4, 2, 2], "off": true },
+    {
+      "id": "second",
+      "edge": "right",
+      "size": 110,
+      "rail": [
+        { "pages": true, "which": "together" },
+        { "id": "small-one", "title": "Lock", "icon": "lock", "half": true, "tap": { "page": "main" } },
+        { "id": "small-two", "title": "Mute", "icon": "bell", "half": true, "tap": { "page": "extra" } }
+      ],
+      "style": {
+        "icons": "L",
+        "names": "S",
+        "current": "line",
+        "gap": "wide",
+        "stand": "spread",
+        "corners": 12,
+        "keyCorners": "pill"
+      }
+    }
   ],
   "alerts": [
     {
