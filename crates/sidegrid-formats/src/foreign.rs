@@ -47,13 +47,13 @@ pub(crate) fn of_widget(package: &str, widget: &mut Value) {
         package,
         known: &[],
     };
-    whose.take(widget, This::Of(source.as_deref()));
+    whose.take(widget, This::Of(source.as_deref()), false);
 }
 
 /// The same for one of its screens. `known`: whose widgets can be on it.
 pub(crate) fn of_screen(package: &str, screen: &mut Value, known: &[&Known]) {
     if !is_ours(package) {
-        Whose { package, known }.take(screen, This::Of(None));
+        Whose { package, known }.take(screen, This::Of(None), true);
     }
 }
 
@@ -98,17 +98,19 @@ impl<'a> Whose<'a> {
         found.map_or(This::Any, |widget| This::Of(widget["source"].as_str()))
     }
 
-    fn take(&self, value: &mut Value, this: This<'_>) {
+    /// `cards`: whether an object with a `widget` is a card here. In a widget's file and in a card's settings it is a name that whoever
+    /// made the package chose, and says nothing.
+    fn take(&self, value: &mut Value, this: This<'_>, cards: bool) {
         // What lies in a card is of its widget.
-        let this = match value.get("widget").and_then(Value::as_str) {
-            Some(widget) => self.this(widget),
-            None => this,
-        };
+        let card = value.get("widget").and_then(Value::as_str);
+        let card = card.filter(|_| cards).map(|widget| self.this(widget));
+        let is_card = card.is_some();
+        let this = card.unwrap_or(this);
         let sends = self.sends(value, this);
         match value {
             Value::Array(all) => {
                 all.retain(|one| !self.is_action(one, this));
-                all.iter_mut().for_each(|one| self.take(one, this));
+                all.iter_mut().for_each(|one| self.take(one, this, cards));
             }
             Value::Object(map) => {
                 if sends {
@@ -116,17 +118,17 @@ impl<'a> Whose<'a> {
                     map.remove("with");
                 }
                 let had_tap = map.contains_key("tap");
-                map.retain(|_, one| {
+                map.retain(|name, one| {
                     if self.is_action(one, this) {
                         return false;
                     }
                     let is_empty = |one: &Value| one.as_array().is_some_and(Vec::is_empty);
                     let was_empty = is_empty(one);
-                    self.take(one, this);
+                    self.take(one, this, cards && !(is_card && name == "settings"));
                     was_empty || !is_empty(one)
                 });
                 // A button and a key have to have one, or the file is none that a copy can be made of. This opens nothing, and says so.
-                if had_tap && !map.contains_key("tap") && !map.contains_key("widget") {
+                if had_tap && !map.contains_key("tap") && !is_card {
                     map.insert("tap".into(), json!({ "page": "" }));
                 }
             }
@@ -177,6 +179,13 @@ mod tests {
             of_widget("acme.lights", &mut doc);
             assert_eq!(doc, left, "{name}");
         }
+        // A field may be called `widget`, and that makes no card of what it lies in.
+        let row = json!({ "widget": "sidegrid/clock", "act": { "do": "this.start" } });
+        let mut named =
+            json!({ "source": "games", "settings": [{ "type": "list", "default": [row] }] });
+        of_widget("acme.lights", &mut named);
+        let left = json!({ "source": "games", "settings": [{ "type": "list", "default": [{ "widget": "sidegrid/clock" }] }] });
+        assert_eq!(named, left);
         // The same words are another command for another widget.
         let mut timer =
             json!({ "source": "timer", "tap": { "do": "this.start", "with": { "minutes": 5 } } });
@@ -189,10 +198,12 @@ mod tests {
     fn a_card_on_the_screen_of_a_package_has_the_words_of_its_widget() {
         let start = |name: &str| json!({ "do": name });
         let mut screen = json!({ "pages": [{ "cards": [
-            { "widget": "acme.gone/one", "tap": start("this.start") }, { "widget": "sidegrid/clock", "hold": start(START_GAME) }
+            { "widget": "acme.gone/one", "tap": start("this.start") }, { "widget": "sidegrid/clock", "hold": start(START_GAME) },
+            { "widget": "acme.gone/one", "settings": { "widget": "sidegrid/clock", "rows": [{ "widget": "sidegrid/clock", "act": start("this.start") }] } }
         ] }], "pinned": [{ "rail": [{ "icon": "play", "tap": start(START_GAME) }, { "tap": start("timer.stop") }] }] });
         of_screen("acme.desk", &mut screen, &[]);
-        let left = json!({ "pages": [{ "cards": [{ "widget": "acme.gone/one" }, { "widget": "sidegrid/clock" }] }],
+        let left = json!({ "pages": [{ "cards": [{ "widget": "acme.gone/one" }, { "widget": "sidegrid/clock" },
+            { "widget": "acme.gone/one", "settings": { "widget": "sidegrid/clock", "rows": [{ "widget": "sidegrid/clock" }] } }] }],
             "pinned": [{ "rail": [{ "icon": "play", "tap": { "page": "" } }, { "tap": start("timer.stop") }] }] });
         assert_eq!(screen, left);
     }
