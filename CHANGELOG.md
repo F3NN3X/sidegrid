@@ -1,6 +1,6 @@
 # What is new in Sidegrid
 
-## Next
+## 2026.1226.2-beta.1, 26 December 2026
 
 - A Stream Deck has its own place now: under Screens, beside Remotes, press "Connect a Stream Deck or another remote" and type the code that a key of it shows. Your displays and screens stay as they are.
 - Marketplace: the button at the top and your lists say the same about your sign-in to Themely. When you signed in before Sidegrid could ask for your favourites and downloads, both say that you have to sign in once more.
