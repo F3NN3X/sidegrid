@@ -726,6 +726,13 @@ impl Check<'_> {
         }
     }
 
+    /// Whether a name is of a setting, or of a row in a list that is one.
+    pub(super) fn is_setting(&self, name: &str) -> bool {
+        let of_list = name.starts_with("item.")
+            && matches!(self.frames.last(), Some(Frame::Rows(list)) if list.by_key);
+        of_list || name.starts_with("set.")
+    }
+
     /// A name that has to be a number, a setting of type number or a picked value.
     pub(super) fn number_name(&mut self, name: &str, at: &str) {
         let word = at.rsplit('.').next().unwrap_or(at);

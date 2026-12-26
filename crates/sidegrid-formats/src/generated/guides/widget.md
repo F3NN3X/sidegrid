@@ -535,8 +535,8 @@ What an element that holds others may have.
 - `gap` (number (0 to 40)): The space between them.
 - `align` (`start`, `center` or `end`): Across the direction they lie in.
 - `justify` (`start`, `center`, `end` or `between`): Along the direction they lie in.
-- `box` (`tile` or `plain`): A surface of its own. plain shows it only while it has a state, such as today in a month.
-- `tint` (ValueName): A colour from the data for the tile, such as a team's. Without a box what is in it takes the colour, and nothing is behind it.
+- `box` (`tile` or `plain` or ValueName): A surface of its own. plain shows it only while it has a state, such as today in a month. A value that holds another word than these is no surface.
+- `tint` (ValueName): A colour from the data for the tile, such as a team's, or, from a setting, a number from 1 to 6 for one of the theme's six. Without a box what is in it takes the colour, and nothing is behind it.
 - `backdrop` (Backdrop): A picture from the data, behind what is in it.
 
 ## ElementTouch
@@ -764,7 +764,7 @@ It starts with the word `bar`.
 
 - `bar` (ValueName, needed): The value that fills it.
 - `upright` (`true` or `false`): Stands instead of lies.
-- `blocks` (whole number (2 to 20)): Made of so many blocks. The last one that is filled can be so in part.
+- `blocks` (whole number (2 to 20) or ValueName): Made of so many blocks, up to 20. The last one that is filled can be so in part. A value below 2 stands for none.
 - `wave` (`true` or `false`): Drawn as a wave of sound, for the place in a track.
 
 It also takes everything in ElementCommon, ElementSize, ElementState, ElementReading, ElementFormat and ElementCommand.
@@ -802,6 +802,7 @@ It starts with the word `meter`.
 - `curve` (`even` or `console` or ValueName): How its dB are spread. even has the same room for each, and is what it does when this is left out. console has more room near 0 dB, where it matters, as on a mixer.
 - `linger` (number (0 to 10) or ValueName): How many seconds a line stays where it was loudest, before it falls. 0 or left out: no line.
 - `axis` (SwitchOrName): Shows the numbers of its scale beside it, in dB.
+- `look` (MeterLook): How it is drawn, where the widget says so instead of the theme.
 
 It also takes everything in ElementCommon.
 
@@ -811,6 +812,17 @@ From how many dB on it is amber, and red.
 
 - `warning` (number (-60 to 0) or ValueName): Amber from here on.
 - `danger` (number (-60 to 0) or ValueName): Red from here on.
+
+## MeterLook
+
+How a meter is drawn on this widget. What is left out is as the theme has its bars, and so is a word that isn't known, such as theme. What a style has no use for does nothing.
+
+- `style` (`bars`, `segments`, `needle`, `ring`, `mirror` or `scroll` or ValueName): How it is drawn. bars are two bars. segments are made of cells that are lit or not, the theme's own where its bars have some. needle has a dial for each side, and ring one ring in the other, the left one outside. mirror goes both ways from the middle, left and right. scroll is how loud it was in the last seconds, and runs to the left.
+- `cells` (whole number (0 to 64) or ValueName): How many cells segments has, and mirror on each side. 0 or left out: as many as there is room for.
+- `coloring` (`one`, `levels`, `ramp`, `thermal`, `viridis`, `magma`, `ice`, `synth` or `mono` or ValueName): Colours that lie still along the whole of it, so that louder sound reaches further into them. one is the colour of what stands out all the way, levels goes from the theme's ok to warning and danger, ramp has what stands out, series-2 and series-3, and the others have colours of their own. Left out, it changes colour at its levels.
+- `sides` (SwitchOrName): Writes L and R beside the two sides.
+- `readings` (SwitchOrName): Writes how loud each side is, in dB. With linger it is where it was loudest.
+- `clip` (SwitchOrName): A light that is red for ten seconds after the sound was as loud as it gets.
 
 ## Spectrum
 
@@ -952,7 +964,7 @@ It starts with the word `repeat`.
 - `fill` (`true` or `false`): Shares all the height there is.
 - `aligned` (`true` or `false`): With fill: the first part of each item, such as a ring, is as high as that of those beside it, and what follows begins on the same line. as is a column of two parts then, or of such a column for each kind of item. A column with one part has the room of both.
 - `gap` (number (0 to 40)): The space between them.
-- `wide` (number (8 to 1000)): With auto or all: how wide each is at least, in px.
+- `wide` (number (8 to 1000) or ValueName): With auto or all: how wide each is at least, in px.
 
 It also takes everything in ElementCommon, ElementState and ElementList.
 
@@ -1089,8 +1101,17 @@ It starts with the word `fader`.
 
 - `fader` (ValueName, needed): The value it shows and changes.
 - `label` (Template): Left out, the value's own name.
+- `look` (FaderLook): How it is drawn, where the widget says so instead of the theme.
+- `axis` (SwitchOrName): Shows the numbers of its scale beside it, from its lowest to its highest.
 
 It also takes everything in ElementCommon, ElementState, ElementReading, ElementFormat and ElementCommand.
+
+## FaderLook
+
+How a fader is drawn on this widget. What is left out is as the theme has it, and so is a word that isn't known, such as theme.
+
+- `style` (`round`, `cap` or `segments` or ValueName): round has a round knob and cap a flat one, as on a mixer. segments has no knob: it is a column of cells that are lit up to the value, the theme's own where its bars have some.
+- `hollow` (SwitchOrName): Of round and cap: the track isn't filled up to the knob.
 
 ## Toggle
 

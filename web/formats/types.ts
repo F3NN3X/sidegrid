@@ -1492,9 +1492,9 @@ export interface Bar {
    */
   upright?: boolean;
   /**
-   * Made of so many blocks. The last one that is filled can be so in part.
+   * Made of so many blocks, up to 20. The last one that is filled can be so in part. A value below 2 stands for none.
    */
-  blocks?: number;
+  blocks?: number | ValueName;
   /**
    * Drawn as a wave of sound, for the place in a track.
    */
@@ -2531,9 +2531,9 @@ export interface Col {
    */
   justify?: "start" | "center" | "end" | "between";
   /**
-   * A surface of its own. plain shows it only while it has a state, such as today in a month.
+   * A surface of its own. plain shows it only while it has a state, such as today in a month. A value that holds another word than these is no surface.
    */
-  box?: "tile" | "plain";
+  box?: ("tile" | "plain") | ValueName;
   tint?: ValueName;
   backdrop?: Backdrop;
   tap?: Actions;
@@ -2589,9 +2589,9 @@ export interface Row {
    */
   justify?: "start" | "center" | "end" | "between";
   /**
-   * A surface of its own. plain shows it only while it has a state, such as today in a month.
+   * A surface of its own. plain shows it only while it has a state, such as today in a month. A value that holds another word than these is no surface.
    */
-  box?: "tile" | "plain";
+  box?: ("tile" | "plain") | ValueName;
   tint?: ValueName;
   backdrop?: Backdrop;
   tap?: Actions;
@@ -3066,6 +3066,7 @@ export interface Meter {
    */
   linger?: number | ValueName;
   axis?: SwitchOrName;
+  look?: MeterLook;
 }
 /**
  * From how many dB on it is amber, and red.
@@ -3079,6 +3080,29 @@ export interface SoundLevels {
    * Red from here on.
    */
   danger?: number | ValueName;
+}
+/**
+ * How a meter is drawn on this widget. What is left out is as the theme has its bars, and so is a word that isn't known, such as theme. What a style has no use for does nothing.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "MeterLook".
+ */
+export interface MeterLook {
+  /**
+   * How it is drawn. bars are two bars. segments are made of cells that are lit or not, the theme's own where its bars have some. needle has a dial for each side, and ring one ring in the other, the left one outside. mirror goes both ways from the middle, left and right. scroll is how loud it was in the last seconds, and runs to the left.
+   */
+  style?: ("bars" | "segments" | "needle" | "ring" | "mirror" | "scroll") | ValueName;
+  /**
+   * How many cells segments has, and mirror on each side. 0 or left out: as many as there is room for.
+   */
+  cells?: number | ValueName;
+  /**
+   * Colours that lie still along the whole of it, so that louder sound reaches further into them. one is the colour of what stands out all the way, levels goes from the theme's ok to warning and danger, ramp has what stands out, series-2 and series-3, and the others have colours of their own. Left out, it changes colour at its levels.
+   */
+  coloring?: ("one" | "levels" | "ramp" | "thermal" | "viridis" | "magma" | "ice" | "synth" | "mono") | ValueName;
+  sides?: SwitchOrName;
+  readings?: SwitchOrName;
+  clip?: SwitchOrName;
 }
 /**
  * Sound by pitch, live, in the theme's own style.
@@ -3461,7 +3485,7 @@ export interface Repeat {
   /**
    * With auto or all: how wide each is at least, in px.
    */
-  wide?: number;
+  wide?: number | ValueName;
 }
 /**
  * Rows that line up.
@@ -3804,6 +3828,21 @@ export interface Fader {
   };
   fader: ValueName;
   label?: Template;
+  look?: FaderLook;
+  axis?: SwitchOrName;
+}
+/**
+ * How a fader is drawn on this widget. What is left out is as the theme has it, and so is a word that isn't known, such as theme.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "FaderLook".
+ */
+export interface FaderLook {
+  /**
+   * round has a round knob and cap a flat one, as on a mixer. segments has no knob: it is a column of cells that are lit up to the value, the theme's own where its bars have some.
+   */
+  style?: ("round" | "cap" | "segments") | ValueName;
+  hollow?: SwitchOrName;
 }
 /**
  * A switch that sends a command.
@@ -4696,9 +4735,9 @@ export interface ElementBox {
    */
   justify?: "start" | "center" | "end" | "between";
   /**
-   * A surface of its own. plain shows it only while it has a state, such as today in a month.
+   * A surface of its own. plain shows it only while it has a state, such as today in a month. A value that holds another word than these is no surface.
    */
-  box?: "tile" | "plain";
+  box?: ("tile" | "plain") | ValueName;
   tint?: ValueName;
   backdrop?: Backdrop;
 }

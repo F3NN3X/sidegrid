@@ -84,6 +84,11 @@
   /* A little farther than its edge: an empty one shows nothing of it, also where it ends within a pixel. */
   transform: translateX(calc((clamp(0, var(--own), 1) - 1) * 105%));
 }
+/* How many there are is up to the user then, so they have the room there is. */
+.bar[data-tight] {
+  gap: 3px;
+  min-width: 0;
+}
 .bar[data-blocks][data-cells] > [data-part="bar"] {
   visibility: hidden;
 }
@@ -120,6 +125,9 @@
   position: relative;
   --between: calc(var(--high) * 0.4);
 }
+.bar[data-reveal][data-tight] > [data-part="bar"] {
+  --between: 3px;
+}
 .bar[data-reveal][data-blocks] > * > [data-part="bar-fill"] {
   --all: calc(var(--n) * 100% + (var(--n) - 1) * var(--between));
   --before: calc(var(--i) * (100% + var(--between)) * -1);
@@ -155,6 +163,12 @@
 .bar[data-reveal][data-cells][data-blocks] > [data-part="bar"] {
   border-radius: 0;
   --between: 0px;
+}
+.stage.stage.stage .bar[data-tight] > [data-part="bar"] {
+  min-width: 2px;
+  /* On a thin one an outline would be all there is. */
+  border: 0;
+  box-shadow: none;
 }
 /* The bar with its fill, seen through a line that waves: so it has the theme's own colours. */
 .stage.stage.stage .bar[data-wave] {

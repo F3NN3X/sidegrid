@@ -122,14 +122,34 @@ impl Check<'_> {
         }
         self.swipe(element, at);
         self.box_things(kind, object, at);
-        self.of_kind(
-            object,
-            "tint",
-            &[Kind::Color],
-            "tints with a color",
-            "tile",
-            at,
-        );
+        // The number of one of the theme's colors is picked in a setting. A reading is never one.
+        let picked = object
+            .get("tint")
+            .and_then(Value::as_str)
+            .is_some_and(|name| self.is_setting(name));
+        let colors: &[Kind] = if picked {
+            &[Kind::Color, Kind::Number]
+        } else {
+            &[Kind::Color]
+        };
+        self.of_kind(object, "tint", colors, "tints with a color", "tile", at);
+        if matches!(kind, "col" | "row") {
+            let boxes = ["tile", "plain"];
+            self.word_or_name(object, "box", &boxes, "is a word for a surface", at);
+        }
+        if kind == "repeat"
+            && let Some(name) = object.get("wide").and_then(Value::as_str)
+        {
+            self.number_name(name, &join(at, "wide"));
+        }
+        if kind == "bar"
+            && let Some(name) = object.get("blocks").and_then(Value::as_str)
+        {
+            self.number_name(name, &join(at, "blocks"));
+        }
+        if kind == "fader" {
+            self.fader_look(object, at);
+        }
         if let Some(backdrop) = object.get("backdrop") {
             self.backdrop(backdrop, &join(at, "backdrop"));
         }
@@ -290,7 +310,12 @@ impl Check<'_> {
         let wanted = &lingers[..if kind == "spectrum" { 2 } else { 1 }];
         self.of_kind(object, "linger", wanted, "is a number", kind, at);
         if let Some(look) = object.get("look").and_then(Value::as_object) {
-            self.sound_look(look, &join(at, "look"));
+            let here = join(at, "look");
+            if kind == "meter" {
+                self.meter_look(look, &here);
+            } else {
+                self.sound_look(look, &here);
+            }
         }
         let bool = [Kind::Bool];
         for key in ["axis", "boost"] {
@@ -357,6 +382,46 @@ impl Check<'_> {
         ] {
             self.word_or_name(look, key, &words, "is a word for how it is drawn", at);
         }
+    }
+
+    /// How a meter is drawn, the same way.
+    fn meter_look(&mut self, look: &Object, at: &str) {
+        if let Some(name) = look.get("cells").and_then(Value::as_str) {
+            self.number_name(name, &join(at, "cells"));
+        }
+        let bool = [Kind::Bool];
+        for key in ["sides", "readings", "clip"] {
+            self.of_kind(look, key, &bool, "switches true or false", "meter", at);
+        }
+        for key in ["style", "coloring"] {
+            let words = words_of(&format!("/$defs/MeterLook/properties/{key}/anyOf/0/enum"));
+            self.word_or_name(look, key, &words, "is a word for how it is drawn", at);
+        }
+    }
+
+    fn fader_look(&mut self, object: &Object, at: &str) {
+        let bool = [Kind::Bool];
+        self.of_kind(object, "axis", &bool, "switches true or false", "fader", at);
+        let Some(look) = object.get("look").and_then(Value::as_object) else {
+            return;
+        };
+        let here = join(at, "look");
+        self.of_kind(
+            look,
+            "hollow",
+            &bool,
+            "switches true or false",
+            "fader",
+            &here,
+        );
+        let words = words_of("/$defs/FaderLook/properties/style/anyOf/0/enum");
+        self.word_or_name(
+            look,
+            "style",
+            &words,
+            "is a word for how it is drawn",
+            &here,
+        );
     }
 
     /// A field with one of these words, or the name of a value that holds one.
@@ -739,9 +804,23 @@ impl Check<'_> {
         }
     }
 
+    /// Whether it has a surface whatever happens. A name has one only as a choice that can be nothing else.
+    fn has_surface(&self, object: &Object) -> bool {
+        let is_one = |word: &str| matches!(word, "tile" | "plain");
+        object
+            .get("box")
+            .and_then(Value::as_str)
+            .is_some_and(|name| {
+                let options = name
+                    .strip_prefix("set.")
+                    .and_then(|id| self.choices.get(id));
+                is_one(name) || options.is_some_and(|all| all.iter().all(|word| is_one(word)))
+            })
+    }
+
     /// A touch or a backdrop needs a tile to be on.
     fn box_things(&mut self, kind: &str, object: &Object, at: &str) {
-        if !matches!(kind, "col" | "row") || object.contains_key("box") {
+        if !matches!(kind, "col" | "row") || self.has_surface(object) {
             return;
         }
         for (key, what) in [
@@ -754,7 +833,11 @@ impl Check<'_> {
                     Rule::Meaning,
                     at,
                     format!("something that can be {what} needs \"box\": \"tile\", for now"),
-                    "add \"box\": \"tile\"",
+                    if object.contains_key("box") {
+                        "write \"tile\" there, or name a choice of which each option is tile or plain"
+                    } else {
+                        "add \"box\": \"tile\""
+                    },
                 );
                 break;
             }

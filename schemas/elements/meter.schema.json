@@ -125,6 +125,10 @@
     "axis": {
       "$ref": "../switch-or-name.schema.json",
       "description": "Shows the numbers of its scale beside it, in dB."
+    },
+    "look": {
+      "$ref": "../meter-look.schema.json",
+      "description": "How it is drawn, where the widget says so instead of the theme."
     }
   },
   "required": [

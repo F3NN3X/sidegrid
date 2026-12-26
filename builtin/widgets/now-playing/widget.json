@@ -194,13 +194,32 @@
       "hint": "None chosen: the one that plays. At most four, one below the other.",
       "many": true,
       "if": {
+        "all": [
+          {
+            "any": [
+              { "value": "set.look", "is": "sound" },
+              { "all": [{ "value": "set.progress", "is": "sound" }, { "value": "set.look", "not": "wave" }] }
+            ]
+          },
+          "!set.microphone"
+        ]
+      },
+      "from": "audio.outputs",
+      "default": []
+    },
+    {
+      "type": "choice",
+      "id": "microphone",
+      "title": "Microphone",
+      "hint": "In the place of what plays. It is open only while this card is seen, and Windows shows its sign for that.",
+      "if": {
         "any": [
           { "value": "set.look", "is": "sound" },
           { "all": [{ "value": "set.progress", "is": "sound" }, { "value": "set.look", "not": "wave" }] }
         ]
       },
-      "from": "audio.outputs",
-      "default": []
+      "from": "audio.inputs",
+      "default": ""
     },
     {
       "type": "number",
@@ -494,7 +513,28 @@
               "ends": "set.ends",
               "smooth": "set.smooth"
             },
-            "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices"] }
+            "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "!set.microphone"] }
+          },
+          {
+            "spectrum": "audio.microphone.{set.microphone}",
+            "drop": 3,
+            "bands": "set.bands",
+            "min": "set.floor",
+            "max": "set.top",
+            "tilt": "set.tilt",
+            "rise": "set.rise",
+            "fall": "set.fall",
+            "boost": "set.boost",
+            "gain": "set.gain",
+            "linger": "set.marks",
+            "look": {
+              "style": "set.style",
+              "coloring": "set.coloring",
+              "glow": "set.glow",
+              "ends": "set.ends",
+              "smooth": "set.smooth"
+            },
+            "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.microphone"] }
           },
           {
             "repeat": "audio.outputs",
@@ -505,7 +545,7 @@
             "gap": 6,
             "empty": "That output isn't there now",
             "drop": 3,
-            "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices"] },
+            "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
             "as": {
               "col": [
                 {
@@ -686,7 +726,28 @@
                 "ends": "set.ends",
                 "smooth": "set.smooth"
               },
-              "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices"] }
+              "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "!set.microphone"] }
+            },
+            {
+              "spectrum": "audio.microphone.{set.microphone}",
+              "drop": 3,
+              "bands": "set.bands",
+              "min": "set.floor",
+              "max": "set.top",
+              "tilt": "set.tilt",
+              "rise": "set.rise",
+              "fall": "set.fall",
+              "boost": "set.boost",
+              "gain": "set.gain",
+              "linger": "set.marks",
+              "look": {
+                "style": "set.style",
+                "coloring": "set.coloring",
+                "glow": "set.glow",
+                "ends": "set.ends",
+                "smooth": "set.smooth"
+              },
+              "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.microphone"] }
             },
             {
               "repeat": "audio.outputs",
@@ -697,7 +758,7 @@
               "gap": 6,
               "empty": "That output isn't there now",
               "drop": 3,
-              "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices"] },
+              "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
               "as": {
                 "col": [
                   {
@@ -844,7 +905,28 @@
             "ends": "set.ends",
             "smooth": "set.smooth"
           },
-          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices"] }
+          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "!set.microphone"] }
+        },
+        {
+          "spectrum": "audio.microphone.{set.microphone}",
+          "drop": 4,
+          "bands": "set.bands",
+          "min": "set.floor",
+          "max": "set.top",
+          "tilt": "set.tilt",
+          "rise": "set.rise",
+          "fall": "set.fall",
+          "boost": "set.boost",
+          "gain": "set.gain",
+          "linger": "set.marks",
+          "look": {
+            "style": "set.style",
+            "coloring": "set.coloring",
+            "glow": "set.glow",
+            "ends": "set.ends",
+            "smooth": "set.smooth"
+          },
+          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.microphone"] }
         },
         {
           "repeat": "audio.outputs",
@@ -855,7 +937,7 @@
           "gap": 6,
           "empty": "That output isn't there now",
           "drop": 4,
-          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices"] },
+          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
           "as": {
             "col": [
               {
@@ -991,7 +1073,28 @@
                 "ends": "set.ends",
                 "smooth": "set.smooth"
               },
-              "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices"] }
+              "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "!set.microphone"] }
+            },
+            {
+              "spectrum": "audio.microphone.{set.microphone}",
+              "drop": 3,
+              "bands": "set.bands",
+              "min": "set.floor",
+              "max": "set.top",
+              "tilt": "set.tilt",
+              "rise": "set.rise",
+              "fall": "set.fall",
+              "boost": "set.boost",
+              "gain": "set.gain",
+              "linger": "set.marks",
+              "look": {
+                "style": "set.style",
+                "coloring": "set.coloring",
+                "glow": "set.glow",
+                "ends": "set.ends",
+                "smooth": "set.smooth"
+              },
+              "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.microphone"] }
             },
             {
               "repeat": "audio.outputs",
@@ -1002,7 +1105,7 @@
               "gap": 6,
               "empty": "That output isn't there now",
               "drop": 3,
-              "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices"] },
+              "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
               "as": {
                 "col": [
                   {
@@ -1197,7 +1300,28 @@
                 "ends": "set.ends",
                 "smooth": "set.smooth"
               },
-              "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices"] }
+              "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "!set.microphone"] }
+            },
+            {
+              "spectrum": "audio.microphone.{set.microphone}",
+              "drop": 3,
+              "bands": "set.bands",
+              "min": "set.floor",
+              "max": "set.top",
+              "tilt": "set.tilt",
+              "rise": "set.rise",
+              "fall": "set.fall",
+              "boost": "set.boost",
+              "gain": "set.gain",
+              "linger": "set.marks",
+              "look": {
+                "style": "set.style",
+                "coloring": "set.coloring",
+                "glow": "set.glow",
+                "ends": "set.ends",
+                "smooth": "set.smooth"
+              },
+              "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.microphone"] }
             },
             {
               "repeat": "audio.outputs",
@@ -1208,7 +1332,7 @@
               "gap": 6,
               "empty": "That output isn't there now",
               "drop": 3,
-              "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices"] },
+              "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
               "as": {
                 "col": [
                   {
@@ -1366,7 +1490,28 @@
             "ends": "set.ends",
             "smooth": "set.smooth"
           },
-          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices"] }
+          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "!set.microphone"] }
+        },
+        {
+          "spectrum": "audio.microphone.{set.microphone}",
+          "drop": 4,
+          "bands": "set.bands",
+          "min": "set.floor",
+          "max": "set.top",
+          "tilt": "set.tilt",
+          "rise": "set.rise",
+          "fall": "set.fall",
+          "boost": "set.boost",
+          "gain": "set.gain",
+          "linger": "set.marks",
+          "look": {
+            "style": "set.style",
+            "coloring": "set.coloring",
+            "glow": "set.glow",
+            "ends": "set.ends",
+            "smooth": "set.smooth"
+          },
+          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.microphone"] }
         },
         {
           "repeat": "audio.outputs",
@@ -1377,7 +1522,7 @@
           "gap": 6,
           "empty": "That output isn't there now",
           "drop": 4,
-          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices"] },
+          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
           "as": {
             "col": [
               {
@@ -1528,7 +1673,28 @@
                 "ends": "set.ends",
                 "smooth": "set.smooth"
               },
-              "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices"] }
+              "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "!set.microphone"] }
+            },
+            {
+              "spectrum": "audio.microphone.{set.microphone}",
+              "drop": 3,
+              "bands": "set.bands",
+              "min": "set.floor",
+              "max": "set.top",
+              "tilt": "set.tilt",
+              "rise": "set.rise",
+              "fall": "set.fall",
+              "boost": "set.boost",
+              "gain": "set.gain",
+              "linger": "set.marks",
+              "look": {
+                "style": "set.style",
+                "coloring": "set.coloring",
+                "glow": "set.glow",
+                "ends": "set.ends",
+                "smooth": "set.smooth"
+              },
+              "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.microphone"] }
             },
             {
               "repeat": "audio.outputs",
@@ -1539,7 +1705,7 @@
               "gap": 6,
               "empty": "That output isn't there now",
               "drop": 3,
-              "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices"] },
+              "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
               "as": {
                 "col": [
                   {
@@ -1724,7 +1890,28 @@
             "ends": "set.ends",
             "smooth": "set.smooth"
           },
-          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices"] }
+          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "!set.microphone"] }
+        },
+        {
+          "spectrum": "audio.microphone.{set.microphone}",
+          "drop": 3,
+          "bands": "set.bands",
+          "min": "set.floor",
+          "max": "set.top",
+          "tilt": "set.tilt",
+          "rise": "set.rise",
+          "fall": "set.fall",
+          "boost": "set.boost",
+          "gain": "set.gain",
+          "linger": "set.marks",
+          "look": {
+            "style": "set.style",
+            "coloring": "set.coloring",
+            "glow": "set.glow",
+            "ends": "set.ends",
+            "smooth": "set.smooth"
+          },
+          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.microphone"] }
         },
         {
           "repeat": "audio.outputs",
@@ -1735,7 +1922,7 @@
           "gap": 6,
           "empty": "That output isn't there now",
           "drop": 3,
-          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices"] },
+          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
           "as": {
             "col": [
               {
@@ -1877,7 +2064,28 @@
             "ends": "set.ends",
             "smooth": "set.smooth"
           },
-          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices"] }
+          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "!set.microphone"] }
+        },
+        {
+          "spectrum": "audio.microphone.{set.microphone}",
+          "drop": 3,
+          "bands": "set.bands",
+          "min": "set.floor",
+          "max": "set.top",
+          "tilt": "set.tilt",
+          "rise": "set.rise",
+          "fall": "set.fall",
+          "boost": "set.boost",
+          "gain": "set.gain",
+          "linger": "set.marks",
+          "look": {
+            "style": "set.style",
+            "coloring": "set.coloring",
+            "glow": "set.glow",
+            "ends": "set.ends",
+            "smooth": "set.smooth"
+          },
+          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.microphone"] }
         },
         {
           "repeat": "audio.outputs",
@@ -1888,7 +2096,7 @@
           "gap": 6,
           "empty": "That output isn't there now",
           "drop": 3,
-          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices"] },
+          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
           "as": {
             "col": [
               {
@@ -2046,7 +2254,28 @@
             "ends": "set.ends",
             "smooth": "set.smooth"
           },
-          "if": { "all": [{ "value": "set.look", "not": "wave" }, "!set.devices"] }
+          "if": { "all": [{ "value": "set.look", "not": "wave" }, "!set.devices", "!set.microphone"] }
+        },
+        {
+          "spectrum": "audio.microphone.{set.microphone}",
+          "grow": 1,
+          "bands": "set.bands",
+          "min": "set.floor",
+          "max": "set.top",
+          "tilt": "set.tilt",
+          "rise": "set.rise",
+          "fall": "set.fall",
+          "boost": "set.boost",
+          "gain": "set.gain",
+          "linger": "set.marks",
+          "look": {
+            "style": "set.style",
+            "coloring": "set.coloring",
+            "glow": "set.glow",
+            "ends": "set.ends",
+            "smooth": "set.smooth"
+          },
+          "if": { "all": [{ "value": "set.look", "not": "wave" }, "set.microphone"] }
         },
         {
           "repeat": "audio.outputs",
@@ -2057,7 +2286,7 @@
           "gap": 6,
           "empty": "That output isn't there now",
           "grow": 1,
-          "if": { "all": [{ "value": "set.look", "not": "wave" }, "set.devices"] },
+          "if": { "all": [{ "value": "set.look", "not": "wave" }, "set.devices", "!set.microphone"] },
           "as": {
             "col": [
               {
@@ -2193,7 +2422,28 @@
             "ends": "set.ends",
             "smooth": "set.smooth"
           },
-          "if": { "all": [{ "value": "set.look", "not": "wave" }, "!set.devices"] }
+          "if": { "all": [{ "value": "set.look", "not": "wave" }, "!set.devices", "!set.microphone"] }
+        },
+        {
+          "spectrum": "audio.microphone.{set.microphone}",
+          "grow": 1,
+          "bands": "set.bands",
+          "min": "set.floor",
+          "max": "set.top",
+          "tilt": "set.tilt",
+          "rise": "set.rise",
+          "fall": "set.fall",
+          "boost": "set.boost",
+          "gain": "set.gain",
+          "linger": "set.marks",
+          "look": {
+            "style": "set.style",
+            "coloring": "set.coloring",
+            "glow": "set.glow",
+            "ends": "set.ends",
+            "smooth": "set.smooth"
+          },
+          "if": { "all": [{ "value": "set.look", "not": "wave" }, "set.microphone"] }
         },
         {
           "repeat": "audio.outputs",
@@ -2204,7 +2454,7 @@
           "gap": 6,
           "empty": "That output isn't there now",
           "grow": 1,
-          "if": { "all": [{ "value": "set.look", "not": "wave" }, "set.devices"] },
+          "if": { "all": [{ "value": "set.look", "not": "wave" }, "set.devices", "!set.microphone"] },
           "as": {
             "col": [
               {
@@ -2377,7 +2627,28 @@
             "ends": "set.ends",
             "smooth": "set.smooth"
           },
-          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices"] }
+          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "!set.microphone"] }
+        },
+        {
+          "spectrum": "audio.microphone.{set.microphone}",
+          "drop": 3,
+          "bands": "set.bands",
+          "min": "set.floor",
+          "max": "set.top",
+          "tilt": "set.tilt",
+          "rise": "set.rise",
+          "fall": "set.fall",
+          "boost": "set.boost",
+          "gain": "set.gain",
+          "linger": "set.marks",
+          "look": {
+            "style": "set.style",
+            "coloring": "set.coloring",
+            "glow": "set.glow",
+            "ends": "set.ends",
+            "smooth": "set.smooth"
+          },
+          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.microphone"] }
         },
         {
           "repeat": "audio.outputs",
@@ -2388,7 +2659,7 @@
           "gap": 6,
           "empty": "That output isn't there now",
           "drop": 3,
-          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices"] },
+          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
           "as": {
             "col": [
               {
@@ -2516,7 +2787,28 @@
                 "ends": "set.ends",
                 "smooth": "set.smooth"
               },
-              "if": { "all": [{ "value": "set.look", "not": "wave" }, "!set.devices"] }
+              "if": { "all": [{ "value": "set.look", "not": "wave" }, "!set.devices", "!set.microphone"] }
+            },
+            {
+              "spectrum": "audio.microphone.{set.microphone}",
+              "grow": 1,
+              "bands": "set.bands",
+              "min": "set.floor",
+              "max": "set.top",
+              "tilt": "set.tilt",
+              "rise": "set.rise",
+              "fall": "set.fall",
+              "boost": "set.boost",
+              "gain": "set.gain",
+              "linger": "set.marks",
+              "look": {
+                "style": "set.style",
+                "coloring": "set.coloring",
+                "glow": "set.glow",
+                "ends": "set.ends",
+                "smooth": "set.smooth"
+              },
+              "if": { "all": [{ "value": "set.look", "not": "wave" }, "set.microphone"] }
             },
             {
               "repeat": "audio.outputs",
@@ -2527,7 +2819,7 @@
               "gap": 6,
               "empty": "That output isn't there now",
               "grow": 1,
-              "if": { "all": [{ "value": "set.look", "not": "wave" }, "set.devices"] },
+              "if": { "all": [{ "value": "set.look", "not": "wave" }, "set.devices", "!set.microphone"] },
               "as": {
                 "col": [
                   {
@@ -2674,7 +2966,28 @@
             "ends": "set.ends",
             "smooth": "set.smooth"
           },
-          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices"] }
+          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "!set.microphone"] }
+        },
+        {
+          "spectrum": "audio.microphone.{set.microphone}",
+          "drop": 4,
+          "bands": "set.bands",
+          "min": "set.floor",
+          "max": "set.top",
+          "tilt": "set.tilt",
+          "rise": "set.rise",
+          "fall": "set.fall",
+          "boost": "set.boost",
+          "gain": "set.gain",
+          "linger": "set.marks",
+          "look": {
+            "style": "set.style",
+            "coloring": "set.coloring",
+            "glow": "set.glow",
+            "ends": "set.ends",
+            "smooth": "set.smooth"
+          },
+          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.microphone"] }
         },
         {
           "repeat": "audio.outputs",
@@ -2685,7 +2998,7 @@
           "gap": 6,
           "empty": "That output isn't there now",
           "drop": 4,
-          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices"] },
+          "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
           "as": {
             "col": [
               {

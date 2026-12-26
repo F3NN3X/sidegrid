@@ -8,15 +8,19 @@ import type { Look } from "../../values/readers";
 import { mark, states } from "../../write";
 import { BackdropLayer } from "../backdrop/backdrop";
 import { common } from "../common";
+import { wordOf } from "../sound/given";
+
+/** The surfaces there are. A widget can name a value that says which. */
+const BOXES = ["tile", "plain"] as const;
 
 /** Has a tile, or elements without one, wear the colour that a value holds. */
-function tinting(node: HTMLElement, tint: string, isTile: boolean, scope: Scope) {
+function tinting(node: HTMLElement, tint: string, scope: Scope) {
   const read = scope.raw(tint);
   let worn: unknown[] = [];
   let names: string[] = [];
-  return (look: Look) => {
+  return (look: Look, isTile: boolean) => {
     const [{ value }, outfit, palette] = [read(look), scope.worn(look), scope.palette(look)];
-    const now = [value, outfit, palette];
+    const now = [value, outfit, palette, isTile];
     if (now.every((one, i) => one === worn[i])) return;
     worn = now;
     const rules = (outfit && palette && tinted(outfit.whole, palette, value, isTile)) ?? {};
@@ -32,14 +36,19 @@ function Line({ spec, of, scope, name }: { spec: RowSpec | ColSpec; of: RowSpec[
   const { gap, align, justify, box, state, tint, backdrop } = spec;
   const start = (node: HTMLDivElement) => {
     const read = scope.states(state);
-    const wear = tint === undefined ? undefined : tinting(node, tint, box === "tile", scope);
+    const wear = tint === undefined ? undefined : tinting(node, tint, scope);
+    const readBox = wordOf(scope, box, BOXES);
+    let had: string | undefined;
     return (look: Look) => {
-      const now = read(look);
-      wear?.(look);
+      const [now, box] = [read(look), readBox(look)];
+      wear?.(look, box === "tile");
       mark(node, "data-state", states(...now));
       scope.means(node, ...now);
       // A plain one has its surface only while it has a state.
       mark(node, "data-part", box === "tile" || (box === "plain" && now.length > 0) ? "tile" : undefined);
+      // With another surface all has other places.
+      if (had !== undefined && had !== String(box)) scope.reshaped();
+      had = String(box);
     };
   };
   const { style, ...rest } = common(spec);

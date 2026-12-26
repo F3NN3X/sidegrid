@@ -967,10 +967,17 @@
           "description": "Stands instead of lies."
         },
         "blocks": {
-          "type": "integer",
-          "description": "Made of so many blocks. The last one that is filled can be so in part.",
-          "minimum": 2,
-          "maximum": 20
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 20
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "Made of so many blocks, up to 20. The last one that is filled can be so in part. A value below 2 stands for none."
         },
         "wave": {
           "type": "boolean",
@@ -1908,16 +1915,23 @@
           "description": "Along the direction they lie in."
         },
         "box": {
-          "type": "string",
-          "enum": [
-            "tile",
-            "plain"
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "tile",
+                "plain"
+              ]
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
           ],
-          "description": "A surface of its own. plain shows it only while it has a state, such as today in a month."
+          "description": "A surface of its own. plain shows it only while it has a state, such as today in a month. A value that holds another word than these is no surface."
         },
         "tint": {
           "$ref": "#/$defs/ValueName",
-          "description": "A colour from the data for the tile, such as a team's. Without a box what is in it takes the colour, and nothing is behind it."
+          "description": "A colour from the data for the tile, such as a team's, or, from a setting, a number from 1 to 6 for one of the theme's six. Without a box what is in it takes the colour, and nothing is behind it."
         },
         "backdrop": {
           "$ref": "#/$defs/Backdrop",
@@ -2948,16 +2962,23 @@
           "description": "Along the direction they lie in."
         },
         "box": {
-          "type": "string",
-          "enum": [
-            "tile",
-            "plain"
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "tile",
+                "plain"
+              ]
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
           ],
-          "description": "A surface of its own. plain shows it only while it has a state, such as today in a month."
+          "description": "A surface of its own. plain shows it only while it has a state, such as today in a month. A value that holds another word than these is no surface."
         },
         "tint": {
           "$ref": "#/$defs/ValueName",
-          "description": "A colour from the data for the tile, such as a team's. Without a box what is in it takes the colour, and nothing is behind it."
+          "description": "A colour from the data for the tile, such as a team's, or, from a setting, a number from 1 to 6 for one of the theme's six. Without a box what is in it takes the colour, and nothing is behind it."
         },
         "backdrop": {
           "$ref": "#/$defs/Backdrop",
@@ -3542,6 +3563,14 @@
         "label": {
           "$ref": "#/$defs/Template",
           "description": "Left out, the value's own name."
+        },
+        "look": {
+          "$ref": "#/$defs/FaderLook",
+          "description": "How it is drawn, where the widget says so instead of the theme."
+        },
+        "axis": {
+          "$ref": "#/$defs/SwitchOrName",
+          "description": "Shows the numbers of its scale beside it, from its lowest to its highest."
         }
       },
       "required": [
@@ -3549,6 +3578,35 @@
         "do"
       ],
       "additionalProperties": false
+    },
+    "FaderLook": {
+      "title": "FaderLook",
+      "description": "How a fader is drawn on this widget. What is left out is as the theme has it, and so is a word that isn't known, such as theme.",
+      "type": "object",
+      "properties": {
+        "style": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "round",
+                "cap",
+                "segments"
+              ]
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "round has a round knob and cap a flat one, as on a mixer. segments has no knob: it is a column of cells that are lit up to the value, the theme's own where its bars have some."
+        },
+        "hollow": {
+          "$ref": "#/$defs/SwitchOrName",
+          "description": "Of round and cap: the track isn't filled up to the knob."
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1
     },
     "Fill": {
       "title": "Fill",
@@ -5221,12 +5279,91 @@
         "axis": {
           "$ref": "#/$defs/SwitchOrName",
           "description": "Shows the numbers of its scale beside it, in dB."
+        },
+        "look": {
+          "$ref": "#/$defs/MeterLook",
+          "description": "How it is drawn, where the widget says so instead of the theme."
         }
       },
       "required": [
         "meter"
       ],
       "additionalProperties": false
+    },
+    "MeterLook": {
+      "title": "MeterLook",
+      "description": "How a meter is drawn on this widget. What is left out is as the theme has its bars, and so is a word that isn't known, such as theme. What a style has no use for does nothing.",
+      "type": "object",
+      "properties": {
+        "style": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "bars",
+                "segments",
+                "needle",
+                "ring",
+                "mirror",
+                "scroll"
+              ]
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "How it is drawn. bars are two bars. segments are made of cells that are lit or not, the theme's own where its bars have some. needle has a dial for each side, and ring one ring in the other, the left one outside. mirror goes both ways from the middle, left and right. scroll is how loud it was in the last seconds, and runs to the left."
+        },
+        "cells": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 64
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "How many cells segments has, and mirror on each side. 0 or left out: as many as there is room for."
+        },
+        "coloring": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "one",
+                "levels",
+                "ramp",
+                "thermal",
+                "viridis",
+                "magma",
+                "ice",
+                "synth",
+                "mono"
+              ]
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "Colours that lie still along the whole of it, so that louder sound reaches further into them. one is the colour of what stands out all the way, levels goes from the theme's ok to warning and danger, ramp has what stands out, series-2 and series-3, and the others have colours of their own. Left out, it changes colour at its levels."
+        },
+        "sides": {
+          "$ref": "#/$defs/SwitchOrName",
+          "description": "Writes L and R beside the two sides."
+        },
+        "readings": {
+          "$ref": "#/$defs/SwitchOrName",
+          "description": "Writes how loud each side is, in dB. With linger it is where it was loudest."
+        },
+        "clip": {
+          "$ref": "#/$defs/SwitchOrName",
+          "description": "A light that is red for ten seconds after the sound was as loud as it gets."
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1
     },
     "Minutes": {
       "title": "Minutes",
@@ -6834,10 +6971,17 @@
           "maximum": 40
         },
         "wide": {
-          "type": "number",
-          "description": "With auto or all: how wide each is at least, in px.",
-          "minimum": 8,
-          "maximum": 1000
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 8,
+              "maximum": 1000
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "With auto or all: how wide each is at least, in px."
         }
       },
       "required": [
@@ -7088,16 +7232,23 @@
           "description": "Along the direction they lie in."
         },
         "box": {
-          "type": "string",
-          "enum": [
-            "tile",
-            "plain"
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "tile",
+                "plain"
+              ]
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
           ],
-          "description": "A surface of its own. plain shows it only while it has a state, such as today in a month."
+          "description": "A surface of its own. plain shows it only while it has a state, such as today in a month. A value that holds another word than these is no surface."
         },
         "tint": {
           "$ref": "#/$defs/ValueName",
-          "description": "A colour from the data for the tile, such as a team's. Without a box what is in it takes the colour, and nothing is behind it."
+          "description": "A colour from the data for the tile, such as a team's, or, from a setting, a number from 1 to 6 for one of the theme's six. Without a box what is in it takes the colour, and nothing is behind it."
         },
         "backdrop": {
           "$ref": "#/$defs/Backdrop",

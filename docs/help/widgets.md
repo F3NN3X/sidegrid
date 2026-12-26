@@ -154,33 +154,33 @@ The track that is playing, over its cover: only to look at. With keys and preset
 
 ### Meter bridge
 
-How loud each output and microphone of this PC is, live: several beside or below each other, or one of them large.
+How loud each output and microphone of this PC is, live: several beside or below each other, or one of them large. As bars, LED cells, needles, rings or the last seconds.
 
-You choose: View, Device, Show, Devices, Always the output in use too, Name, Numbers of the scale, Loudest and average in dB, Volume, Say when it is muted, Meter from, Meter follows, Loudest stays.
+You choose: View, Style, Colours, Device, Show, Devices, Always the output in use too, Name, Numbers of the scale, Loudest and average in dB, Volume, Say when it is muted, Meter from, Amber from, Red from, Meter follows, Loudest stays, Cells, L and R beside them, Each side in dB, Light when it is too loud, Say whether there is sound.
 
 ### Now playing
 
 The track with its cover, how far it is, and keys for the music: a player for touch. Seven presets.
 
-You choose: Preset, Cover, Artist, Album, Cover behind it, Colours, Progress, Style of the sound, Colours of the sound, Progress under the sound, Times, How long is left, Keys, Name of the player, Small moving bars by the title, Shape of the bars, Smooth line, Glow, Outputs, Bars, Marks where it was loudest, Sensitivity, Make quiet sound larger, Bars from, Bars up to, Lift high pitches, Time to rise, Time to fall.
+You choose: Preset, Cover, Artist, Album, Cover behind it, Colours, Progress, Style of the sound, Colours of the sound, Progress under the sound, Times, How long is left, Keys, Name of the player, Small moving bars by the title, Shape of the bars, Smooth line, Glow, Outputs, Microphone, Bars, Marks where it was loudest, Sensitivity, Make quiet sound larger, Bars from, Bars up to, Lift high pitches, Time to rise, Time to fall.
 
 ### One sound
 
 One output, microphone, app, Wave Link channel or mix: a large fader, a key that mutes it or leaves only it on, or keys for the output to use.
 
-You choose: View, Sound of, The key, Channel, Wave Link channel, Wave Link mix, Outputs, Name, Icon, Volume in percent.
+You choose: View, Sound of, The key, How many it muted, Channel, Wave Link channel, Wave Link mix, Outputs, Name, Icon, Volume in percent, Fader, Not filled up to the knob, Numbers beside it, Cells when it lies.
 
 ### Sound
 
-The sound that is playing, by pitch, as large as the card, in nine styles. Of the output that plays, or of up to four that you choose.
+The sound that is playing, by pitch, as large as the card, in nine styles. Of the output that plays, of up to four that you choose, or of a microphone.
 
-You choose: View, Style, Shape, Colours, Outputs, Bars, Heading with name and peak, Marks where it was loudest, Colour of the marks, Room between the bars, Smooth line, Thickness of the line, Grows from, Glow, How solid, Height in silence, Soft edges, Pitches under it, Sensitivity, Make quiet sound larger, Bars from, Bars up to, Lift high pitches, Time to rise, Time to fall, Names of the outputs, The track above it.
+You choose: View, Style, Shape, Colours, Outputs, Microphone, Bars, Heading with name and peak, Marks where it was loudest, Colour of the marks, Room between the bars, Smooth line, Thickness of the line, Grows from, Glow, How solid, Height in silence, Soft edges, Pitches under it, Sensitivity, Make quiet sound larger, Bars from, Bars up to, Lift high pitches, Time to rise, Time to fall, Names of the outputs, The track above it.
 
 ### Volumes
 
 The volume of this PC's outputs, microphones and apps, to change and mute with a finger. In rows or as upright faders.
 
-You choose: View, Show, Your channels, Also those that aren't in your list, Volume in percent, Sound level in dB, Names, Line under the name, Icons, Mute with a touch, Say whether it is live or muted, Sound level, Meter follows, Loudest stays, Meter from, Meter up to, Amber from, Red from, Meter scale.
+You choose: View, Show, Your channels, Also those that aren't in your list, Names, Volume in percent, Mute with a touch, Sound level, Behind each, Faders, Icons, Icon by what an app is, Line under the name, Say whether it is live or muted, Sound level in dB, Not filled up to the knob, Numbers beside the faders, Width of a channel, Cells of the faders, Style of the meters, Colours of the meters, Amber from, Red from, Numbers on the meters, Light when it is too loud, Meter follows, Loudest stays, Meter from, Meter up to, Meter scale.
 
 ### Wave Link levels
 
@@ -190,9 +190,9 @@ You choose: Leave out.
 
 ### Wave Link mixer
 
-The channels and mixes of Elgato Wave Link, each with a fader, a mute key and its sound level. In rows or as upright faders.
+The channels, mixes and microphones of Elgato Wave Link, each with a fader, a mute key and its sound level. In rows or as upright faders.
 
-You choose: View, Show, Your channels, Your mixes, Also those that aren't in your lists, Volume in, Names, Line under the name, Icons, Mute with a touch, Say whether it is live or muted, Sound level, Meter follows, Loudest stays, Meter from, Meter up to, Amber from, Red from, Meter scale, Numbers on the meters.
+You choose: View, Show, Your channels, Your mixes, Also those that aren't in your lists, Names, Volume in, Mute with a touch, Sound level, Behind each, Faders, Key that leaves only this one on, Icons, Line under the name, Say whether it is live or muted, Loudest in dB, Not filled up to the knob, Numbers beside the faders, Width of a channel, Cells of the faders, Style of the meters, Colours of the meters, Amber from, Red from, Numbers on the meters, Light when it is too loud, Meter follows, Loudest stays, Meter from, Meter up to, Meter scale.
 
 
 ## Games
@@ -317,13 +317,13 @@ You choose: Chat, Pick out messages with, Messages at most, Name colours.
 
 Whether OBS or Meld Studio is live, recording or neither, large enough for the whole room, and for how long.
 
-You choose: Program, Time so far, With seconds.
+You choose: Program, Time so far, With seconds, Light beside it.
 
 ### Stream control
 
 OBS or Meld Studio under your finger: its scenes, going live, recording, the microphone and the replay, with how long you have been on and who watches.
 
-You choose: Program, Microphone, Save the replay.
+You choose: Program, Your scenes, Microphone, Microphone level, Save the replay.
 
 ### Stream Deck
 
@@ -335,7 +335,7 @@ You choose: Deck, Titles, Pages, Swipe to change page.
 
 How your stream does: who watches on Twitch and YouTube, and the speed, frame rate and lost frames from OBS. Meld Studio says only that you are live.
 
-You choose: Program, Viewers, Over time.
+You choose: Program, Viewers, Viewers as one number, Over time, Minutes in the graphs.
 
 
 ## Agents, alerts and services

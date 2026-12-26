@@ -17,7 +17,7 @@ export interface Tones {
 }
 
 /** Those of 1.x, from silent to loud. */
-const RAMPS: Partial<Record<SoundColoring, string[]>> = {
+export const RAMPS: Partial<Record<SoundColoring, string[]>> = {
   thermal: ["#1e3a8a", "#0ea5e9", "#22c55e", "#facc15", "#f97316", "#ef4444"],
   viridis: ["#440154", "#3b528b", "#21918c", "#5ec962", "#fde725"],
   magma: ["#000004", "#3b0f70", "#8c2981", "#de4968", "#fe9f6d", "#fcfdbf"],
@@ -40,11 +40,11 @@ const SINGLE = new Set<SoundStyle>(["bars", "mirror", "scroll", "radial"]);
 const HALVED = new Set<SoundStyle>(["mirror", "wave"]);
 const AROUND = new Set<SoundStyle>(["radial", "blob"]);
 
-type Stops = [color: string, at: number][];
-const spread = (colors: string[]): Stops => colors.map((color, i) => [color, i / (colors.length - 1)]);
+export type Stops = [color: string, at: number][];
+export const spread = (colors: string[]): Stops => colors.map((color, i) => [color, i / (colors.length - 1)]);
 
 /** A strip with these colours, read again at each step: a canvas mixes them as it does in a gradient. */
-function stepsOf(stops: Stops): string[] {
+export function stepsOf(stops: Stops): string[] {
   const canvas = document.createElement("canvas");
   [canvas.width, canvas.height] = [STEPS + 1, 1];
   const context = canvas.getContext("2d", { willReadFrequently: true });

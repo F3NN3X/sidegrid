@@ -369,6 +369,19 @@ From how many dB on it is amber, and red.
 | `warning` | number (-60 to 0) or [ValueName](README.md#valuename) | Amber from here on. | no |
 | `danger` | number (-60 to 0) or [ValueName](README.md#valuename) | Red from here on. | no |
 
+## MeterLook
+
+How a meter is drawn on this widget. What is left out is as the theme has its bars, and so is a word that isn't known, such as theme. What a style has no use for does nothing.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `style` | `bars`, `segments`, `needle`, `ring`, `mirror` or `scroll` or [ValueName](README.md#valuename) | How it is drawn. bars are two bars. segments are made of cells that are lit or not, the theme's own where its bars have some. needle has a dial for each side, and ring one ring in the other, the left one outside. mirror goes both ways from the middle, left and right. scroll is how loud it was in the last seconds, and runs to the left. | no |
+| `cells` | whole number (0 to 64) or [ValueName](README.md#valuename) | How many cells segments has, and mirror on each side. 0 or left out: as many as there is room for. | no |
+| `coloring` | `one`, `levels`, `ramp`, `thermal`, `viridis`, `magma`, `ice`, `synth` or `mono` or [ValueName](README.md#valuename) | Colours that lie still along the whole of it, so that louder sound reaches further into them. one is the colour of what stands out all the way, levels goes from the theme's ok to warning and danger, ramp has what stands out, series-2 and series-3, and the others have colours of their own. Left out, it changes colour at its levels. | no |
+| `sides` | [SwitchOrName](README.md#switchorname) | Writes L and R beside the two sides. | no |
+| `readings` | [SwitchOrName](README.md#switchorname) | Writes how loud each side is, in dB. With linger it is where it was loudest. | no |
+| `clip` | [SwitchOrName](README.md#switchorname) | A light that is red for ten seconds after the sound was as loud as it gets. | no |
+
 ## SpectrumLook
 
 How a spectrum is drawn on this widget. What is left out is as the theme has it, and so is a word that isn't known, such as theme. What a style has no use for does nothing.
@@ -397,6 +410,15 @@ A level line across a graph.
 | --- | --- | --- | --- |
 | `at` | number or [ValueName](README.md#valuename) | Where it lies: a number in the unit of the first value, or a value. The scale reaches up to it, also above max. One at the very bottom or below isn't drawn. | yes |
 | `role` | `dim`, `lit`, `ok`, `info`, `warning` or `danger` | Its colour. dim when left out. | no |
+
+## FaderLook
+
+How a fader is drawn on this widget. What is left out is as the theme has it, and so is a word that isn't known, such as theme.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `style` | `round`, `cap` or `segments` or [ValueName](README.md#valuename) | round has a round knob and cap a flat one, as on a mixer. segments has no knob: it is a column of cells that are lit up to the value, the theme's own where its bars have some. | no |
+| `hollow` | [SwitchOrName](README.md#switchorname) | Of round and cap: the track isn't filled up to the knob. | no |
 
 ## Pick
 

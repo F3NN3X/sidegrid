@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Meter bridge",
-  "about": "How loud each output and microphone of this PC is, live: several beside or below each other, or one of them large.",
+  "about": "How loud each output and microphone of this PC is, live: several beside or below each other, or one of them large. As bars, LED cells, needles, rings or the last seconds.",
   "icon": "volume",
   "size": { "min": { "width": 200, "height": 120 }, "usual": { "width": 460, "height": 260 } },
   "needs": "audio.devices",
@@ -16,6 +16,38 @@
         { "value": "upright", "title": "Beside each other" },
         { "value": "rows", "title": "Below each other" },
         { "value": "one", "title": "One device" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "style",
+      "title": "Style",
+      "default": "theme",
+      "options": [
+        { "value": "theme", "title": "As the theme" },
+        { "value": "segments", "title": "LED cells" },
+        { "value": "needle", "title": "Needle" },
+        { "value": "ring", "title": "Rings" },
+        { "value": "mirror", "title": "From the middle" },
+        { "value": "scroll", "title": "The last seconds" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "coloring",
+      "title": "Colours",
+      "default": "theme",
+      "options": [
+        { "value": "theme", "title": "Amber and red from their dB on" },
+        { "value": "one", "title": "One colour" },
+        { "value": "levels", "title": "Gradient: good, warning, wrong" },
+        { "value": "ramp", "title": "Gradient: your three colours" },
+        { "value": "thermal", "title": "Gradient: thermal" },
+        { "value": "viridis", "title": "Gradient: viridis" },
+        { "value": "magma", "title": "Gradient: magma" },
+        { "value": "ice", "title": "Gradient: ice" },
+        { "value": "synth", "title": "Gradient: synth" },
+        { "value": "mono", "title": "Gradient: grey" }
       ]
     },
     {
@@ -58,7 +90,13 @@
       "default": false
     },
     { "type": "switch", "id": "name", "title": "Name", "default": true },
-    { "type": "switch", "id": "axis", "title": "Numbers of the scale", "default": true },
+    {
+      "type": "switch",
+      "id": "axis",
+      "title": "Numbers of the scale",
+      "default": true,
+      "if": { "value": "set.style", "is": ["theme", "segments", "needle"] }
+    },
     { "type": "switch", "id": "details", "title": "Loudest and average in dB", "default": true },
     { "type": "switch", "id": "volume", "title": "Volume", "default": true },
     { "type": "switch", "id": "mute", "title": "Say when it is muted", "default": true },
@@ -70,6 +108,26 @@
       "min": -60,
       "max": -12,
       "default": -60
+    },
+    {
+      "type": "number",
+      "id": "amber",
+      "title": "Amber from",
+      "if": { "value": "set.coloring", "is": ["theme", "levels"] },
+      "unit": "dB",
+      "min": -60,
+      "max": 0,
+      "default": -20
+    },
+    {
+      "type": "number",
+      "id": "red",
+      "title": "Red from",
+      "if": { "value": "set.coloring", "is": ["theme", "levels"] },
+      "unit": "dB",
+      "min": -60,
+      "max": 0,
+      "default": -9
     },
     {
       "type": "choice",
@@ -92,11 +150,59 @@
       "min": 0,
       "max": 10,
       "default": 1.2
-    }
+    },
+    {
+      "type": "number",
+      "id": "cells",
+      "title": "Cells",
+      "hint": "0: as many as there is room for.",
+      "if": { "value": "set.style", "is": ["segments", "mirror"] },
+      "step": 1,
+      "min": 0,
+      "max": 64,
+      "default": 0
+    },
+    { "type": "switch", "id": "sides", "title": "L and R beside them", "default": false },
+    {
+      "type": "switch",
+      "id": "readings",
+      "title": "Each side in dB",
+      "hint": "Where it was loudest, as long as that line stays.",
+      "default": false
+    },
+    {
+      "type": "switch",
+      "id": "clip",
+      "title": "Light when it is too loud",
+      "hint": "Red for ten seconds after the sound was as loud as it gets.",
+      "default": false
+    },
+    { "type": "switch", "id": "live", "title": "Say whether there is sound", "default": false }
   ],
   "presets": [
     { "id": "rows", "title": "Below each other", "settings": { "view": "rows" } },
-    { "id": "one", "title": "One device", "settings": { "view": "one" } }
+    { "id": "one", "title": "One device", "settings": { "view": "one" } },
+    { "id": "cells", "title": "LED cells", "settings": { "style": "segments", "clip": true } },
+    {
+      "id": "needle",
+      "title": "Needles",
+      "settings": { "view": "one", "style": "needle", "sides": true, "response": "smooth" }
+    },
+    {
+      "id": "rings",
+      "title": "Rings",
+      "settings": { "view": "one", "style": "ring", "sides": true }
+    },
+    {
+      "id": "middle",
+      "title": "From the middle",
+      "settings": { "view": "one", "style": "mirror", "sides": true }
+    },
+    {
+      "id": "passing",
+      "title": "The last seconds",
+      "settings": { "view": "one", "style": "scroll", "sides": true, "coloring": "levels" }
+    }
   ],
   "pick": [
     { "if": { "value": "set.view", "is": "one" }, "use": "one" },
@@ -140,14 +246,43 @@
           "col": [
             { "text": "{item.name}", "align": "center", "if": "set.name" },
             {
+              "row": [
+                {
+                  "text": "Live",
+                  "style": "chip",
+                  "size": "XS",
+                  "state": "ok",
+                  "if": { "all": ["set.live", { "value": "item.peak", "above": -100 }] }
+                },
+                {
+                  "text": "No sound",
+                  "style": "chip",
+                  "size": "XS",
+                  "state": "off",
+                  "if": { "all": ["set.live", { "value": "item.peak", "missing": true }] }
+                }
+              ],
+              "justify": "center",
+              "if": "set.live",
+              "drop": 6
+            },
+            {
               "meter": "item.meter",
               "upright": true,
               "grow": 1,
               "min": "set.floor",
-              "levels": { "warning": -20, "danger": -9 },
+              "levels": { "warning": "set.amber", "danger": "set.red" },
               "response": "set.response",
               "linger": "set.linger",
-              "axis": "set.axis"
+              "axis": "set.axis",
+              "look": {
+                "style": "set.style",
+                "cells": "set.cells",
+                "coloring": "set.coloring",
+                "sides": "set.sides",
+                "readings": "set.readings",
+                "clip": "set.clip"
+              }
             },
             {
               "number": "item.peak",
@@ -230,6 +365,22 @@
                 "row": [
                   { "text": "{item.name}", "grow": 1, "if": "set.name" },
                   {
+                    "text": "Live",
+                    "style": "chip",
+                    "size": "XS",
+                    "state": "ok",
+                    "drop": 6,
+                    "if": { "all": ["set.live", { "value": "item.peak", "above": -100 }] }
+                  },
+                  {
+                    "text": "No sound",
+                    "style": "chip",
+                    "size": "XS",
+                    "state": "off",
+                    "drop": 6,
+                    "if": { "all": ["set.live", { "value": "item.peak", "missing": true }] }
+                  },
+                  {
                     "text": "Muted",
                     "style": "chip",
                     "size": "XS",
@@ -266,10 +417,18 @@
               {
                 "meter": "item.meter",
                 "min": "set.floor",
-                "levels": { "warning": -20, "danger": -9 },
+                "levels": { "warning": "set.amber", "danger": "set.red" },
                 "response": "set.response",
                 "linger": "set.linger",
-                "axis": "set.axis"
+                "axis": "set.axis",
+                "look": {
+                  "style": "set.style",
+                  "cells": "set.cells",
+                  "coloring": "set.coloring",
+                  "sides": "set.sides",
+                  "readings": "set.readings",
+                  "clip": "set.clip"
+                }
               }
             ],
             "gap": 4
@@ -296,6 +455,32 @@
               "if": "!audio.devices.{set.device}.id"
             },
             {
+              "text": "Live",
+              "style": "chip",
+              "size": "XS",
+              "state": "ok",
+              "if": {
+                "all": [
+                  "set.live",
+                  { "value": "audio.devices.{set.device}.peak", "above": -100 },
+                  "audio.devices.{set.device}.id"
+                ]
+              }
+            },
+            {
+              "text": "No sound",
+              "style": "chip",
+              "size": "XS",
+              "state": "off",
+              "if": {
+                "all": [
+                  "set.live",
+                  { "value": "audio.devices.{set.device}.peak", "missing": true },
+                  "audio.devices.{set.device}.id"
+                ]
+              }
+            },
+            {
               "text": "Muted",
               "style": "chip",
               "size": "XS",
@@ -311,17 +496,43 @@
           "number": "audio.devices.{set.device}.peak",
           "size": "XXL",
           "grow": 1,
-          "if": { "all": ["set.details", "audio.devices.{set.device}.peak"] },
+          "if": {
+            "all": [
+              "set.details",
+              "audio.devices.{set.device}.peak",
+              { "value": "set.style", "is": ["theme", "segments"] }
+            ]
+          },
           "drop": 3
+        },
+        {
+          "number": "audio.devices.{set.device}.peak",
+          "size": "L",
+          "if": {
+            "all": [
+              "set.details",
+              "audio.devices.{set.device}.peak",
+              { "value": "set.style", "is": ["needle", "ring", "mirror", "scroll"] }
+            ]
+          },
+          "drop": 4
         },
         {
           "meter": "audio.devices.{set.device}.meter",
           "grow": 1,
           "min": "set.floor",
-          "levels": { "warning": -20, "danger": -9 },
+          "levels": { "warning": "set.amber", "danger": "set.red" },
           "response": "set.response",
           "linger": "set.linger",
-          "axis": "set.axis"
+          "axis": "set.axis",
+          "look": {
+            "style": "set.style",
+            "cells": "set.cells",
+            "coloring": "set.coloring",
+            "sides": "set.sides",
+            "readings": "set.readings",
+            "clip": "set.clip"
+          }
         },
         {
           "row": [

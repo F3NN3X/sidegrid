@@ -1,6 +1,7 @@
-import type { CSSProperties } from "react";
+import { type CSSProperties, useMemo } from "react";
 import type { Bar, StateWord } from "../../../formats/types";
 import { both } from "../../actions/use";
+import { useRead } from "../../read";
 import type { Scope, Shown } from "../../scope";
 import type { Look } from "../../values/readers";
 import { roleOf } from "../../values/reading";
@@ -29,8 +30,24 @@ function waving(node: HTMLElement) {
   };
 }
 
+/** The most blocks there are. */
+const MOST = 20;
+/** How many blocks it has, as the widget says or a value does. */
+function useBlocks({ blocks }: Bar, scope: Scope): number | undefined {
+  const read = useMemo(() => {
+    if (typeof blocks !== "string") return () => blocks;
+    const raw = scope.raw(blocks);
+    return (look: Look) => {
+      const { value } = raw(look);
+      return typeof value === "number" && value >= 2 ? Math.min(Math.round(value), MOST) : undefined;
+    };
+  }, [blocks, scope]);
+  return useRead(scope, read);
+}
+
 export function BarElement({ spec, scope }: { spec: Bar; scope: Scope }) {
-  const { blocks, do: command } = spec;
+  const { do: command } = spec;
+  const blocks = useBlocks(spec, scope);
   const isWave = spec.wave === true && !blocks && !spec.upright;
   let moved: ReturnType<typeof dragged> | undefined;
   const start = (node: HTMLDivElement) => {
@@ -67,6 +84,7 @@ export function BarElement({ spec, scope }: { spec: Bar; scope: Scope }) {
       data-dragging={command ? "" : undefined}
       data-part={blocks ? undefined : "bar"}
       data-blocks={blocks ? "" : undefined}
+      data-tight={blocks && typeof spec.blocks === "string" ? "" : undefined}
       {...common(spec)}
       data-size={spec.size ?? "M"}
       data-upright={spec.upright ? "" : undefined}

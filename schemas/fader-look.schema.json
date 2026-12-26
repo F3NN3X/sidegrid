@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FaderLook",
+  "description": "How a fader is drawn on this widget. What is left out is as the theme has it, and so is a word that isn't known, such as theme.",
+  "type": "object",
+  "properties": {
+    "style": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "round",
+            "cap",
+            "segments"
+          ]
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "round has a round knob and cap a flat one, as on a mixer. segments has no knob: it is a column of cells that are lit up to the value, the theme's own where its bars have some."
+    },
+    "hollow": {
+      "$ref": "switch-or-name.schema.json",
+      "description": "Of round and cap: the track isn't filled up to the knob."
+    }
+  },
+  "additionalProperties": false,
+  "minProperties": 1
+}

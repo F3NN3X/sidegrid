@@ -46,6 +46,89 @@
 .fader > .slide[data-drawing] > i {
   display: none;
 }
+/* What the widget wants instead of the theme's: a round knob, or a flat one with a line, as on a mixer. */
+.fader > .slide[data-style="round"] .knob {
+  --knob: 24px;
+  inset-inline-start: calc(50% - var(--knob) / 2);
+  bottom: calc(var(--share, 0) * (100% - var(--knob)));
+  width: var(--knob);
+  height: var(--knob);
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 40%);
+}
+.fader > .slide[data-style="round"] .track {
+  inset-block: 12px;
+}
+.fader > .slide[data-style="cap"] .track {
+  inset-block: 10px;
+  inset-inline-start: calc(50% - 3px);
+  width: 6px;
+}
+.fader > .slide[data-style="cap"] .knob {
+  inset-inline-start: calc(50% - min(50%, 17px));
+  bottom: calc(var(--share, 0) * (100% - 20px));
+  width: min(100%, 34px);
+  height: 20px;
+  border-radius: 3px;
+  background: linear-gradient(var(--text-text) 45%, var(--own-card) 45% 55%, var(--text-text) 55%);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 45%);
+}
+.fader > .slide[data-hollow] .track > i {
+  display: none;
+}
+/* A column of cells, lit up to where it stands. */
+.fader > .slide[data-style="segments"] {
+  & > .knob {
+    display: none;
+  }
+  & > .track {
+    inset-block: 0;
+    inset-inline-start: calc(50% - min(50%, 14px));
+    width: min(100%, 28px);
+    border-radius: 0;
+    background: var(--cell-off) 0 100% / 100% calc(100% / var(--count));
+  }
+  & > .track > i {
+    height: 100%;
+    background: var(--cell-lit) 0 100% / 100% calc(100% / var(--count));
+    clip-path: inset(calc((1 - var(--lit, 0)) * 100%) 0 0);
+  }
+}
+.fader[data-role="off"] > .slide[data-style="segments"] > .track > i {
+  background: var(--shape-level);
+  mask: var(--cell-lit) 0 100% / 100% calc(100% / var(--count));
+}
+/* The numbers at its left. --low and --high: where the middle of the handle is then. */
+.fader .scale {
+  display: none;
+}
+.fader[data-scaled] {
+  --letters: clamp(11px, calc(11px * var(--text)), 15px);
+  & > .slide {
+    width: calc(100% - var(--letters) * 2.7);
+    margin-inline-start: calc(var(--letters) * 2.7);
+  }
+  & .scale {
+    display: block;
+    font-size: var(--letters);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  & .scale > * {
+    position: absolute;
+    inset-inline-end: 100%;
+    top: calc(var(--low, 100%) + (var(--high, 0%) - var(--low, 100%)) * var(--at));
+    transform: translateY(-50%);
+  }
+  & .scale > span {
+    padding-inline-end: 7px;
+  }
+  & .scale > b {
+    width: 5px;
+    height: 1px;
+    background: currentcolor;
+  }
+}
 .fader > input {
   position: absolute;
   inset: 0;

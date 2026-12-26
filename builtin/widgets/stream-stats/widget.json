@@ -3,23 +3,8 @@
   "title": "Stream stats",
   "about": "How your stream does: who watches on Twitch and YouTube, and the speed, frame rate and lost frames from OBS. Meld Studio says only that you are live.",
   "icon": "chart",
-  "size": {
-    "min": {
-      "width": 300,
-      "height": 130
-    },
-    "usual": {
-      "width": 480,
-      "height": 320
-    }
-  },
-  "needs": {
-    "any": [
-      "onair.{set.program}.streaming",
-      "twitch.live",
-      "youtube.live"
-    ]
-  },
+  "size": { "min": { "width": 300, "height": 130 }, "usual": { "width": 480, "height": 320 } },
+  "needs": { "any": ["onair.{set.program}.streaming", "twitch.live", "youtube.live"] },
   "idle": "Not live now",
   "hint": "OBS, Meld Studio, Twitch and YouTube are connected under Connections",
   "settings": [
@@ -44,21 +29,33 @@
     },
     {
       "type": "switch",
+      "id": "sum",
+      "title": "Viewers as one number",
+      "hint": "Twitch and YouTube together.",
+      "if": "set.viewers",
+      "default": false
+    },
+    {
+      "type": "switch",
       "id": "trend",
       "title": "Over time",
       "default": true,
       "hint": "The viewers and the speed as graphs."
+    },
+    {
+      "type": "number",
+      "id": "minutes",
+      "title": "Minutes in the graphs",
+      "if": "set.trend",
+      "step": 5,
+      "min": 5,
+      "max": 360,
+      "default": 60
     }
   ],
   "view": {
     "col": [
-      {
-        "heading": "Stream",
-        "icon": "chart",
-        "id": "heading",
-        "optional": "Heading",
-        "drop": 6
-      },
+      { "heading": "Stream", "icon": "chart", "id": "heading", "optional": "Heading", "drop": 6 },
       {
         "row": [
           {
@@ -71,10 +68,8 @@
               "all": [
                 "set.viewers",
                 "twitch.live",
-                {
-                  "value": "twitch.viewers",
-                  "above": -1
-                }
+                { "value": "twitch.viewers", "above": -1 },
+                "!set.sum"
               ]
             }
           },
@@ -88,26 +83,22 @@
               "all": [
                 "set.viewers",
                 "youtube.live",
-                {
-                  "value": "youtube.viewers",
-                  "above": -1
-                }
+                { "value": "youtube.viewers", "above": -1 },
+                "!set.sum"
               ]
             }
+          },
+          {
+            "stat": "chat.viewers",
+            "label": "Viewers",
+            "over": true,
+            "size": "L",
+            "grow": 1,
+            "if": { "all": ["set.sum", { "value": "chat.viewers", "above": -1 }] }
           }
         ],
         "gap": 16,
-        "if": {
-          "all": [
-            "set.viewers",
-            {
-              "any": [
-                "twitch.live",
-                "youtube.live"
-              ]
-            }
-          ]
-        }
+        "if": { "all": ["set.viewers", { "any": ["twitch.live", "youtube.live"] }] }
       },
       {
         "row": [
@@ -116,10 +107,7 @@
             "label": "Speed",
             "over": true,
             "grow": 1,
-            "if": {
-              "value": "onair.{set.program}.bitrate",
-              "above": -1
-            },
+            "if": { "value": "onair.{set.program}.bitrate", "above": -1 },
             "id": "speed",
             "optional": "Speed",
             "drop": 1
@@ -129,10 +117,7 @@
             "label": "Frame rate",
             "over": true,
             "grow": 1,
-            "if": {
-              "value": "onair.{set.program}.fps",
-              "above": -1
-            },
+            "if": { "value": "onair.{set.program}.fps", "above": -1 },
             "id": "fps",
             "optional": "Frame rate",
             "drop": 4
@@ -142,10 +127,7 @@
             "label": "Lost",
             "over": true,
             "grow": 1,
-            "if": {
-              "value": "onair.{set.program}.dropped",
-              "above": -1
-            },
+            "if": { "value": "onair.{set.program}.dropped", "above": -1 },
             "id": "lost",
             "optional": "Lost",
             "drop": 2
@@ -155,10 +137,7 @@
             "label": "Time",
             "over": true,
             "grow": 1,
-            "if": {
-              "value": "onair.{set.program}.since",
-              "above": -1
-            },
+            "if": { "value": "onair.{set.program}.since", "above": -1 },
             "id": "time",
             "optional": "Time",
             "drop": 5,
@@ -175,12 +154,8 @@
         "grow": 1,
         "if": {
           "all": [
-            {
-              "any": ["!twitch.live", { "value": "twitch.viewers", "missing": true }]
-            },
-            {
-              "any": ["!youtube.live", { "value": "youtube.viewers", "missing": true }]
-            },
+            { "any": ["!twitch.live", { "value": "twitch.viewers", "missing": true }] },
+            { "any": ["!youtube.live", { "value": "youtube.viewers", "missing": true }] },
             {
               "any": [
                 "!onair.{set.program}.streaming",
@@ -204,12 +179,19 @@
               {
                 "text": "Speed, last hour",
                 "style": "label",
-                "size": "XS"
+                "size": "XS",
+                "if": { "value": "set.minutes", "is": 60 }
+              },
+              {
+                "text": "Speed, last {set.minutes} minutes",
+                "style": "label",
+                "size": "XS",
+                "if": { "value": "set.minutes", "not": 60 }
               },
               {
                 "trend": "onair.{set.program}.bitrate",
                 "min": 0,
-                "minutes": 60,
+                "minutes": "set.minutes",
                 "grow": 1
               }
             ],
@@ -218,72 +200,143 @@
             "if": {
               "all": [
                 "onair.{set.program}.streaming",
-                {
-                  "value": "onair.{set.program}.bitrate",
-                  "above": -1
-                }
+                { "value": "onair.{set.program}.bitrate", "above": -1 }
               ]
             }
           },
           {
             "col": [
-              { "text": "Twitch, last hour", "style": "label", "size": "XS" },
-              { "trend": "twitch.viewers", "min": 0, "minutes": 60, "grow": 1 }
+              {
+                "text": "Twitch, last hour",
+                "style": "label",
+                "size": "XS",
+                "if": { "value": "set.minutes", "is": 60 }
+              },
+              {
+                "text": "Twitch, last {set.minutes} minutes",
+                "style": "label",
+                "size": "XS",
+                "if": { "value": "set.minutes", "not": 60 }
+              },
+              { "trend": "twitch.viewers", "min": 0, "minutes": "set.minutes", "grow": 1 }
             ],
             "gap": 2,
             "grow": 1,
             "if": {
               "all": [
                 "set.viewers",
-                { "value": "twitch.viewers", "above": -1 }, "twitch.live",
-                { "value": "youtube.viewers", "above": -1 }, "youtube.live"
+                { "value": "twitch.viewers", "above": -1 },
+                "twitch.live",
+                { "value": "youtube.viewers", "above": -1 },
+                "youtube.live",
+                "!set.sum"
               ]
             }
           },
           {
             "col": [
-              { "text": "YouTube, last hour", "style": "label", "size": "XS" },
-              { "trend": "youtube.viewers", "min": 0, "minutes": 60, "grow": 1 }
+              {
+                "text": "YouTube, last hour",
+                "style": "label",
+                "size": "XS",
+                "if": { "value": "set.minutes", "is": 60 }
+              },
+              {
+                "text": "YouTube, last {set.minutes} minutes",
+                "style": "label",
+                "size": "XS",
+                "if": { "value": "set.minutes", "not": 60 }
+              },
+              { "trend": "youtube.viewers", "min": 0, "minutes": "set.minutes", "grow": 1 }
             ],
             "gap": 2,
             "grow": 1,
             "if": {
               "all": [
                 "set.viewers",
-                { "value": "twitch.viewers", "above": -1 }, "twitch.live",
-                { "value": "youtube.viewers", "above": -1 }, "youtube.live"
+                { "value": "twitch.viewers", "above": -1 },
+                "twitch.live",
+                { "value": "youtube.viewers", "above": -1 },
+                "youtube.live",
+                "!set.sum"
               ]
             }
           },
           {
             "col": [
-              { "text": "Viewers, last hour", "style": "label", "size": "XS" },
-              { "trend": "twitch.viewers", "min": 0, "minutes": 60, "grow": 1 }
+              {
+                "text": "Viewers, last hour",
+                "style": "label",
+                "size": "XS",
+                "if": { "value": "set.minutes", "is": 60 }
+              },
+              {
+                "text": "Viewers, last {set.minutes} minutes",
+                "style": "label",
+                "size": "XS",
+                "if": { "value": "set.minutes", "not": 60 }
+              },
+              { "trend": "twitch.viewers", "min": 0, "minutes": "set.minutes", "grow": 1 }
             ],
             "gap": 2,
             "grow": 1,
             "if": {
               "all": [
                 "set.viewers",
-                { "value": "twitch.viewers", "above": -1 }, "twitch.live",
-                { "any": ["!youtube.live", { "value": "youtube.viewers", "missing": true }] }
+                { "value": "twitch.viewers", "above": -1 },
+                "twitch.live",
+                { "any": ["!youtube.live", { "value": "youtube.viewers", "missing": true }] },
+                "!set.sum"
               ]
             }
           },
           {
             "col": [
-              { "text": "Viewers, last hour", "style": "label", "size": "XS" },
-              { "trend": "youtube.viewers", "min": 0, "minutes": 60, "grow": 1 }
+              {
+                "text": "Viewers, last hour",
+                "style": "label",
+                "size": "XS",
+                "if": { "value": "set.minutes", "is": 60 }
+              },
+              {
+                "text": "Viewers, last {set.minutes} minutes",
+                "style": "label",
+                "size": "XS",
+                "if": { "value": "set.minutes", "not": 60 }
+              },
+              { "trend": "youtube.viewers", "min": 0, "minutes": "set.minutes", "grow": 1 }
             ],
             "gap": 2,
             "grow": 1,
             "if": {
               "all": [
                 "set.viewers",
-                { "value": "youtube.viewers", "above": -1 }, "youtube.live",
-                { "any": ["!twitch.live", { "value": "twitch.viewers", "missing": true }] }
+                { "value": "youtube.viewers", "above": -1 },
+                "youtube.live",
+                { "any": ["!twitch.live", { "value": "twitch.viewers", "missing": true }] },
+                "!set.sum"
               ]
             }
+          },
+          {
+            "col": [
+              {
+                "text": "Viewers, last hour",
+                "style": "label",
+                "size": "XS",
+                "if": { "value": "set.minutes", "is": 60 }
+              },
+              {
+                "text": "Viewers, last {set.minutes} minutes",
+                "style": "label",
+                "size": "XS",
+                "if": { "value": "set.minutes", "not": 60 }
+              },
+              { "trend": "chat.viewers", "min": 0, "minutes": "set.minutes", "grow": 1 }
+            ],
+            "gap": 2,
+            "grow": 1,
+            "if": { "all": ["set.viewers", "set.sum", { "value": "chat.viewers", "above": -1 }] }
           }
         ],
         "gap": 14,
@@ -297,10 +350,7 @@
                 {
                   "all": [
                     "onair.{set.program}.streaming",
-                    {
-                      "value": "onair.{set.program}.bitrate",
-                      "above": -1
-                    }
+                    { "value": "onair.{set.program}.bitrate", "above": -1 }
                   ]
                 },
                 {
@@ -308,24 +358,8 @@
                     "set.viewers",
                     {
                       "any": [
-                        {
-                          "all": [
-                            "twitch.live",
-                            {
-                              "value": "twitch.viewers",
-                              "above": -1
-                            }
-                          ]
-                        },
-                        {
-                          "all": [
-                            "youtube.live",
-                            {
-                              "value": "youtube.viewers",
-                              "above": -1
-                            }
-                          ]
-                        }
+                        { "all": ["twitch.live", { "value": "twitch.viewers", "above": -1 }] },
+                        { "all": ["youtube.live", { "value": "youtube.viewers", "above": -1 }] }
                       ]
                     }
                   ]

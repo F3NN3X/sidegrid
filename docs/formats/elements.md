@@ -120,8 +120,8 @@ What an element that holds others may have.
 | `gap` | number (0 to 40) | The space between them. | no |
 | `align` | `start`, `center` or `end` | Across the direction they lie in. | no |
 | `justify` | `start`, `center`, `end` or `between` | Along the direction they lie in. | no |
-| `box` | `tile` or `plain` | A surface of its own. plain shows it only while it has a state, such as today in a month. | no |
-| `tint` | [ValueName](README.md#valuename) | A colour from the data for the tile, such as a team's. Without a box what is in it takes the colour, and nothing is behind it. | no |
+| `box` | `tile` or `plain` or [ValueName](README.md#valuename) | A surface of its own. plain shows it only while it has a state, such as today in a month. A value that holds another word than these is no surface. | no |
+| `tint` | [ValueName](README.md#valuename) | A colour from the data for the tile, such as a team's, or, from a setting, a number from 1 to 6 for one of the theme's six. Without a box what is in it takes the colour, and nothing is behind it. | no |
 | `backdrop` | [Backdrop](widget.md#backdrop) | A picture from the data, behind what is in it. | no |
 
 ## ElementTouch
@@ -298,7 +298,7 @@ It starts with the word `bar`.
 | --- | --- | --- | --- |
 | `bar` | [ValueName](README.md#valuename) | The value that fills it. | yes |
 | `upright` | `true` or `false` | Stands instead of lies. | no |
-| `blocks` | whole number (2 to 20) | Made of so many blocks. The last one that is filled can be so in part. | no |
+| `blocks` | whole number (2 to 20) or [ValueName](README.md#valuename) | Made of so many blocks, up to 20. The last one that is filled can be so in part. A value below 2 stands for none. | no |
 | `wave` | `true` or `false` | Drawn as a wave of sound, for the place in a track. | no |
 
 It also takes everything in [ElementCommon](#elementcommon), [ElementSize](#elementsize), [ElementState](#elementstate), [ElementReading](#elementreading), [ElementFormat](#elementformat) and [ElementCommand](#elementcommand).
@@ -342,6 +342,7 @@ It starts with the word `meter`.
 | `curve` | `even` or `console` or [ValueName](README.md#valuename) | How its dB are spread. even has the same room for each, and is what it does when this is left out. console has more room near 0 dB, where it matters, as on a mixer. | no |
 | `linger` | number (0 to 10) or [ValueName](README.md#valuename) | How many seconds a line stays where it was loudest, before it falls. 0 or left out: no line. | no |
 | `axis` | [SwitchOrName](README.md#switchorname) | Shows the numbers of its scale beside it, in dB. | no |
+| `look` | [MeterLook](widget.md#meterlook) | How it is drawn, where the widget says so instead of the theme. | no |
 
 It also takes everything in [ElementCommon](#elementcommon).
 
@@ -476,7 +477,7 @@ It starts with the word `repeat`.
 | `fill` | `true` or `false` | Shares all the height there is. | no |
 | `aligned` | `true` or `false` | With fill: the first part of each item, such as a ring, is as high as that of those beside it, and what follows begins on the same line. as is a column of two parts then, or of such a column for each kind of item. A column with one part has the room of both. | no |
 | `gap` | number (0 to 40) | The space between them. | no |
-| `wide` | number (8 to 1000) | With auto or all: how wide each is at least, in px. | no |
+| `wide` | number (8 to 1000) or [ValueName](README.md#valuename) | With auto or all: how wide each is at least, in px. | no |
 
 It also takes everything in [ElementCommon](#elementcommon), [ElementState](#elementstate) and [ElementList](#elementlist).
 
@@ -635,6 +636,8 @@ It starts with the word `fader`.
 | --- | --- | --- | --- |
 | `fader` | [ValueName](README.md#valuename) | The value it shows and changes. | yes |
 | `label` | [Template](README.md#template) | Left out, the value's own name. | no |
+| `look` | [FaderLook](widget.md#faderlook) | How it is drawn, where the widget says so instead of the theme. | no |
+| `axis` | [SwitchOrName](README.md#switchorname) | Shows the numbers of its scale beside it, from its lowest to its highest. | no |
 
 It also takes everything in [ElementCommon](#elementcommon), [ElementState](#elementstate), [ElementReading](#elementreading), [ElementFormat](#elementformat) and [ElementCommand](#elementcommand).
 
