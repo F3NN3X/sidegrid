@@ -58,10 +58,17 @@
       "maximum": 40
     },
     "wide": {
-      "type": "number",
-      "description": "With auto or all: how wide each is at least, in px.",
-      "minimum": 8,
-      "maximum": 1000
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 1000
+        },
+        {
+          "$ref": "../value-name.schema.json"
+        }
+      ],
+      "description": "With auto or all: how wide each is at least, in px."
     }
   },
   "required": [

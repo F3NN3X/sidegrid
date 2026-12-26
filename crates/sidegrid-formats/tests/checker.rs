@@ -925,6 +925,13 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
             "view",
             "needs \"box\": \"tile\"",
         ),
+        // A choice that can be no surface
+        mistake(
+            Everything,
+            vec![("/view/box", Some(json!("set.league")))],
+            "view",
+            "needs \"box\": \"tile\"",
+        ),
         // Time zones: written out, by an option, and by its default
         mistake(
             Everything,

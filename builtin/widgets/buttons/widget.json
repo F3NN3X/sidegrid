@@ -27,6 +27,14 @@
         { "type": "action", "id": "hold", "title": "When held" },
         {
           "type": "choice",
+          "id": "muted",
+          "title": "Lit while muted",
+          "hint": "An output, a microphone or an app of this PC. To mute it with the key, choose that under When touched too.",
+          "from": "audio.channels",
+          "default": ""
+        },
+        {
+          "type": "choice",
           "id": "obs",
           "title": "OBS key",
           "hint": "Lights up with OBS, and says when OBS isn't running. What it does is chosen under When touched.",
@@ -113,7 +121,12 @@
             {
               "symbol": "mic",
               "size": "L",
-              "if": { "all": ["!item.icon", "!item.title", { "value": "item.obs", "is": "mic" }] }
+              "if": { "all": ["!item.icon", "!item.title", { "value": "item.obs", "is": "mic" }, "!obs.muted"] }
+            },
+            {
+              "symbol": "mute",
+              "size": "L",
+              "if": { "all": ["!item.icon", "!item.title", { "value": "item.obs", "is": "mic" }, "obs.muted"] }
             },
             {
               "symbol": "refresh",
@@ -123,7 +136,42 @@
             {
               "symbol": "bolt",
               "size": "L",
-              "if": { "all": ["!item.icon", "!item.title", "!item.obs", { "any": ["item.do", "item.hold"] }] }
+              "if": {
+                "all": ["!item.icon", "!item.title", "!item.obs", { "any": ["item.do", "item.hold"] }, "!item.muted"]
+              }
+            },
+            {
+              "symbol": "mute",
+              "size": "L",
+              "if": {
+                "all": ["!item.icon", "!item.title", "!item.obs", "item.muted", "audio.channels.{item.muted}.muted"]
+              }
+            },
+            {
+              "symbol": "volume",
+              "size": "L",
+              "if": {
+                "all": [
+                  "!item.icon",
+                  "!item.title",
+                  "!item.obs",
+                  "item.muted",
+                  { "value": "audio.channels.{item.muted}.muted", "is": false }
+                ]
+              }
+            },
+            {
+              "symbol": "bolt",
+              "size": "L",
+              "if": {
+                "all": [
+                  "!item.icon",
+                  "!item.title",
+                  "!item.obs",
+                  "item.muted",
+                  { "value": "audio.channels.{item.muted}.muted", "missing": true }
+                ]
+              }
             },
             {
               "text": "{item.title}",
@@ -184,7 +232,8 @@
                 },
                 { "all": [{ "value": "item.obs", "is": "stream" }, "obs.streaming"] },
                 { "all": [{ "value": "item.obs", "is": "record" }, "obs.recording"] },
-                { "all": [{ "value": "item.obs", "is": "mic" }, "obs.muted"] }
+                { "all": [{ "value": "item.obs", "is": "mic" }, "obs.muted"] },
+                { "all": ["item.muted", "audio.channels.{item.muted}.muted"] }
               ]
             }
           },
@@ -222,7 +271,12 @@
             {
               "symbol": "mic",
               "size": "L",
-              "if": { "all": ["!item.icon", "!item.title", { "value": "item.obs", "is": "mic" }] }
+              "if": { "all": ["!item.icon", "!item.title", { "value": "item.obs", "is": "mic" }, "!obs.muted"] }
+            },
+            {
+              "symbol": "mute",
+              "size": "L",
+              "if": { "all": ["!item.icon", "!item.title", { "value": "item.obs", "is": "mic" }, "obs.muted"] }
             },
             {
               "symbol": "refresh",
@@ -232,7 +286,42 @@
             {
               "symbol": "bolt",
               "size": "L",
-              "if": { "all": ["!item.icon", "!item.title", "!item.obs", { "any": ["item.do", "item.hold"] }] }
+              "if": {
+                "all": ["!item.icon", "!item.title", "!item.obs", { "any": ["item.do", "item.hold"] }, "!item.muted"]
+              }
+            },
+            {
+              "symbol": "mute",
+              "size": "L",
+              "if": {
+                "all": ["!item.icon", "!item.title", "!item.obs", "item.muted", "audio.channels.{item.muted}.muted"]
+              }
+            },
+            {
+              "symbol": "volume",
+              "size": "L",
+              "if": {
+                "all": [
+                  "!item.icon",
+                  "!item.title",
+                  "!item.obs",
+                  "item.muted",
+                  { "value": "audio.channels.{item.muted}.muted", "is": false }
+                ]
+              }
+            },
+            {
+              "symbol": "bolt",
+              "size": "L",
+              "if": {
+                "all": [
+                  "!item.icon",
+                  "!item.title",
+                  "!item.obs",
+                  "item.muted",
+                  { "value": "audio.channels.{item.muted}.muted", "missing": true }
+                ]
+              }
             },
             {
               "text": "{item.title}",
@@ -293,7 +382,8 @@
                 },
                 { "all": [{ "value": "item.obs", "is": "stream" }, "obs.streaming"] },
                 { "all": [{ "value": "item.obs", "is": "record" }, "obs.recording"] },
-                { "all": [{ "value": "item.obs", "is": "mic" }, "obs.muted"] }
+                { "all": [{ "value": "item.obs", "is": "mic" }, "obs.muted"] },
+                { "all": ["item.muted", "audio.channels.{item.muted}.muted"] }
               ]
             }
           },

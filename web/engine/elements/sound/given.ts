@@ -39,3 +39,8 @@ export function wordOf<T extends string>(
 const less = typeof matchMedia === "undefined" ? undefined : matchMedia("(prefers-reduced-motion: reduce)");
 /** Whether the user wants less movement: then a level is where it was read, and nothing moves in between. */
 export const isCalm = () => less?.matches === true;
+/** Tells each time that is another. Gives what ends it. */
+export function onCalm(tell: () => void): () => void {
+  less?.addEventListener("change", tell);
+  return () => less?.removeEventListener("change", tell);
+}

@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MeterLook",
+  "description": "How a meter is drawn on this widget. What is left out is as the theme has its bars, and so is a word that isn't known, such as theme. What a style has no use for does nothing.",
+  "type": "object",
+  "properties": {
+    "style": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "bars",
+            "segments",
+            "needle",
+            "ring",
+            "mirror",
+            "scroll"
+          ]
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "How it is drawn. bars are two bars. segments are made of cells that are lit or not, the theme's own where its bars have some. needle has a dial for each side, and ring one ring in the other, the left one outside. mirror goes both ways from the middle, left and right. scroll is how loud it was in the last seconds, and runs to the left."
+    },
+    "cells": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 64
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "How many cells segments has, and mirror on each side. 0 or left out: as many as there is room for."
+    },
+    "coloring": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "one",
+            "levels",
+            "ramp",
+            "thermal",
+            "viridis",
+            "magma",
+            "ice",
+            "synth",
+            "mono"
+          ]
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "Colours that lie still along the whole of it, so that louder sound reaches further into them. one is the colour of what stands out all the way, levels goes from the theme's ok to warning and danger, ramp has what stands out, series-2 and series-3, and the others have colours of their own. Left out, it changes colour at its levels."
+    },
+    "sides": {
+      "$ref": "switch-or-name.schema.json",
+      "description": "Writes L and R beside the two sides."
+    },
+    "readings": {
+      "$ref": "switch-or-name.schema.json",
+      "description": "Writes how loud each side is, in dB. With linger it is where it was loudest."
+    },
+    "clip": {
+      "$ref": "switch-or-name.schema.json",
+      "description": "A light that is red for ten seconds after the sound was as loud as it gets."
+    }
+  },
+  "additionalProperties": false,
+  "minProperties": 1
+}

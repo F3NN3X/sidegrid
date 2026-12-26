@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Wave Link mixer",
-  "about": "The channels and mixes of Elgato Wave Link, each with a fader, a mute key and its sound level. In rows or as upright faders.",
+  "about": "The channels, mixes and microphones of Elgato Wave Link, each with a fader, a mute key and its sound level. In rows or as upright faders.",
   "icon": "sliders",
   "size": { "min": { "width": 240, "height": 180 }, "usual": { "width": 640, "height": 300 } },
   "needs": "wavelink.connected",
@@ -22,12 +22,14 @@
       "type": "choice",
       "id": "show",
       "title": "Show",
-      "hint": "Both need a large card: a low one shows the channels only.",
+      "hint": "More than one kind needs a large card: a low one shows the channels only.",
       "default": "channels",
       "options": [
         { "value": "channels", "title": "Channels" },
         { "value": "mixes", "title": "Mixes" },
-        { "value": "both", "title": "Channels and mixes" }
+        { "value": "both", "title": "Channels and mixes" },
+        { "value": "inputs", "title": "Microphones" },
+        { "value": "all", "title": "Channels, mixes and microphones" }
       ]
     },
     {
@@ -35,7 +37,7 @@
       "id": "channels",
       "title": "Your channels",
       "hint": "Your own names and icons, and the order when only these are shown.",
-      "if": { "value": "set.show", "is": ["both", "channels"] },
+      "if": { "value": "set.show", "is": ["both", "channels", "all"] },
       "key": "channel",
       "max": 24,
       "fields": [
@@ -48,6 +50,16 @@
         },
         { "type": "text", "id": "name", "title": "Name", "default": "", "max": 40 },
         { "type": "icon", "id": "icon", "title": "Icon", "default": "" },
+        {
+          "type": "number",
+          "id": "color",
+          "title": "Colour",
+          "hint": "One of the theme's six colours, for its icon, its fader and its meter. 0 is none.",
+          "min": 0,
+          "max": 6,
+          "step": 1,
+          "default": 0
+        },
         { "type": "text", "id": "note", "title": "Line under the name", "default": "", "max": 60 }
       ],
       "default": []
@@ -57,7 +69,7 @@
       "id": "mixes",
       "title": "Your mixes",
       "hint": "Your own names and icons, and the order when only these are shown.",
-      "if": { "value": "set.show", "is": ["both", "mixes"] },
+      "if": { "value": "set.show", "is": ["both", "mixes", "all"] },
       "key": "channel",
       "max": 24,
       "fields": [
@@ -70,6 +82,16 @@
         },
         { "type": "text", "id": "name", "title": "Name", "default": "", "max": 40 },
         { "type": "icon", "id": "icon", "title": "Icon", "default": "" },
+        {
+          "type": "number",
+          "id": "color",
+          "title": "Colour",
+          "hint": "One of the theme's six colours, for its icon, its fader and its meter. 0 is none.",
+          "min": 0,
+          "max": 6,
+          "step": 1,
+          "default": 0
+        },
         { "type": "text", "id": "note", "title": "Line under the name", "default": "", "max": 60 }
       ],
       "default": []
@@ -79,9 +101,15 @@
       "id": "others",
       "title": "Also those that aren't in your lists",
       "hint": "Off: only yours, in your order. On: all of them, as they come.",
-      "if": { "any": ["set.channels", "set.mixes"] },
+      "if": {
+        "any": [
+          { "all": ["set.channels", { "value": "set.show", "is": ["channels", "both", "all"] }] },
+          { "all": ["set.mixes", { "value": "set.show", "is": ["mixes", "both", "all"] }] }
+        ]
+      },
       "default": true
     },
+    { "type": "switch", "id": "names", "title": "Names", "default": true },
     {
       "type": "choice",
       "id": "value",
@@ -93,27 +121,12 @@
         { "value": "off", "title": "No number" }
       ]
     },
-    { "type": "switch", "id": "names", "title": "Names", "default": true },
-    { "type": "switch", "id": "sub", "title": "Line under the name", "default": true },
-    {
-      "type": "switch",
-      "id": "icons",
-      "title": "Icons",
-      "default": true,
-      "hint": "Off, with Mute with a touch on: every key has the same speaker on it."
-    },
     {
       "type": "switch",
       "id": "mute",
       "title": "Mute with a touch",
       "hint": "The icon is the key.",
       "default": true
-    },
-    {
-      "type": "switch",
-      "id": "badge",
-      "title": "Say whether it is live or muted",
-      "default": false
     },
     {
       "type": "choice",
@@ -125,6 +138,178 @@
         { "value": "under", "title": "Under the fader" },
         { "value": "off", "title": "Off" }
       ]
+    },
+    {
+      "type": "choice",
+      "id": "surface",
+      "title": "Behind each",
+      "default": "none",
+      "options": [{ "value": "none", "title": "Nothing" }, { "value": "tile", "title": "A tile" }]
+    },
+    {
+      "type": "choice",
+      "id": "knob",
+      "title": "Faders",
+      "if": { "value": "set.view", "is": "strips" },
+      "default": "theme",
+      "options": [
+        { "value": "theme", "title": "As the theme" },
+        { "value": "round", "title": "Round knob" },
+        { "value": "cap", "title": "Flat knob, as on a mixer" },
+        { "value": "segments", "title": "LED cells" }
+      ]
+    },
+    {
+      "type": "switch",
+      "id": "solo",
+      "title": "Key that leaves only this one on",
+      "hint": "For channels: it mutes the others, and a second touch gives them back.",
+      "if": { "value": "set.show", "is": ["channels", "both", "all"] },
+      "default": false
+    },
+    {
+      "type": "switch",
+      "id": "icons",
+      "title": "Icons",
+      "default": true,
+      "hint": "Off, with Mute with a touch on: every key has the same speaker on it."
+    },
+    {
+      "type": "switch",
+      "id": "sub",
+      "title": "Line under the name",
+      "default": true,
+      "if": { "value": "set.show", "is": ["channels", "mixes", "both", "all"] }
+    },
+    {
+      "type": "switch",
+      "id": "badge",
+      "title": "Say whether it is live or muted",
+      "default": false
+    },
+    {
+      "type": "switch",
+      "id": "loud",
+      "title": "Loudest in dB",
+      "hint": "How loud it was at most, beside the volume.",
+      "default": false
+    },
+    {
+      "type": "switch",
+      "id": "hollow",
+      "title": "Not filled up to the knob",
+      "if": {
+        "all": [
+          { "value": "set.view", "is": "strips" },
+          { "value": "set.knob", "is": ["round", "cap"] }
+        ]
+      },
+      "default": false
+    },
+    {
+      "type": "switch",
+      "id": "numbers",
+      "title": "Numbers beside the faders",
+      "hint": "With these a channel needs to be wider.",
+      "if": { "value": "set.view", "is": "strips" },
+      "default": false
+    },
+    {
+      "type": "number",
+      "id": "wide",
+      "title": "Width of a channel",
+      "hint": "In px, at least. What has no room is counted below.",
+      "if": { "value": "set.view", "is": "strips" },
+      "step": 2,
+      "min": 48,
+      "max": 200,
+      "default": 58
+    },
+    {
+      "type": "number",
+      "id": "blocks",
+      "title": "Cells of the faders",
+      "hint": "0: as the theme has its bars.",
+      "if": { "value": "set.view", "is": "rows" },
+      "step": 1,
+      "min": 0,
+      "max": 20,
+      "default": 0
+    },
+    {
+      "type": "choice",
+      "id": "style",
+      "title": "Style of the meters",
+      "if": { "value": "set.meter", "not": "off" },
+      "default": "theme",
+      "options": [
+        { "value": "theme", "title": "As the theme" },
+        { "value": "segments", "title": "LED cells" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "coloring",
+      "title": "Colours of the meters",
+      "if": { "value": "set.meter", "not": "off" },
+      "default": "theme",
+      "options": [
+        { "value": "theme", "title": "Amber and red from their dB on" },
+        { "value": "one", "title": "One colour" },
+        { "value": "levels", "title": "Gradient: good, warning, wrong" },
+        { "value": "ramp", "title": "Gradient: your three colours" },
+        { "value": "thermal", "title": "Gradient: thermal" },
+        { "value": "viridis", "title": "Gradient: viridis" },
+        { "value": "magma", "title": "Gradient: magma" },
+        { "value": "ice", "title": "Gradient: ice" },
+        { "value": "synth", "title": "Gradient: synth" },
+        { "value": "mono", "title": "Gradient: grey" }
+      ]
+    },
+    {
+      "type": "number",
+      "id": "amber",
+      "title": "Amber from",
+      "if": {
+        "all": [
+          { "value": "set.meter", "not": "off" },
+          { "value": "set.coloring", "is": ["theme", "levels"] }
+        ]
+      },
+      "unit": "dB",
+      "min": -60,
+      "max": 0,
+      "default": -20
+    },
+    {
+      "type": "number",
+      "id": "red",
+      "title": "Red from",
+      "if": {
+        "all": [
+          { "value": "set.meter", "not": "off" },
+          { "value": "set.coloring", "is": ["theme", "levels"] }
+        ]
+      },
+      "unit": "dB",
+      "min": -60,
+      "max": 0,
+      "default": -9
+    },
+    {
+      "type": "switch",
+      "id": "axis",
+      "title": "Numbers on the meters",
+      "if": { "value": "set.meter", "not": "off" },
+      "default": false
+    },
+    {
+      "type": "switch",
+      "id": "clip",
+      "title": "Light when it is too loud",
+      "hint": "Red for ten seconds after the sound was as loud as it gets.",
+      "if": { "value": "set.meter", "not": "off" },
+      "default": false
     },
     {
       "type": "choice",
@@ -171,26 +356,6 @@
       "default": 0
     },
     {
-      "type": "number",
-      "id": "amber",
-      "title": "Amber from",
-      "if": { "value": "set.meter", "not": "off" },
-      "unit": "dB",
-      "min": -60,
-      "max": 0,
-      "default": -20
-    },
-    {
-      "type": "number",
-      "id": "red",
-      "title": "Red from",
-      "if": { "value": "set.meter", "not": "off" },
-      "unit": "dB",
-      "min": -60,
-      "max": 0,
-      "default": -9
-    },
-    {
       "type": "choice",
       "id": "curve",
       "title": "Meter scale",
@@ -200,25 +365,51 @@
         { "value": "even", "title": "Even" },
         { "value": "console", "title": "More room for loud sound" }
       ]
-    },
-    {
-      "type": "switch",
-      "id": "axis",
-      "title": "Numbers on the meters",
-      "if": {
-        "all": [{ "value": "set.view", "is": "rows" }, { "value": "set.meter", "not": "off" }]
-      },
-      "default": false
     }
   ],
   "presets": [
     { "id": "strips", "title": "Upright faders", "settings": { "view": "strips" } },
     { "id": "mixes", "title": "Mixes", "settings": { "show": "mixes" } },
-    { "id": "both", "title": "Channels and mixes", "settings": { "show": "both" } }
+    { "id": "both", "title": "Channels and mixes", "settings": { "show": "both" } },
+    { "id": "inputs", "title": "Microphones", "settings": { "show": "inputs" } },
+    {
+      "id": "console",
+      "title": "Mixer desk",
+      "settings": {
+        "view": "strips",
+        "surface": "tile",
+        "knob": "cap",
+        "numbers": true,
+        "style": "segments",
+        "wide": 104,
+        "sub": false,
+        "loud": true
+      }
+    },
+    {
+      "id": "cells",
+      "title": "LED cells",
+      "settings": {
+        "view": "strips",
+        "knob": "segments",
+        "style": "segments",
+        "solo": true,
+        "sub": false
+      }
+    }
   ],
   "pick": [
-    { "below": { "height": 280 }, "if": { "value": "set.show", "is": "both" }, "use": "channels" },
-    { "below": { "width": 560 }, "if": { "value": "set.show", "is": "both" }, "use": "rows" },
+    {
+      "below": { "height": 280 },
+      "if": { "value": "set.show", "is": ["both", "all"] },
+      "use": "channels"
+    },
+    {
+      "below": { "width": 560 },
+      "if": { "value": "set.show", "is": ["both", "all"] },
+      "use": "rows"
+    },
+    { "below": { "height": 210 }, "if": { "value": "set.show", "is": "inputs" }, "use": "inputs" },
     { "below": { "height": 210 }, "if": { "value": "set.show", "is": "mixes" }, "use": "mixes" },
     { "below": { "height": 210 }, "use": "rows" },
     {
@@ -243,14 +434,14 @@
           {
             "repeat": "set.channels",
             "across": "all",
-            "wide": 58,
+            "wide": "set.wide",
             "gap": 10,
             "grow": 2,
             "where": "wavelink.channels.{item.channel}.id",
             "empty": "None of those you listed is there",
             "if": {
               "all": [
-                { "value": "set.show", "is": ["both", "channels"] },
+                { "value": "set.show", "is": ["both", "channels", "all"] },
                 "set.channels",
                 "!set.others"
               ]
@@ -333,7 +524,9 @@
                       "do": "wavelink.level",
                       "with": { "channel": "{item.channel}" },
                       "state": { "off": "wavelink.channels.{item.channel}.muted" },
-                      "grow": 2
+                      "grow": 2,
+                      "axis": "set.numbers",
+                      "look": { "style": "set.knob", "hollow": "set.hollow" }
                     },
                     {
                       "meter": "wavelink.channels.{item.channel}.meter",
@@ -346,7 +539,13 @@
                       "response": "set.response",
                       "linger": "set.linger",
                       "if": { "value": "set.meter", "is": "beside" },
-                      "drop": 6
+                      "drop": 6,
+                      "axis": "set.axis",
+                      "look": {
+                        "style": "set.style",
+                        "coloring": "set.coloring",
+                        "clip": "set.clip"
+                      }
                     }
                   ],
                   "grow": 1,
@@ -362,7 +561,16 @@
                   "response": "set.response",
                   "linger": "set.linger",
                   "if": { "value": "set.meter", "is": "under" },
-                  "drop": 6
+                  "drop": 6,
+                  "axis": "set.axis",
+                  "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
+                },
+                {
+                  "number": "wavelink.channels.{item.channel}.peak",
+                  "size": "XS",
+                  "align": "center",
+                  "if": { "all": ["set.loud", "wavelink.channels.{item.channel}.peak"] },
+                  "drop": 7
                 },
                 {
                   "number": "wavelink.channels.{item.channel}.db",
@@ -459,21 +667,36 @@
                   "justify": "center",
                   "if": "set.mute",
                   "drop": 3
+                },
+                {
+                  "row": [
+                    {
+                      "button": "",
+                      "icon": "headphones",
+                      "tap": { "do": "wavelink.solo", "with": { "channel": "{item.channel}" } },
+                      "state": { "on": { "value": "wavelink.soloed", "is": "{item.channel}" } }
+                    }
+                  ],
+                  "justify": "center",
+                  "if": "set.solo",
+                  "drop": 4
                 }
               ],
-              "gap": 4
+              "gap": 4,
+              "tint": "item.color",
+              "box": "set.surface"
             }
           },
           {
             "repeat": "wavelink.channels",
             "across": "all",
-            "wide": 58,
+            "wide": "set.wide",
             "gap": 10,
             "grow": 2,
             "empty": "No channels in Wave Link",
             "if": {
               "all": [
-                { "value": "set.show", "is": ["both", "channels"] },
+                { "value": "set.show", "is": ["both", "channels", "all"] },
                 { "any": ["!set.channels", "set.others"] }
               ]
             },
@@ -546,7 +769,9 @@
                       "do": "wavelink.level",
                       "with": { "channel": "{item.id}" },
                       "state": { "off": "item.muted" },
-                      "grow": 2
+                      "grow": 2,
+                      "axis": "set.numbers",
+                      "look": { "style": "set.knob", "hollow": "set.hollow" }
                     },
                     {
                       "meter": "item.meter",
@@ -559,7 +784,13 @@
                       "response": "set.response",
                       "linger": "set.linger",
                       "if": { "value": "set.meter", "is": "beside" },
-                      "drop": 6
+                      "drop": 6,
+                      "axis": "set.axis",
+                      "look": {
+                        "style": "set.style",
+                        "coloring": "set.coloring",
+                        "clip": "set.clip"
+                      }
                     }
                   ],
                   "grow": 1,
@@ -575,7 +806,16 @@
                   "response": "set.response",
                   "linger": "set.linger",
                   "if": { "value": "set.meter", "is": "under" },
-                  "drop": 6
+                  "drop": 6,
+                  "axis": "set.axis",
+                  "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
+                },
+                {
+                  "number": "item.peak",
+                  "size": "XS",
+                  "align": "center",
+                  "if": { "all": ["set.loud", "item.peak"] },
+                  "drop": 7
                 },
                 {
                   "number": "item.db",
@@ -668,22 +908,41 @@
                   "justify": "center",
                   "if": "set.mute",
                   "drop": 3
+                },
+                {
+                  "row": [
+                    {
+                      "button": "",
+                      "icon": "headphones",
+                      "tap": { "do": "wavelink.solo", "with": { "channel": "{item.id}" } },
+                      "state": { "on": { "value": "wavelink.soloed", "is": "{item.id}" } }
+                    }
+                  ],
+                  "justify": "center",
+                  "if": "set.solo",
+                  "drop": 4
                 }
               ],
-              "gap": 4
+              "gap": 4,
+              "tint": "set.channels.{item.id}.color",
+              "box": "set.surface"
             }
           },
-          { "divider": true, "if": { "value": "set.show", "is": "both" } },
+          { "divider": true, "if": { "value": "set.show", "is": ["both", "all"] } },
           {
             "repeat": "set.mixes",
             "across": "all",
-            "wide": 58,
+            "wide": "set.wide",
             "gap": 10,
             "grow": 1,
             "where": "wavelink.mixes.{item.channel}.id",
             "empty": "None of those you listed is there",
             "if": {
-              "all": [{ "value": "set.show", "is": ["both", "mixes"] }, "set.mixes", "!set.others"]
+              "all": [
+                { "value": "set.show", "is": ["both", "mixes", "all"] },
+                "set.mixes",
+                "!set.others"
+              ]
             },
             "as": {
               "col": [
@@ -761,7 +1020,9 @@
                       "do": "wavelink.level",
                       "with": { "channel": "{item.channel}" },
                       "state": { "off": "wavelink.mixes.{item.channel}.muted" },
-                      "grow": 2
+                      "grow": 2,
+                      "axis": "set.numbers",
+                      "look": { "style": "set.knob", "hollow": "set.hollow" }
                     },
                     {
                       "meter": "wavelink.mixes.{item.channel}.meter",
@@ -774,7 +1035,13 @@
                       "response": "set.response",
                       "linger": "set.linger",
                       "if": { "value": "set.meter", "is": "beside" },
-                      "drop": 6
+                      "drop": 6,
+                      "axis": "set.axis",
+                      "look": {
+                        "style": "set.style",
+                        "coloring": "set.coloring",
+                        "clip": "set.clip"
+                      }
                     }
                   ],
                   "grow": 1,
@@ -790,7 +1057,16 @@
                   "response": "set.response",
                   "linger": "set.linger",
                   "if": { "value": "set.meter", "is": "under" },
-                  "drop": 6
+                  "drop": 6,
+                  "axis": "set.axis",
+                  "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
+                },
+                {
+                  "number": "wavelink.mixes.{item.channel}.peak",
+                  "size": "XS",
+                  "align": "center",
+                  "if": { "all": ["set.loud", "wavelink.mixes.{item.channel}.peak"] },
+                  "drop": 7
                 },
                 {
                   "number": "wavelink.mixes.{item.channel}.db",
@@ -889,19 +1165,21 @@
                   "drop": 3
                 }
               ],
-              "gap": 4
+              "gap": 4,
+              "tint": "item.color",
+              "box": "set.surface"
             }
           },
           {
             "repeat": "wavelink.mixes",
             "across": "all",
-            "wide": 58,
+            "wide": "set.wide",
             "gap": 10,
             "grow": 1,
             "empty": "No mixes in Wave Link",
             "if": {
               "all": [
-                { "value": "set.show", "is": ["both", "mixes"] },
+                { "value": "set.show", "is": ["both", "mixes", "all"] },
                 { "any": ["!set.mixes", "set.others"] }
               ]
             },
@@ -974,7 +1252,9 @@
                       "do": "wavelink.level",
                       "with": { "channel": "{item.id}" },
                       "state": { "off": "item.muted" },
-                      "grow": 2
+                      "grow": 2,
+                      "axis": "set.numbers",
+                      "look": { "style": "set.knob", "hollow": "set.hollow" }
                     },
                     {
                       "meter": "item.meter",
@@ -987,7 +1267,13 @@
                       "response": "set.response",
                       "linger": "set.linger",
                       "if": { "value": "set.meter", "is": "beside" },
-                      "drop": 6
+                      "drop": 6,
+                      "axis": "set.axis",
+                      "look": {
+                        "style": "set.style",
+                        "coloring": "set.coloring",
+                        "clip": "set.clip"
+                      }
                     }
                   ],
                   "grow": 1,
@@ -1003,7 +1289,16 @@
                   "response": "set.response",
                   "linger": "set.linger",
                   "if": { "value": "set.meter", "is": "under" },
-                  "drop": 6
+                  "drop": 6,
+                  "axis": "set.axis",
+                  "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
+                },
+                {
+                  "number": "item.peak",
+                  "size": "XS",
+                  "align": "center",
+                  "if": { "all": ["set.loud", "item.peak"] },
+                  "drop": 7
                 },
                 {
                   "number": "item.db",
@@ -1083,7 +1378,168 @@
                   "drop": 3
                 }
               ],
-              "gap": 4
+              "gap": 4,
+              "tint": "set.mixes.{item.id}.color",
+              "box": "set.surface"
+            }
+          },
+          { "divider": true, "if": { "value": "set.show", "is": "all" } },
+          {
+            "repeat": "wavelink.inputs",
+            "across": "all",
+            "wide": "set.wide",
+            "gap": 10,
+            "grow": 1,
+            "empty": "No microphones in Wave Link",
+            "if": { "value": "set.show", "is": ["inputs", "all"] },
+            "as": {
+              "col": [
+                {
+                  "row": [
+                    {
+                      "symbol": "mute",
+                      "size": "XS",
+                      "state": "off",
+                      "if": { "all": ["!set.mute", "!set.icons", "item.muted"] }
+                    },
+                    { "text": "{item.name}", "align": "center", "if": "set.names" }
+                  ],
+                  "gap": 4,
+                  "align": "center",
+                  "justify": "center"
+                },
+                {
+                  "row": [
+                    {
+                      "text": "Muted",
+                      "style": "chip",
+                      "size": "XS",
+                      "state": "off",
+                      "if": { "all": ["set.badge", "item.muted"] },
+                      "drop": 5
+                    },
+                    {
+                      "text": "Live",
+                      "style": "chip",
+                      "size": "XS",
+                      "state": "ok",
+                      "if": { "all": ["set.badge", { "value": "item.muted", "is": false }] },
+                      "drop": 5
+                    }
+                  ],
+                  "justify": "center",
+                  "if": "set.badge",
+                  "drop": 5
+                },
+                {
+                  "row": [
+                    {
+                      "fader": "item.gain",
+                      "do": "wavelink.input.gain",
+                      "with": { "channel": "{item.id}" },
+                      "state": { "off": "item.muted" },
+                      "grow": 2,
+                      "axis": "set.numbers",
+                      "look": { "style": "set.knob", "hollow": "set.hollow" }
+                    },
+                    {
+                      "meter": "item.meter",
+                      "upright": true,
+                      "grow": 1,
+                      "min": "set.floor",
+                      "max": "set.top",
+                      "levels": { "warning": "set.amber", "danger": "set.red" },
+                      "curve": "set.curve",
+                      "response": "set.response",
+                      "linger": "set.linger",
+                      "if": { "value": "set.meter", "is": "beside" },
+                      "drop": 6,
+                      "axis": "set.axis",
+                      "look": {
+                        "style": "set.style",
+                        "coloring": "set.coloring",
+                        "clip": "set.clip"
+                      }
+                    }
+                  ],
+                  "grow": 1,
+                  "gap": 4,
+                  "justify": "center"
+                },
+                {
+                  "meter": "item.meter",
+                  "min": "set.floor",
+                  "max": "set.top",
+                  "levels": { "warning": "set.amber", "danger": "set.red" },
+                  "curve": "set.curve",
+                  "response": "set.response",
+                  "linger": "set.linger",
+                  "if": { "value": "set.meter", "is": "under" },
+                  "drop": 6,
+                  "axis": "set.axis",
+                  "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
+                },
+                {
+                  "number": "item.peak",
+                  "size": "XS",
+                  "align": "center",
+                  "if": { "all": ["set.loud", "item.peak"] },
+                  "drop": 7
+                },
+                {
+                  "number": "item.db",
+                  "size": "XS",
+                  "align": "center",
+                  "if": { "value": "set.value", "is": "db" }
+                },
+                {
+                  "number": "item.gain",
+                  "size": "XS",
+                  "align": "center",
+                  "if": { "value": "set.value", "is": "percent" }
+                },
+                {
+                  "row": [
+                    {
+                      "symbol": "mute",
+                      "state": "off",
+                      "if": { "all": ["!set.mute", "set.icons", "item.muted"] }
+                    },
+                    { "symbol": "mic", "if": { "all": ["!set.mute", "!item.muted", "set.icons"] } }
+                  ],
+                  "justify": "center",
+                  "if": "!set.mute",
+                  "drop": 3
+                },
+                {
+                  "row": [
+                    {
+                      "button": "",
+                      "icon": "mute",
+                      "state": "off",
+                      "tap": { "do": "wavelink.input.mute", "with": { "channel": "{item.id}" } },
+                      "if": { "all": ["set.mute", "item.muted"] }
+                    },
+                    {
+                      "button": "",
+                      "icon": "mic",
+                      "tap": { "do": "wavelink.input.mute", "with": { "channel": "{item.id}" } },
+                      "if": { "all": ["set.mute", "!item.muted", "set.icons"] }
+                    },
+                    {
+                      "button": "",
+                      "icon": "volume",
+                      "tap": { "do": "wavelink.input.mute", "with": { "channel": "{item.id}" } },
+                      "if": { "all": ["set.mute", "!item.muted", "!set.icons"] }
+                    }
+                  ],
+                  "justify": "center",
+                  "if": "set.mute",
+                  "drop": 3
+                }
+              ],
+              "gap": 4,
+              "box": "set.surface"
             }
           }
         ],
@@ -1112,7 +1568,7 @@
           "empty": "None of those you listed is there",
           "if": {
             "all": [
-              { "value": "set.show", "is": ["both", "channels"] },
+              { "value": "set.show", "is": ["both", "channels", "all"] },
               "set.channels",
               "!set.others"
             ]
@@ -1250,6 +1706,13 @@
                         "drop": 5
                       },
                       {
+                        "number": "wavelink.channels.{item.channel}.peak",
+                        "size": "XS",
+                        "align": "end",
+                        "if": { "all": ["set.loud", "wavelink.channels.{item.channel}.peak"] },
+                        "drop": 7
+                      },
+                      {
                         "number": "wavelink.channels.{item.channel}.db",
                         "size": "S",
                         "align": "end",
@@ -1274,7 +1737,8 @@
                         "grow": 3,
                         "do": "wavelink.level",
                         "with": { "channel": "{item.channel}" },
-                        "state": { "off": "wavelink.channels.{item.channel}.muted" }
+                        "state": { "off": "wavelink.channels.{item.channel}.muted" },
+                        "blocks": "set.blocks"
                       },
                       {
                         "meter": "wavelink.channels.{item.channel}.meter",
@@ -1287,7 +1751,12 @@
                         "linger": "set.linger",
                         "axis": "set.axis",
                         "if": { "value": "set.meter", "is": "beside" },
-                        "drop": 6
+                        "drop": 6,
+                        "look": {
+                          "style": "set.style",
+                          "coloring": "set.coloring",
+                          "clip": "set.clip"
+                        }
                       }
                     ],
                     "gap": 10,
@@ -1303,16 +1772,27 @@
                     "linger": "set.linger",
                     "axis": "set.axis",
                     "if": { "value": "set.meter", "is": "under" },
-                    "drop": 6
+                    "drop": 6,
+                    "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                   }
                 ],
                 "grow": 1,
                 "gap": 4,
                 "justify": "center"
+              },
+              {
+                "button": "",
+                "icon": "headphones",
+                "tap": { "do": "wavelink.solo", "with": { "channel": "{item.channel}" } },
+                "state": { "on": { "value": "wavelink.soloed", "is": "{item.channel}" } },
+                "if": "set.solo",
+                "drop": 3
               }
             ],
             "gap": 10,
-            "align": "center"
+            "align": "center",
+            "tint": "item.color",
+            "box": "set.surface"
           }
         },
         {
@@ -1323,7 +1803,7 @@
           "empty": "No channels in Wave Link",
           "if": {
             "all": [
-              { "value": "set.show", "is": ["both", "channels"] },
+              { "value": "set.show", "is": ["both", "channels", "all"] },
               { "any": ["!set.channels", "set.others"] }
             ]
           },
@@ -1426,6 +1906,13 @@
                         "drop": 5
                       },
                       {
+                        "number": "item.peak",
+                        "size": "XS",
+                        "align": "end",
+                        "if": { "all": ["set.loud", "item.peak"] },
+                        "drop": 7
+                      },
+                      {
                         "number": "item.db",
                         "size": "S",
                         "align": "end",
@@ -1450,7 +1937,8 @@
                         "grow": 3,
                         "do": "wavelink.level",
                         "with": { "channel": "{item.id}" },
-                        "state": { "off": "item.muted" }
+                        "state": { "off": "item.muted" },
+                        "blocks": "set.blocks"
                       },
                       {
                         "meter": "item.meter",
@@ -1463,7 +1951,12 @@
                         "linger": "set.linger",
                         "axis": "set.axis",
                         "if": { "value": "set.meter", "is": "beside" },
-                        "drop": 6
+                        "drop": 6,
+                        "look": {
+                          "style": "set.style",
+                          "coloring": "set.coloring",
+                          "clip": "set.clip"
+                        }
                       }
                     ],
                     "gap": 10,
@@ -1479,19 +1972,30 @@
                     "linger": "set.linger",
                     "axis": "set.axis",
                     "if": { "value": "set.meter", "is": "under" },
-                    "drop": 6
+                    "drop": 6,
+                    "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                   }
                 ],
                 "grow": 1,
                 "gap": 4,
                 "justify": "center"
+              },
+              {
+                "button": "",
+                "icon": "headphones",
+                "tap": { "do": "wavelink.solo", "with": { "channel": "{item.id}" } },
+                "state": { "on": { "value": "wavelink.soloed", "is": "{item.id}" } },
+                "if": "set.solo",
+                "drop": 3
               }
             ],
             "gap": 10,
-            "align": "center"
+            "align": "center",
+            "tint": "set.channels.{item.id}.color",
+            "box": "set.surface"
           }
         },
-        { "divider": true, "if": { "value": "set.show", "is": "both" } },
+        { "divider": true, "if": { "value": "set.show", "is": ["both", "all"] } },
         {
           "repeat": "set.mixes",
           "across": "auto",
@@ -1500,7 +2004,11 @@
           "where": "wavelink.mixes.{item.channel}.id",
           "empty": "None of those you listed is there",
           "if": {
-            "all": [{ "value": "set.show", "is": ["both", "mixes"] }, "set.mixes", "!set.others"]
+            "all": [
+              { "value": "set.show", "is": ["both", "mixes", "all"] },
+              "set.mixes",
+              "!set.others"
+            ]
           },
           "as": {
             "row": [
@@ -1627,6 +2135,13 @@
                         "drop": 5
                       },
                       {
+                        "number": "wavelink.mixes.{item.channel}.peak",
+                        "size": "XS",
+                        "align": "end",
+                        "if": { "all": ["set.loud", "wavelink.mixes.{item.channel}.peak"] },
+                        "drop": 7
+                      },
+                      {
                         "number": "wavelink.mixes.{item.channel}.db",
                         "size": "S",
                         "align": "end",
@@ -1651,7 +2166,8 @@
                         "grow": 3,
                         "do": "wavelink.level",
                         "with": { "channel": "{item.channel}" },
-                        "state": { "off": "wavelink.mixes.{item.channel}.muted" }
+                        "state": { "off": "wavelink.mixes.{item.channel}.muted" },
+                        "blocks": "set.blocks"
                       },
                       {
                         "meter": "wavelink.mixes.{item.channel}.meter",
@@ -1664,7 +2180,12 @@
                         "linger": "set.linger",
                         "axis": "set.axis",
                         "if": { "value": "set.meter", "is": "beside" },
-                        "drop": 6
+                        "drop": 6,
+                        "look": {
+                          "style": "set.style",
+                          "coloring": "set.coloring",
+                          "clip": "set.clip"
+                        }
                       }
                     ],
                     "gap": 10,
@@ -1680,7 +2201,8 @@
                     "linger": "set.linger",
                     "axis": "set.axis",
                     "if": { "value": "set.meter", "is": "under" },
-                    "drop": 6
+                    "drop": 6,
+                    "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                   }
                 ],
                 "grow": 1,
@@ -1689,7 +2211,9 @@
               }
             ],
             "gap": 10,
-            "align": "center"
+            "align": "center",
+            "tint": "item.color",
+            "box": "set.surface"
           }
         },
         {
@@ -1700,7 +2224,7 @@
           "empty": "No mixes in Wave Link",
           "if": {
             "all": [
-              { "value": "set.show", "is": ["both", "mixes"] },
+              { "value": "set.show", "is": ["both", "mixes", "all"] },
               { "any": ["!set.mixes", "set.others"] }
             ]
           },
@@ -1803,6 +2327,13 @@
                         "drop": 5
                       },
                       {
+                        "number": "item.peak",
+                        "size": "XS",
+                        "align": "end",
+                        "if": { "all": ["set.loud", "item.peak"] },
+                        "drop": 7
+                      },
+                      {
                         "number": "item.db",
                         "size": "S",
                         "align": "end",
@@ -1827,7 +2358,8 @@
                         "grow": 3,
                         "do": "wavelink.level",
                         "with": { "channel": "{item.id}" },
-                        "state": { "off": "item.muted" }
+                        "state": { "off": "item.muted" },
+                        "blocks": "set.blocks"
                       },
                       {
                         "meter": "item.meter",
@@ -1840,7 +2372,12 @@
                         "linger": "set.linger",
                         "axis": "set.axis",
                         "if": { "value": "set.meter", "is": "beside" },
-                        "drop": 6
+                        "drop": 6,
+                        "look": {
+                          "style": "set.style",
+                          "coloring": "set.coloring",
+                          "clip": "set.clip"
+                        }
                       }
                     ],
                     "gap": 10,
@@ -1856,7 +2393,8 @@
                     "linger": "set.linger",
                     "axis": "set.axis",
                     "if": { "value": "set.meter", "is": "under" },
-                    "drop": 6
+                    "drop": 6,
+                    "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                   }
                 ],
                 "grow": 1,
@@ -1865,7 +2403,152 @@
               }
             ],
             "gap": 10,
-            "align": "center"
+            "align": "center",
+            "tint": "set.mixes.{item.id}.color",
+            "box": "set.surface"
+          }
+        },
+        { "divider": true, "if": { "value": "set.show", "is": "all" } },
+        {
+          "repeat": "wavelink.inputs",
+          "across": "auto",
+          "wide": 285,
+          "gap": 10,
+          "empty": "No microphones in Wave Link",
+          "if": { "value": "set.show", "is": ["inputs", "all"] },
+          "as": {
+            "row": [
+              {
+                "button": "",
+                "icon": "mute",
+                "state": "off",
+                "tap": { "do": "wavelink.input.mute", "with": { "channel": "{item.id}" } },
+                "if": { "all": ["set.mute", "item.muted"] }
+              },
+              {
+                "button": "",
+                "icon": "mic",
+                "tap": { "do": "wavelink.input.mute", "with": { "channel": "{item.id}" } },
+                "if": { "all": ["set.mute", "!item.muted", "set.icons"] }
+              },
+              {
+                "button": "",
+                "icon": "volume",
+                "tap": { "do": "wavelink.input.mute", "with": { "channel": "{item.id}" } },
+                "if": { "all": ["set.mute", "!item.muted", "!set.icons"] }
+              },
+              {
+                "symbol": "mute",
+                "state": "off",
+                "if": { "all": ["!set.mute", "set.icons", "item.muted"] }
+              },
+              { "symbol": "mic", "if": { "all": ["!set.mute", "!item.muted", "set.icons"] } },
+              {
+                "col": [
+                  {
+                    "row": [
+                      {
+                        "symbol": "mute",
+                        "size": "XS",
+                        "state": "off",
+                        "if": { "all": ["!set.mute", "!set.icons", "item.muted"] }
+                      },
+                      { "text": "{item.name}", "if": "set.names" },
+                      {
+                        "text": "Muted",
+                        "style": "chip",
+                        "size": "XS",
+                        "state": "off",
+                        "if": { "all": ["set.badge", "item.muted"] },
+                        "drop": 5
+                      },
+                      {
+                        "text": "Live",
+                        "style": "chip",
+                        "size": "XS",
+                        "state": "ok",
+                        "if": { "all": ["set.badge", { "value": "item.muted", "is": false }] },
+                        "drop": 5
+                      },
+                      {
+                        "number": "item.peak",
+                        "size": "XS",
+                        "align": "end",
+                        "if": { "all": ["set.loud", "item.peak"] },
+                        "drop": 7
+                      },
+                      {
+                        "number": "item.db",
+                        "size": "S",
+                        "align": "end",
+                        "if": { "value": "set.value", "is": "db" }
+                      },
+                      {
+                        "number": "item.gain",
+                        "size": "S",
+                        "align": "end",
+                        "if": { "value": "set.value", "is": "percent" }
+                      }
+                    ],
+                    "gap": 8,
+                    "align": "center",
+                    "justify": "between"
+                  },
+                  {
+                    "row": [
+                      {
+                        "bar": "item.gain",
+                        "size": "M",
+                        "grow": 3,
+                        "do": "wavelink.input.gain",
+                        "with": { "channel": "{item.id}" },
+                        "state": { "off": "item.muted" },
+                        "blocks": "set.blocks"
+                      },
+                      {
+                        "meter": "item.meter",
+                        "grow": 2,
+                        "min": "set.floor",
+                        "max": "set.top",
+                        "levels": { "warning": "set.amber", "danger": "set.red" },
+                        "curve": "set.curve",
+                        "response": "set.response",
+                        "linger": "set.linger",
+                        "axis": "set.axis",
+                        "if": { "value": "set.meter", "is": "beside" },
+                        "drop": 6,
+                        "look": {
+                          "style": "set.style",
+                          "coloring": "set.coloring",
+                          "clip": "set.clip"
+                        }
+                      }
+                    ],
+                    "gap": 10,
+                    "align": "center"
+                  },
+                  {
+                    "meter": "item.meter",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "levels": { "warning": "set.amber", "danger": "set.red" },
+                    "curve": "set.curve",
+                    "response": "set.response",
+                    "linger": "set.linger",
+                    "axis": "set.axis",
+                    "if": { "value": "set.meter", "is": "under" },
+                    "drop": 6,
+                    "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
+                  }
+                ],
+                "grow": 1,
+                "gap": 4,
+                "justify": "center"
+              }
+            ],
+            "gap": 10,
+            "align": "center",
+            "box": "set.surface"
           }
         }
       ],
@@ -1889,7 +2572,7 @@
           "empty": "None of those you listed is there",
           "if": {
             "all": [
-              { "value": "set.show", "is": ["both", "channels"] },
+              { "value": "set.show", "is": ["both", "channels", "all"] },
               "set.channels",
               "!set.others"
             ]
@@ -2027,6 +2710,13 @@
                         "drop": 5
                       },
                       {
+                        "number": "wavelink.channels.{item.channel}.peak",
+                        "size": "XS",
+                        "align": "end",
+                        "if": { "all": ["set.loud", "wavelink.channels.{item.channel}.peak"] },
+                        "drop": 7
+                      },
+                      {
                         "number": "wavelink.channels.{item.channel}.db",
                         "size": "S",
                         "align": "end",
@@ -2051,7 +2741,8 @@
                         "grow": 3,
                         "do": "wavelink.level",
                         "with": { "channel": "{item.channel}" },
-                        "state": { "off": "wavelink.channels.{item.channel}.muted" }
+                        "state": { "off": "wavelink.channels.{item.channel}.muted" },
+                        "blocks": "set.blocks"
                       },
                       {
                         "meter": "wavelink.channels.{item.channel}.meter",
@@ -2064,7 +2755,12 @@
                         "linger": "set.linger",
                         "axis": "set.axis",
                         "if": { "value": "set.meter", "is": "beside" },
-                        "drop": 6
+                        "drop": 6,
+                        "look": {
+                          "style": "set.style",
+                          "coloring": "set.coloring",
+                          "clip": "set.clip"
+                        }
                       }
                     ],
                     "gap": 10,
@@ -2080,16 +2776,27 @@
                     "linger": "set.linger",
                     "axis": "set.axis",
                     "if": { "value": "set.meter", "is": "under" },
-                    "drop": 6
+                    "drop": 6,
+                    "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                   }
                 ],
                 "grow": 1,
                 "gap": 4,
                 "justify": "center"
+              },
+              {
+                "button": "",
+                "icon": "headphones",
+                "tap": { "do": "wavelink.solo", "with": { "channel": "{item.channel}" } },
+                "state": { "on": { "value": "wavelink.soloed", "is": "{item.channel}" } },
+                "if": "set.solo",
+                "drop": 3
               }
             ],
             "gap": 10,
-            "align": "center"
+            "align": "center",
+            "tint": "item.color",
+            "box": "set.surface"
           }
         },
         {
@@ -2100,7 +2807,7 @@
           "empty": "No channels in Wave Link",
           "if": {
             "all": [
-              { "value": "set.show", "is": ["both", "channels"] },
+              { "value": "set.show", "is": ["both", "channels", "all"] },
               { "any": ["!set.channels", "set.others"] }
             ]
           },
@@ -2203,6 +2910,13 @@
                         "drop": 5
                       },
                       {
+                        "number": "item.peak",
+                        "size": "XS",
+                        "align": "end",
+                        "if": { "all": ["set.loud", "item.peak"] },
+                        "drop": 7
+                      },
+                      {
                         "number": "item.db",
                         "size": "S",
                         "align": "end",
@@ -2227,7 +2941,8 @@
                         "grow": 3,
                         "do": "wavelink.level",
                         "with": { "channel": "{item.id}" },
-                        "state": { "off": "item.muted" }
+                        "state": { "off": "item.muted" },
+                        "blocks": "set.blocks"
                       },
                       {
                         "meter": "item.meter",
@@ -2240,7 +2955,12 @@
                         "linger": "set.linger",
                         "axis": "set.axis",
                         "if": { "value": "set.meter", "is": "beside" },
-                        "drop": 6
+                        "drop": 6,
+                        "look": {
+                          "style": "set.style",
+                          "coloring": "set.coloring",
+                          "clip": "set.clip"
+                        }
                       }
                     ],
                     "gap": 10,
@@ -2256,16 +2976,27 @@
                     "linger": "set.linger",
                     "axis": "set.axis",
                     "if": { "value": "set.meter", "is": "under" },
-                    "drop": 6
+                    "drop": 6,
+                    "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                   }
                 ],
                 "grow": 1,
                 "gap": 4,
                 "justify": "center"
+              },
+              {
+                "button": "",
+                "icon": "headphones",
+                "tap": { "do": "wavelink.solo", "with": { "channel": "{item.id}" } },
+                "state": { "on": { "value": "wavelink.soloed", "is": "{item.id}" } },
+                "if": "set.solo",
+                "drop": 3
               }
             ],
             "gap": 10,
-            "align": "center"
+            "align": "center",
+            "tint": "set.channels.{item.id}.color",
+            "box": "set.surface"
           }
         }
       ],
@@ -2286,7 +3017,11 @@
           "where": "wavelink.mixes.{item.channel}.id",
           "empty": "None of those you listed is there",
           "if": {
-            "all": [{ "value": "set.show", "is": ["both", "mixes"] }, "set.mixes", "!set.others"]
+            "all": [
+              { "value": "set.show", "is": ["both", "mixes", "all"] },
+              "set.mixes",
+              "!set.others"
+            ]
           },
           "as": {
             "row": [
@@ -2418,6 +3153,13 @@
                         "drop": 5
                       },
                       {
+                        "number": "wavelink.mixes.{item.channel}.peak",
+                        "size": "XS",
+                        "align": "end",
+                        "if": { "all": ["set.loud", "wavelink.mixes.{item.channel}.peak"] },
+                        "drop": 7
+                      },
+                      {
                         "number": "wavelink.mixes.{item.channel}.db",
                         "size": "M",
                         "align": "end",
@@ -2442,7 +3184,8 @@
                         "grow": 3,
                         "do": "wavelink.level",
                         "with": { "channel": "{item.channel}" },
-                        "state": { "off": "wavelink.mixes.{item.channel}.muted" }
+                        "state": { "off": "wavelink.mixes.{item.channel}.muted" },
+                        "blocks": "set.blocks"
                       },
                       {
                         "meter": "wavelink.mixes.{item.channel}.meter",
@@ -2455,7 +3198,12 @@
                         "linger": "set.linger",
                         "axis": "set.axis",
                         "if": { "value": "set.meter", "is": "beside" },
-                        "drop": 6
+                        "drop": 6,
+                        "look": {
+                          "style": "set.style",
+                          "coloring": "set.coloring",
+                          "clip": "set.clip"
+                        }
                       }
                     ],
                     "gap": 10,
@@ -2471,7 +3219,8 @@
                     "linger": "set.linger",
                     "axis": "set.axis",
                     "if": { "value": "set.meter", "is": "under" },
-                    "drop": 6
+                    "drop": 6,
+                    "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                   }
                 ],
                 "grow": 1,
@@ -2480,7 +3229,9 @@
               }
             ],
             "gap": 10,
-            "align": "center"
+            "align": "center",
+            "tint": "item.color",
+            "box": "set.surface"
           },
           "fill": true,
           "grow": 1
@@ -2491,7 +3242,7 @@
           "empty": "No mixes in Wave Link",
           "if": {
             "all": [
-              { "value": "set.show", "is": ["both", "mixes"] },
+              { "value": "set.show", "is": ["both", "mixes", "all"] },
               { "any": ["!set.mixes", "set.others"] }
             ]
           },
@@ -2596,6 +3347,13 @@
                         "drop": 5
                       },
                       {
+                        "number": "item.peak",
+                        "size": "XS",
+                        "align": "end",
+                        "if": { "all": ["set.loud", "item.peak"] },
+                        "drop": 7
+                      },
+                      {
                         "number": "item.db",
                         "size": "M",
                         "align": "end",
@@ -2620,7 +3378,8 @@
                         "grow": 3,
                         "do": "wavelink.level",
                         "with": { "channel": "{item.id}" },
-                        "state": { "off": "item.muted" }
+                        "state": { "off": "item.muted" },
+                        "blocks": "set.blocks"
                       },
                       {
                         "meter": "item.meter",
@@ -2633,7 +3392,12 @@
                         "linger": "set.linger",
                         "axis": "set.axis",
                         "if": { "value": "set.meter", "is": "beside" },
-                        "drop": 6
+                        "drop": 6,
+                        "look": {
+                          "style": "set.style",
+                          "coloring": "set.coloring",
+                          "clip": "set.clip"
+                        }
                       }
                     ],
                     "gap": 10,
@@ -2649,7 +3413,8 @@
                     "linger": "set.linger",
                     "axis": "set.axis",
                     "if": { "value": "set.meter", "is": "under" },
-                    "drop": 6
+                    "drop": 6,
+                    "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                   }
                 ],
                 "grow": 1,
@@ -2658,7 +3423,163 @@
               }
             ],
             "gap": 10,
-            "align": "center"
+            "align": "center",
+            "tint": "set.mixes.{item.id}.color",
+            "box": "set.surface"
+          },
+          "fill": true,
+          "grow": 1
+        }
+      ],
+      "gap": 10
+    },
+    "inputs": {
+      "col": [
+        {
+          "heading": "Wave Link",
+          "icon": "sliders",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 8
+        },
+        {
+          "repeat": "wavelink.inputs",
+          "gap": 10,
+          "empty": "No microphones in Wave Link",
+          "if": { "value": "set.show", "is": ["inputs", "all"] },
+          "as": {
+            "row": [
+              {
+                "button": "",
+                "icon": "mute",
+                "state": "off",
+                "tap": { "do": "wavelink.input.mute", "with": { "channel": "{item.id}" } },
+                "if": { "all": ["set.mute", "item.muted"] }
+              },
+              {
+                "button": "",
+                "icon": "mic",
+                "tap": { "do": "wavelink.input.mute", "with": { "channel": "{item.id}" } },
+                "if": { "all": ["set.mute", "!item.muted", "set.icons"] }
+              },
+              {
+                "button": "",
+                "icon": "volume",
+                "tap": { "do": "wavelink.input.mute", "with": { "channel": "{item.id}" } },
+                "if": { "all": ["set.mute", "!item.muted", "!set.icons"] }
+              },
+              {
+                "symbol": "mute",
+                "state": "off",
+                "if": { "all": ["!set.mute", "set.icons", "item.muted"] }
+              },
+              { "symbol": "mic", "if": { "all": ["!set.mute", "!item.muted", "set.icons"] } },
+              {
+                "col": [
+                  {
+                    "row": [
+                      {
+                        "symbol": "mute",
+                        "size": "XS",
+                        "state": "off",
+                        "if": { "all": ["!set.mute", "!set.icons", "item.muted"] }
+                      },
+                      { "text": "{item.name}", "if": "set.names", "size": "M" },
+                      {
+                        "text": "Muted",
+                        "style": "chip",
+                        "size": "XS",
+                        "state": "off",
+                        "if": { "all": ["set.badge", "item.muted"] },
+                        "drop": 5
+                      },
+                      {
+                        "text": "Live",
+                        "style": "chip",
+                        "size": "XS",
+                        "state": "ok",
+                        "if": { "all": ["set.badge", { "value": "item.muted", "is": false }] },
+                        "drop": 5
+                      },
+                      {
+                        "number": "item.peak",
+                        "size": "XS",
+                        "align": "end",
+                        "if": { "all": ["set.loud", "item.peak"] },
+                        "drop": 7
+                      },
+                      {
+                        "number": "item.db",
+                        "size": "M",
+                        "align": "end",
+                        "if": { "value": "set.value", "is": "db" }
+                      },
+                      {
+                        "number": "item.gain",
+                        "size": "M",
+                        "align": "end",
+                        "if": { "value": "set.value", "is": "percent" }
+                      }
+                    ],
+                    "gap": 8,
+                    "align": "center",
+                    "justify": "between"
+                  },
+                  {
+                    "row": [
+                      {
+                        "bar": "item.gain",
+                        "size": "L",
+                        "grow": 3,
+                        "do": "wavelink.input.gain",
+                        "with": { "channel": "{item.id}" },
+                        "state": { "off": "item.muted" },
+                        "blocks": "set.blocks"
+                      },
+                      {
+                        "meter": "item.meter",
+                        "grow": 2,
+                        "min": "set.floor",
+                        "max": "set.top",
+                        "levels": { "warning": "set.amber", "danger": "set.red" },
+                        "curve": "set.curve",
+                        "response": "set.response",
+                        "linger": "set.linger",
+                        "axis": "set.axis",
+                        "if": { "value": "set.meter", "is": "beside" },
+                        "drop": 6,
+                        "look": {
+                          "style": "set.style",
+                          "coloring": "set.coloring",
+                          "clip": "set.clip"
+                        }
+                      }
+                    ],
+                    "gap": 10,
+                    "align": "center"
+                  },
+                  {
+                    "meter": "item.meter",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "levels": { "warning": "set.amber", "danger": "set.red" },
+                    "curve": "set.curve",
+                    "response": "set.response",
+                    "linger": "set.linger",
+                    "axis": "set.axis",
+                    "if": { "value": "set.meter", "is": "under" },
+                    "drop": 6,
+                    "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
+                  }
+                ],
+                "grow": 1,
+                "gap": 4,
+                "justify": "center"
+              }
+            ],
+            "gap": 10,
+            "align": "center",
+            "box": "set.surface"
           },
           "fill": true,
           "grow": 1

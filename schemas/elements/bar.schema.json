@@ -33,10 +33,17 @@
       "description": "Stands instead of lies."
     },
     "blocks": {
-      "type": "integer",
-      "description": "Made of so many blocks. The last one that is filled can be so in part.",
-      "minimum": 2,
-      "maximum": 20
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 20
+        },
+        {
+          "$ref": "../value-name.schema.json"
+        }
+      ],
+      "description": "Made of so many blocks, up to 20. The last one that is filled can be so in part. A value below 2 stands for none."
     },
     "wave": {
       "type": "boolean",

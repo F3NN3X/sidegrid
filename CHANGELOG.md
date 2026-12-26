@@ -10,6 +10,14 @@
 - Sound shows by pitch in nine styles: bars, segments, dots, a line, mirrored bars, waves, round, a blob, and how loud it was in the last seconds. The shape, the room between bars, the glow and the colours are chosen on the card: a gradient of three colours of your own, or colours by how loud it is. Up to 64 bars, and a new view with the peak, the pitches and a meter, like a receiver. As long as you choose nothing, all is as the theme has it.
 - Now playing has the same styles and colours, a black record with an arm, a wave across the whole card and a large cover. It can say how long is left and which player it is.
 - The picture behind Game spotlight can stand still.
+- Sound and Now playing can show a microphone. It is open only while the card is seen, and Windows shows its sign for that.
+- Meter bridge draws in six ways: bars, LED cells, needles, rings, from the middle and the last seconds. Amber and red begin where you say, or the colours lie along the whole meter. It can have L and R, each side in dB, a light when the sound is too loud, and say whether there is sound.
+- The mixers: a colour for each of your channels, a tile behind each, round or flat knobs or LED cells for the faders, numbers beside faders and meters, and channels as wide as you like. Wave Link shows its microphones with their gain, how loud each channel was at most, and a key that leaves only one on. Volumes can give apps an icon by what they are.
+- One sound has the same faders. Its key can mute everything else, also for a Wave Link channel, and say how many it muted.
+- A key in Buttons can light up while an output, a microphone or an app is muted. A key for the OBS microphone that has neither a name nor an icon shows the muted sign while it is.
+- Stream control has icons, colours and a line for your scenes, and the microphone's last minute. On air can have a light. Stream stats can count all viewers together, and you choose how far its graphs go back.
+- Achievements can have one square for each, in games with up to 20.
+- Whoever makes widgets: `look` on `meter` and `fader`, `axis` on `fader`, `tint` with the number of a colour of the theme, and a value's name for `box`, `wide` and the `blocks` of a bar.
 - Whoever makes widgets and themes: `look` and `axis` on `spectrum`, `record` for `image`, `{media.position:left}` for what is left to the top, a switch for `linger` of a spectrum and for `drift`, up to 24 layouts, and the new styles for a theme's spectrum.
 
 ## 2026.1225.2-beta.1, 25 December 2026

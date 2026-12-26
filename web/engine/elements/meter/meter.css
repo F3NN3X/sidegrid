@@ -10,10 +10,74 @@
   min-height: 11px;
   height: 14px;
 }
-.meter > [data-part="bar"] {
+.meter > [data-part="bar"],
+.meter > .side > [data-part="bar"] {
   position: relative;
   flex: 1;
   overflow: hidden;
+}
+.meter > canvas {
+  display: none;
+}
+.meter > .side {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 5px;
+  min-height: 0;
+}
+.meter[data-upright] > .side {
+  flex-direction: column-reverse;
+  min-width: 0;
+}
+.meter > .side > [data-part="bar"] {
+  align-self: stretch;
+}
+.meter[data-upright] > .side > [data-part="bar"] {
+  width: 100%;
+  align-self: auto;
+}
+.meter :is(.letter, .light, .reading) {
+  display: none;
+}
+.meter:is([data-sides], [data-clip], [data-readings]) {
+  --letters: clamp(11px, calc(11px * var(--text)), 15px);
+  height: calc(var(--letters) * 2 + 4px);
+  min-height: calc(var(--letters) * 2 + 3px);
+}
+.meter :is(.letter, .reading) {
+  flex: none;
+  font-size: var(--letters);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.meter[data-sides] .letter {
+  display: block;
+  width: calc(var(--letters) * 0.8);
+  text-align: center;
+}
+/* As wide as the widest there is, so that a bar never moves for it. */
+.meter[data-readings] .reading {
+  display: block;
+  width: calc(var(--letters) * 2.9);
+  text-align: end;
+}
+.meter[data-readings][data-upright] {
+  width: clamp(calc(var(--letters) * 5.8), 60%, 90px);
+}
+.meter[data-readings][data-upright] .reading {
+  text-align: center;
+}
+.meter[data-clip] .light {
+  display: block;
+  flex: none;
+  width: calc(var(--letters) * 0.6);
+  height: calc(var(--letters) * 0.6);
+  border-radius: 50%;
+  background: var(--own-track);
+}
+.meter[data-clip] .light[data-lit] {
+  background: var(--shape-danger);
 }
 .meter [data-part="bar-fill"] {
   height: 100%;
@@ -24,6 +88,10 @@
   height: auto;
   min-height: 28px;
   align-self: center;
+}
+.meter[data-upright]:is([data-sides], [data-clip], [data-readings]) {
+  height: auto;
+  min-height: 60px;
 }
 /* Beside a fader it stands as high as that. */
 .row > .fader ~ .meter[data-upright] {
@@ -57,6 +125,72 @@
 .meter .numbers {
   display: none;
 }
+/* Under colours that lie along all of it there is one fill. */
+.stage.stage.stage .meter[data-toned] [data-part="bar-fill"] {
+  background: var(--tone);
+}
+.meter[data-toned] .zone:not(:first-child) {
+  display: none;
+}
+/* Made of cells: those that are lit lie over those that aren't. */
+.stage.stage.stage .meter[data-style="segments"] [data-part="bar"] {
+  background: var(--cell-off) 0 0 / calc(100% / var(--count)) 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.stage.stage.stage .meter[data-style="segments"][data-upright] [data-part="bar"] {
+  background: var(--cell-off) 0 100% / 100% calc(100% / var(--count));
+}
+.stage.stage.stage .meter[data-style="segments"] [data-part="bar-fill"] {
+  --cells: 0 0 / calc(100% / var(--count)) 100%;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--cell-lit) var(--cells);
+}
+.stage.stage.stage .meter[data-style="segments"][data-upright] [data-part="bar-fill"] {
+  --cells: 0 100% / 100% calc(100% / var(--count));
+}
+.stage.stage.stage .meter[data-style="segments"] [data-role="warning"] > [data-part="bar-fill"] {
+  background: var(--cell-warning) var(--cells);
+}
+.stage.stage.stage .meter[data-style="segments"] [data-role="danger"] > [data-part="bar-fill"] {
+  background: var(--cell-danger) var(--cells);
+}
+.stage.stage.stage .meter[data-style="segments"][data-toned] [data-part="bar-fill"] {
+  background: var(--tone);
+  mask: var(--cell-lit) var(--cells);
+}
+.meter[data-style="segments"] .held::after {
+  width: calc(100% / var(--count));
+  background: var(--cell-lit) 0 0 / 100% 100%;
+}
+.meter[data-style="segments"][data-upright] .held::after {
+  width: auto;
+  height: calc(100% / var(--count));
+}
+.meter[data-style="segments"] .held[data-role="warning"]::after {
+  background-image: var(--cell-warning);
+}
+.meter[data-style="segments"] .held[data-role="danger"]::after {
+  background-image: var(--cell-danger);
+}
+/* Drawn on one canvas: see face.ts. */
+.meter:is([data-style="needle"], [data-style="ring"], [data-style="mirror"], [data-style="scroll"]) {
+  width: 100%;
+  height: calc(64px * var(--heading));
+  min-height: 40px;
+  align-self: stretch;
+  & > canvas {
+    display: block;
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+  }
+  & > :is(.side, .numbers) {
+    display: none;
+  }
+}
 .meter[data-scaled] {
   --letters: clamp(11px, calc(11px * var(--text)), 15px);
   height: calc(18px + var(--letters));
@@ -85,6 +219,35 @@
 .meter[data-scaled][data-upright] .numbers {
   width: calc(var(--letters) * 1.8);
   height: auto;
+}
+/* Beside a bar with something at its ends the numbers begin and end where it does. */
+.meter[data-scaled]:is([data-sides], [data-clip], [data-readings]) {
+  height: calc(var(--letters) * 3 + 7px);
+  min-height: calc(var(--letters) * 3 + 6px);
+}
+.meter[data-scaled][data-sides] {
+  --before: calc(var(--letters) * 0.8 + 5px);
+}
+.meter[data-scaled][data-clip] {
+  --light: calc(var(--letters) * 0.6 + 5px);
+}
+.meter[data-scaled][data-readings] {
+  --reads: calc(var(--letters) * 2.9 + 5px);
+}
+.meter[data-scaled]:not([data-upright]) .numbers {
+  margin-inline: var(--before, 0px) calc(var(--light, 0px) + var(--reads, 0px));
+}
+.meter[data-scaled][data-upright]:is([data-sides], [data-clip], [data-readings]) {
+  height: auto;
+}
+.meter[data-scaled][data-readings][data-upright] {
+  --reads: calc(var(--letters) + 5px);
+}
+.meter[data-scaled][data-sides][data-upright] {
+  --before: calc(var(--letters) + 5px);
+}
+.meter[data-scaled][data-upright] .numbers {
+  margin-block: calc(var(--light, 0px) + var(--reads, 0px)) var(--before, 0px);
 }
 .meter[data-upright] .numbers > span {
   left: 0;

@@ -13,11 +13,19 @@
       "id": "view",
       "title": "View",
       "default": "ring",
-      "options": [{ "value": "ring", "title": "Ring" }, { "value": "blocks", "title": "Blocks" }]
+      "options": [
+        { "value": "ring", "title": "Ring" },
+        { "value": "blocks", "title": "Blocks" },
+        { "value": "squares", "title": "One square each" }
+      ],
+      "hint": "One square each: for games with up to 20. With more it is as Blocks."
     }
   ],
-  "presets": [{ "id": "blocks", "title": "Blocks", "settings": { "view": "blocks" } }],
-  "pick": [{ "if": { "value": "set.view", "is": "blocks" }, "use": "blocks" }],
+  "presets": [
+    { "id": "blocks", "title": "Blocks", "settings": { "view": "blocks" } },
+    { "id": "squares", "title": "One square each", "settings": { "view": "squares" } }
+  ],
+  "pick": [{ "if": { "value": "set.view", "is": ["blocks", "squares"] }, "use": "blocks" }],
   "view": {
     "col": [
       { "heading": "Achievements", "icon": "trophy", "id": "heading", "optional": "Heading", "drop": 3 },
@@ -108,7 +116,27 @@
               "justify": "between",
               "align": "end"
             },
-            { "bar": "steam.achievements", "blocks": 10, "size": "M" },
+            {
+              "bar": "steam.unlocked",
+              "max": "steam.all",
+              "blocks": "steam.all",
+              "size": "M",
+              "if": {
+                "all": [{ "value": "set.view", "is": "squares" }, { "value": "steam.all", "above": 1, "below": 21 }]
+              }
+            },
+            {
+              "bar": "steam.achievements",
+              "blocks": 10,
+              "size": "M",
+              "if": {
+                "any": [
+                  { "value": "set.view", "is": "blocks" },
+                  { "value": "steam.all", "above": 20 },
+                  { "value": "steam.all", "below": 2 }
+                ]
+              }
+            },
             {
               "row": [
                 {

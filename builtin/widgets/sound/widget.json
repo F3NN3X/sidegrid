@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Sound",
-  "about": "The sound that is playing, by pitch, as large as the card, in nine styles. Of the output that plays, or of up to four that you choose.",
+  "about": "The sound that is playing, by pitch, as large as the card, in nine styles. Of the output that plays, of up to four that you choose, or of a microphone.",
   "icon": "music",
   "size": { "min": { "width": 120, "height": 60 }, "usual": { "width": 420, "height": 200 } },
   "needs": "audio.outputs",
@@ -77,7 +77,16 @@
       "hint": "None chosen: the one that plays. At most four, one below the other.",
       "many": true,
       "from": "audio.outputs",
-      "default": []
+      "default": [],
+      "if": "!set.microphone"
+    },
+    {
+      "type": "choice",
+      "id": "microphone",
+      "title": "Microphone",
+      "hint": "In the place of what plays. It is open only while this card is seen, and Windows shows its sign for that.",
+      "from": "audio.inputs",
+      "default": ""
     },
     {
       "type": "number",
@@ -270,7 +279,7 @@
       "type": "switch",
       "id": "names",
       "title": "Names of the outputs",
-      "if": { "all": [{ "value": "set.view", "is": "plain" }, "set.devices"] },
+      "if": { "all": [{ "value": "set.view", "is": "plain" }, "set.devices", "!set.microphone"] },
       "default": true
     },
     {
@@ -294,7 +303,23 @@
         "heading": "{audio.device}",
         "icon": "volume",
         "note": "{audio.devices.{audio.id}.peak}",
-        "if": { "all": ["set.heading", "!set.devices", { "value": "audio.devices.{audio.id}.peak", "above": -100 }] },
+        "if": {
+          "all": [
+            "set.heading",
+            "!set.devices",
+            "!set.microphone",
+            { "value": "audio.devices.{audio.id}.peak", "above": -100 }
+          ]
+        },
+        "drop": 1
+      },
+      {
+        "heading": "{audio.devices.{set.microphone}.name}",
+        "icon": "mic",
+        "note": "{audio.devices.{set.microphone}.peak}",
+        "if": {
+          "all": ["set.heading", "set.microphone", { "value": "audio.devices.{set.microphone}.peak", "above": -100 }]
+        },
         "drop": 1
       },
       {
@@ -305,7 +330,26 @@
           "all": [
             "set.heading",
             "!set.devices",
+            "!set.microphone",
             { "all": ["audio.devices.{audio.id}.id", { "value": "audio.devices.{audio.id}.peak", "missing": true }] }
+          ]
+        },
+        "drop": 1
+      },
+      {
+        "heading": "{audio.devices.{set.microphone}.name}",
+        "icon": "mic",
+        "note": "No sound",
+        "if": {
+          "all": [
+            "set.heading",
+            "set.microphone",
+            {
+              "all": [
+                "audio.devices.{set.microphone}.id",
+                { "value": "audio.devices.{set.microphone}.peak", "missing": true }
+              ]
+            }
           ]
         },
         "drop": 1
@@ -337,7 +381,36 @@
           "rest": "set.rest",
           "fade": "set.fade"
         },
-        "if": "!set.devices"
+        "if": { "all": ["!set.devices", "!set.microphone"] }
+      },
+      {
+        "spectrum": "audio.microphone.{set.microphone}",
+        "grow": 1,
+        "bands": "set.bands",
+        "min": "set.floor",
+        "max": "set.top",
+        "tilt": "set.tilt",
+        "rise": "set.rise",
+        "fall": "set.fall",
+        "boost": "set.boost",
+        "gain": "set.gain",
+        "linger": "set.marks",
+        "axis": "set.axis",
+        "look": {
+          "style": "set.style",
+          "ends": "set.ends",
+          "smooth": "set.smooth",
+          "space": "set.space",
+          "line": "set.line",
+          "from": "set.from",
+          "coloring": "set.coloring",
+          "marks": "set.mark",
+          "glow": "set.glow",
+          "opacity": "set.opacity",
+          "rest": "set.rest",
+          "fade": "set.fade"
+        },
+        "if": "set.microphone"
       },
       {
         "repeat": "audio.outputs",
@@ -348,7 +421,7 @@
         "gap": 6,
         "empty": "That output isn't there now",
         "grow": 1,
-        "if": "set.devices",
+        "if": { "all": ["set.devices", "!set.microphone"] },
         "as": {
           "col": [
             { "text": "{item.name}", "style": "label", "if": { "all": ["set.names", "!set.heading"] }, "drop": 3 },
@@ -502,7 +575,82 @@
           ],
           "gap": 8,
           "grow": 1,
-          "if": "!set.devices"
+          "if": { "all": ["!set.devices", "!set.microphone"] }
+        },
+        {
+          "col": [
+            {
+              "row": [
+                {
+                  "col": [
+                    { "text": "{audio.devices.{set.microphone}.name}", "style": "label" },
+                    { "number": "audio.devices.{set.microphone}.peak", "size": "L" }
+                  ],
+                  "gap": 2,
+                  "grow": 1
+                },
+                {
+                  "text": "Live",
+                  "style": "chip",
+                  "if": { "value": "audio.devices.{set.microphone}.peak", "above": -100 },
+                  "drop": 5
+                },
+                {
+                  "text": "No sound",
+                  "style": "chip",
+                  "if": {
+                    "all": [
+                      "audio.devices.{set.microphone}.id",
+                      { "value": "audio.devices.{set.microphone}.peak", "missing": true }
+                    ]
+                  },
+                  "drop": 5
+                }
+              ],
+              "gap": 12,
+              "align": "start",
+              "drop": 2
+            },
+            {
+              "spectrum": "audio.microphone.{set.microphone}",
+              "grow": 1,
+              "bands": "set.bands",
+              "min": "set.floor",
+              "max": "set.top",
+              "tilt": "set.tilt",
+              "rise": "set.rise",
+              "fall": "set.fall",
+              "boost": "set.boost",
+              "gain": "set.gain",
+              "linger": "set.marks",
+              "axis": true,
+              "look": {
+                "style": "set.style",
+                "ends": "set.ends",
+                "smooth": "set.smooth",
+                "space": "set.space",
+                "line": "set.line",
+                "from": "set.from",
+                "coloring": "set.coloring",
+                "marks": "set.mark",
+                "glow": "set.glow",
+                "opacity": "set.opacity",
+                "rest": "set.rest",
+                "fade": "set.fade"
+              }
+            },
+            {
+              "meter": "audio.devices.{set.microphone}.meter",
+              "axis": true,
+              "response": "quick",
+              "linger": 1,
+              "levels": { "warning": -20, "danger": -9 },
+              "drop": 3
+            }
+          ],
+          "gap": 8,
+          "grow": 1,
+          "if": "set.microphone"
         },
         {
           "repeat": "audio.outputs",
@@ -513,7 +661,7 @@
           "gap": 12,
           "empty": "That output isn't there now",
           "grow": 1,
-          "if": "set.devices",
+          "if": { "all": ["set.devices", "!set.microphone"] },
           "as": {
             "col": [
               {

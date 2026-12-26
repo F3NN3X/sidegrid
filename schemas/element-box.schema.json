@@ -30,16 +30,23 @@
       "description": "Along the direction they lie in."
     },
     "box": {
-      "type": "string",
-      "enum": [
-        "tile",
-        "plain"
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "tile",
+            "plain"
+          ]
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
       ],
-      "description": "A surface of its own. plain shows it only while it has a state, such as today in a month."
+      "description": "A surface of its own. plain shows it only while it has a state, such as today in a month. A value that holds another word than these is no surface."
     },
     "tint": {
       "$ref": "value-name.schema.json",
-      "description": "A colour from the data for the tile, such as a team's. Without a box what is in it takes the colour, and nothing is behind it."
+      "description": "A colour from the data for the tile, such as a team's, or, from a setting, a number from 1 to 6 for one of the theme's six. Without a box what is in it takes the colour, and nothing is behind it."
     },
     "backdrop": {
       "$ref": "backdrop.schema.json",

@@ -18,6 +18,27 @@ const made = (name: string, attributes: Record<string, string | number>) => {
   return node;
 };
 
+/** One cell as a picture, as it stands in the bar. `now` are the words it is drawn for, and `level` the role of what is lit. */
+export function cellPicture(
+  { svg, width, height, ...drawing }: Drawing,
+  palette: Palette,
+  now: string[],
+  isUpright: boolean,
+  level?: string,
+): string {
+  const [x = 0, y = 0] = (svg.getAttribute("viewBox") ?? "").split(/[\s,]+/).map(Number);
+  const whole = made("svg", {
+    viewBox: isUpright ? `0 0 ${height} ${width}` : `0 0 ${width} ${height}`,
+    preserveAspectRatio: "none",
+  }) as SVGSVGElement;
+  const turned = `${isUpright ? `translate(0 ${width}) rotate(-90) ` : ""}translate(${-x} ${-y})`;
+  const inside = made("g", { transform: turned });
+  inside.append(...svg.cloneNode(true).childNodes);
+  whole.append(inside);
+  const size = isUpright ? { width: height, height: width } : { width, height };
+  return asPicture({ ...drawing, ...size, svg: whole }, palette, now, { level });
+}
+
 export class Cells {
   readonly #bar: HTMLElement;
   readonly #isUpright: boolean;
@@ -76,26 +97,10 @@ export class Cells {
     this.#count = count;
     this.#draw(drawing, drawing.cell);
     if (this.#palette) {
-      this.#bar.style.setProperty("--cell", this.#lit(drawing, this.#palette));
+      this.#bar.style.setProperty("--cell", cellPicture(drawing, this.#palette, ["lit", "normal"], this.#isUpright));
       this.#bar.style.setProperty("--count", String(count));
     }
     this.#put();
-  }
-
-  /** One that is lit, as a picture as it stands in the bar. */
-  #lit({ svg, width, height, ...drawing }: Drawing, palette: Palette): string {
-    const [x = 0, y = 0] = (svg.getAttribute("viewBox") ?? "").split(/[\s,]+/).map(Number);
-    const isUp = this.#isUpright;
-    const whole = made("svg", {
-      viewBox: isUp ? `0 0 ${height} ${width}` : `0 0 ${width} ${height}`,
-      preserveAspectRatio: "none",
-    }) as SVGSVGElement;
-    const turned = `${isUp ? `translate(0 ${width}) rotate(-90) ` : ""}translate(${-x} ${-y})`;
-    const inside = made("g", { transform: turned });
-    inside.append(...svg.cloneNode(true).childNodes);
-    whole.append(inside);
-    const size = isUp ? { width: height, height: width } : { width, height };
-    return asPicture({ ...drawing, ...size, svg: whole }, palette, ["lit", "normal"]);
   }
 
   #draw({ svg, width, height }: Drawing, cell: Element) {

@@ -4,14 +4,8 @@
   "icon": "scene",
   "about": "OBS or Meld Studio under your finger: its scenes, going live, recording, the microphone and the replay, with how long you have been on and who watches.",
   "size": {
-    "min": {
-      "width": 220,
-      "height": 120
-    },
-    "usual": {
-      "width": 520,
-      "height": 340
-    }
+    "min": { "width": 220, "height": 120 },
+    "usual": { "width": 520, "height": 340 }
   },
   "needs": "onair.{set.program}.connected",
   "idle": "OBS or Meld Studio isn't running",
@@ -30,11 +24,58 @@
       ]
     },
     {
+      "type": "list",
+      "id": "scenes",
+      "title": "Your scenes",
+      "hint": "An icon, a colour and a line for the scenes you choose. They stay in the order the program has them.",
+      "key": "scene",
+      "max": 40,
+      "fields": [
+        {
+          "type": "choice",
+          "id": "scene",
+          "title": "Scene",
+          "from": "onair.auto.scenes",
+          "default": ""
+        },
+        { "type": "icon", "id": "icon", "title": "Icon", "default": "" },
+        {
+          "type": "number",
+          "id": "color",
+          "title": "Colour",
+          "hint": "A dot in one of the theme's six colours. 0 is none.",
+          "min": 0,
+          "max": 6,
+          "step": 1,
+          "default": 0
+        },
+        {
+          "type": "text",
+          "id": "note",
+          "title": "Line under the name",
+          "default": "",
+          "max": 60
+        }
+      ],
+      "default": []
+    },
+    {
       "type": "switch",
       "id": "mic",
       "title": "Microphone",
       "hint": "Its name in the program is set under Connections.",
       "default": true
+    },
+    {
+      "type": "choice",
+      "id": "level",
+      "title": "Microphone level",
+      "if": "set.mic",
+      "default": "now",
+      "options": [
+        { "value": "now", "title": "How loud it is" },
+        { "value": "minute", "title": "The last minute" }
+      ]
     },
     {
       "type": "switch",
@@ -45,25 +86,9 @@
     }
   ],
   "pick": [
-    {
-      "below": {
-        "width": 300,
-        "height": 220
-      },
-      "use": "tiny"
-    },
-    {
-      "below": {
-        "height": 220
-      },
-      "use": "low"
-    },
-    {
-      "below": {
-        "width": 620
-      },
-      "use": "narrow"
-    }
+    { "below": { "width": 300, "height": 220 }, "use": "tiny" },
+    { "below": { "height": 220 }, "use": "low" },
+    { "below": { "width": 620 }, "use": "narrow" }
   ],
   "view": {
     "col": [
@@ -89,13 +114,7 @@
           {
             "text": "TW {twitch.viewers}",
             "if": {
-              "all": [
-                "twitch.live",
-                {
-                  "value": "twitch.viewers",
-                  "above": -1
-                }
-              ]
+              "all": ["twitch.live", { "value": "twitch.viewers", "above": -1 }]
             },
             "drop": 8
           },
@@ -104,10 +123,7 @@
             "if": {
               "all": [
                 "youtube.live",
-                {
-                  "value": "youtube.viewers",
-                  "above": -1
-                }
+                { "value": "youtube.viewers", "above": -1 }
               ]
             },
             "drop": 8
@@ -118,10 +134,7 @@
             "if": {
               "all": [
                 "onair.{set.program}.streaming",
-                {
-                  "value": "onair.{set.program}.bitrate",
-                  "above": -1
-                }
+                { "value": "onair.{set.program}.bitrate", "above": -1 }
               ]
             },
             "drop": 10
@@ -132,10 +145,7 @@
             "if": {
               "all": [
                 "onair.{set.program}.streaming",
-                {
-                  "value": "onair.{set.program}.fps",
-                  "above": -1
-                }
+                { "value": "onair.{set.program}.fps", "above": -1 }
               ]
             },
             "drop": 11
@@ -144,18 +154,12 @@
             "text": "{onair.{set.program}.dropped} lost",
             "style": "label",
             "state": {
-              "warning": {
-                "value": "onair.{set.program}.dropped",
-                "above": 5
-              }
+              "warning": { "value": "onair.{set.program}.dropped", "above": 5 }
             },
             "if": {
               "all": [
                 "onair.{set.program}.streaming",
-                {
-                  "value": "onair.{set.program}.dropped",
-                  "above": -1
-                }
+                { "value": "onair.{set.program}.dropped", "above": -1 }
               ]
             },
             "drop": 9
@@ -165,14 +169,8 @@
         "align": "center"
       },
       {
-        "trend": [
-          "twitch.viewers",
-          "youtube.viewers"
-        ],
-        "names": [
-          "Twitch",
-          "YouTube"
-        ],
+        "trend": ["twitch.viewers", "youtube.viewers"],
+        "names": ["Twitch", "YouTube"],
         "min": 0,
         "minutes": 30,
         "grow": 1,
@@ -182,21 +180,12 @@
         "if": {
           "any": [
             {
-              "all": [
-                "twitch.live",
-                {
-                  "value": "twitch.viewers",
-                  "above": -1
-                }
-              ]
+              "all": ["twitch.live", { "value": "twitch.viewers", "above": -1 }]
             },
             {
               "all": [
                 "youtube.live",
-                {
-                  "value": "youtube.viewers",
-                  "above": -1
-                }
+                { "value": "youtube.viewers", "above": -1 }
               ]
             }
           ]
@@ -213,9 +202,23 @@
         "as": {
           "col": [
             {
-              "text": "{item.name}",
+              "swatch": "set.scenes.{item.id}.color",
+              "if": { "value": "set.scenes.{item.id}.color", "above": 0 },
+              "drop": 4
+            },
+            {
+              "symbol": "{set.scenes.{item.id}.icon}",
+              "if": "set.scenes.{item.id}.icon",
+              "drop": 3
+            },
+            { "text": "{item.name}", "align": "center", "lines": 2 },
+            {
+              "text": "{set.scenes.{item.id}.note}",
+              "style": "label",
+              "size": "XS",
               "align": "center",
-              "lines": 2
+              "if": "set.scenes.{item.id}.note",
+              "drop": 2
             },
             {
               "text": "On air",
@@ -226,10 +229,7 @@
               "if": {
                 "all": [
                   "onair.{set.program}.streaming",
-                  {
-                    "value": "item.state",
-                    "is": "on"
-                  }
+                  { "value": "item.state", "is": "on" }
                 ]
               },
               "drop": 1
@@ -252,22 +252,29 @@
         }
       },
       {
-        "bar": "onair.{set.program}.level",
-        "size": "XS",
-        "drop": 7,
+        "col": [
+          {
+            "bar": "onair.{set.program}.level",
+            "size": "XS",
+            "if": { "value": "set.level", "not": "minute" }
+          },
+          {
+            "trend": "onair.{set.program}.level",
+            "min": 0,
+            "max": 100,
+            "minutes": 1,
+            "grow": 1,
+            "if": { "value": "set.level", "is": "minute" }
+          }
+        ],
         "id": "level",
         "optional": "Microphone level",
+        "drop": 7,
         "if": {
           "all": [
             "set.mic",
-            {
-              "value": "onair.{set.program}.muted",
-              "is": false
-            },
-            {
-              "value": "onair.{set.program}.level",
-              "above": -1
-            }
+            { "value": "onair.{set.program}.muted", "is": false },
+            { "value": "onair.{set.program}.level", "above": -1 }
           ]
         }
       },
@@ -279,9 +286,7 @@
             "tap": [
               {
                 "do": "onair.stream",
-                "with": {
-                  "program": "{onair.{set.program}.program}"
-                }
+                "with": { "program": "{onair.{set.program}.program}" }
               }
             ],
             "grow": 1,
@@ -294,16 +299,11 @@
             "tap": [
               {
                 "do": "onair.stream",
-                "with": {
-                  "program": "{onair.{set.program}.program}"
-                }
+                "with": { "program": "{onair.{set.program}.program}" }
               }
             ],
             "grow": 1,
-            "if": {
-              "value": "onair.{set.program}.streaming",
-              "is": false
-            }
+            "if": { "value": "onair.{set.program}.streaming", "is": false }
           },
           {
             "button": "Muted",
@@ -311,9 +311,7 @@
             "tap": [
               {
                 "do": "onair.mic",
-                "with": {
-                  "program": "{onair.{set.program}.program}"
-                }
+                "with": { "program": "{onair.{set.program}.program}" }
               }
             ],
             "grow": 1,
@@ -323,10 +321,7 @@
                 {
                   "any": [
                     "onair.{set.program}.muted",
-                    {
-                      "value": "onair.{set.program}.muted",
-                      "is": false
-                    }
+                    { "value": "onair.{set.program}.muted", "is": false }
                   ]
                 },
                 "onair.{set.program}.muted"
@@ -341,9 +336,7 @@
             "tap": [
               {
                 "do": "onair.mic",
-                "with": {
-                  "program": "{onair.{set.program}.program}"
-                }
+                "with": { "program": "{onair.{set.program}.program}" }
               }
             ],
             "grow": 1,
@@ -353,16 +346,10 @@
                 {
                   "any": [
                     "onair.{set.program}.muted",
-                    {
-                      "value": "onair.{set.program}.muted",
-                      "is": false
-                    }
+                    { "value": "onair.{set.program}.muted", "is": false }
                   ]
                 },
-                {
-                  "value": "onair.{set.program}.muted",
-                  "is": false
-                }
+                { "value": "onair.{set.program}.muted", "is": false }
               ]
             },
             "drop": 1
@@ -373,9 +360,7 @@
             "tap": [
               {
                 "do": "onair.record",
-                "with": {
-                  "program": "{onair.{set.program}.program}"
-                }
+                "with": { "program": "{onair.{set.program}.program}" }
               }
             ],
             "grow": 1,
@@ -389,16 +374,11 @@
             "tap": [
               {
                 "do": "onair.record",
-                "with": {
-                  "program": "{onair.{set.program}.program}"
-                }
+                "with": { "program": "{onair.{set.program}.program}" }
               }
             ],
             "grow": 1,
-            "if": {
-              "value": "onair.{set.program}.recording",
-              "is": false
-            },
+            "if": { "value": "onair.{set.program}.recording", "is": false },
             "drop": 3
           },
           {
@@ -407,9 +387,7 @@
             "tap": [
               {
                 "do": "onair.pause",
-                "with": {
-                  "program": "{onair.{set.program}.program}"
-                }
+                "with": { "program": "{onair.{set.program}.program}" }
               }
             ],
             "grow": 1,
@@ -428,19 +406,14 @@
             "tap": [
               {
                 "do": "onair.pause",
-                "with": {
-                  "program": "{onair.{set.program}.program}"
-                }
+                "with": { "program": "{onair.{set.program}.program}" }
               }
             ],
             "grow": 1,
             "if": {
               "all": [
                 "onair.{set.program}.recording",
-                {
-                  "value": "onair.{set.program}.paused",
-                  "is": false
-                }
+                { "value": "onair.{set.program}.paused", "is": false }
               ]
             },
             "drop": 4
@@ -451,9 +424,7 @@
             "tap": [
               {
                 "do": "onair.replay",
-                "with": {
-                  "program": "{onair.{set.program}.program}"
-                }
+                "with": { "program": "{onair.{set.program}.program}" }
               }
             ],
             "grow": 1,
@@ -463,10 +434,7 @@
                 {
                   "any": [
                     "onair.{set.program}.buffer",
-                    {
-                      "value": "onair.{set.program}.buffer",
-                      "is": false
-                    }
+                    { "value": "onair.{set.program}.buffer", "is": false }
                   ]
                 },
                 "onair.{set.program}.buffer"
@@ -480,9 +448,7 @@
             "tap": [
               {
                 "do": "onair.replay",
-                "with": {
-                  "program": "{onair.{set.program}.program}"
-                }
+                "with": { "program": "{onair.{set.program}.program}" }
               }
             ],
             "grow": 1,
@@ -492,16 +458,10 @@
                 {
                   "any": [
                     "onair.{set.program}.buffer",
-                    {
-                      "value": "onair.{set.program}.buffer",
-                      "is": false
-                    }
+                    { "value": "onair.{set.program}.buffer", "is": false }
                   ]
                 },
-                {
-                  "value": "onair.{set.program}.buffer",
-                  "is": false
-                }
+                { "value": "onair.{set.program}.buffer", "is": false }
               ]
             },
             "state": "off",
@@ -550,9 +510,7 @@
               "tap": [
                 {
                   "do": "onair.stream",
-                  "with": {
-                    "program": "{onair.{set.program}.program}"
-                  }
+                  "with": { "program": "{onair.{set.program}.program}" }
                 }
               ],
               "grow": 1,
@@ -565,16 +523,11 @@
               "tap": [
                 {
                   "do": "onair.stream",
-                  "with": {
-                    "program": "{onair.{set.program}.program}"
-                  }
+                  "with": { "program": "{onair.{set.program}.program}" }
                 }
               ],
               "grow": 1,
-              "if": {
-                "value": "onair.{set.program}.streaming",
-                "is": false
-              }
+              "if": { "value": "onair.{set.program}.streaming", "is": false }
             },
             {
               "button": "",
@@ -582,9 +535,7 @@
               "tap": [
                 {
                   "do": "onair.mic",
-                  "with": {
-                    "program": "{onair.{set.program}.program}"
-                  }
+                  "with": { "program": "{onair.{set.program}.program}" }
                 }
               ],
               "grow": 0,
@@ -594,10 +545,7 @@
                   {
                     "any": [
                       "onair.{set.program}.muted",
-                      {
-                        "value": "onair.{set.program}.muted",
-                        "is": false
-                      }
+                      { "value": "onair.{set.program}.muted", "is": false }
                     ]
                   },
                   "onair.{set.program}.muted"
@@ -612,9 +560,7 @@
               "tap": [
                 {
                   "do": "onair.mic",
-                  "with": {
-                    "program": "{onair.{set.program}.program}"
-                  }
+                  "with": { "program": "{onair.{set.program}.program}" }
                 }
               ],
               "grow": 0,
@@ -624,16 +570,10 @@
                   {
                     "any": [
                       "onair.{set.program}.muted",
-                      {
-                        "value": "onair.{set.program}.muted",
-                        "is": false
-                      }
+                      { "value": "onair.{set.program}.muted", "is": false }
                     ]
                   },
-                  {
-                    "value": "onair.{set.program}.muted",
-                    "is": false
-                  }
+                  { "value": "onair.{set.program}.muted", "is": false }
                 ]
               },
               "drop": 1
@@ -681,9 +621,23 @@
           "as": {
             "col": [
               {
-                "text": "{item.name}",
+                "swatch": "set.scenes.{item.id}.color",
+                "if": { "value": "set.scenes.{item.id}.color", "above": 0 },
+                "drop": 4
+              },
+              {
+                "symbol": "{set.scenes.{item.id}.icon}",
+                "if": "set.scenes.{item.id}.icon",
+                "drop": 3
+              },
+              { "text": "{item.name}", "align": "center", "lines": 2 },
+              {
+                "text": "{set.scenes.{item.id}.note}",
+                "style": "label",
+                "size": "XS",
                 "align": "center",
-                "lines": 2
+                "if": "set.scenes.{item.id}.note",
+                "drop": 2
               },
               {
                 "text": "On air",
@@ -694,10 +648,7 @@
                 "if": {
                   "all": [
                     "onair.{set.program}.streaming",
-                    {
-                      "value": "item.state",
-                      "is": "on"
-                    }
+                    { "value": "item.state", "is": "on" }
                   ]
                 },
                 "drop": 1
@@ -721,22 +672,29 @@
           "drop": 2
         },
         {
-          "bar": "onair.{set.program}.level",
-          "size": "XS",
-          "drop": 7,
+          "col": [
+            {
+              "bar": "onair.{set.program}.level",
+              "size": "XS",
+              "if": { "value": "set.level", "not": "minute" }
+            },
+            {
+              "trend": "onair.{set.program}.level",
+              "min": 0,
+              "max": 100,
+              "minutes": 1,
+              "grow": 1,
+              "if": { "value": "set.level", "is": "minute" }
+            }
+          ],
           "id": "level",
           "optional": "Microphone level",
+          "drop": 7,
           "if": {
             "all": [
               "set.mic",
-              {
-                "value": "onair.{set.program}.muted",
-                "is": false
-              },
-              {
-                "value": "onair.{set.program}.level",
-                "above": -1
-              }
+              { "value": "onair.{set.program}.muted", "is": false },
+              { "value": "onair.{set.program}.level", "above": -1 }
             ]
           }
         },
@@ -748,9 +706,7 @@
               "tap": [
                 {
                   "do": "onair.stream",
-                  "with": {
-                    "program": "{onair.{set.program}.program}"
-                  }
+                  "with": { "program": "{onair.{set.program}.program}" }
                 }
               ],
               "grow": 1,
@@ -763,16 +719,11 @@
               "tap": [
                 {
                   "do": "onair.stream",
-                  "with": {
-                    "program": "{onair.{set.program}.program}"
-                  }
+                  "with": { "program": "{onair.{set.program}.program}" }
                 }
               ],
               "grow": 1,
-              "if": {
-                "value": "onair.{set.program}.streaming",
-                "is": false
-              }
+              "if": { "value": "onair.{set.program}.streaming", "is": false }
             },
             {
               "button": "Muted",
@@ -780,9 +731,7 @@
               "tap": [
                 {
                   "do": "onair.mic",
-                  "with": {
-                    "program": "{onair.{set.program}.program}"
-                  }
+                  "with": { "program": "{onair.{set.program}.program}" }
                 }
               ],
               "grow": 1,
@@ -792,10 +741,7 @@
                   {
                     "any": [
                       "onair.{set.program}.muted",
-                      {
-                        "value": "onair.{set.program}.muted",
-                        "is": false
-                      }
+                      { "value": "onair.{set.program}.muted", "is": false }
                     ]
                   },
                   "onair.{set.program}.muted"
@@ -810,9 +756,7 @@
               "tap": [
                 {
                   "do": "onair.mic",
-                  "with": {
-                    "program": "{onair.{set.program}.program}"
-                  }
+                  "with": { "program": "{onair.{set.program}.program}" }
                 }
               ],
               "grow": 1,
@@ -822,16 +766,10 @@
                   {
                     "any": [
                       "onair.{set.program}.muted",
-                      {
-                        "value": "onair.{set.program}.muted",
-                        "is": false
-                      }
+                      { "value": "onair.{set.program}.muted", "is": false }
                     ]
                   },
-                  {
-                    "value": "onair.{set.program}.muted",
-                    "is": false
-                  }
+                  { "value": "onair.{set.program}.muted", "is": false }
                 ]
               },
               "drop": 1
@@ -847,9 +785,7 @@
               "tap": [
                 {
                   "do": "onair.record",
-                  "with": {
-                    "program": "{onair.{set.program}.program}"
-                  }
+                  "with": { "program": "{onair.{set.program}.program}" }
                 }
               ],
               "grow": 1,
@@ -863,16 +799,11 @@
               "tap": [
                 {
                   "do": "onair.record",
-                  "with": {
-                    "program": "{onair.{set.program}.program}"
-                  }
+                  "with": { "program": "{onair.{set.program}.program}" }
                 }
               ],
               "grow": 1,
-              "if": {
-                "value": "onair.{set.program}.recording",
-                "is": false
-              },
+              "if": { "value": "onair.{set.program}.recording", "is": false },
               "drop": 3
             },
             {
@@ -881,9 +812,7 @@
               "tap": [
                 {
                   "do": "onair.pause",
-                  "with": {
-                    "program": "{onair.{set.program}.program}"
-                  }
+                  "with": { "program": "{onair.{set.program}.program}" }
                 }
               ],
               "grow": 1,
@@ -902,19 +831,14 @@
               "tap": [
                 {
                   "do": "onair.pause",
-                  "with": {
-                    "program": "{onair.{set.program}.program}"
-                  }
+                  "with": { "program": "{onair.{set.program}.program}" }
                 }
               ],
               "grow": 1,
               "if": {
                 "all": [
                   "onair.{set.program}.recording",
-                  {
-                    "value": "onair.{set.program}.paused",
-                    "is": false
-                  }
+                  { "value": "onair.{set.program}.paused", "is": false }
                 ]
               },
               "drop": 4
@@ -925,9 +849,7 @@
               "tap": [
                 {
                   "do": "onair.replay",
-                  "with": {
-                    "program": "{onair.{set.program}.program}"
-                  }
+                  "with": { "program": "{onair.{set.program}.program}" }
                 }
               ],
               "grow": 1,
@@ -937,10 +859,7 @@
                   {
                     "any": [
                       "onair.{set.program}.buffer",
-                      {
-                        "value": "onair.{set.program}.buffer",
-                        "is": false
-                      }
+                      { "value": "onair.{set.program}.buffer", "is": false }
                     ]
                   },
                   "onair.{set.program}.buffer"
@@ -954,9 +873,7 @@
               "tap": [
                 {
                   "do": "onair.replay",
-                  "with": {
-                    "program": "{onair.{set.program}.program}"
-                  }
+                  "with": { "program": "{onair.{set.program}.program}" }
                 }
               ],
               "grow": 1,
@@ -966,16 +883,10 @@
                   {
                     "any": [
                       "onair.{set.program}.buffer",
-                      {
-                        "value": "onair.{set.program}.buffer",
-                        "is": false
-                      }
+                      { "value": "onair.{set.program}.buffer", "is": false }
                     ]
                   },
-                  {
-                    "value": "onair.{set.program}.buffer",
-                    "is": false
-                  }
+                  { "value": "onair.{set.program}.buffer", "is": false }
                 ]
               },
               "state": "off",
@@ -1015,9 +926,7 @@
               "tap": [
                 {
                   "do": "onair.stream",
-                  "with": {
-                    "program": "{onair.{set.program}.program}"
-                  }
+                  "with": { "program": "{onair.{set.program}.program}" }
                 }
               ],
               "grow": 1,
@@ -1030,16 +939,11 @@
               "tap": [
                 {
                   "do": "onair.stream",
-                  "with": {
-                    "program": "{onair.{set.program}.program}"
-                  }
+                  "with": { "program": "{onair.{set.program}.program}" }
                 }
               ],
               "grow": 1,
-              "if": {
-                "value": "onair.{set.program}.streaming",
-                "is": false
-              }
+              "if": { "value": "onair.{set.program}.streaming", "is": false }
             },
             {
               "button": "Muted",
@@ -1047,9 +951,7 @@
               "tap": [
                 {
                   "do": "onair.mic",
-                  "with": {
-                    "program": "{onair.{set.program}.program}"
-                  }
+                  "with": { "program": "{onair.{set.program}.program}" }
                 }
               ],
               "grow": 1,
@@ -1059,10 +961,7 @@
                   {
                     "any": [
                       "onair.{set.program}.muted",
-                      {
-                        "value": "onair.{set.program}.muted",
-                        "is": false
-                      }
+                      { "value": "onair.{set.program}.muted", "is": false }
                     ]
                   },
                   "onair.{set.program}.muted"
@@ -1077,9 +976,7 @@
               "tap": [
                 {
                   "do": "onair.mic",
-                  "with": {
-                    "program": "{onair.{set.program}.program}"
-                  }
+                  "with": { "program": "{onair.{set.program}.program}" }
                 }
               ],
               "grow": 1,
@@ -1089,16 +986,10 @@
                   {
                     "any": [
                       "onair.{set.program}.muted",
-                      {
-                        "value": "onair.{set.program}.muted",
-                        "is": false
-                      }
+                      { "value": "onair.{set.program}.muted", "is": false }
                     ]
                   },
-                  {
-                    "value": "onair.{set.program}.muted",
-                    "is": false
-                  }
+                  { "value": "onair.{set.program}.muted", "is": false }
                 ]
               },
               "drop": 1
@@ -1109,9 +1000,7 @@
               "tap": [
                 {
                   "do": "onair.record",
-                  "with": {
-                    "program": "{onair.{set.program}.program}"
-                  }
+                  "with": { "program": "{onair.{set.program}.program}" }
                 }
               ],
               "grow": 1,
@@ -1125,16 +1014,11 @@
               "tap": [
                 {
                   "do": "onair.record",
-                  "with": {
-                    "program": "{onair.{set.program}.program}"
-                  }
+                  "with": { "program": "{onair.{set.program}.program}" }
                 }
               ],
               "grow": 1,
-              "if": {
-                "value": "onair.{set.program}.recording",
-                "is": false
-              },
+              "if": { "value": "onair.{set.program}.recording", "is": false },
               "drop": 3
             },
             {
@@ -1143,9 +1027,7 @@
               "tap": [
                 {
                   "do": "onair.pause",
-                  "with": {
-                    "program": "{onair.{set.program}.program}"
-                  }
+                  "with": { "program": "{onair.{set.program}.program}" }
                 }
               ],
               "grow": 1,
@@ -1164,19 +1046,14 @@
               "tap": [
                 {
                   "do": "onair.pause",
-                  "with": {
-                    "program": "{onair.{set.program}.program}"
-                  }
+                  "with": { "program": "{onair.{set.program}.program}" }
                 }
               ],
               "grow": 1,
               "if": {
                 "all": [
                   "onair.{set.program}.recording",
-                  {
-                    "value": "onair.{set.program}.paused",
-                    "is": false
-                  }
+                  { "value": "onair.{set.program}.paused", "is": false }
                 ]
               },
               "drop": 4
@@ -1187,9 +1064,7 @@
               "tap": [
                 {
                   "do": "onair.replay",
-                  "with": {
-                    "program": "{onair.{set.program}.program}"
-                  }
+                  "with": { "program": "{onair.{set.program}.program}" }
                 }
               ],
               "grow": 1,
@@ -1199,10 +1074,7 @@
                   {
                     "any": [
                       "onair.{set.program}.buffer",
-                      {
-                        "value": "onair.{set.program}.buffer",
-                        "is": false
-                      }
+                      { "value": "onair.{set.program}.buffer", "is": false }
                     ]
                   },
                   "onair.{set.program}.buffer"
@@ -1216,9 +1088,7 @@
               "tap": [
                 {
                   "do": "onair.replay",
-                  "with": {
-                    "program": "{onair.{set.program}.program}"
-                  }
+                  "with": { "program": "{onair.{set.program}.program}" }
                 }
               ],
               "grow": 1,
@@ -1228,16 +1098,10 @@
                   {
                     "any": [
                       "onair.{set.program}.buffer",
-                      {
-                        "value": "onair.{set.program}.buffer",
-                        "is": false
-                      }
+                      { "value": "onair.{set.program}.buffer", "is": false }
                     ]
                   },
-                  {
-                    "value": "onair.{set.program}.buffer",
-                    "is": false
-                  }
+                  { "value": "onair.{set.program}.buffer", "is": false }
                 ]
               },
               "state": "off",
@@ -1258,9 +1122,23 @@
           "as": {
             "col": [
               {
-                "text": "{item.name}",
+                "swatch": "set.scenes.{item.id}.color",
+                "if": { "value": "set.scenes.{item.id}.color", "above": 0 },
+                "drop": 4
+              },
+              {
+                "symbol": "{set.scenes.{item.id}.icon}",
+                "if": "set.scenes.{item.id}.icon",
+                "drop": 3
+              },
+              { "text": "{item.name}", "align": "center", "lines": 2 },
+              {
+                "text": "{set.scenes.{item.id}.note}",
+                "style": "label",
+                "size": "XS",
                 "align": "center",
-                "lines": 2
+                "if": "set.scenes.{item.id}.note",
+                "drop": 2
               }
             ],
             "box": "tile",

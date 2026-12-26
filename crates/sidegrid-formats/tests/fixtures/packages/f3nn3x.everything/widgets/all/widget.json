@@ -401,6 +401,14 @@
       {
         "meter": "lab.level",
         "upright": true,
+        "look": {
+          "style": "segments",
+          "cells": "set.rows",
+          "coloring": "levels",
+          "sides": true,
+          "readings": "set.big",
+          "clip": true
+        },
         "min": -48,
         "max": 0,
         "levels": {
@@ -575,7 +583,7 @@
           ]
         },
         "across": 3,
-        "wide": 80
+        "wide": "set.rows"
       },
       {
         "repeat": "set.shown",
@@ -717,6 +725,11 @@
       },
       {
         "fader": "lab.volume",
+        "axis": "set.big",
+        "look": {
+          "style": "cap",
+          "hollow": true
+        },
         "do": "lab.level",
         "with": {
           "channel": "main"

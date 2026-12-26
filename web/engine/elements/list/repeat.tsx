@@ -2,6 +2,7 @@ import { memo, useMemo } from "react";
 import type { Repeat } from "../../../formats/types";
 import { Element } from "../../element";
 import type { Scope } from "../../scope";
+import { within } from "../../theme/paint";
 import { mark } from "../../write";
 import { List } from "./list";
 
@@ -40,11 +41,21 @@ export function RepeatElement({ spec, scope }: { spec: Repeat; scope: Scope }) {
       const put = (name: string, size: number | undefined) =>
         size === undefined ? node.style.removeProperty(name) : node.style.setProperty(name, `${size}px`);
       put("--gap", gap);
-      put("--wide", wide);
-      if (wayOf(across) !== "count") return () => {};
+      const isNamed = typeof wide === "string";
+      if (!isNamed) put("--wide", wide);
+      if (wayOf(across) !== "count" && !isNamed) return () => {};
+      const readWide = isNamed ? scope.raw(wide) : undefined;
+      let wideHad: number | undefined;
       const read = typeof across === "string" ? scope.value(across) : undefined;
       let had: number | undefined;
       return scope.add((look) => {
+        if (readWide) {
+          const now = within(readWide(look).value, 8, 1000);
+          put("--wide", now);
+          if (wideHad !== undefined && wideHad !== now) scope.reshaped();
+          wideHad = now;
+        }
+        if (wayOf(across) !== "count") return;
         const count = Math.min(Math.max(Math.round(Number(read ? read(look).value : across)) || 1, 1), 24);
         node.style.setProperty("--across", String(count));
         if (had !== undefined && had !== count) scope.reshaped();

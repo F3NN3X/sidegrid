@@ -3,19 +3,8 @@
   "title": "On air",
   "about": "Whether OBS or Meld Studio is live, recording or neither, large enough for the whole room, and for how long.",
   "icon": "record",
-  "size": {
-    "min": {
-      "width": 120,
-      "height": 56
-    },
-    "usual": {
-      "width": 360,
-      "height": 210
-    }
-  },
-  "needs": {
-    "all": ["onair.{set.program}.connected", "onair.{set.program}.state"]
-  },
+  "size": { "min": { "width": 120, "height": 56 }, "usual": { "width": 360, "height": 210 } },
+  "needs": { "all": ["onair.{set.program}.connected", "onair.{set.program}.state"] },
   "idle": "OBS or Meld Studio isn't running",
   "hint": "Start one, or connect it under Connections",
   "settings": [
@@ -31,18 +20,20 @@
         { "value": "meld", "title": "Meld Studio" }
       ]
     },
-    {
-      "type": "switch",
-      "id": "elapsed",
-      "title": "Time so far",
-      "default": true
-    },
+    { "type": "switch", "id": "elapsed", "title": "Time so far", "default": true },
     {
       "type": "switch",
       "id": "show-seconds",
       "title": "With seconds",
       "default": false,
       "if": "set.elapsed"
+    },
+    {
+      "type": "switch",
+      "id": "light",
+      "title": "Light beside it",
+      "hint": "It pulses while you are live, where the theme has its lights do so.",
+      "default": false
     }
   ],
   "pick": [
@@ -52,28 +43,20 @@
   ],
   "view": {
     "col": [
-      {
-        "text": "{onair.{set.program}.state}",
-        "style": "title",
-        "size": "XXL",
-        "align": "center"
-      },
+      { "lamp": "onair.{set.program}.state", "size": "L", "if": "set.light", "drop": 3 },
+      { "text": "{onair.{set.program}.state}", "style": "title", "size": "XXL", "align": "center" },
       {
         "text": "{onair.{set.program}.since:h}:{onair.{set.program}.since:m}:{onair.{set.program}.since:s}",
         "size": "L",
         "align": "center",
-        "if": {
-          "all": ["set.elapsed", "set.show-seconds", "onair.{set.program}.since"]
-        },
+        "if": { "all": ["set.elapsed", "set.show-seconds", "onair.{set.program}.since"] },
         "drop": 2
       },
       {
         "text": "{onair.{set.program}.since:ago}",
         "size": "L",
         "align": "center",
-        "if": {
-          "all": ["set.elapsed", "!set.show-seconds", "onair.{set.program}.since"]
-        },
+        "if": { "all": ["set.elapsed", "!set.show-seconds", "onair.{set.program}.since"] },
         "drop": 2
       },
       {
@@ -130,6 +113,7 @@
   "layouts": {
     "narrow": {
       "col": [
+        { "lamp": "onair.{set.program}.state", "size": "M", "if": "set.light", "drop": 3 },
         { "text": "{onair.{set.program}.state}", "style": "title", "size": "L", "align": "center" },
         {
           "text": "{onair.{set.program}.since:h}:{onair.{set.program}.since:m}",
@@ -153,27 +137,20 @@
     },
     "low": {
       "row": [
-        {
-          "text": "{onair.{set.program}.state}",
-          "style": "title",
-          "size": "XXL"
-        },
+        { "lamp": "onair.{set.program}.state", "size": "L", "if": "set.light", "drop": 3 },
+        { "text": "{onair.{set.program}.state}", "style": "title", "size": "XXL" },
         {
           "text": "{onair.{set.program}.since:h}:{onair.{set.program}.since:m}:{onair.{set.program}.since:s}",
           "size": "L",
           "align": "center",
-          "if": {
-            "all": ["set.elapsed", "set.show-seconds", "onair.{set.program}.since"]
-          },
+          "if": { "all": ["set.elapsed", "set.show-seconds", "onair.{set.program}.since"] },
           "drop": 2
         },
         {
           "text": "{onair.{set.program}.since:ago}",
           "size": "L",
           "align": "center",
-          "if": {
-            "all": ["set.elapsed", "!set.show-seconds", "onair.{set.program}.since"]
-          },
+          "if": { "all": ["set.elapsed", "!set.show-seconds", "onair.{set.program}.since"] },
           "drop": 2
         }
       ],
@@ -184,5 +161,6 @@
       "gap": 14,
       "state": "onair.{set.program}.state"
     }
-  }
+  },
+  "presets": [{ "id": "light", "title": "With a light", "settings": { "light": true } }]
 }

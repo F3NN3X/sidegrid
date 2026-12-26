@@ -56,6 +56,12 @@ export class Kit {
     return found?.cell && found;
   }
 
+  /** For what a widget wants made of cells, whatever the theme's bars are. */
+  cells = (): Drawing | undefined => {
+    const [mine, ready] = [this.own("bar"), this.#from(CLASSIC, "bar")];
+    return mine?.cell ? mine : ready;
+  };
+
   /** For a gauge, or undefined for a plain ring. `number` says which it is on the page, for a theme that deals out several. */
   gauge(number: () => number): Drawing | undefined {
     const { style = "arc", vary = [] } = this.#whole.elements.gauge ?? {};
