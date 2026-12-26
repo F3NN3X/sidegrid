@@ -7,6 +7,7 @@
 - What a widget opens by itself can be switched off on each card, in Edit under "Opens by itself".
 - A data source can have a name of your own, and its values can be left out of the list where you choose one: Data sources, All values, choose the source. Cards that use a hidden one go on.
 - Data sources has two settings that were only in the file: which processor, graphics card and network adapter Auto means, and from how many minutes before it an appointment is near.
+- Settings, Troubleshoot: the task manager of WebView2 shows the processor and memory of each of Sidegrid's windows.
 
 ## 2026.1226.3-beta.1, 26 December 2026
 

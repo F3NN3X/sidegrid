@@ -31,6 +31,10 @@ When your PC has several processors, graphics cards or network adapters, **Which
 
 How full a mouse, a keyboard or a headset is comes only from Rust Panel, with its Battery plugin.
 
+## When an appointment is near
+
+Under your calendars, in [Connections](studio:sources/connections), you set from how many minutes before it an appointment is near. It is the same for all of them, and 15 until you change it.
+
 ## Coding agents
 
 Claude Code and Codex can be values too: see [Coding agents](coding-agents.md).
