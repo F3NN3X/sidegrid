@@ -41,6 +41,9 @@
 .rows[data-across="auto"] {
   grid-template-columns: repeat(auto-fit, minmax(min(var(--wide, 120px), 100%), 1fr));
 }
+.rows[data-even][data-across="auto"] {
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--wide, 120px), 100%), 1fr));
+}
 /* Four never lie as three and one: all beside each other, or two and two. The large number is what is lacking for four, or below 0. */
 .list[data-rows="4"] > .rows[data-fill][data-across="auto"] {
   --four: calc((var(--wide, 120px) * 4 + var(--gap) * 3 - 100%) * 999);

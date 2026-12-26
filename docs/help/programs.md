@@ -42,5 +42,18 @@ Your list is in [Settings › Safety](settings:safety), where you can also try k
 
 A display only says which program on your list it wants, and can't change what it is started with. A screen from somebody else brings no permission. Sidegrid starts nothing as administrator.
 
+## Games
+
+The widgets **Games** and **One game** show the games on this PC: those that Steam, Epic and Xbox have installed here, and those you add. Sidegrid reads what the shops keep on this PC, their covers too, and asks nobody. Epic keeps no covers, so its games stand there with their name.
+
+To start them with a touch, do this once:
+
+1. In [Settings › Safety](settings:safety), switch on **Start programs from a display** and **Start games from a display**.
+2. Touch a game on the display, and then **Play**. In the widget's settings, **A touch** can start it at once instead.
+
+A display only says which game it is. Sidegrid looks it up on this PC and starts it the way its shop does, and that shop can ask you something first. **Only write down what would start** counts for games too.
+
+A game that no shop knows is added under **Games of your own**: a name, one of the programs you allowed, and a cover from your library if you like.
+
 > [!WARNING]
-> Whoever stands at the display can press the key.
+> Whoever stands at the display can press the key, or start the game.

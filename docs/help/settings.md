@@ -60,6 +60,8 @@ A setting is saved and used at once, and `Ctrl+Z` takes it back. Two wait for a 
 - **Scripts of widgets and themes.** Some widgets and effects are small programs, also those that others made. Each runs in a closed room, without your files and without the network. Off: such a widget says so instead, and such an effect isn't there.
 - **Start programs from a display.** A key on a display can then start the programs below, on this PC and as you. Whoever stands at the display can press it.
 - **Programs a key may start.** You allow each one with all it is started with. A display only says which of these it is, and nothing it sends reaches the program.
+- **Start games from a display.** A touch on a game can then start it: one from Steam, Epic or Xbox that is on this PC, or one of your own below. Starting programs has to be on too.
+- **Games of your own.** Those that no shop on this PC knows. They stand with the others in the widgets Games and One game.
 - **Only write down what would start.** To try your keys: what is pressed is in the list below, and nothing starts.
 - **What keys started.** The newest first, with the display it came from. The last 200 are kept on this PC, and are in no backup.
 - **Start and stop the stream in OBS or Meld Studio.** A key on a display can do it then. One wrong press, and you are live for everybody or your stream is over.

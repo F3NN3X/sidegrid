@@ -18,7 +18,7 @@
         "cover": { "type": "picture", "label": "Cover" },
         "wide": { "type": "picture", "label": "Wide picture" },
         "color": { "type": "color", "label": "A colour made from its name" },
-        "played": { "type": "time", "label": "Played last" },
+        "played": { "type": "time", "label": "Played last", "format": "date" },
         "time": { "label": "Played in all", "unit": "s", "format": "hours" },
         "size": { "label": "Size", "unit": "B" },
         "running": { "type": "bool", "label": "It runs now" }

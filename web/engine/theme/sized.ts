@@ -8,12 +8,12 @@ const SIZED = /\?wide=\d+$/;
 const WIDTHS = [160, 320, 480, 640, 960, 1280, 1920];
 
 /** Everything that waits to be seen, in one place: each by itself would be asked for every frame. */
-const hears = new WeakMap<Element, (box: DOMRectReadOnly) => void>();
+const hears = new WeakMap<Element, (box: DOMRectReadOnly | undefined) => void>();
 let looks: IntersectionObserver | undefined;
 const look = () => {
   looks ??= new IntersectionObserver((all) => {
     for (const { target, isIntersecting, boundingClientRect } of all)
-      if (isIntersecting) hears.get(target)?.(boundingClientRect);
+      hears.get(target)?.(isIntersecting ? boundingClientRect : undefined);
   });
   return looks;
 };
@@ -34,9 +34,15 @@ export class InSize extends Shown {
   readonly #place: Element;
   #name: string | undefined;
   #wide = 0;
+  /** It has come, so there is nothing to wait for until its place is larger. */
+  #isHere = false;
 
   constructor(source: Source, place: Element, changed: (now: Held | undefined) => void) {
-    super(source, changed);
+    super(source, (now) => {
+      this.#isHere = now !== undefined;
+      if (now) looks?.unobserve(place);
+      changed(now);
+    });
     this.#place = place;
   }
 
@@ -50,13 +56,19 @@ export class InSize extends Shown {
     grow().observe(this.#place);
   }
 
-  #seen(name: string, { width, height }: DOMRectReadOnly) {
+  #seen(name: string, box: DOMRectReadOnly | undefined) {
+    if (!box) {
+      // Scrolled past before it came: those that are seen now go first.
+      if (!this.#isHere && this.#wide > 0) super.show(undefined);
+      if (!this.#isHere) this.#wide = 0;
+      return;
+    }
+    const { width, height } = box;
     // One that fills its place can be wider than that, when it is a flat one.
     const needs = Math.max(width, height) * devicePixelRatio;
     const wide = WIDTHS.find((one) => one >= needs) ?? (WIDTHS.at(-1) as number);
     if (needs === 0 || wide <= this.#wide) return;
     this.#wide = wide;
-    look().unobserve(this.#place);
     super.show(name.replace(SIZED, `?wide=${wide}`));
   }
 

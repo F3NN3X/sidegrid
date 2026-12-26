@@ -983,6 +983,7 @@ It starts with the word `repeat`.
 - `repeat` (ValueName, needed): A list. connections stands for the servers this card shows.
 - `as` (Element, needed): What each item looks like. Inside it, item is the one being drawn.
 - `across` (whole number (1 to 24), `auto` or `all` or ValueName): How many side by side. auto fits as many as wide allows, all puts them on one line. Left out, they lie below each other.
+- `even` (`true` or `false`): With across auto: each stays as wide as in a full row, also when there are too few to fill one.
 - `fill` (`true` or `false`): Shares all the height there is.
 - `aligned` (`true` or `false`): With fill: the first part of each item, such as a ring, is as high as that of those beside it, and what follows begins on the same line. as is a column of two parts then, or of such a column for each kind of item. A column with one part has the room of both.
 - `gap` (number (0 to 40)): The space between them.
@@ -998,7 +999,7 @@ How a list is chosen from, and what happens when it's too long.
 
 - `where` (Condition): Only the items this holds for.
 - `sort` (text): The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order. An empty one keeps the order they come in.
-- `limit` (whole number (1 to 100) or ValueName): At most this many.
+- `limit` (whole number (1 to 500) or ValueName): At most this many. Left out, or from a setting: no more than 100 are drawn.
 - `overflow` (`more`, `turn`, `scroll` or `cut`): What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. With cut and across all, whole items go before parts of one. A card can choose another. more when left out.
 - `every` (number (3 to 120)): With turn: seconds until the next ones.
 - `empty` (Template): What to say when the list is empty.
@@ -1074,6 +1075,9 @@ It starts with the word `image`.
 
 - `image` (ValueName, needed): The value with the picture.
 - `letters` (Template): A name. Its first letters are shown when there's no picture.
+- `whole` (`true` or `false`): With letters: all of the name instead of its first letters.
+- `tint` (ValueName): With letters: a colour from the data that they stand on, such as one made from the name.
+- `across` (`true` or `false`): As wide as its place, and as high as its ratio makes it, instead of as high as there is room. For covers in a list that scrolls.
 - `style` (`plain`, `cover`, `avatar`, `disc` or `record`): plain, in the theme's frame for covers or portraits, or round as a disc. record is a black record with the picture on its label, and an arm that lies on it while it turns.
 - `fit` (`contain` or `cover`): contain shows all of it, cover fills the space.
 - `ratio` (text): Width to height, such as 16/9.
@@ -1300,6 +1304,7 @@ A widget reads these by name.
 - **Clock**: `now`, `clock.minute`, `clock.day`, `clock.week`, `clock.year`, `calendar.days`, `calendar.weekdays`, `calendar.date`, `calendar.month`, `calendar.week`.
 - **Stream Deck**: `deck.connected`, `deck.decks`, `deck.*.name`, `deck.*.columns`, `deck.*.page`, `deck.*.pages`, `deck.*.keys`. Commands: `deck.press`, `deck.page`.
 - **Game**: `game.running`, `game.name`, `game.since`, `game.fps`, `game.fps.mean`, `game.fps.min`, `game.fps.max`, `game.low`, `game.worst`, `game.frametime`, `game.latency`, `game.api`, `game.resolution`, `game.limit`, `game.why`, `game.every`, `game.frames`, `game.spread`, `game.spread.10s`, `game.spread.1m`, `game.spread.5m`.
+- **Games**: `games`, `games.last`, `games.shops`. Commands: `games.start`.
 - **Music**: `media.title`, `media.artist`, `media.album`, `media.app`, `media.cover`, `media.tint`, `media.playing`, `media.length`, `media.position`. Commands: `media.play`, `media.next`, `media.back`, `media.seek`.
 - **Meld Studio**: `meld.connected`, `meld.streaming`, `meld.recording`, `meld.state`, `meld.since`, `meld.recording-since`, `meld.muted`, `meld.level`, `meld.scenes`. Commands: `meld.scene`, `meld.mic`, `meld.replay`, `meld.screenshot`, `meld.record`, `meld.stream`.
 - **OBS**: `obs.connected`, `obs.streaming`, `obs.recording`, `obs.state`, `obs.since`, `obs.recording-since`, `obs.bitrate`, `obs.fps`, `obs.dropped`, `obs.muted`, `obs.paused`, `obs.buffer`, `obs.level`, `obs.scenes`. Commands: `obs.scene`, `obs.mic`, `obs.replay`, `obs.record`, `obs.pause`, `obs.stream`.

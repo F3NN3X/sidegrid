@@ -303,6 +303,21 @@ const ALL = [
     path: "safety.approved",
   },
   {
+    id: "games",
+    group: "safety",
+    title: "Start games from a display",
+    hint: "A touch on a game can then start it: one from Steam, Epic or Xbox that is on this PC, or one of your own below. Starting programs has to be on too.",
+    words: "steam epic xbox play launch run",
+    path: "safety.games",
+  },
+  {
+    id: "own-games",
+    group: "safety",
+    title: "Games of your own",
+    hint: "Those that no shop on this PC knows. They stand with the others in the widgets Games and One game.",
+    words: "add cover picture library play",
+  },
+  {
     id: "trial",
     group: "safety",
     title: "Only write down what would start",

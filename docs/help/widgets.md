@@ -294,6 +294,12 @@ Your appointments on a time scale, with a line for now. Or as a departure board,
 
 You choose: View, Look ahead, Direction.
 
+### One game
+
+One of the games on this PC, large, with a key that starts it.
+
+You choose: Game, Picture.
+
 ### Time rings
 
 How far the day and the year or the week are, as rings around the time, with your next appointment and a value you choose.
@@ -384,6 +390,12 @@ You choose: Keys, Keys in a row.
 How long until a day you choose, or how long it has been since.
 
 You choose: What, When, View, When it's over, Seconds.
+
+### Games
+
+The games on this PC as a wall of covers. Touch one to see more of it and to play it.
+
+You choose: Order, Only from, How wide a cover is, Names under the covers, A touch.
 
 ### Page keys
 

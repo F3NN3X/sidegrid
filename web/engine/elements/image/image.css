@@ -190,9 +190,5 @@
   }
 }
 .picture[data-tinted]:not([data-there]) .view {
-  background: linear-gradient(
-    160deg,
-    color-mix(in oklab, var(--own-tint), #fff 10%),
-    color-mix(in oklab, var(--own-tint), #000 35%)
-  );
+  background: linear-gradient(160deg, #fff2, #0000 45%, #0005) color-mix(in oklab, var(--own-tint), #000 8%);
 }

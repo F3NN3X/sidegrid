@@ -7068,6 +7068,10 @@
           ],
           "description": "How many side by side. auto fits as many as wide allows, all puts them on one line. Left out, they lie below each other."
         },
+        "even": {
+          "type": "boolean",
+          "description": "With across auto: each stays as wide as in a full row, also when there are too few to fill one."
+        },
         "fill": {
           "type": "boolean",
           "description": "Shares all the height there is."

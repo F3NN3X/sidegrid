@@ -331,6 +331,20 @@ The game being played: frame rate, frame times and what holds it back.
 | `game.spread.1m` | Frame times of the last minute, sorted | list of items with from, share, state |
 | `game.spread.5m` | Frame times of the last 5 minutes, sorted | list of items with from, share, state |
 
+### Games
+
+The games on this PC, from Steam, Epic and Xbox, and those you added. Nothing is asked of anybody: it is what the shops keep here.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `games` | Games on this PC | list of items with id, name, shop, cover, wide, color, played, time, size, running |
+| `games.last` | Game played last | id |
+| `games.shops` | Shops with games on this PC | list of items with id, name, count |
+
+| Command | What it does | Needs |
+| --- | --- | --- |
+| `games.start` | Start a game | game (text) |
+
 ### Music
 
 What is playing, in whatever app plays it.

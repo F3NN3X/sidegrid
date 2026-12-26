@@ -3513,6 +3513,10 @@ export interface Repeat {
    */
   across?: number | ("auto" | "all") | ValueName;
   /**
+   * With across auto: each stays as wide as in a full row, also when there are too few to fill one.
+   */
+  even?: boolean;
+  /**
    * Shares all the height there is.
    */
   fill?: boolean;

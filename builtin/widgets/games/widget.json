@@ -137,6 +137,7 @@
       {
         "repeat": "games",
         "across": "auto",
+        "even": true,
         "wide": "set.wide",
         "gap": 8,
         "grow": 1,
@@ -201,6 +202,7 @@
         {
           "repeat": "games",
           "across": "auto",
+          "even": true,
           "wide": "set.wide",
           "gap": 8,
           "grow": 1,

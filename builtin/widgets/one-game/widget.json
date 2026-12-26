@@ -55,6 +55,13 @@
   ],
   "pick": [
     {
+      "below": {
+        "width": 300,
+        "height": 170
+      },
+      "use": "view"
+    },
+    {
       "if": {
         "value": "set.picture",
         "is": "cover"
