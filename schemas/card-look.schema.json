@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CardLook",
+  "description": "How this card is shaped, and how its graphs and bars are drawn. What is left out is as the theme has it. A widget that says itself how something is drawn goes before this. What a theme shows when something is wrong stays.",
+  "type": "object",
+  "properties": {
+    "graph": {
+      "type": "string",
+      "enum": ["area", "line", "steps", "bars", "dots", "hand", "segments"],
+      "description": "How graphs over time are drawn: a line, with or without what is under it (area, line), in steps, as columns (bars), as dots, as if drawn by hand, or as columns of short pieces (segments). The chart of a list, such as that of a forecast, keeps its lines."
+    },
+    "bar": {
+      "type": "string",
+      "enum": ["solid", "cells"],
+      "description": "How bars are drawn: solid is one piece, cells is many small blocks, the theme's own where it has some."
+    },
+    "thick": {
+      "type": "number",
+      "minimum": 0.3,
+      "maximum": 2,
+      "description": "How thick bars are against the usual: 0.5 is half as thick."
+    },
+    "corners": {
+      "anyOf": [{ "type": "number", "minimum": 0, "maximum": 60 }, { "const": "pill" }],
+      "description": "How round its corners are, in px, or pill for as round as they can be. It does nothing in a theme that draws the corners itself: one with cut corners, corner pieces or a frame."
+    },
+    "pad": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 48,
+      "description": "The room between its edge and what is on it, in px. A side on which the theme has more keeps as much more. A small card takes less, and round corners take what they need."
+    },
+    "edge": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 12,
+      "description": "How wide the line round it is, in px. 0 for none. It does nothing in a theme that draws a frame."
+    },
+    "glow": {
+      "$ref": "sound-glow.schema.json",
+      "description": "Light round the card, in its accent."
+    },
+    "numberGlow": {
+      "$ref": "sound-glow.schema.json",
+      "description": "Light round its numbers and other large text, such as the time on a clock, in its accent, or in the colour of an alarm. It is weaker where the number could not be read on it."
+    }
+  },
+  "additionalProperties": false,
+  "minProperties": 1
+}

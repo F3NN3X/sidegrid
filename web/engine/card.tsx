@@ -29,6 +29,7 @@ import { canRun } from "./scripts/scripts";
 import type { Slots } from "./scripts/slots";
 import { Covered } from "./seen";
 import { Steady } from "./steady";
+import { mostOfTheirs } from "./theme/look";
 import type { Known } from "./values/known";
 import { Names, type Placed } from "./values/names";
 import { shownOn } from "./values/several";
@@ -149,7 +150,8 @@ const Trouble = ({ say }: { say: string }) => (
   </div>
 );
 
-type Whole = Given & { widget: Widget; box: Room };
+/** `shape`: what of its look decides how large things on it are, in words. */
+type Whole = Given & { widget: Widget; box: Room; shape: string };
 type Room = Pick<Box, "width" | "height">;
 /** With its names, and what its script gave when it has one. */
 type Named = Whole & ReturnType<typeof useNames> & { script?: Script; slots?: Slots; failed: (error: unknown) => void };
@@ -204,7 +206,7 @@ function Idle({ widget: { idle, hint, title }, scope }: { widget: Widget; scope:
   );
 }
 
-function Body({ failed, ...given }: Given & { box: Room; failed: (error: unknown) => void }) {
+function Body({ failed, ...given }: Given & { box: Room; shape: string; failed: (error: unknown) => void }) {
   const { card, widget, gone } = given;
   if (gone || !widget) throw new CardError(gone ?? `${card.widget} is gone.`);
   const whole = { ...given, widget };
@@ -250,7 +252,7 @@ function Scripted(given: Named) {
 }
 
 function Shown(given: Named & { isCovered?: boolean }) {
-  const { card, widget, shared, box, failed, isCovered } = given;
+  const { card, widget, shared, box, shape, failed, isCovered } = given;
   const body = useRef<HTMLDivElement>(null);
   const { fitter, loads, lit } = shared;
   const meaning = useMemo(() => new Meaning(), []);
@@ -288,17 +290,17 @@ function Shown(given: Named & { isCovered?: boolean }) {
   const { width, height } = box;
   // biome-ignore lint/correctness/useExhaustiveDependencies: another scope is another card.
   useLayoutEffect(() => {
-    const of = `${JSON.stringify(card)} ${name} ${versionOf(widget)}`;
+    const of = `${JSON.stringify(card)} ${shape} ${name} ${versionOf(widget)}`;
     const { min } = widget.size ?? {};
     return fitter.take(body.current as HTMLDivElement, { of, width, height, scale: card.scale ?? 1, min });
-  }, [scope, width, height, fitter]);
+  }, [scope, width, height, shape, fitter]);
   useOwnTouch(body, card, scope);
   useRest(body, widget, scope);
   const isOfAgents = useMemo(() => JSON.stringify(widget).includes('"agents.'), [widget]);
   // The details are in its place, or what is wrong with its script: what isn't seen can't be touched.
   const [isUnder, covers] = useState(false);
   const isAway = isCovered || isUnder;
-  const of = `${JSON.stringify(card)} ${versionOf(widget)}`;
+  const of = `${JSON.stringify(card)} ${shape} ${versionOf(widget)}`;
   const draw = useCallback(
     (scope: Scope) => (widget.details ? <Element spec={widget.details.view} scope={scope} /> : null),
     [widget],
@@ -381,27 +383,39 @@ function versionOf(widget: Widget): number {
   return known;
 }
 
-/** Of the shorter side of a card at most this much is left free, however much a theme wants. Every card may have the first, in px. */
-const [PAD, PAD_SHARE] = [14, 0.12];
-
 /** `dress` is the number of its sheet, when it has something for itself: see cardSheet in theme/sheet.ts. `vary`: its variant in the theme. */
-export const Card = memo(function Card({ floats, isPinned, isOnRail, dress, vary, surface, ...given }: CardProps) {
-  const { box } = given;
-  const most = isOnRail ? 0 : Math.max(PAD, Math.round(Math.min(box.width, box.height) * PAD_SHARE));
+export const Card = memo(function Card({
+  floats,
+  isPinned,
+  isOnRail,
+  dress,
+  vary,
+  surface,
+  pad,
+  lessWide = 0,
+  lessHigh = 0,
+  thick,
+  ...given
+}: CardProps) {
+  const { box, card } = given;
+  const most = isOnRail ? 0 : mostOfTheirs(Math.min(box.width, box.height));
+  // With more room at its edge it is a smaller one for its widget.
+  const room = { width: box.width - lessWide, height: box.height - lessHigh };
+  const shape = pad || thick ? `${pad} ${thick}` : "";
   return (
     <section
       className="card"
       data-part="card"
-      data-card={given.card.id}
+      data-card={card.id}
       data-floats={floats ? "" : undefined}
       data-pinned={isPinned ? "" : undefined}
       data-on-rail={isOnRail}
       data-dress={dress}
       data-vary={vary}
       data-surface={surface}
-      style={{ ...box, "--most-pad": `${most}px` } as CSSProperties}
+      style={{ ...box, "--most-pad": `${most}px`, padding: pad } as CSSProperties}
     >
-      <Guard {...given}>{(failed) => <Body {...given} failed={failed} />}</Guard>
+      <Guard {...given}>{(failed) => <Body {...given} box={room} shape={shape} failed={failed} />}</Guard>
     </section>
   );
 });
@@ -413,4 +427,10 @@ type CardProps = Given & {
   dress?: number;
   vary?: number;
   surface?: "plain" | "none";
+  /** What it leaves free at its edge by its own look, as CSS, and how much smaller it is for that, in px. */
+  pad?: string;
+  lessWide?: number;
+  lessHigh?: number;
+  /** How thick its bars are against the usual. */
+  thick?: number;
 };

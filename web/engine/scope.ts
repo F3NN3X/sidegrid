@@ -1,6 +1,7 @@
 // One card as its elements see it: what makes a name, a text or a condition of its widget into something that can be read again and
 // again, and what a touch on it changes.
 import type {
+  CardLook,
   Condition,
   ElementState,
   Heading,
@@ -54,6 +55,8 @@ export interface Dress {
   outfit?: Outfit;
   /** The colours of the cards that have others than the theme's, by their ids. */
   palettes?: ReadonlyMap<string, Palette>;
+  /** How the cards are drawn that chose something of it. */
+  looks?: ReadonlyMap<string, CardLook>;
 }
 /** What readers of that ask for, to run again with another theme. */
 export const WORN = "theme";
@@ -243,6 +246,12 @@ export class Scope {
   said(text: string): string {
     const at = slotted(text);
     return at === undefined ? text : this.now((look) => this.#slots?.read(at, look) ?? "");
+  }
+
+  /** What was chosen for how this card is drawn. Who asks runs again when that is something else. */
+  look(look: Look): CardLook | undefined {
+    look.own(WORN);
+    return this.#dress.looks?.get(this.card.id);
   }
 
   /** What is worn now. Who asks runs again with another theme. */

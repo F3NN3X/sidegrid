@@ -179,7 +179,8 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
     return (look: Look) => {
       const [all, given] = [reads.map((read) => read(look)), readState(look)];
       const outfit = scope.worn(look);
-      const { style = "area", lead = "none" } = outfit?.whole.elements.trend ?? {};
+      const { style: theirs = "area", lead = "none" } = outfit?.whole.elements.trend ?? {};
+      const style = scope.look(look)?.graph ?? theirs;
       ink(svg, outfit);
       const first = all[0].now;
       const levelsNow = ats.map((read) => Number(read(look).value ?? Number.NaN) * first.how.times);

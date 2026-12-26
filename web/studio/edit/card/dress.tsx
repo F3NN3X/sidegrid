@@ -21,7 +21,7 @@ const SURFACES = [
   { value: "none", title: "None" },
 ] as const;
 
-interface Props {
+export interface DressProps {
   edit: Editing;
   card: Card;
   widget: Widget | undefined;
@@ -31,9 +31,9 @@ interface Props {
 }
 
 const NONE: ReadonlySet<string> = new Set();
-const DIFFER = "Not the same on all of them";
+export const DIFFER = "Not the same on all of them";
 
-function Colors({ edit, card: { colors = {} }, setCard, differs = NONE }: Props) {
+function Colors({ edit, card: { colors = {} }, setCard, differs = NONE }: DressProps) {
   const palette = usePalette(edit);
   const set = (role: string, color: string | undefined, as?: string) =>
     setCard((now) => put(now, "colors", orNone(put(now.colors ?? {}, role, color))), { as });
@@ -78,7 +78,7 @@ function Colors({ edit, card: { colors = {} }, setCard, differs = NONE }: Props)
 }
 
 /** How the card itself looks: what it wears otherwise than the theme says. */
-export function Dress(props: Props) {
+export function Dress(props: DressProps) {
   const { edit, card, setCard, differs = NONE } = props;
   const { colors = {}, surface, opacity, scale, effects } = card;
   const set = <K extends keyof Card>(key: K, value: Card[K] | undefined, as?: string) =>
@@ -90,10 +90,12 @@ export function Dress(props: Props) {
   const most = 100 - (useWorn(edit.page.theme ?? edit.screen.theme, edit.drawn).worn?.whole.least ?? 0);
   const usual = edit.screen.cards?.opacity ?? 100;
   const own = [surface, opacity, scale, effects].filter((one) => one !== undefined).length;
+  // How it is shaped is a group of its own: see shape.tsx.
+  const others = [...differs].filter((one) => !one.startsWith("look.")).length;
   const see = (through: number) => set("opacity", 100 - through === usual ? undefined : 100 - through, "opacity");
   const size = (percent: number) => set("scale", percent === 100 ? undefined : percent / 100, "scale");
   return (
-    <Fold id="card.look" title="Look of the card" changed={own + Object.keys(colors).length + differs.size}>
+    <Fold id="card.look" title="Look of the card" changed={own + Object.keys(colors).length + others}>
       <Line label="Surface" hint={differs.has("surface") && DIFFER}>
         <Segments
           options={SURFACES}

@@ -118,6 +118,15 @@ export const states = [
   at("system", { name: "levels", act: unfold("More settings"), open: down }),
   at("forecast", { name: "arrangement", act: unfold("What is on it", "Arrangement"), open: down }),
   at("full", { act: unfold("Look of the card") }),
+  at("system", {
+    name: "shape",
+    async act(p) {
+      await unfold("Shape and drawing")(p);
+      await label(p).getByLabel("Corners", { exact: true }).selectOption("own");
+      await label(p).getByLabel("Glow round the card", { exact: true }).selectOption("soft");
+    },
+    open: down,
+  }),
   at("full", {
     name: "limits",
     async act(p) {

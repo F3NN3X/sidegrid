@@ -45,6 +45,9 @@ function put(node: Element, text: string, { how }: Shown): boolean {
   return [say(node.children[0], whole), say(node.children[1], rest)].includes(true);
 }
 
+/** What a value can mean, the worst first. */
+const MEANS = ["danger", "warning", "normal"];
+
 /** What writes a value into a node that holds a figure. */
 export function figure(node: Element, scope: Scope, isBare = false): (now: Shown, given?: string[]) => void {
   const [number, unit, room, roomUnit] = node.querySelectorAll(".value > span");
@@ -54,6 +57,9 @@ export function figure(node: Element, scope: Scope, isBare = false): (now: Shown
     put(number, now.text, now);
     say(unit, isBare ? "" : now.unit);
     mark(number, "data-state", states(now.state, ...given));
+    // What lies round the whole of it, such as light, goes by that.
+    const means = MEANS.find((one) => now.state === one || given.includes(one));
+    mark(number.parentElement as Element, "data-means", means);
     scope.means(node, now.state, ...given);
     mark(node, "data-role", now.role);
     mark(node, "data-old", now.isOld ? "" : undefined);

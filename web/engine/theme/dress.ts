@@ -1,6 +1,6 @@
 // How a stage puts a theme on: its sheet, those of the cards that differ from it, and what it draws on them.
 import { useEffect, useLayoutEffect, useMemo } from "react";
-import type { Page, Screen, Widget } from "../../formats/types";
+import type { Card, CardLook, Page, Screen, Widget } from "../../formats/types";
 import { freeInside, freeRound, type Item, type Size } from "../grid/place";
 import { own as ownOf } from "../own";
 import { type Shared, WORN } from "../scope";
@@ -8,9 +8,11 @@ import { engineSheet } from "../sheet";
 import { backOf } from "./back";
 import type { Palette } from "./colors";
 import { groundOf, type Tones } from "./ground";
+import { chosenOn, hasFrame, type Padded, padded, shapedBox } from "./look";
 import { type Dressable, type Dressables, Painter } from "./painter";
-import { cardSheet, groundOn } from "./sheet";
+import { cardSheet, groundOn, surfaced } from "./sheet";
 import type { Outfit } from "./wardrobe";
+import type { Whole } from "./whole";
 
 type Dressed = ReturnType<typeof useDress>;
 
@@ -25,11 +27,18 @@ export function dressablesOf(
   const free = freeRound(boxes, page);
   const cards = items.map(({ card }, i): [string, Dressable] => {
     const name = card.title || ownOf(widgets, card.widget ?? "")?.title || "";
-    return [card.id, { name, free: free[i], palette: dress.palettes.get(card.id) }];
+    return [card.id, { name, free: free[i], palette: dress.palettes.get(card.id), look: dress.looks.get(card.id) }];
   });
   return { cards: new Map(cards), inside: freeInside(boxes, page), page };
 }
 const NO_SIZE: Size = { width: 0, height: 0 };
+
+/** What the look of a card of this size leaves free at its edge. */
+function padOf(whole: Whole, { look, surface }: { look: CardLook; surface: Card["surface"] }, size: Size) {
+  const style = whole.styles.get("card") ?? {};
+  const box = shapedBox(surfaced(style, surface).box ?? {}, "card", chosenOn(whole, look, surface));
+  return padded(style.box ?? {}, box, { look, size, isFramed: hasFrame(whole, surface) });
+}
 
 /** The sheet of each card that has something of its own beside the theme's, by its number, and all of those. */
 export function useDress(
@@ -40,17 +49,23 @@ export function useDress(
   return useMemo(() => {
     const [dresses, sheets] = [new Map<string, number>(), new Set<CSSStyleSheet>()];
     const [said, palettes]: [string[], Map<string, Palette>] = [[], new Map()];
-    if (!outfit) return { dresses, sheets, said, palettes };
+    const [looks, pads] = [new Map<string, CardLook>(), new Map<string, Padded>()];
+    if (!outfit) return { dresses, sheets, said, palettes, looks, pads };
     const page = groundOf(backOf(screen, shown), outfit.whole, tones);
     // What stands on a rail comes after it, and has no surface but that of the rail under it.
     let rail = page;
-    for (const { card, spots, isOnRail } of items) {
+    for (const { card, box, spots, isOnRail } of items) {
+      // A rail has no look: it is no card, and nothing is drawn on it.
+      const look = spots || isOnRail ? undefined : card.look;
+      if (look) looks.set(card.id, look);
       const { id, colors, surface, opacity: wanted = screen?.cards?.opacity } = card;
       const opacity = wanted === undefined ? undefined : Math.max(wanted, outfit.whole.least);
       const ground = isOnRail ? rail : page;
       try {
         if (spots) rail = groundOn(outfit.whole, { colors, surface, opacity }, page);
-        const made = cardSheet({ ...outfit, ground }, { colors, surface, opacity });
+        const pad = look && padOf(outfit.whole, { look, surface }, box);
+        if (pad) pads.set(id, pad);
+        const made = cardSheet({ ...outfit, ground }, { colors, surface, opacity, look });
         if (!made) continue;
         dresses.set(id, made.id);
         sheets.add(made.sheet);
@@ -63,7 +78,7 @@ export function useDress(
         said.push(`The card ${id} is as the theme has it, since its own look can't be drawn: ${error}`);
       }
     }
-    return { dresses, sheets, said, palettes };
+    return { dresses, sheets, said, palettes, looks, pads };
   }, [items, screen, shown, tones, outfit]);
 }
 
@@ -71,11 +86,11 @@ export function useDress(
 export function useTheme(
   root: ShadowRoot | undefined,
   outfit: Outfit | undefined,
-  { sheets: own, said, palettes }: Pick<Dressed, "sheets" | "said" | "palettes">,
+  { sheets: own, said, palettes, looks }: Pick<Dressed, "sheets" | "said" | "palettes" | "looks">,
   { shared, all, worn }: { shared?: Shared; all: Dressables; worn?: (outfit: Outfit) => void },
 ) {
   // What is drawn for the first time now reads it before the page is laid out.
-  if (shared) Object.assign(shared.dress, { outfit, palettes });
+  if (shared) Object.assign(shared.dress, { outfit, palettes, looks });
   const painter = useMemo(() => root && new Painter(root), [root]);
   useEffect(() => () => painter?.close(), [painter]);
   useLayoutEffect(() => {

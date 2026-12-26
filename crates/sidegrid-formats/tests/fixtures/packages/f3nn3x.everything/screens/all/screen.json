@@ -96,6 +96,16 @@
           "colors": { "accent": "#aabbcc", "card": "screen" },
           "surface": "plain",
           "opacity": 80,
+          "look": {
+            "graph": "steps",
+            "bar": "cells",
+            "thick": 1.5,
+            "corners": "pill",
+            "pad": 20,
+            "edge": 2,
+            "glow": "soft",
+            "numberGlow": "strong"
+          },
           "backdrop": { "picture": "files/desk.webp", "dim": 20, "blur": 6, "middle": [40, 60] },
           "scale": 1.1,
           "values": {

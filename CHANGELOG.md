@@ -24,6 +24,7 @@
 - A key in Buttons can light up while an output, a microphone or an app is muted. A key for the OBS microphone that has neither a name nor an icon shows the muted sign while it is.
 - Stream control has icons, colours and a line for your scenes, and the microphone's last minute. On air can have a light. Stream stats can count all viewers together, and you choose how far its graphs go back.
 - Achievements can have one square for each, in games with up to 20.
+- Each card can differ from the theme in its shape and drawing: graphs as a line, steps, columns or dots, bars in one piece or as cells and thicker or thinner, other corners, more or less room inside, a wider edge or none, and a glow round the card or its numbers. You find it in Edit under "Shape and drawing". What a theme draws itself, such as cut corners and frames, stays.
 - Whoever makes widgets: `look` on `meter` and `fader`, `axis` on `fader`, `tint` with the number of a colour of the theme, and a value's name for `box`, `wide` and the `blocks` of a bar.
 - Whoever makes widgets and themes: `look` and `axis` on `spectrum`, `record` for `image`, `{media.position:left}` for what is left to the top, a switch for `linger` of a spectrum and for `drift`, up to 24 layouts, and the new styles for a theme's spectrum. `ramp` on `heat`, `mirror` on `trend`, `change` on `number`, `blink` on `text`, `along` and `lines` on `repeat`, and the `state` of each of `calendar.weekdays`.
 

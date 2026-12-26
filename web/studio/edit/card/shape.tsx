@@ -1,0 +1,135 @@
+import { mostPad, takes } from "../../../engine/theme/look.ts";
+import type { Card, CardLook, Widget } from "../../../formats/types.ts";
+import { Choice } from "../../../ui/choice.tsx";
+import { Slider } from "../../../ui/slider.tsx";
+import { useWorn } from "../../draw/worn.ts";
+import { Fold } from "../../form/fold.tsx";
+import { Line } from "../../form/line.tsx";
+import { orNone, put } from "./changes.ts";
+import { DIFFER, type DressProps } from "./dress.tsx";
+
+const THEME = { value: "theme", title: "As the theme" };
+const OWN = { value: "own", title: "Your own" };
+const GRAPHS = [
+  THEME,
+  { value: "area", title: "Line, filled below" },
+  { value: "line", title: "Line" },
+  { value: "steps", title: "Steps" },
+  { value: "bars", title: "Columns" },
+  { value: "segments", title: "Columns of short pieces" },
+  { value: "dots", title: "Dots" },
+  { value: "hand", title: "Drawn by hand" },
+];
+const BARS = [THEME, { value: "solid", title: "In one piece" }, { value: "cells", title: "Cells" }];
+const GLOWS = [
+  THEME,
+  { value: "none", title: "None" },
+  { value: "soft", title: "Soft" },
+  { value: "strong", title: "Strong" },
+];
+
+/** What of a look is a number: how it is asked for, and what it begins with. */
+interface Sized {
+  label: string;
+  /** The name of the slider, once it is there. */
+  size: string;
+  first: number;
+  min?: number;
+  max: number;
+  step?: number;
+  unit: string;
+  /** So many of the slider are one in the file. */
+  times?: number;
+}
+const SIZED = {
+  thick: { label: "Thickness of bars", size: "How thick", first: 1, min: 30, max: 200, step: 5, unit: "%", times: 100 },
+  corners: { label: "Corners", size: "How round", first: 16, max: 60, unit: "px" },
+  pad: { label: "Room inside", size: "How much room", first: 14, max: 48, unit: "px" },
+  edge: { label: "Edge", size: "How wide", first: 2, max: 12, unit: "px" },
+} satisfies Record<string, Sized>;
+
+/** The chart of a list, such as that of a forecast, has its own lines. */
+const WITH: Record<"graph" | "bar" | "thick" | "numberGlow", RegExp> = {
+  graph: /"trend":/,
+  bar: /"bar":/,
+  thick: /"(bar|range)":/,
+  // Large titles too, such as the time on a clock, also where a setting says how large it is.
+  numberGlow: /"(number|gauge|stat)":|"style":"title"[^{}]*"size":"(X*L|\{)|"size":"(X*L|\{)[^{}]*"style":"title"/,
+};
+/** Whether the widget has something that this draws. Nobody knows it of a script, or of several cards at once. */
+function draws(widget: Widget | undefined, what: keyof typeof WITH): boolean {
+  if (!widget || widget.script) return true;
+  return WITH[what].test(JSON.stringify([widget.view, widget.layouts, widget.details]));
+}
+
+interface Props extends DressProps {
+  /** How large the card is, in px. Not of several at once. */
+  box?: { width: number; height: number };
+}
+
+/** How the card is shaped, and how its graphs and bars are drawn. */
+export function Shape({ edit, card, widget, setCard, box, differs = new Set() }: Props) {
+  const look: CardLook = card.look ?? {};
+  const { worn } = useWorn(edit.page.theme ?? edit.screen.theme, edit.drawn);
+  const can = worn ? takes(worn.whole, card.surface) : { corners: true, edge: true };
+  const isOther = (key: keyof CardLook) => differs.has(`look.${key}`);
+  const set = <K extends keyof CardLook>(key: K, value: CardLook[K] | undefined, as?: string) =>
+    setCard((now) => put(now, "look", orNone(put(now.look ?? {}, key, value)) as Card["look"]), { as });
+  const about = (key: keyof CardLook) => ({
+    hint: isOther(key) && DIFFER,
+    onReset: look[key] === undefined && !isOther(key) ? undefined : () => set(key, undefined),
+  });
+  const words = (key: "graph" | "bar" | "glow" | "numberGlow", label: string, options: typeof GRAPHS) => (
+    <Line label={label} isWide {...about(key)}>
+      <Choice
+        options={options}
+        value={isOther(key) ? "" : (look[key] ?? THEME.value)}
+        onChange={({ target }) =>
+          set(key, target.value === THEME.value ? undefined : (target.value as CardLook[typeof key]))
+        }
+      />
+    </Line>
+  );
+  const sized = (key: keyof typeof SIZED, blocked?: string, note?: string) => {
+    const { label, size, first, unit, times = 1, ...ends }: Sized = SIZED[key];
+    const value = look[key];
+    const options = key === "corners" ? [THEME, OWN, { value: "pill", title: "As round as can be" }] : [THEME, OWN];
+    const chosen = value === undefined ? THEME.value : value === "pill" ? value : OWN.value;
+    const slide = (to: number) => set(key, to / times, `look ${key}`);
+    const { hint, onReset } = about(key);
+    return (
+      <>
+        <Line label={label} isWide hint={blocked ?? hint} onReset={onReset}>
+          <Choice
+            options={options}
+            value={isOther(key) ? "" : chosen}
+            disabled={blocked !== undefined}
+            onChange={({ target }) =>
+              set(key, target.value === THEME.value ? undefined : target.value === "pill" ? ("pill" as never) : first)
+            }
+          />
+        </Line>
+        {typeof value === "number" && blocked === undefined && (
+          <Line label={size} hint={note}>
+            <Slider value={Math.round(value * times)} unit={unit} {...ends} onDrag={slide} onValue={slide} />
+          </Line>
+        )}
+      </>
+    );
+  };
+  const most = box ? mostPad(Math.min(box.width, box.height)) : 0;
+  const isStopped = box !== undefined && (look.pad ?? 0) > most;
+  const others = [...differs].filter((one) => one.startsWith("look.")).length;
+  return (
+    <Fold id="card.shape" title="Shape and drawing" changed={Object.keys(look).length + others}>
+      {draws(widget, "graph") && words("graph", "Graphs", GRAPHS)}
+      {draws(widget, "bar") && words("bar", "Bars", BARS)}
+      {draws(widget, "thick") && sized("thick")}
+      {sized("corners", can.corners ? undefined : "This theme draws the corners itself.")}
+      {sized("pad", undefined, isStopped ? `This card is small, so it stops at ${most} px.` : undefined)}
+      {sized("edge", can.edge ? undefined : "This theme draws a frame instead.")}
+      {words("glow", "Glow round the card", GLOWS)}
+      {draws(widget, "numberGlow") && words("numberGlow", "Glow round numbers", GLOWS)}
+    </Fold>
+  );
+}

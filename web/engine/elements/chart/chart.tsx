@@ -200,7 +200,8 @@ export function ChartElement({ spec, scope }: { spec: Chart; scope: Scope }) {
         mark(node, "data-none", when.at.length === 0 ? "" : undefined);
         mark(node, "data-old", isOld ? "" : undefined);
         scope.means(node, ...all.map((one) => one.all[current]?.state));
-        mark(node, "data-columned", COLUMNED.has(scope.worn(look)?.whole.elements.trend?.style ?? "") ? "" : undefined);
+        const style = scope.worn(look)?.whole.elements.trend?.style ?? "";
+        mark(node, "data-columned", COLUMNED.has(style) ? "" : undefined);
       };
     };
     const write = scope.write(start);

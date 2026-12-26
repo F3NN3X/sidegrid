@@ -1,10 +1,11 @@
 // A theme as one style sheet for the whole stage, and a small theme for the cards that differ from it. Selectors are only ever made of the
 // words of the format, and every value goes in as one property.
-import type { Box, Card, Style } from "../../formats/types";
+import type { Box, Card, CardLook, Style } from "../../formats/types";
 import { own } from "../own";
 import { boxRules, isDressed, type Painting, type Rules } from "./box";
 import { contrast, mix, type Palette, READ, readOnAll, resolve } from "./colors";
 import { firstOf, isGradient } from "./gradient";
+import { chosenOn, lookedAt, shaped, shining, type Written } from "./look";
 import { backgroundRules, behind, filling, isRole, type Pictures, paint, uprighted, within } from "./paint";
 import { digitOf, type Families, familyOf, textRules } from "./text";
 import { behindCards, plainWeight, QUIET, recolored, STATES, type Whole, WIDENS } from "./whole";
@@ -94,25 +95,26 @@ const upright = (part: string, box: Box | undefined): Box | undefined => {
 export interface Boxed {
   selector: string;
   box: Box;
+  /** The style it is from. Undefined for a variant. */
+  key?: string;
 }
 
 /** The boxes of each part that has something to draw which CSS hasn't, in the order in which each adds to those before it. */
 export function boxesOf({ styles }: Whole): Map<string, Boxed[]> {
-  const all = [...styles].flatMap(([key, { box }]) => {
+  const all: (Boxed & { part: string; order: number; rank: number })[] = [...styles].flatMap(([key, { box }]) => {
     const [part, ...states] = key.split(":");
     const selectors = box && places(part, states, undefined);
     if (!selectors) return [];
     const [order, up] = [orderOf(states), upright(part, box)];
-    const all = [{ part, box, selector: selectors.join(", "), ...order }];
-    return up ? [...all, { part, box: up, selector: selectors.map(standing).join(", "), ...order }] : all;
+    const all = [{ part, key, box, selector: selectors.join(", "), ...order }];
+    return up ? [...all, { part, key, box: up, selector: selectors.map(standing).join(", "), ...order }] : all;
   });
-  const vary = styles.get("card")?.vary ?? [];
-  for (const [i, box] of vary.entries())
+  for (const [i, box] of (styles.get("card")?.vary ?? []).entries())
     all.push({ part: "card", box, selector: `${partIs("card")}[data-vary="${i}"]`, order: WHERE, rank: 0 });
   const dressed = new Set(all.filter(({ box }) => isDressed(box)).map(({ part }) => part));
   const found = new Map<string, Boxed[]>();
-  for (const { part, box, selector } of all.sort(inOrder))
-    if (dressed.has(part)) found.set(part, [...(found.get(part) ?? []), { selector, box }]);
+  for (const { part, key, box, selector } of all.sort(inOrder))
+    if (dressed.has(part)) found.set(part, [...(found.get(part) ?? []), { selector, box, key }]);
   return found;
 }
 
@@ -147,7 +149,7 @@ function bolder(weight: unknown, plain: number, { outline }: NonNullable<Style["
 }
 
 /** What a card has that differs from the theme's. */
-export type Own = Pick<Card, "colors" | "opacity" | "surface">;
+export type Own = Pick<Card, "colors" | "opacity" | "surface" | "look">;
 
 interface Sheet {
   whole: Whole;
@@ -189,8 +191,10 @@ const isSolid = (fill: Box["fill"], palette: Palette) =>
 function* rulesOf({ whole, palette, pictures, families, ground, card }: Sheet): Generator<Rule> {
   const host = card && `[data-dress="${card.id}"]`;
   const styles = new Map(whole.styles);
-  for (const [key, style] of styles) if (/^card\b/.test(key)) styles.set(key, surfaced(style, card?.own.surface));
-  const { opacity } = card?.own ?? {};
+  const { opacity, surface, look } = card?.own ?? {};
+  const chosen = chosenOn(whole, look, surface);
+  for (const [key, style] of styles)
+    if (/^card\b/.test(key)) styles.set(key, shaped(surfaced(style, surface), key, chosen));
   const share = (backgrounds: string[]) => seen(backgrounds, ground, opacity);
   const under = share(behind(styles.get("card")?.box?.fill, ground, palette));
 
@@ -265,6 +269,65 @@ function* rulesOf({ whole, palette, pictures, families, ground, card }: Sheet): 
     if (Object.keys(bold).length > 0) yield { ...reached([]), rules: bold };
   }
   yield* dealt(styles, { palette, pictures, isCard: true }, host);
+  if (look?.numberGlow && look.numberGlow !== "none") yield* lights(styles, { palette, under, host: host ?? "" }, look);
+}
+
+const ALARMS = ["warning", "danger"];
+/** The light round the numbers of a card, and round text as large as those: in its accent, and in an alarm in the colour of that. */
+function* lights(
+  styles: Whole["styles"],
+  { palette, under, host }: { palette: Palette; under: string[]; host: string },
+  { numberGlow }: Pick<CardLook, "numberGlow">,
+): Generator<Rule> {
+  const fillOf = (key: string) => merged(styles, key).box.fill;
+  const alarmed = (state: string) => behind(fillOf(`card:${state}`), under, palette);
+  const tile = behind(fillOf("tile"), under, palette);
+  const onIt = (key: string, grounds: string[], isLax = false): Written[] => {
+    const { fill = "text" } = merged(styles, key).text;
+    return grounds.flatMap((on) => {
+      const read = { ...palette, ...readOnAll(palette, [on], 4.5) };
+      return behind(fill as Box["fill"], [on], read).map((color) => ({
+        color,
+        on,
+        isLax: isLax || color === palette.accent,
+      }));
+    });
+  };
+  const beside = (grounds: string[]) => ["unit", "decimals"].flatMap((key) => onIt(key, grounds, true));
+  const calm = [...under, ...tile, ...ALARMS.flatMap(alarmed)];
+  const accent = { light: palette.accent, css: "var(--own-accent)" };
+  const value = (number: string) => `${partIs("card")}${host} ${number} > .value`;
+  const title = places("title", ["big"], host) ?? [];
+  const on = (light: typeof accent, written: Written[]) => shining(numberGlow, light, written);
+  const all: [selectors: string[], rules: Rules | undefined][] = [];
+  // Each of them can have another colour, and so another light. A value of which nothing is said is one that is lit.
+  const forms = [
+    ["", ".number"],
+    [":big", `.number${sized("XL", "XXL")}`],
+    [":dial", ".gauge .number"],
+  ];
+  for (const [state, means] of [
+    ["", ""],
+    [":normal", '[data-means="normal"]'],
+  ])
+    for (const [form, node] of forms) {
+      const written = [...onIt(`number${state}${form}`, calm, form === ":big"), ...beside(calm)];
+      all.push([[value(node) + means], on(accent, written)]);
+    }
+  all.push([title, on(accent, onIt("title:big", calm, true))]);
+  for (const state of ALARMS) {
+    const grounds = [...under, ...tile, ...alarmed(state)];
+    const own = { light: palette[state], css: `var(--own-${state})` };
+    const isIt = `[data-means="${state}"]`;
+    all.push(
+      [forms.map(([, node]) => value(node) + isIt), on(own, onIt(`number:${state}`, grounds, true))],
+      [title.map((one) => one + said([state])), on(own, onIt(`title:${state}`, grounds, true))],
+    );
+  }
+  for (const [selectors, rules] of all) if (rules) yield { order: BASE, selector: selectors.join(", "), rules };
+  // The light of one at the edge goes on a little beside it.
+  const over = { overflow: "clip", "overflow-clip-margin": "8px" };
+  yield { order: BASE, selector: `${partIs("card")}${host} > .body`, rules: over };
 }
 
 /** The variants of the card. Which one a card has is on it: see stage.tsx. */
@@ -349,11 +412,35 @@ function* onChosen({ whole: { styles }, palette }: Sheet): Generator<Rule> {
   }
 }
 
+/** How graphs and bars are drawn, on the stage or on a card that chose it. */
+function* drawnRules({ elements: { trend, bar } }: Whole, host?: string): Generator<Rule> {
+  const on = (node: string) => (host ? `${partIs("card")}${host} ${node}` : node);
+  const thick = within(bar?.thick, 0.3, 2);
+  if (thick) yield { order: BASE, selector: on(".bar"), rules: { "--thick": String(thick) } };
+  const fill = trend?.style === "line" ? 0 : (within(trend?.fill ?? 14, 0, 100) ?? 14);
+  const wide = within(trend?.width, 0.5, 8) ?? 2;
+  // What the theme says of its own style isn't there on a card with another one.
+  // The chart of a list has its lines, whatever a card chose.
+  const line = on(host ? ".trend:not(.chart) .line" : ".trend .line");
+  yield { order: BASE, selector: line, rules: { "stroke-width": String(wide) } };
+  if (host) yield { order: BASE, selector: line, rules: { "stroke-dasharray": "none", "stroke-linecap": "butt" } };
+  yield { order: BASE, selector: on(".trend .area"), rules: { opacity: String(fill / 100) } };
+  // One column in 48, with a little room between them.
+  const column = `calc(100cqw / 48 * ${trend?.style === "dots" ? 0.45 : 0.72})`;
+  const pitch = within(trend?.pitch, 2, 40) ?? 5;
+  const columned: Record<string, Rules> = {
+    bars: { "stroke-width": column },
+    segments: { "stroke-width": column, "stroke-dasharray": `${pitch * 0.6} ${pitch * 0.4}` },
+    dots: { "stroke-width": column, "stroke-linecap": "round", "stroke-dasharray": "0 calc(100cqw / 48)" },
+  };
+  const columns = own(columned, trend?.style ?? "");
+  if (columns) yield { order: BASE, selector: line, rules: columns };
+}
+
 /** How the elements are drawn that a theme only chooses something of. */
 function* elementRules({ whole, palette, families }: Sheet): Generator<Rule> {
-  const { trend, heading, spectrum, bar } = whole.elements;
-  const thick = within(bar?.thick, 0.3, 2);
-  if (thick) yield { order: BASE, selector: ".bar", rules: { "--thick": String(thick) } };
+  const { trend, heading, spectrum } = whole.elements;
+  yield* drawnRules(whole);
   // A gradient is drawn by the elements themselves: see gradient.ts.
   const [lit, unlit] = [spectrum?.color && firstOf(spectrum.color), spectrum?.off].map(
     (one) => one && paint(one, "shape", palette),
@@ -364,20 +451,7 @@ function* elementRules({ whole, palette, families }: Sheet): Generator<Rule> {
       selector: ".spectrum",
       rules: { ...(lit && { color: lit }), ...(unlit && { "caret-color": unlit }) },
     };
-  const fill = trend?.style === "line" ? 0 : (within(trend?.fill ?? 14, 0, 100) ?? 14);
-  const [wide, line] = [within(trend?.width, 0.5, 8) ?? 2, within(whole.icons.width, 0.5, 4) ?? 2];
-  yield { order: BASE, selector: ".trend .line", rules: { "stroke-width": String(wide) } };
-  yield { order: BASE, selector: ".trend .area", rules: { opacity: String(fill / 100) } };
-  // One column in 48, with a little room between them.
-  const column = `calc(100cqw / 48 * ${trend?.style === "dots" ? 0.45 : 0.72})`;
-  const pitch = within(trend?.pitch, 2, 40) ?? 5;
-  const columned: Record<string, Rules> = {
-    bars: { "stroke-width": column },
-    segments: { "stroke-width": column, "stroke-dasharray": `${pitch * 0.6} ${pitch * 0.4}` },
-    dots: { "stroke-width": column, "stroke-linecap": "round", "stroke-dasharray": "0 calc(100cqw / 48)" },
-  };
-  const columns = own(columned, trend?.style ?? "");
-  if (columns) yield { order: BASE, selector: ".trend .line", rules: columns };
+  const line = within(whole.icons.width, 0.5, 4) ?? 2;
   if (trend?.grid && trend.grid !== "none")
     yield {
       order: BASE,
@@ -458,7 +532,9 @@ function made(sheet: Sheet): { sheet: CSSStyleSheet; shape: string } {
   const root = sheet.card ? ".stage.stage.stage" : ".stage.stage";
   const all = [
     ...rulesOf(sheet),
-    ...(sheet.card ? [] : [...elementRules(sheet), ...onAccent(sheet), ...onChosen(sheet)]),
+    ...((sheet.card
+      ? sheet.card.own.look && drawnRules(sheet.whole, `[data-dress="${sheet.card.id}"]`)
+      : [...elementRules(sheet), ...onAccent(sheet), ...onChosen(sheet)]) ?? []),
   ];
   all.sort(inOrder);
   const to = new CSSStyleSheet();
@@ -507,21 +583,21 @@ export function cardSheet(
   { whole, families, pictures, ground = behindCards(whole) }: Dress,
   own: Own,
 ): Dressed | undefined {
-  const { colors = {}, opacity, surface = "theme" } = own;
+  const { colors = {}, opacity, surface = "theme", look } = own;
   const fill = whole.styles.get("card")?.box?.fill;
   const on = (grounds: string[]) => behind(fill, grounds, whole.palette).join();
   // One that the theme lets be seen through differs too, where something else is behind it.
-  const isPlain = Object.keys(colors).length === 0 && opacity === undefined && surface === "theme";
+  const isPlain = Object.keys(colors).length === 0 && opacity === undefined && surface === "theme" && !look;
   if (isPlain && on(ground) === on(behindCards(whole))) return undefined;
   const all = kept.get(whole) ?? new Map<string, Dressed>();
   kept.set(whole, all);
-  const key = JSON.stringify([colors, opacity, surface, ground, [...families]]);
+  const key = JSON.stringify([colors, opacity, surface, look, ground, [...families]]);
   const known = all.get(key);
   if (known) return known;
   const { colors: changed, lost } = recolored(whole.colors, colors);
   const palette = resolve(changed);
   const card = { id: ++last, own };
-  const { sheet } = made({ whole, palette, pictures, families, ground, card });
+  const { sheet } = made({ whole: lookedAt(whole, look), palette, pictures, families, ground, card });
   if (all.size >= MOST) all.delete(all.keys().next().value as string);
   all.set(key, { id: card.id, sheet, lost, palette: Object.keys(colors).length > 0 ? palette : undefined });
   return all.get(key);

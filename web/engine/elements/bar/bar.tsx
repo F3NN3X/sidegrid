@@ -62,7 +62,11 @@ export function BarElement({ spec, scope }: { spec: Bar; scope: Scope }) {
     return (look: Look) => {
       // A wave is a line, so nothing is made of cells there.
       const outfit = scope.worn(look);
-      const [now, given, drawing] = [read(look), readState(look), isWave ? undefined : outfit?.kit.bar()];
+      const [now, given, drawing] = [
+        read(look),
+        readState(look),
+        isWave ? undefined : outfit?.kit.bar(scope.look(look)?.bar),
+      ];
       const isRevealed = outfit?.whole.elements.bar?.reveal === true;
       mark(node, "data-reveal", isRevealed ? "" : undefined);
       move?.(now.share);
