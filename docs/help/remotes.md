@@ -9,7 +9,7 @@ If you want it the other way round, and press the keys of your Stream Deck on a 
 
 ## Let one in
 
-1. Start the remote. It shows a code of six letters, which is good for ten minutes. On a Stream Deck, put a key from **Themely** on it, and press **Get a code** in the settings of that key.
+1. Start the remote. It shows a code of six letters, which is good for ten minutes. The Themely plugin for the Stream Deck comes with the first version that is no beta. Then put a key from **Themely** on the deck, and press **Get a code** in the settings of that key.
 2. Under [Screens](studio:screens), press **Connect a Stream Deck or another remote**. It is below your screens, beside **Remotes**. Your displays and screens stay as they are.
 3. Type the code.
 4. Give it a name, choose whether it [may read values](#let-it-read-values), and press **Let in**.

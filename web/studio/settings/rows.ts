@@ -101,6 +101,7 @@ const ALL = [
     id: "temperature",
     group: "units",
     title: "Temperature",
+    hint: "In °C or °F.",
     words: "celsius fahrenheit degrees weather",
     path: "units.temperature",
   },
@@ -108,6 +109,7 @@ const ALL = [
     id: "wind",
     group: "units",
     title: "Wind",
+    hint: "In m/s, km/h, mph or knots.",
     words: "speed miles kilometres knots weather",
     path: "units.wind",
   },
@@ -384,8 +386,14 @@ const ALL = [
     hint: "Your screens, settings, displays and connections go. What is there now goes into a backup first.",
     words: "delete erase begin again factory defaults start over",
   },
-  { id: "version", group: "about", title: "Sidegrid", words: "version number" },
-  { id: "news", group: "about", title: "What is new", words: "changelog changes version" },
+  { id: "version", group: "about", title: "Sidegrid", hint: "The version you have.", words: "version number" },
+  {
+    id: "news",
+    group: "about",
+    title: "What is new",
+    hint: "What changed in each version.",
+    words: "changelog changes version",
+  },
   {
     id: "licences",
     group: "about",
@@ -393,7 +401,7 @@ const ALL = [
     hint: "Sidegrid is made with the work of many others.",
     words: "license open source fonts icons libraries weather credits",
   },
-  { id: "website", group: "about", title: "Website", words: "homepage internet" },
+  { id: "website", group: "about", title: "Website", hint: "Sidegrid on the web.", words: "homepage internet" },
 ] as const satisfies (Omit<Row, "id"> & { id: string })[];
 export type RowId = (typeof ALL)[number]["id"];
 export const ROWS: readonly Row[] = ALL;

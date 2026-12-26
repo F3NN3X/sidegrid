@@ -1,8 +1,8 @@
 # Coming from InfoPanel Studio
 
-This is for you who have InfoPanel Studio (its last version, 1.4, was already called Sidegrid). Sidegrid is the program that comes after it, and I have written it from scratch. It doesn't open what you made with InfoPanel Studio, so read [what it means for your screens](#your-screens-from-infopanel-studio) before you install it.
+This is for you who have InfoPanel Studio (its last version, 1.4, was already called Sidegrid). Sidegrid is the program that comes after it, written from scratch. It doesn't open what you made with InfoPanel Studio, so read [what it means for your screens](#your-screens-from-infopanel-studio) before you install it.
 
-InfoPanel, without Studio, is another program and not mine. It can still give Sidegrid its sensors.
+InfoPanel, without Studio, is another program, by somebody else. It can still give Sidegrid its sensors.
 
 ## What is new
 
@@ -26,7 +26,7 @@ InfoPanel, without Studio, is another program and not mine. It can still give Si
 - **Double tap is gone.** Tap, hold and swipe are left.
 - **Stream chat can only be read.** You can't send a message from a display.
 - **Batteries** come only from Rust Panel, with its Battery plugin.
-- **The widgets Processes, Text File, Bluetooth and Departures** aren't there.
+- **The widgets Text File, Bluetooth and Departures** aren't there.
 - **Addresses of displays are new.** What shows your screen in InfoPanel, Rust Panel or a browser has to be added again, see [Displays](displays.md).
 - **The Stream Deck has a new plugin**, called Themely, published together with the first version that is no beta. You place its keys anew. A remote or a script made for InfoPanel Studio doesn't work. See [Remotes](remotes.md).
 
@@ -34,7 +34,7 @@ The sensors still come from Rust Panel or InfoPanel, one of which has to run bes
 
 ## Your screens from InfoPanel Studio
 
-Nothing is carried over by itself. Sidegrid comes in the place of InfoPanel Studio 1.4, because Windows knows both as Sidegrid. What you made with 1.4 stays on your disk, in `%LOCALAPPDATA%\dev.themely.sidegrid`, and nothing in it is changed.
+Nothing is carried over by itself. Sidegrid comes in the place of InfoPanel Studio 1.4, because Windows knows both as Sidegrid. What you made with 1.4 stays on your disk, in `%LOCALAPPDATA%\dev.themely.sidegrid`, and Sidegrid changes none of it: it keeps its own things in the folder `v2` there.
 
 > [!WARNING]
 > Don't uninstall InfoPanel Studio before you install Sidegrid. If you do, leave the box for the application data empty: with it, everything you made is deleted.

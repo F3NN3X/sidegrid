@@ -2,11 +2,17 @@
 
 From nothing to live values on a display, in five steps or by hand.
 
+## Before you begin
+
+- Download Sidegrid from [sidegrid.themely.dev/download](https://sidegrid.themely.dev/download). It is for 64-bit Windows.
+- The installer has no certificate that Windows knows, so Windows may warn you before it opens it. Press **More info**, then **Run anyway**.
+- For load, temperatures and fans, run [Rust Panel](https://rustpanel.themely.dev) or [InfoPanel](https://github.com/habibrehmansg/infopanel) on this PC, and turn on its Data API in its settings. Time, music and volumes work without one.
+
 ## In five steps
 
 The first time, Sidegrid leads you through it. To go through it again, open [the first start](studio:first-run). What you have stays as it is, and each step can be skipped.
 
-1. **Welcome**: what the words mean. If you come from another PC, press **Use a backup** here.
+1. **Welcome**: what the words mean. If you made something in InfoPanel Studio on this PC, it says where that is; Sidegrid doesn't open it. If you come from another PC with a backup made by Sidegrid, press **Use a backup**.
 2. **Your values**: what answers on this PC now. Without a sensor program there is still the time, and the rest can come later.
 3. **Your display**: a monitor of this PC, another device, or not now. In the app, **Open it there** opens a window of Sidegrid's own that fills the monitor you choose. Where that can't be, it says why, and you get a page in your browser.
 4. **Start with**: a screen that is ready, or an empty one. The pictures have made-up values, and yours are shown once it is made. Under **What it wears**, choose one of the ten [themes](themes.md) that come with Sidegrid: Classic, Brutal, Ink, Instrument, Nixie, Synth, Like Android, Like iOS, Like macOS or Like Windows. Others come from the [Marketplace](packages.md).

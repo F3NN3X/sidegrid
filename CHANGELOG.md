@@ -12,7 +12,7 @@
 
 ## 2026.1226.2-beta.1, 26 December 2026
 
-- A Stream Deck has its own place now: under Screens, beside Remotes, press "Connect a Stream Deck or another remote" and type the code that a key of it shows. Your displays and screens stay as they are.
+- A Stream Deck has its own place now: under Screens, beside Remotes, press "Connect a Stream Deck or another remote" and type the code that a key of it shows. Your displays and screens stay as they are. The plugin for it comes with the first version that is no beta.
 - Marketplace: the button at the top and your lists say the same about your sign-in to Themely. When you signed in before Sidegrid could ask for your favourites and downloads, both say that you have to sign in once more.
 - Marketplace: the packages keep their size when you open one of them.
 
@@ -48,7 +48,7 @@
 
 ## 2026.1225.2-beta.1, 25 December 2026
 
-- The formats are fixed: until Sidegrid 3.0 a widget, plugin, theme or screen that you make now is read by every version that comes. New versions only add to them.
+- The formats are fixed: a widget, plugin, theme or screen that you make now is read by every version that comes. New versions only add to them.
 - What did nothing is gone from the files of widgets: a video behind a card, `size`, `state` and `format` on elements that don't use them, more than four colours for rings and more than 100 rows of a list. A picture behind a card has to name its picture. The command `screen.dim` is called `screen.brightness`. What you made with an earlier beta is carried over by itself, only a `view.js` of your own isn't. Whoever writes packages by hand takes these fields out.
 - A remote sets `brightness`, as it reads it.
 - `sidegrid check` says it as an error when a list of a plugin has a field called `key` or `from`: Sidegrid writes its own there.
@@ -70,7 +70,7 @@
 ## 2.2026.1224-beta.2, 24 December 2026
 
 - Signed in, the Marketplace has your favourites, your downloads and what you bought on Themely, each as a list of its own.
-- Where Sidegrid 1.4 started with Windows, the new one that comes in its place does too.
+- Where InfoPanel Studio 1.4 started with Windows, Sidegrid that comes in its place does too.
 
 ## 2.2026.1224-beta.1, 24 December 2026
 
@@ -92,7 +92,7 @@ What is there:
 - Meld Studio can be connected beside OBS. On air, Stream control and Stream stats show whichever of the two is on air, or the one you choose, and a key goes only to the program that was on the card when you touched it.
 - The first start leads to a screen with live values on a display in five steps. Settings and Ctrl+K open it again.
 - Who had Sidegrid Preview finds all of it here: the first start brings over everything you made in the preview, and the preview keeps its own.
-- Uninstalling it never deletes what you made with Sidegrid 1, also when you have it delete its data.
+- Uninstalling it never deletes what you made with InfoPanel Studio, also when you have it delete its data.
 - A display is let in by a code, and each has a screen of its own.
 - A display shows the weather and a ping of the place that was chosen on the card, and colours that follow the music, as the studio does.
 - Another PC can edit your screens, widgets, themes and library in its browser, once you switch that on and let it in by a code. It sees nothing private, and is out as soon as you send it away.
@@ -108,7 +108,7 @@ What is there:
 - What stays on a display while its pages change, such as the page rail or a status bar, is put there and moved in Edit.
 - The page rail has keys, small widgets and marks of your own, and a swipe on a card can do something.
 - A page you locked stays locked when Sidegrid starts again, until you unlock it.
-- The Dynamic Island opens on a touch and for an alert, and moves like a spring, smoothly or not at all. It has colours, a line, a font and letters of its own if you want, lets what is behind it through, and shows values that are too high with a sign.
+- The island opens on a touch and for an alert, and moves like a spring, smoothly or not at all. It has colours, a line, a font and letters of its own if you want, lets what is behind it through, and shows values that are too high with a sign.
 - An alert over the page shows how serious it is, since when, how long it stays and how many wait behind it. A touch anywhere on it says you saw it, but not one that was on its way when the alert came.
 - What the island shows, where it is and how it looks is chosen under Rules, on a picture of your page. Music with its cover, a timer, friends on Steam, an appointment and more are ready to switch on.
 - A page, a screen, a theme or a widget of your own goes into one file, and such files are opened.
