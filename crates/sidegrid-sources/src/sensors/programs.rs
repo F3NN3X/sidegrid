@@ -9,7 +9,7 @@ use std::net::IpAddr;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-/// Where Rust Panel and InfoPanel 2 listen, in the order they are asked.
+/// Where Rust Panel and the test builds of InfoPanel 1.4 listen, in the order they are asked.
 const USUAL: [u16; 2] = [39210, 3921];
 /// Other ports on this PC to look at, for stand-ins: `5000,5001`.
 const GIVEN: &str = "SIDEGRID_SENSOR_PORTS";
@@ -84,7 +84,7 @@ impl Not {
             Self::Nonsense => Stop::new(
                 "unreadable",
                 format!(
-                    "Something answers {place}, and it has no readings. Look whether that is Rust Panel or InfoPanel."
+                    "Something answers {place}, and it has no readings. Look whether that is Rust Panel."
                 ),
             ),
             Self::Shut => Stop::new(

@@ -1,4 +1,4 @@
-//! The sensor API of Rust Panel and InfoPanel 2: one list of every reading of this PC, asked for once a second.
+//! The sensor API of Rust Panel, which the owner's test builds of InfoPanel 1.4 have too (InfoPanel 2 has another): one list of every reading of this PC, asked for once a second.
 //!
 //! It fills `pc`, `game` and `batteries`, and every reading, by the source and name it has there, as `sensors.<source>.<id>`.
 mod batteries;
@@ -307,7 +307,7 @@ async fn find(context: &Context, client: &Client) -> Result<(String, Arc<Vec<u8>
         found = found.max(not);
     }
     if found == Not::Nobody && chosen.is_none() {
-        let say = "Neither Rust Panel nor InfoPanel answers on this PC. Start one of them, with its Data API on, or give the address of another PC.";
+        let say = "Rust Panel doesn't answer on this PC. Start it, with its Data API on, or give the address of another PC.";
         return Err(Stop::new("not-found", say));
     }
     Err(found.stop(place(chosen.as_ref())))

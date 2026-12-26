@@ -158,7 +158,7 @@ const WRONG = {
   beside: "That was far from the circle. Touch the middle of it.",
   circles: "The two touches don't fit the circles. Start with the first one again.",
   points: "The four touches don't fit each other. Start with the first one again.",
-  held: "It came down on the button and didn't press it. Tap it shortly. In InfoPanel or Rust Panel, Interactive has to be on.",
+  held: "It came down on the button and didn't press it. Tap it shortly. In Rust Panel, Interactive has to be on.",
   missed: "It came down beside the button. If that happens again, set the four circles again.",
 };
 

@@ -1,5 +1,9 @@
 # What is new in Sidegrid
 
+## Next
+
+- Sidegrid and its Help name only Rust Panel for the sensors of your PC. They named InfoPanel too, and Sidegrid can't read InfoPanel 2.
+
 ## 2026.1226.3-beta.1, 26 December 2026
 
 - A page can belong to another one, under "Belongs to" on its panel in Edit. It has no key on the page rail, and the key of the page it belongs to stays marked while it is shown. A swipe comes to it as before.

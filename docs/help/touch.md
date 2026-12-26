@@ -23,9 +23,9 @@ Only one window of the studio sets up a display at a time. A second one says so,
 
 With several touchscreens, each is read for some seconds. Touch the circle every few seconds until it moves on.
 
-## In InfoPanel or Rust Panel
+## In Rust Panel
 
-Turn on **Interactive** for the profile that shows the display. Without it no touch gets to the page, whatever else is set up.
+Turn on **Interactive** for the panel that shows the display. Without it no touch gets to the page, whatever else is set up.
 
 ## When a touch lands on another monitor
 

@@ -653,7 +653,7 @@ fn no_display_hears_the_address_of_the_sensors() {
     put(&server, "/api/files/screens/desk", &desk);
     let token = format!("Bearer {}", server.pair("displays"));
     let mut page = Page::with(&server, &token, "names=cpu.load,services");
-    let mut heard = page.heard("answers on this PC").expect("it says so");
+    let mut heard = page.heard("answer on this PC").expect("it says so");
 
     // The other settings are as they were written.
     let list = told(&server.as_app("GET", "/api/values", &[], b""));

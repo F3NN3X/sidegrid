@@ -93,7 +93,7 @@ export const states = [
           "sensor-api": {
             state: "stopped",
             code: "not-found",
-            say: "Neither Rust Panel nor InfoPanel answers on this PC. Start one of them, and turn on its Data API.",
+            say: "Rust Panel doesn't answer on this PC. Start it, and turn on its Data API.",
           },
           clock: { state: "ok" },
         }),
@@ -101,7 +101,7 @@ export const states = [
       "/api/sensor-programs": { programs: [] },
       "/api/files/settings": { format: 1 },
     },
-    until: text("Start Rust Panel or InfoPanel on this PC."),
+    until: text("Start Rust Panel on this PC."),
   },
   {
     name: "live",

@@ -22,7 +22,7 @@ export function Add({ file, onCode }: { file: Doc<Displays>; onCode: () => void 
         label="Add a display"
         items={[
           { id: "monitor", title: "On a monitor of this PC", icon: "monitor", onChoose: () => setAdds("monitor") },
-          { id: "program", title: "In InfoPanel or Rust Panel", icon: "copy", onChoose: () => setAdds("program") },
+          { id: "program", title: "In Rust Panel", icon: "copy", onChoose: () => setAdds("program") },
           { id: "code", title: "A browser or another device", icon: "network", onChoose: onCode },
         ]}
       >

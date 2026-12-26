@@ -5,7 +5,7 @@ Sidegrid makes a dashboard of your own for a display beside your main one: a sma
 It has a few words of its own:
 
 - **Studio**: the window where you make all of it.
-- **Sensor program**: Rust Panel or InfoPanel. It reads your PC's load and temperatures for Sidegrid.
+- **Sensor program**: Rust Panel. It reads your PC's load and temperatures for Sidegrid.
 - **Value**: one thing that is known now, such as how warm your processor is or which song is playing. See [Values and where they come from](values.md).
 - **Widget**: shows values on a card, or does something when you touch it. See [Widgets](widgets.md).
 - **Page**: widgets beside each other on a grid.

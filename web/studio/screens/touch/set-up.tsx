@@ -219,8 +219,8 @@ export function SetUp({ own, file, touchscreens, free, onGiveBack, onClose }: Pr
       {step === "windows" && (
         <Note>
           <span>
-            In InfoPanel or Rust Panel, <b>Interactive</b> has to be on for the profile that shows this display. Without
-            it no touch gets to the page. Turn it on there, and touch the circle again.
+            In Rust Panel, <b>Interactive</b> has to be on for the panel that shows this display. Without it no touch
+            gets to the page. Turn it on there, and touch the circle again.
           </span>
         </Note>
       )}

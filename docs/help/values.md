@@ -4,7 +4,7 @@ A value is one thing that is known now: a temperature, a song, the next appointm
 
 ## Where they come from
 
-- **A sensor program**: load, temperatures, fans, drives and the frame rate of games. Sidegrid doesn't read these from your PC itself: Rust Panel or InfoPanel does, and has to run beside it.
+- **A sensor program**: load, temperatures, fans, drives and the frame rate of games. Sidegrid doesn't read these from your PC itself: Rust Panel does, and has to run beside it.
 - **Sidegrid itself**: the time, timers, alerts and what the displays are doing.
 - **Windows**: what is playing, and the volumes.
 - **What you connect**: an account, an app or a server of yours. See [What you can connect](connections.md).
@@ -19,7 +19,7 @@ Under [All values](studio:sources/values) is everything there is, with what it i
 
 ## Where the sensors come from
 
-Sidegrid finds Rust Panel or InfoPanel on this PC by itself. If yours is at another address, press **Change** beside **Sensors of this PC**, or **Give an address** when none was found. Or type it in [Settings › Network](settings:network).
+Sidegrid finds Rust Panel on this PC by itself. If yours is at another address, press **Change** beside **Sensors of this PC**, or **Give an address** when none was found. Or type it in [Settings › Network](settings:network).
 
 How full a mouse, a keyboard or a headset is comes only from Rust Panel, with its Battery plugin.
 

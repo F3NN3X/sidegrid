@@ -337,7 +337,7 @@ export const states = [
     answers: { ...usual, "/api/displays/desk/address": { key: "0123456789abcdef".repeat(4) } },
     until,
     act: async (p) => {
-      await button(p, "In InfoPanel or Rust Panel").click();
+      await button(p, "In Rust Panel").click();
       await button(p, "Make the address").click();
       await p.getByLabel("Address").waitFor();
     },
@@ -347,7 +347,7 @@ export const states = [
     at: "screens/display/desk",
     answers: usual,
     until,
-    act: (p) => button(p, "In InfoPanel or Rust Panel").click(),
+    act: (p) => button(p, "In Rust Panel").click(),
   },
   {
     name: "wrong-code",
