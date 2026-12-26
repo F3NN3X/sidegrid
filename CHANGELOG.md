@@ -2,7 +2,7 @@
 
 ## Next
 
-- A new widget, Processes: the programs that use the most processor or memory, with their share, their memory, and how many there are of each. In order of processor, memory or name, or the three hungriest large. It needs no sensor program, and it never ends a program.
+- A new widget, Processes: the programs that use the most processor or memory, with their share, their memory, and how many there are of each. In the order of processor or memory, or the three hungriest large. It needs no sensor program, and it never ends a program.
 
 ## 2026.1226.2-beta.1, 26 December 2026
 

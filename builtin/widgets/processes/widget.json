@@ -19,11 +19,7 @@
       "id": "order",
       "title": "Order",
       "default": "-item.cpu",
-      "options": [
-        { "value": "-item.cpu", "title": "By processor" },
-        { "value": "-item.memory", "title": "By memory" },
-        { "value": "item.name", "title": "By name" }
-      ]
+      "options": [{ "value": "-item.cpu", "title": "By processor" }, { "value": "-item.memory", "title": "By memory" }]
     },
     {
       "type": "choice",
@@ -34,9 +30,9 @@
         { "value": "both", "title": "Processor and memory" },
         { "value": "cpu", "title": "Processor" },
         { "value": "memory", "title": "Memory" }
-      ]
+      ],
+      "hint": "A small card shows only what it is in the order of."
     },
-    { "type": "switch", "id": "bars", "title": "Bars", "default": true },
     {
       "type": "number",
       "id": "most",
@@ -92,8 +88,8 @@
       {
         "table": "programs",
         "sort": "set.order",
-        "limit": "set.most",
         "empty": "No processes are known",
+        "limit": "set.most",
         "grow": 1,
         "columns": [
           {
@@ -126,7 +122,6 @@
                   "size": "S",
                   "if": {
                     "all": [
-                      "set.bars",
                       {
                         "any": [
                           { "value": "set.show", "is": "cpu" },
@@ -145,21 +140,12 @@
                 },
                 {
                   "bar": "item.memory",
+                  "max": "auto",
                   "size": "S",
                   "if": {
-                    "all": [
-                      "set.bars",
-                      {
-                        "any": [
-                          { "value": "set.show", "is": "memory" },
-                          {
-                            "all": [
-                              { "value": "set.show", "is": "both" },
-                              { "value": "set.order", "is": "-item.memory" }
-                            ]
-                          }
-                        ]
-                      }
+                    "any": [
+                      { "value": "set.show", "is": "memory" },
+                      { "all": [{ "value": "set.show", "is": "both" }, { "value": "set.order", "is": "-item.memory" }] }
                     ]
                   },
                   "grow": 1
@@ -171,13 +157,26 @@
           },
           {
             "cell": {
+              "number": "item.memory",
+              "if": { "all": [{ "value": "set.show", "not": "cpu" }, { "value": "set.order", "is": "-item.memory" }] }
+            },
+            "align": "end"
+          },
+          {
+            "cell": {
               "number": "item.cpu",
               "levels": { "warning": "set.warm" },
               "if": { "all": [{ "value": "set.show", "not": "memory" }, { "value": "item.cpu", "above": -1 }] }
             },
             "align": "end"
           },
-          { "cell": { "number": "item.memory", "if": { "value": "set.show", "not": "cpu" } }, "align": "end" }
+          {
+            "cell": {
+              "number": "item.memory",
+              "if": { "all": [{ "value": "set.show", "not": "cpu" }, { "value": "set.order", "not": "-item.memory" }] }
+            },
+            "align": "end"
+          }
         ]
       }
     ]
@@ -206,8 +205,8 @@
         {
           "table": "programs",
           "sort": "set.order",
-          "limit": "set.most",
           "empty": "No processes are known",
+          "limit": "set.most",
           "grow": 1,
           "columns": [
             {
@@ -289,8 +288,8 @@
         {
           "repeat": "programs",
           "sort": "set.order",
-          "limit": "set.most",
           "empty": "No processes are known",
+          "limit": "set.most",
           "grow": 1,
           "gap": 8,
           "as": {
@@ -307,49 +306,60 @@
                     "drop": 2
                   }
                 ],
-                "gap": 8
+                "gap": 8,
+                "align": "center"
               },
               {
                 "row": [
+                  {
+                    "number": "item.memory",
+                    "if": {
+                      "all": [{ "value": "set.show", "not": "cpu" }, { "value": "set.order", "is": "-item.memory" }]
+                    }
+                  },
                   {
                     "number": "item.cpu",
                     "levels": { "warning": "set.warm" },
                     "if": { "all": [{ "value": "set.show", "not": "memory" }, { "value": "item.cpu", "above": -1 }] }
                   },
-                  { "number": "item.memory", "if": { "value": "set.show", "not": "cpu" } }
+                  {
+                    "number": "item.memory",
+                    "if": {
+                      "all": [{ "value": "set.show", "not": "cpu" }, { "value": "set.order", "not": "-item.memory" }]
+                    }
+                  }
                 ],
-                "gap": 10,
+                "gap": 12,
                 "justify": "between"
               },
               {
-                "bar": "item.cpu",
-                "levels": { "warning": "set.warm" },
-                "size": "S",
-                "if": {
-                  "all": [
-                    "set.bars",
-                    {
-                      "any": [
-                        { "value": "set.show", "is": "cpu" },
+                "col": [
+                  {
+                    "bar": "item.cpu",
+                    "levels": { "warning": "set.warm" },
+                    "size": "S",
+                    "if": {
+                      "all": [
                         {
-                          "all": [
-                            { "value": "set.show", "is": "both" },
-                            { "value": "set.order", "not": "-item.memory" }
+                          "any": [
+                            { "value": "set.show", "is": "cpu" },
+                            {
+                              "all": [
+                                { "value": "set.show", "is": "both" },
+                                { "value": "set.order", "not": "-item.memory" }
+                              ]
+                            }
                           ]
-                        }
+                        },
+                        { "value": "item.cpu", "above": -1 }
                       ]
-                    },
-                    { "value": "item.cpu", "above": -1 }
-                  ]
-                }
-              },
-              {
-                "bar": "item.memory",
-                "size": "S",
-                "if": {
-                  "all": [
-                    "set.bars",
-                    {
+                    }
+                  },
+                  {
+                    "bar": "item.memory",
+                    "max": "auto",
+                    "size": "S",
+                    "if": {
                       "any": [
                         { "value": "set.show", "is": "memory" },
                         {
@@ -357,8 +367,11 @@
                         }
                       ]
                     }
-                  ]
-                }
+                  }
+                ],
+                "id": "bar",
+                "optional": "Bar",
+                "drop": 1
               }
             ],
             "gap": 2
@@ -370,64 +383,23 @@
       "col": [
         {
           "repeat": "programs",
-          "sort": "-item.memory",
-          "if": { "value": "set.order", "is": "-item.memory" },
+          "sort": "set.order",
+          "empty": "No processes are known",
           "limit": 1,
           "overflow": "cut",
-          "empty": "No processes are known",
           "fill": true,
           "grow": 1,
           "as": {
             "row": [
               { "text": "{item.name}", "grow": 1 },
-              { "text": "×{item.count}", "style": "label", "if": { "value": "item.count", "above": 1 }, "drop": 2 },
               {
-                "number": "item.cpu",
-                "levels": { "warning": "set.warm" },
-                "if": {
-                  "all": [
-                    {
-                      "any": [
-                        { "value": "set.show", "is": "cpu" },
-                        {
-                          "all": [
-                            { "value": "set.show", "is": "both" },
-                            { "value": "set.order", "not": "-item.memory" }
-                          ]
-                        }
-                      ]
-                    },
-                    { "value": "item.cpu", "above": -1 }
-                  ]
-                }
+                "text": "×{item.count}",
+                "style": "label",
+                "if": { "value": "item.count", "above": 1 },
+                "id": "times",
+                "optional": "How many",
+                "drop": 2
               },
-              {
-                "number": "item.memory",
-                "if": {
-                  "any": [
-                    { "value": "set.show", "is": "memory" },
-                    { "all": [{ "value": "set.show", "is": "both" }, { "value": "set.order", "is": "-item.memory" }] }
-                  ]
-                }
-              }
-            ],
-            "gap": 10,
-            "align": "center"
-          }
-        },
-        {
-          "repeat": "programs",
-          "sort": "-item.cpu",
-          "if": { "value": "set.order", "not": "-item.memory" },
-          "limit": 1,
-          "overflow": "cut",
-          "empty": "No processes are known",
-          "fill": true,
-          "grow": 1,
-          "as": {
-            "row": [
-              { "text": "{item.name}", "grow": 1 },
-              { "text": "×{item.count}", "style": "label", "if": { "value": "item.count", "above": 1 }, "drop": 2 },
               {
                 "number": "item.cpu",
                 "levels": { "warning": "set.warm" },
@@ -487,11 +459,10 @@
         },
         {
           "repeat": "programs",
-          "sort": "-item.memory",
-          "if": { "value": "set.order", "is": "-item.memory" },
+          "sort": "set.order",
+          "empty": "No processes are known",
           "limit": 3,
           "overflow": "cut",
-          "empty": "No processes are known",
           "fill": true,
           "grow": 1,
           "gap": 6,
@@ -499,8 +470,15 @@
             "col": [
               {
                 "row": [
-                  { "text": "{item.name}", "style": "title", "grow": 1 },
-                  { "text": "×{item.count}", "style": "label", "if": { "value": "item.count", "above": 1 }, "drop": 2 }
+                  { "text": "{item.name}", "grow": 1, "style": "title" },
+                  {
+                    "text": "×{item.count}",
+                    "style": "label",
+                    "if": { "value": "item.count", "above": 1 },
+                    "id": "times",
+                    "optional": "How many",
+                    "drop": 2
+                  }
                 ],
                 "gap": 8,
                 "align": "center"
@@ -508,123 +486,57 @@
               {
                 "row": [
                   {
-                    "number": "item.cpu",
-                    "levels": { "warning": "set.warm" },
-                    "if": { "all": [{ "value": "set.show", "not": "memory" }, { "value": "item.cpu", "above": -1 }] },
+                    "number": "item.memory",
+                    "if": {
+                      "all": [{ "value": "set.show", "not": "cpu" }, { "value": "set.order", "is": "-item.memory" }]
+                    },
                     "size": "M"
                   },
-                  { "number": "item.memory", "if": { "value": "set.show", "not": "cpu" }, "size": "M" }
-                ],
-                "gap": 12,
-                "justify": "between"
-              },
-              {
-                "bar": "item.cpu",
-                "levels": { "warning": "set.warm" },
-                "size": "S",
-                "if": {
-                  "all": [
-                    "set.bars",
-                    {
-                      "any": [
-                        { "value": "set.show", "is": "cpu" },
-                        {
-                          "all": [
-                            { "value": "set.show", "is": "both" },
-                            { "value": "set.order", "not": "-item.memory" }
-                          ]
-                        }
-                      ]
-                    },
-                    { "value": "item.cpu", "above": -1 }
-                  ]
-                }
-              },
-              {
-                "bar": "item.memory",
-                "size": "S",
-                "if": {
-                  "all": [
-                    "set.bars",
-                    {
-                      "any": [
-                        { "value": "set.show", "is": "memory" },
-                        {
-                          "all": [{ "value": "set.show", "is": "both" }, { "value": "set.order", "is": "-item.memory" }]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              }
-            ],
-            "box": "tile",
-            "justify": "center",
-            "gap": 2
-          }
-        },
-        {
-          "repeat": "programs",
-          "sort": "-item.cpu",
-          "if": { "value": "set.order", "not": "-item.memory" },
-          "limit": 3,
-          "overflow": "cut",
-          "empty": "No processes are known",
-          "fill": true,
-          "grow": 1,
-          "gap": 6,
-          "as": {
-            "col": [
-              {
-                "row": [
-                  { "text": "{item.name}", "style": "title", "grow": 1 },
-                  { "text": "×{item.count}", "style": "label", "if": { "value": "item.count", "above": 1 }, "drop": 2 }
-                ],
-                "gap": 8,
-                "align": "center"
-              },
-              {
-                "row": [
                   {
                     "number": "item.cpu",
                     "levels": { "warning": "set.warm" },
                     "if": { "all": [{ "value": "set.show", "not": "memory" }, { "value": "item.cpu", "above": -1 }] },
                     "size": "M"
                   },
-                  { "number": "item.memory", "if": { "value": "set.show", "not": "cpu" }, "size": "M" }
+                  {
+                    "number": "item.memory",
+                    "if": {
+                      "all": [{ "value": "set.show", "not": "cpu" }, { "value": "set.order", "not": "-item.memory" }]
+                    },
+                    "size": "M"
+                  }
                 ],
                 "gap": 12,
                 "justify": "between"
               },
               {
-                "bar": "item.cpu",
-                "levels": { "warning": "set.warm" },
-                "size": "S",
-                "if": {
-                  "all": [
-                    "set.bars",
-                    {
-                      "any": [
-                        { "value": "set.show", "is": "cpu" },
+                "col": [
+                  {
+                    "bar": "item.cpu",
+                    "levels": { "warning": "set.warm" },
+                    "size": "S",
+                    "if": {
+                      "all": [
                         {
-                          "all": [
-                            { "value": "set.show", "is": "both" },
-                            { "value": "set.order", "not": "-item.memory" }
+                          "any": [
+                            { "value": "set.show", "is": "cpu" },
+                            {
+                              "all": [
+                                { "value": "set.show", "is": "both" },
+                                { "value": "set.order", "not": "-item.memory" }
+                              ]
+                            }
                           ]
-                        }
+                        },
+                        { "value": "item.cpu", "above": -1 }
                       ]
-                    },
-                    { "value": "item.cpu", "above": -1 }
-                  ]
-                }
-              },
-              {
-                "bar": "item.memory",
-                "size": "S",
-                "if": {
-                  "all": [
-                    "set.bars",
-                    {
+                    }
+                  },
+                  {
+                    "bar": "item.memory",
+                    "max": "auto",
+                    "size": "S",
+                    "if": {
                       "any": [
                         { "value": "set.show", "is": "memory" },
                         {
@@ -632,8 +544,11 @@
                         }
                       ]
                     }
-                  ]
-                }
+                  }
+                ],
+                "id": "bar",
+                "optional": "Bar",
+                "drop": 1
               }
             ],
             "box": "tile",

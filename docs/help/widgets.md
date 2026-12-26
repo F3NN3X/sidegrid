@@ -135,7 +135,7 @@ You choose: What your power supply gives, Lowest, average and highest.
 
 The programs that use the most of the processor or the memory, with what each one takes.
 
-You choose: View, Order, Each row shows, Bars, How many at most, Count of all processes, Processor share is a warning from.
+You choose: View, Order, Each row shows, How many at most, Count of all processes, Processor share is a warning from.
 
 ### System
 
