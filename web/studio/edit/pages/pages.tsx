@@ -1,5 +1,6 @@
 import { type KeyboardEvent, type MouseEvent, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { pageOver } from "../../../engine/grid/together.ts";
 import { drawIcon } from "../../../engine/icons/icon.tsx";
 import type { AnyIcon, Page, Screen } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
@@ -13,7 +14,7 @@ import { say } from "../../frame/messages.tsx";
 import { useOffers, useUncover } from "../../frame/search/offers.ts";
 import { learned } from "../../frame/tip.tsx";
 import type { Editing } from "../editing.ts";
-import { railOf } from "../pinned/items.ts";
+import { otherRailsOf, railOf, railWith } from "../pinned/items.ts";
 import { pagePart } from "../pinned/rail/changes.ts";
 import { Rename } from "../rename.tsx";
 import { placeOf } from "../several/menu.tsx";
@@ -64,7 +65,12 @@ export function Pages({ edit }: { edit: Editing }) {
   useUncover(useCallback(() => setAll(false), []));
   const pageRail = railOf(screen);
   const hasRail = pageRail !== undefined && !pageRail.off;
-  useOffers(hasRail ? [{ title: "Change the page rail", run: () => toPart(pageRail.id) }] : []);
+  useOffers([
+    ...(hasRail ? [{ title: "Change the page rail", run: () => toPart(pageRail.id) }] : []),
+    ...otherRailsOf(screen)
+      .filter(({ off }) => !off)
+      .map(({ id, name }) => ({ title: name ? `Change ${name}` : "Change the second rail", run: () => toPart(id) })),
+  ]);
   // Somebody else took it away. When it comes back, nobody is naming it any more.
   if (named !== undefined && !pages.some(({ id }) => id === named)) setNamed(undefined);
   /** The one that gets the focus back when it is there again, or has been moved. */
@@ -126,7 +132,7 @@ export function Pages({ edit }: { edit: Editing }) {
     say(`${title} removed${wentWith(id, screen)}. Ctrl+Z brings it back.`);
   };
   const move = (id: string, by: 1 | -1) => {
-    if (!pages[pages.findIndex((one) => one.id === id) + by]) return;
+    if (!movePage(id, by)(screen)) return;
     file.change(movePage(id, by));
     learned("pages");
     // What is moved among others loses the focus.
@@ -168,8 +174,14 @@ export function Pages({ edit }: { edit: Editing }) {
       )}
     </>
   );
+  /** On a rail for the pages that belong together its key is only there while one of them is shown. */
+  const openKey = (rail: string, one: Page) => {
+    if (one.id !== page.id && pageOver(one, pages)) show(one.id);
+    toPart(rail, pagePart(one.id));
+  };
   const itemsOf = (one: Page): MenuItem[] => {
-    const at = pages.findIndex(({ id }) => id === one.id);
+    const [toLeft, toRight] = ([-1, 1] as const).map((by) => movePage(one.id, by)(screen) !== undefined);
+    const own = railWith(screen, one);
     const isInRail = one.rail !== false;
     const rail: MenuItem = {
       id: "rail",
@@ -178,21 +190,16 @@ export function Pages({ edit }: { edit: Editing }) {
     };
     return [
       { id: "name", title: "Rename", icon: "edit", keys: keysOf("renamePage"), onChoose: () => setNamed(one.id) },
-      { id: "left", title: "Move left", keys: keysOf("pageLeft"), off: at <= 0, onChoose: () => move(one.id, -1) },
+      { id: "left", title: "Move left", keys: keysOf("pageLeft"), off: !toLeft, onChoose: () => move(one.id, -1) },
       {
         id: "right",
         title: "Move right",
         keys: keysOf("pageRight"),
-        off: at === pages.length - 1,
+        off: !toRight,
         onChoose: () => move(one.id, 1),
       },
-      ...(hasRail
-        ? [
-            rail,
-            ...(isInRail
-              ? [{ id: "key", title: "Change its key…", onChoose: () => toPart(pageRail.id, pagePart(one.id)) }]
-              : []),
-          ]
+      ...(own && !own.off
+        ? [rail, ...(isInRail ? [{ id: "key", title: "Change its key…", onChoose: () => openKey(own.id, one) }] : [])]
         : []),
       "line",
       { id: "remove", title: "Remove", icon: "trash", bad: true, off: pages.length < 2, onChoose: () => remove(one) },
@@ -218,6 +225,7 @@ export function Pages({ edit }: { edit: Editing }) {
                 key={one.id}
                 type="button"
                 data-page={one.id}
+                data-under={pageOver(one, pages) && ""}
                 aria-current={one.id === page.id ? "page" : undefined}
                 data-tip="Twice: rename. Right button: more"
                 onClick={() => (one.id === page.id ? choose(undefined) : show(one.id))}

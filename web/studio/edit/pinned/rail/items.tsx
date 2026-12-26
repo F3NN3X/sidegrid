@@ -1,7 +1,8 @@
 // What is on the rail, as a list in its order: from the top, or from the left.
 import { useCallback, useState } from "react";
+import { pagesUnder } from "../../../../engine/grid/together.ts";
 import type { Look } from "../../../../engine/values/readers.ts";
-import type { Card, Page, RailItem } from "../../../../formats/types.ts";
+import type { Card, Page, RailItem, RailPages } from "../../../../formats/types.ts";
 import { Button } from "../../../../ui/button.tsx";
 import { Group } from "../../../../ui/details.tsx";
 import { Icon } from "../../../../ui/icon.tsx";
@@ -12,9 +13,9 @@ import { Ordered } from "../../../form/ordered.tsx";
 import { actionInWords } from "../../../form/words.ts";
 import { IconSign } from "../../../pick/icon/icon.tsx";
 import { type Editing, titleOf } from "../../editing.ts";
-import { railPage } from "../../pages/changes.ts";
+import { listed, railPage } from "../../pages/changes.ts";
 import { othersOf } from "../share.tsx";
-import { addTo, inOrder, isKey, isPages, isWidget, knownBy, MOST, onRail, pagePart } from "./changes.ts";
+import { addTo, inOrder, isKey, isPages, isWidget, knownBy, MOST, onRail, pagePart, pagesTitle } from "./changes.ts";
 import styles from "./rail.module.css";
 import { newKey, readyFor } from "./ready.ts";
 import { ChooseWidget } from "./widget.tsx";
@@ -37,7 +38,16 @@ function Add({ edit, rail, onAdd }: { edit: Editing; rail: readonly RailItem[]; 
     .map(({ id, doc }) => ({ value: `mine/${id}`, title: doc.title }))
     .sort((a, b) => a.title.localeCompare(b.title));
   const items: MenuItem[] = [
-    ...(rail.some(isPages) ? [] : [{ id: "pages", title: "The pages", onChoose: () => onAdd({ pages: true }) }]),
+    ...(rail.some(isPages)
+      ? []
+      : [
+          { id: "pages", title: "The pages", onChoose: () => onAdd({ pages: true }) },
+          {
+            id: "together",
+            title: "The pages that belong together",
+            onChoose: () => onAdd({ pages: true, which: "together" }),
+          },
+        ]),
     { id: "key", title: "A key", onChoose: () => onAdd(newKey(page.id)) },
     { id: "widget", title: "A widget…", onChoose: () => choose(true) },
     { id: "space", title: "A space", onChoose: () => onAdd({ space: true }) },
@@ -70,14 +80,14 @@ function Add({ edit, rail, onAdd }: { edit: Editing; rail: readonly RailItem[]; 
 const hasMark = ({ rail, badge }: Page) =>
   rail === false ? "Not on the rail" : badge === undefined ? undefined : "Has a mark";
 
-/** The key of each page, under what all of them have in common. */
-function PageKeys({ edit, id }: { edit: Editing; id: string }) {
+/** The key of each page, under what all of them have in common. Those `under` a page stand a step in below it. */
+function PageKeys({ edit, id, under }: { edit: Editing; id: string; under?: Page }) {
   const { file, screen, toPart } = edit;
   return (
     <div className={styles.keys}>
       <Ordered
-        label="Pages"
-        items={screen.pages}
+        label={under ? `Pages under ${under.title}` : "Pages"}
+        items={listed(screen.pages, under?.id)}
         nameOf={(page) => (page as Page).id}
         say={(one) => {
           const page = one as Page;
@@ -104,8 +114,11 @@ function PageKeys({ edit, id }: { edit: Editing; id: string }) {
             />
           );
         }}
+        under={(one) =>
+          pagesUnder(one as Page, screen.pages).length > 0 && <PageKeys {...{ edit, id }} under={one as Page} />
+        }
         areKept
-        onChange={(change) => file.change(inOrder(change))}
+        onChange={(change) => file.change(inOrder(change, under?.id))}
       />
     </div>
   );
@@ -119,7 +132,8 @@ export function RailItems({ edit, id }: { edit: Editing; id: string }) {
   const say = (one: unknown) => {
     const item = one as RailItem;
     const id = knownBy(item);
-    if (isPages(item)) return { id, title: "The pages", about: "How their keys look", sign: <Icon name="screens" /> };
+    if (isPages(item))
+      return { id, title: pagesTitle(item), about: "How their keys look", sign: <Icon name="screens" /> };
     if (isKey(item))
       return { id, title: item.title, about: actionInWords(item.tap, around), sign: <IconSign icon={item.icon} /> };
     if (isWidget(item))
@@ -141,7 +155,9 @@ export function RailItems({ edit, id }: { edit: Editing; id: string }) {
         {...{ say, isChanged }}
         onOpen={(one) => toPart(id, knownBy(one as RailItem))}
         opens={(one) => !("space" in (one as RailItem))}
-        under={(one) => isPages(one as RailItem) && <PageKeys edit={edit} id={id} />}
+        under={(one) =>
+          isPages(one as RailItem) && (one as RailPages).which !== "together" && <PageKeys edit={edit} id={id} />
+        }
         // One has to be there. Without any there is no rail.
         least={1}
         onChange={(change) => file.change(onRail(id, change))}

@@ -191,7 +191,8 @@ export class Painter {
     const { cards, inside, page } = this.#all;
     const card = cards.get(node.closest(".card")?.getAttribute("data-card") ?? "");
     const isCard = part === "card";
-    const { box, key: of, hasOwnCorners } = this.#boxOf(node, part, card?.look);
+    const look = card?.look ?? cards.get(node.getAttribute("data-rail") ?? "")?.look;
+    const { box, key: of, hasOwnCorners } = this.#boxOf(node, part, look);
     const free = isCard ? card?.free : part === "screen" ? inside : undefined;
     const own = isCard && card?.palette ? node.getAttribute("data-dress") : "";
     const about = box.decor ? JSON.stringify([card?.name, free, page]) : "";
@@ -217,7 +218,9 @@ export class Painter {
     const parts: Element[] = [];
     const drawn =
       isDrawn(box) &&
-      attempt(part, () => surface(box, size, { ...dressing, isCard: isCard || node.hasAttribute("data-box") }));
+      attempt(part, () =>
+        surface(box, size, { ...dressing, isCard: isCard || (part !== "tab" && node.hasAttribute("data-box")) }),
+      );
     if (drawn) parts.push(drawn);
     node.toggleAttribute("data-drawn", parts.length > 0);
     if (PICTURED.has(part)) cut(node as HTMLElement, drawn ? { box, size, seed } : undefined);

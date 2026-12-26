@@ -132,3 +132,19 @@
 .learn {
   padding: 0 16px 8px;
 }
+
+/* A step in: it belongs to the page before it. */
+.all li[data-under] {
+  padding-left: 18px;
+}
+
+.all li[data-under]::after {
+  position: absolute;
+  top: 0;
+  bottom: 40px;
+  left: 6px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--line-up);
+  content: "";
+}

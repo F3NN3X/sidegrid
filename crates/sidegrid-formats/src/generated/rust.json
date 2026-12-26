@@ -6028,6 +6028,10 @@
           "type": "boolean",
           "description": "false: no item in the rail. A swipe, and next and back, still come to it."
         },
+        "under": {
+          "$ref": "#/$defs/Id",
+          "description": "The page it belongs to, by its id. It then has no key among all pages in the rail, and the key of that page stays marked while this one is shown. A rail item with which: together has a key for it. One level only: no page is under one that is under another itself."
+        },
         "badge": {
           "$ref": "#/$defs/Condition",
           "description": "A mark on its item in the rail while this holds."
@@ -6365,6 +6369,10 @@
           "minItems": 1,
           "maxItems": 40
         },
+        "style": {
+          "$ref": "#/$defs/RailStyle",
+          "description": "Only for a rail: how it and its keys are drawn, where that differs from the theme."
+        },
         "name": {
           "type": "string",
           "description": "What the studio calls it.",
@@ -6658,6 +6666,14 @@
               "const": true,
               "description": "All pages, in their own order. A new page gets its item by itself."
             },
+            "which": {
+              "type": "string",
+              "enum": [
+                "all",
+                "together"
+              ],
+              "description": "all (when left out) are the pages that are under no other. together are those that belong to the page that is shown: the page they are under, and all under it. Where none belongs to it there are no keys, and a rail with nothing else on it isn't there on that page and takes no room."
+            },
             "labels": {
               "type": "boolean",
               "description": "Shows their names."
@@ -6725,6 +6741,10 @@
             "tint": {
               "type": "boolean",
               "description": "Drawn in the theme's colour."
+            },
+            "half": {
+              "type": "boolean",
+              "description": "Half as wide. Two that follow each other stand side by side, and one alone is in the middle. Where half a rail is less than 40 px of the display, they stand under each other."
             },
             "tap": {
               "$ref": "#/$defs/Actions",
@@ -6854,6 +6874,88 @@
           "title": "RailWidget"
         }
       ]
+    },
+    "RailStyle": {
+      "title": "RailStyle",
+      "description": "How a rail and its keys are drawn. What is left out is as the theme has it, and the colours are always the theme's.",
+      "type": "object",
+      "properties": {
+        "icons": {
+          "type": "string",
+          "enum": [
+            "S",
+            "M",
+            "L"
+          ],
+          "description": "How large the icons are. With S the keys are shorter too."
+        },
+        "names": {
+          "type": "string",
+          "enum": [
+            "S",
+            "M",
+            "L"
+          ],
+          "description": "How large the names on the keys are, where they are shown."
+        },
+        "mark": {
+          "type": "string",
+          "enum": [
+            "filled",
+            "outlined",
+            "line",
+            "color"
+          ],
+          "description": "How the key of the page that is shown is marked: filled in the accent, outlined with it, with a line at its side, or only by the colour of its icon and name."
+        },
+        "space": {
+          "type": "string",
+          "enum": [
+            "close",
+            "usual",
+            "wide"
+          ],
+          "description": "The space between the keys."
+        },
+        "stand": {
+          "type": "string",
+          "enum": [
+            "start",
+            "middle",
+            "end",
+            "spread"
+          ],
+          "description": "Where the keys stand when there is more room than they need. It does nothing on a rail with a space in it, which takes that room."
+        },
+        "corners": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 60
+            },
+            {
+              "const": "pill"
+            }
+          ],
+          "description": "How round the corners of the rail are, in px, or pill for as round as they can be. It does nothing in a theme that draws the corners itself, such as cut ones."
+        },
+        "keyCorners": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 60
+            },
+            {
+              "const": "pill"
+            }
+          ],
+          "description": "The same for its keys."
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1
     },
     "Range": {
       "title": "Range",

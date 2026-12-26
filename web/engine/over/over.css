@@ -71,7 +71,7 @@
 .key .face {
   display: grid;
   place-items: center;
-  font-size: calc(var(--short) * 0.42);
+  font-size: calc(var(--short) * var(--of-icon, 0.42));
 }
 .sign {
   display: grid;
@@ -128,15 +128,37 @@
   color: var(--shape-accent);
 }
 /* On the key of the page that is shown an icon is what its name is. */
-.key[data-state="current"] .face:not([data-plate="contrast"]) > [data-part="icon"] {
+.key:is([data-state="current"], [data-marked="filled"], [data-marked="color"])
+  .face:not([data-plate="contrast"])
+  > [data-part="icon"] {
   color: inherit;
+}
+/* The line that marks it: at the edge of the display, or below what lies at the top. */
+.key > .side {
+  position: absolute;
+  inset: 29% auto 29% 3px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--shape-accent);
+  pointer-events: none;
+}
+.rail[data-edge="right"] .key > .side {
+  inset: 29% 3px 29% auto;
+}
+.rail:not([data-down]) .key > .side {
+  inset: auto 29% 3px;
+  width: auto;
+  height: 4px;
+}
+.rail[data-edge="bottom"] .key > .side {
+  inset: 3px 29% auto;
 }
 .key .name {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: max(11px, calc(var(--short) * 0.17));
+  font-size: max(var(--least-name, 11px), calc(var(--short) * var(--of-name, 0.17)));
   line-height: 1.2;
 }
 .badge {

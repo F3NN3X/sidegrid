@@ -2,6 +2,7 @@
 import type { Card, Island, Page, Pinned, Screen, Widget } from "../../formats/types";
 import { own } from "../own";
 import { isDown, type Spot, spotsOf } from "./rail";
+import { isBare } from "./together";
 
 export interface Box {
   left: number;
@@ -158,7 +159,11 @@ export function place(screen: Screen, page: Page, size: Size, { display, widgets
   const px = scaleOn(screen, all);
   const pinned = page.pinned === false || display?.pinned === false ? [] : (screen.pinned ?? []);
   const shown = pinned.filter(
-    (p) => !p.off && (!p.drawer || p.edge === open) && (p.pages === undefined || p.pages.includes(page.id)),
+    (p) =>
+      !p.off &&
+      (!p.drawer || p.edge === open) &&
+      (p.pages === undefined || p.pages.includes(page.id)) &&
+      !isBare(p, screen.pages, page),
   );
   const island = islandOn(screen, page, display);
   const room = island?.reserve ? islandSize(island, all, px) : undefined;
@@ -170,7 +175,8 @@ export function place(screen: Screen, page: Page, size: Size, { display, widgets
     const item = { card, box: whole(box), floats: card.mode === "float", isPinned: true };
     if (!card.rail) return [item];
     const least = (name: string) => own(widgets as Record<string, Widget>, name)?.size?.min?.height;
-    const spots = spotsOf(card.rail, screen.pages, { edge: card.edge, box: item.box, px, least });
+    const { edge, style } = card;
+    const spots = spotsOf(card.rail, screen.pages, { edge, style, shown: page, box: item.box, px, least });
     const isOnRail = isDown(card, item.box) ? "down" : "across";
     const small = spots.flatMap(({ item: one, box }): Item[] => {
       // It stands on the rail, which has a surface already.

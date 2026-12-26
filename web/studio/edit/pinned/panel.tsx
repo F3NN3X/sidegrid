@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState } from "react";
+import { isBare } from "../../../engine/grid/together.ts";
 import type { Card, Pinned } from "../../../formats/types.ts";
 import { Button, Buttons } from "../../../ui/button.tsx";
 import { Details, Group } from "../../../ui/details.tsx";
@@ -14,11 +15,12 @@ import { wrongWith } from "../card/panel.tsx";
 import { type Editing, titleOf } from "../editing.ts";
 import { State } from "../several/state.tsx";
 import { onItem, setLayerOn } from "./changes.ts";
-import { floats, layerCards, railOf } from "./items.ts";
+import { floats, layerCards, otherRailsOf, railOf, railTitle } from "./items.ts";
 import styles from "./pinned.module.css";
 import { partOf } from "./rail/changes.ts";
 import { RailItems } from "./rail/items.tsx";
 import { RailPart } from "./rail/part.tsx";
+import { RailLook } from "./rail/style.tsx";
 import { othersOf, Share } from "./share.tsx";
 import { Where } from "./where.tsx";
 
@@ -58,6 +60,14 @@ export function OnPage({ edit, title }: { edit: Editing; title: string }) {
       {!isLayer && (
         <Buttons>
           {rail && !rail.off && <Button onClick={() => toPart(rail.id)}>Change the page rail</Button>}
+          {otherRailsOf(screen).map(
+            (one) =>
+              !one.off && (
+                <Button key={one.id} onClick={() => toPart(one.id)}>
+                  {one.name ? `Change ${one.name}` : "Change the second rail"}
+                </Button>
+              ),
+          )}
           <Button icon="pin" onClick={() => toLayer(true)}>
             {pinned.length > 0 ? "Change what is pinned" : "Pin something to every page"}
           </Button>
@@ -135,14 +145,16 @@ export function RailPanel({ edit, card }: { edit: Editing; card: Card }) {
 
 /** What is on it, and where it is. */
 function WholeRail({ edit, card }: { edit: Editing; card: Card }) {
-  const { file, screen, choose } = edit;
+  const { file, screen, page, choose } = edit;
   const { id } = card;
   const wrong = wrongWith(edit, id);
-  const name = screen.pinned?.find((one) => one.id === id)?.name ?? "";
+  const item = screen.pinned?.find((one) => one.id === id);
+  if (!item) return null;
+  const { name = "" } = item;
   return (
     <Details
       title={titleOf(card, edit)}
-      about="Page rail"
+      about={railTitle(item)}
       help="pinned/the-page-rail"
       onClose={() => {
         document.querySelector<HTMLElement>(`button[data-card="${CSS.escape(id)}"]`)?.focus();
@@ -159,12 +171,22 @@ function WholeRail({ edit, card }: { edit: Editing; card: Card }) {
         </Group>
       )}
       <State edit={edit} card={card} />
+      {isBare(item, screen.pages, page) && (
+        <Group>
+          <Note>
+            <p>
+              {`No page belongs with ${page.title}, so this rail isn't there now. To put one under it, go to that page and choose ${page.title} under Belongs to.`}
+            </p>
+          </Note>
+        </Group>
+      )}
       <RailItems edit={edit} id={id} />
+      <RailLook edit={edit} item={item} />
       <Group>
         <Line isWide label="Name">
           <Draft
             value={name}
-            placeholder="Page rail"
+            placeholder={railTitle(item)}
             maxLength={LONGEST}
             wrong={() => undefined}
             onValue={(next) =>

@@ -5660,6 +5660,7 @@ export interface Page {
    * false: no item in the rail. A swipe, and next and back, still come to it.
    */
   rail?: boolean;
+  under?: Id;
   badge?: Condition;
   /**
    * false: the pinned layer isn't shown on this page.
@@ -5834,6 +5835,7 @@ export interface Pinned {
    * @maxItems 40
    */
   rail?: [RailItem, ...RailItem[]];
+  style?: RailStyle;
   /**
    * What the studio calls it.
    */
@@ -5899,6 +5901,10 @@ export interface RailPages {
    */
   pages: true;
   /**
+   * all (when left out) are the pages that are under no other. together are those that belong to the page that is shown: the page they are under, and all under it. Where none belongs to it there are no keys, and a rail with nothing else on it isn't there on that page and takes no room.
+   */
+  which?: "all" | "together";
+  /**
    * Shows their names.
    */
   labels?: boolean;
@@ -5932,6 +5938,10 @@ export interface RailKey {
    * Drawn in the theme's colour.
    */
   tint?: boolean;
+  /**
+   * Half as wide. Two that follow each other stand side by side, and one alone is in the middle. Where half a rail is less than 40 px of the display, they stand under each other.
+   */
+  half?: boolean;
   tap: Actions;
   hold?: Actions;
   badge?: Condition;
@@ -5978,6 +5988,42 @@ export interface RailWidget {
   colors?: {
     [k: string]: FreeColor;
   };
+}
+/**
+ * How a rail and its keys are drawn. What is left out is as the theme has it, and the colours are always the theme's.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "RailStyle".
+ */
+export interface RailStyle {
+  /**
+   * How large the icons are. With S the keys are shorter too.
+   */
+  icons?: "S" | "M" | "L";
+  /**
+   * How large the names on the keys are, where they are shown.
+   */
+  names?: "S" | "M" | "L";
+  /**
+   * How the key of the page that is shown is marked: filled in the accent, outlined with it, with a line at its side, or only by the colour of its icon and name.
+   */
+  mark?: "filled" | "outlined" | "line" | "color";
+  /**
+   * The space between the keys.
+   */
+  space?: "close" | "usual" | "wide";
+  /**
+   * Where the keys stand when there is more room than they need. It does nothing on a rail with a space in it, which takes that room.
+   */
+  stand?: "start" | "middle" | "end" | "spread";
+  /**
+   * How round the corners of the rail are, in px, or pill for as round as they can be. It does nothing in a theme that draws the corners itself, such as cut ones.
+   */
+  corners?: number | "pill";
+  /**
+   * The same for its keys.
+   */
+  keyCorners?: number | "pill";
 }
 /**
  * plugin.json: what a plugin asks for and which values it brings. Readable without running it. What it may do is worked out from this file, so it can't be left out.

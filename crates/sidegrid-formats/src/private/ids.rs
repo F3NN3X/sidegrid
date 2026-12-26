@@ -47,7 +47,7 @@ pub fn neutral_ids(screen: &mut Value, own: &Own, parts: &Parts) {
 /// Every id, and every place that can name a page.
 fn all(value: &mut Value, key: &str, each: &mut dyn FnMut(&str, &mut String)) {
     match value {
-        Value::String(text) if matches!(key, "id" | "page" | "pages") => each(key, text),
+        Value::String(text) if matches!(key, "id" | "page" | "pages" | "under") => each(key, text),
         Value::Array(list) => list.iter_mut().for_each(|one| all(one, key, each)),
         Value::Object(map) => map.iter_mut().for_each(|(key, one)| all(one, key, each)),
         _ => {}

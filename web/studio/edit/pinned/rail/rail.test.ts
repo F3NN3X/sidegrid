@@ -4,7 +4,7 @@ import type { Pinned, RailItem, Screen } from "../../../../formats/types.ts";
 import type { Change } from "../../../files/document.ts";
 import { back, diff, put } from "../../../files/parts.ts";
 import { changeItem, moveItem, removeItem } from "../../../form/settings.ts";
-import { removePage } from "../../pages/changes.ts";
+import { movePage, orderPage, removePage, setUnder } from "../../pages/changes.ts";
 import { ALL_PAGES, addTo, inOrder, knownBy, markPage, onOne, onRail, pagePart, partOf } from "./changes.ts";
 import { readyFor } from "./ready.ts";
 
@@ -111,4 +111,37 @@ it("a page can be moved on the rail and not lost, and what isn't there any more 
   expect(part(ALL_PAGES)).toEqual({ item: rail[0] });
   expect(part("lock")).toEqual({ item: rail[2] });
   for (const gone of [undefined, "lock-2", pagePart("music")]) expect(part(gone)).toBeUndefined();
+});
+
+it("keeps the pages under one that is taken away, and puts them back under it with an undo", () => {
+  const page = (id: string, under?: string) => ({ id, title: id, cards: [], ...(under && { under }) });
+  const screen = {
+    title: "One",
+    pages: [page("home"), page("sound"), page("mixer", "sound"), page("mics", "sound"), page("last")],
+  } as unknown as Screen;
+  const was = written(screen);
+  const next = removePage("sound")(screen) as Screen;
+  expect(next.pages).toEqual([page("home"), page("mixer"), page("mics"), page("last")]);
+  expect(written(put(back(diff(screen, next)), next, true).doc)).toBe(was);
+
+  const ids = (doc: Screen | undefined) => doc?.pages.map(({ id }) => id).join(" ");
+  // A page takes those under it along, and they stay with it.
+  expect(ids(movePage("sound", 1)(screen))).toBe("home last sound mixer mics");
+  expect(ids(movePage("mixer", 1)(screen))).toBe("home sound mics mixer last");
+  expect(movePage("mics", 1)(screen)).toBeUndefined();
+  expect(ids(orderPage("home", "mics")(screen))).toBe("sound mixer mics home last");
+  expect(orderPage("mics", "home")(screen)?.pages.map(({ id }) => id)).toEqual([
+    "home",
+    "sound",
+    "mics",
+    "mixer",
+    "last",
+  ]);
+  // One level, and never a ring.
+  expect(setUnder("home", "mixer")(screen)).toBeUndefined();
+  expect(setUnder("sound", "home")(screen)).toBeUndefined();
+  const under = setUnder("home", "sound")(screen) as Screen;
+  expect(ids(under)).toBe("sound mixer mics home last");
+  expect(under.pages[3]).toEqual(page("home", "sound"));
+  expect(ids(inOrder(moveItem(under.pages[3], 2, -1), "sound")(under))).toBe("sound mixer home mics last");
 });

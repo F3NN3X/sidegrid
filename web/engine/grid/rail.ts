@@ -1,15 +1,23 @@
 // Where everything on a rail lies, in px: one after the other along it, as wide as the rail. Pure.
-import type { Page, Pinned, RailItem, RailKey, RailPages, RailWidget } from "../../formats/types";
+import type { Page, Pinned, RailItem, RailKey, RailPages, RailStyle, RailWidget } from "../../formats/types";
 import type { Box } from "./place";
+import { keysOf, pageOver } from "./together";
 
 /** A key for a page, a key of its own, or a widget. `within`: the part of the rail it is scrolled in, the same one for all that are. */
-export type Spot = { id: string; box: Box; within?: Box } & (
-  | { item: RailPages; page: Page }
-  | { item: RailKey | RailWidget; page?: undefined }
+export type Spot = {
+  id: string;
+  box: Box;
+  within?: Box;
+} /** `isShown`: it is the one of the page that is shown, or of the page that one is under. */ & (
+  | { item: RailPages; page: Page; isShown: boolean }
+  | { item: RailKey | RailWidget; page?: undefined; isShown?: undefined }
 );
 
-/** Round the keys and between them, in px of the screen. */
-const [PAD, GAP] = [8, 6];
+/** Round the keys, and between them, in px of the screen. */
+const PAD = 8;
+const GAPS = { close: 2, usual: 6, wide: 14 };
+/** Keys with small icons are shorter by this. */
+const SHORT = 0.8;
 /** How long a key with its name on it is, under its icon or beside it, and the shortest a widget gets, against how wide the rail is. */
 const [UNDER, BESIDE, SHORTEST] = [1.15, 2.6, 0.7];
 /** No key is shorter than a finger needs, in px of the display. */
@@ -20,19 +28,23 @@ export const isDown = ({ edge }: Pick<Pinned, "edge">, { width, height }: Pick<B
   edge ? edge === "left" || edge === "right" : height > width;
 
 interface Part {
-  spot?: Omit<Spot, "box">;
+  /** What stands there: two keys that are half as wide share one place. None: a space. */
+  spots: Omit<Spot, "box">[];
   /** How long it would be, and how short it can be. */
   long: number;
   least: number;
+  /** Its keys are half as wide. */
+  isHalf?: boolean;
 }
 
 const sum = (all: number[]) => all.reduce((a, b) => a + b, 0);
+const isKeys = ({ spots: [first] }: Part) => first !== undefined && !("widget" in first.item);
 
 /** The keys that stand together, by their places among the parts, and of those the most. */
 function mostKeys(parts: Part[]): number[] {
   const runs = parts.reduce<number[][]>(
-    (all, { spot }, i) => {
-      if (spot && !("widget" in spot.item)) all[all.length - 1].push(i);
+    (all, part, i) => {
+      if (isKeys(part)) all[all.length - 1].push(i);
       else all.push([]);
       return all;
     },
@@ -56,9 +68,8 @@ function lengthsOf(
     const share = Math.min(Math.max(sum(lengths) - room, 0) / Math.max(sum(can), 1), 1);
     lengths = lengths.map((long, i) => long - can[i] * share);
   };
-  const isKey = ({ spot }: Part) => spot !== undefined && !("widget" in spot.item);
-  give((part) => !isKey(part));
-  give(isKey);
+  give((part) => !isKeys(part));
+  give(isKeys);
   const over = sum(lengths) - room;
   if (over <= 0.5) return { lengths, scrolled: [], window: 0 };
   const scrolled = mostKeys(parts);
@@ -69,64 +80,119 @@ function lengthsOf(
   return { lengths: lengths.map((long) => long * shrink), scrolled: [], window: 0 };
 }
 
-/** `least` gives the least height of a widget. */
-export function spotsOf(
+/** How far the first key is from the end of a rail with round corners, so that its own corner isn't outside of them. */
+function endOf(corners: RailStyle["corners"], across: number, pad: number): number {
+  const round = corners === "pill" ? across / 2 : Math.min(corners ?? 0, across / 2);
+  return round <= pad ? pad : Math.max(pad, round - Math.sqrt(round ** 2 - (round - pad) ** 2));
+}
+
+/** What a rail lies in, and what is there beside it. */
+interface Around {
+  edge: Pinned["edge"];
+  style?: RailStyle;
+  /** The page that is shown. */
+  shown: Page;
+  box: Box;
+  px: number;
+  /** Gives the least height of a widget. */
+  least: (widget: string) => number | undefined;
+}
+
+/** What stands on it one after the other. `wide`: how much of the rail is for that, and `half` of it for a key that is half as wide. */
+function partsOf(
   rail: RailItem[],
   pages: Page[],
-  {
-    edge,
-    box,
-    px,
-    least,
-  }: { edge: Pinned["edge"]; box: Box; px: number; least: (widget: string) => number | undefined },
-): Spot[] {
-  const down = isDown({ edge }, box);
-  const [length, across] = down ? [box.height, box.width] : [box.width, box.height];
-  const [pad, gap] = [Math.min(PAD * px, across * 0.12), GAP * px];
-  const wide = across - pad * 2;
-  const key = (hasName: boolean | undefined) => {
-    const long = wide * (hasName ? (down ? UNDER : BESIDE) : 1);
+  { shown, style = {}, down, px, least, wide, half }: Around & { down: boolean; wide: number; half: number },
+): Part[] {
+  const own = style.icons === "S" ? SHORT : 1;
+  const key = (hasName: boolean | undefined, wide: number) => {
+    const usual = wide * (hasName ? (down ? UNDER : BESIDE) : 1);
+    const long = Math.max(usual * own, Math.min(FINGER, usual));
     return { long, least: Math.min(FINGER, long) };
   };
-  const parts = rail.flatMap((item): Part[] => {
-    if ("space" in item) return [{ long: 0, least: 0 }];
-    if ("pages" in item) {
-      const shown = pages.filter((page) => page.rail !== false);
-      return shown.map((page) => ({
-        spot: { id: `page ${page.id}`, item, page } as Part["spot"],
-        ...key(item.labels),
-      }));
+  const over = pageOver(shown, pages);
+  const parts: Part[] = [];
+  let one: Part | undefined;
+  for (const item of rail) {
+    // The one before it stands there alone so far.
+    const before = one;
+    one = undefined;
+    if ("space" in item) parts.push({ spots: [], long: 0, least: 0 });
+    else if ("pages" in item) {
+      const marked = item.which === "together" ? shown : (over ?? shown);
+      for (const page of keysOf(item, pages, shown))
+        parts.push({
+          spots: [{ id: `page ${page.id}`, item, page, isShown: page.id === marked.id }],
+          ...key(item.labels, wide),
+        });
+    } else if ("widget" in item) {
+      const short = wide * SHORTEST;
+      parts.push({
+        spots: [{ id: item.id, item }],
+        long: Math.max((least(item.widget) ?? 0) * px, short),
+        least: short,
+      });
+    } else if (!item.half) parts.push({ spots: [{ id: item.id, item }], ...key(item.labels, wide) });
+    else if (half < FINGER) {
+      // No finger would find it: it has the whole width, and is as low as it can be.
+      const long = Math.min(FINGER, wide);
+      parts.push({ spots: [{ id: item.id, item }], long, least: long });
+    } else if (before) before.spots.push({ id: item.id, item });
+    else {
+      one = { spots: [{ id: item.id, item }], long: half, least: Math.min(FINGER, half), isHalf: true };
+      parts.push(one);
     }
-    const spot = { id: item.id, item } as Part["spot"];
-    if ("title" in item) return [{ spot, ...key(item.labels) }];
-    const short = wide * SHORTEST;
-    return [{ spot, long: Math.max((least(item.widget) ?? 0) * px, short), least: short }];
-  });
-  const count = parts.filter(({ spot }) => spot).length;
-  const room = length - pad * 2 - gap * Math.max(count - 1, 0);
-  const { lengths, scrolled, window } = lengthsOf(parts, room, gap);
+  }
+  return parts;
+}
+
+/** Where all that is on a rail lies, with this page. */
+export function spotsOf(rail: RailItem[], pages: Page[], around: Around): Spot[] {
+  const { edge, box, px, style = {} } = around;
+  const down = isDown({ edge }, box);
+  const [length, across] = down ? [box.height, box.width] : [box.width, box.height];
+  const [pad, usual] = [Math.min(PAD * px, across * 0.12), GAPS[style.space ?? "usual"] * px];
+  const end = endOf(style.corners, across, pad);
+  const wide = across - pad * 2;
+  const half = (wide - usual) / 2;
+  const parts = partsOf(rail, pages, { ...around, down, wide, half });
+  const count = parts.filter(({ spots }) => spots.length > 0).length;
+  const room = length - end * 2 - usual * Math.max(count - 1, 0);
+  const { lengths, scrolled, window } = lengthsOf(parts, room, usual);
   const spaces = parts.length - count;
-  const spare = spaces > 0 && scrolled.length === 0 ? Math.max(room - sum(lengths), 0) / spaces : 0;
-  const along = (at: number, long: number): Box =>
+  const free = scrolled.length === 0 ? Math.max(room - sum(lengths), 0) : 0;
+  const spare = spaces > 0 ? free / spaces : 0;
+  // What a space doesn't take is before the keys, after them or between them.
+  const stand = spaces > 0 ? "start" : (style.stand ?? "start");
+  const isSpread = stand === "spread" && count > 1;
+  const gap = usual + (isSpread ? free / (count - 1) : 0);
+  const begin = stand === "end" ? free : stand === "middle" || (stand === "spread" && !isSpread) ? free / 2 : 0;
+  const along = (at: number, long: number, from = 0, wideness = wide): Box =>
     down
-      ? { left: box.left + pad, top: box.top + at, width: wide, height: long }
-      : { left: box.left + at, top: box.top + pad, width: long, height: wide };
+      ? { left: box.left + pad + from, top: box.top + at, width: wideness, height: long }
+      : { left: box.left + at, top: box.top + pad + from, width: long, height: wideness };
   // A widget has no plate of its own, so its words may go nearer to the edge than a key: a rail is about as wide as one word.
-  const wider = (spot: Part["spot"], one: Box): Box =>
-    down && spot && "widget" in spot.item ? { ...one, left: one.left - pad / 2, width: one.width + pad } : one;
-  let at = pad;
+  const wider = (item: Spot["item"], one: Box): Box =>
+    down && "widget" in item ? { ...one, left: one.left - pad / 2, width: one.width + pad } : one;
+  let at = end + begin;
   let within: Box | undefined;
-  return parts.flatMap(({ spot }, i) => {
-    if (!spot) {
+  return parts.flatMap(({ spots, isHalf }, i) => {
+    if (spots.length === 0) {
       at += spare;
       return [];
     }
     const isScrolled = scrolled.includes(i);
     if (isScrolled) within ??= along(at, window);
-    const place = { ...spot, box: wider(spot, along(at, lengths[i])), within: isScrolled ? within : undefined } as Spot;
+    const place = (nth: number): Box => {
+      if (!isHalf) return along(at, lengths[i]);
+      return along(at, lengths[i], spots.length === 1 ? (wide - half) / 2 : nth * (half + usual), half);
+    };
+    const placed = spots.map(
+      (spot, nth) => ({ ...spot, box: wider(spot.item, place(nth)), within: isScrolled ? within : undefined }) as Spot,
+    );
     at += lengths[i] + gap;
     // What follows stands after the window, and not after all that is in it.
     if (within && i === scrolled.at(-1)) at = (down ? within.top - box.top : within.left - box.left) + window + gap;
-    return [place];
+    return placed;
   });
 }

@@ -1979,6 +1979,16 @@ fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
             "needs \"size\"",
         ),
         (
+            vec![("/pages/1/under".into(), Some(json!("extra")))],
+            "pages[1].under",
+            "is under itself",
+        ),
+        (
+            vec![("/pages/0/under".into(), Some(json!("extra")))],
+            "pages[1].under",
+            "there is only one level",
+        ),
+        (
             vec![("/background/picture".into(), Some(json!("files/nope.webp")))],
             "background.picture",
             "no file",

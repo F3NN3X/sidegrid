@@ -45,7 +45,7 @@ export function Does<T extends RailKey | RailWidget>(props: {
 
 /** A key of the rail: how it looks, what it does, and when it has a mark. */
 export function KeyFields({ item, setOne }: { item: RailKey; setOne: SetOne<RailKey> }) {
-  const { title, icon, tint = false, badge } = item;
+  const { title, icon, tint = false, half = false, badge } = item;
   return (
     <>
       <Line isWide label="Name">
@@ -70,6 +70,17 @@ export function KeyFields({ item, setOne }: { item: RailKey; setOne: SetOne<Rail
         <Switch
           checked={tint}
           onChange={({ target }) => setOne((now) => put(now, "tint", target.checked || undefined))}
+        />
+      </Line>
+      <Line
+        label="Half as wide"
+        hint={
+          half && "Two of them stand side by side. On a rail narrower than about 100 px they stand under each other."
+        }
+      >
+        <Switch
+          checked={half}
+          onChange={({ target }) => setOne((now) => put(now, "half", target.checked || undefined))}
         />
       </Line>
       <Does item={item} on="tap" label="When tapped" setOne={setOne} />

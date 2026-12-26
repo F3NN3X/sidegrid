@@ -3,7 +3,7 @@ import type { Card, Page, Pinned, Screen, WireFinding } from "../../formats/type
 import type { Around } from "../draw/around.ts";
 import { titleIn } from "../draw/arrange/notes.tsx";
 import type { Doc, State } from "../files/document.ts";
-import { isCardOn } from "./pinned/items.ts";
+import { isCardOn, railTitle } from "./pinned/items.ts";
 
 /** What is being edited: every part of Edit is given this. Another object only when something of it is another. */
 export interface Editing {
@@ -49,7 +49,7 @@ export interface Editing {
 /** The name people see on a card. */
 export const titleOf = (card: Card, { drawn }: Pick<Editing, "drawn">): string => {
   const { name, rail } = card as unknown as Pinned;
-  return name || (rail ? "Page rail" : titleIn(drawn.own.widgets, card));
+  return name || (rail ? railTitle(card as unknown as Pinned) : titleIn(drawn.own.widgets, card));
 };
 
 /** What of it is seen on the canvas: not what is hidden, or pinned to other pages only. */

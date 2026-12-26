@@ -1,6 +1,7 @@
 // What is pinned, as Edit sees it: which edge or cells it has, where it is shown, and what is in its way. Pure.
 import { type Box, islandOn, place, type Size } from "../../../engine/grid/place.ts";
 import type { Spot } from "../../../engine/grid/rail.ts";
+import { isBare, pageOver } from "../../../engine/grid/together.ts";
 import type { Card, Page, Pinned, Screen, Widget } from "../../../formats/types.ts";
 import { clash, meets } from "../../draw/cards.ts";
 import { put } from "../../files/fields.ts";
@@ -32,9 +33,24 @@ export const edgeOf = (card: Card): Edge | undefined => of(card).edge;
 export const isRail = (card: Card): boolean => of(card).rail !== undefined;
 export const floats = ({ mode }: Pinned): boolean => mode === "float";
 
-/** What has the pages in it, whether it is shown or not. */
-export const railOf = ({ pinned = [] }: Screen): Pinned | undefined =>
-  pinned.find(({ rail = [] }) => rail.some((item) => "pages" in item));
+const hasPages = ({ rail }: Pinned, which: "all" | "together") =>
+  rail?.some((item) => "pages" in item && (item.which ?? "all") === which) === true;
+
+/** The page rail: what has all pages in it, whether it is shown or not. */
+export const railOf = ({ pinned = [] }: Screen): Pinned | undefined => pinned.find((item) => hasPages(item, "all"));
+
+/** The other rails, whatever is on them. */
+export const otherRailsOf = (screen: Screen): Pinned[] => {
+  const first = railOf(screen);
+  return (screen.pinned ?? []).filter((item) => item.rail && item !== first);
+};
+
+/** The rail that has the key of this page. One that is under another page has it beside those it belongs with. */
+export const railWith = (screen: Screen, page: Page): Pinned | undefined =>
+  pageOver(page, screen.pages) ? screen.pinned?.find((item) => hasPages(item, "together")) : railOf(screen);
+
+/** What a rail is called that has no name. */
+export const railTitle = (item: Pinned): string => (hasPages(item, "all") ? "Page rail" : "Second rail");
 
 /** Everything pinned as cards, in the order it is drawn in: in place, on the edges, and over the page. */
 export function layerCards({ pinned = [] }: Screen): Card[] {
@@ -187,6 +203,7 @@ export function underIsland(screen: Screen, item: Pinned): Page[] {
   if (!edge) return [];
   return screen.pages.filter((page) => {
     const island = page.pinned === false ? undefined : islandOn(screen, page, undefined);
-    return island && !island.reserve && (island.edge ?? "top") === edge && isOn(item, page.id);
+    const isThere = isOn(item, page.id) && !isBare(item, screen.pages, page);
+    return island && !island.reserve && (island.edge ?? "top") === edge && isThere;
   });
 }

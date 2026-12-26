@@ -294,7 +294,10 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
     const look = { dress: dress.dresses.get(id), vary: variants && (isPinned ? i - first : i) % variants };
     if (!shared) return null;
     const reads = { units, known, shared };
-    if (spots) return <Rail item={{ ...item, spots }} page={shown?.id} {...look} {...reads} />;
+    if (spots) {
+      const wears = { outfit, palette: dress.palettes.get(id) };
+      return <Rail item={{ ...item, spots }} page={shown?.id} {...look} {...wears} {...reads} />;
+    }
     const [made, box] = [cards.get(id), boxes.get(id)];
     if (!name || !made || !box) return null;
     const widget = widgets.get(name);

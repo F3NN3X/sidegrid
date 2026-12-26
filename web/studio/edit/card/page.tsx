@@ -1,5 +1,7 @@
+import { pageOver, pagesUnder } from "../../../engine/grid/together.ts";
 import type { Screen } from "../../../formats/types.ts";
 import { Button, Buttons } from "../../../ui/button.tsx";
+import { Choice } from "../../../ui/choice.tsx";
 import { Details, Group } from "../../../ui/details.tsx";
 import { NumberField } from "../../../ui/number.tsx";
 import { isEditor, ONLY_HERE } from "../../editor.ts";
@@ -11,7 +13,7 @@ import { IconChoice } from "../../pick/icon/icon.tsx";
 import { Rules } from "../../pick/rules/rules.tsx";
 import { BackgroundGroup } from "../background/panel.tsx";
 import type { Editing } from "../editing.ts";
-import { LONGEST_TITLE } from "../pages/changes.ts";
+import { LONGEST_TITLE, listed, setUnder } from "../pages/changes.ts";
 import { OnPage } from "../pinned/panel.tsx";
 import { onPage, put, setGrid, takenBy } from "./changes.ts";
 import { CommonConnection } from "./common-connection.tsx";
@@ -21,10 +23,14 @@ import styles from "./shown.module.css";
 const USUAL = 8;
 const MOST = { columns: 96, rows: 96, gap: 60, pad: 200 };
 
+const NONE = { value: "", title: "None" };
+
 /** With no card chosen it is about the page, and the grid that all pages of the screen have. */
 export function PagePanel({ edit }: { edit: Editing }) {
   const { file, screen, page } = edit;
   const { id, title, icon, cards } = page;
+  const [over, has] = [pageOver(page, screen.pages), pagesUnder(page, screen.pages)];
+  const tops = listed(screen.pages).filter((one) => one.id !== id);
   const taken = takenBy(screen);
   const isUsed = taken.columns > 1 || taken.rows > 1;
   const grid = (key: keyof Screen["grid"], label: string, min: number) => (
@@ -71,6 +77,24 @@ export function PagePanel({ edit }: { edit: Editing }) {
             }
           />
         </Line>
+        {screen.pages.length > 1 && (
+          <Line
+            label="Belongs to"
+            isWide
+            hint={
+              has.length > 0
+                ? `${has.map((one) => one.title).join(", ")} ${has.length === 1 ? "belongs" : "belong"} to this page, so it can't be under another one.`
+                : over && `It has no key on the page rail, and that of ${over.title} is marked while it is shown.`
+            }
+          >
+            <Choice
+              options={[NONE, ...tops.map(({ id, title }) => ({ value: id, title }))]}
+              value={over?.id ?? NONE.value}
+              disabled={has.length > 0}
+              onChange={({ target }) => file.change(setUnder(id, target.value || undefined))}
+            />
+          </Line>
+        )}
         {cards.length > 0 && <Tip name="choose">Choose a widget on the page to change it.</Tip>}
       </Group>
       <CommonConnection edit={edit} cards={cards} />
