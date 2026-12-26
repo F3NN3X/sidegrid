@@ -969,7 +969,7 @@ function readme() {
     "",
     "## What stays",
     "",
-    "The formats are frozen since December 2026. Until Sidegrid 3.0 a field stays, means what it means and needs no more than it does, and a later version only adds to them: what you make now is read by every version that comes. The same holds for [what a remote sends and is told](guide-remotes.md), but not for the limits it names as today's.",
+    "The formats are frozen since December 2026. A field stays, means what it means and needs no more than it does, and a later version only adds to them: what you make now is read by every version that comes. The same holds for [what a remote sends and is told](guide-remotes.md), but not for the limits it names as today's.",
     "",
     "What a later beta adds isn't part of this until a finished version has it.",
     "",

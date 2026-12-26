@@ -15,7 +15,7 @@ Only one window of the studio sets up a display at a time. A second one says so,
 | Step | What happens |
 | --- | --- |
 | Does it work already? | You touch a circle. When that gets through, there is nothing to set up. Otherwise press **Nothing happens** |
-| Which touchscreen | Only when it isn't clear which one it is. Unplug the USB cable of the panel for a moment: the one that goes from the list is it. Plug it in again, and choose it |
+| Which touchscreen | Only when it isn't clear which one it is. Unplug the USB cable of the touchscreen for a moment: the one that goes from the list is it. Plug it in again, and choose it |
 | Its driver | Only while Windows has the touchscreen. See below |
 | Touch two circles | Shows whether the touchscreen is turned or mirrored |
 | Touch four circles | Shows exactly where a touch is |

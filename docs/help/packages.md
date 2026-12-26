@@ -7,7 +7,7 @@ A package brings widgets, themes, screens or a new data source that somebody els
 ## Find one on Themely
 
 1. Open [Marketplace](studio:marketplace), and type what you look for. Names, authors, tags and descriptions are looked through. The arrow keys go from the search to the packages.
-2. Choose **Data sources**, **Widgets**, **Themes** or **Screens** on the left to see only those. A package is under each that lies in it.
+2. Choose **Data sources**, **Widgets**, **Themes** or **Screens** on the left to see only those. A package with several kinds in it is listed under each of them.
 3. Choose a package. It says what is in it, what it does, what it needs, who made it and whether Themely knows them, and whether a person or a program looked at it.
 
 **Recommended** has first what you have and can update, and then what was downloaded most. The other orders are beside the search.

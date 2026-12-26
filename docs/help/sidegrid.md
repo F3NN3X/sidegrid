@@ -4,6 +4,8 @@ Sidegrid makes a dashboard of your own for a display beside your main one: a sma
 
 It has a few words of its own:
 
+- **Studio**: the window where you make all of it.
+- **Sensor program**: Rust Panel or InfoPanel. It reads your PC's load and temperatures for Sidegrid.
 - **Value**: one thing that is known now, such as how warm your processor is or which song is playing. See [Values and where they come from](values.md).
 - **Widget**: shows values on a card, or does something when you touch it. See [Widgets](widgets.md).
 - **Page**: widgets beside each other on a grid.
@@ -12,7 +14,7 @@ It has a few words of its own:
 
 To begin, make [your first screen](first-screen.md).
 
-You make all of it in the studio, the window with the icons on its left. When you close it your displays go on, and Sidegrid stays in the tray beside the clock of Windows. Only with **Stay in the tray** off, in [Settings › Start](settings:start), does it end with its last window.
+The studio has its icons on the left. When you close it your displays go on, and Sidegrid stays in the tray beside the clock of Windows. Only with **Stay in the tray** off, in [Settings › Start](settings:start), does it end with its last window.
 
 > [!NOTE]
 > What you change in Edit, Theme, Rules, Settings and a widget of your own is saved by itself, and `Ctrl+Z` takes it back. What a display is set to, under Screens, is saved at once too, but `Ctrl+Z` leaves it as it is.
