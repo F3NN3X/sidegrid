@@ -67,8 +67,8 @@ pub async fn picture(
         };
         may.as_ref().is_none_or(fits)
     };
-    let Some(picture) = shared.values.find_picture(&version, &may) else {
-        let place = shared.values.place_of_picture(&version, &may);
+    let Some(picture) = shared.values.find_picture(&version, may) else {
+        let place = shared.values.place_of_picture(&version, may);
         return in_size(shared, place.ok_or_else(Wrong::missing)?, &uri).await;
     };
     let headers = [
