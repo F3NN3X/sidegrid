@@ -25,7 +25,7 @@ import type { SectionProps } from "../frame/sections.ts";
 import { Top } from "../frame/top.tsx";
 import { Waiting } from "../frame/waiting.tsx";
 import { useScreenDeletion } from "../pick/delete/screen.tsx";
-import { LetIn, READS } from "../pick/display/let-in.tsx";
+import { LetIn, READS, REMOTE } from "../pick/display/let-in.tsx";
 import { startsOf, widgetsOf } from "../pick/screen/starts.tsx";
 import { ask } from "../server.ts";
 import styles from "./cards.module.css";
@@ -437,53 +437,62 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
               }
             />
           )}
-          {remotes.length > 0 && (
+          {(!isEditor || remotes.length > 0) && (
             <section data-help="remotes">
               <div className={styles.head}>
                 <h2>Remotes</h2>
+                {!isEditor && (
+                  <Button icon="pointer" onClick={() => setLetting(REMOTE)}>
+                    Connect a Stream Deck or another remote
+                  </Button>
+                )}
               </div>
               <p className={styles.remotes}>
-                A remote turns and locks pages, changes the screen, the brightness and the island, has displays load
-                again, and mutes, tries or clears alerts. It is told what your displays, pages, screens and alerts are
-                called, what each display shows, and how many alerts and agents wait. It reads values only when you let
-                it.
+                A Stream Deck or another remote controls the displays you have: it turns and locks pages, changes the
+                screen, the brightness and the island, has displays load again, and mutes, tries or clears alerts. It is
+                told what your displays, pages, screens and alerts are called, what each display shows, and how many
+                alerts and agents wait. It reads values only when you let it.
               </p>
-              <Rows label="Remotes">
-                {remotes.map((remote) => (
-                  <Row
-                    key={remote.id}
-                    title={remote.title}
-                    state={remote.connected ? "ok" : "none"}
-                    about={
-                      remote.left === undefined
-                        ? `${remote.connected ? "Connected" : "Not connected"}, let in on ${letInOn(remote.since)}`
-                        : `Has to be let in again: Sidegrid left port ${remote.left}, where its key was good. Give it the address with port ${location.port}, and let it in by its code under the same name`
-                    }
-                    actions={
-                      <Button
-                        aria-label={`Send away ${remote.title}`}
-                        onClick={() => void act(sendAway(`/api/remotes/${remote.id}`), `${remote.title} is sent away.`)}
-                      >
-                        Send away
-                      </Button>
-                    }
-                  >
-                    {remote.left === undefined && (
-                      <Field {...READS} across>
-                        <Switch
-                          checked={remote.reads}
-                          onChange={({ target: { checked } }) =>
-                            void act(
-                              letRead(remote.id, checked),
-                              `${remote.title} ${checked ? "may read values" : "reads no values any more"}.`,
-                            )
+              {remotes.length > 0 && (
+                <Rows label="Remotes">
+                  {remotes.map((remote) => (
+                    <Row
+                      key={remote.id}
+                      title={remote.title}
+                      state={remote.connected ? "ok" : "none"}
+                      about={
+                        remote.left === undefined
+                          ? `${remote.connected ? "Connected" : "Not connected"}, let in on ${letInOn(remote.since)}`
+                          : `Has to be let in again: Sidegrid left port ${remote.left}, where its key was good. Give it the address with port ${location.port}, and let it in by its code under the same name`
+                      }
+                      actions={
+                        <Button
+                          aria-label={`Send away ${remote.title}`}
+                          onClick={() =>
+                            void act(sendAway(`/api/remotes/${remote.id}`), `${remote.title} is sent away.`)
                           }
-                        />
-                      </Field>
-                    )}
-                  </Row>
-                ))}
-              </Rows>
+                        >
+                          Send away
+                        </Button>
+                      }
+                    >
+                      {remote.left === undefined && (
+                        <Field {...READS} across>
+                          <Switch
+                            checked={remote.reads}
+                            onChange={({ target: { checked } }) =>
+                              void act(
+                                letRead(remote.id, checked),
+                                `${remote.title} ${checked ? "may read values" : "reads no values any more"}.`,
+                              )
+                            }
+                          />
+                        </Field>
+                      )}
+                    </Row>
+                  ))}
+                </Rows>
+              )}
             </section>
           )}
         </div>
