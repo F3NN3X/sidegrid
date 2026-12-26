@@ -131,6 +131,12 @@ What the processor and the graphics card draw together, and each one's part of i
 
 You choose: What your power supply gives, Lowest, average and highest.
 
+### Processes
+
+The programs that use the most of the processor or the memory, with what each one takes.
+
+You choose: View, Order, Each row shows, Bars, How many at most, Count of all processes, Processor share is a warning from.
+
 ### System
 
 Processor, graphics card, memory, drives and network in one card: those you choose, in your order.
