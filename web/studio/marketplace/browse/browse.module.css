@@ -5,8 +5,8 @@
   min-height: 100%;
 }
 
-/* What is said where nothing is has the middle of it. */
-.browse > :last-child {
+/* What is said where nothing is has the middle of it. Tiles would be stretched. */
+.browse > :last-child:not(ul) {
   flex-grow: 1;
   align-content: start;
 }

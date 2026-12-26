@@ -1,6 +1,6 @@
 /* Smaller than in the Marketplace: these are known, and there can be many. */
 ul.tiles {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+  grid-template-columns: repeat(auto-fill, min(100%, 190px));
 }
 
 .names {

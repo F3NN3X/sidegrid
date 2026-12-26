@@ -26,7 +26,7 @@ While you are signed in to Themely, there is a choice beside the search:
 - **My downloads** has what you downloaded on Themely, and what you installed here while you were signed in.
 - **Bought** has what you bought there.
 
-To sign in, press **Sign in to Themely** at the top right, and then **Get a code**. When Sidegrid says **Sign in again to see your favourites**, you signed in before it could ask for them.
+To sign in, press **Sign in to Themely** at the top right, and then **Get a code**. When Sidegrid says **Sign in once more to see your favourites**, you signed in before it could ask for them.
 
 What you install while you are signed in is added to your downloads on Themely, also when it is free. An update of what is free tells Themely nothing of your account. Sign out if you don't want that.
 
@@ -70,7 +70,7 @@ A package that costs something is bought on Themely, in your browser. Sidegrid n
 What you bought says **Bought** in the list, also on another PC where you are signed in. The button at the top right of the Marketplace opens your account, with all you bought.
 
 - When you were paid back for a package, what is installed stays and works, and gets no newer version.
-- When Sidegrid says **Sign in again**, your sign-in ran out after a year, or you took it back on Themely. What is installed goes on.
+- When Sidegrid says **Sign in again**, your sign-in ran out after a year, or you took it back on Themely. It can also be from before Sidegrid could ask for your favourites and downloads. What is installed goes on.
 - When Themely can't be reached, what is installed goes on too. A new purchase shows once it can be reached again.
 - When you have downloaded a package as often as Themely allows for one purchase, Sidegrid says so. What is installed goes on.
 

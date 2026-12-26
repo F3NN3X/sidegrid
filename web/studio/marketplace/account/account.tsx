@@ -15,10 +15,12 @@ const clock = new Intl.DateTimeFormat(undefined, { timeStyle: "short" });
 /** The button for it in the corner of the Marketplace. */
 export function AccountButton({ account: { now }, onOpen }: { account: Account; onOpen: () => void }) {
   if (!now) return null;
+  // A sign-in that may not see the user's lists is said here too, not only where they would be.
+  const state = now.state === "in" && now.noLibrary ? "again" : now.state;
   const says = { out: "Sign in to Themely", in: "Signed in to Themely", again: "Sign in to Themely again" };
   return (
-    <Button icon={now.state === "again" ? "alert" : undefined} onClick={onOpen}>
-      {says[now.state]}
+    <Button icon={state === "again" ? "alert" : undefined} onClick={onOpen}>
+      {says[state]}
     </Button>
   );
 }
