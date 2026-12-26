@@ -1,4 +1,4 @@
-// The formats are frozen: until 3.0 a field can't go, mean something else or need more. This holds schemas/ to how they were on that day.
+// The formats are frozen: a field can't go, mean something else or need more. This holds schemas/ to how they were on that day.
 //   node tools/frozen.mjs          says what a file from then could trip over now, and exits 1
 //   node tools/frozen.mjs --write  adds what is new since then, so that it can't be taken back either. A release does that
 // What a field means is nothing this can see. The files in tests/fixtures/frozen of sidegrid-formats are read again by each version too.
