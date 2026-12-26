@@ -6,9 +6,14 @@ use sidegrid_server::run_file;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 pub const PATIENCE: Duration = Duration::from_secs(20);
+
+/// A page hears a sign of life all the time, so waiting for words that never come has no end by itself.
+fn in_time(began: Instant, text: &str) {
+    assert!(began.elapsed() < 6 * PATIENCE, "a page never heard: {text}");
+}
 
 pub fn command(root: &PathBuf) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_sidegrid-server"));
@@ -198,7 +203,9 @@ impl Page {
     /// All it says up to the line that has this. None when it ended before.
     pub fn heard(&mut self, text: &str) -> Option<String> {
         let mut heard = String::new();
+        let began = Instant::now();
         loop {
+            in_time(began, text);
             let from = heard.len();
             if self.0.read_line(&mut heard).ok()? == 0 {
                 return None;
@@ -211,7 +218,9 @@ impl Page {
 
     /// The line that has this. None when it ended before.
     pub fn until(&mut self, text: &str) -> Option<String> {
+        let began = Instant::now();
         loop {
+            in_time(began, text);
             let mut line = String::new();
             if self.0.read_line(&mut line).ok()? == 0 {
                 return None;
