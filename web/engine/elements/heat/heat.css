@@ -14,3 +14,6 @@
   border-radius: 3px;
   background: color-mix(in srgb, var(--shape-level) calc(var(--strength, 0) * 100%), var(--own-track));
 }
+.heat[data-ramp] > i {
+  background: var(--ramped);
+}

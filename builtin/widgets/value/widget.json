@@ -10,7 +10,8 @@
       "id": "value",
       "title": "Value",
       "default": "cpu.load",
-      "only": ["number", "text", "word", "bool", "time"]
+      "only": ["number", "text", "word", "bool", "time"],
+      "if": { "value": "set.style", "not": "picture" }
     },
     { "type": "text", "id": "name", "title": "Name", "hint": "Empty takes the value's own.", "default": "" },
     {
@@ -23,8 +24,18 @@
         { "value": "gauge", "title": "Gauge" },
         { "value": "bar", "title": "Bar" },
         { "value": "graph", "title": "Graph" },
-        { "value": "line", "title": "Line" }
+        { "value": "line", "title": "Line" },
+        { "value": "picture", "title": "Picture" }
       ]
+    },
+    {
+      "type": "value",
+      "id": "picture",
+      "title": "Picture",
+      "hint": "A value that is one, such as a cover.",
+      "only": ["picture"],
+      "default": "",
+      "if": { "value": "set.style", "is": "picture" }
     },
     {
       "type": "switch",
@@ -62,9 +73,11 @@
     { "id": "bar", "title": "Bar", "settings": { "style": "bar" } },
     { "id": "graph", "title": "Graph", "settings": { "style": "graph" } },
     { "id": "line", "title": "Line", "settings": { "style": "line" } },
-    { "id": "over", "title": "Line over a thin bar", "settings": { "style": "line", "place": "over" } }
+    { "id": "over", "title": "Line over a thin bar", "settings": { "style": "line", "place": "over" } },
+    { "id": "picture", "title": "Picture", "settings": { "style": "picture", "picture": "media.cover" } }
   ],
   "pick": [
+    { "if": { "value": "set.style", "is": "picture" }, "use": "picture" },
     { "below": { "width": 180, "height": 130 }, "use": "small" },
     { "below": { "height": 130 }, "if": { "value": "set.style", "is": "gauge" }, "use": "small" },
     { "below": { "height": 120 }, "if": { "value": "set.style", "is": "number" }, "use": "small" },
@@ -451,6 +464,14 @@
         }
       ],
       "justify": "center",
+      "gap": 6
+    },
+    "picture": {
+      "col": [
+        { "image": "{set.picture}", "fit": "contain", "grow": 1, "if": "set.picture" },
+        { "text": "No picture chosen", "style": "label", "align": "center", "if": "!set.picture" },
+        { "text": "{set.name}", "style": "label", "align": "center", "if": "set.name", "drop": 1 }
+      ],
       "gap": 6
     }
   }

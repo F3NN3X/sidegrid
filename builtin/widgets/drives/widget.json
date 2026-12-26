@@ -49,6 +49,20 @@
       "if": { "value": "set.view", "not": "one" }
     },
     {
+      "type": "switch",
+      "id": "format",
+      "title": "How it is formatted, and its size",
+      "default": false,
+      "if": { "value": "set.view", "is": ["list", "one"] }
+    },
+    {
+      "type": "switch",
+      "id": "used",
+      "title": "How much is used",
+      "default": false,
+      "if": { "value": "set.view", "is": "one" }
+    },
+    {
       "type": "list",
       "id": "icons",
       "title": "Icons",
@@ -118,7 +132,27 @@
               ]
             }
           },
-          { "cell": { "text": "{item.name}" }, "grow": 1 },
+          {
+            "cell": {
+              "col": [
+                { "text": "{item.name}" },
+                {
+                  "text": "{item.format}, {item.total}",
+                  "style": "label",
+                  "size": "XS",
+                  "if": { "all": ["set.format", "item.format", { "value": "item.total", "above": -1 }] }
+                },
+                {
+                  "text": "{item.total}",
+                  "style": "label",
+                  "size": "XS",
+                  "if": { "all": ["set.format", "!item.format", { "value": "item.total", "above": -1 }] }
+                }
+              ],
+              "gap": 0
+            },
+            "grow": 1
+          },
           { "id": "bar", "optional": "Bar", "drop": 2, "cell": { "bar": "item.load", "size": "S" }, "grow": 1 },
           { "cell": { "text": "{item.free} free", "if": { "value": "item.free", "above": -1 } }, "align": "end" },
           {
@@ -260,6 +294,12 @@
           {
             "col": [
               { "text": "{item.name}", "style": "title", "id": "name", "optional": "Name", "drop": 3 },
+              {
+                "stat": "item.used",
+                "label": "Used",
+                "if": { "all": ["set.used", { "value": "item.used", "above": -1 }] },
+                "drop": 2
+              },
               { "stat": "item.free", "label": "Free", "if": { "value": "item.free", "above": -1 } },
               {
                 "stat": "item.total",
@@ -276,6 +316,12 @@
                 "id": "temp",
                 "optional": "Temperature",
                 "drop": 4
+              },
+              {
+                "stat": "item.format",
+                "label": "Formatted as",
+                "if": { "all": ["set.format", "item.format"] },
+                "drop": 3
               }
             ],
             "grow": 3,

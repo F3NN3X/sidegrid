@@ -15,8 +15,39 @@
   "size": { "min": { "width": 190, "height": 100 }, "usual": { "width": 380, "height": 220 } },
   "needs": "fans",
   "idle": "No fans found",
-  "settings": [{ "type": "switch", "id": "spin", "title": "Turn the icons", "default": true }],
-  "pick": [{ "below": { "width": 300, "height": 160 }, "use": "list" }],
+  "settings": [
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "tiles",
+      "options": [{ "value": "tiles", "title": "Tiles" }, { "value": "columns", "title": "Columns" }]
+    },
+    {
+      "type": "number",
+      "id": "most",
+      "title": "Fastest a fan turns",
+      "hint": "For the column of a fan that doesn't say how hard it runs.",
+      "min": 100,
+      "max": 20000,
+      "step": 100,
+      "default": 3000,
+      "unit": "rpm",
+      "if": { "value": "set.view", "is": "columns" }
+    },
+    {
+      "type": "switch",
+      "id": "spin",
+      "title": "Turn the icons",
+      "default": true,
+      "if": { "value": "set.view", "is": "tiles" }
+    }
+  ],
+  "presets": [{ "id": "columns", "title": "Columns", "settings": { "view": "columns" } }],
+  "pick": [
+    { "below": { "width": 300, "height": 160 }, "use": "list" },
+    { "if": { "value": "set.view", "is": "columns" }, "use": "columns" }
+  ],
   "view": {
     "col": [
       {
@@ -79,6 +110,52 @@
         ],
         "gap": 8
       }
+    },
+    "columns": {
+      "col": [
+        {
+          "heading": "Fans",
+          "icon": "fan",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 2
+        },
+        {
+          "repeat": "fans",
+          "across": "auto",
+          "wide": 64,
+          "fill": true,
+          "gap": 8,
+          "grow": 1,
+          "as": {
+            "col": [
+              {
+                "row": [{ "bar": "item.duty", "upright": true, "size": "L" }],
+                "justify": "center",
+                "grow": 1,
+                "if": { "value": "item.duty", "above": -1 }
+              },
+              {
+                "row": [
+                  {
+                    "bar": "item.speed",
+                    "min": 0,
+                    "max": "set.most",
+                    "upright": true,
+                    "size": "L"
+                  }
+                ],
+                "justify": "center",
+                "grow": 1,
+                "if": { "value": "item.duty", "missing": true }
+              },
+              { "number": "item.speed", "size": "S", "align": "center" },
+              { "text": "{item.name}", "style": "label", "align": "center" }
+            ],
+            "gap": 4
+          }
+        }
+      ]
     }
   }
 }
@@ -410,6 +487,18 @@ A level line across a graph.
 | --- | --- | --- | --- |
 | `at` | number or [ValueName](README.md#valuename) | Where it lies: a number in the unit of the first value, or a value. The scale reaches up to it, also above max. One at the very bottom or below isn't drawn. | yes |
 | `role` | `dim`, `lit`, `ok`, `info`, `warning` or `danger` | Its colour. dim when left out. | no |
+
+## RepeatLine
+
+A level line across items that lie side by side.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `at` | number or [ValueName](README.md#valuename) | Where it lies, on the scale of along: a number, or a value. One before the first item or that isn't known isn't drawn, and one after the last lies at the end. | yes |
+| `per` | number | It lies at this divided by at. With 1000 a frame rate lies at the milliseconds of its frames. | no |
+| `label` | [Template](README.md#template) | What is written beside it. | no |
+| `role` | `dim`, `lit`, `ok`, `info`, `warning` or `danger` | Its colour. dim when left out. | no |
+| `if` | [Condition](conditions-and-actions.md#condition) | Drawn only while this holds. | no |
 
 ## FaderLook
 

@@ -13,7 +13,11 @@
       "id": "view",
       "title": "View",
       "default": "bars",
-      "options": [{ "value": "bars", "title": "Bars" }, { "value": "gauges", "title": "Gauges" }]
+      "options": [
+        { "value": "bars", "title": "Bars" },
+        { "value": "gauges", "title": "Gauges" },
+        { "value": "hottest", "title": "The hottest large" }
+      ]
     },
     {
       "type": "choice",
@@ -51,10 +55,14 @@
       "more": true
     }
   ],
-  "presets": [{ "id": "gauges", "title": "Gauges", "settings": { "view": "gauges" } }],
+  "presets": [
+    { "id": "gauges", "title": "Gauges", "settings": { "view": "gauges" } },
+    { "id": "hottest", "title": "The hottest large", "settings": { "view": "hottest" } }
+  ],
   "pick": [
     { "below": { "width": 330, "height": 190 }, "use": "view" },
     { "below": { "height": 130 }, "use": "view" },
+    { "if": { "value": "set.view", "is": "hottest" }, "use": "hottest" },
     { "if": { "value": "set.view", "is": "gauges" }, "use": "gauges" }
   ],
   "view": {
@@ -88,7 +96,8 @@
           },
           {
             "cell": {
-              "bar": "item.temp", "levels": { "warning": "set.warm", "danger": "set.hot" },
+              "bar": "item.temp",
+              "levels": { "warning": "set.warm", "danger": "set.hot" },
               "size": "S",
               "state": { "danger": { "all": ["set.limits", { "value": "item.temp", "above": "item.limit" }] } }
             },
@@ -99,7 +108,8 @@
           },
           {
             "cell": {
-              "number": "item.temp", "levels": { "warning": "set.warm", "danger": "set.hot" },
+              "number": "item.temp",
+              "levels": { "warning": "set.warm", "danger": "set.hot" },
               "state": { "danger": { "all": ["set.limits", { "value": "item.temp", "above": "item.limit" }] } }
             },
             "align": "end"
@@ -123,7 +133,8 @@
           "as": {
             "col": [
               {
-                "gauge": "item.temp", "levels": { "warning": "set.warm", "danger": "set.hot" },
+                "gauge": "item.temp",
+                "levels": { "warning": "set.warm", "danger": "set.hot" },
                 "label": "",
                 "state": { "danger": { "all": ["set.limits", { "value": "item.temp", "above": "item.limit" }] } },
                 "grow": 1
@@ -152,6 +163,87 @@
         }
       ],
       "gap": 10
+    },
+    "hottest": {
+      "col": [
+        {
+          "repeat": "temps",
+          "sort": "-item.temp",
+          "limit": 1,
+          "overflow": "cut",
+          "as": {
+            "row": [
+              {
+                "col": [
+                  { "text": "Hottest", "style": "label" },
+                  { "text": "{item.name}", "style": "title", "lines": 2 }
+                ],
+                "grow": 1,
+                "justify": "center",
+                "gap": 0
+              },
+              {
+                "number": "item.temp",
+                "size": "XL",
+                "levels": { "warning": "set.warm", "danger": "set.hot" },
+                "state": { "danger": { "all": ["set.limits", { "value": "item.temp", "above": "item.limit" }] } }
+              }
+            ],
+            "gap": 12,
+            "align": "center"
+          }
+        },
+        { "divider": true },
+        {
+          "table": "temps",
+          "sort": "set.order",
+          "grow": 1,
+          "columns": [
+            {
+              "cell": {
+                "row": [
+                  {
+                    "row": [
+                      { "symbol": "cpu", "size": "S", "if": { "value": "item.kind", "is": "cpu" } },
+                      { "symbol": "gpu", "size": "S", "if": { "value": "item.kind", "is": "gpu" } },
+                      { "symbol": "memory", "size": "S", "if": { "value": "item.kind", "is": "memory" } },
+                      { "symbol": "disk", "size": "S", "if": { "value": "item.kind", "is": "disk" } }
+                    ],
+                    "if": "item.kind",
+                    "id": "kind",
+                    "optional": "Icon",
+                    "drop": 2
+                  },
+                  { "text": "{item.name}" }
+                ],
+                "gap": 8
+              },
+              "grow": 1
+            },
+            {
+              "cell": {
+                "bar": "item.temp",
+                "levels": { "warning": "set.warm", "danger": "set.hot" },
+                "size": "S",
+                "state": { "danger": { "all": ["set.limits", { "value": "item.temp", "above": "item.limit" }] } }
+              },
+              "grow": 1,
+              "id": "bar",
+              "optional": "Bar",
+              "drop": 1
+            },
+            {
+              "cell": {
+                "number": "item.temp",
+                "levels": { "warning": "set.warm", "danger": "set.hot" },
+                "state": { "danger": { "all": ["set.limits", { "value": "item.temp", "above": "item.limit" }] } }
+              },
+              "align": "end"
+            }
+          ]
+        }
+      ],
+      "gap": 8
     }
   }
 }

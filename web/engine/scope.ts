@@ -39,6 +39,7 @@ import {
   reading,
   type Scale,
   startsOf,
+  undescribed,
   widest,
 } from "./values/reading";
 import type { Stats } from "./values/stats";
@@ -176,6 +177,11 @@ export class Scope {
   /** Rows of a list on it are higher or lower than they were. */
   recount = () => this.#told.recount();
 
+  /** What the widget remembers, as the one thing all parts of the card share. Only for telling one card from another. */
+  get memory(): object {
+    return this.#my;
+  }
+
   /** What it gives now, once. */
   now = <T>(read: Read<T>): T => this.#readers.once(read);
 
@@ -304,7 +310,9 @@ export class Scope {
     return (look) => {
       const name = whole(look);
       if (known?.name !== name) {
-        known = { name, how: manner(this.names.info(name), differs, change(name)) };
+        const info = this.names.about(name);
+        const isNew = info === undefined && this.names.isLive(name);
+        known = { name, how: manner(info ?? (isNew ? undescribed(differs) : {}), differs, change(name)) };
         [least, most] = [0, 0];
       }
       const how = startsOf(known.how, (start) => this.names.get(this.names.whole(start)(look), look));

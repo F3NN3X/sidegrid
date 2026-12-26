@@ -88,14 +88,14 @@ export function relight() {
 }
 
 /** Has these go on and off from now on, for as long as they are on the page. Those of the same round go together. */
-export function blink(nodes: Iterable<SVGElement>) {
+export function blink(nodes: Iterable<SVGElement | HTMLElement>) {
   if (!less) {
     less = matchMedia("(prefers-reduced-motion: reduce)");
     less.addEventListener("change", relight);
     document.addEventListener("visibilitychange", relight);
   }
   const since = performance.now();
-  const steps = (node: SVGElement, name: string, step: number) =>
+  const steps = (node: SVGElement | HTMLElement, name: string, step: number) =>
     Math.round(((Number.parseFloat(node.style.getPropertyValue(name)) || 0) * 1000) / step) * step;
   // Half a round is a whole number of steps too.
   for (const node of nodes)

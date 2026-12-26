@@ -644,6 +644,7 @@ It starts with the word `text`.
 - `style` (`text`, `title`, `label` or `chip`): What kind of text it is. A label is quieter, a chip has a surface.
 - `lines` (whole number (1 to 12)): How many lines it may take.
 - `zone` (Template): The times in it are those of another time zone, such as Europe/Oslo. Empty: this PC's.
+- `blink` (SwitchOrName): The colons in it are there one second and gone the next, as on a clock without seconds. They stand still with less movement.
 - `align` (`start`, `center` or `end`): Where it stands.
 
 It also takes everything in ElementCommon, ElementSize and ElementState.
@@ -662,6 +663,7 @@ It starts with the word `number`.
 
 - `number` (ValueName, needed): The value.
 - `bare` (`true` or `false`): Without the unit.
+- `change` (Minutes): Instead of the value: by how many per cent it rose or fell in so many minutes, with an arrow. Nothing is there while that is less than 1 per cent or not known. The value has to keep its history.
 - `align` (`start`, `center` or `end`): Where it stands.
 
 It also takes everything in ElementCommon, ElementSize, ElementState, ElementReading and ElementFormat.
@@ -876,6 +878,7 @@ It starts with the word `trend`.
 - `roles` (list of SeriesRole): The colour of each line, in order; state is ignored.
 - `scale` (`even` or `log`): log when small and large values have to show together.
 - `lines` (list of TrendLine): Level lines, such as 60 and 144 Hz.
+- `mirror` (SwitchOrName): The first value goes up from the middle and the others down from it, on one scale, such as download and upload. With one value it does nothing.
 
 It also takes everything in ElementCommon, ElementState, ElementReading and ElementFormat.
 
@@ -915,6 +918,7 @@ It starts with the word `heat`.
 - `of` (Id, needed): The field that decides how strong it is.
 - `rows` (whole number (1 to 31)): How many rows.
 - `square` (`true` or `false`): Every place is a square.
+- `ramp` (`thermal`, `viridis`, `magma`, `ice`, `synth` or `mono` or ValueName): A scale of several colours from weak to strong, the same ones a spectrum can have, instead of one colour and that of its level. Left out, and with a word that isn't known, such as theme, it is as the theme has it.
 
 It also takes everything in ElementCommon and ElementReading.
 
@@ -965,6 +969,8 @@ It starts with the word `repeat`.
 - `aligned` (`true` or `false`): With fill: the first part of each item, such as a ring, is as high as that of those beside it, and what follows begins on the same line. as is a column of two parts then, or of such a column for each kind of item. A column with one part has the room of both.
 - `gap` (number (0 to 40)): The space between them.
 - `wide` (number (8 to 1000) or ValueName): With auto or all: how wide each is at least, in px.
+- `along` (Id): With lines: the field with a number that goes up from item to item, such as where each bar begins.
+- `lines` (list of RepeatLine): Level lines through items on one line (across is all), such as what 60 frames a second takes. It needs along.
 
 It also takes everything in ElementCommon, ElementState and ElementList.
 
@@ -978,6 +984,16 @@ How a list is chosen from, and what happens when it's too long.
 - `overflow` (`more`, `turn`, `scroll` or `cut`): What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. With cut and across all, whole items go before parts of one. A card can choose another. more when left out.
 - `every` (number (3 to 120)): With turn: seconds until the next ones.
 - `empty` (Template): What to say when the list is empty.
+
+## RepeatLine
+
+A level line across items that lie side by side.
+
+- `at` (number or ValueName, needed): Where it lies, on the scale of along: a number, or a value. One before the first item or that isn't known isn't drawn, and one after the last lies at the end.
+- `per` (number): It lies at this divided by at. With 1000 a frame rate lies at the milliseconds of its frames.
+- `label` (Template): What is written beside it.
+- `role` (`dim`, `lit`, `ok`, `info`, `warning` or `danger`): Its colour. dim when left out.
+- `if` (Condition): Drawn only while this holds.
 
 ## Table
 
@@ -1073,7 +1089,7 @@ It also takes everything in ElementCommon and ElementSize.
 
 ## Web
 
-A web page in a closed frame. Its scripts and forms work, but it has no sign-in of yours, no camera, microphone or sound of its own, opens no window and can't reach the page around it. Only https, or an address on your own network that is listed in settings.json under network.pages. Of what this PC knows nothing can be in the address, only what the user types or chooses in a setting. Some sites refuse to be shown in a frame.
+A web page in a closed frame. Its scripts and forms work, but it has no sign-in of yours, no camera, microphone or sound of its own, opens no window and can't reach the page around it. Only https, or an address on your own network that is listed in settings.json under network.pages. Of what this PC knows nothing can be in the address, only what the user types or chooses in a setting. A link to a video on YouTube shows the video alone, which can fill the display. Some sites refuse to be shown in a frame.
 
 It starts with the word `web`.
 

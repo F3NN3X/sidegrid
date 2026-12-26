@@ -57,6 +57,19 @@
       }
     },
     {
+      "type": "switch",
+      "id": "blink",
+      "title": "Blinking colon",
+      "hint": "For a time without seconds. It stands still with less movement.",
+      "default": false,
+      "if": {
+        "any": [
+          { "value": "set.face", "is": "narrow" },
+          { "all": [{ "value": "set.face", "is": ["figures", "line"] }, "!set.show-seconds"] }
+        ]
+      }
+    },
+    {
       "type": "choice",
       "id": "zone",
       "title": "Time zone",
@@ -505,6 +518,7 @@
       },
       {
         "text": "{now:clock}",
+        "blink": "set.blink",
         "zone": "{set.zone}",
         "style": "title",
         "size": "XXL",
@@ -642,6 +656,7 @@
         },
         {
           "text": "{now:clock}",
+          "blink": "set.blink",
           "zone": "{set.zone}",
           "style": "title",
           "size": "L",
@@ -706,6 +721,7 @@
         },
         {
           "text": "{now:clock}",
+          "blink": "set.blink",
           "zone": "{set.zone}",
           "style": "title",
           "size": "L",
@@ -739,6 +755,7 @@
       "col": [
         {
           "text": "{now:clock}",
+          "blink": "set.blink",
           "style": "title",
           "size": "XL",
           "align": "center",

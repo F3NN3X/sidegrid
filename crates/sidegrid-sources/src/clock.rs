@@ -131,7 +131,9 @@ fn every_day(now: OffsetDateTime, first: u8) -> Vec<Reading> {
     let weekdays: Vec<Value> = (0..)
         .zip(weekdays)
         .map(|(i, (id, letter))| {
-            json!({ "id": id, "name": letter, "at": (start + i * 86_400) * 1000 })
+            let at = start + i * 86_400;
+            let state = if at == noon { "on" } else { "off" };
+            json!({ "id": id, "name": letter, "at": at * 1000, "state": state })
         })
         .collect();
     vec![
@@ -180,6 +182,7 @@ mod tests {
                 let at = noon + Duration::from_secs(86_400) * i
                     - Duration::from_secs(86_400) * (before as u32 + 1);
                 assert_eq!(day["at"], json!(at.unix_timestamp() * 1000));
+                assert_eq!(day["state"] == "on", at == noon);
             }
             let rows = read(every_day(noon, first), "calendar.days");
             let rows = rows.as_array().unwrap();

@@ -29,7 +29,7 @@ Whoever is asked sees your internet address, as with any visit to a website. Mos
 | What | When | To where | What is in it | To switch it off |
 | --- | --- | --- | --- | --- |
 | A picture from the internet on a screen | While a screen shows it, asked again after an hour | The server in the address, by `https` | The address. It is told the name Sidegrid, not the version | Choose a picture from your library, or take it off |
-| The **Web page** widget | While it can be seen, and again as often as you set | The site you gave. Each display loads it itself, so the site sees that device | The address, with what you put into it from the widget's settings | Take the widget off |
+| The **Web page** widget | While it can be seen, and again as often as you set | The site you gave. Each display loads it itself, so the site sees that device | The address, with what you put into it from the widget's settings. A YouTube video comes from `www.youtube-nocookie.com`, which also hears the address of the display's page, such as `http://127.0.0.1:3922` | Take the widget off |
 | A font from Google | Once, when you press **Get it from Google** | `fonts.googleapis.com` and `fonts.gstatic.com` | The name of the font and its weights | Use another font |
 
 A screen or a widget that somebody else made can name such a picture or page. Its server then sees your internet address. A web page can fetch whatever it likes, from whoever it likes.

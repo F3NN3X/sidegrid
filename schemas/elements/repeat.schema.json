@@ -69,6 +69,62 @@
         }
       ],
       "description": "With auto or all: how wide each is at least, in px."
+    },
+    "along": {
+      "$ref": "../id.schema.json",
+      "description": "With lines: the field with a number that goes up from item to item, such as where each bar begins."
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "RepeatLine",
+        "description": "A level line across items that lie side by side.",
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "../value-name.schema.json"
+              }
+            ],
+            "description": "Where it lies, on the scale of along: a number, or a value. One before the first item or that isn't known isn't drawn, and one after the last lies at the end."
+          },
+          "per": {
+            "type": "number",
+            "description": "It lies at this divided by at. With 1000 a frame rate lies at the milliseconds of its frames."
+          },
+          "label": {
+            "$ref": "../template.schema.json",
+            "description": "What is written beside it."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "dim",
+              "lit",
+              "ok",
+              "info",
+              "warning",
+              "danger"
+            ],
+            "description": "Its colour. dim when left out."
+          },
+          "if": {
+            "$ref": "../condition.schema.json",
+            "description": "Drawn only while this holds."
+          }
+        },
+        "required": [
+          "at"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Level lines through items on one line (across is all), such as what 60 frames a second takes. It needs along.",
+      "minItems": 1,
+      "maxItems": 4
     }
   },
   "required": [

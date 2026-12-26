@@ -172,6 +172,7 @@ It starts with the word `text`.
 | `style` | `text`, `title`, `label` or `chip` | What kind of text it is. A label is quieter, a chip has a surface. | no |
 | `lines` | whole number (1 to 12) | How many lines it may take. | no |
 | `zone` | [Template](README.md#template) | The times in it are those of another time zone, such as Europe/Oslo. Empty: this PC's. | no |
+| `blink` | [SwitchOrName](README.md#switchorname) | The colons in it are there one second and gone the next, as on a clock without seconds. They stand still with less movement. | no |
 | `align` | `start`, `center` or `end` | Where it stands. | no |
 
 It also takes everything in [ElementCommon](#elementcommon), [ElementSize](#elementsize) and [ElementState](#elementstate).
@@ -194,6 +195,7 @@ It starts with the word `number`.
 | --- | --- | --- | --- |
 | `number` | [ValueName](README.md#valuename) | The value. | yes |
 | `bare` | `true` or `false` | Without the unit. | no |
+| `change` | [Minutes](README.md#minutes) | Instead of the value: by how many per cent it rose or fell in so many minutes, with an arrow. Nothing is there while that is less than 1 per cent or not known. The value has to keep its history. | no |
 | `align` | `start`, `center` or `end` | Where it stands. | no |
 
 It also takes everything in [ElementCommon](#elementcommon), [ElementSize](#elementsize), [ElementState](#elementstate), [ElementReading](#elementreading) and [ElementFormat](#elementformat).
@@ -384,6 +386,7 @@ It starts with the word `trend`.
 | `roles` | list of [SeriesRole](README.md#seriesrole) | The colour of each line, in order; state is ignored. | no |
 | `scale` | `even` or `log` | log when small and large values have to show together. | no |
 | `lines` | list of [TrendLine](widget.md#trendline) | Level lines, such as 60 and 144 Hz. | no |
+| `mirror` | [SwitchOrName](README.md#switchorname) | The first value goes up from the middle and the others down from it, on one scale, such as download and upload. With one value it does nothing. | no |
 
 It also takes everything in [ElementCommon](#elementcommon), [ElementState](#elementstate), [ElementReading](#elementreading) and [ElementFormat](#elementformat).
 
@@ -420,6 +423,7 @@ It starts with the word `heat`.
 | `of` | [Id](README.md#id) | The field that decides how strong it is. | yes |
 | `rows` | whole number (1 to 31) | How many rows. | no |
 | `square` | `true` or `false` | Every place is a square. | no |
+| `ramp` | `thermal`, `viridis`, `magma`, `ice`, `synth` or `mono` or [ValueName](README.md#valuename) | A scale of several colours from weak to strong, the same ones a spectrum can have, instead of one colour and that of its level. Left out, and with a word that isn't known, such as theme, it is as the theme has it. | no |
 
 It also takes everything in [ElementCommon](#elementcommon) and [ElementReading](#elementreading).
 
@@ -478,6 +482,8 @@ It starts with the word `repeat`.
 | `aligned` | `true` or `false` | With fill: the first part of each item, such as a ring, is as high as that of those beside it, and what follows begins on the same line. as is a column of two parts then, or of such a column for each kind of item. A column with one part has the room of both. | no |
 | `gap` | number (0 to 40) | The space between them. | no |
 | `wide` | number (8 to 1000) or [ValueName](README.md#valuename) | With auto or all: how wide each is at least, in px. | no |
+| `along` | [Id](README.md#id) | With lines: the field with a number that goes up from item to item, such as where each bar begins. | no |
+| `lines` | list of [RepeatLine](widget.md#repeatline) | Level lines through items on one line (across is all), such as what 60 frames a second takes. It needs along. | no |
 
 It also takes everything in [ElementCommon](#elementcommon), [ElementState](#elementstate) and [ElementList](#elementlist).
 
@@ -602,7 +608,7 @@ It also takes everything in [ElementCommon](#elementcommon) and [ElementSize](#e
 
 ## Web
 
-A web page in a closed frame. Its scripts and forms work, but it has no sign-in of yours, no camera, microphone or sound of its own, opens no window and can't reach the page around it. Only https, or an address on your own network that is listed in settings.json under network.pages. Of what this PC knows nothing can be in the address, only what the user types or chooses in a setting. Some sites refuse to be shown in a frame.
+A web page in a closed frame. Its scripts and forms work, but it has no sign-in of yours, no camera, microphone or sound of its own, opens no window and can't reach the page around it. Only https, or an address on your own network that is listed in settings.json under network.pages. Of what this PC knows nothing can be in the address, only what the user types or chooses in a setting. A link to a video on YouTube shows the video alone, which can fill the display. Some sites refuse to be shown in a frame.
 
 It starts with the word `web`.
 

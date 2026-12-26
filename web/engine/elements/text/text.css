@@ -66,3 +66,11 @@
   align-self: center;
   padding: 0.25em 0.7em;
 }
+.colon {
+  font-style: normal;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .colon[data-dark] {
+    opacity: var(--blinked, 0.15);
+  }
+}

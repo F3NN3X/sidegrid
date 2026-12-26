@@ -38,11 +38,38 @@
         { "value": "on", "title": "Always" },
         { "value": "off", "title": "Never" }
       ]
+    },
+    {
+      "type": "choice",
+      "id": "ramp",
+      "title": "Colours of the field",
+      "hint": "From little to much.",
+      "default": "theme",
+      "options": [
+        { "value": "theme", "title": "As the theme" },
+        { "value": "thermal", "title": "Thermal" },
+        { "value": "viridis", "title": "Viridis" },
+        { "value": "magma", "title": "Magma" },
+        { "value": "ice", "title": "Ice" },
+        { "value": "synth", "title": "Synth" },
+        { "value": "mono", "title": "Mono" }
+      ],
+      "if": { "value": "set.values", "not": "on" }
+    },
+    {
+      "type": "switch",
+      "id": "summary",
+      "title": "Average and busiest core",
+      "hint": "In the heading.",
+      "default": false,
+      "if": { "value": "set.metric", "is": "Load" }
     }
   ],
   "presets": [
     { "id": "numbers", "title": "Numbers", "settings": { "values": "on" } },
-    { "id": "speed", "title": "Speed", "settings": { "metric": "Speed" } }
+    { "id": "speed", "title": "Speed", "settings": { "metric": "Speed" } },
+    { "id": "thermal", "title": "Blue to red", "settings": { "values": "off", "ramp": "thermal", "summary": true } },
+    { "id": "viridis", "title": "Viridis", "settings": { "values": "off", "ramp": "viridis" } }
   ],
   "pick": [
     { "if": { "value": "set.values", "is": "on" }, "use": "numbers" },
@@ -53,7 +80,22 @@
   ],
   "view": {
     "col": [
-      { "heading": "Cores", "icon": "cpu", "note": "{set.metric}", "id": "heading", "optional": "Heading", "drop": 1 },
+      {
+        "heading": "Cores",
+        "icon": "cpu",
+        "note": "{set.metric}",
+        "id": "heading",
+        "optional": "Heading",
+        "drop": 1,
+        "if": { "any": ["!set.summary", { "value": "set.metric", "not": "Load" }] }
+      },
+      {
+        "heading": "Cores",
+        "icon": "cpu",
+        "note": "avg {cpus.{set.device}.load}, max {cpus.{set.device}.peak}",
+        "if": { "all": ["set.summary", { "value": "set.metric", "is": "Load" }] },
+        "drop": 1
+      },
       {
         "repeat": "cpu.{set.device}.cores",
         "where": { "value": "item.load", "above": -1 },
@@ -65,6 +107,7 @@
         "as": {
           "heat": "cpu.{set.device}.cores",
           "of": "load",
+          "ramp": "set.ramp",
           "min": 0,
           "max": 100,
           "levels": "load",
@@ -80,7 +123,15 @@
         "grow": 1,
         "empty": "Speed not known",
         "if": { "value": "set.metric", "is": "Speed" },
-        "as": { "heat": "cpu.{set.device}.cores", "of": "clock", "min": 0, "max": "auto", "unit": "Hz", "grow": 1 }
+        "as": {
+          "heat": "cpu.{set.device}.cores",
+          "of": "clock",
+          "ramp": "set.ramp",
+          "min": 0,
+          "max": "auto",
+          "unit": "Hz",
+          "grow": 1
+        }
       },
       {
         "repeat": "cpu.{set.device}.cores",
@@ -90,7 +141,15 @@
         "grow": 1,
         "empty": "Power not known",
         "if": { "value": "set.metric", "is": "Power" },
-        "as": { "heat": "cpu.{set.device}.cores", "of": "power", "min": 0, "max": "auto", "unit": "W", "grow": 1 }
+        "as": {
+          "heat": "cpu.{set.device}.cores",
+          "of": "power",
+          "ramp": "set.ramp",
+          "min": 0,
+          "max": "auto",
+          "unit": "W",
+          "grow": 1
+        }
       },
       {
         "repeat": "cpu.{set.device}.cores",
@@ -100,7 +159,15 @@
         "grow": 1,
         "empty": "Voltage not known",
         "if": { "value": "set.metric", "is": "Voltage" },
-        "as": { "heat": "cpu.{set.device}.cores", "of": "voltage", "min": 0, "max": "auto", "unit": "V", "grow": 1 }
+        "as": {
+          "heat": "cpu.{set.device}.cores",
+          "of": "voltage",
+          "ramp": "set.ramp",
+          "min": 0,
+          "max": "auto",
+          "unit": "V",
+          "grow": 1
+        }
       }
     ]
   },
@@ -113,6 +180,14 @@
           "note": "{set.metric}",
           "id": "heading",
           "optional": "Heading",
+          "drop": 1,
+          "if": { "any": ["!set.summary", { "value": "set.metric", "not": "Load" }] }
+        },
+        {
+          "heading": "Cores",
+          "icon": "cpu",
+          "note": "avg {cpus.{set.device}.load}, max {cpus.{set.device}.peak}",
+          "if": { "all": ["set.summary", { "value": "set.metric", "is": "Load" }] },
           "drop": 1
         },
         {

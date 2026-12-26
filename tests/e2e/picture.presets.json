@@ -5,6 +5,8 @@
     "batteries: narrow-single is not drawn",
     "fps: low is not drawn",
     "memory: narrow is not drawn",
+    "memory: ring-tall is not drawn",
+    "month: pages-low is not drawn",
     "now-playing: small is not drawn",
     "now-playing: small-record is not drawn",
     "now-playing: low-record is not drawn",

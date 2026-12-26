@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Calendar",
-  "about": "Today's date, the days of this month with the week number, and your next appointment.",
+  "about": "Today's date, the days of this month with the week number, and your next appointment. Or months to page through, or this week.",
   "icon": "calendar",
   "size": {
     "min": {
@@ -13,7 +13,29 @@
       "height": 340
     }
   },
+  "my": { "month": "now" },
+  "rest": 120,
+  "settings": [
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "month",
+      "options": [
+        { "value": "month", "title": "This month" },
+        { "value": "pages", "title": "Months to page through" },
+        { "value": "week", "title": "This week" }
+      ],
+      "hint": "On a small card months to page through are only today."
+    }
+  ],
+  "presets": [
+    { "id": "pages", "title": "Months to page through", "settings": { "view": "pages" } },
+    { "id": "week", "title": "This week", "settings": { "view": "week" } }
+  ],
   "pick": [
+    { "below": { "width": 300 }, "if": { "value": "set.view", "is": "week" }, "use": "week-small" },
+    { "if": { "value": "set.view", "is": "week" }, "use": "week" },
     {
       "below": {
         "width": 240
@@ -25,7 +47,9 @@
         "height": 220
       },
       "use": "today"
-    }
+    },
+    { "below": { "height": 300 }, "if": { "value": "set.view", "is": "pages" }, "use": "pages-low" },
+    { "if": { "value": "set.view", "is": "pages" }, "use": "pages" }
   ],
   "view": {
     "col": [
@@ -236,6 +260,294 @@
           "id": "next",
           "optional": "Next appointment",
           "drop": 1
+        }
+      ],
+      "gap": 6
+    },
+    "pages": {
+      "col": [
+        {
+          "row": [
+            {
+              "button": "",
+              "icon": "prev",
+              "tap": { "remember": { "month": "{calendar.month.{my.month}.before}" } },
+              "if": {
+                "any": [
+                  "calendar.month.{my.month}.before",
+                  { "value": "calendar.month.{my.month}.before", "missing": true }
+                ]
+              }
+            },
+            { "button": "{calendar.month.{my.month}.at:month}", "grow": 1, "tap": { "remember": { "month": "now" } } },
+            {
+              "button": "",
+              "icon": "next",
+              "tap": { "remember": { "month": "{calendar.month.{my.month}.after}" } },
+              "if": {
+                "any": [
+                  "calendar.month.{my.month}.after",
+                  { "value": "calendar.month.{my.month}.after", "missing": true }
+                ]
+              }
+            }
+          ],
+          "gap": 8,
+          "align": "center"
+        },
+        {
+          "repeat": "calendar.weekdays",
+          "across": "all",
+          "gap": 4,
+          "as": { "text": "{item.at:letter}", "style": "label", "align": "center" },
+          "id": "letters",
+          "optional": "Weekday letters",
+          "drop": 2
+        },
+        {
+          "repeat": "calendar.month.{my.month}.days",
+          "fill": true,
+          "gap": 4,
+          "grow": 1,
+          "across": 7,
+          "as": {
+            "col": [
+              { "text": "{item.n}", "state": "item.state", "align": "center", "if": "item.n" },
+              {
+                "text": "•",
+                "style": "label",
+                "size": "XS",
+                "align": "center",
+                "if": "item.events",
+                "id": "marks",
+                "optional": "Marks on days with appointments",
+                "drop": 1
+              }
+            ],
+            "box": "plain",
+            "state": "item.state",
+            "justify": "center",
+            "gap": 0
+          }
+        },
+        {
+          "col": [
+            {
+              "row": [
+                { "symbol": "calendar", "size": "S" },
+                { "text": "{calendar.next}", "grow": 1 },
+                { "text": "in {calendar.next.at}", "style": "label" }
+              ],
+              "gap": 8,
+              "align": "center",
+              "if": "calendar.next"
+            },
+            {
+              "text": "Nothing more coming",
+              "style": "label",
+              "if": { "all": [{ "value": "calendar.events", "not": "" }, "!calendar.next"] }
+            },
+            {
+              "text": "No calendar to show. Add one under Connections, or see there what is wrong",
+              "style": "label",
+              "lines": 3,
+              "if": { "value": "calendar.events", "missing": true }
+            }
+          ],
+          "id": "next",
+          "optional": "Next appointment",
+          "drop": 3
+        }
+      ],
+      "gap": 6
+    },
+    "week": {
+      "col": [
+        {
+          "row": [
+            { "text": "{calendar.date:month}", "style": "title", "size": "M", "grow": 1 },
+            { "text": "week {calendar.week}", "style": "label", "id": "week", "optional": "Week number" }
+          ],
+          "gap": 8,
+          "align": "center",
+          "id": "month",
+          "optional": "Month",
+          "drop": 2
+        },
+        {
+          "repeat": "calendar.weekdays",
+          "across": 7,
+          "gap": 4,
+          "grow": 1,
+          "fill": true,
+          "as": {
+            "col": [
+              {
+                "text": "{item.at:letter}",
+                "style": "label",
+                "align": "center",
+                "id": "letters",
+                "optional": "Weekday letters",
+                "drop": 1
+              },
+              { "text": "{item.at:daynumber}", "size": "M", "align": "center" }
+            ],
+            "box": "plain",
+            "state": "item.state",
+            "justify": "center",
+            "gap": 2
+          }
+        },
+        {
+          "col": [
+            {
+              "row": [
+                { "symbol": "calendar", "size": "S" },
+                { "text": "{calendar.next}", "grow": 1 },
+                { "text": "in {calendar.next.at}", "style": "label" }
+              ],
+              "gap": 8,
+              "align": "center",
+              "if": "calendar.next"
+            },
+            {
+              "text": "Nothing more coming",
+              "style": "label",
+              "if": { "all": [{ "value": "calendar.events", "not": "" }, "!calendar.next"] }
+            },
+            {
+              "text": "No calendar to show. Add one under Connections, or see there what is wrong",
+              "style": "label",
+              "lines": 3,
+              "if": { "value": "calendar.events", "missing": true }
+            }
+          ],
+          "id": "next",
+          "optional": "Next appointment",
+          "drop": 3
+        }
+      ],
+      "gap": 6
+    },
+    "pages-low": {
+      "col": [
+        {
+          "row": [
+            {
+              "button": "",
+              "icon": "prev",
+              "tap": { "remember": { "month": "{calendar.month.{my.month}.before}" } },
+              "if": {
+                "any": [
+                  "calendar.month.{my.month}.before",
+                  { "value": "calendar.month.{my.month}.before", "missing": true }
+                ]
+              }
+            },
+            { "button": "{calendar.month.{my.month}.at:month}", "grow": 1, "tap": { "remember": { "month": "now" } } },
+            {
+              "button": "",
+              "icon": "next",
+              "tap": { "remember": { "month": "{calendar.month.{my.month}.after}" } },
+              "if": {
+                "any": [
+                  "calendar.month.{my.month}.after",
+                  { "value": "calendar.month.{my.month}.after", "missing": true }
+                ]
+              }
+            }
+          ],
+          "gap": 8,
+          "align": "center"
+        },
+        {
+          "repeat": "calendar.weekdays",
+          "across": "all",
+          "gap": 4,
+          "as": { "text": "{item.at:letter}", "style": "label", "align": "center" },
+          "id": "letters",
+          "optional": "Weekday letters",
+          "drop": 2
+        },
+        {
+          "repeat": "calendar.month.{my.month}.days",
+          "fill": true,
+          "gap": 4,
+          "grow": 1,
+          "across": 7,
+          "as": {
+            "col": [{ "text": "{item.n}", "state": "item.state", "align": "center", "if": "item.n" }],
+            "box": "plain",
+            "state": "item.state",
+            "justify": "center",
+            "gap": 0
+          }
+        }
+      ],
+      "gap": 6
+    },
+    "week-small": {
+      "col": [
+        {
+          "row": [
+            { "text": "{calendar.date:month}", "style": "title", "size": "M", "grow": 1 },
+            { "text": "week {calendar.week}", "style": "label", "id": "week", "optional": "Week number" }
+          ],
+          "gap": 8,
+          "align": "center",
+          "id": "month",
+          "optional": "Month",
+          "drop": 2
+        },
+        {
+          "repeat": "calendar.weekdays",
+          "across": 7,
+          "gap": 2,
+          "grow": 1,
+          "fill": true,
+          "as": {
+            "col": [
+              {
+                "text": "{item.at:letter}",
+                "style": "label",
+                "align": "center",
+                "id": "letters",
+                "optional": "Weekday letters",
+                "drop": 1
+              },
+              { "text": "{item.at:daynumber}", "size": "M", "align": "center", "state": "item.state" }
+            ],
+            "justify": "center",
+            "gap": 2
+          }
+        },
+        {
+          "col": [
+            {
+              "row": [
+                { "symbol": "calendar", "size": "S" },
+                { "text": "{calendar.next}", "grow": 1 },
+                { "text": "in {calendar.next.at}", "style": "label" }
+              ],
+              "gap": 8,
+              "align": "center",
+              "if": "calendar.next"
+            },
+            {
+              "text": "Nothing more coming",
+              "style": "label",
+              "if": { "all": [{ "value": "calendar.events", "not": "" }, "!calendar.next"] }
+            },
+            {
+              "text": "No calendar to show. Add one under Connections, or see there what is wrong",
+              "style": "label",
+              "lines": 3,
+              "if": { "value": "calendar.events", "missing": true }
+            }
+          ],
+          "id": "next",
+          "optional": "Next appointment",
+          "drop": 3
         }
       ],
       "gap": 6

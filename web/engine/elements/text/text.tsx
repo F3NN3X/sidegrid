@@ -5,6 +5,8 @@ import type { Look } from "../../values/readers";
 import { zoneOf } from "../../values/zone";
 import { mark, say, states } from "../../write";
 import { common } from "../common";
+import { switchOf } from "../sound/given";
+import { sayBlinking } from "./colons";
 
 interface Line {
   /** The part it is for the theme. */
@@ -15,6 +17,7 @@ interface Line {
   lines?: number;
   state?: ElementState["state"];
   zone?: string;
+  blink?: Text["blink"];
   /** Hidden as long as none of its values is known. */
   isExtra?: boolean;
   scope: Scope;
@@ -22,17 +25,19 @@ interface Line {
 }
 
 /** A text with its values in it, as every element writes one. */
-export function Line({ part, template, size = "S", align, lines, state, zone, isExtra, scope, rest }: Line) {
+export function Line({ part, template, size = "S", align, lines, state, zone, blink, isExtra, scope, rest }: Line) {
   const start = (node: HTMLSpanElement) => {
     const [read, readState] = [
       scope.text(template, zone === undefined ? undefined : zoneOf(zone, scope)),
       scope.states(state),
     ];
+    const blinks = switchOf(scope, blink);
     let knew: number | undefined;
     return (look: Look) => {
       const { text, known } = read(look);
       // A row that isn't seen can have room once it says less: the rows are counted again.
-      if (say(node, text) && lines && lines > 1 && node.closest("[data-beyond]")) scope.recount();
+      if ((blinks(look) ? sayBlinking : say)(node, text) && lines && lines > 1 && node.closest("[data-beyond]"))
+        scope.recount();
       mark(node, "data-empty", isExtra && known === 0 ? "" : undefined);
       const now = readState(look);
       mark(node, "data-state", states(...now));
@@ -59,6 +64,8 @@ export function Line({ part, template, size = "S", align, lines, state, zone, is
 }
 
 export function TextElement({ spec, scope }: { spec: Text; scope: Scope }) {
-  const { text, style = "text", size, align, lines, state, zone } = spec;
-  return <Line part={style} template={text} {...{ size, align, lines, state, zone, scope }} rest={common(spec)} />;
+  const { text, style = "text", size, align, lines, state, zone, blink } = spec;
+  return (
+    <Line part={style} template={text} {...{ size, align, lines, state, zone, blink, scope }} rest={common(spec)} />
+  );
 }

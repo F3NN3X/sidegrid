@@ -6,6 +6,16 @@
   "size": { "min": { "width": 170, "height": 110 }, "usual": { "width": 380, "height": 240 } },
   "needs": "mem.total",
   "idle": "No memory readings",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "figures",
+      "options": [{ "value": "figures", "title": "Figures" }, { "value": "ring", "title": "Ring" }]
+    }
+  ],
+  "presets": [{ "id": "ring", "title": "Ring", "settings": { "view": "ring" } }],
   "view": {
     "col": [
       {
@@ -55,6 +65,9 @@
     ]
   },
   "pick": [
+    { "below": { "width": 280, "height": 170 }, "if": { "value": "set.view", "is": "ring" }, "use": "ring-small" },
+    { "below": { "width": 250 }, "if": { "value": "set.view", "is": "ring" }, "use": "ring-tall" },
+    { "if": { "value": "set.view", "is": "ring" }, "use": "ring" },
     { "below": { "width": 280, "height": 170 }, "use": "small" },
     { "below": { "width": 260, "height": 300 }, "use": "view" },
     { "below": { "width": 260 }, "use": "narrow" }
@@ -105,6 +118,107 @@
           "drop": 2
         }
       ]
+    },
+    "ring": {
+      "col": [
+        {
+          "heading": "Memory",
+          "icon": "memory",
+          "note": "{mem.total}",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 5
+        },
+        {
+          "row": [
+            {
+              "rings": ["mem.load"],
+              "levels": "full",
+              "grow": 2,
+              "middle": { "number": "mem.used", "align": "center" },
+              "if": { "value": "mem.used", "above": -1 }
+            },
+            { "gauge": "mem.load", "label": "", "grow": 2, "if": { "value": "mem.used", "missing": true } },
+            {
+              "col": [
+                { "stat": "mem.load", "label": "In use" },
+                {
+                  "stat": "mem.free",
+                  "label": "Free",
+                  "if": { "value": "mem.free", "above": -1 },
+                  "id": "free",
+                  "optional": "Free",
+                  "drop": 2
+                },
+                {
+                  "stat": "page.load",
+                  "label": "Page file",
+                  "if": "page.total",
+                  "id": "page-file",
+                  "optional": "Page file",
+                  "drop": 3
+                },
+                { "trend": "mem.load", "minutes": 10, "grow": 1, "id": "memory-graph", "optional": "Graph", "drop": 4 }
+              ],
+              "grow": 3,
+              "justify": "center",
+              "gap": 6,
+              "drop": 6
+            }
+          ],
+          "gap": 16,
+          "grow": 1
+        }
+      ]
+    },
+    "ring-tall": {
+      "col": [
+        {
+          "rings": ["mem.load"],
+          "levels": "full",
+          "grow": 2,
+          "middle": { "number": "mem.used", "align": "center" },
+          "if": { "value": "mem.used", "above": -1 }
+        },
+        { "gauge": "mem.load", "label": "", "grow": 2, "if": { "value": "mem.used", "missing": true } },
+        {
+          "col": [
+            { "stat": "mem.load", "label": "In use" },
+            {
+              "stat": "mem.free",
+              "label": "Free",
+              "if": { "value": "mem.free", "above": -1 },
+              "id": "free",
+              "optional": "Free",
+              "drop": 2
+            },
+            {
+              "stat": "page.load",
+              "label": "Page file",
+              "if": "page.total",
+              "id": "page-file",
+              "optional": "Page file",
+              "drop": 3
+            }
+          ],
+          "justify": "center",
+          "gap": 4
+        }
+      ],
+      "gap": 8
+    },
+    "ring-small": {
+      "row": [
+        { "gauge": "mem.load", "label": "", "grow": 1 },
+        {
+          "col": [{ "number": "mem.used", "size": "M" }, { "text": "of {mem.total}", "style": "label", "drop": 1 }],
+          "grow": 1,
+          "justify": "center",
+          "gap": 0,
+          "if": { "value": "mem.used", "above": -1 }
+        }
+      ],
+      "gap": 12
     }
   }
 }

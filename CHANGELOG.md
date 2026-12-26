@@ -10,6 +10,13 @@
 - Sound shows by pitch in nine styles: bars, segments, dots, a line, mirrored bars, waves, round, a blob, and how loud it was in the last seconds. The shape, the room between bars, the glow and the colours are chosen on the card: a gradient of three colours of your own, or colours by how loud it is. Up to 64 bars, and a new view with the peak, the pitches and a meter, like a receiver. As long as you choose nothing, all is as the theme has it.
 - Now playing has the same styles and colours, a black record with an arm, a wave across the whole card and a large cover. It can say how long is left and which player it is.
 - The picture behind Game spotlight can stand still.
+- The cards of the PC and of games can show more, and look as they did until you choose it: the graphics fans as a ring, memory as a ring, a limit of your own in Power, download up and upload down in Network, colours by how hot or busy something is, your own names in System, lines at the lows in Frame times, and in Values how much each changed in the last minutes.
+- Calendar has a view for each of these: the months to page through, and this week for a low card. The day planner can be a departure board, with the time left until each appointment.
+- Weather has a view with a large figure, and can show the clouds, where the wind comes from, and the colour of the weather.
+- A link to a YouTube video in Web page shows the video, and it can fill the display.
+- Alerts can be an inbox, with keys for errors and warnings.
+- Coding agents can say when a limit will be full at this pace, and what today's tokens were. The timer says when it ends, and the colon of a clock can blink.
+- The status bar can show the weather with its picture and how the PC is connected. Its shape with keys has figures behind each one: touch it to see them.
 - Sound and Now playing can show a microphone. It is open only while the card is seen, and Windows shows its sign for that.
 - Meter bridge draws in six ways: bars, LED cells, needles, rings, from the middle and the last seconds. Amber and red begin where you say, or the colours lie along the whole meter. It can have L and R, each side in dB, a light when the sound is too loud, and say whether there is sound.
 - The mixers: a colour for each of your channels, a tile behind each, round or flat knobs or LED cells for the faders, numbers beside faders and meters, and channels as wide as you like. Wave Link shows its microphones with their gain, how loud each channel was at most, and a key that leaves only one on. Volumes can give apps an icon by what they are.
@@ -18,7 +25,7 @@
 - Stream control has icons, colours and a line for your scenes, and the microphone's last minute. On air can have a light. Stream stats can count all viewers together, and you choose how far its graphs go back.
 - Achievements can have one square for each, in games with up to 20.
 - Whoever makes widgets: `look` on `meter` and `fader`, `axis` on `fader`, `tint` with the number of a colour of the theme, and a value's name for `box`, `wide` and the `blocks` of a bar.
-- Whoever makes widgets and themes: `look` and `axis` on `spectrum`, `record` for `image`, `{media.position:left}` for what is left to the top, a switch for `linger` of a spectrum and for `drift`, up to 24 layouts, and the new styles for a theme's spectrum.
+- Whoever makes widgets and themes: `look` and `axis` on `spectrum`, `record` for `image`, `{media.position:left}` for what is left to the top, a switch for `linger` of a spectrum and for `drift`, up to 24 layouts, and the new styles for a theme's spectrum. `ramp` on `heat`, `mirror` on `trend`, `change` on `number`, `blink` on `text`, `along` and `lines` on `repeat`, and the `state` of each of `calendar.weekdays`.
 
 ## 2026.1225.2-beta.1, 25 December 2026
 

@@ -10,6 +10,7 @@ import type { Look } from "../../values/readers";
 import { about, type Scale } from "../../values/reading";
 import { mark, say } from "../../write";
 import { common, givenRole } from "../common";
+import { switchOf } from "../sound/given";
 import { Line } from "../text/text";
 
 /** What the lines are drawn in. The browser stretches it to the size the graph has, so another size draws nothing again. */
@@ -45,16 +46,18 @@ export function scaleOf({ ends, how }: Pick<Shown, "ends" | "how">, drawn: Drawn
   return { low: ends.low ?? low, high: ends.high === undefined ? high : Math.max(ends.high, above) };
 }
 
-/** Where a reading stands in the drawing. */
-export function placing({ from, to }: Drawn, { low, high }: Scale, isLog: boolean) {
+/** Where a reading stands in the drawing. With a `half` it grows from the middle, up or down. */
+export function placing({ from, to }: Drawn, { low, high }: Scale, isLog: boolean, half?: "up" | "down") {
   const on = (value: number) => (isLog ? Math.sign(value) * Math.log10(Math.abs(value) + 1) : value);
   const [bottom, top] = [on(low), on(high)];
+  const foot = half ? HEIGHT / 2 : HEIGHT;
+  const reach = half === "down" ? -foot : foot;
   const x = (at: number) => (((at - from) / (to - from)) * WIDTH).toFixed(1);
   const y = (value: number) => {
     const share = (on(value) - bottom) / (top - bottom || 1);
-    return ((1 - Math.min(Math.max(share, 0), 1)) * HEIGHT).toFixed(2);
+    return (foot - Math.min(Math.max(share, 0), 1) * reach).toFixed(2);
   };
-  return { x, y };
+  return { x, y, foot };
 }
 type Placing = ReturnType<typeof placing>;
 
@@ -62,7 +65,7 @@ type Placing = ReturnType<typeof placing>;
  * The columns of a graph that is made of those, each as high as the middle of its readings. A list with more readings than columns has the
  * highest of them, so that a short peak is still there.
  */
-export function columns({ points, from, to, isList }: Drawn, { y }: Placing): string {
+export function columns({ points, from, to, isList }: Drawn, { y, foot }: Placing): string {
   const all = Array.from({ length: COLUMNS }, () => ({ sum: 0, count: 0, most: Number.NEGATIVE_INFINITY }));
   const isPeak = isList && points.length > COLUMNS;
   for (const [at, value] of points) {
@@ -77,7 +80,7 @@ export function columns({ points, from, to, isList }: Drawn, { y }: Placing): st
   return all
     .map(({ sum, count, most }, i) => {
       if (count > 0) last = y(isPeak ? most : sum / count);
-      return last === undefined ? "" : `M${(((i + 0.5) / COLUMNS) * WIDTH).toFixed(1)} ${HEIGHT}V${last}`;
+      return last === undefined ? "" : `M${(((i + 0.5) / COLUMNS) * WIDTH).toFixed(1)} ${foot}V${last}`;
     })
     .join("");
 }
@@ -96,8 +99,8 @@ function byHand(drawn: Drawn, { x, y }: Placing): string {
     .join("");
 }
 
-/** The line through the points as path data, and the same closed along the bottom. A gap in the readings is a gap in the line. */
-function lines({ points, to }: Drawn, { x, y }: Placing, isStepped: boolean): [line: string, area: string] {
+/** The line through the points as path data, and the same closed along where it grows from. A gap in the readings is a gap in the line. */
+function lines({ points, to }: Drawn, { x, y, foot }: Placing, isStepped: boolean): [line: string, area: string] {
   let [line, area] = ["", ""];
   let first: string | undefined;
   points.forEach(([at, value], i) => {
@@ -105,14 +108,14 @@ function lines({ points, to }: Drawn, { x, y }: Placing, isStepped: boolean): [l
     const here = `${x(at)} ${y(value)}`;
     const step = isStepped ? `H${x(at)}V${y(value)}` : `L${here}`;
     line += first === undefined ? `M${here}` : step;
-    area += first === undefined ? `M${x(at)} ${HEIGHT}L${here}` : step;
+    area += first === undefined ? `M${x(at)} ${foot}L${here}` : step;
     first ??= x(at);
     // The last one holds until now, and one before a gap until that begins.
     const next = points[i + 1];
     if (next && next[1] !== null) return;
     const end = x(next ? next[0] : to);
     line += `L${end} ${y(value)}`;
-    area += `L${end} ${y(value)}L${end} ${HEIGHT}Z`;
+    area += `L${end} ${y(value)}L${end} ${foot}Z`;
     first = undefined;
   });
   return [line, area];
@@ -124,13 +127,20 @@ const leadOf = ({ points, to }: Drawn, { x, y }: Placing) => {
   return typeof last === "number" ? `M${x(to)} ${y(last)}h0` : "";
 };
 
-/** The three places of the scale that are named: the highest, the middle and the lowest. */
-export function axis(nodes: Element[], { low, high }: Scale, { how: { way } }: Pick<Shown, "how">, scope: Scope) {
+/** The three places of the scale that are named: the highest, the middle and the lowest. In a mirrored one the lowest is in the middle. */
+export function axis(
+  nodes: Element[],
+  { low, high }: Scale,
+  { how: { way } }: Pick<Shown, "how">,
+  scope: Scope,
+  isMirrored = false,
+) {
+  const places = isMirrored ? [high, low, high] : [high, (low + high) / 2, low];
   const named = (decimals = way.decimals) =>
-    [high, (low + high) / 2, low].map((at) => joined(format(at, { ...way, decimals }, scope.units, 0)));
+    places.map((at) => joined(format(at, { ...way, decimals }, scope.units, 0)));
   // On a small scale whole numbers can be the same one three times.
   const all = [undefined, 1, 2].map((decimals) => named(decimals));
-  const said = all.find((one) => new Set(one).size === 3) ?? all[0];
+  const said = all.find((one) => new Set(one).size === new Set(places).size) ?? all[0];
   nodes.forEach((node, i) => {
     say(node, said[i]);
   });
@@ -160,6 +170,7 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
     const minutesOf = (look: Look) => (span ? Number(span(look).value) || 5 : Number(minutes));
     const reads = names.map((name, i) => scope.past(name, spec, minutesOf, `${key} ${i}`));
     const readState = scope.states(spec.state);
+    const mirrors = switchOf(scope, spec.mirror);
     const svg = node.querySelector(".plot > svg") as SVGElement;
     const drawings = [...node.querySelectorAll(".lines")];
     const levels = [...node.querySelectorAll(".at")];
@@ -173,8 +184,11 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
       const first = all[0].now;
       const levelsNow = ats.map((read) => Number(read(look).value ?? Number.NaN) * first.how.times);
       const scale = scaleOf(first, all, levelsNow);
+      const isMirrored = all.length > 1 && mirrors(look);
+      const placed = (i: number) =>
+        placing(all[i], scale, spec.scale === "log", isMirrored ? (i === 0 ? "up" : "down") : undefined);
       all.forEach((one, i) => {
-        const at = placing(one, scale, spec.scale === "log");
+        const at = placed(i);
         const [below, above, end] = drawings[i].children;
         const isColumned = COLUMNED.has(style);
         const [line, area] = isColumned ? [columns(one, at), ""] : lines(one, at, style === "steps");
@@ -183,7 +197,7 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
         mark(end, "d", lead === "none" || isColumned ? undefined : leadOf(one, at));
         if (i === 0 && !spec.roles) mark(drawings[i], "data-role", givenRole(given) ?? one.now.role);
       });
-      const { y } = placing(all[0], scale, spec.scale === "log");
+      const { y } = placed(0);
       // One on the very bottom says nothing, and a setting can so be none.
       levelsNow.forEach((at, i) => {
         mark(levels[i], "d", at > scale.low && at <= scale.high ? `M0 ${y(at)}H${WIDTH}` : undefined);
@@ -191,7 +205,7 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
       mark(node, "data-old", first.isOld ? "" : undefined);
       // With roles those decide the colours: an alarm that nothing on the graph shows would not be one.
       scope.means(node, first.state, ...(spec.roles ? [] : given));
-      axis(places, scale, first, scope);
+      axis(places, scale, first, scope, isMirrored);
     };
   };
   const roleOf = (i: number) => spec.roles?.[i] ?? (i > 0 ? `series-${i + 1}` : undefined);

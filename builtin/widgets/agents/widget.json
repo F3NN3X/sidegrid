@@ -180,6 +180,33 @@
       }
     },
     {
+      "type": "switch",
+      "id": "pace",
+      "title": "When a limit will be full",
+      "hint": "At the pace of now, if that is before it begins again.",
+      "default": false,
+      "if": {
+        "any": [
+          { "value": "set.view", "is": "limits" },
+          { "value": "set.view", "is": "summary" },
+          { "all": [{ "value": "set.view", "is": "full" }, "set.plan"] }
+        ]
+      }
+    },
+    {
+      "type": "switch",
+      "id": "parts",
+      "title": "What today's tokens were",
+      "hint": "Read, written and from the cache.",
+      "default": false,
+      "if": {
+        "any": [
+          { "value": "set.view", "is": "summary" },
+          { "all": [{ "value": "set.view", "is": "full" }, "set.tokens"] }
+        ]
+      }
+    },
+    {
       "type": "choice",
       "id": "days",
       "title": "Days as",
@@ -392,6 +419,13 @@
                       "gap": 10
                     },
                     {
+                      "text": "full at {item.runs-out:clock} at this pace",
+                      "state": "warning",
+                      "size": "XS",
+                      "if": { "all": ["set.pace", "item.runs-out"] },
+                      "drop": 4
+                    },
+                    {
                       "bar": "item.{set.percent}",
                       "size": "S"
                     }
@@ -471,7 +505,16 @@
                       "if": "item.resets",
                       "align": "center",
                       "drop": 6
-                    }
+                    },
+                    {
+                      "text": "full at {item.runs-out:clock}",
+                      "state": "warning",
+                      "size": "XS",
+                      "align": "center",
+                      "if": { "all": ["set.pace", "item.runs-out"] },
+                      "drop": 1
+                    },
+                    { "text": " ", "size": "XS", "if": { "all": ["set.pace", "!item.runs-out"] }, "drop": 1 }
                   ],
                   "gap": 2
                 },
@@ -574,6 +617,13 @@
                       "size": "XS",
                       "if": "item.resets",
                       "drop": 6
+                    },
+                    {
+                      "text": "full at {item.runs-out:clock}",
+                      "state": "warning",
+                      "size": "XS",
+                      "if": { "all": ["set.pace", "item.runs-out"] },
+                      "drop": 1
                     }
                   ],
                   "gap": 1
@@ -730,6 +780,19 @@
                         "gap": 10
                       },
                       {
+                        "text": "{agents.claude.today-in} read, {agents.claude.today-out} written, {agents.claude.today-cache} from the cache",
+                        "style": "label",
+                        "size": "XS",
+                        "if": {
+                          "all": [
+                            "set.parts",
+                            { "value": "agents.claude.today-in", "above": -1 },
+                            { "value": "set.days", "is": "bars" }
+                          ]
+                        },
+                        "drop": 6
+                      },
+                      {
                         "chart": "agents.claude.days",
                         "at": "day",
                         "of": ["tokens"],
@@ -767,6 +830,14 @@
                               {
                                 "text": "{agents.claude.today} today",
                                 "style": "label"
+                              },
+                              {
+                                "text": "{agents.claude.today-in} read, {agents.claude.today-out} written, {agents.claude.today-cache} from the cache",
+                                "style": "label",
+                                "size": "XS",
+                                "if": { "all": ["set.parts", { "value": "agents.claude.today-in", "above": -1 }] },
+                                "drop": 6,
+                                "lines": 3
                               },
                               {
                                 "text": "{agents.claude.week} this week",
@@ -827,6 +898,19 @@
                         "gap": 10
                       },
                       {
+                        "text": "{agents.codex.today-in} read, {agents.codex.today-out} written, {agents.codex.today-cache} from the cache",
+                        "style": "label",
+                        "size": "XS",
+                        "if": {
+                          "all": [
+                            "set.parts",
+                            { "value": "agents.codex.today-in", "above": -1 },
+                            { "value": "set.days", "is": "bars" }
+                          ]
+                        },
+                        "drop": 6
+                      },
+                      {
                         "chart": "agents.codex.days",
                         "at": "day",
                         "of": ["tokens"],
@@ -864,6 +948,14 @@
                               {
                                 "text": "{agents.codex.today} today",
                                 "style": "label"
+                              },
+                              {
+                                "text": "{agents.codex.today-in} read, {agents.codex.today-out} written, {agents.codex.today-cache} from the cache",
+                                "style": "label",
+                                "size": "XS",
+                                "if": { "all": ["set.parts", { "value": "agents.codex.today-in", "above": -1 }] },
+                                "drop": 6,
+                                "lines": 3
                               },
                               {
                                 "text": "{agents.codex.week} this week",
@@ -1209,6 +1301,13 @@
                 "gap": 10
               },
               {
+                "text": "full at {item.runs-out:clock} at this pace",
+                "state": "warning",
+                "size": "XS",
+                "if": { "all": ["set.pace", "item.runs-out"] },
+                "drop": 4
+              },
+              {
                 "bar": "item.{set.percent}",
                 "size": "S"
               }
@@ -1288,7 +1387,16 @@
                 "if": "item.resets",
                 "align": "center",
                 "drop": 6
-              }
+              },
+              {
+                "text": "full at {item.runs-out:clock}",
+                "state": "warning",
+                "size": "XS",
+                "align": "center",
+                "if": { "all": ["set.pace", "item.runs-out"] },
+                "drop": 1
+              },
+              { "text": " ", "size": "XS", "if": { "all": ["set.pace", "!item.runs-out"] }, "drop": 1 }
             ],
             "gap": 2
           },
@@ -1391,6 +1499,13 @@
                 "size": "XS",
                 "if": "item.resets",
                 "drop": 6
+              },
+              {
+                "text": "full at {item.runs-out:clock}",
+                "state": "warning",
+                "size": "XS",
+                "if": { "all": ["set.pace", "item.runs-out"] },
+                "drop": 1
               }
             ],
             "gap": 1
@@ -1518,6 +1633,19 @@
                   "gap": 10
                 },
                 {
+                  "text": "{agents.claude.today-in} read, {agents.claude.today-out} written, {agents.claude.today-cache} from the cache",
+                  "style": "label",
+                  "size": "XS",
+                  "if": {
+                    "all": [
+                      "set.parts",
+                      { "value": "agents.claude.today-in", "above": -1 },
+                      { "value": "set.days", "is": "bars" }
+                    ]
+                  },
+                  "drop": 6
+                },
+                {
                   "chart": "agents.claude.days",
                   "at": "day",
                   "of": ["tokens"],
@@ -1555,6 +1683,14 @@
                         {
                           "text": "{agents.claude.today} today",
                           "style": "label"
+                        },
+                        {
+                          "text": "{agents.claude.today-in} read, {agents.claude.today-out} written, {agents.claude.today-cache} from the cache",
+                          "style": "label",
+                          "size": "XS",
+                          "if": { "all": ["set.parts", { "value": "agents.claude.today-in", "above": -1 }] },
+                          "drop": 6,
+                          "lines": 3
                         },
                         {
                           "text": "{agents.claude.week} this week",
@@ -1615,6 +1751,19 @@
                   "gap": 10
                 },
                 {
+                  "text": "{agents.codex.today-in} read, {agents.codex.today-out} written, {agents.codex.today-cache} from the cache",
+                  "style": "label",
+                  "size": "XS",
+                  "if": {
+                    "all": [
+                      "set.parts",
+                      { "value": "agents.codex.today-in", "above": -1 },
+                      { "value": "set.days", "is": "bars" }
+                    ]
+                  },
+                  "drop": 6
+                },
+                {
                   "chart": "agents.codex.days",
                   "at": "day",
                   "of": ["tokens"],
@@ -1652,6 +1801,14 @@
                         {
                           "text": "{agents.codex.today} today",
                           "style": "label"
+                        },
+                        {
+                          "text": "{agents.codex.today-in} read, {agents.codex.today-out} written, {agents.codex.today-cache} from the cache",
+                          "style": "label",
+                          "size": "XS",
+                          "if": { "all": ["set.parts", { "value": "agents.codex.today-in", "above": -1 }] },
+                          "drop": 6,
+                          "lines": 3
                         },
                         {
                           "text": "{agents.codex.week} this week",
@@ -1901,10 +2058,17 @@
         {
           "row": [
             {
-              "stat": "agents.claude.today",
-              "label": "Claude Code today",
-              "over": true,
-              "size": "L",
+              "col": [
+                { "stat": "agents.claude.today", "label": "Claude Code today", "over": true, "size": "L" },
+                {
+                  "text": "{agents.claude.today-in} read, {agents.claude.today-out} written, {agents.claude.today-cache} from the cache",
+                  "style": "label",
+                  "size": "XS",
+                  "lines": 2,
+                  "if": { "all": ["set.parts", { "value": "agents.claude.today-in", "above": -1 }] }
+                }
+              ],
+              "gap": 2,
               "grow": 1,
               "if": {
                 "all": [
@@ -1920,10 +2084,17 @@
               }
             },
             {
-              "stat": "agents.codex.today",
-              "label": "Codex today",
-              "over": true,
-              "size": "L",
+              "col": [
+                { "stat": "agents.codex.today", "label": "Codex today", "over": true, "size": "L" },
+                {
+                  "text": "{agents.codex.today-in} read, {agents.codex.today-out} written, {agents.codex.today-cache} from the cache",
+                  "style": "label",
+                  "size": "XS",
+                  "lines": 2,
+                  "if": { "all": ["set.parts", { "value": "agents.codex.today-in", "above": -1 }] }
+                }
+              ],
+              "gap": 2,
               "grow": 1,
               "if": {
                 "all": [
@@ -2029,6 +2200,13 @@
                   }
                 ],
                 "gap": 10
+              },
+              {
+                "text": "full at {item.runs-out:clock} at this pace",
+                "state": "warning",
+                "size": "XS",
+                "if": { "all": ["set.pace", "item.runs-out"] },
+                "drop": 4
               },
               {
                 "bar": "item.{set.percent}",
@@ -2196,6 +2374,13 @@
                 "gap": 10
               },
               {
+                "text": "full at {item.runs-out:clock} at this pace",
+                "state": "warning",
+                "size": "XS",
+                "if": { "all": ["set.pace", "item.runs-out"] },
+                "drop": 4
+              },
+              {
                 "bar": "item.{set.percent}",
                 "size": "S"
               }
@@ -2273,7 +2458,16 @@
                 "if": "item.resets",
                 "align": "center",
                 "drop": 6
-              }
+              },
+              {
+                "text": "full at {item.runs-out:clock}",
+                "state": "warning",
+                "size": "XS",
+                "align": "center",
+                "if": { "all": ["set.pace", "item.runs-out"] },
+                "drop": 1
+              },
+              { "text": " ", "size": "XS", "if": { "all": ["set.pace", "!item.runs-out"] }, "drop": 1 }
             ],
             "gap": 2
           },
@@ -2371,6 +2565,13 @@
                 "size": "XS",
                 "if": "item.resets",
                 "drop": 6
+              },
+              {
+                "text": "full at {item.runs-out:clock}",
+                "state": "warning",
+                "size": "XS",
+                "if": { "all": ["set.pace", "item.runs-out"] },
+                "drop": 1
               }
             ],
             "gap": 1,

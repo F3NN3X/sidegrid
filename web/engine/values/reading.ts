@@ -74,6 +74,24 @@ export interface Manner {
   card: Pick<ValueChange, "min" | "max" | "levels">;
 }
 
+/** Ways to write a value that only a moment has. */
+const OF_TIMES = [
+  "ago",
+  "until",
+  "clock",
+  "seconds",
+  "short",
+  "day",
+  "daynumber",
+  "weekday",
+  "letter",
+  "date",
+  "month",
+];
+
+/** Of a value that has only just come, and that nobody has said anything of yet: asked for as a date it is none but a moment. */
+export const undescribed = ({ format }: Differs): Info => (OF_TIMES.includes(format ?? "") ? { type: "time" } : {});
+
 export function manner(info: Info, differs: Differs = {}, change: ValueChange = {}): Manner {
   const unit = change.unit ?? differs.unit ?? info.unit ?? info.suffix;
   const max = differs.max ?? info.max;

@@ -13,6 +13,9 @@ use std::sync::Arc;
 
 /// So many months can be paged through, on either side of this one.
 const MONTHS: i32 = 24;
+/// Of so many on either side of one that is shown it is said already which are beside them: whoever touches a key again before the next look
+/// (`LOOK` in calendar.rs) goes on from there.
+const NEAR: i32 = 6;
 /// The month it is now, whichever that is.
 const NOW: &str = "now";
 
@@ -64,6 +67,21 @@ fn busy(
     (!all.is_empty()).then_some(found)
 }
 
+/// Which month it is, and which are beside it. It takes no appointments, so it costs nothing.
+fn place(name: &str, months: i32, today: Date, local: LocalZone) -> [Reading; 3] {
+    let beside = |months: i32| (months.abs() <= MONTHS).then(|| id_of(first_of(today, months)));
+    let of =
+        |what: &str, value: Value| Reading::new(format!("calendar.month.{name}.{what}"), value);
+    [
+        of(
+            "at",
+            (begin(first_of(today, months), local) + DAY_MS / 2).into(),
+        ),
+        of("before", beside(months - 1).into()),
+        of("after", beside(months + 1).into()),
+    ]
+}
+
 /// What there is of the month that is asked for as `name`, `months` away. `first` is the day a week begins with, in days after Monday.
 fn readings(
     name: &str,
@@ -95,15 +113,13 @@ fn readings(
             "this-week": *day >= week && *day < week.saturating_add(7.days()),
         })
     });
-    let beside = |months: i32| (months.abs() <= MONTHS).then(|| id_of(first_of(today, months)));
-    let of =
-        |what: &str, value: Value| Reading::new(format!("calendar.month.{name}.{what}"), value);
-    vec![
-        of("days", empty.chain(rows).collect()),
-        of("at", (begin(start, local) + DAY_MS / 2).into()),
-        of("before", beside(months - 1).into()),
-        of("after", beside(months + 1).into()),
-    ]
+    let days = Reading::new(
+        format!("calendar.month.{name}.days"),
+        empty.chain(rows).collect::<Value>(),
+    );
+    let mut all = vec![days];
+    all.extend(place(name, months, today, local));
+    all
 }
 
 /// The months that are shown now, by the names they are asked by.
@@ -138,7 +154,12 @@ pub(super) async fn publish(context: &Context, feeds: &[Feed], shown: &[(String,
         let of = |(name, months): &(String, i32)| {
             readings(name, *months, &all, first, now, LocalZone::System)
         };
-        shown.iter().flat_map(of).collect()
+        let today = day_at(now, LocalZone::System);
+        let near = names(today).filter(|(name, months)| {
+            name != NOW && shown.iter().any(|(_, one)| (one - months).abs() <= NEAR)
+        });
+        let near = near.flat_map(|(name, months)| place(&name, months, today, LocalZone::System));
+        near.chain(shown.iter().flat_map(of)).collect()
     };
     if let Ok(readings) = tokio::task::spawn_blocking(work).await {
         context.publish(readings);

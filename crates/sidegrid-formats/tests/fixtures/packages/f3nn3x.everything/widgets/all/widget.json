@@ -260,6 +260,7 @@
       },
       {
         "text": "{cpu.load:1} %",
+        "blink": true,
         "style": "chip",
         "lines": 2,
         "align": "center",
@@ -351,6 +352,10 @@
             "number": "cpu.load@max",
             "size": "XXL",
             "levels": "full"
+          },
+          {
+            "number": "cpu.load",
+            "change": 10
           },
           {
             "symbol": "{set.badge}",
@@ -458,6 +463,7 @@
           "{cpu.name}"
         ],
         "axis": true,
+        "mirror": true,
         "roles": [
           "series-1",
           "series-2"
@@ -507,7 +513,8 @@
         "heat": "lab.items",
         "of": "temp",
         "rows": 7,
-        "square": true
+        "square": true,
+        "ramp": "viridis"
       },
       {
         "blocks": "cpu.load",
@@ -771,6 +778,16 @@
       {
         "blocks": "lab.on",
         "well": "on"
+      },
+      {
+        "repeat": "lab.items",
+        "across": "all",
+        "along": "temp",
+        "lines": [
+          { "at": "cpu.temp", "per": 1000, "label": "{cpu.name}", "role": "info", "if": "lab.on" },
+          { "at": 30 }
+        ],
+        "as": { "bar": "item.temp", "upright": true, "max": 100 }
       }
     ],
     "box": "tile",

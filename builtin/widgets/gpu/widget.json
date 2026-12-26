@@ -33,7 +33,8 @@
         { "value": "vram-load", "title": "Memory" },
         { "value": "load", "title": "Load" },
         { "value": "power-share", "title": "Power" },
-        { "value": "temp", "title": "Temp" }
+        { "value": "temp", "title": "Temp" },
+        { "value": "fan-duty", "title": "Fan" }
       ],
       "if": { "value": "set.view", "is": "rings" }
     },
@@ -46,7 +47,8 @@
         { "value": "vram-load", "title": "Memory" },
         { "value": "load", "title": "Load" },
         { "value": "power-share", "title": "Power" },
-        { "value": "temp", "title": "Temp" }
+        { "value": "temp", "title": "Temp" },
+        { "value": "fan-duty", "title": "Fan" }
       ],
       "if": { "value": "set.view", "is": "rings" }
     },
@@ -71,7 +73,14 @@
       "more": true
     }
   ],
-  "presets": [{ "id": "rings", "title": "Rings", "settings": { "view": "rings" } }],
+  "presets": [
+    { "id": "rings", "title": "Rings", "settings": { "view": "rings" } },
+    {
+      "id": "fan",
+      "title": "Rings with the fan",
+      "settings": { "view": "rings", "outer": "load", "inner": "fan-duty" }
+    }
+  ],
   "my": { "outer": 1, "inner": 2 },
   "pick": [
     { "below": { "width": 300, "height": 180 }, "use": "small" },
@@ -93,7 +102,8 @@
           {
             "col": [
               {
-                "stat": "gpus.{set.device}.temp", "levels": { "warning": "set.warm", "danger": "set.hot" },
+                "stat": "gpus.{set.device}.temp",
+                "levels": { "warning": "set.warm", "danger": "set.hot" },
                 "label": "Temp",
                 "if": { "value": "gpus.{set.device}.temp", "above": -1 }
               },
@@ -114,7 +124,8 @@
                 "drop": 3
               },
               {
-                "stat": "gpus.{set.device}.hotspot", "levels": { "warning": "set.warm", "danger": "set.hot" },
+                "stat": "gpus.{set.device}.hotspot",
+                "levels": { "warning": "set.warm", "danger": "set.hot" },
                 "label": "Hot spot",
                 "if": { "value": "gpus.{set.device}.hotspot", "above": -1 },
                 "id": "gpu-hotspot",
@@ -246,10 +257,17 @@
                   "if": { "value": "set.outer", "is": "power-share" }
                 },
                 {
-                  "stat": "gpus.{set.device}.temp", "levels": { "warning": "set.warm", "danger": "set.hot" },
+                  "stat": "gpus.{set.device}.temp",
+                  "levels": { "warning": "set.warm", "danger": "set.hot" },
                   "label": "Temp",
                   "grow": 1,
                   "if": { "value": "set.outer", "is": "temp" }
+                },
+                {
+                  "stat": "gpus.{set.device}.fan-duty",
+                  "label": "Fan",
+                  "grow": 1,
+                  "if": { "value": "set.outer", "is": "fan-duty" }
                 }
               ],
               "gap": 8
@@ -276,10 +294,17 @@
                   "if": { "value": "set.inner", "is": "power-share" }
                 },
                 {
-                  "stat": "gpus.{set.device}.temp", "levels": { "warning": "set.warm", "danger": "set.hot" },
+                  "stat": "gpus.{set.device}.temp",
+                  "levels": { "warning": "set.warm", "danger": "set.hot" },
                   "label": "Temp",
                   "grow": 1,
                   "if": { "value": "set.inner", "is": "temp" }
+                },
+                {
+                  "stat": "gpus.{set.device}.fan-duty",
+                  "label": "Fan",
+                  "grow": 1,
+                  "if": { "value": "set.inner", "is": "fan-duty" }
                 }
               ],
               "gap": 8

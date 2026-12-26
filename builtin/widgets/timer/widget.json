@@ -71,6 +71,13 @@
       "step": 1,
       "default": 5,
       "if": "set.focus"
+    },
+    {
+      "type": "switch",
+      "id": "ends",
+      "title": "When it ends",
+      "hint": "The time of day, beside what it counts.",
+      "default": false
     }
   ],
   "presets": [
@@ -168,6 +175,13 @@
             "id": "says",
             "optional": "What it counts",
             "drop": 2
+          },
+          {
+            "text": "ends at {timer.ends}",
+            "style": "label",
+            "align": "center",
+            "if": { "all": ["set.ends", "timer.ends", { "value": "timer.state", "is": "running" }] },
+            "drop": 1
           },
           {
             "bar": "timer.left",
@@ -336,6 +350,12 @@
             ]
           },
           "grow": 1
+        },
+        {
+          "text": "ends at {timer.ends}",
+          "style": "label",
+          "if": { "all": ["set.ends", "timer.ends", { "value": "timer.state", "is": "running" }] },
+          "drop": 1
         },
         {
           "row": [

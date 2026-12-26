@@ -5,6 +5,7 @@ import type { Scope } from "../scope";
 import type { Went } from "../source";
 import { pieces } from "../values/names";
 import type { Deed } from "./key";
+import { rememberIn } from "./late";
 
 export const DONE: Went = { isDone: true };
 const not = (why: string): Went => ({ isDone: false, why });
@@ -112,15 +113,18 @@ function meantBy(all: readonly Action[], scope: Scope): string {
   return JSON.stringify(before.map((one) => ("do" in one ? meant(one, scope) : [])));
 }
 
-async function step(action: Action, scope: Scope, isSure: boolean, title?: string): Promise<Went> {
+async function step(action: Action, scope: Scope, isSure: boolean, isOnly: boolean, title?: string): Promise<Went> {
   const { source } = scope;
   if ("remember" in action) {
-    for (const [id, word] of Object.entries(action.remember)) {
-      const now = fill(word, scope);
-      if (now === undefined) return not("What this needs isn't known now.");
-      scope.remember(id, now);
-    }
-    return DONE;
+    const remember = (words: Record<string, Word>) =>
+      Object.entries(words).every(([id, word]) => {
+        const now = fill(word, scope);
+        if (now !== undefined) scope.remember(id, now);
+        return now !== undefined;
+      });
+    return rememberIn({ words: action.remember, scope, remember }, isOnly)
+      ? DONE
+      : not("What this needs isn't known now.");
   }
   if ("keys" in action) {
     scope.opened.show({ keys: action.keys, scope, title });
@@ -158,7 +162,7 @@ export function deedOf(
       if (meantBy(all, scope) !== was) return not("What this is for has just changed.");
       for (const [i, one] of all.entries()) {
         const now = i === 0 ? was : meantBy(all.slice(i), scope);
-        const went = await step(one, scope, isSure, title);
+        const went = await step(one, scope, isSure, all.length === 1, title);
         if (went.isDone) continue;
         // Those before it were done, and aren't done a second time.
         if (went.asks)

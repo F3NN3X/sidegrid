@@ -279,7 +279,7 @@ The time, how far the minute, day, week and year are, and the parts of this mont
 | `clock.week` | How far the week is | number, % |
 | `clock.year` | How far the year is | number, % |
 | `calendar.days` | Days of this month | list of items with id, n, state, this-week |
-| `calendar.weekdays` | Weekday letters | list of items with id, name, at |
+| `calendar.weekdays` | Weekday letters | list of items with id, name, at, state |
 | `calendar.date` | Today | time |
 | `calendar.month` | Month and year | text |
 | `calendar.week` | Week number | number |

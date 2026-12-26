@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { cases, levels, now, scales, units } from "../../../tests/cases/formats.json";
 import type { ValueChange, ValueFormat, WireUnits } from "../../formats/types";
 import { chosen, format, joined, type Units, unchosen, type Way } from "./format";
-import { about, endsOf, type Info, manner, reading } from "./reading";
+import { about, endsOf, type Info, manner, reading, undescribed } from "./reading";
 
 interface Case {
   /** A number, or a moment in the time of whoever runs this. */
@@ -46,6 +46,13 @@ it.each([
   const there = { ...units, zone } as Units;
   const said = (way: ValueFormat) => format(moment(at), { type: "time", format: way }, there, moment(now))[0];
   expect([said("seconds"), said("weekday")]).toEqual([time, day]);
+});
+
+it("takes what is asked for as a date for a moment, before anybody has said what it is", () => {
+  const how = (format: ValueFormat) => undescribed({ format }).type;
+  expect([how("month"), how("until"), how("int")]).toEqual(["time", "time", undefined]);
+  // A number has no type either, once somebody has described it.
+  expect(manner({ unit: "s" }, { format: "clock" }).way.type).toBeUndefined();
 });
 
 it("gives a number typed in the chosen unit back in the value's own", () => {

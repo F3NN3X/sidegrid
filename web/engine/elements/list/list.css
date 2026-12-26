@@ -142,3 +142,45 @@
   --size: 14px;
   --number: var(--text);
 }
+
+/* Level lines through items side by side, each with its name beside it, one below the other. */
+.levels {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  contain: strict;
+  pointer-events: none;
+}
+.levels > span {
+  display: none;
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--at) * (100% + var(--gap)));
+  border-inline-start: 1px dashed var(--shape-level);
+  padding-inline: 1px;
+}
+.levels > span[data-there] {
+  display: block;
+}
+.levels > [data-there="late"] {
+  inset-inline: auto calc(100% - var(--at) * (100% + var(--gap)));
+  border-inline-start: 0;
+  border-inline-end: 1px dashed var(--shape-level);
+}
+.levels > span:nth-child(2) {
+  padding-block-start: 1.4em;
+}
+.levels > span:nth-child(3) {
+  padding-block-start: 2.8em;
+}
+.levels > span:nth-child(4) {
+  padding-block-start: 4.2em;
+}
+/* What is behind it are the bars, so it stands on a piece of the card. */
+.levels [data-part="label"] {
+  width: max-content;
+  padding-inline: 3px;
+  border-radius: 3px;
+  background: var(--own-card);
+  white-space: nowrap;
+}

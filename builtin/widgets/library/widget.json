@@ -18,9 +18,19 @@
         { "value": "on", "title": "Always" },
         { "value": "off", "title": "Never" }
       ]
+    },
+    {
+      "type": "switch",
+      "id": "bars",
+      "title": "Bars",
+      "hint": "How the games of the last two weeks compare.",
+      "default": false
     }
   ],
-  "presets": [{ "id": "news", "title": "With news", "settings": { "news": "on" } }],
+  "presets": [
+    { "id": "news", "title": "With news", "settings": { "news": "on" } },
+    { "id": "bars", "title": "With bars", "settings": { "bars": true } }
+  ],
   "pick": [
     { "if": { "value": "set.news", "is": "on" }, "use": "news" },
     { "below": { "height": 380 }, "use": "view" },
@@ -73,7 +83,20 @@
         "id": "games",
         "optional": "Played lately",
         "drop": 2,
-        "if": { "any": ["steam.recent", { "value": "steam.recent.time", "above": -1 }] }
+        "if": { "all": ["!set.bars", { "any": ["steam.recent", { "value": "steam.recent.time", "above": -1 }] }] }
+      },
+      {
+        "table": "steam.recent",
+        "grow": 1,
+        "empty": "Nothing played in the last two weeks",
+        "columns": [
+          { "cell": { "text": "{item.name}" }, "head": "Played lately", "grow": 1 },
+          { "cell": { "bar": "item.two", "min": 0, "max": "auto", "size": "S" }, "grow": 1, "drop": 4 },
+          { "cell": { "text": "{item.two}" }, "head": "Two weeks", "align": "end" },
+          { "cell": { "text": "{item.all}", "style": "label" }, "head": "In all", "align": "end", "drop": 3 }
+        ],
+        "drop": 2,
+        "if": { "all": ["set.bars", { "any": ["steam.recent", { "value": "steam.recent.time", "above": -1 }] }] }
       },
       {
         "col": [
@@ -140,7 +163,20 @@
           "id": "games",
           "optional": "Played lately",
           "drop": 2,
-          "if": { "any": ["steam.recent", { "value": "steam.recent.time", "above": -1 }] }
+          "if": { "all": ["!set.bars", { "any": ["steam.recent", { "value": "steam.recent.time", "above": -1 }] }] }
+        },
+        {
+          "table": "steam.recent",
+          "grow": 1,
+          "empty": "Nothing played in the last two weeks",
+          "columns": [
+            { "cell": { "text": "{item.name}" }, "head": "Played lately", "grow": 1 },
+            { "cell": { "bar": "item.two", "min": 0, "max": "auto", "size": "S" }, "grow": 1, "drop": 4 },
+            { "cell": { "text": "{item.two}" }, "head": "Two weeks", "align": "end" },
+            { "cell": { "text": "{item.all}", "style": "label" }, "head": "In all", "align": "end", "drop": 3 }
+          ],
+          "drop": 2,
+          "if": { "all": ["set.bars", { "any": ["steam.recent", { "value": "steam.recent.time", "above": -1 }] }] }
         },
         {
           "table": "steam.news",

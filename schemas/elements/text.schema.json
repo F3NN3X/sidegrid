@@ -39,6 +39,10 @@
       "$ref": "../template.schema.json",
       "description": "The times in it are those of another time zone, such as Europe/Oslo. Empty: this PC's."
     },
+    "blink": {
+      "$ref": "../switch-or-name.schema.json",
+      "description": "The colons in it are there one second and gone the next, as on a clock without seconds. They stand still with less movement."
+    },
     "align": {
       "type": "string",
       "enum": [

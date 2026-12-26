@@ -56,6 +56,20 @@ async function stranger() {
   };
 }
 
+/** Saves this screen and pairs a display that shows it. Its key. */
+async function pairs(page, ours, token, screen) {
+  const ask = async (method, path, data, as = token) => {
+    const headers = { Authorization: `Bearer ${as}`, "If-None-Match": "*" };
+    const answer = await page.request.fetch(new URL(path, ours).href, { method, headers, data });
+    expect(answer.ok(), `${path}: ${await answer.text()}`).toBe(true);
+    return answer.json();
+  };
+  await ask("PUT", "/api/files/screens/desk", screen);
+  const { code, secret } = await ask("POST", "/api/pair");
+  await ask("POST", "/api/displays/pair", { code, title: "Desk", screen: "mine/desk" });
+  return (await ask("GET", "/api/pair", undefined, secret)).key;
+}
+
 test("a page in a frame can't reach the page around it, open a window or move it", async ({ page, context }) => {
   test.setTimeout(600_000);
   const [listed, other] = [await stranger(), await stranger()];
@@ -86,16 +100,7 @@ test("a page in a frame can't reach the page around it, open a window or move it
       ],
       pinned: [{ id: "rail", edge: "left", size: 64, rail: [{ pages: true }] }],
     };
-    const ask = async (method, path, data, as = token) => {
-      const headers = { Authorization: `Bearer ${as}`, "If-None-Match": "*" };
-      const answer = await page.request.fetch(new URL(path, ours).href, { method, headers, data });
-      expect(answer.ok(), `${path}: ${await answer.text()}`).toBe(true);
-      return answer.json();
-    };
-    await ask("PUT", "/api/files/screens/desk", screen);
-    const { code, secret } = await ask("POST", "/api/pair");
-    await ask("POST", "/api/displays/pair", { code, title: "Desk", screen: "mine/desk" });
-    const { key } = await ask("GET", "/api/pair", undefined, secret);
+    const key = await pairs(page, ours, token, screen);
 
     const events = [];
     page.on("dialog", (dialog) => events.push("dialog") && dialog.dismiss());
@@ -147,6 +152,74 @@ test("a page in a frame can't reach the page around it, open a window or move it
   } finally {
     await server.remove();
     await Promise.all([listed.remove(), other.remove()]);
+  }
+});
+
+test("a video of YouTube has its own origin, and reaches no more than any other page", async ({ page, context }) => {
+  test.setTimeout(600_000);
+  const server = ownServer("clock");
+  const ID = "aB3_-xyZ019";
+  const HOST = "https://www.youtube-nocookie.com";
+  try {
+    const token = await server.start();
+    const ours = server.display();
+    const web = (id, x, url) => ({ id, widget: "sidegrid/web-page", at: [x, 0, 1, 1], settings: { url } });
+    const key = await pairs(page, ours, token, {
+      format: 1,
+      title: "Desk",
+      size: { width: 1200, height: 480 },
+      grid: { columns: 2, rows: 1 },
+      theme: "sidegrid/classic",
+      pages: [{ id: "one", title: "First", cards: [web("video", 0, `https://youtu.be/${ID}`), web("page", 1, HOST)] }],
+    });
+    // Nothing here is really asked: what YouTube would send is a page that tries all it may not.
+    const asked = [];
+    await context.route(/^https:/, (route) => {
+      const request = route.request();
+      asked.push({ url: request.url(), referer: request.headers().referer });
+      const isVideo = request.url() === `${HOST}/embed/${ID}`;
+      // The browser can ask first whether a site may reach this PC. Nobody says yes, so it waits: that is no answer either.
+      const wait = `Promise.race([reached, new Promise((done) => setTimeout(done, 3000, "no"))])`;
+      const tries = STRANGER.replace('get("ours")', `get("ours") ?? ${JSON.stringify(ours)}`);
+      const body = isVideo ? tries.replace("reached.then((is)", `${wait}.then((is)`) : "ok";
+      return route.fulfill({ contentType: "text/html", body });
+    });
+    const events = [];
+    page.on("dialog", (dialog) => events.push("dialog") && dialog.dismiss());
+    page.on("download", () => events.push("download"));
+    context.on("page", () => events.push("window"));
+    await page.goto(`${ours}#${key}`);
+    const said = () => asked.find(({ url }) => url.startsWith(`${HOST}/said`));
+    await expect.poll(said).toBeTruthy();
+    expect(Object.fromEntries(new URL(said().url).searchParams)).toEqual({
+      parent: "SecurityError",
+      frame: "null",
+      storage: "0",
+      cookie: "",
+      window: "null",
+      top: "SecurityError",
+      dialog: "false",
+      camera: "false",
+      place: "false",
+      reached: "no",
+    });
+    expect(events).toEqual([]);
+    // It hears who shows it, and not which address that is. Any other page of the same site has the closed frame, and hears nothing.
+    const first = (url) => asked.find((one) => one.url === url);
+    expect(first(`${HOST}/embed/${ID}`).referer).toBe(new URL("/", ours).href);
+    expect(first(`${HOST}/`).referer).toBeUndefined();
+    const rules = (id) =>
+      page.locator(`[data-card="${id}"] iframe`).evaluate((frame) => [frame.sandbox.value, frame.allow]);
+    expect(await rules("video")).toEqual(["allow-scripts allow-forms allow-same-origin", "fullscreen"]);
+    expect(await rules("page")).toEqual(["allow-scripts allow-forms", ""]);
+
+    // What it may do isn't for a page it goes on to.
+    const video = page.frames().find((frame) => frame.url().endsWith(ID));
+    await video.evaluate(() => location.assign("https://example.com/next")).catch(() => {});
+    await expect(page.locator('[data-card="video"]')).toContainText("went on to another page");
+    await expect(page.locator('[data-card="video"] iframe')).toHaveCount(0);
+  } finally {
+    await server.remove();
   }
 });
 

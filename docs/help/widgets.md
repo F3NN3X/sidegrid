@@ -38,13 +38,13 @@ You choose: Values, Minutes.
 
 One value, any way you like: a number, a gauge, a bar, a graph or a line.
 
-You choose: Value, Name, Show as, Name inside the gauge, The value stands, Minutes in the graph.
+You choose: Value, Name, Show as, Picture, Name inside the gauge, The value stands, Minutes in the graph.
 
 ### Values
 
 Several values of your choice, as tiles, as rows, or as tiles with a graph.
 
-You choose: Values, View, Tiles in a row, Bars, At most, Minutes in the graph.
+You choose: Values, View, Tiles in a row, Bars, At most, Minutes in the graph, How much it changed in the last minutes.
 
 
 ## This PC
@@ -63,19 +63,19 @@ You choose: View, Device, Icon, Charge, Percent, Name, Status, Charging bolt, He
 
 The load, speed, power or voltage of every processor core, as a field of colour or as numbers.
 
-You choose: Processor, Show, Numbers.
+You choose: Processor, Show, Numbers, Colours of the field, Average and busiest core.
 
 ### CPU
 
 How busy the processor is, with its temperature, power, speed and every core.
 
-You choose: Processor, Cores, Cores show, Temperature is a warning from, Temperature is danger from.
+You choose: Processor, Cores, Cores show, Colours of the field, Temperature is a warning from, Temperature is danger from.
 
 ### Drive health
 
 What each drive has left, how warm it is, how long it has been on and how much was written.
 
-You choose: View, Drive.
+You choose: View, Drive, More of the drive.
 
 ### Drive speed
 
@@ -87,13 +87,13 @@ You choose: Drive.
 
 How full each drive is and how much is free. As a list, as bars, as blocks, or one drive by itself.
 
-You choose: View, Drive, Drives, Order, Icons.
+You choose: View, Drive, Drives, Order, How it is formatted, and its size, How much is used, Icons.
 
 ### Fans
 
 How fast each fan turns. The icons turn with them.
 
-You choose: Turn the icons.
+You choose: View, Fastest a fan turns, Turn the icons.
 
 ### GPU
 
@@ -111,6 +111,8 @@ You choose: Minutes.
 
 How full the memory is, with a graph and the page file.
 
+You choose: View.
+
 ### Network
 
 How fast this PC downloads and uploads, with a graph and the totals since it started.
@@ -121,17 +123,19 @@ You choose: Adapter, Graph, Download and upload.
 
 Each network adapter of this PC with its speed and its addresses, which can be left out.
 
-You choose: Show those that aren't connected, Hide addresses.
+You choose: Show those that aren't connected, Hide addresses, Which hardware it is.
 
 ### Power
 
 What the processor and the graphics card draw together, and each one's part of it.
 
+You choose: What your power supply gives, Lowest, average and highest.
+
 ### System
 
 Processor, graphics card, memory, drives and network in one card: those you choose, in your order.
 
-You choose: View, Show, Processor, Graphics card, More of the graphics card, Rings, Cores, Graphs, Minutes in the graphs, Drives, Drive, The drive shows, Network adapter, Network shows, Temperature is a warning from, Temperature is danger from.
+You choose: View, Show, Processor, Graphics card, More of the graphics card, Rings, Cores, Colours of the field, Graphs, Minutes in the graphs, Average and highest, On a small card, Drives, Drive, The drive shows, Network adapter, Network shows, Temperature is a warning from, Temperature is danger from, Name of CPU, Name of GPU, Name of Memory, Name of GPU memory, Name of Drives, Name of Network.
 
 ### Temperatures
 
@@ -207,7 +211,7 @@ You choose: View.
 
 How many frames a second the game makes, with its lows, the time of a frame and a graph. As figures or as a gauge.
 
-You choose: View, Graph under the gauge, The graph shows, Minutes in the graph, A line in the graph at.
+You choose: View, Graph under the gauge, The graph shows, Minutes in the graph, A line in the graph at, Also show.
 
 ### Frame time
 
@@ -219,7 +223,7 @@ You choose: The graph shows, A line at, Another line at, A line of your own at, 
 
 How many of the frames took how long. Bars far to the right are stutters.
 
-You choose: Frames of.
+You choose: Frames of, Lines at.
 
 ### Friends
 
@@ -231,7 +235,7 @@ You choose: View, Only who is playing, Only who is online, Last online, How many
 
 The game you play on Steam, or played last, with the time in it and the achievements.
 
-You choose: Picture behind the text, Which picture.
+You choose: Picture behind the text, Which picture, Also show.
 
 ### Game news
 
@@ -241,17 +245,19 @@ The latest headlines about the games you play.
 
 The game you play, over its own picture. Six presets.
 
-You choose: Preset, Picture behind, The picture moves slowly, Game's logo, Progress of the music, Style of the sound, Colours of the sound, Figures, News.
+You choose: Preset, Picture behind, The picture moves slowly, Game's logo, Progress of the music, Style of the sound, Colours of the sound, Figures, News, Also show.
 
 ### Last two weeks
 
 The games you played in the last two weeks, and how much of the time each one took.
 
+You choose: Average session, Time in all, for each game.
+
 ### Steam library
 
 How many games you have, how long you played, what you played lately, and the news about it.
 
-You choose: News.
+You choose: News, Bars.
 
 ### Steam profile
 
@@ -261,7 +267,7 @@ Your picture, status and level on Steam, and how many friends are there.
 
 What keeps the game from being faster: the processor, the graphics card, its memory, heat or power.
 
-You choose: Graphics card is the limit from, Processor is the limit from, Graphics memory is full from.
+You choose: Temperature of the graphics card, Graphics card is the limit from, Processor is the limit from, Graphics memory is full from.
 
 
 ## Time and weather
@@ -272,19 +278,21 @@ Your appointments of the next two weeks, the first one on top.
 
 ### Calendar
 
-Today's date, the days of this month with the week number, and your next appointment.
+Today's date, the days of this month with the week number, and your next appointment. Or months to page through, or this week.
+
+You choose: View.
 
 ### Clock
 
 The time and the date, here or in another time zone. As figures, with hands, on one line, or with the date in front.
 
-You choose: Face, Seconds, Time zone.
+You choose: Face, Seconds, Blinking colon, Time zone.
 
 ### Day planner
 
-Your appointments on a time scale, with a line for now.
+Your appointments on a time scale, with a line for now. Or as a departure board, with the time left until each.
 
-You choose: Look ahead, Direction.
+You choose: View, Look ahead, Direction.
 
 ### Time rings
 
@@ -296,13 +304,13 @@ You choose: Second ring, Third ring, Inner ring.
 
 A timer to start with a touch, and focus rounds with breaks between them.
 
-You choose: Keys, Focus rounds, Minutes of focus, Minutes of break.
+You choose: Keys, Focus rounds, Minutes of focus, Minutes of break, When it ends.
 
 ### Weather
 
-The weather now, the next hours and the coming days, with wind, rain, UV index without clouds and the sun. Seven views.
+The weather now, the next hours and the coming days, with wind, rain, UV index without clouds and the sun. Eight views.
 
-You choose: View, Days, Hours.
+You choose: View, Days, Hours, Also show, Colours.
 
 
 ## Streaming
@@ -342,7 +350,7 @@ You choose: Program, Viewers, Viewers as one number, Over time, Minutes in the g
 
 ### Alerts
 
-The alerts and Windows' notifications that are there now and those that were, the newest first. As a list, or only the newest.
+The alerts and Windows' notifications that are there now and those that were, the newest first. As a list, as an inbox with keys for errors and warnings, or only the newest.
 
 You choose: View, Also those that are over, At most.
 
@@ -350,7 +358,7 @@ You choose: View, Also those that are over, At most.
 
 Claude Code and Codex: what each session does, how much of the limits is used, and the tokens with what they went to. Four views.
 
-You choose: View, Agents, Limits, Sessions, Tokens by day, Models and projects, Limits as, Limits show, Days as.
+You choose: View, Agents, Limits, Sessions, Tokens by day, Models and projects, Limits as, Limits show, When a limit will be full, What today's tokens were, Days as.
 
 ### Data sources
 

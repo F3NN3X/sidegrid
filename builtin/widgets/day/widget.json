@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Day planner",
-  "about": "Your appointments on a time scale, with a line for now.",
+  "about": "Your appointments on a time scale, with a line for now. Or as a departure board, with the time left until each.",
   "icon": "calendar",
   "size": {
     "min": {
@@ -14,6 +14,13 @@
     }
   },
   "settings": [
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "scale",
+      "options": [{ "value": "scale", "title": "On a time scale" }, { "value": "board", "title": "Departure board" }]
+    },
     {
       "type": "choice",
       "id": "hours",
@@ -36,7 +43,8 @@
           "value": 36,
           "title": "36 hours"
         }
-      ]
+      ],
+      "if": { "value": "set.view", "is": "scale" }
     },
     {
       "type": "choice",
@@ -57,7 +65,8 @@
           "title": "Across"
         }
       ],
-      "hint": "Auto goes down, and across on a wide, low card."
+      "hint": "Auto goes down, and across on a wide, low card.",
+      "if": { "value": "set.view", "is": "scale" }
     }
   ],
   "presets": [
@@ -68,9 +77,11 @@
         "way": "across",
         "hours": 6
       }
-    }
+    },
+    { "id": "board", "title": "Departure board", "settings": { "view": "board" } }
   ],
   "pick": [
+    { "if": { "value": "set.view", "is": "board" }, "use": "board" },
     {
       "if": {
         "value": "set.way",
@@ -328,6 +339,116 @@
           "if": "calendar.next",
           "id": "next",
           "optional": "Next appointment"
+        }
+      ],
+      "gap": 8
+    },
+    "board": {
+      "col": [
+        {
+          "row": [
+            { "text": "{now:clock}", "style": "title", "size": "XL" },
+            {
+              "col": [
+                { "text": "{now:weekday}", "style": "label", "align": "end" },
+                { "text": "{now:date}", "style": "label", "align": "end" }
+              ],
+              "grow": 1,
+              "justify": "center",
+              "gap": 0
+            }
+          ],
+          "gap": 12,
+          "align": "center",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 3
+        },
+        {
+          "col": [
+            { "symbol": "calendar", "size": "L" },
+            { "text": "No calendar to show", "style": "title", "size": "M", "align": "center" },
+            {
+              "text": "Add one under Connections, or see there what is wrong",
+              "style": "label",
+              "align": "center",
+              "lines": 3
+            }
+          ],
+          "grow": 1,
+          "justify": "center",
+          "align": "center",
+          "gap": 4,
+          "if": { "value": "calendar.events", "missing": true }
+        },
+        {
+          "repeat": "calendar.events",
+          "where": { "all": ["item.allday", { "value": "item.state", "is": "on" }] },
+          "limit": 3,
+          "across": "auto",
+          "wide": 130,
+          "gap": 10,
+          "empty": "",
+          "as": { "text": "{item.title}, all day", "style": "label" },
+          "if": { "value": "calendar.events", "not": "" },
+          "id": "allday",
+          "optional": "All day",
+          "drop": 2
+        },
+        {
+          "table": "calendar.events",
+          "where": { "any": ["!item.allday", { "value": "item.state", "not": "on" }] },
+          "sort": "item.start",
+          "overflow": "cut",
+          "grow": 1,
+          "empty": "Nothing more coming",
+          "if": { "value": "calendar.events", "not": "" },
+          "columns": [
+            {
+              "cell": {
+                "col": [
+                  { "text": "{item.start}", "style": "title", "size": "M", "state": "item.state", "if": "!item.allday" },
+                  {
+                    "text": "{item.start:day} {item.start:daynumber}",
+                    "style": "title",
+                    "size": "M",
+                    "if": "item.allday"
+                  },
+                  {
+                    "text": "{item.start:day} {item.start:daynumber}",
+                    "style": "label",
+                    "size": "XS",
+                    "if": { "all": ["!item.allday", { "value": "item.day", "above": "calendar.date" }] }
+                  }
+                ],
+                "gap": 0
+              }
+            },
+            {
+              "cell": {
+                "col": [
+                  { "text": "{item.title}" },
+                  { "text": "{item.place}", "style": "label", "size": "XS", "if": "item.place" }
+                ],
+                "gap": 0
+              },
+              "grow": 1
+            },
+            {
+              "cell": {
+                "col": [
+                  { "text": "Now", "style": "chip", "state": "on", "if": { "value": "item.state", "is": "on" } },
+                  {
+                    "text": "in {item.start:until}",
+                    "style": "label",
+                    "if": { "all": ["!item.allday", { "value": "item.state", "not": "on" }] }
+                  },
+                  { "text": "All day", "style": "label", "if": "item.allday" }
+                ]
+              },
+              "align": "end"
+            }
+          ]
         }
       ],
       "gap": 8

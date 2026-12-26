@@ -1,9 +1,12 @@
+import { useId } from "react";
 import type { Number as NumberSpec } from "../../../formats/types";
 import type { Scope, Shown } from "../../scope";
 import type { Look } from "../../values/readers";
+import { MISSING } from "../../values/reading";
 import { zoneOf } from "../../values/zone";
 import { mark, say, states } from "../../write";
 import { common } from "../common";
+import { firstOf } from "./first";
 
 /**
  * A value with its unit. Behind it, unseen, stands the widest it can become: a number that changes never moves what is beside it, and
@@ -69,6 +72,25 @@ export function figure(node: Element, scope: Scope, isBare = false): (now: Shown
   };
 }
 
+/** More than this many per cent say no more than that it is a lot. */
+const MOST = 999;
+
+/** By how much a value rose or fell since then, in per cent of what it was, in the place of what it is. */
+function changeOf({ number, change, ...differs }: NumberSpec, key: string, scope: Scope): (look: Look) => Shown {
+  const back = typeof change === "string" ? scope.value(change) : undefined;
+  const minutes = (look: Look) => (back ? Number(back(look).value) || 0 : Number(change));
+  const read = scope.past(number, differs, minutes, key);
+  return (look) => {
+    const { now, points, from, to } = read(look);
+    const before = firstOf(points, from, to);
+    const per = before && typeof now.value === "number" ? ((now.value - before) / Math.abs(before)) * 100 : Number.NaN;
+    const by = Math.min(Math.round(Math.abs(per)), MOST);
+    const [text, unit] = by >= 1 ? [`${per > 0 ? "▲" : "▼"} ${by}`, "%"] : ["", ""];
+    const widest = (): [string, string] => [`▲ ${MOST}`, "%"];
+    return { ...now, ...MISSING, value: per, text, unit, state: "normal", role: "lit", ends: {}, widest };
+  };
+}
+
 interface Props {
   spec: NumberSpec;
   /** Where a time is told, for an element that has one. */
@@ -79,9 +101,12 @@ interface Props {
 }
 
 export function NumberElement({ spec, zone, isInside, scope }: Props) {
+  const key = useId();
   const start = (node: HTMLDivElement) => {
     const [read, readState, update] = [
-      scope.value(spec.number, spec, undefined, zone === undefined ? undefined : zoneOf(zone, scope)),
+      spec.change === undefined
+        ? scope.value(spec.number, spec, undefined, zone === undefined ? undefined : zoneOf(zone, scope))
+        : changeOf(spec, key, scope),
       scope.states(spec.state),
       figure(node, scope, spec.bare),
     ];

@@ -5,6 +5,7 @@ import type { Scope } from "../../scope";
 import { useSeen } from "../../seen";
 import { common } from "../common";
 import { Line } from "../text/text";
+import { videoAt } from "./youtube";
 
 /** Milliseconds after which a page is said to be silent. It is still waited for. */
 const PATIENCE = 20_000;
@@ -19,39 +20,54 @@ const LONGEST = 1440;
 const SANDBOX = "allow-scripts allow-forms";
 /** Without a cookie or anything else that this browser has kept of the site. What the site leaves is gone when our own page is loaded again. */
 const FORGETFUL = { credentialless: true };
+/**
+ * What a video of YouTube's may do besides: be of its own origin, without which its player doesn't run, and fill the display. Only a frame
+ * whose address videoAt made has this. It is never our origin, so the way to the page around it stays as shut, and what a sandbox keeps from
+ * every page (windows, moving this page, dialogs, files) it keeps from this one. The player doesn't start without knowing which site shows
+ * it, so it hears our origin, and no more of the address than that.
+ */
+const VIDEO = {
+  sandbox: `${SANDBOX} allow-same-origin`,
+  allow: "fullscreen",
+  referrerPolicy: "strict-origin",
+} as const;
+const PAGE = { sandbox: SANDBOX, allow: "", referrerPolicy: "no-referrer" } as const;
 
 const SAID = {
   silent: "The page hasn't answered yet.",
   refused: "This page may not be shown until Sidegrid's own page is loaded again.",
+  left: "The video went on to another page, so it was closed.",
 };
 
-type Is = "there" | "silent" | "refused";
+type Is = "there" | keyof typeof SAID;
 
-function Frame({ src, told }: { src: string; told: (is: Is) => void }) {
+function Frame({ src, video, told }: { src: string; video: string | undefined; told: (is: Is) => void }) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const loads = useRef(0);
   useEffect(() => {
     timer.current = setTimeout(told, PATIENCE, "silent");
     // The browser says which address its rules for our page kept out. What a site itself refuses it says in the frame, and to nobody else.
     const refused = ({ effectiveDirective, blockedURI }: SecurityPolicyViolationEvent) => {
-      if (effectiveDirective === "frame-src" && blockedURI.startsWith(new URL(src).origin)) told("refused");
+      if (effectiveDirective === "frame-src" && blockedURI.startsWith(new URL(video ?? src).origin)) told("refused");
     };
     document.addEventListener("securitypolicyviolation", refused);
     return () => {
       clearTimeout(timer.current);
       document.removeEventListener("securitypolicyviolation", refused);
     };
-  }, [src, told]);
+  }, [src, video, told]);
   return (
     <iframe
       title="Web page"
-      sandbox={SANDBOX}
-      allow=""
-      referrerPolicy="no-referrer"
+      {...(video ? VIDEO : PAGE)}
       {...FORGETFUL}
-      src={src}
+      src={video ?? src}
       onLoad={() => {
         clearTimeout(timer.current);
-        told("there");
+        loads.current++;
+        // What a video may do is for the page we chose. One that it goes on to is closed once it is there, so it has that for a moment; where
+        // YouTube itself sends the first request elsewhere, nobody here can tell.
+        told(video && loads.current > 1 ? "left" : "there");
       }}
     />
   );
@@ -85,14 +101,14 @@ export function WebElement({ spec, scope }: { spec: Web; scope: Scope }) {
   const told = useMemo(
     () => (is: Is) => {
       // What the browser refused is loaded too, as an empty page.
-      setNow((last) => (last?.of === of && last.is === "refused" ? last : { of, is }));
+      setNow((last) => (last?.of === of && (last.is === "refused" || last.is === "left") ? last : { of, is }));
     },
     [of],
   );
   const src = frame && "src" in frame ? frame.src : undefined;
   const why = frame && "why" in frame ? frame.why : undefined;
   const is = !frame ? "empty" : why !== undefined ? "refused" : now?.of === of ? now.is : "waiting";
-  const say = why ?? (is === "silent" || is === "refused" ? SAID[is] : undefined);
+  const say = why ?? (is === "silent" || is === "refused" || is === "left" ? SAID[is] : undefined);
   return (
     <div className="web" {...common(spec)} data-is={is} ref={node}>
       {!frame && (
@@ -105,7 +121,7 @@ export function WebElement({ spec, scope }: { spec: Web; scope: Scope }) {
           <Line key={say} part="label" template={say} align="center" lines={4} scope={scope} />
         </div>
       )}
-      {src && isSeen && <Frame key={of} src={src} told={told} />}
+      {src && isSeen && is !== "left" && <Frame key={of} src={src} video={videoAt(address)} told={told} />}
     </div>
   );
 }

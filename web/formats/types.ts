@@ -2682,6 +2682,7 @@ export interface Text {
    */
   lines?: number;
   zone?: Template;
+  blink?: SwitchOrName;
   /**
    * Where it stands.
    */
@@ -2731,6 +2732,7 @@ export interface Number {
    * Without the unit.
    */
   bare?: boolean;
+  change?: Minutes;
   /**
    * Where it stands.
    */
@@ -3311,6 +3313,7 @@ export interface Trend {
     | [TrendLine, TrendLine]
     | [TrendLine, TrendLine, TrendLine]
     | [TrendLine, TrendLine, TrendLine, TrendLine];
+  mirror?: SwitchOrName;
 }
 /**
  * A level line across a graph.
@@ -3360,6 +3363,10 @@ export interface Heat {
    * Every place is a square.
    */
   square?: boolean;
+  /**
+   * A scale of several colours from weak to strong, the same ones a spectrum can have, instead of one colour and that of its level. Left out, and with a word that isn't known, such as theme, it is as the theme has it.
+   */
+  ramp?: ("thermal" | "viridis" | "magma" | "ice" | "synth" | "mono") | ValueName;
 }
 /**
  * How a whole is shared out over a list.
@@ -3486,6 +3493,37 @@ export interface Repeat {
    * With auto or all: how wide each is at least, in px.
    */
   wide?: number | ValueName;
+  along?: Id;
+  /**
+   * Level lines through items on one line (across is all), such as what 60 frames a second takes. It needs along.
+   *
+   * @minItems 1
+   * @maxItems 4
+   */
+  lines?:
+    | [RepeatLine]
+    | [RepeatLine, RepeatLine]
+    | [RepeatLine, RepeatLine, RepeatLine]
+    | [RepeatLine, RepeatLine, RepeatLine, RepeatLine];
+}
+/**
+ * A level line across items that lie side by side.
+ */
+export interface RepeatLine {
+  /**
+   * Where it lies, on the scale of along: a number, or a value. One before the first item or that isn't known isn't drawn, and one after the last lies at the end.
+   */
+  at: number | ValueName;
+  /**
+   * It lies at this divided by at. With 1000 a frame rate lies at the milliseconds of its frames.
+   */
+  per?: number;
+  label?: Template;
+  /**
+   * Its colour. dim when left out.
+   */
+  role?: "dim" | "lit" | "ok" | "info" | "warning" | "danger";
+  if?: Condition;
 }
 /**
  * Rows that line up.
@@ -3758,7 +3796,7 @@ export interface Video {
   fit?: "contain" | "cover";
 }
 /**
- * A web page in a closed frame. Its scripts and forms work, but it has no sign-in of yours, no camera, microphone or sound of its own, opens no window and can't reach the page around it. Only https, or an address on your own network that is listed in settings.json under network.pages. Of what this PC knows nothing can be in the address, only what the user types or chooses in a setting. Some sites refuse to be shown in a frame.
+ * A web page in a closed frame. Its scripts and forms work, but it has no sign-in of yours, no camera, microphone or sound of its own, opens no window and can't reach the page around it. Only https, or an address on your own network that is listed in settings.json under network.pages. Of what this PC knows nothing can be in the address, only what the user types or chooses in a setting. A link to a video on YouTube shows the video alone, which can fill the display. Some sites refuse to be shown in a frame.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "Web".

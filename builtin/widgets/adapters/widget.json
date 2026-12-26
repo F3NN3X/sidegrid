@@ -14,9 +14,13 @@
       "title": "Hide addresses",
       "hint": "For a display that others can see.",
       "default": false
-    }
+    },
+    { "type": "switch", "id": "describe", "title": "Which hardware it is", "default": false }
   ],
-  "presets": [{ "id": "private", "title": "Without addresses", "settings": { "hide": true } }],
+  "presets": [
+    { "id": "private", "title": "Without addresses", "settings": { "hide": true } },
+    { "id": "hardware", "title": "With the hardware", "settings": { "describe": true } }
+  ],
   "pick": [{ "if": "set.hide", "use": "private" }],
   "view": {
     "col": [
@@ -28,7 +32,21 @@
         "grow": 1,
         "columns": [
           { "cell": { "lamp": "item.state" } },
-          { "cell": { "text": "{item.name}" }, "grow": 1 },
+          {
+            "cell": {
+              "col": [
+                { "text": "{item.name}" },
+                {
+                  "text": "{item.description}",
+                  "style": "label",
+                  "size": "XS",
+                  "if": { "all": ["set.describe", "item.description"] }
+                }
+              ],
+              "gap": 0
+            },
+            "grow": 1
+          },
           {
             "cell": {
               "row": [
@@ -67,7 +85,21 @@
           "grow": 1,
           "columns": [
             { "cell": { "lamp": "item.state" } },
-            { "cell": { "text": "{item.name}" }, "grow": 1 },
+            {
+              "cell": {
+                "col": [
+                  { "text": "{item.name}" },
+                  {
+                    "text": "{item.description}",
+                    "style": "label",
+                    "size": "XS",
+                    "if": { "all": ["set.describe", "item.description"] }
+                  }
+                ],
+                "gap": 0
+              },
+              "grow": 1
+            },
             { "cell": { "text": "{item.state}", "style": "label" }, "align": "end" },
             {
               "id": "speed",

@@ -105,6 +105,10 @@
       "description": "Level lines, such as 60 and 144 Hz.",
       "minItems": 1,
       "maxItems": 4
+    },
+    "mirror": {
+      "$ref": "../switch-or-name.schema.json",
+      "description": "The first value goes up from the middle and the others down from it, on one scale, such as download and upload. With one value it does nothing."
     }
   },
   "required": [
