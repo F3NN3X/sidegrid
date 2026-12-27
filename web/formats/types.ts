@@ -11581,7 +11581,7 @@ export interface WireRemote {
   left?: number;
 }
 /**
- * The answer to DELETE /api/connections/{id} when there is something left for the user to do. Without that it has no body. It is gone here either way.
+ * The answer to DELETE /api/connections/{id} when there is something left for the user to do. Without that it has no body. It is gone here either way. PUT /api/connections/{id} answers with it too, when the key that was replaced is still good at the service.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireRemovedConnection".

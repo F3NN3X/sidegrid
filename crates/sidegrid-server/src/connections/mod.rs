@@ -29,7 +29,7 @@ use kinds::{Kinds, Plugins};
 use one::One;
 use sealed::Sealed;
 use serde_json::{Value, json};
-use sidegrid_sources::{Connection, State};
+use sidegrid_sources::{Connection, Secret, State};
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -208,6 +208,13 @@ impl Saved {
     pub fn source_of(&self, id: &str) -> Option<String> {
         let known = Arc::clone(&lock(&self.known));
         known.iter().find(|c| c.id == id).map(|c| c.belongs.clone())
+    }
+
+    /// A secret of a connection as it is kept, also of one that is off. None: there is none, or it can't be opened.
+    pub fn kept(&self, id: &str, name: &str) -> Option<Secret> {
+        let known = Arc::clone(&lock(&self.known));
+        let own = known.iter().find(|c| c.id == id)?.own.as_ref()?;
+        own.secrets.get(name).cloned()
     }
 
     /// Whether there is one of this source, also one that is off.

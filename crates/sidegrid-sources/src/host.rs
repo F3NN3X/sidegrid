@@ -282,6 +282,11 @@ impl Context {
         self.host.connection(self.source, id, state);
     }
 
+    /// The same of a connection that is saved for another source, and that this one reads.
+    pub fn connection_of(&self, source: &str, id: &str, state: State) {
+        self.host.connection(source, id, state);
+    }
+
     /// The user's folder, when the coding agents are switched on.
     pub fn agents(&self) -> Option<PathBuf> {
         self.host.agents()

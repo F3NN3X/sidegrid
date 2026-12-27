@@ -2,7 +2,7 @@
 
 ## Next
 
-- Sidegrid and its Help name only Rust Panel for the sensors of your PC. They named InfoPanel too, and Sidegrid can't read InfoPanel 2.
+- The sensors of your PC can come from InfoPanel 2 too. Press **Connect InfoPanel 2** under Data sources, and paste the link that InfoPanel prints when you start it from a terminal. Sidegrid makes itself a key from it that can only read. A sensor that Rust Panel has too has the same name, so your screens go on. Rust Panel stays the main one when both run. InfoPanel 1.x can't do this.
 - A page can come by itself for the program you work in: a rule can ask for "Program in front". Choose it among the programs that run, or type its name. A touch on a display changes nothing about it, and what a window is called is never read.
 - What a widget opens by itself can be switched off on each card, in Edit under "Opens by itself".
 - A data source can have a name of your own, and its values can be left out of the list where you choose one: Data sources, All values, choose the source. Cards that use a hidden one go on.

@@ -89,8 +89,8 @@ impl Saved {
         Ok(())
     }
 
-    /// Adds one, and gives its id.
-    pub fn add(&self, typed: Typed) -> Result<String, Not> {
+    /// What is typed for a new one, when it can be added to these.
+    fn new_one(&self, typed: Typed, all: &[Value]) -> Result<(Kind, Good), Not> {
         let kind = self.kinds().of(&typed.belongs).ok_or(Not::Missing)?;
         let mut good = typed.check(&kind).map_err(Not::Typed)?;
         if kind.decks {
@@ -108,14 +108,47 @@ impl Saved {
             };
             return Err(Not::Typed(say.into()));
         }
-        let mut read = lock(&self.files);
-        let all = self.stored()?;
         if kind.one && all.iter().any(|c| c["for"] == kind.belongs.as_str()) {
             return Err(Not::One);
         }
         if all.len() >= MOST {
             return Err(Not::Most);
         }
+        Ok((kind, good))
+    }
+
+    /// What is typed for one that is there, when it is still the one that was changed.
+    fn other_one(&self, own: &Value, typed: Typed, keys: &Sealed) -> Result<(Kind, Good), Not> {
+        let kind = self.kinds().of(&typed.belongs);
+        let kind = kind.filter(|kind| own["for"] == kind.belongs.as_str());
+        let kind = kind.ok_or(Not::Missing)?;
+        if typed
+            .version
+            .as_ref()
+            .is_some_and(|v| *v != version(own, keys))
+        {
+            return Err(Not::Files(Refused::Stale(None)));
+        }
+        let good = typed.check(&kind).map_err(Not::Typed)?;
+        Ok((kind, good))
+    }
+
+    /// Whether this can be added, or changed when it has an id, as far as can be known before. For who makes a key first, which nobody
+    /// should have made for nothing.
+    pub fn could_save(&self, id: Option<&str>, typed: Typed) -> Result<(), Not> {
+        let _files = lock(&self.files);
+        let Some(id) = id else {
+            return self.new_one(typed, &self.stored()?).map(|_| ());
+        };
+        let own = self.is_there(id)?;
+        self.other_one(&own, typed, &self.keys()?.old).map(|_| ())
+    }
+
+    /// Adds one, and gives its id.
+    pub fn add(&self, typed: Typed) -> Result<String, Not> {
+        let mut read = lock(&self.files);
+        let all = self.stored()?;
+        let (kind, good) = self.new_one(typed, &all)?;
         // A place goes by what it was found by, and a host by its own name.
         let mut named = ["place", "host"].iter();
         let named = named.find_map(|name| good.fields.get(*name)?.as_str());
@@ -141,18 +174,8 @@ impl Saved {
         let mut read = lock(&self.files);
         let all = self.stored()?;
         let own = all.iter().find(|c| c["id"] == id).ok_or(Not::Missing)?;
-        let kind = self.kinds().of(&typed.belongs);
-        let kind = kind.filter(|kind| own["for"] == kind.belongs.as_str());
-        let kind = kind.ok_or(Not::Missing)?;
         let mut keys = self.keys()?;
-        if typed
-            .version
-            .as_ref()
-            .is_some_and(|v| *v != version(own, &keys.old))
-        {
-            return Err(Not::Files(Refused::Stale(None)));
-        }
-        let mut good = typed.check(&kind).map_err(Not::Typed)?;
+        let (kind, mut good) = self.other_one(own, typed, &keys.old)?;
         if kind.decks {
             keep_decks(own, &keys.old, &mut good)?;
         }

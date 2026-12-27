@@ -2,7 +2,7 @@
 
 This is for you who have InfoPanel Studio (its last version, 1.4, was already called Sidegrid). Sidegrid is the program that comes after it, written from scratch. It doesn't open what you made with InfoPanel Studio, so read [what it means for your screens](#your-screens-from-infopanel-studio) before you install it.
 
-InfoPanel, without Studio, is another program, by somebody else. Sidegrid doesn't work with it.
+InfoPanel, without Studio, is another program, by somebody else. Sidegrid can read the sensors of its version 2, and nothing of 1.x.
 
 ## What is new
 
@@ -30,7 +30,7 @@ InfoPanel, without Studio, is another program, by somebody else. Sidegrid doesn'
 - **Addresses of displays are new.** What shows your screen in Rust Panel or a browser has to be added again, see [Displays](displays.md).
 - **The Stream Deck has a new plugin**, called Themely, published together with the first version that is no beta. You place its keys anew. A remote or a script made for InfoPanel Studio doesn't work. See [Remotes](remotes.md).
 
-The sensors come from Rust Panel, which has to run beside Sidegrid.
+The sensors come from Rust Panel or [InfoPanel 2](values.md#from-infopanel-2), one of which has to run beside Sidegrid.
 
 ## Your screens from InfoPanel Studio
 

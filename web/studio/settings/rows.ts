@@ -212,7 +212,7 @@ const ALL = [
     id: "sensors",
     group: "network",
     title: "Address of the sensor program",
-    hint: "Rust Panel. Left empty, Sidegrid finds it on this PC by itself. Data sources shows how it is doing.",
+    hint: "Rust Panel. Left empty, Sidegrid finds it on this PC by itself, or reads InfoPanel 2 when that is connected. Data sources shows how it is doing.",
     words: "data api rust panel infopanel readings",
     path: "network.data.address",
   },
