@@ -1,11 +1,13 @@
-// The size of a screen that there is already: it is arranged anew for that size, and stays the same screen on the displays that show it.
+// The size of a screen that there is already. Its widgets keep their places or are arranged anew, and it stays the same screen on the displays
+// that show it.
 import { type FormEvent, useDeferredValue, useId, useMemo, useState } from "react";
 import type { Screen } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
 import { Note } from "../../../ui/note.tsx";
-import { type Arranged, arrange } from "../../draw/arrange/arrange.ts";
-import { ArrangeNotes } from "../../draw/arrange/notes.tsx";
+import { Segments } from "../../../ui/segments.tsx";
+import { type Arranged, arrange, keep } from "../../draw/arrange/arrange.ts";
+import { ArrangeNotes, titleIn } from "../../draw/arrange/notes.tsx";
 import { Small } from "../../draw/small.tsx";
 import type { Change } from "../../files/document.ts";
 import { useFile } from "../../files/use.ts";
@@ -18,10 +20,23 @@ type Sides = Omit<Size, "title">;
 const isSame = (one: Sides, other: Sides) => one.width === other.width && one.height === other.height;
 const words = ({ width, height }: Sides) => `${width} × ${height}`;
 
+const HOW = [
+  { value: "keep", title: "Keep their places" },
+  { value: "arrange", title: "Arrange them anew" },
+] as const;
+type How = (typeof HOW)[number]["value"];
+
+/** How far one shape is from another: 0 is the same. */
+const off = (one: Sides, other: Sides) => Math.abs(Math.log(one.width / one.height / (other.width / other.height)));
+/** Up to here a screen looks right as it lies: from 16:9 to 21:9 is less, and an upright one far more. */
+const NEAR = Math.log(1.5);
+
+const made = (how: How, doc: Screen, size: Sides, widgets: Readonly<Record<string, unknown>>) =>
+  how === "keep" ? keep(doc, size, widgets) : arrange(doc, size, widgets);
+
 /** The monitor whose shape is nearest to that of the screen, of those that have another size. */
 function nearest<T extends Sides>(monitors: readonly T[], size: Sides): T | undefined {
-  const off = (one: Sides) => Math.abs(Math.log(one.width / one.height / (size.width / size.height)));
-  return monitors.filter((one) => !isSame(one, size)).toSorted((a, b) => off(a) - off(b))[0];
+  return monitors.filter((one) => !isSame(one, size)).toSorted((a, b) => off(a, size) - off(b, size))[0];
 }
 
 interface Props {
@@ -41,6 +56,7 @@ export function ResizeScreen({ id, widgets, shownOn, first, onClose, onDone }: P
   const sizes = [...monitorsOf(monitors), ...usualOf(monitors)];
   const [chosen, setChosen] = useState(first && OTHER);
   const [own, setOwn] = useState<Sides | undefined>(first);
+  const [asked, setHow] = useState<How>();
   const [said, setSaid] = useState("");
   const [isBusy, setBusy] = useState(false);
   const form = useId();
@@ -53,11 +69,13 @@ export function ResizeScreen({ id, widgets, shownOn, first, onClose, onDone }: P
   // While a size is typed the pictures come after it.
   const [wide, high] = [useDeferredValue(width), useDeferredValue(height)];
   const isNew = doc !== undefined && !isSame(doc.size, { width: wide, height: high });
+  const usualHow = doc && off(doc.size, { width, height }) > NEAR ? "arrange" : "keep";
+  const how = asked ?? usualHow;
   /** With the size it has it is there as it is, so little moves when another one is chosen. */
   const found = useMemo((): Arranged | { why: string } | undefined => {
     if (!doc || !isNew) return doc && { screen: doc, split: [], small: [] };
-    return arrange(doc, { width: wide, height: high }, widgets);
-  }, [doc, isNew, wide, high, widgets]);
+    return made(how, doc, { width: wide, height: high }, widgets);
+  }, [doc, isNew, how, wide, high, widgets]);
   if (!doc || !found) return null;
   /** While it is saved it can't be called back: closing would only hide that. */
   const close = () => isBusy || onClose();
@@ -67,19 +85,19 @@ export function ResizeScreen({ id, widgets, shownOn, first, onClose, onDone }: P
     event.preventDefault();
     const size = { width, height };
     // What stands under the sizes says why not.
-    if (isBusy || isSame(doc.size, size) || "why" in arrange(doc, size, widgets)) return;
+    if (isBusy || isSame(doc.size, size) || "why" in made(how, doc, size, widgets)) return;
     setBusy(true);
     setSaid("");
     // It can be another one by the time it is saved.
     const change: Change<Screen> = (now) => {
-      const again = arrange(now, size, widgets);
+      const again = made(how, now, size, widgets);
       return "why" in again ? undefined : again.screen;
     };
-    const made = file.change(change, { isWhole: true });
-    const isSaved = await made.save();
+    const step = file.change(change, { isWhole: true });
+    const isSaved = await step.save();
     const { is, why } = file.state();
     if (!isSaved && is === "refused") {
-      made.takeBack();
+      step.takeBack();
       setBusy(false);
       return setSaid(`Its size stays as it was: ${why}`);
     }
@@ -111,9 +129,7 @@ export function ResizeScreen({ id, widgets, shownOn, first, onClose, onDone }: P
     >
       <form id={form} className={styles.resize} onSubmit={submit}>
         <p>
-          {isBusy
-            ? "Its new size is being saved."
-            : `It is ${words(doc.size)} now. Its widgets are arranged for the new size, and none is left out.`}
+          {isBusy ? "Its new size is being saved." : `It is ${words(doc.size)} now.`}
           {!isBusy &&
             shownOn.length > 0 &&
             ` ${shownOn.join(", ")} ${shownOn.length === 1 ? "shows" : "show"} it at once.`}
@@ -126,13 +142,28 @@ export function ResizeScreen({ id, widgets, shownOn, first, onClose, onDone }: P
           own={typed}
           onOwn={(next) => setOwn(next(typed))}
         />
+        <div className={styles.how}>
+          <span>Its widgets</span>
+          <Segments label="Its widgets" options={HOW} value={how} onValue={setHow} />
+          <p>
+            {how === "keep"
+              ? "Each has the same cells as now, and those are larger or smaller."
+              : "They get new places and sizes that suit the new shape, and none is left out."}
+          </p>
+        </div>
         {said && <Note kind="alert">{said}</Note>}
         {!isNew && on && !isBusy && <Note>It has this size already.</Note>}
         {"why" in found ? (
           <Note kind="alert">{found.why}</Note>
         ) : (
           <>
-            <ArrangeNotes found={found} widgets={widgets} />
+            {how === "arrange" ? (
+              <ArrangeNotes found={found} widgets={widgets} />
+            ) : (
+              found.small.length > 0 && (
+                <Note>{`${found.small.map((card) => titleIn(widgets, card)).join(", ")} would have too little room.`}</Note>
+              )
+            )}
             {isSplit && shownOn.length > 0 && (
               <Note>
                 A display that is kept on one page, or can't turn pages, doesn't come to the new ones by itself.
