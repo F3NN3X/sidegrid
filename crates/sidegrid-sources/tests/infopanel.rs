@@ -23,6 +23,8 @@ struct Program {
     list: Vec<Value>,
     values: Vec<Value>,
     refuses: bool,
+    /// What it says of its own source. None: it gives no answer to that.
+    libre: Option<Value>,
     asked: Vec<String>,
 }
 
@@ -36,7 +38,10 @@ fn add(program: &mut Program, key: &str, name: [&str; 3], kind: &str, now: &Valu
 
 /// A PC as InfoPanel 2 tells it, with the examples.
 fn pc() -> Shared {
-    let mut pc = Program::default();
+    let mut pc = Program {
+        libre: Some(json!({ "id": "libre", "state": "running" })),
+        ..Program::default()
+    };
     let cpu = "Acme Core 8";
     let card = "Acme Graphics X1";
     for (key, name, now) in [
@@ -112,7 +117,10 @@ fn answer(program: &Shared, request: &str) -> (u16, String) {
         ),
         "/api/sensors" => (200, json!(program.list).to_string()),
         "/api/sensors/values" => (200, json!(program.values).to_string()),
-        "/api/sensors/sources" => (200, format!("[{NO_DRIVER}]")),
+        "/api/sensors/sources" => match &program.libre {
+            Some(libre) => (200, json!([libre]).to_string()),
+            None => (500, String::new()),
+        },
         _ => (404, String::new()),
     }
 }
@@ -204,10 +212,7 @@ async fn infopanel_2_fills_what_rust_panel_does_and_is_found_again_at_another_po
         Some(State::Ok { note }) => note.unwrap_or_default(),
         _ => String::new(),
     };
-    assert!(
-        note.contains("PawnIO") && note.contains("left out"),
-        "{note}"
-    );
+    assert!(note.contains("left out"), "{note}");
 
     // The list was asked for once, whatever number of answers came. A new sensor has it asked for again.
     let lists = || {
@@ -306,4 +311,70 @@ async fn infopanel_2_fills_what_rust_panel_does_and_is_found_again_at_another_po
         host.described()
     );
     assert!(!all.contains(KEY) && !all.contains(&port.to_string()));
+}
+
+/// Without its driver InfoPanel says 0 of the processor and the board, and that this is live. 0 degrees must never be shown.
+#[tokio::test]
+async fn what_takes_the_driver_is_empty_without_it() {
+    let program = pc();
+    {
+        let mut pc = program.lock().expect("held");
+        pc.values.clear();
+        pc.list.clear();
+        for (key, name, now) in [
+            ("libre:/intelcpu/0/load/0", ["Acme", "CPU Total", "%"], 0.0),
+            (
+                "libre:/intelcpu/0/temperature/0",
+                ["Acme", "Package", "°C"],
+                0.0,
+            ),
+            (
+                "libre:/intelcpu/0/voltage/1",
+                ["Acme", "Core VID", "V"],
+                1.55,
+            ),
+            ("libre:/lpc/chip/0/fan/0", ["Board", "Fan", "RPM"], 0.0),
+            ("libre:/gpu-amd/0/fan/0", ["Card", "Fan", "RPM"], 0.0),
+        ] {
+            add(&mut pc, key, name, "number", &json!(now));
+        }
+        // How it is doing isn't known at first.
+        pc.libre = None;
+    }
+    let (port, server) = serve(program.clone()).await;
+    let ports = Arc::new(Mutex::new(vec![(port, 1)]));
+    let host = Arc::new(Recorder::new());
+    let connection = Connection::new("ip", "InfoPanel 2").with_secret("key", KEY);
+    host.set_connections("infopanel", vec![connection]);
+    let start = || {
+        let api = SensorApi::every(Duration::from_millis(40)).with_infopanel(ports.clone());
+        start(Arc::new(api), host.clone())
+    };
+    let now = |id: &str| host.values().get(&format!("sensors.libre.{id}")).cloned();
+    let is_empty = || {
+        let guarded = ["acme-package", "acme-core-vid", "board-fan"];
+        guarded.iter().all(|id| now(id) == Some(Value::Null))
+    };
+    let running = start();
+    until("the readings", || now("card-fan") == Some(json!(0))).await;
+    assert!(is_empty(), "{:?}", host.values());
+    assert_eq!(now("acme-cpu-total"), Some(json!(0)));
+
+    // The same readings, once it is known that it has its driver.
+    program.lock().expect("held").libre = Some(json!({ "id": "libre", "state": "running" }));
+    until("all of them", || now("acme-core-vid") == Some(json!(1.55))).await;
+    running.stop().await;
+
+    let no_driver = serde_json::from_str(NO_DRIVER).expect("an example");
+    program.lock().expect("held").libre = Some(no_driver);
+    let running = start();
+    until("none of them", is_empty).await;
+    let last = || host.states().last().map(|(_, state)| state.clone());
+    until(
+        "a word on it, and no error",
+        || matches!(last(), Some(State::Ok { note: Some(note) }) if note.contains("PawnIO")),
+    )
+    .await;
+    running.stop().await;
+    server.abort();
 }

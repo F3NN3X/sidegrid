@@ -57,7 +57,7 @@ When you remove the connection, or paste another link, InfoPanel still lists the
 
 - **When both run**, the one you chose is read. While you have chosen none, that is Rust Panel.
 - **Your screens go on** when you change from one to the other: a sensor that both have has the same name. The sensors of the mainboard, such as its fans, are the exception. InfoPanel names the board and not the chip on it, so a card that shows one of them by its own name has to be given the new one.
-- **What it doesn't have**: batteries, every single frame of a game (the frame rate needs a plugin in InfoPanel), and the temperature, clock and power of the processor until its driver PawnIO is installed and **Read all sensors** is on.
+- **What it doesn't have**: batteries, every single frame of a game (the frame rate needs a plugin in InfoPanel), and the temperature, clock and power of the processor until its driver PawnIO is installed and **Read all sensors** is on in InfoPanel. The fans and temperatures of the mainboard need that too. Until then they are empty here, and Data sources says so.
 - **What it costs**: Sidegrid asks once a second, and InfoPanel then reads all of its sensors, also those that no card shows. That keeps its weather awake too: when you have set that up in InfoPanel, it asks its service again every 10 to 60 minutes for as long as Sidegrid runs.
 
 ### Batteries

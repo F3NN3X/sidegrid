@@ -239,6 +239,10 @@ impl SensorApi {
                         };
                         if std::mem::take(&mut waiting) || said.as_ref() != Some(&now) {
                             context.state(now.clone());
+                            // Its connection says it too: what it can't read is no error.
+                            if let (Some(own), State::Ok { .. }) = (&own, &now) {
+                                infopanel::say(context, own, now.clone());
+                            }
                             said = Some(now);
                         }
                         failed = 0;

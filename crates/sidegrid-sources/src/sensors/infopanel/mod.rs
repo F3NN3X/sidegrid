@@ -119,6 +119,8 @@ struct Listed {
     name: String,
     unit: String,
     is_number: bool,
+    /// It takes the driver to read it.
+    is_guarded: bool,
 }
 
 fn text(of: &Value, key: &str) -> String {
@@ -148,6 +150,7 @@ fn listed(list: &Value) -> Result<(Named, usize), Miss> {
             name,
             unit: text(of, "unit").trim().to_string(),
             is_number: !matches!(kind, "text" | "table"),
+            is_guarded: is_guarded(&text(of, "key")),
         })
     };
     let all = entries.iter().map(|e| e.key.clone()).zip(named.map(one));
@@ -160,11 +163,13 @@ pub(super) struct Told {
     pub answer: Arc<Answer>,
     /// Some of it is too old, or soon will be, so the same body can mean something else later.
     has_old: bool,
+    /// What takes the driver was left out.
+    is_shut: bool,
 }
 
 impl PartialEq for Told {
     fn eq(&self, other: &Self) -> bool {
-        !self.has_old && self.body == other.body
+        !self.has_old && self.is_shut == other.is_shut && self.body == other.body
     }
 }
 
@@ -182,6 +187,8 @@ pub(super) struct Reader {
     missing: HashSet<String>,
     /// What is wrong with its own sources.
     trouble: Option<&'static str>,
+    /// It has no driver, or that isn't known: what takes one is 0 there and says that it is live.
+    is_shut: bool,
     looked: Option<Instant>,
     /// When a reading was last a new one.
     live: HashMap<String, Instant>,
@@ -208,6 +215,7 @@ impl Reader {
             list: None,
             missing: HashSet::new(),
             trouble: None,
+            is_shut: true,
             looked: None,
             live: HashMap::new(),
         };
@@ -231,6 +239,9 @@ impl Reader {
             self.door = door;
             self.is_made_up = own["mock"] == true;
             self.list = None;
+            // It can have been started in another way.
+            self.is_shut = true;
+            self.looked = None;
         }
         let told = self.told(client).await;
         self.is_lost = told.is_err();
@@ -262,17 +273,20 @@ impl Reader {
             });
         }
         if self.looked.is_none_or(|at| at.elapsed() >= SELDOM) {
-            self.looked = Some(Instant::now());
             let sources = self.ask(client, "/api/sensors/sources").await;
-            // The readings are good without it.
-            let sources = sources.and_then(|body| read(&body));
-            self.trouble = sources.ok().and_then(|all| trouble(&all));
+            // Without it the others are good all the same, and it is asked again with the next readings.
+            if let Ok(sources) = sources.and_then(|body| read(&body)) {
+                self.looked = Some(Instant::now());
+                self.trouble = trouble(&sources);
+                self.is_shut = is_shut(&sources);
+            }
         }
         let (answer, has_old) = self.answer(&values, Instant::now());
         Ok(Arc::new(Told {
             body,
             answer: Arc::new(answer),
             has_old,
+            is_shut: self.is_shut,
         }))
     }
 
@@ -302,6 +316,7 @@ impl Reader {
         self.live.retain(|key, _| list.all.contains_key(key));
         for (own, listed) in all {
             let value = by_key.get(own.as_str()).copied();
+            let value = value.filter(|_| !(self.is_shut && listed.is_guarded));
             let value = value.filter(|v| match v["status"].as_str() {
                 Some("live" | "simulated") => {
                     self.live.insert(own.clone(), now);
@@ -368,10 +383,35 @@ async fn apart<T: Send + 'static>(
     done.unwrap_or(Err(Miss::Nonsense))
 }
 
+/// The devices that LibreHardwareMonitor reads through its driver, as its identifiers begin: processors, and the chips of the board.
+const GUARDED: [&str; 4] = ["amdcpu", "intelcpu", "lpc", "motherboard"];
+
+/// Whether this can only be read with the driver. The loads come from Windows.
+fn is_guarded(key: &str) -> bool {
+    let mut parts = key.strip_prefix("libre:/").unwrap_or_default().split('/');
+    GUARDED.contains(&parts.next().unwrap_or_default()) && !parts.any(|part| part == "load")
+}
+
+fn libre(sources: &Value) -> Option<&Value> {
+    let mut all = sources.as_array()?.iter();
+    all.find(|source| source["id"] == "libre")
+}
+
+/// Whether it reads the hardware without its driver.
+fn is_shut(sources: &Value) -> bool {
+    let code = libre(sources).and_then(|libre| libre["reason"]["code"].as_str());
+    let without = [
+        "noDriver",
+        "driverOutdated",
+        "notElevated",
+        "driverNotLoaded",
+    ];
+    code.is_some_and(|code| without.contains(&code))
+}
+
 /// What keeps it from reading all of the hardware, in our words: what it says itself goes to every display.
 fn trouble(sources: &Value) -> Option<&'static str> {
-    let mut all = sources.as_array()?.iter();
-    let libre = all.find(|source| source["id"] == "libre")?;
+    let libre = libre(sources)?;
     let state = libre["state"].as_str().unwrap_or_default();
     if matches!(state, "running" | "starting") {
         return None;

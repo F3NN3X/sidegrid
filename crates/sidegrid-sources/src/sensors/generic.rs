@@ -30,7 +30,11 @@ pub fn all(sensors: &[Sensor], kinds: &mut HashMap<String, Kind>) -> Everything 
         let seen = if is_text { Kind::Text } else { Kind::Number };
         let kind = *kinds.entry(name.clone()).or_insert(seen);
         let scale = sensor.scale();
-        if kind == Kind::Number && scale.is_none() {
+        // A plugin can count in whatever it likes. Its unit is shown as it is, and nothing is wrong.
+        let is_of_plugin = ["plugins.", "infopanel."]
+            .iter()
+            .any(|of| sensor.key.starts_with(of));
+        if kind == Kind::Number && scale.is_none() && !is_of_plugin {
             every.unknown.add(&sensor.unit);
         }
         every.described.push(Described {
