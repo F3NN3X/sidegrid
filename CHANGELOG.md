@@ -21,6 +21,7 @@
 - "Content size" of a card goes up to 200 %. Above 100 % it is larger as far as the card has room: nothing goes for it any more, and no text gets smaller or is cut. What is drawn beside the text, such as a gauge or a bar, can get smaller. A card that is full stays as it is.
 - A card that is see-through can blur what is behind it: in Edit, under Shape and drawing. It takes the graphics card more work where the background moves.
 - "Blur" of a display, under Screens, switches it off for all that has it: alerts, the island, and cards, also those of a theme with frosted glass. It was called "Blur behind an alert", and frosted cards stayed.
+- A title that you give a card takes nothing of the widget any more. Buttons, Pages and Calendar lost their keys and days, and others moved to the top. Where there is no room for a title it isn't there.
 - Whoever makes widgets: `tint` on a text takes a colour from the data, `foot` on a `repeat` begins at the foot, and `letters` on a `lamp` makes a badge of a name. `decides` works out one word by conditions, which can have to last, and `held` on `blocks` shows what conditions said. `range` can have a `mark`, and without `within` it lies on the scale of its values.
 - Whoever makes screens: `blur` in the `look` of a card, `scale` up to 2, and the command `audio.settings`.
 

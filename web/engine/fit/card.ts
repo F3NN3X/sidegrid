@@ -24,6 +24,7 @@ import {
   placesLost,
   shareSeen,
   shortIn,
+  TITLE,
   tallIn,
 } from "./measure";
 import { hasRoom, inAll, nodesOf, shed } from "./room";
@@ -278,6 +279,7 @@ function* mend(
   const whole: Answer = {
     ...NONE,
     isSought: true,
+    gone: parts.gone ?? [],
     size: low,
     small,
     held: heldAt(small, low),
@@ -370,8 +372,16 @@ function isLargerIn(now: ReturnType<typeof seenIn>, had: ReturnType<typeof seenI
   return grown.every((one) => one > SAME) && grown.some((one) => one > by);
 }
 
+/** Where the title that somebody gave it has no room, the rest is as it would be without one. */
 function* findAt(body: HTMLElement, scale: number, isSmall: boolean | undefined): Generator<void, Answer> {
   const parts = partsIn(body);
+  const answer = yield* findOf(parts, scale, isSmall);
+  const isTitled = parts.drops.some(([order]) => order === TITLE);
+  const isPressed = answer.isTooSmall || (answer.gone.includes(TITLE) && answer.gone.length > 1);
+  return isTitled && isPressed ? yield* findOf({ ...parts, gone: [TITLE] }, scale, isSmall) : answer;
+}
+
+function* findOf(parts: Parts, scale: number, isSmall: boolean | undefined): Generator<void, Answer> {
   const isLeaving = parts.lists.some(isLoose);
   let good = isLeaving ? yield* mend(parts, scale, LARGEST * scale, []) : yield* bestOf(parts, scale);
   if (isLeaving && !(good && isAllThere(parts, good))) good = (yield* fewerOf(parts, scale)) ?? good;

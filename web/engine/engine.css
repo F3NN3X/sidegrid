@@ -176,6 +176,11 @@
 .body > * {
   flex: 1;
 }
+/* Under a title that the widget has no line for, it has the room it would have without one, less that line. */
+.body[data-titled] > .col > :not(.heading) {
+  flex: 1 1 0;
+  min-height: 0;
+}
 .body > .too-small {
   display: none;
 }

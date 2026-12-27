@@ -20,6 +20,7 @@ import { CardError, Element, While } from "./element";
 import { BackdropLayer, OwnBackdrop } from "./elements/backdrop/backdrop";
 import { SkyLayer } from "./elements/sky/sky";
 import { Line } from "./elements/text/text";
+import { TITLE } from "./fit/measure";
 import type { Box, Item } from "./grid/place";
 import { hiding } from "./hidden";
 import { Decisions } from "./logic/decide";
@@ -184,13 +185,13 @@ function useNames({ card, widget, known, shared }: Whole): Remembered {
   return last.current;
 }
 
-/** What stands at the top of a card with a title of its own whose widget has no line for one. */
+/** What stands at the top of a card with a title of its own whose widget has no line for one. What is under it has all the rest: engine.css. */
 function titled(view: Spec, card: Placed): Spec {
-  return card.title && !headingOf(view) ? { col: [{ heading: card.title }, view] } : view;
+  return card.title && !headingOf(view) ? { col: [{ heading: card.title, drop: TITLE }, view] } : view;
 }
 
 /** Which arrangement it has in this room, and the card as its elements see it. */
-function useArranged(whole: Named, told: Told): { scope: Scope; view: Spec; name: string } {
+function useArranged(whole: Named, told: Told): { scope: Scope; view: Spec; name: string; isTitled: boolean } {
   const { card, widget, units, shared, box, names, my, script, slots } = whole;
   const found = shared.readers.once((look) => arrange(widget, card, box, names, look));
   if (!found) throw new CardError("This widget has nothing to show.");
@@ -201,7 +202,7 @@ function useArranged(whole: Named, told: Told): { scope: Scope; view: Spec; name
     () => new Scope({ card: shown, names, my, units, heading: headingOf(view), script, slots }, shared, told),
     [shown, names, my, units, view, script, slots, shared, told],
   );
-  return { scope, view, name };
+  return { scope, view, name, isTitled: view !== spec };
 }
 
 /** What is said until there is something to show. */
@@ -289,7 +290,7 @@ function Shown(given: Named & { isCovered?: boolean }) {
       loads.forget(card.id);
     };
   }, [meaning, loads, card.id]);
-  const { scope, view, name } = useArranged(given, told);
+  const { scope, view, name, isTitled } = useArranged(given, told);
   useLayoutEffect(() => {
     if (decisions.isEmpty) return;
     return scope.add((look) => {
@@ -319,7 +320,8 @@ function Shown(given: Named & { isCovered?: boolean }) {
     (scope: Scope) => (widget.details ? <Element spec={widget.details.view} scope={scope} /> : null),
     [widget],
   );
-  const whole = <Element key={name} spec={view} scope={scope} />;
+  // With a title everything is one further in: what was built without it would be taken for something else, with what it was marked with.
+  const whole = <Element key={`${name} ${isTitled}`} spec={view} scope={scope} />;
   return (
     <>
       {card.backdrop?.picture ? (
@@ -331,7 +333,13 @@ function Shown(given: Named & { isCovered?: boolean }) {
         <SkyLayer spec={widget.sky} scope={scope} isCovered={isUnder} />
       )}
       <Covered value={isAway}>
-        <div className="body" ref={body} data-covered={isAway ? "" : undefined} inert={isAway}>
+        <div
+          className="body"
+          ref={body}
+          data-titled={isTitled ? "" : undefined}
+          data-covered={isAway ? "" : undefined}
+          inert={isAway}
+        >
           {widget.needs === undefined ? (
             whole
           ) : (

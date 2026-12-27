@@ -12,7 +12,15 @@ export const HEADING = "heading";
 
 const GIVEN = ":is(.span, .place)";
 
+/**
+ * The number of a title that somebody gave a widget without a line for one. The little extras of the widget go before it, and it goes before
+ * what the widget is about. No widget has a number in halves.
+ */
+export const TITLE = 5.5;
+
 export interface Parts {
+  /** The numbers of what has gone from the start. */
+  gone?: number[];
   body: HTMLElement;
   /** What has to have room for all that is in it. */
   boxes: Element[];
