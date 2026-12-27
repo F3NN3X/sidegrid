@@ -74,7 +74,7 @@ Until `needs` holds, the widget shows `idle` instead. `repeat` draws its `as` on
 - One thing in front, the rest quieter. Give the number that matters most `XL` or `XXL` and `grow`; if everything is large, nothing is. A `text` with `"style": "label"` is quiet.
 - A name and its value stay together. Say a state in words as well, never by colour alone. What only went up or down is `up` or `down`: `warning` and `danger` alarm the whole card. When they are only about its rows, such as a friend who is busy, `"alarms": false` on the widget leaves the card as it is.
 - Mark everything the widget can do without with `drop`. The highest number goes first, only what makes room goes, and a part is shown whole or not at all. Without it parts shrink until they can't be read. Most widgets need no second layout.
-- When `drop` is not enough, `pick` chooses another arrangement from `layouts`, for cards below a `width` or `height`. Let it follow settings only, never a value that changes: the layout would jump.
+- When `drop` is not enough, `pick` chooses another arrangement from `layouts`, for cards below a `width` or `height`. With `"rail": "across"` or `"down"` it is only for a rail that lies or stands. Let it follow settings only, never a value that changes: the layout would jump.
 - Lists: `limit` them and say what happens to the rest with `overflow`; give a list or a graph `grow`.
 - Say what is missing: `needs`, `idle` and `hint`.
 - With a cover or a banner behind it all, give its `backdrop` a `dim`: Sidegrid then covers as much of the picture as the text needs. Let `dim` and `blur` name settings, such as `set.blur`, and give those settings the same `group`.
@@ -205,6 +205,7 @@ A list can open one of its items in the place of the whole card. The tile of an 
 
 - `my.open` holds the field that the list has as its `key`, which is `name` here. Of a list in your own `plugin.json` you say it yourself, and the lists of Sidegrid say it in the reference.
 - Sidegrid draws the title with a key that closes it, and `item.` in the view is the open item.
+- On a rail there is no room to touch one item. A touch anywhere on the widget opens its details over the page there, at the first item, unless the rail says what a touch does. So let the details of such a widget show all of them: `repeat` works in there as well.
 - `sidegrid picture` draws the details of the first item, too.
 
 ## Common mistakes

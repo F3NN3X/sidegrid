@@ -559,6 +559,7 @@ How a fader is drawn on this widget. What is left out is as the theme has it, an
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `below` | [CardSize](#cardsize) | For cards smaller than this. | no |
+| `rail` | `across` or `down` | Only on a rail: one that lies, along the top or the bottom (across), or one that stands (down). | no |
 | `if` | [Condition](conditions-and-actions.md#condition) | Only about settings: a value that changes would make the layout jump. | no |
 | `use` | [Id](README.md#id) | A name from layouts, or view. | yes |
 

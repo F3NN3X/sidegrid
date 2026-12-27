@@ -245,6 +245,7 @@
       }
     }
   ],
+  "my": { "open": "" },
   "pick": [
     {
       "below": {
@@ -265,6 +266,23 @@
         "is": "single"
       },
       "use": "narrow-single"
+    },
+    {
+      "rail": "across",
+      "if": {
+        "value": "set.view",
+        "is": ["list", "pills"]
+      },
+      "use": "low"
+    },
+    {
+      "rail": "across",
+      "below": { "height": 90 },
+      "if": {
+        "value": "set.view",
+        "is": ["ring", "blocks"]
+      },
+      "use": "low"
     },
     {
       "if": {
@@ -1462,6 +1480,120 @@
         "gap": 3
       }
     },
+    "low": {
+      "repeat": "batteries",
+      "where": {
+        "all": [
+          {
+            "any": [
+              "set.away",
+              "!item.state",
+              {
+                "value": "item.state",
+                "not": "off"
+              }
+            ]
+          },
+          {
+            "any": [
+              "!set.devices",
+              {
+                "all": [
+                  "!set.without",
+                  {
+                    "value": "item.key",
+                    "is": "{set.devices}"
+                  }
+                ]
+              },
+              {
+                "all": [
+                  "set.without",
+                  {
+                    "value": "item.key",
+                    "not": "{set.devices}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "sort": "set.order",
+      "empty": "No device to show",
+      "grow": 1,
+      "across": "auto",
+      "wide": 56,
+      "fill": true,
+      "gap": 8,
+      "as": {
+        "col": [
+          {
+            "row": [
+              {
+                "symbol": "{item.icon}",
+                "if": "set.icon"
+              },
+              {
+                "symbol": "bolt",
+                "size": "S",
+                "if": {
+                  "all": [
+                    "set.bolt",
+                    {
+                      "value": "item.state",
+                      "is": "ok"
+                    }
+                  ]
+                }
+              }
+            ],
+            "gap": 4,
+            "justify": "center",
+            "if": {
+              "any": [
+                "set.icon",
+                {
+                  "all": [
+                    "set.bolt",
+                    {
+                      "value": "item.state",
+                      "is": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "bar": "item.level",
+            "blocks": 4,
+            "size": "S",
+            "state": {
+              "danger": {
+                "value": "item.state",
+                "is": "danger"
+              }
+            },
+            "if": "set.charge"
+          },
+          {
+            "number": "item.level",
+            "size": "S",
+            "align": "center",
+            "state": {
+              "danger": {
+                "value": "item.state",
+                "is": "danger"
+              }
+            },
+            "if": "set.percent"
+          }
+        ],
+        "justify": "center",
+        "gap": 3
+      }
+    },
     "narrow-single": {
       "repeat": "batteries",
       "where": {
@@ -1588,5 +1720,87 @@
         "gap": 3
       }
     }
+  },
+  "details": {
+  "open": "my.open",
+  "from": "batteries",
+  "title": "Batteries",
+  "view": {
+    "repeat": "batteries",
+    "where": {
+      "any": [
+        "!set.devices",
+        {
+          "all": [
+            "!set.without",
+            {
+              "value": "item.key",
+              "is": "{set.devices}"
+            }
+          ]
+        },
+        {
+          "all": [
+            "set.without",
+            {
+              "value": "item.key",
+              "not": "{set.devices}"
+            }
+          ]
+        }
+      ]
+    },
+    "sort": "set.order",
+"overflow": "scroll",
+    "grow": 1,
+    "gap": 16,
+    "as": {
+      "col": [
+        {
+          "row": [
+            {
+              "symbol": "{item.icon}",
+              "size": "S",
+              "state": "item.state"
+            },
+            {
+              "text": "{item.name}",
+              "grow": 1
+            },
+            {
+              "text": "{item.note}",
+              "style": "label",
+              "state": "item.state",
+              "if": "item.note"
+            },
+            {
+              "number": "item.level",
+              "size": "S",
+              "state": {
+                "danger": {
+                  "value": "item.state",
+                  "is": "danger"
+                }
+              },
+              "if": { "any": ["!item.state", { "value": "item.state", "not": "off" }] }
+            }
+          ],
+          "gap": 10
+        },
+        {
+          "bar": "item.level",
+          "size": "S",
+          "state": {
+            "danger": {
+              "value": "item.state",
+              "is": "danger"
+            }
+          },
+          "if": { "any": ["!item.state", { "value": "item.state", "not": "off" }] }
+        }
+      ],
+      "gap": 6
+    }
   }
+}
 }

@@ -289,7 +289,36 @@ const homelab = (title, pinned = []) =>
     ],
     { pinned: [{ id: "rail", edge: "left", size: 80, rail: [{ pages: true, labels: true }] }, ...pinned] },
   );
+
+/** Batteries on rails without room to spare: an icon has to be large enough there, and nothing reaches the edge. */
+const batteries = (id, view, percent) => ({
+  id,
+  widget: "sidegrid/batteries",
+  settings: { view, percent, heading: false, name: false, note: false },
+});
+const full = screen(
+  "Batteries",
+  range(6).map((i) => ({ ...main, id: i ? `page-${i}` : "main", title: `Page ${i + 1}`, cards: i ? [] : main.cards })),
+  {
+    pinned: [
+      { id: "wide", edge: "left", size: 107, rail: [{ pages: true }, batteries("list", "list", false)] },
+      {
+        id: "small",
+        edge: "right",
+        size: 80,
+        rail: [batteries("pills", "pills", true), batteries("ring", "ring", false)],
+      },
+      {
+        id: "low",
+        edge: "bottom",
+        size: 80,
+        rail: [batteries("low-list", "list", true), batteries("low-ring", "ring", false)],
+      },
+    ],
+  },
+);
 const layers = {
+  "screens/full": full,
   "screens/rooms": together,
   "screens/rails": railed,
   "screens/layer": layered,
@@ -792,6 +821,7 @@ export const states = [
   { name: "layer-rail-list", at: "edit/rails/main/pinned", until: drawn, open: chooseAll("rail") },
   { name: "layer-rail-pages", at: "edit/rails/main/pinned", until: drawn, open: onRail("rail", "The pages") },
   { name: "layer-rail-page", at: "edit/rails/main/pinned", until: drawn, open: onRail("rail", "Main") },
+  { name: "rail-batteries", at: "edit/full/main", until: drawn },
   {
     name: "rail-pointed",
     at: "edit/rails/main",

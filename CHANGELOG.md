@@ -14,6 +14,11 @@
 - "Set up touch" sees when Windows has a touchscreen as several devices in one, and names the one entry to choose in Zadig. Before, that stood only below the steps, and with another entry chosen the set-up went no further. When that happened, the steps can be done again at once, without giving the touchscreen back first.
 - Screens says when a monitor shows Sidegrid twice: in a window of its own, and in a panel of Rust Panel. One was hidden behind the other and cost power for nothing. A button closes the window, and it says how to turn the panel off in Rust Panel. When you mean it so, it isn't said again for these two.
 - When a key of a Stream Deck is touched on a display that may not press them, it says so, and where to turn it on.
+- Batteries on a rail: the bars no longer reach the edge of the rail, and the icons stay large enough to see. On a rail at the top or the bottom, the devices stand side by side with their icons, where the list had bars without icons and the ring said "Too small".
+- On a full rail every widget gets more room now, and the keys are shorter for it. Before, only the widgets gave way. A key gives down to 48 px, then the widgets give again, and only when that is not enough a key goes down to 40 px.
+- Icons in the widgets of a rail at the side are at least 16 px large.
+- Press the batteries on a rail, and a window shows more about each device: its name, whether it is charging or not connected, and how full it is. Those that had no room on the rail are there too. A touch that you chose yourself for the widget still does what you chose.
+- Whoever makes widgets: a touch on a widget that has `details` opens them when it stands on a rail. An arrangement in `pick` can be for a rail only: `"rail": "across"` for one that lies, `"down"` for one that stands.
 
 ## 2026.1227.5-beta.1, 27 December 2026
 

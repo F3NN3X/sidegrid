@@ -2,6 +2,7 @@
 // it too.
 import { type ReactNode, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Details as Spec } from "../../formats/types";
+import type { Deed } from "../actions/key";
 import { useListed } from "../elements/list/list";
 import { Line } from "../elements/text/text";
 import type { Answer } from "../fit/card";
@@ -23,6 +24,8 @@ interface Given {
   /** The card's own room, and what decides a size there. */
   box: Room;
   of: string;
+  /** A rail is too narrow to read more in: it opens over the page, and stays there until it is closed. */
+  isOnRail: boolean;
   /** Has the card's own content step back while this is in its place. */
   covers: (isCovered: boolean) => void;
   draw: (scope: Scope) => ReactNode;
@@ -38,6 +41,20 @@ const STAYS = 20;
 
 const ALL = {};
 const idOf = ({ open }: Spec) => open.replace(/^my\./, "");
+
+/** Opens the details from a rail, where nothing in the card is large enough to be touched by itself: at the first there is. */
+export function useOpens(spec: Spec | undefined, scope: Scope, isOnRail: boolean): (() => Deed) | undefined {
+  const name = useId();
+  return useMemo(() => {
+    if (!spec || !isOnRail) return undefined;
+    const run = async () => {
+      const [first] = scope.now(new Rows(spec.from, ALL, scope, name).read).keys;
+      if (first !== undefined) scope.remember(idOf(spec), first);
+      return { isDone: true };
+    };
+    return () => ({ run });
+  }, [spec, scope, isOnRail, name]);
+}
 
 export function Details(given: Given) {
   const { spec, scope } = given;
@@ -113,13 +130,17 @@ function Rules({ spec, scope }: Given) {
 /** Where each had no room in its card, by what it is and how large the card is. */
 const roomless = new Set<string>();
 
-function One({ spec, scope, fitter, box, of, covers, draw, open }: Given & { open: string }) {
+function One({ spec, scope, fitter, box, of, isOnRail, covers, draw, open }: Given & { open: string }) {
   const id = idOf(spec);
   const body = useRef<HTMLDivElement>(null);
   const { rows, listed } = useListed(spec.from, ALL, scope);
-  const key = listed.keys.find((one) => one === open) ?? listed.keys.find((one) => safe(one) === safe(open));
+  const found = listed.keys.find((one) => one === open) ?? listed.keys.find((one) => safe(one) === safe(open));
+  // From a rail nobody chose this item, so what is open stays when the item goes, or when nothing is known for a moment.
+  const had = useRef(found);
+  if (found !== undefined) had.current = found;
+  const key = found ?? (isOnRail ? had.current : undefined);
   const place = `${of} ${box.width} ${box.height}`;
-  const [isOver, setOver] = useState(() => box.height < HEAD * 3 || roomless.has(place));
+  const [isOver, setOver] = useState(() => isOnRail || box.height < HEAD * 3 || roomless.has(place));
   const close = useCallback(() => scope.remember(id, ""), [scope, id]);
   const isThere = key !== undefined;
   useLayoutEffect(() => (isThere ? scope.opened.take(close) : undefined), [scope, close, isThere]);

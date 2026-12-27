@@ -12257,6 +12257,14 @@
                 "minProperties": 1,
                 "description": "For cards smaller than this."
               },
+              "rail": {
+                "type": "string",
+                "enum": [
+                  "across",
+                  "down"
+                ],
+                "description": "Only on a rail: one that lies, along the top or the bottom (across), or one that stands (down)."
+              },
               "if": {
                 "$ref": "#/$defs/Condition",
                 "description": "Only about settings: a value that changes would make the layout jump."

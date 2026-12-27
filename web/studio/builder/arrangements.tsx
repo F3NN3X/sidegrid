@@ -22,6 +22,7 @@ import {
   arrangementsOf,
   belowInWords,
   calledOf,
+  railInWords,
   removeArrangement,
   settingsForPick,
   VIEW,
@@ -59,7 +60,11 @@ export function Arrangements({ work, arranged, isOnPage, shown, onShow }: Props)
       ([which, title]) => (arranged.by[which as Which] === id ? [title] : []),
     );
   const whenOf = (one: Pick) => {
-    const parts = [belowInWords(one) && `on a card ${belowInWords(one)}`, one.if && `while ${inWords(one.if, tell)}`];
+    const parts = [
+      railInWords(one),
+      belowInWords(one) && `on a card ${belowInWords(one)}`,
+      one.if && `while ${inWords(one.if, tell)}`,
+    ];
     return parts.filter(Boolean).join(", and ");
   };
   return (
@@ -116,7 +121,7 @@ export function Arrangements({ work, arranged, isOnPage, shown, onShow }: Props)
                 widget={widget}
                 pick={one as Pick}
                 // One that says nothing of when can't be in the file.
-                onChange={(next) => (next.below || next.if) && onPicks(changeItem(one, at, next))}
+                onChange={(next) => (next.below || next.if || next.rail) && onPicks(changeItem(one, at, next))}
               />
             )}
           />
