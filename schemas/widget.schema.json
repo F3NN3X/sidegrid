@@ -342,7 +342,7 @@
         "$ref": "id.schema.json"
       },
       "description": "With a script: the drawings it makes, for the element draw.",
-      "maxItems": 24
+      "maxItems": 12
     }
   },
   "required": [

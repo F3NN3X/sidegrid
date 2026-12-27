@@ -29,7 +29,8 @@ const lend = (values) => {
   window.fetch = async (path, options) => {
     const answer = await real(path, options);
     if (!/^\/api\/live(\?|$)/.test(new URL(path, location.href).pathname) || !answer.body) return answer;
-    const more = `event: values\ndata: ${JSON.stringify({ at: Date.now(), set: values })}\n\n`;
+    const more = (set) =>
+      new TextEncoder().encode(`event: values\ndata: ${JSON.stringify({ at: Date.now(), set })}\n\n`);
     let isLent = false;
     const lending = new TransformStream({
       transform(part, out) {
@@ -37,7 +38,8 @@ const lend = (values) => {
         const text = new TextDecoder().decode(part);
         if (isLent || !text.includes("event: values") || !text.endsWith("\n\n")) return;
         isLent = true;
-        out.enqueue(new TextEncoder().encode(more));
+        out.enqueue(more(values));
+        window.say = (set) => out.enqueue(more(set));
       },
     });
     return new Response(answer.body.pipeThrough(lending), { status: answer.status, headers: answer.headers });
@@ -138,8 +140,8 @@ test("a cover behind it is as it was, or as the card says, or as faint as the te
   const screen = {
     format: 1,
     title: "Covers",
-    size: { width: 640, height: 480 },
-    grid: { columns: 1, rows: 4, gap: 0, pad: 0 },
+    size: { width: 640, height: 600 },
+    grid: { columns: 1, rows: 5, gap: 0, pad: 0 },
     theme: "sidegrid/classic",
     pages: [
       {
@@ -150,6 +152,7 @@ test("a cover behind it is as it was, or as the card says, or as faint as the te
           card("said", 1, { ground: "cover" }, { dim: 30, blur: 4 }),
           card("light", 2, { ground: "cover", covered: 0 }),
           card("none", 3, { ground: "none", look: "cover" }),
+          card("follows", 4, { ground: "picture", picture: "{media.cover}", covered: 0 }),
         ],
       },
     ],
@@ -175,6 +178,8 @@ test("a cover behind it is as it was, or as the card says, or as faint as the te
   expect(light.opacity).toBeGreaterThan(0.2);
   expect(light.opacity).toBeLessThan(0.6);
   expect(await seen("none")).toBeUndefined();
+  // One of the user's own can follow a value.
+  await expect.poll(async () => (await seen("follows"))?.isMoved).toBe(true);
 
   // One place for it: what a card has of its own stands beside only where it has any.
   const own = page.getByText("Picture behind it");
@@ -186,4 +191,21 @@ test("a cover behind it is as it was, or as the card says, or as faint as the te
   await page.getByRole("button", { name: "Use only Background" }).click();
   await expect(own).toHaveCount(0);
   await expect.poll(async () => (await seen("said"))?.filter).toBe("blur(28px)");
+  await page.getByRole("button", { name: "Undo (Ctrl+Z)" }).click();
+  await expect(own).toBeVisible();
+  await expect.poll(async () => (await seen("said"))?.filter).toBe("blur(4px)");
+
+  // Switched off while it moves, it lies as it did before.
+  await page.locator('button[data-card="light"]').click();
+  const moves = page.getByRole("region", { name: "Background" }).getByRole("switch", { name: /^Moves slowly/ });
+  const layer = page.locator('.host:not([role=radiogroup] .host) .card[data-card="light"] .backdrop');
+  await moves.click();
+  await expect(layer).toHaveAttribute("data-drift", "");
+  await moves.click();
+  await expect(layer).not.toHaveAttribute("data-drift");
+
+  // One that doesn't come takes with it what the text had to be on the one before.
+  await page.evaluate(() => window.say({ "media.cover": "/api/picture/gone" }));
+  await expect.poll(() => seen("follows")).toBeUndefined();
+  await expect(page.locator(".host:not([role=radiogroup] .host) .body[data-over]")).toHaveCount(0);
 });

@@ -5,7 +5,7 @@ import type { Palette } from "../../theme/colors";
 import { readableShare, type Tones, through, tonesOf } from "../../theme/ground";
 import { overName, putOver } from "../../theme/over";
 import { middleOf } from "../../theme/paint";
-import { Shown } from "../../theme/pictures";
+import { Shown, valueIn } from "../../theme/pictures";
 import { readable } from "../../theme/sheet";
 import type { Whole } from "../../theme/whole";
 import type { Look } from "../../values/readers";
@@ -111,8 +111,8 @@ interface Props {
  * card covers of it, more is covered as soon as the text needs that.
  */
 export function BackdropLayer({ spec, own, scope, isOfCard = false }: Props) {
-  const said = useRef(own);
-  said.current = own;
+  const ofCard = useRef(own);
+  ofCard.current = own;
   /** What its reader asks for, to run again when something here is another. */
   const key = useMemo(() => `backdrop ${++last}`, []);
   const ref = useMemo(
@@ -126,11 +126,14 @@ export function BackdropLayer({ spec, own, scope, isOfCard = false }: Props) {
       const again = () => scope.changed([key]);
       const lookAt = looking(again);
       let there: string | undefined;
+      let hasMoved = false;
       const shown = new Shown(scope.source, (now) => {
         there = now?.url;
         if (now) return again();
         picture.removeAttribute("src");
         mark(node, "data-there", undefined);
+        // What the text had to be on the one before isn't so any more.
+        write();
       });
 
       /** How much of it is seen, and what the text then stands on. Undefined: nobody has looked at it yet. */
@@ -151,17 +154,22 @@ export function BackdropLayer({ spec, own, scope, isOfCard = false }: Props) {
       const stop = scope.add((look: Look) => {
         look.own(key);
         const way = ways.find(({ holds }) => holds(look));
-        const { value, isOld } = way?.read(look) ?? {};
+        const { value: said, isOld: isSaidLongAgo } = way?.read(look) ?? {};
+        // A picture of the user's own can follow a value.
+        const inside = typeof said === "string" ? valueIn(said) : undefined;
+        const value = inside ? look.live(inside) : said;
+        const isOld = inside ? look.isOld(inside) : isSaidLongAgo;
         const name = typeof value === "string" && value !== "" ? value : undefined;
         mark(node, "data-wanted", name);
         shown.show(name);
         mark(node, "data-old", isOld ? "" : undefined);
         // One that moves only while something holds stays where it is meanwhile, and goes on from there.
-        const rests = node.hasAttribute("data-drift") && typeof way?.spec.drift === "object" ? "rests" : undefined;
-        mark(node, "data-drift", way?.drifts(look) ? "" : rests);
+        const isMoving = way?.drifts(look) === true;
+        hasMoved = isMoving || (hasMoved && typeof way?.spec.drift === "object");
+        mark(node, "data-drift", isMoving ? "" : hasMoved ? "rests" : undefined);
         if (!way || !name || !there) return write();
 
-        const mine = said.current ?? {};
+        const mine = ofCard.current ?? {};
         const { dim, blur = 0, color = 100, middle } = way.numbers(look);
         // A blur that the card says is as it was before a widget could say one.
         const isOwn = mine.blur !== undefined;

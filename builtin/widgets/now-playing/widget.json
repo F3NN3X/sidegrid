@@ -504,13 +504,13 @@
       "if": { "value": "set.look", "is": ["card", "record", "tall", "vinyl"] },
       "use": "short"
     },
-    { "below": { "width": 520, "height": 140 }, "if": { "value": "set.look", "is": ["card", "tall"] }, "use": "low" },
+    { "below": { "width": 420, "height": 140 }, "if": { "value": "set.look", "is": ["card", "tall"] }, "use": "low" },
     {
-      "below": { "width": 520, "height": 140 },
+      "below": { "width": 420, "height": 140 },
       "if": { "value": "set.look", "is": ["record", "vinyl"] },
       "use": "low-record"
     },
-    { "below": { "width": 520, "height": 140 }, "if": { "value": "set.look", "is": "cover" }, "use": "low-cover" },
+    { "below": { "width": 420, "height": 140 }, "if": { "value": "set.look", "is": "cover" }, "use": "low-cover" },
     {
       "below": { "height": 140 },
       "if": { "value": "set.look", "is": ["card", "record", "tall", "vinyl", "cover"] },
@@ -780,10 +780,10 @@
         {
           "col": [
             { "text": "{media.app}", "style": "label", "if": { "all": ["set.player", "media.app"] }, "drop": 7 },
-            { "text": "{media.title}", "style": "title", "size": "L", "if": "!set.beat" },
+            { "text": "{media.title}", "style": "title", "size": "M", "if": "!set.beat" },
             {
               "row": [
-                { "text": "{media.title}", "style": "title", "size": "L", "grow": 1 },
+                { "text": "{media.title}", "style": "title", "size": "M", "grow": 1 },
                 {
                   "spectrum": "audio.spectrum",
                   "bands": 4,
@@ -812,8 +812,7 @@
               "text": "{media.artist}",
               "style": "label",
               "size": "M",
-              "if": { "all": ["set.artist", "media.artist"] },
-              "drop": 2
+              "if": { "all": ["set.artist", "media.artist"] }
             },
             { "text": "{media.album}", "style": "label", "if": { "all": ["set.album", "media.album"] }, "drop": 6 },
             {
@@ -935,7 +934,7 @@
             }
           ],
           "grow": 1,
-          "gap": 4,
+          "gap": 2,
           "justify": "center"
         },
         {
@@ -3101,8 +3100,7 @@
               "text": "{media.artist}",
               "style": "label",
               "size": "M",
-              "if": { "all": ["set.artist", "media.artist"] },
-              "drop": 2
+              "if": { "all": ["set.artist", "media.artist"] }
             },
             { "text": "{media.album}", "style": "label", "if": { "all": ["set.album", "media.album"] }, "drop": 6 },
             {
