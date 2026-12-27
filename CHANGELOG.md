@@ -1,6 +1,6 @@
 # What is new in Sidegrid
 
-## Next
+## 2026.1227.1-beta.1, 27 December 2026
 
 - The sensors of your PC can come from InfoPanel 2 too. Press **Connect InfoPanel 2** under Data sources, and paste the link that InfoPanel prints when you start it from a terminal. Sidegrid makes itself a key from it that can only read. A sensor that Rust Panel has too has the same name, so your screens go on. Rust Panel stays the main one when both run. InfoPanel 1.x can't do this.
 - Codex' limits can be asked for from Codex itself, as Claude's can: Data sources, Coding agents, "Start Codex and ask for its limits". It is off until you press that. Codex signs in by itself, and Sidegrid never sees its login.
