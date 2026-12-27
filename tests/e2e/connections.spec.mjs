@@ -39,7 +39,11 @@ test("a connection is added, asks for its key again at another address, and goes
   await expect(form.getByRole("alert")).toContainText("OBS doesn't answer");
   await form.getByRole("button", { name: "Save" }).click();
   await expect(form).toBeHidden();
+  // It isn't running on this PC, so there is nothing to do.
   await expect(row).toContainText("OBS doesn't answer");
+  await expect(row).toContainText("Not running");
+  const quiet = page.getByRole("list", { name: "Gives nothing now" });
+  await expect(quiet.getByRole("listitem", { name: "OBS Studio" })).toBeVisible();
 
   // Anywhere on its card, and with the keys. It is marked for as long as its form is there.
   await expect(row.getByRole("button")).toHaveCount(1);

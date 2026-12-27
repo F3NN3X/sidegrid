@@ -20,11 +20,14 @@ export const DOTS: Record<WireConnection["state"], State> = {
   out: "warn",
   wrong: "bad",
 };
+const NOT_RUNNING = "Not running";
+const STOPPED = "Gives nothing";
+const GONE = "It isn't there now.";
 /** Where the sentence stands under it. */
 const SHORT = { ...WORDS, key: "Needs its key", out: "Signed out" };
 
-/** needs: the user has to do something first. */
-export type Group = "needs" | "connected" | "free";
+/** needs: the user has to do something first. quiet: it gives nothing now, and nothing has to be done about it. */
+export type Group = "needs" | "connected" | "quiet" | "free";
 
 /** What a press on it opens. */
 export type Opens =
@@ -43,7 +46,6 @@ export interface Shown {
   word?: string;
   about?: string;
   help?: string;
-  isFlat?: boolean;
   opens: Opens;
 }
 
@@ -95,50 +97,62 @@ interface Asked {
   counts: ReadonlyMap<string, number>;
   states: Readonly<Record<string, WireSourceState>>;
   known: Known;
+  /** The sources of programs that say of themselves that they aren't running. */
+  away?: ReadonlySet<string>;
   /** Whether the coding agents are switched on. */
   agentsOn?: boolean;
 }
 
 function ofConnection(connection: WireConnection, asked: Asked): Shown {
-  const { id, title, for: of, state, say, signIn } = connection;
-  const kind = asked.known.kinds.find((one) => one.for === of);
+  const { id, title, for: of, state, say, signIn, away } = connection;
+  const what = asked.known.kinds.find((one) => one.for === of)?.title ?? of;
   const source = sourceOf(connection, asked.known, asked.sources);
   const count = source && state === "ok" ? asked.counts.get(source.id) : undefined;
+  // The source can have stopped behind it, for all that are connected to it.
+  const reader = (source ?? asked.sources.find((one) => one.id === of))?.reader;
+  const behind = reader ? asked.states[reader] : undefined;
+  const isStopped = state === "ok" && behind?.state === "stopped";
+  const one = { id: `connection ${id}`, title, icon: iconOf(of), opens: { is: "connection", id, for: of } } as const;
+  const named = what !== title ? what : undefined;
+  if (state === "off") return { ...one, group: "quiet", state: "none", word: SHORT.off, about: named };
+  if (away)
+    return {
+      ...one,
+      group: "quiet",
+      state: "none",
+      word: NOT_RUNNING,
+      about: [named, say].filter(Boolean).join(" · "),
+    };
+  if (isStopped)
+    return { ...one, group: "needs", state: "warn", word: STOPPED, about: named, help: behind.say ?? GONE };
   const isNeeded = DOTS[state] === "warn" || DOTS[state] === "bad" || (state === "waiting" && signIn);
-  const what = kind?.title ?? of;
   return {
-    id: `connection ${id}`,
+    ...one,
     group: isNeeded ? "needs" : "connected",
-    title,
-    icon: iconOf(of),
     state: DOTS[state],
     word: SHORT[state],
-    about: [what !== title && what, count && valuesIn(count)].filter(Boolean).join(" · ") || undefined,
+    about: [named, count && valuesIn(count)].filter(Boolean).join(" · ") || undefined,
     help: say ?? (isNeeded ? WORDS[state] : undefined),
-    isFlat: state === "off",
-    opens: { is: "connection", id, for: of },
   };
 }
 
-function ofSource(source: WireSource, { counts, states }: Asked): Shown {
+function ofSource(source: WireSource, { counts, states, away }: Asked): Shown {
   const { id, title, hidden, reader } = source;
   const state = reader ? states[reader] : undefined;
   const one = { id: `source ${id}`, title, icon: iconOf(id), opens: { is: "source", id } } as const;
   if (state?.state === "stopped")
     return {
       ...one,
-      ...{ group: "needs", state: "warn", word: "Gives nothing" },
-      help: state.say ?? "It isn't there now.",
+      ...{ group: "needs", state: "warn", word: STOPPED },
+      help: state.say ?? GONE,
     };
+  if (away?.has(id)) return { ...one, group: "quiet", state: "none", word: NOT_RUNNING };
   if (state?.state === "ok") {
     const about = [valuesIn(counts.get(id) ?? 0), hidden && "hidden where one is chosen"].filter(Boolean).join(" · ");
     return { ...one, group: "connected", state: "ok", word: "Works", about, help: state.note };
   }
-  return {
-    ...one,
-    ...{ group: "connected", state: "none", isFlat: true },
-    ...(reader ? { word: "Waiting" } : { word: "Not here", about: "Nothing reads it on this PC" }),
-  };
+  if (reader) return { ...one, group: "connected", state: "none", word: "Waiting" };
+  return { ...one, group: "quiet", state: "none", word: "Not here", about: "Nothing reads it on this PC" };
 }
 
 const ofKind = ({ for: of, title }: WireConnectionKind): Shown => ({

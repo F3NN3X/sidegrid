@@ -41,6 +41,23 @@ it("puts what needs the user first, and gives each connection one card with what
   ]);
 });
 
+it("keeps apart what only isn't running, and says when a source stopped behind its connection", () => {
+  const say = "OBS doesn't answer.";
+  const connections = [one("Here", "obs", "wrong", { away: true, say }), one("Home", "calendar", "off")];
+  const all = asked(connections, { away: new Set(["clock"]) });
+  const now = said(cardsOf(all, true));
+  expect(now).toContain(`Here | quiet | OBS Studio · ${say}`);
+  expect(now).toContain("Home | quiet | Calendar");
+  expect(now).toContain("clock | quiet");
+  // On another PC it can be the address or the network: the user has to look.
+  const far = said(cardsOf(asked([one("Far", "obs", "wrong", { say })]), true));
+  expect(far).toContain(`Far | needs | OBS Studio | ${say}`);
+  const stopped = asked([one("Home", "calendar", "ok")], {
+    states: { calendar: { state: "stopped" as const, say: "It ended." } },
+  });
+  expect(said(cardsOf(stopped, true))).toContain("Home | needs | Calendar | It ended.");
+});
+
 it("shows what the sensors can come from only where they have no place of their own", () => {
   const has = (isApart: boolean) => cardsOf(asked([]), isApart).some(({ title }) => title === "InfoPanel 2");
   expect([has(true), has(false)]).toEqual([false, true]);

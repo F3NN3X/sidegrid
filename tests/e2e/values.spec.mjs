@@ -85,3 +85,37 @@ test("groups are folded and found again, and a number has a line", async ({ page
   await page.getByRole("button", { name: "Name or hide it" }).click();
   await expect(page.getByRole("complementary", { name: "Details" })).toContainText("Offer its values");
 });
+
+test("the list stays where it is when the group of a chosen value is folded and unfolded", async ({ page }) => {
+  await server.kill();
+  const token = await server.start();
+  await page.goto(server.studio("sources/values"));
+  await giveToken(page, token);
+  const list = page.getByRole("table", { name: "Values" }).locator("tbody");
+  const header = page.getByRole("table", { name: "Values" }).getByRole("button", { name: /^This PC \d+$/ });
+  const chosen = page.locator('[aria-current="true"] [data-tip]');
+  await expect(header).toBeVisible();
+  await list.evaluate((node) => node.scrollTo(0, 34 * 45));
+  await page.locator('[aria-rowindex="50"] button').click();
+  const id = await chosen.getAttribute("data-tip");
+  await list.evaluate((node) => node.scrollTo(0, 0));
+  for (const isOpen of ["false", "true"]) {
+    await header.press("Enter");
+    await expect(header).toHaveAttribute("aria-expanded", isOpen);
+    await expect(header).toBeFocused();
+  }
+  // Nor when a search that hid it ends.
+  const search = page.getByRole("searchbox", { name: "Search the values" });
+  await search.fill("nothing has this name");
+  await expect(list).toBeHidden();
+  await search.fill("");
+  await expect(header).toBeVisible();
+  expect(await list.evaluate((node) => node.scrollTop)).toBe(0);
+  // One that is chosen from somewhere else is still looked for.
+  await page.evaluate((to) => {
+    location.hash = `sources/values/open/${to}`;
+  }, "now");
+  await expect(chosen).toHaveAttribute("data-tip", "now");
+  await expect(chosen).toBeInViewport();
+  expect(id).not.toBe("now");
+});

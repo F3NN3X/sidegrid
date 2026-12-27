@@ -114,6 +114,11 @@
   white-space: nowrap;
 }
 
+.flat .about {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 /* Below the icon and not beside it: a sentence needs the room. */
 .help {
   margin-top: 6px;

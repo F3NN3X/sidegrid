@@ -129,28 +129,19 @@ interface ListProps {
   chosen?: string;
   onChoose: (id: string) => void;
   onFold: (id: string) => void;
+  /** Another number each time a history was cleared: the lines begin again. */
+  cleared: number;
 }
 
 /** By itself, so that scrolling draws nothing else again. */
-const List = memo(function List({ rows, lines, chosen, onChoose, onFold }: ListProps) {
+const List = memo(function List({ rows, lines, chosen, onChoose, onFold, cleared }: ListProps) {
   const live = theLive();
   const [first, last] = useInView(rows, lines.length, HEIGHT);
   const inView = lines.slice(first, last);
   useFollowed(inView.flatMap((one) => (one.is === "value" ? [one.id] : [])));
-  useTraces(rows, lines, HEIGHT);
+  useTraces(rows, lines, HEIGHT, cleared);
   useTick();
   const written = useWritten();
-  const at = useMemo(() => lines.findIndex((one) => one.is === "value" && one.id === chosen), [lines, chosen]);
-  // One that was chosen from somewhere else can be far down.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only another choice moves what is seen.
-  useEffect(() => {
-    const own = rows.current;
-    if (at < 0 || !own) return;
-    const [top, bottom] = [at * HEIGHT, (at + 1) * HEIGHT];
-    if (top < own.scrollTop) own.scrollTop = top;
-    else if (bottom > own.scrollTop + own.clientHeight) own.scrollTop = bottom - own.clientHeight;
-  }, [chosen, at < 0]);
-
   return (
     <table className={styles.values} aria-label="Values" aria-rowcount={lines.length + 1}>
       <thead>
@@ -200,7 +191,6 @@ interface Props {
   onAbout: () => void;
   chosen?: string;
   onChoose: (id: string) => void;
-  /** Another number each time a history was cleared: what is drawn of it begins again. */
   cleared: number;
 }
 
@@ -245,15 +235,29 @@ export function Values({ list, source, onSource, onAbout, chosen, onChoose, clea
     [change],
   );
   const groups = useMemo(() => new Set(all.flatMap(groupsOf)), [all]);
-  // One that was chosen from somewhere else can be in a group that is folded.
-  const own = all.find(({ id }) => id === chosen);
-  const isKnown = own !== undefined;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only another choice unfolds anything.
+  // One that was chosen from somewhere else can be in a group that is folded, and far down. It is looked for once: whatever is folded or
+  // searched after that, the list stays where the user has it.
+  const unfolded = useRef<string>(undefined);
+  const sought = useRef<string>(undefined);
   useEffect(() => {
-    if (!own) return;
-    const its = groupsOf(own);
+    const own = all.find(({ id }) => id === chosen);
+    if (unfolded.current === chosen || (chosen !== undefined && !own)) return;
+    unfolded.current = chosen;
+    const its = own ? groupsOf(own) : [];
     change((now) => (its.some((id) => now.has(id)) ? new Set([...now].filter((id) => !its.includes(id))) : now));
-  }, [chosen, isKnown]);
+  }, [chosen, all, change]);
+  useEffect(() => {
+    if (chosen === undefined) sought.current = undefined;
+    const own = rows.current;
+    if (sought.current === chosen || !own) return;
+    const at = lines.findIndex((one) => one.is === "value" && one.id === chosen);
+    if (at < 0) return;
+    sought.current = chosen;
+    const [top, bottom] = [at * HEIGHT, (at + 1) * HEIGHT];
+    if (top < own.scrollTop) own.scrollTop = top;
+    else if (bottom > own.scrollTop + own.clientHeight) own.scrollTop = bottom - own.clientHeight;
+  }, [chosen, lines]);
+
   const chips: Chip<string>[] = every.flatMap(({ id, title, hidden, values }) => {
     if (values.length === 0) return [];
     const tip = hidden ? "Hidden where a value is chosen" : undefined;
@@ -311,7 +315,7 @@ export function Values({ list, source, onSource, onAbout, chosen, onChoose, clea
           <Button onClick={() => search("")}>Show all</Button>
         </Empty>
       ) : (
-        <List key={cleared} rows={rows} lines={lines} chosen={chosen} onChoose={onChoose} onFold={fold} />
+        <List cleared={cleared} rows={rows} lines={lines} chosen={chosen} onChoose={onChoose} onFold={fold} />
       )}
     </section>
   );

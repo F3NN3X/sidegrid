@@ -262,6 +262,36 @@ export const states = [
     until: text("Bergen"),
   },
   {
+    // Nothing has to be done about any of these.
+    name: "quiet",
+    answers: {
+      "/api/live": {
+        events: doing(
+          { "sensor-api": { state: "ok" }, clock: { state: "ok" }, wavelink: { state: "ok" }, audio: { state: "ok" } },
+          { "wavelink.connected": false },
+        ),
+      },
+      "/api/values": (all) => ({
+        ...all,
+        sources: all.sources.map((one) => (["wavelink", "audio"].includes(one.id) ? { ...one, reader: one.id } : one)),
+      }),
+      "/api/connections": {
+        connections: [
+          connections[1],
+          {
+            ...connections[0],
+            state: "wrong",
+            away: true,
+            say: "OBS doesn't answer. It may not be running, or its websocket server is off.",
+          },
+          connections[3],
+        ],
+      },
+      "/api/sensor-programs": { programs: [main] },
+    },
+    until: text("Gives nothing now"),
+  },
+  {
     name: "source",
     until: text("Clock"),
     act: async (p) => {

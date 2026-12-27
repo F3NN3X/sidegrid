@@ -71,7 +71,7 @@ pub use notices::Notices;
 pub use obs::Obs;
 pub use onair::OnAir;
 pub use ping::Ping;
-pub use reading::{Command, Described, Kind, Notice, Reading, State, Stop, finite};
+pub use reading::{Command, Described, Kind, NOT_RUNNING, Notice, Reading, State, Stop, finite};
 pub use recorder::Recorder;
 pub use run::{Asks, Running, start};
 /// InfoPanel 2: what its connection belongs to, the secret in it, and how that is made from what somebody pastes.

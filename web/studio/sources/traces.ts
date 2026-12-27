@@ -33,15 +33,21 @@ interface Trace {
 
 /**
  * Draws the last minute of the numbers that are seen, each as one line, into the cell that has its id as `data-trace`. While the list is
- * scrolled nothing is drawn and nothing is asked for.
+ * scrolled nothing is drawn and nothing is asked for. With another `cleared` all of them begin again.
  */
-export function useTraces(list: RefObject<HTMLElement | null>, lines: readonly Line[], height: number) {
+export function useTraces(
+  list: RefObject<HTMLElement | null>,
+  lines: readonly Line[],
+  height: number,
+  cleared: number,
+) {
   const now = useRef(lines);
   const soon = useRef(() => {});
   useLayoutEffect(() => {
     now.current = lines;
   });
   const isThere = lines.length > 0;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: what was read before is forgotten for each.
   useEffect(() => {
     const own = isThere ? list.current : null;
     if (!own) return;
@@ -106,7 +112,7 @@ export function useTraces(list: RefObject<HTMLElement | null>, lines: readonly L
       own.removeEventListener("scroll", rest);
       for (const { stop } of traces.values()) stop();
     };
-  }, [list, isThere, height]);
+  }, [list, isThere, height, cleared]);
   // Others are seen after it was searched or folded.
   // biome-ignore lint/correctness/useExhaustiveDependencies: for each of them.
   useEffect(() => soon.current(), [lines]);

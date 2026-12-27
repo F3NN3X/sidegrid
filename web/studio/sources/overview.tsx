@@ -7,6 +7,7 @@ import { Icon } from "../../ui/icon.tsx";
 import { Empty, Note } from "../../ui/note.tsx";
 import { Parts } from "../../ui/parts.tsx";
 import { go } from "../frame/address.ts";
+import { theLive } from "../live.ts";
 import type { Known } from "../pick/connection/known.ts";
 import { IconSign } from "../pick/icon/icon.tsx";
 import type { OpenForm } from "../pick/sensors/form.tsx";
@@ -37,10 +38,32 @@ function useAgentsOn(): boolean | undefined {
   return on;
 }
 
-type Filter = "all" | Group;
+/** What says by a value whether its program runs: its source goes on without it. */
+const SAYS: readonly [source: string, value: string][] = [["wavelink", "wavelink.connected"]];
+
+function useAway(): ReadonlySet<string> {
+  const [away, setAway] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    const ends = SAYS.map(([source, value]) =>
+      theLive().listen(value, (_, is) =>
+        setAway((now) => {
+          if ((is === false) === now.has(source)) return now;
+          return new Set(is === false ? [...now, source] : [...now].filter((one) => one !== source));
+        }),
+      ),
+    );
+    return () => {
+      for (const end of ends) end();
+    };
+  }, []);
+  return away;
+}
+
+type Filter = "all" | Exclude<Group, "quiet">;
 const GROUPS: readonly { value: Group; title: string; lead?: string }[] = [
   { value: "needs", title: "Needs you" },
   { value: "connected", title: "Connected" },
+  { value: "quiet", title: "Gives nothing now" },
   {
     value: "free",
     title: "Not connected yet",
@@ -92,6 +115,7 @@ function isOn(opens: Opens, { open, source }: Chosen): boolean {
 export function Overview({ list, known, said, chosen, onChoose, onSensors }: Props) {
   const states = useStates();
   const agentsOn = useAgentsOn();
+  const away = useAway();
   const [typed, setTyped] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const counts = useMemo(() => {
@@ -103,7 +127,7 @@ export function Overview({ list, known, said, chosen, onChoose, onSensors }: Pro
   const hasSensors = sources.length < list.sources.length;
   const isFound = finds(typed);
   const titleOf = ({ opens }: Shown) => "for" in opens && known.kinds.find((kind) => kind.for === opens.for)?.title;
-  const cards = cardsOf({ sources, counts, states, known, agentsOn }, hasSensors).filter((one) =>
+  const cards = cardsOf({ sources, counts, states, known, away, agentsOn }, hasSensors).filter((one) =>
     isFound(one.title, titleOf(one) || undefined),
   );
   /** The sensors are one more of them. */
@@ -168,6 +192,7 @@ export function Overview({ list, known, said, chosen, onChoose, onSensors }: Pro
                 <Card
                   key={id}
                   {...one}
+                  isFlat={value === "quiet"}
                   icon={<IconSign icon={icon} />}
                   hint={hintOf(opens)}
                   on={isOn(opens, chosen)}
