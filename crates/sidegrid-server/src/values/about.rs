@@ -301,7 +301,9 @@ pub fn list(
     there: impl Fn(&str) -> Vec<String>,
 ) -> Value {
     let (mut sources, mut values) = (Vec::new(), Vec::new());
-    for (id, source) in embedded_sources() {
+    // Rust Panel has a file only for its key: what it says is in the files of the sensors.
+    let listed = embedded_sources().iter();
+    for (id, source) in listed.filter(|(id, _)| id != sidegrid_sources::rust_panel::ID) {
         let reader = readers
             .iter()
             .find(|(_, fills)| fills.contains(&id.as_str()));

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "WireTried",
-  "description": "The answer to POST /api/connection-try. Nothing is saved.",
+  "description": "The answer to POST /api/connection-try and POST /api/sensor-try. Nothing is saved.",
   "type": "object",
   "properties": {
     "ok": {
@@ -15,6 +15,10 @@
       "type": "string",
       "pattern": "^sha256:[0-9a-f]{64}$",
       "description": "The fingerprint of the certificate the server shows, when that is why it isn't asked. The user can accept it."
+    },
+    "pairs": {
+      "type": "boolean",
+      "description": "Rust Panel there wants a code, which it shows on its own PC. PUT /api/rust-panel takes it."
     }
   },
   "required": [

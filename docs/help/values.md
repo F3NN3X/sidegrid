@@ -27,7 +27,7 @@ Switch **Offer its values** off, and its values aren't in the list any more wher
 
 Under [Data sources](studio:sources), **Sensors of this PC** has three choices. Beside each stands how it is doing. What you choose is saved and used at once.
 
-- **Rust Panel**: its sensors, and no others. **Change** is for a Rust Panel on another PC: choose **Another PC**, type its address, and press **Save**. **Try** says first whether it answers.
+- **Rust Panel**: its sensors, and no others. **Change** is for a Rust Panel on another PC: choose **Another PC**, type its address, and press **Save**. **Try** says first whether it answers. See [Rust Panel on another PC](#from-rust-panel-on-another-pc).
 - **InfoPanel 2**: its sensors, and no others. It has to be connected once, see below. When it isn't yet, its form opens, and your choice counts once that is saved.
 - **Found by itself**: whichever answers on this PC, Rust Panel first. It is so until you choose.
 
@@ -36,6 +36,20 @@ When the one you chose doesn't answer and the other does, Sidegrid says so, with
 Rust Panel stands under [Connections](studio:sources/connections) too, beside InfoPanel 2. Once you save its form, it is the one that is chosen. The choice is also in [Settings › Network](settings:network), as an address.
 
 When your PC has several processors, graphics cards or network adapters, **Which one Auto means** says which one a widget shows that has **Auto** chosen. Left at Auto, Sidegrid takes the first processor, and the graphics card and the network adapter that do the most.
+
+### From Rust Panel on another PC
+
+Rust Panel lets another PC in with a code. An older Rust Panel has none, and goes on working without one.
+
+1. On the other PC, open the settings of Rust Panel, **Data API**, and press **Let a PC in**. It shows six letters, which are good for five minutes and once.
+2. Here, under [Data sources](studio:sources), press **Change** beside Rust Panel, choose **Another PC** and type its address.
+3. Press **Try** or **Save**. When Rust Panel there wants a code, a field for it opens. Type the letters and press **Save**.
+
+Rust Panel gives Sidegrid a key for the code. It is kept encrypted, goes only to that address, and is never shown again. The readings themselves travel unencrypted, and the key with them, so do this only in your own network.
+
+- **It doesn't let this PC in any more**: somebody pressed **Take back** there. Press **Enter a code** beside Rust Panel, and type a new one.
+- **The right code isn't taken either**: after three wrong ones Rust Panel wants a new code. Get one there and try again.
+- **When you choose InfoPanel 2 and come back**, the address is still there, with its key. When you save another address for Rust Panel, or **This PC**, Sidegrid forgets the key. To end it on the other side too, press **Take back** in Rust Panel.
 
 ### From InfoPanel 2
 

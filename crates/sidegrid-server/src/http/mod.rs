@@ -44,6 +44,7 @@ mod report;
 mod reset;
 mod rounds;
 mod rules;
+mod rust_panel;
 mod sensors;
 mod setup;
 mod starts;

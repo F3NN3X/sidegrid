@@ -76,10 +76,15 @@ pub use recorder::Recorder;
 pub use run::{Asks, Running, start};
 /// InfoPanel 2: what its connection belongs to, the secret in it, and how that is made from what somebody pastes.
 pub mod infopanel {
-    pub use crate::sensors::infopanel::{ID, KEY, LEFT, key_of};
+    pub use crate::sensors::infopanel::{ID, KEY, LEFT, PLACE, key_of};
+}
+/// Rust Panel on another PC: what its connection belongs to, the secret in it, and how that is had for a code.
+pub mod rust_panel {
+    pub use crate::sensors::rust_panel::{ID, KEY, key_of};
 }
 pub use sensors::{
-    Program as SensorProgram, SensorApi, attempt as try_sensors, programs as sensor_programs,
+    Program as SensorProgram, Refusal as SensorRefusal, SensorApi, attempt as try_sensors,
+    programs as sensor_programs,
 };
 pub use steam::Steam;
 pub use timer::TimerSource;

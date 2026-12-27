@@ -115,6 +115,20 @@ fn is_where(name: &str, value: &Value) -> bool {
 }
 
 impl Typed {
+    /// What is at this address, with nothing typed but these fields.
+    pub fn at(belongs: &str, address: &str, fields: Map<String, Value>) -> Self {
+        Self {
+            belongs: belongs.into(),
+            id: None,
+            version: None,
+            title: None,
+            address: Some(Secret::new(address)),
+            certificate: None,
+            fields,
+            secrets: BTreeMap::new(),
+        }
+    }
+
     /// A secret that was typed, for who makes another one of it before it is kept.
     pub fn secret(&self, name: &str) -> Option<&Secret> {
         self.secrets.get(name).filter(|s| !s.expose().is_empty())

@@ -12,7 +12,7 @@ use sidegrid_formats::types::{
     WireAddedConnection, WireConnectionOff, WirePlace, WirePlaces, WireRemovedConnection,
 };
 use sidegrid_sources::accounts::not_revoked;
-use sidegrid_sources::{Connection, Secret, infopanel};
+use sidegrid_sources::{Connection, Secret, infopanel, rust_panel};
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
@@ -49,7 +49,13 @@ impl From<Not> for Wrong {
 
 /// What was typed. Why it can't be read isn't said: that would have a part of it in it, and it can be a key.
 fn typed(body: &[u8]) -> Result<Typed, Wrong> {
-    serde_json::from_slice(body).map_err(|_| Wrong::of(StatusCode::BAD_REQUEST))
+    let typed: Typed =
+        serde_json::from_slice(body).map_err(|_| Wrong::of(StatusCode::BAD_REQUEST))?;
+    // It has a way of its own, where a code is traded for its key.
+    match typed.belongs == rust_panel::ID {
+        true => Err(Wrong::missing()),
+        false => Ok(typed),
+    }
 }
 
 /// Runs something that reads or writes the files where it holds up no other request.
@@ -72,7 +78,9 @@ pub async fn all(State(shared): App) -> Answer {
 
 pub async fn kinds(State(shared): App) -> Answer {
     let kinds = shared.values.saved.kinds();
-    let kinds: Vec<_> = kinds.all().map(|kind| kind.told()).collect();
+    // Rust Panel's own form asks for a code, and nobody has its key to type.
+    let kinds = kinds.all().filter(|kind| kind.belongs != rust_panel::ID);
+    let kinds: Vec<_> = kinds.map(|kind| kind.told()).collect();
     Ok(json(StatusCode::OK, &value!({ "kinds": kinds })))
 }
 

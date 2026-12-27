@@ -73,6 +73,7 @@ const called = (all) => ({
 const unsure = [{ kind: "screens", id: "mine/hall", title: "Hall" }];
 /** As the settings have it. It is only shown: nothing here asks it. */
 const RUST_PANEL = "http://127.0.0.1:39210";
+const FAR = "http://192.0.2.20:39210";
 const NO_DRIVER =
   "InfoPanel 2 has no temperature, clock and power of the processor, and no fans of the board: it isn't allowed to read them. Turn on “Read all sensors” in InfoPanel.";
 const says = (words) => (p) => p.getByText(words);
@@ -152,12 +153,36 @@ export const states = [
     answers: {
       "/api/sensor-programs": { programs: [main] },
       "/api/sensor-try": { ok: true, say: "Rust Panel 1.2 answers, with 312 readings." },
+      "/api/rust-panel": { paired: false },
     },
     until: says("Rust Panel 1.2 gives"),
     act: async (p) => {
       await button(alone(p), "Change where Rust Panel is").click();
       await button(p.getByRole("form"), "Try").click();
       await text("Rust Panel 1.2 answers, with 312 readings.")(p).waitFor();
+    },
+  },
+  {
+    // Rust Panel on another PC lets this one in no more.
+    name: "code",
+    answers: {
+      "/api/live": {
+        events: doing({
+          "sensor-api": {
+            state: "stopped",
+            code: "pair",
+            say: "Rust Panel doesn't let this PC in any more. Get a new code there.",
+          },
+        }),
+      },
+      "/api/sensor-programs": { programs: [{ address: FAR, main: true, answers: false }] },
+      "/api/files/settings": { format: 1, network: { data: { address: FAR } } },
+      "/api/rust-panel": { address: FAR, paired: true },
+    },
+    until: text("Enter a code"),
+    act: async (p) => {
+      await button(p, "Enter a code for Rust Panel").click();
+      await p.getByRole("form", { name: "Rust Panel" }).getByLabel("Code").waitFor();
     },
   },
   {

@@ -6,7 +6,7 @@ Press one, and its form opens on the right. Fill in what it asks, and press **Sa
 
 A package from the [Marketplace](studio:marketplace) can bring more kinds. They stand in the same list once it is installed. They never go to this PC itself, such as `localhost`. When a server doesn't take the name and the password you gave one of these, Sidegrid tries the same ones again only after half an hour, and then later each time, up to a day, so that the server doesn't lock you out. Corrected ones are tried at once.
 
-Rust Panel is in the list too, though it needs no key: see [Where the sensors come from](values.md#where-the-sensors-come-from).
+Rust Panel is in the list too, though it needs nothing on this PC, and on another one only a code: see [Where the sensors come from](values.md#where-the-sensors-come-from).
 
 <!-- made: connections -->
 

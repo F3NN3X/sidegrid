@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "title": "Rust Panel",
+  "about": "Where Rust Panel is on another PC, with the key that it gave for a code. Which program the sensors come from is in the settings.",
+  "connection": {
+    "title": "Rust Panel",
+    "address": "yours",
+    "fields": [
+      {
+        "type": "text",
+        "id": "path",
+        "title": "What comes after the address"
+      },
+      {
+        "type": "secret",
+        "id": "key",
+        "title": "Key"
+      }
+    ]
+  }
+}

@@ -4,8 +4,8 @@ use super::{
     Shared, agents, alerts, backups, connections, control, control_values, copies, copy, decks,
     display, displays, drafts, export, files, first_start, fonts, history, library, live, logs,
     market, monitors, network, outside_picture, own, packages, pages, pair, panel, parts,
-    plugin_picture, programs, report, reset, rules, sensors, setup, starts, status, ticket, uses,
-    values,
+    plugin_picture, programs, report, reset, rules, rust_panel, sensors, setup, starts, status,
+    ticket, uses, values,
 };
 use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
@@ -132,6 +132,7 @@ const CONNECTION_USES: &str = "/api/connections/{id}/uses";
 const SIGN_IN: &str = "/api/connections/{id}/sign-in";
 const KINDS: &str = "/api/connection-kinds";
 const TRY: &str = "/api/connection-try";
+const RUST_PANEL: &str = "/api/rust-panel";
 const DECK: &str = "/api/decks/{id}";
 const PACKAGES: &str = "/api/packages";
 const PACKAGE: &str = "/api/packages/{id}";
@@ -260,6 +261,8 @@ pub fn table() -> Vec<Route> {
             sensors::programs,
         ),
         route(Method::POST, "/api/sensor-try", ThisPc, sensors::attempt),
+        route(Method::GET, RUST_PANEL, ThisPc, rust_panel::get),
+        route(Method::PUT, RUST_PANEL, ThisPc, rust_panel::put),
         route(Method::POST, "/api/decks", ThisPc, decks::add),
         route(Method::PUT, DECK, ThisPc, decks::change),
         route(Method::DELETE, DECK, ThisPc, decks::forget),

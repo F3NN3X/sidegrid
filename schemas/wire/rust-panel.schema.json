@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireRustPanel",
+  "description": "GET /api/rust-panel: the address that Rust Panel had last, when that isn't its usual one on this PC. It is kept while the sensors come from another program. Which one they come from is network.data.address in the settings, and nothing here.",
+  "type": "object",
+  "properties": {
+    "address": {
+      "type": "string",
+      "description": "Left out: there is none."
+    },
+    "paired": {
+      "type": "boolean",
+      "description": "Rust Panel there gave this PC a key. The key itself is told to nobody."
+    }
+  },
+  "required": [
+    "paired"
+  ],
+  "additionalProperties": false
+}
