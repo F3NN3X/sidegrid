@@ -333,6 +333,7 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
               data-page={shown?.id}
               data-dark={isDark ? "" : undefined}
               data-calm={isCalm ? "" : undefined}
+              data-sharp={display.blur === false ? "" : undefined}
               data-bare={display.cursor === false ? "" : undefined}
               data-jumps={display.glide === false ? "" : undefined}
             >

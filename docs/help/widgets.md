@@ -20,7 +20,7 @@ A package can bring widgets that aren't in this list. Choose one under [Widgets]
 
 What values are now, with their lowest, average and highest of the last day.
 
-You choose: Values.
+You choose: Values, View.
 
 ### Status bar
 
@@ -235,7 +235,7 @@ You choose: Frames of, Lines at.
 
 Your Steam friends, with what they play and when they were last online.
 
-You choose: View, Only who is playing, Only who is online, Last online, How many there are, Order.
+You choose: View, First letters of the name, Only who is playing, Only who is online, Last online, How many there are, Order.
 
 ### Game
 
@@ -273,7 +273,7 @@ Your picture, status and level on Steam, and how many friends are there.
 
 What keeps the game from being faster: the processor, the graphics card, its memory, heat or power.
 
-You choose: Temperature of the graphics card, Graphics card is the limit from, Processor is the limit from, Graphics memory is full from.
+You choose: Temperature of the graphics card, Graphics card is the limit from, Processor is the limit from, Graphics memory is full from, Counts once it has lasted, The last 5 minutes.
 
 
 ## Time and weather
@@ -325,7 +325,7 @@ You choose: View, Days, Hours, Also show, Colours, Moving sky, Show, How strong,
 
 The newest messages of your stream chat, with who is who and those that name you picked out.
 
-You choose: Chat, Pick out messages with, Messages at most, Name colours.
+You choose: Chat, Pick out messages with, Messages at most, Name colours, Newest at the foot.
 
 ### On air
 

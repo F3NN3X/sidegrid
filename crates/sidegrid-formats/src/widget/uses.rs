@@ -39,6 +39,7 @@ pub(crate) fn uses(
     for text in ["idle", "hint"].map(|key| doc.get(key).and_then(Value::as_str)) {
         check.template(text.unwrap_or_default(), "");
     }
+    check.decides(&doc);
     check.settings(&doc);
     let reads = doc.get("reads").and_then(Value::as_array);
     for name in reads.into_iter().flatten().filter_map(Value::as_str) {
@@ -168,6 +169,9 @@ fn remembered(check: &mut Check<'_>, doc: &Value) {
             let set = object.get("remember").and_then(|set| set.get(id));
             names.extend(set.and_then(Value::as_str).map(str::to_string));
         });
+        let decided = doc.pointer(&format!("/decides/{id}/first"));
+        let words = decided.and_then(Value::as_array).into_iter().flatten();
+        names.extend(words.filter_map(|one| Some(one.get("say")?.as_str()?.to_string())));
         for name in names.iter().filter(|name| !name.contains('{')) {
             check.chosen_name(name, "");
         }

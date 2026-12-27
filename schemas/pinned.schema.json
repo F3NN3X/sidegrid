@@ -122,9 +122,9 @@
     },
     "scale": {
       "type": "number",
-      "description": "A little larger or smaller than the app would make it.",
+      "description": "Larger or smaller than the app would make it. Larger only as far as it has room: nothing goes for it, and no text gets smaller or is cut. What is drawn beside the text, such as a gauge or a bar, can get smaller. A card that is full stays as it is.",
       "minimum": 0.7,
-      "maximum": 1.5
+      "maximum": 2
     },
     "values": {
       "type": "object",

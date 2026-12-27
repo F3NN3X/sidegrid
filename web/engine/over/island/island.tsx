@@ -154,15 +154,13 @@ interface Given extends Reads {
   spec: Spec;
   show?: WireIslandShow;
   size: IslandSize;
-  /** Nothing behind it is blurred here. */
-  isSharp: boolean;
   /** Nothing of this display moves that doesn't have to. */
   isCalm: boolean;
   /** The page has none, or somebody has hidden it: it is only there for an agent that waits. */
   isAway?: boolean;
 }
 
-export function Island({ spec, show: told, size, isSharp, isCalm, isAway, ...reads }: Given) {
+export function Island({ spec, show: told, size, isCalm, isAway, ...reads }: Given) {
   const scope = useOwnScope("island", reads);
   const node = useRef<HTMLDivElement>(null);
   const [show, seen] = useSeen(told, scope.source);
@@ -188,7 +186,7 @@ export function Island({ spec, show: told, size, isSharp, isCalm, isAway, ...rea
     scope,
     useMemo(() => (look) => scope.worn(look), [scope]),
   );
-  const worn = useMemo(() => lookOf(spec, outfit, isSharp), [spec, outfit, isSharp]);
+  const worn = useMemo(() => lookOf(spec, outfit), [spec, outfit]);
   const font = useFont(spec.font, scope.source);
   const style = font ? { ...worn.style, fontFamily: `${font}, system-ui, sans-serif` } : worn.style;
   const motion = isDark || isCalm ? "none" : (spec.motion ?? "lively");

@@ -28,12 +28,16 @@ pub struct Running {
 pub fn start(source: Arc<dyn Source>, host: Arc<dyn Host>) -> Running {
     let (stop, stopped) = watch::channel(false);
     let (commands, asked) = mpsc::channel(16);
-    let answers = source.answers();
+    let (answers, reached) = (source.answers(), source.clone());
     let context = Arc::new(Context::new(source.as_ref(), host, stopped, asked));
     let task = tokio::spawn(keep_running(source, context));
     Running {
         stop,
-        commands: Asks { commands, answers },
+        commands: Asks {
+            commands,
+            answers,
+            source: reached,
+        },
         task,
     }
 }
@@ -43,9 +47,15 @@ pub fn start(source: Arc<dyn Source>, host: Arc<dyn Host>) -> Running {
 pub struct Asks {
     commands: mpsc::Sender<Asked>,
     answers: bool,
+    source: Arc<dyn Source>,
 }
 
 impl Asks {
+    /// Whether the source did it already, without its run: see [`Source::at_once`].
+    pub fn at_once(&self, command: &Command) -> bool {
+        self.source.at_once(command)
+    }
+
     /// False when the source does not take it: it ended, or has too much to do.
     pub fn command(&self, command: Command) -> bool {
         self.commands.try_send(command.into()).is_ok()

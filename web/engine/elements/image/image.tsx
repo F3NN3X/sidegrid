@@ -5,20 +5,11 @@ import type { Scope } from "../../scope";
 import { Shown } from "../../theme/pictures";
 import type { Look } from "../../values/readers";
 import { mark, say } from "../../write";
-import { common } from "../common";
+import { common, lettersOf } from "../common";
 import { roundOf } from "../symbol/symbol";
 
 /** The part of the theme each is. A record is round in all of them. */
 const PARTS = { plain: undefined, cover: "cover", avatar: "avatar", disc: undefined, record: undefined };
-
-/** Of a name, the first letters of its first two words. */
-const lettersOf = (name: string) =>
-  name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => [...word][0] ?? "")
-    .join("")
-    .toUpperCase();
 
 /** Shows pictures in `node`. */
 export const shows = (

@@ -243,7 +243,7 @@ A widget on a page: where it lies, and what was chosen for it.
 - `opacity` (number (0 to 100)): How solid the card is, in per cent, within what the theme allows.
 - `look` (CardLook): How this card is shaped, and how its graphs and bars are drawn, where that differs from the theme.
 - `backdrop` (CardBackdrop): The picture behind the card. Without picture it is about the widget's own.
-- `scale` (number (0.7 to 1.5)): A little larger or smaller than the app would make it.
+- `scale` (number (0.7 to 2)): Larger or smaller than the app would make it. Larger only as far as it has room: nothing goes for it, and no text gets smaller or is cut. What is drawn beside the text, such as a gauge or a bar, can get smaller. A card that is full stays as it is.
 - `values` (object of ValueChange, by name): Changes to single values, by name.
 - `hide` (list of Id): Optional parts that aren't shown, by id.
 - `overflow` (`more`, `turn`, `scroll` or `cut`): For lists with more than there's room for.
@@ -265,6 +265,7 @@ How this card is shaped, and how its graphs and bars are drawn. What is left out
 - `corners` (number (0 to 60) or `pill`): How round its corners are, in px, or pill for as round as they can be. It does nothing in a theme that draws the corners itself: one with cut corners, corner pieces or a frame.
 - `pad` (number (0 to 48)): The room between its edge and what is on it, in px. A side on which the theme has more keeps as much more. A small card takes less, and round corners take what they need.
 - `edge` (number (0 to 12)): How wide the line round it is, in px. 0 for none. It does nothing in a theme that draws a frame.
+- `blur` (number (0 to 24)): How much what is behind it is blurred, in px. 0 for not at all, also where the theme does it. It is seen on a card that isn't solid, by its `opacity` or in its theme. A solid card has none, nor does one without a surface, or any on a display where blur is off.
 - `glow` (`none`, `soft` or `strong`): Light round the card, in its accent.
 - `numberGlow` (`none`, `soft` or `strong`): Light round its numbers and other large text, such as the time on a clock, in its accent, or in the colour of an alarm. It is weaker where the number could not be read on it.
 
@@ -395,7 +396,7 @@ Something that stays while the pages change: on an edge, or in place on the grid
 - `opacity` (number (0 to 100)): How solid the card is, in per cent, within what the theme allows.
 - `look` (CardLook): How this card is shaped, and how its graphs and bars are drawn, where that differs from the theme. Not for a rail.
 - `backdrop` (CardBackdrop): The picture behind the card. Without picture it is about the widget's own.
-- `scale` (number (0.7 to 1.5)): A little larger or smaller than the app would make it.
+- `scale` (number (0.7 to 2)): Larger or smaller than the app would make it. Larger only as far as it has room: nothing goes for it, and no text gets smaller or is cut. What is drawn beside the text, such as a gauge or a bar, can get smaller. A card that is full stays as it is.
 - `values` (object of ValueChange, by name): Changes to single values, by name.
 - `hide` (list of Id): Optional parts that aren't shown, by id.
 - `overflow` (`more`, `turn`, `scroll` or `cut`): For lists with more than there's room for.
@@ -624,7 +625,7 @@ A widget reads these by name.
 - **Coding agents**: `agents.sessions`, `agents.limits`, `agents.claude.limits`, `agents.claude.today`, `agents.claude.today-in`, `agents.claude.today-out`, `agents.claude.today-cache`, `agents.claude.week`, `agents.claude.days`, `agents.claude.models`, `agents.claude.projects`, `agents.codex.limits`, `agents.codex.today`, `agents.codex.today-in`, `agents.codex.today-out`, `agents.codex.today-cache`, `agents.codex.week`, `agents.codex.days`, `agents.codex.models`, `agents.codex.projects`, `agents.waiting`, `agents.done`.
 - **Alerts**: `alerts`, `alerts.history`.
 - **This display**: `screen.page`, `screen.locked`, `screen.paused`, `screen.saved`, `source.back`, `source.returns`, `screen.brightness`. Commands: `screen.lock`, `screen.next`, `screen.back`, `screen.brightness`, `screen.island`, `screen.mute`.
-- **Sound**: `audio.spectrum`, `audio.pitch.*`, `audio.microphone.*`, `audio.soloed`, `audio.silenced`, `audio.id`, `audio.device`, `audio.outputs`, `audio.inputs`, `audio.apps`, `audio.channels`, `audio.devices`. Commands: `audio.level`, `audio.mute`, `audio.solo`, `audio.solo-all`, `audio.use`.
+- **Sound**: `audio.spectrum`, `audio.pitch.*`, `audio.microphone.*`, `audio.soloed`, `audio.silenced`, `audio.id`, `audio.device`, `audio.outputs`, `audio.inputs`, `audio.apps`, `audio.channels`, `audio.devices`. Commands: `audio.level`, `audio.mute`, `audio.solo`, `audio.solo-all`, `audio.use`, `audio.settings`.
 - **Batteries**: `batteries`.
 - **Appointments**: `calendar.events`, `calendar.next`, `calendar.next.at`, `calendar.next.near`, `calendar.month.*.days`, `calendar.month.*.at`, `calendar.month.*.before`, `calendar.month.*.after`.
 - **Chat**: `chat`, `chat.channel`, `chat.viewers`.
@@ -659,7 +660,7 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/alerts` | Alerts: The alerts and Windows' notifications that are there now and those that were, the newest first. | 240 x 110 | `view`, `history`, `limit` |
 | `sidegrid/batteries` | Batteries: How full the batteries of your mouse, keyboard and other devices are. | 150 x 130 | `view`, `device`, `icon`, `charge`, `percent`, `name`, `note`, `bolt`, `heading`, `devices`, `without`, `away`, `order` |
 | `sidegrid/buttons` | Buttons: Your own keys for touch: open a page, play music, press a Stream Deck key, switch OBS or Meld Studio. | 180 x 120 | `buttons`, `columns` |
-| `sidegrid/chat-feed` | Chat: The newest messages of your stream chat, with who is who and those that name you picked out. | 220 x 160 | `source`, `highlight`, `limit`, `colors` |
+| `sidegrid/chat-feed` | Chat: The newest messages of your stream chat, with who is who and those that name you picked out. | 220 x 160 | `source`, `highlight`, `limit`, `colors`, `foot` |
 | `sidegrid/clock` | Clock: The time and the date, here or in another time zone. | 160 x 100 | `face`, `show-seconds`, `blink`, `zone` |
 | `sidegrid/cores` | Cores: The load, speed, power or voltage of every processor core, as a field of colour or as numbers. | 180 x 90 | `device`, `metric`, `values`, `ramp`, `summary` |
 | `sidegrid/countdown` | Countdown: How long until a day you choose, or how long it has been since. | 220 x 120 | `name`, `at`, `view`, `after`, `show-seconds` |
@@ -674,12 +675,12 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/fps` | Frame rate: How many frames a second the game makes, with its lows, the time of a frame and a graph. | 140 x 80 | `view`, `graph`, `shows`, `minutes`, `line`, `also` |
 | `sidegrid/frame-spread` | Frame times, sorted: How many of the frames took how long. | 200 x 100 | `window`, `lines` |
 | `sidegrid/frametime` | Frame time: How long the frames of the game take, with lines at the frame rates you choose: every frame of the last 10 seconds, or one reading a second for longer. | 180 x 120 | `shows`, `line`, `other`, `own`, `minutes` |
-| `sidegrid/friends` | Friends: Your Steam friends, with what they play and when they were last online. | 180 x 100 | `view`, `playing`, `online`, `seen`, `counts`, `order` |
+| `sidegrid/friends` | Friends: Your Steam friends, with what they play and when they were last online. | 180 x 100 | `view`, `badges`, `playing`, `online`, `seen`, `counts`, `order` |
 | `sidegrid/game` | Game: The game you play on Steam, or played last, with the time in it and the achievements. | 220 x 120 | `picture`, `art`, `also` |
 | `sidegrid/game-news` | Game news: The latest headlines about the games you play. | 200 x 100 | none |
 | `sidegrid/glance` | At a glance: Load, temperature and network speed as one tile each. | 280 x 72 | none |
 | `sidegrid/gpu` | GPU: How busy the graphics card is, with its memory, temperatures, power, speed and fan. | 220 x 130 | `view`, `device`, `outer`, `inner`, `warm`, `hot` |
-| `sidegrid/held-back` | What holds it back: What keeps the game from being faster: the processor, the graphics card, its memory, heat or power. | 180 x 80 | `temp`, `gpu`, `cpu`, `memory` |
+| `sidegrid/held-back` | What holds it back: What keeps the game from being faster: the processor, the graphics card, its memory, heat or power. | 180 x 80 | `temp`, `gpu`, `cpu`, `memory`, `lasts`, `strip` |
 | `sidegrid/history` | History: A graph of one value. | 420 x 160 | `minutes` |
 | `sidegrid/levels` | Wave Link levels: How loud each Wave Link channel is, live: only to look at. | 340 x 100 | `hide` |
 | `sidegrid/library` | Steam library: How many games you have, how long you played, what you played lately, and the news about it. | 240 x 110 | `news`, `bars` |
@@ -687,7 +688,7 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/mix` | Wave Link mixer: The channels, mixes and microphones of Elgato Wave Link, each with a fader, a mute key and its sound level. | 240 x 180 | `view`, `show`, `channels`, `mixes`, `others`, `names`, `value`, `mute`, `meter`, `surface`, `knob`, `solo`, `icons`, `sub`, `badge`, `loud`, `hollow`, `numbers`, `wide`, `blocks`, `style`, `coloring`, `amber`, `red`, `axis`, `clip`, `response`, `linger`, `floor`, `top`, `curve` |
 | `sidegrid/month` | Calendar: Today's date, the days of this month with the week number, and your next appointment. | 220 x 140 | `view` |
 | `sidegrid/now-playing` | Now playing: The track with its cover, how far it is, and keys for the music: a player for touch. | 240 x 140 | `look`, `art`, `artist`, `album`, `behind`, `colors`, `progress`, `style`, `coloring`, `timeline`, `times`, `left`, `keys`, `player`, `beat`, `ends`, `smooth`, `glow`, `devices`, `microphone`, `bands`, `marks`, `gain`, `boost`, `floor`, `top`, `tilt`, `rise`, `fall` |
-| `sidegrid/numbers` | Lowest and highest: What values are now, with their lowest, average and highest of the last day. | 220 x 100 | `values` |
+| `sidegrid/numbers` | Lowest and highest: What values are now, with their lowest, average and highest of the last day. | 220 x 100 | `values`, `view` |
 | `sidegrid/on-air` | On air: Whether OBS or Meld Studio is live, recording or neither, large enough for the whole room, and for how long. | 120 x 56 | `program`, `elapsed`, `show-seconds`, `light` |
 | `sidegrid/one-sound` | One sound: One output, microphone, app, Wave Link channel or mix: a large fader, a key that mutes it or leaves only it on, or keys for the output to use. | 170 x 120 | `view`, `of`, `does`, `link`, `count`, `pc`, `channels`, `mixes`, `outputs`, `name`, `icon`, `value`, `knob`, `hollow`, `numbers`, `blocks` |
 | `sidegrid/page-keys` | Page keys: A key for each of your pages, with the one that is shown marked. | 120 x 72 | `pages`, `names`, `columns` |

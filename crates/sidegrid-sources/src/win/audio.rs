@@ -21,8 +21,12 @@ use windows::Win32::Media::Audio::{
     IMMDevice, IMMDeviceEnumerator, IMMNotificationClient, MMDeviceEnumerator,
 };
 use windows::Win32::System::Com::{
-    CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize,
+    CLSCTX_ALL, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE, COINIT_MULTITHREADED,
+    CoCreateInstance, CoInitializeEx, CoUninitialize,
 };
+use windows::Win32::UI::Shell::ShellExecuteW;
+use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+use windows_core::w;
 
 /// How often the levels are measured while they are wanted: 20 a second.
 const LEVEL_EVERY: Duration = Duration::from_millis(50);
@@ -80,6 +84,29 @@ impl Machine for System {
             hung: Box::new(move || busy.hung(HUNG)),
             guard: Box::new(Guard { stop, wake }),
         })
+    }
+
+    /// It isn't waited for: Windows takes its time to start its settings.
+    fn settings(&self) {
+        std::thread::spawn(|| {
+            // SAFETY: both texts are fixed and end with a zero. COM, which Windows can need for it, is this thread's own, and is let go
+            // on it when it was set up.
+            unsafe {
+                let has_com =
+                    CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE).is_ok();
+                ShellExecuteW(
+                    None,
+                    w!("open"),
+                    w!("ms-settings:sound"),
+                    None,
+                    None,
+                    SW_SHOWNORMAL,
+                );
+                if has_com {
+                    CoUninitialize();
+                }
+            }
+        });
     }
 }
 

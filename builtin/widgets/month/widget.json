@@ -160,7 +160,7 @@
             }
           },
           {
-            "text": "No calendar to show. Add one under Connections, or see there what is wrong",
+            "text": "No calendar to show. Add one under Data sources › Connections, or see there what is wrong",
             "style": "label",
             "lines": 3,
             "if": {
@@ -248,7 +248,7 @@
               }
             },
             {
-              "text": "No calendar to show. Add one under Connections, or see there what is wrong",
+              "text": "No calendar to show. Add one under Data sources › Connections, or see there what is wrong",
               "style": "label",
               "lines": 3,
               "if": {
@@ -348,7 +348,7 @@
               "if": { "all": [{ "value": "calendar.events", "not": "" }, "!calendar.next"] }
             },
             {
-              "text": "No calendar to show. Add one under Connections, or see there what is wrong",
+              "text": "No calendar to show. Add one under Data sources › Connections, or see there what is wrong",
               "style": "label",
               "lines": 3,
               "if": { "value": "calendar.events", "missing": true }
@@ -416,7 +416,7 @@
               "if": { "all": [{ "value": "calendar.events", "not": "" }, "!calendar.next"] }
             },
             {
-              "text": "No calendar to show. Add one under Connections, or see there what is wrong",
+              "text": "No calendar to show. Add one under Data sources › Connections, or see there what is wrong",
               "style": "label",
               "lines": 3,
               "if": { "value": "calendar.events", "missing": true }
@@ -539,7 +539,7 @@
               "if": { "all": [{ "value": "calendar.events", "not": "" }, "!calendar.next"] }
             },
             {
-              "text": "No calendar to show. Add one under Connections, or see there what is wrong",
+              "text": "No calendar to show. Add one under Data sources › Connections, or see there what is wrong",
               "style": "label",
               "lines": 3,
               "if": { "value": "calendar.events", "missing": true }

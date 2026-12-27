@@ -113,6 +113,7 @@ const PLACES: readonly [keyof Widget, string][] = [
   ["sky", "the sky behind it"],
   ["pick", "which arrangement is shown"],
   ["settings", "which settings are offered"],
+  ["decides", "what it works out by itself"],
   ["details", "what opens about one"],
 ];
 /** The parts that say something by it, and in words where else it is read. */
@@ -240,6 +241,9 @@ const TEXTS = [
   "web",
 ];
 
+/** Where there is a condition for each word. */
+const BY_WORD = ["state", "held"];
+
 /** The same without the setting: where it was read there is what it was at first. GOES: it is there only with the setting on. */
 function settled(node: unknown, key: string, setting: Setting): unknown {
   const { id } = setting;
@@ -263,7 +267,7 @@ function settled(node: unknown, key: string, setting: Setting): unknown {
     const isPart = kindOf(one as object) !== undefined;
     const next: Record<string, unknown> = {};
     for (const [name, value] of Object.entries(one as object)) {
-      const now = key === "state" ? word(value) : stands(value, name);
+      const now = BY_WORD.includes(key) ? word(value) : stands(value, name);
       if (now === STUCK) return STUCK;
       if (now === undefined && value !== undefined && name === kindOf(one as object)) return STUCK;
       if (now === undefined) continue;
@@ -275,7 +279,7 @@ function settled(node: unknown, key: string, setting: Setting): unknown {
       else if (name !== "middle") return STUCK;
     }
     // A colour with no word left is none, and can't stand in a file.
-    return key === "state" && Object.keys(next).length === 0 ? undefined : next;
+    return BY_WORD.includes(key) && Object.keys(next).length === 0 ? undefined : next;
   };
   const word = (one: unknown) => {
     const next = reads(one) ? condition(one as Condition) : one;
@@ -337,7 +341,18 @@ export function withoutSetting(widget: Widget, id: string): Gone | Not {
     widget,
     settings.filter((one) => one !== own),
   );
-  for (const key of ["settings", "needs", "idle", "hint", "backdrop", "sky", "view", "details", "pick"] as const) {
+  for (const key of [
+    "settings",
+    "needs",
+    "idle",
+    "hint",
+    "backdrop",
+    "sky",
+    "decides",
+    "view",
+    "details",
+    "pick",
+  ] as const) {
     if (next[key] === undefined) continue;
     const now = settled(next[key], key, own);
     const isOptional = key === "pick" || key === "backdrop" || key === "sky" || key === "needs";

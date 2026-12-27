@@ -32,6 +32,23 @@
 - Alerts: the ones that are ready to use say in plain words when they come, and the text of an alert says what {alert.value} stands for.
 - A screen with 60 pages says why it gets no more, a new key in Buttons is no longer called "0 colour", and a newer version of a package asks whether to update it, not to replace it.
 - The studio in a narrow browser window: what is in the top line no longer lies over each other.
+- Chat can have the newest message at the foot, and the name itself in the chatter's own colour, made lighter or darker until it can be read on the card.
+- Friends can have a badge with the first letters of each name, and a view with keys on the card: all, online and playing.
+- What holds it back can wait with its answer until the same thing has held the game back for some seconds, and show the last 5 minutes as a strip.
+- Lowest and highest has a view with bars: each goes from the lowest to the highest of the day, with a mark for now.
+- A key can open Windows' sound settings on your PC. It is among the keys that are ready for a rail, and any key can do it: under Sound, "Open Windows' sound settings".
+- "Content size" of a card goes up to 200 %. Above 100 % it is larger as far as the card has room: nothing goes for it any more, and no text gets smaller or is cut. What is drawn beside the text, such as a gauge or a bar, can get smaller. A card that is full stays as it is.
+- A card that is see-through can blur what is behind it: in Edit, under Shape and drawing. It takes the graphics card more work where the background moves.
+- "Blur" of a display, under Screens, switches it off for all that has it: alerts, the island, and cards, also those of a theme with frosted glass. It was called "Blur behind an alert", and frosted cards stayed.
+- A title that you give a card takes nothing of the widget any more. Buttons, Pages and Calendar lost their keys and days, and others moved to the top. The title stays as long as anything of the widget has room under it. Where nothing would, the title isn't shown, and Edit says so beside it.
+- The name inside a gauge is no longer cut at both ends: one that is too long ends with "…".
+- Agenda on a narrow, tall card has two lines for each appointment, and Drives on a tall card has a wide bar and the temperature for each drive, and a row for every drive the table had one for. Their lists were tiny there. The table is still there, under Arrangement, and Drives keeps it when it shows how each drive is formatted.
+- Frame rate and What holds it back say only "No game is running" when that is all. The widgets that need a sensor program name Rust Panel or InfoPanel 2.
+- Countdown says the year of a day that is far away.
+- In Edit, the pictures of the presets have made-up values while a widget has nothing to show, and say "Example values". Two presets that looked like another one are gone: Tiles of Values, and All about one drive of Drive health. Cards that use them stay as they are.
+- The screen Starter has its row of values at the foot, so the island no longer covers one of their names.
+- Whoever makes widgets: `tint` on a text takes a colour from the data, `foot` on a `repeat` begins at the foot, and `letters` on a `lamp` makes a badge of a name. `decides` works out one word by conditions, which can have to last, and `held` on `blocks` shows what conditions said. `range` can have a `mark`, and without `within` it lies on the scale of its values.
+- Whoever makes screens: `blur` in the `look` of a card, `scale` up to 2, and the command `audio.settings`.
 
 ## 2026.1226.3-beta.1, 26 December 2026
 

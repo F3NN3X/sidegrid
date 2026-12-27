@@ -242,6 +242,7 @@ widget.json: which values to show and how they belong together. No colours, no s
 - `settings` (list of Setting): What the user can choose.
 - `presets` (list of Preset): Ready-made choices of settings.
 - `my` (object of text, number or `true` or `false`, by name): The widget's own memory, with what it starts as. Read it as my. and its name.
+- `decides` (object of Decision, by name): What the widget works out by itself and remembers, by its name in my.
 - `rest` (number (5 to 3600)): Seconds without a touch before my goes back to the start.
 - `view` (Element): What the widget shows.
 - `layouts` (object of Element, by name): Other arrangements, by name. pick chooses them, or the card.
@@ -481,6 +482,20 @@ A name for a set of settings.
 - `title` (text, needed): The name people see.
 - `settings` (object, needed): Settings and their values.
 
+## Decision
+
+One word out of several.
+
+- `first` (list of DecisionWord, needed): The word of the first one that holds counts. With none it is what my starts with.
+- `lasts` (number (0 to 60) or ValueName): Another word counts only once it has been the one for so many seconds. 0 when left out.
+
+## DecisionWord
+
+A word, and when it is the one.
+
+- `if` (Condition): Left out: always.
+- `say` (Id, needed): The word.
+
 ## Element
 
 One building block of a widget. Its first word says which.
@@ -660,6 +675,7 @@ It starts with the word `text`.
 
 - `text` (Template, needed): The text.
 - `style` (`text`, `title`, `label` or `chip`): What kind of text it is. A label is quieter, a chip has a surface.
+- `tint` (ValueName): A value with a colour from the data for the text, such as that of a name in a chat. It is made lighter or darker until it can be read there. Without a colour the text is as the theme has it.
 - `lines` (whole number (1 to 12)): How many lines it may take.
 - `zone` (Template): The times in it are those of another time zone, such as Europe/Oslo. Empty: this PC's.
 - `blink` (SwitchOrName): The colons in it are there one second and gone the next, as on a clock without seconds. They stand still with less movement.
@@ -748,6 +764,7 @@ A light for a state.
 It starts with the word `lamp`.
 
 - `lamp` (ValueName, needed): The value with the state.
+- `letters` (Template): A name. Its first letters stand on a badge then, as for somebody without a picture, and the light at its edge.
 
 It also takes everything in ElementCommon, ElementSize and ElementState.
 
@@ -803,7 +820,8 @@ A stretch on a common scale, such as a day's lowest and highest temperature.
 It starts with the word `range`.
 
 - `range` (list of ValueName, needed): From and to.
-- `within` (list of ValueName, needed): The lowest and highest of the whole scale.
+- `within` (list of ValueName): The lowest and highest of the whole scale. Left out: the scale of the values themselves, and where that has no top a little more than the highest of them.
+- `mark` (ValueName): A value on the same scale that gets a mark, such as what it is now.
 
 It also takes everything in ElementCommon, ElementSize and ElementState.
 
@@ -950,6 +968,7 @@ It starts with the word `blocks`.
 - `minutes` (Minutes): How far back. 30 when left out.
 - `count` (whole number (5 to 120)): How many blocks. 40 when left out.
 - `well` (Template): For a value that is a word or on and off: what it says when all is well. Each block then is ok or danger. Words are only known from when the card is shown.
+- `held` (object of Condition, by name): Instead of the level: each block is in the colour of what held then, a condition per word. Only known from when the card is shown.
 
 It also takes everything in ElementCommon and ElementReading.
 
@@ -986,6 +1005,7 @@ It starts with the word `repeat`.
 - `fill` (`true` or `false`): Shares all the height there is.
 - `aligned` (`true` or `false`): With fill: the first part of each item, such as a ring, is as high as that of those beside it, and what follows begins on the same line. as is a column of two parts then, or of such a column for each kind of item. A column with one part has the room of both.
 - `gap` (number (0 to 40)): The space between them.
+- `foot` (SwitchOrName): The first item lies at the foot and the others above it, as in a chat whose newest message is sorted first. Only for items below each other.
 - `wide` (number (8 to 1000) or ValueName): With auto or all: how wide each is at least, in px.
 - `along` (Id): With lines: the field with a number that goes up from item to item, such as where each bar begins.
 - `lines` (list of RepeatLine): Level lines through items on one line (across is all), such as what 60 frames a second takes. It needs along.
@@ -1293,7 +1313,7 @@ A widget reads these by name.
 - **Coding agents**: `agents.sessions`, `agents.limits`, `agents.claude.limits`, `agents.claude.today`, `agents.claude.today-in`, `agents.claude.today-out`, `agents.claude.today-cache`, `agents.claude.week`, `agents.claude.days`, `agents.claude.models`, `agents.claude.projects`, `agents.codex.limits`, `agents.codex.today`, `agents.codex.today-in`, `agents.codex.today-out`, `agents.codex.today-cache`, `agents.codex.week`, `agents.codex.days`, `agents.codex.models`, `agents.codex.projects`, `agents.waiting`, `agents.done`.
 - **Alerts**: `alerts`, `alerts.history`.
 - **This display**: `screen.page`, `screen.locked`, `screen.paused`, `screen.saved`, `source.back`, `source.returns`, `screen.brightness`. Commands: `screen.lock`, `screen.next`, `screen.back`, `screen.brightness`, `screen.island`, `screen.mute`.
-- **Sound**: `audio.spectrum`, `audio.pitch.*`, `audio.microphone.*`, `audio.soloed`, `audio.silenced`, `audio.id`, `audio.device`, `audio.outputs`, `audio.inputs`, `audio.apps`, `audio.channels`, `audio.devices`. Commands: `audio.level`, `audio.mute`, `audio.solo`, `audio.solo-all`, `audio.use`.
+- **Sound**: `audio.spectrum`, `audio.pitch.*`, `audio.microphone.*`, `audio.soloed`, `audio.silenced`, `audio.id`, `audio.device`, `audio.outputs`, `audio.inputs`, `audio.apps`, `audio.channels`, `audio.devices`. Commands: `audio.level`, `audio.mute`, `audio.solo`, `audio.solo-all`, `audio.use`, `audio.settings`.
 - **Batteries**: `batteries`.
 - **Appointments**: `calendar.events`, `calendar.next`, `calendar.next.at`, `calendar.next.near`, `calendar.month.*.days`, `calendar.month.*.at`, `calendar.month.*.before`, `calendar.month.*.after`.
 - **Chat**: `chat`, `chat.channel`, `chat.viewers`.

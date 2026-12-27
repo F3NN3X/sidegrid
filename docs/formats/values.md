@@ -233,6 +233,7 @@ Sound outputs, microphones and apps with a volume, and how loud it is.
 | `audio.solo` | Mute everything else | channel (text) |
 | `audio.solo-all` | Mute all other apps and every microphone | channel (text) |
 | `audio.use` | Use this output | channel (text) |
+| `audio.settings` | Open Windows' sound settings | nothing |
 
 ### Batteries
 

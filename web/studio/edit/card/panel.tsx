@@ -1,5 +1,6 @@
-import { useCallback, useMemo } from "react";
+import { type ComponentProps, useCallback, useMemo } from "react";
 import { arrange, headingOf } from "../../../engine/arrange.ts";
+import { namesIn } from "../../../engine/logic/condition.ts";
 import type { Look } from "../../../engine/values/readers.ts";
 import type { Card, Setting, Widget } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
@@ -20,6 +21,7 @@ import { BehindCard } from "../background/behind-card.tsx";
 import { type Editing, titleOf, wrongOn } from "../editing.ts";
 import { boxOf } from "../pinned/items.ts";
 import { Where } from "../pinned/where.tsx";
+import { useUntitled } from "../place/untitled.ts";
 import { Gone } from "../several/gone.tsx";
 import { State } from "../several/state.tsx";
 import { onCard, orNone, put } from "./changes.ts";
@@ -119,7 +121,9 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
         )}
         {looks.presets.length > 0 && (
           <Group title="Presets">
-            <Pictures
+            <Presets
+              widget={widget}
+              known={drawn.known}
               label="Presets"
               name={`mine/${edit.id}`}
               options={looks.presets}
@@ -181,6 +185,27 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
   );
 }
 
+const isNothing = (value: unknown) =>
+  value === undefined || value === null || value === "" || value === false || (Array.isArray(value) && !value.length);
+
+/** Its presets, with the values of now. While the widget has nothing to show they would all look the same, so then the values are made up. */
+function Presets({ widget, ...props }: ComponentProps<typeof Pictures> & { widget: Widget | undefined }) {
+  const { names } = useFormAround();
+  const needs = widget?.needs;
+  const read = useCallback(
+    (look: Look) =>
+      needs !== undefined && namesIn(needs).every((name) => isNothing(names.get(names.whole(name)(look), look))),
+    [needs, names],
+  );
+  const isEmpty = useRead(read);
+  return (
+    <>
+      <Pictures {...props} known={isEmpty ? props.known : undefined} />
+      {isEmpty && <p className={styles.example}>Example values</p>}
+    </>
+  );
+}
+
 /** What was chosen and the widget doesn't ask for: of another version of it. It is kept, and only the user takes it away. */
 function Unknown({ ids, setCard }: { ids: string[]; setCard: SetCard }) {
   if (ids.length === 0) return null;
@@ -225,10 +250,16 @@ function useOwnTitle({ card, widget, box: { width, height } }: Omit<HeadingProps
 function Heading({ card, widget, setCard, box }: HeadingProps) {
   const usual = useOwnTitle({ card, widget, box });
   const { title, icon } = card;
+  const isUntitled = useUntitled(card.id) && Boolean(title);
   const back = (key: "title" | "icon") => () => setCard((now) => put(now, key, undefined));
   return (
     <>
-      <Line isWide label="Title" onReset={title === undefined ? undefined : back("title")}>
+      <Line
+        isWide
+        label="Title"
+        hint={isUntitled ? "Not shown: the card has no room for it." : undefined}
+        onReset={title === undefined ? undefined : back("title")}
+      >
         <Draft
           value={title ?? ""}
           placeholder={title === "" ? "None" : (usual ?? "None")}

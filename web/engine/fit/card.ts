@@ -6,9 +6,11 @@ import {
   allAcross,
   canShrink,
   cutIn,
+  cutOff,
   cutsIn,
   fewerAcross,
   HEADING,
+  hasContent,
   holderOf,
   holdsSize,
   isLabel,
@@ -23,6 +25,7 @@ import {
   placesLost,
   shareSeen,
   shortIn,
+  TITLE,
   tallIn,
 } from "./measure";
 import { hasRoom, inAll, nodesOf, shed } from "./room";
@@ -34,7 +37,9 @@ const [SMALLEST, LARGEST] = [0.3, 3.2];
 const TIGHT = 0.6;
 /** It is looked for until it is known to a twelfth: less than that nobody sees. */
 const CLOSE = 1.08;
-/** Text larger than this is a poster. */
+/** What is tried where it has no room for what somebody wants. The same for all, so that who wants more never gets less. */
+const LESS = [1.75, 1.5, 1.25, 1.1, 1.05];
+/** Text larger than this is a poster, unless somebody wants it larger. */
 const TEXT = 2;
 
 /** How a card is drawn. It is found once, and then only written. */
@@ -42,6 +47,8 @@ export interface Answer {
   size: number;
   /** The numbers of what has gone. */
   gone: number[];
+  /** How much larger than usual somebody wants it. */
+  by?: number;
   /** How many rows each list shows. */
   rows: number[];
   /** The most each list may show, where what stands on one line needs more room than it says. */
@@ -62,14 +69,22 @@ export interface Answer {
   isSought?: boolean;
 }
 
+/** What is told of a card when its size is found. `isUntitled`: the title that somebody gave it has no room. */
+export interface Fitted {
+  isTooSmall: boolean;
+  isUntitled: boolean;
+}
+
 /** Numbers follow the size, text about half of it and headings less. When it's tight, text gives first: the sheets have its least. */
-function scales(size: number): { number: number; text: number; heading: number } {
+function scales(size: number, by = 1): { number: number; text: number; heading: number } {
   const up = size - 1;
-  if (up > 0) return { number: size, text: Math.min(1 + up * 0.6, TEXT), heading: Math.min(1 + up * 0.45, 1.6) };
+  if (up > 0)
+    return { number: size, text: Math.min(1 + up * 0.6, TEXT * by), heading: Math.min(1 + up * 0.45, 1.6 * by) };
   const least = 1 - (1 - TIGHT) * 0.6;
   return { number: size > TIGHT ? 1 + up * 0.6 : (least * size) / TIGHT, text: size, heading: size };
 }
-const textIn = (group: string, size: number) => scales(size)[group.endsWith(HEADING) ? "heading" : "text"];
+const textIn = (group: string, size: number, by?: number) =>
+  scales(size, by)[group.endsWith(HEADING) ? "heading" : "text"];
 /** These texts at one size, and the labels of them at another. */
 const heldAt = (groups: string[], size: number, label = size): Answer["held"] =>
   groups.map((group) => [holderOf(group), textIn(group, isLabel(group) ? label : size)]);
@@ -86,9 +101,9 @@ function staysOf(held: Answer["held"], under: Parts["under"]): Map<string, numbe
 
 /** Draws a card as the answer says. It writes and never reads, so a remembered answer costs the page one layout. */
 export function put(parts: Parts, answer: Answer) {
-  const { size, gone, rows, lines, small, tall, held, isTooSmall, isSought } = answer;
+  const { size, by, gone, rows, lines, small, tall, held, isTooSmall, isSought } = answer;
   const { body, texts, under, headings, drops, holders, lists } = parts;
-  for (const [name, scale] of Object.entries(scales(size))) body.style.setProperty(`--${name}`, scale.toFixed(3));
+  for (const [name, scale] of Object.entries(scales(size, by))) body.style.setProperty(`--${name}`, scale.toFixed(3));
   for (const [order, node] of drops) mark(node, "data-dropped", gone.includes(order) ? "" : undefined);
   for (const box of holders) {
     const isBare = [...box.children].every((one) => one.matches("[data-dropped], [data-bare]"));
@@ -98,7 +113,7 @@ export function put(parts: Parts, answer: Answer) {
   const stay = (node: HTMLElement, holder: string, name = "--text") => {
     const own = stays.get(holder);
     if (own === undefined) node.style.removeProperty(name);
-    else node.style.setProperty(name, Math.min(own, textIn(holder, size)).toFixed(3));
+    else node.style.setProperty(name, Math.min(own, textIn(holder, size, by)).toFixed(3));
   };
   for (const [group, all] of texts) {
     const isOwn = holderOf(group) === group;
@@ -118,7 +133,7 @@ export function put(parts: Parts, answer: Answer) {
   mark(body, "data-too-small", isTooSmall ? "" : undefined);
   mark(body, "data-sought", isSought ? "" : undefined);
   // For whoever shows the stage, such as an editor.
-  const detail = { isTooSmall: isTooSmall === true };
+  const detail: Fitted = { isTooSmall: isTooSmall === true, isUntitled: gone.includes(TITLE) };
   if (!isSought) body.dispatchEvent(new CustomEvent("sidegrid-fitted", { detail, bubbles: true, composed: true }));
 }
 
@@ -220,7 +235,7 @@ const isListOf = (node: Element, name: Element) => {
  */
 function mended(parts: Parts, answer: Answer, rows: number[]): Mended | undefined {
   const { size, gone, small } = answer;
-  const drops = parts.drops.filter(([order]) => !gone.includes(order));
+  const drops = parts.drops.filter(([order]) => order !== TITLE && !gone.includes(order));
   const { body, leastRows } = parts;
   const lacks = inAll([...lacksIn(parts, true), ...shortIn(parts, rows)], body, {
     rows: leastRows,
@@ -271,6 +286,7 @@ function* mend(
   const whole: Answer = {
     ...NONE,
     isSought: true,
+    gone: parts.gone ?? [],
     size: low,
     small,
     held: heldAt(small, low),
@@ -318,7 +334,73 @@ function* mend(
  * what the widget is made for.
  */
 export function* find(body: HTMLElement, scale: number, isSmall: boolean | undefined): Generator<void, Answer> {
+  const usual = yield* findUsual(body, Math.min(scale, 1), isSmall);
+  if (scale <= 1 || usual.isTooSmall) return usual;
+  // Whether there is room for its title is known by now, so each size is looked for once.
+  const parts = { ...partsIn(body), gone: usual.gone.filter((order) => order === TITLE) };
+  put(parts, usual);
+  yield;
+  const had = seenIn(parts);
+  yield;
+  // What was asked for, or as near to it as there is room.
+  for (const wanted of [scale, ...LESS.filter((less) => less < scale)]) {
+    const answer = yield* findOf(parts, wanted, isSmall);
+    if (answer.isTooSmall) continue;
+    put(parts, answer);
+    yield;
+    const isLarger = isLargerIn(seenIn(parts), had, Math.min(CLOSE, 1 + (wanted - 1) / 2));
+    yield;
+    if (isLarger) return answer;
+  }
+  // It is as large as it gets.
+  return usual;
+}
+
+/** What can be seen of it, how large each text and number is written, in px, and how much of each text is cut. */
+function seenIn({ body }: Parts) {
+  // How many more a list has is said only where it leaves some out, and a drawing is one thing.
+  const all = [...body.querySelectorAll<HTMLElement>(":not(.more, .more *, svg *)")].filter((node) =>
+    node.checkVisibility(),
+  );
+  const written = all.filter((node) => node.matches(".text, .value"));
+  return {
+    all: new Set(all),
+    sizes: new Map(written.map((node) => [node, Number.parseFloat(getComputedStyle(node).fontSize)])),
+    cut: new Map(written.filter((node) => node.matches(".text")).map((node) => [node, cutOff(node)])),
+  };
+}
+
+/** Of a size less than this is only how the browser counts. */
+const SAME = 0.99;
+/** Whether something is larger than it was by so much, and all is still there, with no text smaller or cut that wasn't. */
+function isLargerIn(now: ReturnType<typeof seenIn>, had: ReturnType<typeof seenIn>, by: number): boolean {
+  if ([...had.all].some((node) => !now.all.has(node))) return false;
+  if ([...now.cut].some(([node, off]) => off > (had.cut.get(node) ?? 0))) return false;
+  const grown = [...now.sizes].map(([node, px]) => px / (had.sizes.get(node) ?? px));
+  return grown.every((one) => one > SAME) && grown.some((one) => one > by);
+}
+
+/** The title that somebody gave it stays, with less or smaller parts under it, unless nothing of the widget is left there. */
+function* findUsual(body: HTMLElement, scale: number, isSmall: boolean | undefined): Generator<void, Answer> {
   const parts = partsIn(body);
+  const answer = yield* findOf(parts, scale, isSmall);
+  const isTitled = parts.drops.some(([order]) => order === TITLE);
+  if (!isTitled || !(yield* isEmptied(parts, answer))) return answer;
+  const untitled = yield* findOf({ ...parts, gone: [TITLE] }, scale, isSmall);
+  return (yield* isEmptied(parts, untitled)) ? answer : untitled;
+}
+
+/** Whether nothing can be seen under its title, or not all places of a field, such as the days of a month. */
+function* isEmptied(parts: Parts, answer: Answer): Generator<void, boolean> {
+  if (answer.isTooSmall) return true;
+  put(parts, answer);
+  yield;
+  const isLost = placesLost(parts, answer.rows) > 0 || !hasContent(parts);
+  yield;
+  return isLost;
+}
+
+function* findOf(parts: Parts, scale: number, isSmall: boolean | undefined): Generator<void, Answer> {
   const isLeaving = parts.lists.some(isLoose);
   let good = isLeaving ? yield* mend(parts, scale, LARGEST * scale, []) : yield* bestOf(parts, scale);
   if (isLeaving && !(good && isAllThere(parts, good))) good = (yield* fewerOf(parts, scale)) ?? good;
@@ -395,7 +477,8 @@ function* bestOf(parts: Parts, scale: number): Generator<void, Base | undefined>
 }
 
 /** The largest size between the two at which all has room. */
-function* grow(parts: Parts, { low, high, answer, off, least }: Base, scale: number): Generator<void, Answer> {
+function* grow(parts: Parts, { low, high, answer: found, off, least }: Base, scale: number): Generator<void, Answer> {
+  const answer = scale > 1 ? { ...found, by: scale } : found;
   const held = new Map(answer.held);
   let [good, bad, tall] = [low, high, answer.tall];
   // Those that had their room at the size that is good.
@@ -413,7 +496,7 @@ function* grow(parts: Parts, { low, high, answer, off, least }: Base, scale: num
     tall = isRoomy ? [...new Set([...tall, ...tallIn(parts)])] : tall;
     // A text that has no more room stays at the size it had, and it is looked at once more with that.
     isAgain = isRoomy && !isAgain && more.length > 0;
-    if (isAgain) for (const group of more) held.set(holderOf(group), textIn(group, good));
+    if (isAgain) for (const group of more) held.set(holderOf(group), textIn(group, good, answer.by));
     else if (fits) [good, roomy] = [size, tried];
     else bad = size;
     yield;

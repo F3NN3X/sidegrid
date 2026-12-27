@@ -6,7 +6,7 @@
   "size": { "min": { "width": 200, "height": 120 }, "usual": { "width": 420, "height": 240 } },
   "needs": "drives",
   "idle": "No drives found",
-  "hint": "Needs a program that reads the sensors: Rust Panel or InfoPanel",
+  "hint": "Needs a program that reads the sensors: Rust Panel or InfoPanel 2",
   "settings": [
     {
       "type": "choice",
@@ -84,7 +84,10 @@
     { "id": "one", "title": "One drive", "settings": { "view": "one" } }
   ],
   "pick": [
-    { "below": { "width": 330 }, "if": { "value": "set.view", "is": "list" }, "use": "small" },
+    { "below": { "width": 330, "height": 400 }, "if": { "value": "set.view", "is": "list" }, "use": "small" },
+    { "below": { "height": 400 }, "if": { "value": "set.view", "is": "list" }, "use": "view" },
+    { "if": { "all": [{ "value": "set.view", "is": "list" }, "!set.format"] }, "use": "tall" },
+    { "if": { "value": "set.view", "is": "list" }, "use": "view" },
     { "if": { "value": "set.view", "is": ["bars", "blocks"] }, "use": "rows" },
     { "below": { "height": 150 }, "if": { "value": "set.view", "is": "one" }, "use": "small-one" },
     { "below": { "width": 260 }, "if": { "value": "set.view", "is": "one" }, "use": "small-one" },
@@ -331,6 +334,96 @@
         ],
         "gap": 16
       }
+    },
+    "tall": {
+      "col": [
+        {
+          "heading": "Drives",
+          "icon": "disk",
+          "note": "{drives:count} in all",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 5
+        },
+        {
+          "repeat": "drives",
+          "where": { "any": ["!set.drives", { "value": "item.key", "is": "{set.drives}" }] },
+          "sort": "set.order",
+          "empty": "No drive to show",
+          "grow": 1,
+          "fill": true,
+          "gap": 0,
+          "as": {
+            "row": [
+              {
+                "row": [
+                  {
+                    "image": "set.icons.{item.key}.picture",
+                    "size": "S",
+                    "ratio": "1/1",
+                    "if": "set.icons.{item.key}.picture"
+                  },
+                  {
+                    "symbol": "{set.icons.{item.key}.icon}",
+                    "size": "S",
+                    "if": { "all": ["set.icons.{item.key}.icon", "!set.icons.{item.key}.picture"] }
+                  },
+                  {
+                    "symbol": "disk",
+                    "size": "S",
+                    "if": { "all": ["!set.icons.{item.key}.icon", "!set.icons.{item.key}.picture"] }
+                  }
+                ],
+                "id": "icon",
+                "optional": "Icon",
+                "drop": 3
+              },
+              {
+                "col": [
+                  {
+                    "row": [
+                      {
+                        "col": [
+                          { "text": "{item.name}" },
+                          {
+                            "text": "{item.format}, {item.total}",
+                            "style": "label",
+                            "size": "XS",
+                            "if": { "all": ["set.format", "item.format", { "value": "item.total", "above": -1 }] }
+                          },
+                          {
+                            "text": "{item.total}",
+                            "style": "label",
+                            "size": "XS",
+                            "if": { "all": ["set.format", "!item.format", { "value": "item.total", "above": -1 }] }
+                          }
+                        ],
+                        "gap": 0,
+                        "grow": 1
+                      },
+                      { "text": "{item.free} free", "if": { "value": "item.free", "above": -1 }, "style": "label" }
+                    ],
+                    "gap": 10
+                  },
+                  { "bar": "item.load", "size": "S", "id": "bar", "optional": "Bar", "drop": 2 }
+                ],
+                "gap": 1,
+                "grow": 1,
+                "justify": "center"
+              },
+              {
+                "number": "item.temp",
+                "if": { "value": "item.temp", "above": -1 },
+                "id": "temp",
+                "optional": "Temperature",
+                "drop": 4
+              }
+            ],
+            "gap": 12,
+            "align": "center"
+          }
+        }
+      ]
     }
   }
 }

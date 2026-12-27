@@ -2,13 +2,25 @@
 use super::*;
 use crate::{Command, Recorder, start};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc;
 
-struct Made(Mutex<Option<Link>>);
+/// It only counts how often Windows' settings were asked for: a test never opens them.
+struct Made(Mutex<Option<Link>>, Arc<AtomicUsize>);
+
+impl Made {
+    fn of(link: Link) -> Self {
+        Self(Mutex::new(Some(link)), Arc::default())
+    }
+}
 
 impl Machine for Made {
     fn open(&self) -> Result<Link, Stop> {
         Ok(self.0.lock().unwrap().take().expect("opened once"))
+    }
+
+    fn settings(&self) {
+        self.1.fetch_add(1, Ordering::SeqCst);
     }
 }
 
@@ -48,10 +60,7 @@ async fn a_made_up_machine_is_read_commanded_and_measured_only_while_wanted() {
     };
     let host = Arc::new(Recorder::new());
     host.set_wanted(false);
-    let running = start(
-        Arc::new(Audio::on(Made(Mutex::new(Some(link))))),
-        host.clone(),
-    );
+    let running = start(Arc::new(Audio::on(Made::of(link))), host.clone());
     tokio::time::sleep(Duration::from_millis(300)).await;
 
     let values = host.values();
@@ -176,10 +185,7 @@ async fn a_solo_pressed_twice_at_once_gives_back_what_was_and_follows_the_apps_t
         guard: Box::new(()),
     };
     let host = Arc::new(Recorder::new());
-    let running = start(
-        Arc::new(Audio::on(Made(Mutex::new(Some(link))))),
-        host.clone(),
-    );
+    let running = start(Arc::new(Audio::on(Made::of(link))), host.clone());
     settle().await;
     let solo = || {
         running.command(Command {
@@ -249,10 +255,7 @@ async fn a_chosen_output_is_heard_only_while_it_is_shown_and_comes_back_by_itsel
     };
     let host = Arc::new(Recorder::new());
     host.set_wanted(false);
-    let running = start(
-        Arc::new(Audio::on(Made(Mutex::new(Some(link))))),
-        host.clone(),
-    );
+    let running = start(Arc::new(Audio::on(Made::of(link))), host.clone());
     let look = async |milliseconds| {
         tokio::time::sleep(Duration::from_millis(milliseconds)).await;
         let all: Vec<Measure> = measured.try_iter().collect();
@@ -306,7 +309,7 @@ async fn a_microphone_is_open_only_while_a_page_names_it_and_never_while_it_is_m
         guard: Box::new(()),
     };
     let host = Arc::new(Recorder::new());
-    let audio = Audio::on(Made(Mutex::new(Some(link))));
+    let audio = Audio::on(Made::of(link));
     let running = start(Arc::new(audio), host.clone());
     let look = async || {
         tokio::time::sleep(Duration::from_millis(300)).await;
@@ -349,5 +352,35 @@ async fn a_microphone_is_open_only_while_a_page_names_it_and_never_while_it_is_m
     host.set_wanted(false);
     assert_eq!(look().await, Some(vec![]));
     assert_eq!(host.values()[MIC], json!([]));
+    running.stop().await;
+}
+
+/// A PC whose sound can't be read.
+struct Broken(Arc<AtomicUsize>);
+
+impl Machine for Broken {
+    fn open(&self) -> Result<Link, Stop> {
+        Err(Stop::new("unavailable", "There is no sound system here."))
+    }
+
+    fn settings(&self) {
+        self.0.fetch_add(1, Ordering::SeqCst);
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn windows_page_for_sound_is_opened_also_when_its_sound_cant_be_read() {
+    let opened = Arc::new(AtomicUsize::new(0));
+    let audio = Arc::new(Audio::on(Broken(opened.clone())));
+    let running = start(audio, Arc::new(Recorder::new()));
+    settle().await;
+    // What is sent with it is nothing that it looks at.
+    let asked = |name: &str| Command {
+        name: name.into(),
+        with: json!({ "channel": "app:a", "page": "privacy" }),
+    };
+    assert!(running.asks().at_once(&asked("audio.settings")));
+    assert!(!running.asks().at_once(&asked("audio.mute")));
+    assert_eq!(opened.load(Ordering::SeqCst), 1);
     running.stop().await;
 }

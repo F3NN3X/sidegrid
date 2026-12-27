@@ -29,6 +29,17 @@
     "well": {
       "$ref": "../template.schema.json",
       "description": "For a value that is a word or on and off: what it says when all is well. Each block then is ok or danger. Words are only known from when the card is shown."
+    },
+    "held": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "../state-word.schema.json"
+      },
+      "additionalProperties": {
+        "$ref": "../condition.schema.json"
+      },
+      "minProperties": 1,
+      "description": "Instead of the level: each block is in the colour of what held then, a condition per word. Only known from when the card is shown."
     }
   },
   "required": [

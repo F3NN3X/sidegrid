@@ -121,6 +121,63 @@
       "maxProperties": 20,
       "description": "The widget's own memory, with what it starts as. Read it as my. and its name."
     },
+    "decides": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "id.schema.json"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "title": "Decision",
+        "description": "One word out of several.",
+        "properties": {
+          "first": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "title": "DecisionWord",
+              "description": "A word, and when it is the one.",
+              "properties": {
+                "if": {
+                  "$ref": "condition.schema.json",
+                  "description": "Left out: always."
+                },
+                "say": {
+                  "$ref": "id.schema.json",
+                  "description": "The word."
+                }
+              },
+              "required": [
+                "say"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 24,
+            "description": "The word of the first one that holds counts. With none it is what my starts with."
+          },
+          "lasts": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 60
+              },
+              {
+                "$ref": "value-name.schema.json"
+              }
+            ],
+            "description": "Another word counts only once it has been the one for so many seconds. 0 when left out."
+          }
+        },
+        "required": [
+          "first"
+        ],
+        "additionalProperties": false
+      },
+      "maxProperties": 8,
+      "description": "What the widget works out by itself and remembers, by its name in my."
+    },
     "rest": {
       "type": "number",
       "description": "Seconds without a touch before my goes back to the start.",

@@ -66,6 +66,18 @@
   align-self: center;
   padding: 0.25em 0.7em;
 }
+/* A colour from the data goes before that of the theme. What the text means goes before it. */
+.stage.stage.stage.stage .text[data-inked]:not([data-state]) {
+  color: var(--ink-card);
+}
+.stage.stage.stage.stage [data-part="tile"] .text[data-inked]:not([data-state]) {
+  color: var(--text-text);
+}
+.stage.stage.stage.stage
+  [data-part="tile"]:is(:not([data-state]), [data-state="info"])
+  .text[data-inked]:not([data-state]) {
+  color: var(--ink-tile);
+}
 .colon {
   font-style: normal;
 }

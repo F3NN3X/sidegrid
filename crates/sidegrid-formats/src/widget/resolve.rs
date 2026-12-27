@@ -857,12 +857,14 @@ impl Check<'_> {
             Some(Value::String(word)) if !states().contains(&word.as_str()) => {
                 self.name_in(word, &join(at, "state"), &states());
             }
-            Some(Value::Object(by_word)) => {
-                for (word, condition) in by_word {
-                    self.condition(condition, &join(&join(at, "state"), word));
-                }
-            }
             _ => {}
+        }
+        // What blocks say of the time that went by has the same shape.
+        for field in ["state", "held"] {
+            let by_word = object.get(field).and_then(Value::as_object);
+            for (word, condition) in by_word.into_iter().flatten() {
+                self.condition(condition, &join(&join(at, field), word));
+            }
         }
     }
 }

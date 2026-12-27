@@ -9,7 +9,7 @@
   },
   "needs": "onair.{set.program}.connected",
   "idle": "OBS or Meld Studio isn't running",
-  "hint": "Connect one under Connections",
+  "hint": "Connect one under Data sources › Connections",
   "settings": [
     {
       "type": "choice",
@@ -63,7 +63,7 @@
       "type": "switch",
       "id": "mic",
       "title": "Microphone",
-      "hint": "Its name in the program is set under Connections.",
+      "hint": "Its name in the program is set under Data sources › Connections.",
       "default": true
     },
     {

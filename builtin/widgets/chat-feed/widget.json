@@ -15,7 +15,7 @@
   },
   "needs": "chat",
   "idle": "It's quiet in here",
-  "hint": "Twitch and YouTube are connected under Connections",
+  "hint": "Twitch and YouTube are connected under Data sources › Connections",
   "settings": [
     {
       "type": "choice",
@@ -63,12 +63,17 @@
           "value": "own",
           "title": "Their own"
         },
+        { "value": "name", "title": "Their own, on the name itself" },
         {
           "value": "theme",
           "title": "The theme's"
         }
       ]
-    }
+    },
+    { "type": "switch", "id": "foot", "title": "Newest at the foot", "default": false }
+  ],
+  "presets": [
+    { "id": "foot", "title": "Newest at the foot", "settings": { "foot": true, "colors": "name" } }
   ],
   "view": {
     "col": [
@@ -91,6 +96,7 @@
           ]
         },
         "sort": "-item.at",
+        "foot": "set.foot",
         "limit": "set.limit",
         "empty": "It's quiet in here",
         "grow": 1,
@@ -135,7 +141,15 @@
                 {
                   "text": "{item.name}",
                   "style": "label",
-                  "grow": 1
+                  "grow": 1,
+                  "if": { "value": "set.colors", "not": "name" }
+                },
+                {
+                  "text": "{item.name}",
+                  "style": "label",
+                  "tint": "item.tint",
+                  "grow": 1,
+                  "if": { "value": "set.colors", "is": "name" }
                 }
               ],
               "gap": 6,

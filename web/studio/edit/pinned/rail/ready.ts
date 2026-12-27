@@ -77,6 +77,10 @@ export function readyFor({ screen, page, inputs, screens }: About): Ready[] {
     // Whether they are muted is no value, so it can't have a mark for that.
     { title: "Mute alerts", item: muteAlerts },
     { title: "Lock the page", item: lock },
+    {
+      title: "Windows' sound settings",
+      item: key("sound-settings", "Sound", "volume", { do: "audio.settings" }),
+    },
     { title: "Clock", item: clock },
     {
       title: "Agents that wait",

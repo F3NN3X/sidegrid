@@ -112,11 +112,15 @@ export function Dress(props: DressProps) {
           onValue={see}
         />
       </Line>
-      <Line label="Content size" {...about("scale", scale !== undefined)}>
+      <Line
+        label="Content size"
+        {...about("scale", scale !== undefined)}
+        hint={differs.has("scale") ? DIFFER : (scale ?? 1) > 1 && "Only as far as the card has room for it."}
+      >
         <Slider
           value={Math.round((scale ?? 1) * 100)}
           min={70}
-          max={150}
+          max={200}
           step={5}
           unit="%"
           onDrag={size}

@@ -1052,6 +1052,17 @@
         "well": {
           "$ref": "#/$defs/Template",
           "description": "For a value that is a word or on and off: what it says when all is well. Each block then is ok or danger. Words are only known from when the card is shown."
+        },
+        "held": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/StateWord"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/Condition"
+          },
+          "minProperties": 1,
+          "description": "Instead of the level: each block is in the colour of what held then, a condition per word. Only known from when the card is shown."
         }
       },
       "required": [
@@ -1434,9 +1445,9 @@
         },
         "scale": {
           "type": "number",
-          "description": "A little larger or smaller than the app would make it.",
+          "description": "Larger or smaller than the app would make it. Larger only as far as it has room: nothing goes for it, and no text gets smaller or is cut. What is drawn beside the text, such as a gauge or a bar, can get smaller. A card that is full stays as it is.",
           "minimum": 0.7,
-          "maximum": 1.5
+          "maximum": 2
         },
         "values": {
           "type": "object",
@@ -1563,6 +1574,12 @@
           "minimum": 0,
           "maximum": 12,
           "description": "How wide the line round it is, in px. 0 for none. It does nothing in a theme that draws a frame."
+        },
+        "blur": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24,
+          "description": "How much what is behind it is blurred, in px. 0 for not at all, also where the theme does it. It is seen on a card that isn't solid, by its `opacity` or in its theme. A solid card has none, nor does one without a surface, or any on a display where blur is off."
         },
         "glow": {
           "$ref": "#/$defs/SoundGlow",
@@ -2638,7 +2655,7 @@
         },
         "blur": {
           "type": "boolean",
-          "description": "false: nothing is blurred. Left out: true."
+          "description": "false: nothing is blurred behind alerts, the island and cards, whoever wants it: the theme, or a card by its look. Left out: true."
         },
         "glide": {
           "type": "boolean",
@@ -4917,6 +4934,10 @@
         "lamp": {
           "$ref": "#/$defs/ValueName",
           "description": "The value with the state."
+        },
+        "letters": {
+          "$ref": "#/$defs/Template",
+          "description": "A name. Its first letters stand on a badge then, as for somebody without a picture, and the light at its edge."
         }
       },
       "required": [
@@ -6299,9 +6320,9 @@
         },
         "scale": {
           "type": "number",
-          "description": "A little larger or smaller than the app would make it.",
+          "description": "Larger or smaller than the app would make it. Larger only as far as it has room: nothing goes for it, and no text gets smaller or is cut. What is drawn beside the text, such as a gauge or a bar, can get smaller. A card that is full stays as it is.",
           "minimum": 0.7,
-          "maximum": 1.5
+          "maximum": 2
         },
         "values": {
           "type": "object",
@@ -7034,14 +7055,17 @@
           "items": {
             "$ref": "#/$defs/ValueName"
           },
-          "description": "The lowest and highest of the whole scale.",
+          "description": "The lowest and highest of the whole scale. Left out: the scale of the values themselves, and where that has no top a little more than the highest of them.",
           "minItems": 2,
           "maxItems": 2
+        },
+        "mark": {
+          "$ref": "#/$defs/ValueName",
+          "description": "A value on the same scale that gets a mark, such as what it is now."
         }
       },
       "required": [
-        "range",
-        "within"
+        "range"
       ],
       "additionalProperties": false
     },
@@ -7180,6 +7204,10 @@
           "description": "The space between them.",
           "minimum": 0,
           "maximum": 40
+        },
+        "foot": {
+          "$ref": "#/$defs/SwitchOrName",
+          "description": "The first item lies at the foot and the others above it, as in a chat whose newest message is sorted first. Only for items below each other."
         },
         "wide": {
           "oneOf": [
@@ -9866,6 +9894,10 @@
           "description": "What kind of text it is. A label is quieter, a chip has a surface.",
           "title": "TextKind"
         },
+        "tint": {
+          "$ref": "#/$defs/ValueName",
+          "description": "A value with a colour from the data for the text, such as that of a name in a chat. It is made lighter or darker until it can be read there. Without a colour the text is as the theme has it."
+        },
         "lines": {
           "type": "integer",
           "description": "How many lines it may take.",
@@ -11897,6 +11929,63 @@
           },
           "maxProperties": 20,
           "description": "The widget's own memory, with what it starts as. Read it as my. and its name."
+        },
+        "decides": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/Id"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "title": "Decision",
+            "description": "One word out of several.",
+            "properties": {
+              "first": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "title": "DecisionWord",
+                  "description": "A word, and when it is the one.",
+                  "properties": {
+                    "if": {
+                      "$ref": "#/$defs/Condition",
+                      "description": "Left out: always."
+                    },
+                    "say": {
+                      "$ref": "#/$defs/Id",
+                      "description": "The word."
+                    }
+                  },
+                  "required": [
+                    "say"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 24,
+                "description": "The word of the first one that holds counts. With none it is what my starts with."
+              },
+              "lasts": {
+                "oneOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 60
+                  },
+                  {
+                    "$ref": "#/$defs/ValueName"
+                  }
+                ],
+                "description": "Another word counts only once it has been the one for so many seconds. 0 when left out."
+              }
+            },
+            "required": [
+              "first"
+            ],
+            "additionalProperties": false
+          },
+          "maxProperties": 8,
+          "description": "What the widget works out by itself and remembers, by its name in my."
         },
         "rest": {
           "type": "number",

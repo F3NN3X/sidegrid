@@ -117,7 +117,9 @@ impl Values {
         command: &str,
         with: Map<String, Value>,
     ) -> Result<(), NotDone> {
-        let (asks, command) = self.reached(source, command, with)?;
+        let Some((asks, command)) = self.reached(source, command, with)? else {
+            return Ok(());
+        };
         let taken = asks.command(command);
         taken.then_some(()).ok_or(NotDone::Stopped)
     }
@@ -129,7 +131,9 @@ impl Values {
         command: &str,
         with: Map<String, Value>,
     ) -> Result<(), NotDone> {
-        let (asks, command) = self.reached(source, command, with)?;
+        let Some((asks, command)) = self.reached(source, command, with)? else {
+            return Ok(());
+        };
         let Some(hears) = asks.ask(command).ok_or(NotDone::Stopped)? else {
             return Ok(());
         };
@@ -139,20 +143,28 @@ impl Values {
         went.map_err(NotDone::Failed)
     }
 
+    /// The way to the source that does it. None: it is done already.
     fn reached(
         &self,
         source: &str,
         command: &str,
         with: Map<String, Value>,
-    ) -> Result<(Asks, Command), NotDone> {
+    ) -> Result<Option<(Asks, Command)>, NotDone> {
         let found = lock(&self.commands.0).get(source).cloned();
         let (reader, asks) = found.ok_or(NotDone::Stopped)?;
         let command = Command {
             name: command.to_string(),
             with: with.into(),
         };
+        if asks.at_once(&command) {
+            return Ok(None);
+        }
         let runs = self.look(|held, _, _| held.is_ok(reader));
-        runs.then_some((asks, command)).ok_or(NotDone::Stopped)
+        if runs {
+            Ok(Some((asks, command)))
+        } else {
+            Err(NotDone::Stopped)
+        }
     }
 }
 

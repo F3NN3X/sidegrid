@@ -7,7 +7,7 @@
   "source": "ping",
   "needs": "this.name",
   "idle": "No host to ping",
-  "hint": "Add one under Connections",
+  "hint": "Add one under Data sources › Connections",
   "view": {
     "col": [
       { "heading": "{this.name}", "icon": "globe", "id": "heading", "optional": "Host", "drop": 3 },

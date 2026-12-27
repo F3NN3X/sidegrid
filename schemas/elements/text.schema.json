@@ -29,6 +29,10 @@
       ],
       "description": "What kind of text it is. A label is quieter, a chip has a surface."
     },
+    "tint": {
+      "$ref": "../value-name.schema.json",
+      "description": "A value with a colour from the data for the text, such as that of a name in a chat. It is made lighter or darker until it can be read there. Without a colour the text is as the theme has it."
+    },
     "lines": {
       "type": "integer",
       "description": "How many lines it may take.",

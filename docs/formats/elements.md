@@ -170,6 +170,7 @@ It starts with the word `text`.
 | --- | --- | --- | --- |
 | `text` | [Template](README.md#template) | The text. | yes |
 | `style` | `text`, `title`, `label` or `chip` | What kind of text it is. A label is quieter, a chip has a surface. | no |
+| `tint` | [ValueName](README.md#valuename) | A value with a colour from the data for the text, such as that of a name in a chat. It is made lighter or darker until it can be read there. Without a colour the text is as the theme has it. | no |
 | `lines` | whole number (1 to 12) | How many lines it may take. | no |
 | `zone` | [Template](README.md#template) | The times in it are those of another time zone, such as Europe/Oslo. Empty: this PC's. | no |
 | `blink` | [SwitchOrName](README.md#switchorname) | The colons in it are there one second and gone the next, as on a clock without seconds. They stand still with less movement. | no |
@@ -258,6 +259,7 @@ It starts with the word `lamp`.
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `lamp` | [ValueName](README.md#valuename) | The value with the state. | yes |
+| `letters` | [Template](README.md#template) | A name. Its first letters stand on a badge then, as for somebody without a picture, and the light at its edge. | no |
 
 It also takes everything in [ElementCommon](#elementcommon), [ElementSize](#elementsize) and [ElementState](#elementstate).
 
@@ -323,7 +325,8 @@ It starts with the word `range`.
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `range` | list of [ValueName](README.md#valuename) | From and to. | yes |
-| `within` | list of [ValueName](README.md#valuename) | The lowest and highest of the whole scale. | yes |
+| `within` | list of [ValueName](README.md#valuename) | The lowest and highest of the whole scale. Left out: the scale of the values themselves, and where that has no top a little more than the highest of them. | no |
+| `mark` | [ValueName](README.md#valuename) | A value on the same scale that gets a mark, such as what it is now. | no |
 
 It also takes everything in [ElementCommon](#elementcommon), [ElementSize](#elementsize) and [ElementState](#elementstate).
 
@@ -439,6 +442,7 @@ It starts with the word `blocks`.
 | `minutes` | [Minutes](README.md#minutes) | How far back. 30 when left out. | no |
 | `count` | whole number (5 to 120) | How many blocks. 40 when left out. | no |
 | `well` | [Template](README.md#template) | For a value that is a word or on and off: what it says when all is well. Each block then is ok or danger. Words are only known from when the card is shown. | no |
+| `held` | object of [Condition](conditions-and-actions.md#condition), by name | Instead of the level: each block is in the colour of what held then, a condition per word. Only known from when the card is shown. | no |
 
 It also takes everything in [ElementCommon](#elementcommon) and [ElementReading](#elementreading).
 
@@ -481,6 +485,7 @@ It starts with the word `repeat`.
 | `fill` | `true` or `false` | Shares all the height there is. | no |
 | `aligned` | `true` or `false` | With fill: the first part of each item, such as a ring, is as high as that of those beside it, and what follows begins on the same line. as is a column of two parts then, or of such a column for each kind of item. A column with one part has the room of both. | no |
 | `gap` | number (0 to 40) | The space between them. | no |
+| `foot` | [SwitchOrName](README.md#switchorname) | The first item lies at the foot and the others above it, as in a chat whose newest message is sorted first. Only for items below each other. | no |
 | `wide` | number (8 to 1000) or [ValueName](README.md#valuename) | With auto or all: how wide each is at least, in px. | no |
 | `along` | [Id](README.md#id) | With lines: the field with a number that goes up from item to item, such as where each bar begins. | no |
 | `lines` | list of [RepeatLine](widget.md#repeatline) | Level lines through items on one line (across is all), such as what 60 frames a second takes. It needs along. | no |

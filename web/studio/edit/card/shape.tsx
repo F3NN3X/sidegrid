@@ -46,6 +46,7 @@ const SIZED = {
   corners: { label: "Corners", size: "How round", first: 16, max: 60, unit: "px" },
   pad: { label: "Room inside", size: "How much room", first: 14, max: 48, unit: "px" },
   edge: { label: "Edge", size: "How wide", first: 2, max: 12, unit: "px" },
+  blur: { label: "Blur behind it", size: "How much blur", first: 12, max: 24, unit: "px" },
 } satisfies Record<string, Sized>;
 
 /** The chart of a list, such as that of a forecast, has its own lines. */
@@ -128,6 +129,11 @@ export function Shape({ edit, card, widget, setCard, box, differs = new Set() }:
       {sized("corners", can.corners ? undefined : "This theme draws the corners itself.")}
       {sized("pad", undefined, isStopped ? `This card is small, so it stops at ${most} px.` : undefined)}
       {sized("edge", can.edge ? undefined : "This theme draws a frame instead.")}
+      {sized(
+        "blur",
+        card.surface === "none" ? "A card without a surface has none." : undefined,
+        "It is seen where the card is see-through.",
+      )}
       {words("glow", "Glow round the card", GLOWS)}
       {draws(widget, "numberGlow") && words("numberGlow", "Glow round numbers", GLOWS)}
     </Fold>

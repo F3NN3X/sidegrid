@@ -17,6 +17,7 @@ import { useHeld } from "./keys.ts";
 import { useHeldAll } from "./keys-all.ts";
 import { show } from "./shown.ts";
 import { useTooSmall } from "./small.ts";
+import { useHearUntitled } from "./untitled.ts";
 
 /** What the frame of a card does beside choosing it, and where it is while something is dragged. */
 export interface Framed extends Pick<ComponentProps<"button">, "onKeyDown"> {
@@ -50,6 +51,7 @@ export function usePlacing(edit: Editing, desk: DeskApi): Placing {
     if (sized.current.delete(id) && isSmall && card)
       say(`${titleOf(card, edit)} is too small like this. Make it larger, or press Ctrl+Z.`);
   });
+  useHearUntitled(desk);
   useEffect(
     () => () => {
       giveUp();

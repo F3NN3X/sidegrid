@@ -138,7 +138,14 @@ impl Check<'_> {
         } else {
             &[Kind::Color]
         };
-        self.of_kind(object, "tint", colors, "tints with a color", "tile", at);
+        self.of_kind(
+            object,
+            "tint",
+            colors,
+            "tints with a color",
+            if kind == "text" { "text" } else { "tile" },
+            at,
+        );
         if matches!(kind, "col" | "row") {
             let boxes = ["tile", "plain"];
             self.word_or_name(object, "box", &boxes, "is a word for a surface", at);
@@ -293,6 +300,9 @@ impl Check<'_> {
             }
             "rings" | "range" => {
                 self.several_numbers(kind, object, at);
+                if let Some(name) = object.get("mark").and_then(Value::as_str) {
+                    self.number_name(name, &join(at, "mark"));
+                }
                 let when = object.get("when").and_then(Value::as_array);
                 for (i, one) in when.into_iter().flatten().enumerate() {
                     if !one.is_boolean() {
@@ -594,6 +604,10 @@ impl Check<'_> {
             let Some(info) = self.name(&name, &at) else {
                 continue;
             };
+            // Its blocks are what the conditions say, and no reading of it.
+            if kind == "blocks" && object.contains_key("held") {
+                continue;
+            }
             if kind == "blocks" && object.contains_key("well") {
                 let words = [Kind::Word, Kind::Text, Kind::Bool];
                 let what = "with \"well\" shows a word, or on and off";
@@ -700,6 +714,8 @@ impl Check<'_> {
             self.template(text, &join(at, "empty"));
         }
         if kind == "repeat" {
+            let bool = [Kind::Bool];
+            self.of_kind(object, "foot", &bool, "switches true or false", kind, at);
             field(self, "along", Some(&NUMBERS));
             self.levels_across(object, at);
         }

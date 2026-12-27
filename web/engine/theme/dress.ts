@@ -10,7 +10,7 @@ import type { Palette } from "./colors";
 import { groundOf, type Tones } from "./ground";
 import { chosenOn, hasFrame, type Padded, padded, shapedBox } from "./look";
 import { type Dressable, type Dressables, Painter } from "./painter";
-import { cardSheet, groundOn, surfaced } from "./sheet";
+import { cardSheet, groundOn, isSolid, surfaced } from "./sheet";
 import type { Outfit } from "./wardrobe";
 import type { Whole } from "./whole";
 
@@ -35,6 +35,11 @@ const corneredBy = ({ style }: Pinned): CardLook | undefined =>
   style?.corners === undefined ? undefined : { corners: style.corners };
 const NO_SIZE: Size = { width: 0, height: 0 };
 
+/** Whether nothing is seen through a card so solid, in any of its states. */
+const isCovering = ({ styles, palette }: Whole, opacity = 100) =>
+  opacity >= 100 &&
+  [...styles].every(([key, { box }]) => key.split(":")[0] !== "card" || !box?.fill || isSolid(box.fill, palette));
+
 /** What the look of a card of this size leaves free at its edge. */
 function padOf(whole: Whole, { look, surface }: { look: CardLook; surface: Card["surface"] }, size: Size) {
   const style = whole.styles.get("card") ?? {};
@@ -52,17 +57,25 @@ export function useDress(
     const [dresses, sheets] = [new Map<string, number>(), new Set<CSSStyleSheet>()];
     const [said, palettes]: [string[], Map<string, Palette>] = [[], new Map()];
     const [looks, pads] = [new Map<string, CardLook>(), new Map<string, Padded>()];
-    if (!outfit) return { dresses, sheets, said, palettes, looks, pads };
+    const grounds = new Map<string, () => string[]>();
+    if (!outfit) return { dresses, sheets, said, palettes, looks, pads, grounds };
     const page = groundOf(backOf(screen, shown), outfit.whole, tones);
     // What stands on a rail comes after it, and has no surface but that of the rail under it.
     let rail = page;
     for (const { card, box, spots, isOnRail } of items) {
       // A rail has none, but its corners can be others: it is no card, and nothing is drawn on it.
-      const look = spots ? corneredBy(card as Pinned) : isOnRail ? undefined : card.look;
-      if (look) looks.set(card.id, look);
       const { id, colors, surface, opacity: wanted = screen?.cards?.opacity } = card;
       const opacity = wanted === undefined ? undefined : Math.max(wanted, outfit.whole.least);
+      const own = spots ? corneredBy(card as Pinned) : isOnRail ? undefined : card.look;
+      // Nobody sees what is blurred behind a solid card, and it costs as much.
+      const look = own?.blur && isCovering(outfit.whole, opacity) ? { ...own, blur: undefined } : own;
+      if (look) looks.set(card.id, look);
       const ground = isOnRail ? rail : page;
+      let known: string[] | undefined;
+      grounds.set(id, () => {
+        known ??= groundOn(outfit.whole, { colors, surface, opacity }, ground);
+        return known;
+      });
       try {
         if (spots) rail = groundOn(outfit.whole, { colors, surface, opacity }, page);
         const pad = look && !spots && padOf(outfit.whole, { look, surface }, box);
@@ -80,7 +93,7 @@ export function useDress(
         said.push(`The card ${id} is as the theme has it, since its own look can't be drawn: ${error}`);
       }
     }
-    return { dresses, sheets, said, palettes, looks, pads };
+    return { dresses, sheets, said, palettes, looks, pads, grounds };
   }, [items, screen, shown, tones, outfit]);
 }
 
@@ -88,11 +101,11 @@ export function useDress(
 export function useTheme(
   root: ShadowRoot | undefined,
   outfit: Outfit | undefined,
-  { sheets: own, said, palettes, looks }: Pick<Dressed, "sheets" | "said" | "palettes" | "looks">,
+  { sheets: own, said, palettes, looks, grounds }: Pick<Dressed, "sheets" | "said" | "palettes" | "looks" | "grounds">,
   { shared, all, worn }: { shared?: Shared; all: Dressables; worn?: (outfit: Outfit) => void },
 ) {
   // What is drawn for the first time now reads it before the page is laid out.
-  if (shared) Object.assign(shared.dress, { outfit, palettes, looks });
+  if (shared) Object.assign(shared.dress, { outfit, palettes, looks, grounds });
   const painter = useMemo(() => root && new Painter(root), [root]);
   useEffect(() => () => painter?.close(), [painter]);
   useLayoutEffect(() => {

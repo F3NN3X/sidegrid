@@ -253,6 +253,7 @@
       "with": {
         "channel": { "type": "text", "required": true }
       }
-    }
+    },
+    "audio.settings": { "title": "Open Windows' sound settings" }
   }
 }

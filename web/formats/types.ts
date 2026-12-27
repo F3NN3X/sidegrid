@@ -1532,6 +1532,12 @@ export interface Blocks {
    */
   count?: number;
   well?: Template;
+  /**
+   * Instead of the level: each block is in the colour of what held then, a condition per word. Only known from when the card is shown.
+   */
+  held?: {
+    [k: string]: Condition;
+  };
 }
 /**
  * How a surface looks.
@@ -2193,7 +2199,7 @@ export interface Card {
   look?: CardLook;
   backdrop?: CardBackdrop;
   /**
-   * A little larger or smaller than the app would make it.
+   * Larger or smaller than the app would make it. Larger only as far as it has room: nothing goes for it, and no text gets smaller or is cut. What is drawn beside the text, such as a gauge or a bar, can get smaller. A card that is full stays as it is.
    */
   scale?: number;
   /**
@@ -2263,6 +2269,10 @@ export interface CardLook {
    * How wide the line round it is, in px. 0 for none. It does nothing in a theme that draws a frame.
    */
   edge?: number;
+  /**
+   * How much what is behind it is blurred, in px. 0 for not at all, also where the theme does it. It is seen on a card that isn't solid, by its `opacity` or in its theme. A solid card has none, nor does one without a surface, or any on a display where blur is off.
+   */
+  blur?: number;
   glow?: SoundGlow;
   numberGlow?: SoundGlow;
 }
@@ -2712,6 +2722,7 @@ export interface Text {
    * What kind of text it is. A label is quieter, a chip has a surface.
    */
   style?: "text" | "title" | "label" | "chip";
+  tint?: ValueName;
   /**
    * How many lines it may take.
    */
@@ -2897,6 +2908,7 @@ export interface Lamp {
         [k: string]: Condition;
       };
   lamp: ValueName;
+  letters?: Template;
 }
 /**
  * The theme's gauge. The value needs a top.
@@ -3048,12 +3060,13 @@ export interface Range {
    */
   range: [ValueName, ValueName];
   /**
-   * The lowest and highest of the whole scale.
+   * The lowest and highest of the whole scale. Left out: the scale of the values themselves, and where that has no top a little more than the highest of them.
    *
    * @minItems 2
    * @maxItems 2
    */
-  within: [ValueName, ValueName];
+  within?: [ValueName, ValueName];
+  mark?: ValueName;
 }
 /**
  * How loud something is, left and right, live.
@@ -3524,6 +3537,7 @@ export interface Repeat {
    * The space between them.
    */
   gap?: number;
+  foot?: SwitchOrName;
   /**
    * With auto or all: how wide each is at least, in px.
    */
@@ -4623,7 +4637,7 @@ export interface Display {
    */
   fps?: number;
   /**
-   * false: nothing is blurred. Left out: true.
+   * false: nothing is blurred behind alerts, the island and cards, whoever wants it: the theme, or a card by its look. Left out: true.
    */
   blur?: boolean;
   /**
@@ -5791,7 +5805,7 @@ export interface Pinned {
   look?: CardLook;
   backdrop?: CardBackdrop1;
   /**
-   * A little larger or smaller than the app would make it.
+   * Larger or smaller than the app would make it. Larger only as far as it has room: nothing goes for it, and no text gets smaller or is cut. What is drawn beside the text, such as a gauge or a bar, can get smaller. A card that is full stays as it is.
    */
   scale?: number;
   /**
@@ -8516,6 +8530,12 @@ export interface Widget {
     [k: string]: string | number | boolean;
   };
   /**
+   * What the widget works out by itself and remembers, by its name in my.
+   */
+  decides?: {
+    [k: string]: Decision;
+  };
+  /**
    * Seconds without a touch before my goes back to the start.
    */
   rest?: number;
@@ -8601,6 +8621,29 @@ export interface Preset {
    * Settings and their values.
    */
   settings: {};
+}
+/**
+ * One word out of several.
+ */
+export interface Decision {
+  /**
+   * The word of the first one that holds counts. With none it is what my starts with.
+   *
+   * @minItems 1
+   * @maxItems 24
+   */
+  first: [DecisionWord, ...DecisionWord[]];
+  /**
+   * Another word counts only once it has been the one for so many seconds. 0 when left out.
+   */
+  lasts?: number | ValueName;
+}
+/**
+ * A word, and when it is the one.
+ */
+export interface DecisionWord {
+  if?: Condition;
+  say: Id;
 }
 export interface Pick {
   below?: CardSize;
