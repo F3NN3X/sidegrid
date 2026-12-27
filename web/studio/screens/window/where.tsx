@@ -7,18 +7,34 @@ import type { Doc } from "../../files/document.ts";
 import { look } from "../../frame/displays.ts";
 import { holderOf, monitorOf, useMonitorsNow, whyNone } from "../../pick/display/window.ts";
 import { InProgram } from "./address.tsx";
+import type { Moved } from "./fits.tsx";
+import type { Instead } from "./instead.ts";
+import { InsteadNote } from "./instead-note.tsx";
 import { OnMonitor } from "./monitor.tsx";
 import styles from "./window.module.css";
 
+interface Props {
+  own: Display;
+  isPaired: boolean;
+  file: Doc<Displays>;
+  /** The monitor that may be there in place of its own. */
+  instead?: Instead;
+  onNotInstead: () => void;
+  onMoved: (moved: Moved) => void;
+}
+
 /** Where a display is: a window of the app on one of the monitors, or a page. */
-export function Where({ own, isPaired, file }: { own: Display; isPaired: boolean; file: Doc<Displays> }) {
+export function Where({ own, isPaired, file, instead, onNotInstead, onMoved }: Props) {
   const [changes, setChanges] = useState<"monitor" | "program">();
   const close = () => setChanges(undefined);
   const isWindow = own.kind === "window";
   return (
     <Group title="Where it is" help="displays">
       {isWindow ? (
-        <OnWhich own={own} all={file.state().doc?.displays ?? []} />
+        <>
+          <OnWhich own={own} all={file.state().doc?.displays ?? []} isAsked={instead !== undefined} />
+          {instead && <InsteadNote instead={instead} file={file} onNo={onNotInstead} onMoved={onMoved} />}
+        </>
       ) : (
         <span className={styles.lead}>A page in a browser or in another program.</span>
       )}
@@ -33,9 +49,10 @@ export function Where({ own, isPaired, file }: { own: Display; isPaired: boolean
           file={file}
           own={own}
           onClose={close}
-          onDone={() => {
+          onDone={(_, moved) => {
             close();
             void look();
+            if (moved) onMoved(moved);
           }}
         />
       )}
@@ -46,7 +63,7 @@ export function Where({ own, isPaired, file }: { own: Display; isPaired: boolean
   );
 }
 
-function OnWhich({ own, all }: { own: Display; all: readonly Display[] }) {
+function OnWhich({ own, all, isAsked }: { own: Display; all: readonly Display[]; isAsked: boolean }) {
   const monitors = useMonitorsNow();
   const monitor = monitors && monitorOf(own, monitors);
   const isAway = monitors && !monitor;
@@ -54,7 +71,7 @@ function OnWhich({ own, all }: { own: Display; all: readonly Display[] }) {
   return (
     <>
       <span>A window on {own.monitor}.</span>
-      {isAway && (
+      {isAway && !isAsked && (
         <Note>
           This monitor isn't on, so there is no window. It comes back with the monitor. On another socket Windows takes
           it for another one: choose it again then.

@@ -9,6 +9,7 @@ use crate::still::{self, Rect};
 use crate::windows;
 use serde_json::Value;
 use sidegrid_server::displays::keys;
+use sidegrid_server::displays::together::Together;
 use sidegrid_server::log;
 use sidegrid_server::pc::monitors::{self, Monitor};
 use sidegrid_server::run_file::Run;
@@ -307,6 +308,7 @@ pub fn keep(app: &AppHandle) {
     let mut known: HashSet<Choice> = HashSet::new();
     let mut before: Option<(HashMap<Choice, bool>, Option<u16>)> = None;
     let mut wait = Duration::ZERO;
+    let mut together: Option<Together> = None;
     loop {
         {
             let woken = lock(&displays.woken);
@@ -346,6 +348,11 @@ pub fn keep(app: &AppHandle) {
         let settled = settled(&mut since, &monitors, Instant::now());
         if !settled {
             wait = SOON;
+        } else if !monitors::are_remote() {
+            let keeper = app.state::<Keeper>();
+            let root = keeper.root();
+            let known = together.get_or_insert_with(|| Together::read(root));
+            known.saw(root, &monitors);
         }
         let wanted = wanted(&all, &monitors);
         let steps = {

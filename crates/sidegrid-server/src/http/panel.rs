@@ -12,7 +12,9 @@ use axum::http::StatusCode;
 use futures_util::stream;
 use serde_json::{Value, json as value};
 use sidegrid_formats::types::TouchPanel;
-use sidegrid_touch::{Finger, Is, Mapping, Point, Reader, State as Goes, Told, Touchscreens};
+use sidegrid_touch::{
+    Finger, Found, Is, Mapping, NotOpen, Point, Reader, Reports, State as Goes, Told, Touchscreens,
+};
 use std::collections::HashMap;
 use std::convert::Infallible;
 use std::net::SocketAddr;
@@ -40,6 +42,8 @@ const STAYS: Duration = Duration::from_secs(3);
 #[derive(Clone, PartialEq)]
 pub(super) struct Panel {
     pub port: String,
+    /// The numbers of the one it was set up with. None: whichever is there.
+    usb: Option<String>,
     mapping: Mapping,
     size: [Option<f64>; 2],
 }
@@ -65,6 +69,7 @@ pub(super) fn panel_from(panel: &Value) -> Option<Panel> {
     };
     Some(Panel {
         port: panel["port"].as_str()?.to_string(),
+        usb: panel["usb"].as_str().map(str::to_string),
         mapping: Mapping {
             turn: panel["turn"].as_u64().unwrap_or_default() as u16,
             flip_x: panel["flipX"] == true,
@@ -73,6 +78,40 @@ pub(super) fn panel_from(panel: &Value) -> Option<Panel> {
         },
         size: ["width", "height"].map(|key| panel[key].as_f64()),
     })
+}
+
+impl Panel {
+    /// Whether both are the same touchscreen, as far as is known.
+    fn is_same(&self, other: &Self) -> bool {
+        let is_other = matches!((&self.usb, &other.usb), (Some(own), Some(its)) if own != its);
+        self.port == other.port && !is_other
+    }
+}
+
+/// Those there are, but the one at a place is only opened when it is the one that was set up there.
+struct Only {
+    screens: Arc<dyn Touchscreens>,
+    line: Arc<Line>,
+}
+
+impl Touchscreens for Only {
+    fn all(&self) -> Result<Vec<Found>, String> {
+        self.screens.all()
+    }
+
+    fn open(&self, port: &str) -> Result<Box<dyn Reports>, NotOpen> {
+        let usb = lock(&self.line.now).usb.clone();
+        let Some(usb) = usb else {
+            return self.screens.open(port);
+        };
+        let all = self.all().map_err(NotOpen::Wrong)?;
+        let own = all.iter().find(|one| one.port == port);
+        if own.ok_or(NotOpen::Missing)?.usb != usb {
+            let say = "Another touchscreen is plugged in there. Set up touch again.";
+            return Err(NotOpen::Wrong(say.into()));
+        }
+        self.screens.open(port)
+    }
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -173,6 +212,8 @@ struct Now {
     /// When what it says next was, by its own clock.
     at: Duration,
     size: [Option<f64>; 2],
+    /// As the panel has it: whoever opens the touchscreen again asks for it.
+    usb: Option<String>,
     pages: Vec<Arc<Page>>,
 }
 
@@ -275,7 +316,7 @@ impl Panels {
         })
     }
 
-    /// `before` is the reader that this one takes the place of. `is_other`: the touchscreen is at another place than the one before.
+    /// `before` is the reader that this one takes the place of. `is_other`: the touchscreen is another one than before.
     fn read(
         &self,
         panel: &Panel,
@@ -286,13 +327,18 @@ impl Panels {
         let turn = {
             let mut now = lock(&line.now);
             (now.turn, now.is_lent, now.size) = (now.turn + 1, false, panel.size);
+            now.usb.clone_from(&panel.usb);
             // One that is gone doesn't come back by another reader: it is so until this one says something else.
             if is_other {
                 (now.state, now.was) = (None, None);
             }
             now.turn
         };
-        let (screens, own) = (Arc::clone(&self.screens), Arc::clone(line));
+        let own = Arc::clone(line);
+        let screens = Arc::new(Only {
+            screens: Arc::clone(&self.screens),
+            line: Arc::clone(line),
+        });
         let hear = move |told| own.hear(turn, told);
         let (port, mapping) = (panel.port.clone(), panel.mapping.clone());
         Reader::start(screens, port, mapping, before, hear)
@@ -311,6 +357,7 @@ impl Panels {
                 was: None,
                 at: Duration::ZERO,
                 size: panel.size,
+                usb: panel.usb.clone(),
                 pages: Vec::new(),
             };
             let line = Arc::new(Line {
@@ -362,7 +409,7 @@ impl Panels {
         takes: bool,
     ) -> Result<(), Wrong> {
         let has_it = |(id, one): &(&String, &mut Running)| {
-            *id != display && one.reader.is_some() && one.panel.port == panel.port
+            *id != display && one.reader.is_some() && one.panel.is_same(panel)
         };
         let is_done = |one: &Running| one.reader.is_some() && one.panel == *panel;
         if running.get(display).is_none_or(is_done) {
@@ -382,15 +429,18 @@ impl Panels {
         let Some(one) = running.get_mut(display) else {
             return Ok(());
         };
-        let is_other = one.panel.port != panel.port;
+        let is_same = one.panel.is_same(panel);
+        // What was wrong with one says nothing of whichever is there.
+        let is_other = !is_same || one.panel.usb != panel.usb;
         if let Some(reader) = one
             .reader
             .as_ref()
-            .filter(|_| !is_other && one.line_is_read())
+            .filter(|_| is_same && one.line_is_read())
         {
             reader.map(panel.mapping.clone());
             let mut now = lock(&one.line.now);
             now.size = panel.size;
+            now.usb.clone_from(&panel.usb);
             now.tell();
         } else {
             let before = before.as_ref().or(one.reader.as_ref());
@@ -604,7 +654,7 @@ pub async fn all(State(shared): App) -> Answer {
         let say = "Windows doesn't say which touchscreens there are.";
         Wrong::new(StatusCode::BAD_GATEWAY, "usb", say)
     })?;
-    let one = |found: sidegrid_touch::Found| {
+    let one = |found: Found| {
         let mut one = value!({ "port": found.port, "usb": found.usb, "ready": found.is_ready });
         if found.is_part {
             one["part"] = true.into();

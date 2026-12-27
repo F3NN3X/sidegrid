@@ -53,7 +53,7 @@ export function GiveBack({ display, touchscreen, file, onClose }: Props) {
       const how = await giveBackTouchscreen(touchscreen.usb);
       // After a restart Windows can still turn out to have done something else.
       const isBack = how === "done" || how === "left";
-      if (isBack && !(await takeOff(file, touchscreen.port)))
+      if (isBack && !(await takeOff(file, touchscreen)))
         setSaid(
           "The display still has it in its settings: they can't be saved now. What is in the way is said under Screens.",
         );

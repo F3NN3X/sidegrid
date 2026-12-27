@@ -26,7 +26,7 @@ test.afterAll(async () => {
 });
 
 const pullOut = (port = "one") => {
-  for (const end of ["jsonl", "next"]) rmSync(join(plugged, `${port}.${end}`), { force: true });
+  for (const end of ["jsonl", "next", "usb"]) rmSync(join(plugged, `${port}.${end}`), { force: true });
 };
 function put(name, lines) {
   writeFileSync(join(folder, "made"), `${lines.join("\n")}\n`);
@@ -159,7 +159,7 @@ test("a touchscreen is set up from the first touch to the last, and what goes wr
   await expect(dialog).not.toContainText("isn't open now");
   await touch(0.14, 0.79);
   await says("1 of 4");
-  await expect.poll(panel).toEqual({ port: "one", turn: 180 });
+  await expect.poll(panel).toEqual({ port: "one", usb: "0000:0000", turn: 180 });
 
   // Another window of the studio does it only when it is told to, and then the first one stops.
   const other = await (await studio.context().browser().newContext()).newPage();
@@ -222,6 +222,36 @@ test("a touchscreen is set up from the first touch to the last, and what goes wr
   await expect(studio.getByText("The touchscreen keeps its driver")).toBeVisible();
   await studio.getByRole("button", { name: "Keep" }).click();
   expect((await panel()).turn).toBe(180);
+
+  // In another socket it is only asked whether it is that one, and everything that was set up stays.
+  const before = await panel();
+  for (const [from, to] of [
+    ["one", "two"],
+    ["two", "one"],
+  ]) {
+    pullOut(from);
+    plugIn(to);
+    await expect(studio.getByText("is plugged in somewhere else now")).toBeVisible();
+    expect((await panel()).port).toBe(from);
+    await studio.getByRole("button", { name: "It is this one" }).click();
+    await expect.poll(panel).toEqual({ ...before, port: to });
+    await expect(studio.getByText("Touchscreen connected")).toBeVisible();
+  }
+  // Another one in the same socket isn't read as the one that was set up.
+  pullOut();
+  await expect(gone).toBeVisible();
+  put("one.usb", ["1234:ABCD"]);
+  plugIn();
+  await expect(studio.getByText("Another touchscreen is plugged in where the one of this display was")).toBeVisible();
+  await expect(glass.locator("aside")).toContainText("Another touchscreen is plugged in there. Set up touch again.");
+  await setUp.click();
+  await says("1 of 2");
+  await close();
+  expect(await panel()).toEqual(before);
+  pullOut();
+  await expect(gone).toBeVisible();
+  plugIn();
+  await expect(studio.getByText("Touchscreen connected")).toBeVisible();
 
   // Back to Windows: with a no all stays as it is, and with a yes the display has it no more.
   const back = studio.getByRole("button", { name: "Give it back to Windows" });
@@ -337,7 +367,8 @@ test("a touchscreen goes from one display to another once that one is through, a
   await touch([0.1, 0.9], "Press the button");
   // The other one waits for it meanwhile, and says nothing of a cable.
   await expect(bar.locator("aside")).not.toContainText("Touchscreen");
-  expect(await panels()).toEqual([old, undefined]);
+  // Its numbers were written down when it was seen to work.
+  expect(await panels()).toEqual([{ ...old, usb: "0000:0000" }, undefined]);
   await touch([0.35, 0.62], "Touch works");
   await expect.poll(panels).toMatchObject([undefined, { port: "one", turn: 0 }]);
   await dialog.getByRole("button", { name: "Done" }).click();
@@ -346,4 +377,218 @@ test("a touchscreen goes from one display to another once that one is through, a
   await expect.poll(panels).toEqual([undefined, undefined]);
   pullOut();
   await context.close();
+});
+
+test("one that is plugged in where another display had a different one takes the place, and nothing is held up", async ({
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const headers = { Authorization: `Bearer ${token}` };
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const { origin } = new URL(server.display());
+  const { request } = context;
+  const corners = [
+    [0, 0],
+    [1, 0],
+    [1, 1],
+    [0, 1],
+  ];
+  const points = corners.map((at) => ({ touch: at, at }));
+  const old = { port: "one", usb: "1234:ABCD", turn: 0, points };
+  const moves = { port: "two", usb: "0000:0000", turn: 0, points };
+  const side = { ...display, id: "side", title: "Side" };
+  await displaysAre(request, [
+    { ...display, panel: old },
+    { ...side, panel: moves },
+  ]);
+  const now = async () => (await (await request.get(files(), { headers })).json()).displays;
+  const panels = async () => (await now()).map(({ panel }) => panel);
+  pullOut();
+  plugIn();
+  const given = await request.post(`${origin}/api/displays/side/address`, { headers });
+  const glass = await context.newPage();
+  await glass.goto(`${server.display()}#${(await given.json()).key}`);
+  const studio = await context.newPage();
+  await studio.goto(server.studio("screens/display/side"));
+  await giveToken(studio, token);
+  await expect(studio.getByText("“Bar” had another touchscreen in that socket.")).toBeVisible();
+  await studio.getByRole("button", { name: "It is this one" }).click();
+  await expect.poll(panels).toEqual([undefined, { ...moves, port: "one" }]);
+
+  // The same from the first circle on: the other display keeps what it had until the last step.
+  const { panel: _, ...open } = (await now())[1];
+  await displaysAre(request, [{ ...display, panel: old }, open]);
+  await expect(studio.getByRole("button", { name: "Set up touch" })).toBeVisible();
+  await studio.getByRole("button", { name: "Set up touch" }).click();
+  const dialog = studio.getByRole("dialog");
+  await expect(dialog).toContainText("1 of 2");
+  await expect(dialog).toContainText("“Bar” had another touchscreen in that socket.");
+  for (const [at, says] of [
+    [[0.15, 0.2], "2 of 2"],
+    [[0.85, 0.2], "1 of 4"],
+    [[0.1, 0.1], "2 of 4"],
+    [[0.9, 0.1], "3 of 4"],
+    [[0.9, 0.9], "4 of 4"],
+    [[0.1, 0.9], "Press the button"],
+    [[0.35, 0.62], "Touch works"],
+  ]) {
+    expect(await panels()).toEqual([old, undefined]);
+    pullOut();
+    await expect(glass.locator(".targets")).toContainText("Touchscreen not found");
+    plugIn();
+    await expect(glass.locator(".targets")).not.toContainText("Touchscreen not found");
+    touchedAt([at]);
+    await expect(dialog).toContainText(says);
+  }
+  await expect.poll(panels).toMatchObject([undefined, { port: "one", usb: "0000:0000", turn: 0 }]);
+  await dialog.getByRole("button", { name: "Done" }).click();
+
+  // What the server refuses is taken back, and the next change is saved.
+  await studio.route("**/api/files/displays", async (route) => {
+    if (route.request().method() !== "PUT") return route.fallback();
+    const doc = route.request().postDataJSON();
+    const panel = { ...moves, port: "three" };
+    await route.continue({ postData: { ...doc, displays: doc.displays.map((one) => ({ ...one, panel })) } });
+  });
+  pullOut();
+  plugIn("two");
+  await studio.getByRole("button", { name: "It is this one" }).click();
+  await expect(studio.getByText("Nothing was changed, because it can't be saved")).toBeVisible();
+  await studio.unroute("**/api/files/displays");
+  await studio.getByRole("switch", { name: "Island" }).click();
+  await expect.poll(async () => (await now())[1].island).toBe(false);
+  expect((await panels())[1].port).toBe("one");
+  pullOut("two");
+  await context.close();
+});
+
+test("a display goes to the monitor that is there in place of its own, and then what no longer fits is asked about", async ({
+  page: studio,
+}) => {
+  pullOut();
+  plugIn();
+  const { request } = studio;
+  const headers = { Authorization: `Bearer ${token}` };
+  const { origin } = new URL(server.display());
+  const monitor = (title, path, more) => ({
+    title,
+    path,
+    main: false,
+    shared: false,
+    width: 2560,
+    height: 720,
+    ...more,
+  });
+  const main = monitor("Example main", "main", { main: true });
+  const old = monitor("Example bar", "old", { width: 1920, height: 550 });
+  const other = monitor("Example wide", "new");
+  const third = monitor("Example third", "third", { width: 1920, height: 550 });
+  const corners = [
+    [0, 0],
+    [1, 0],
+    [1, 1],
+    [0, 1],
+  ];
+  const panel = { port: "one", usb: "0000:0000", turn: 90, points: corners.map((at) => ({ touch: at, at })) };
+  const desk = { ...display, id: "desk", title: "Desk", kind: "window", monitor: old.title, path: old.path, panel };
+  const screen = {
+    ...{
+      format: 1,
+      title: "Desk screen",
+      theme: "sidegrid/classic",
+      size: { width: 1920, height: 550 },
+      grid: { columns: 12, rows: 4 },
+    },
+    pages: [{ id: "main", title: "Main", cards: [] }],
+  };
+  const put = await request.put(`${origin}/api/files/screens/desk`, {
+    headers: { ...headers, "If-None-Match": "*" },
+    data: screen,
+  });
+  expect(put.ok(), await put.text()).toBe(true);
+  await displaysAre(request, [{ ...desk, screen: "mine/desk", brightness: 70 }]);
+  const now = async (what) => (await request.get(`${origin}/api/files/${what}`, { headers })).json();
+  const first = async () => (await now("displays")).displays[0];
+
+  let monitors = { monitors: [main, other], remote: true };
+  await studio.route("**/api/monitors", (route) => route.fulfill({ json: monitors }));
+  await studio.clock.install();
+  await studio.goto(server.studio("screens"));
+  await giveToken(studio, token);
+  await expect(studio.getByText("Desk screen").first()).toBeVisible();
+  const use = studio.getByRole("button", { name: "Use it for “Desk”" });
+  const minute = async () => {
+    // One look after the other, as the real ones are.
+    for (let i = 0; i < 22; i++) {
+      const looked = studio.waitForResponse("**/api/monitors");
+      await studio.clock.runFor(3000);
+      await looked;
+    }
+  };
+  // Over Remote Desktop there are others for a while, and one of several isn't known.
+  await minute();
+  await expect(use).toHaveCount(0);
+  monitors = { monitors: [main, other, third] };
+  await minute();
+  await expect(use).toHaveCount(0);
+  // It isn't asked at once, for its own may only be off for a moment.
+  monitors = { monitors: [main, other] };
+  await studio.clock.runFor(6000);
+  await expect(use).toHaveCount(0);
+  await minute();
+  await expect(use).toBeVisible();
+  // Just now something else shows the same picture as the new one.
+  monitors = { monitors: [main, { ...other, shared: true }] };
+  await use.click();
+  await expect(studio.getByText("Something changed just now")).toBeVisible();
+  monitors = { monitors: [main, other] };
+  await minute();
+  await expect(use).toBeVisible();
+  expect(await first()).toMatchObject({ path: "old" });
+  await use.click();
+
+  const dialog = studio.getByRole("dialog");
+  await expect(dialog).toContainText("“Desk screen” is made for 1920 × 550");
+  expect(await first()).toMatchObject({
+    path: "new",
+    monitor: "Example wide",
+    screen: "mine/desk",
+    brightness: 70,
+    panel,
+  });
+  await dialog.getByRole("button", { name: "Change its size…" }).click();
+  await dialog.getByRole("button", { name: "Change the size", exact: true }).click();
+  await expect(dialog).toContainText("Touch was set up for another panel.");
+  expect((await now("screens/desk")).size).toEqual({ width: 2560, height: 720 });
+  await dialog.getByRole("button", { name: "Set up touch" }).click();
+  // As if nothing were set up, and what was stays until this is through.
+  await expect(dialog).toContainText("1 of 2");
+  expect(await first()).toMatchObject({ panel });
+  await dialog.getByRole("button", { name: "Close", exact: true }).last().click();
+
+  // A no is for good, also after the studio was closed.
+  monitors = { monitors: [main, third] };
+  await minute();
+  const no = studio.getByRole("button", { name: "No, it is another one" });
+  await no.click();
+  await studio.reload();
+  await giveToken(studio, token);
+  await expect(studio.getByText("Desk screen").first()).toBeVisible();
+  await minute();
+  await expect(no).toHaveCount(0);
+
+  // The new one was added as a display of its own: the old one takes its place, with the touch that was set up there.
+  const { panel: _, ...bare } = desk;
+  await displaysAre(request, [bare, { ...desk, id: "side", title: "Side", path: "new", monitor: other.title }]);
+  monitors = { monitors: [main, other] };
+  await studio.goto(server.studio("screens/display/desk"));
+  await giveToken(studio, token);
+  await studio.getByRole("button", { name: "Another monitor" }).click();
+  await dialog.getByRole("radio", { name: "Example wide" }).check();
+  await expect(dialog).toContainText("“Side” is on this monitor now. It leaves it to “Desk”, with the touch");
+  await dialog.getByRole("button", { name: "Open it there" }).click();
+  await expect(dialog).toHaveCount(0);
+  const [mine, side] = (await now("displays")).displays;
+  expect(mine).toMatchObject({ id: "desk", path: "new", panel });
+  expect(side).toEqual({ id: "side", title: "Side", kind: "page", dots: true });
 });

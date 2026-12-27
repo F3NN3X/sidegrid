@@ -4,7 +4,7 @@ import type { Display, WireTouchscreens } from "../../../formats/types.ts";
 import type { State } from "../../../ui/dot.tsx";
 import type { When } from "../../draw/when.ts";
 import { kept } from "../../frame/kept.ts";
-import { isStopped } from "./steps.ts";
+import { isReplaced, isStopped } from "./steps.ts";
 
 export interface How {
   state: State;
@@ -21,6 +21,12 @@ export function howOf(
   isOpen: boolean,
 ): How | undefined {
   if (!panel || !now) return undefined;
+  if (isReplaced(panel, now.touchscreens))
+    return {
+      state: "bad",
+      short: "Another touchscreen is there",
+      words: "Another touchscreen is plugged in where the one of this display was. Set up touch again.",
+    };
   if (isStopped(kept(`touch.${id}`), panel))
     return { state: "warn", short: "Touch isn't set up to the end", words: "The set-up isn't finished." };
   const its = now.touchscreens.find((one) => one.port === panel.port);

@@ -9,6 +9,7 @@ use touch_core::Recording;
 const END: &str = ".jsonl";
 /// What is played next, beside the one that is open. It is taken away when it begins.
 const NEXT: &str = "next";
+const USB: &str = "usb";
 
 /// Without a folder there is none, and none can be opened.
 pub(crate) struct Folder(pub Option<PathBuf>);
@@ -28,10 +29,12 @@ impl Folder {
 
 impl Touchscreens for Folder {
     fn all(&self) -> Result<Vec<Found>, String> {
-        let one = |(port, _)| Found {
+        let one = |(port, file): (String, PathBuf)| Found {
             port,
             title: Some("A recording".into()),
-            usb: "0000:0000".into(),
+            // It says so itself in a file beside it, where a test has more than one kind.
+            usb: std::fs::read_to_string(file.with_extension(USB))
+                .unwrap_or_else(|_| "0000:0000".into()),
             driver: Some("WinUSB".into()),
             is_ready: true,
             is_part: false,

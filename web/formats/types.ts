@@ -4771,6 +4771,10 @@ export interface TouchPanel {
    */
   port: string;
   /**
+   * Which one it is, by its numbers, such as 222A:0001. Another one at that place isn't read: what is set here was measured on this one. Left out: whichever is there is read.
+   */
+  usb?: string;
+  /**
    * Of the panel, in px. Left out: the display's page covers all of it.
    */
   width?: number;
@@ -10988,6 +10992,14 @@ export interface WireMarketUpdated {
  */
 export interface WireMonitors {
   monitors: WireMonitor[];
+  /**
+   * Each two that were on at the same time, by their paths in small letters, as far as the app saw them.
+   */
+  together?: string[][];
+  /**
+   * Whoever is at this PC is so over Remote Desktop: these are that one's monitors, and those of the PC are away for as long.
+   */
+  remote?: boolean;
 }
 export interface WireMonitor {
   /**

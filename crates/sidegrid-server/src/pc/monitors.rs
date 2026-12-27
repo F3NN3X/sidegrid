@@ -8,6 +8,7 @@ use windows_sys::Win32::Devices::Display::{
     QueryDisplayConfig,
 };
 use windows_sys::Win32::Graphics::Gdi::{DEVMODEW, ENUM_CURRENT_SETTINGS, EnumDisplaySettingsW};
+use windows_sys::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_REMOTESESSION};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "trial", derive(serde::Deserialize))]
@@ -51,6 +52,12 @@ pub fn all() -> Vec<Monitor> {
         return made_up;
     }
     paths().iter().filter_map(one).collect()
+}
+
+/// Whether they are those of somebody who is at this PC over Remote Desktop. Its own are away then, and come back.
+pub fn are_remote() -> bool {
+    // SAFETY: it only asks for a number.
+    unsafe { GetSystemMetrics(SM_REMOTESESSION) != 0 }
 }
 
 fn paths() -> Vec<DISPLAYCONFIG_PATH_INFO> {

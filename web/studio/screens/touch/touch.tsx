@@ -15,9 +15,9 @@ import { OnMonitor } from "../window/monitor.tsx";
 import { nameOf } from "./driver.tsx";
 import { GiveBack } from "./give-back.tsx";
 import { howOf } from "./how.ts";
-import type { Touchscreens } from "./server.ts";
+import { give, goes, type Touchscreens } from "./server.ts";
 import { SetUp } from "./set-up.tsx";
-import { isWhole, type Touchscreen } from "./steps.ts";
+import { hadPlace, isAt, isReplaced, isWhole, movedTo, type Touchscreen } from "./steps.ts";
 import styles from "./touch.module.css";
 
 interface Props {
@@ -28,13 +28,14 @@ interface Props {
   /** A page of it is there, wherever that is. */
   isOpen: boolean;
   touchscreens: Touchscreens;
-  /** What the address asks for: "touch" shows this, and "set-up" begins it too. */
+  /** What the address asks for: "touch" shows this, "set-up" begins it too, and "anew" as if nothing were set up yet. */
   asked?: string;
 }
 
 /** How fingers on a display get to Sidegrid: how that is now, and the way to set it up. */
 export function Touch({ own, file, isPaired, isOpen, touchscreens: { now, why }, asked }: Props) {
-  const [opens, setOpens] = useState<"set-up" | "monitor" | "program" | Touchscreen>();
+  const [opens, setOpens] = useState<"set-up" | "anew" | "monitor" | "program" | Touchscreen>();
+  const [notSaved, setNotSaved] = useState("");
   const [takesOff, setTakesOff] = useState(false);
   const by = useRef<HTMLButtonElement>(null);
   const group = useRef<HTMLElement>(null);
@@ -42,18 +43,20 @@ export function Touch({ own, file, isPaired, isOpen, touchscreens: { now, why },
   const all = now?.touchscreens;
   const displays = file.state().doc?.displays;
   const free = useMemo(() => {
-    const taken = displays?.filter((one) => one.id !== own.id).map((one) => one.panel?.port);
-    return all?.filter((one) => !taken?.includes(one.port));
+    const others = displays?.filter((one) => one.id !== own.id);
+    return all?.filter((one) => !others?.some(({ panel }) => isAt(panel, one)));
   }, [all, displays, own.id]);
   useEffect(() => {
-    if (asked !== "touch" && asked !== "set-up") return;
+    if (asked !== "touch" && asked !== "set-up" && asked !== "anew") return;
     group.current?.scrollIntoView({ block: "start" });
-    if (asked === "set-up") setOpens("set-up");
+    if (asked !== "touch") setOpens(asked);
     // So that it can be asked for again.
     replace("screens", "display", own.id);
   }, [asked, own.id]);
   const { panel } = own;
-  const its = panel && all?.find((one) => one.port === panel.port);
+  const its = all?.find((one) => isAt(panel, one));
+  const moved = all && free && movedTo(panel, free, all);
+  const movedOver = moved && hadPlace(displays, own.id, moved);
   const how = howOf(own, now, when, isOpen);
   const close = () => setOpens(undefined);
   /** The display was opened from the set-up, which goes on. */
@@ -73,6 +76,18 @@ export function Touch({ own, file, isPaired, isOpen, touchscreens: { now, why },
           <span>{how.words}</span>
         </span>
       )}
+      {moved && panel && (
+        <Note>
+          <span>
+            “{nameOf(moved)}” is plugged in somewhere else now. Is it the one of this display?
+            {movedOver && ` ${goes(movedOver.title)}`}
+          </span>
+          <Button onClick={() => void give(file, own.id, { ...panel, port: moved.port }, false).then(setNotSaved)}>
+            It is this one
+          </Button>
+        </Note>
+      )}
+      {notSaved && <Note kind="alert">{notSaved}</Note>}
       {why && <Note kind="alert">{why}</Note>}
       {panel && takesOff ? (
         <Ask
@@ -91,7 +106,11 @@ export function Touch({ own, file, isPaired, isOpen, touchscreens: { now, why },
       ) : (
         <Buttons>
           <Button disabled={!free} onClick={() => setOpens("set-up")}>
-            {!panel ? "Set up touch" : isWhole(panel) ? "Set it right again" : "Go on with the set-up"}
+            {!panel || isReplaced(panel, all ?? [])
+              ? "Set up touch"
+              : isWhole(panel)
+                ? "Set it right again"
+                : "Go on with the set-up"}
           </Button>
           {(its?.ready || its?.part) && <Button onClick={() => setOpens(its)}>Give it back to Windows</Button>}
           {panel && (
@@ -101,12 +120,13 @@ export function Touch({ own, file, isPaired, isOpen, touchscreens: { now, why },
           )}
         </Buttons>
       )}
-      {opens === "set-up" && all && free && (
+      {(opens === "set-up" || opens === "anew") && all && free && (
         <SetUp
           own={own}
           file={file}
           touchscreens={all}
           free={free}
+          isAnew={opens === "anew"}
           onGiveBack={setOpens}
           onOpen={() => setOpens(own.kind === "window" ? "monitor" : "program")}
           onClose={close}
