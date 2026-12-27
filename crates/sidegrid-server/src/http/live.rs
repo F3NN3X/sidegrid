@@ -2,6 +2,7 @@
 use super::answer::{Answer, Wrong, json};
 use super::limits::Lasts;
 use super::patient::Writing;
+use super::table::is_this_pc;
 use super::{Shared, asked};
 use crate::displays::Caller;
 use crate::displays::may::May;
@@ -10,7 +11,7 @@ use crate::live::{self, NotTaken};
 use crate::logic::No;
 use crate::values::pattern::Pattern;
 use axum::body::{Body, Bytes};
-use axum::extract::{Extension, Path, State};
+use axum::extract::{ConnectInfo, Extension, Path, State};
 use axum::http::{StatusCode, Uri, header};
 use axum::response::IntoResponse;
 use axum::response::Response;
@@ -18,6 +19,7 @@ use futures_util::{Stream, stream};
 use sidegrid_formats::names::is_id;
 use sidegrid_formats::types::{WireLiveNames, WireLiveStale};
 use std::convert::Infallible;
+use std::net::SocketAddr;
 use std::sync::Arc;
 
 type App = State<Arc<Shared>>;
@@ -73,6 +75,7 @@ pub fn too_many(most: usize) -> Wrong {
 /// A display is who its key says. Only the app can ask as another one, by the name in the address.
 pub async fn live(
     State(shared): App,
+    ConnectInfo(from): ConnectInfo<SocketAddr>,
     Extension(writing): Extension<Arc<Writing>>,
     Extension(caller): Extension<Caller>,
     Extension(way): Extension<Way>,
@@ -110,6 +113,9 @@ pub async fn live(
     let line = (writing, way.spot.port);
     let feed = live::connect(&shared.values, names, who, shows_asks, files, line, stop);
     let feed = feed.ok_or_else(|| too_many(live::MOST))?;
+    if !is_this_pc(from.ip()) {
+        feed.set_far();
+    }
     if !shared.displays.still(&caller) {
         // Sent away between the look at its key and here.
         let say = "This display is not paired.";

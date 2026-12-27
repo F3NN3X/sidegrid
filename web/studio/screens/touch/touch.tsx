@@ -1,33 +1,63 @@
-import { useMemo, useState } from "react";
-import { howIs } from "../../../engine/actions/touchscreen.ts";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Display, Displays } from "../../../formats/types.ts";
+import { Ask } from "../../../ui/ask.tsx";
 import { Button, Buttons } from "../../../ui/button.tsx";
 import { Group } from "../../../ui/details.tsx";
+import { Dot } from "../../../ui/dot.tsx";
 import { Note } from "../../../ui/note.tsx";
+import { useWhen } from "../../draw/when.ts";
 import type { Doc } from "../../files/document.ts";
+import { replace } from "../../frame/address.ts";
+import { look } from "../../frame/displays.ts";
+import { set } from "../changes.ts";
+import { InProgram } from "../window/address.tsx";
+import { OnMonitor } from "../window/monitor.tsx";
 import { nameOf } from "./driver.tsx";
 import { GiveBack } from "./give-back.tsx";
-import { takeOff, useTouchscreens } from "./server.ts";
+import { howOf } from "./how.ts";
+import type { Touchscreens } from "./server.ts";
 import { SetUp } from "./set-up.tsx";
 import { isWhole, type Touchscreen } from "./steps.ts";
 import styles from "./touch.module.css";
 
+interface Props {
+  own: Display;
+  file: Doc<Displays>;
+  /** Its page has a key. */
+  isPaired: boolean;
+  touchscreens: Touchscreens;
+  /** What the address asks for: "touch" shows this, and "set-up" begins it too. */
+  asked?: string;
+}
+
 /** How fingers on a display get to Sidegrid: how that is now, and the way to set it up. */
-export function Touch({ own, file }: { own: Display; file: Doc<Displays> }) {
-  const [opens, setOpens] = useState<"set-up" | Touchscreen>();
-  const { now, why } = useTouchscreens();
+export function Touch({ own, file, isPaired, touchscreens: { now, why }, asked }: Props) {
+  const [opens, setOpens] = useState<"set-up" | "monitor" | "program" | Touchscreen>();
+  const [takesOff, setTakesOff] = useState(false);
+  const by = useRef<HTMLButtonElement>(null);
+  const group = useRef<HTMLElement>(null);
+  const when = useWhen();
   const all = now?.touchscreens;
   const displays = file.state().doc?.displays;
   const free = useMemo(() => {
     const taken = displays?.filter((one) => one.id !== own.id).map((one) => one.panel?.port);
     return all?.filter((one) => !taken?.includes(one.port));
   }, [all, displays, own.id]);
+  useEffect(() => {
+    if (asked !== "touch" && asked !== "set-up") return;
+    group.current?.scrollIntoView({ block: "start" });
+    if (asked === "set-up") setOpens("set-up");
+    // So that it can be asked for again.
+    replace("screens", "display", own.id);
+  }, [asked, own.id]);
   const { panel } = own;
   const its = panel && all?.find((one) => one.port === panel.port);
-  const state = now?.displays.find((one) => one.id === own.id);
+  const how = howOf(own, now, when);
   const close = () => setOpens(undefined);
+  /** The display was opened from the set-up, which goes on. */
+  const goOn = () => setOpens("set-up");
   return (
-    <Group title="Touch" help="touch">
+    <Group title="Touch" help="touch" ref={group}>
       {!panel && <span className={styles.lead}>When a finger on it does nothing, Sidegrid can find out why.</span>}
       {panel && (
         <span className={styles.lead}>
@@ -35,31 +65,64 @@ export function Touch({ own, file }: { own: Display; file: Doc<Displays> }) {
           This is experimental.
         </span>
       )}
-      {panel && now && (
-        <span role="status">
-          {!isWhole(panel)
-            ? "The set-up isn't finished."
-            : !its
-              ? howIs({ state: "missing" })
-              : its.part
-                ? "Only a part of the touchscreen has the driver WinUSB, so Sidegrid can't read it."
-                : !its.ready
-                  ? "Windows has the touchscreen, so Sidegrid can't read it."
-                  : (howIs(state ?? {}) ?? "The display isn't open.")}
+      {how && (
+        <span role="status" className={styles.how}>
+          <Dot state={how.state} />
+          <span>{how.words}</span>
         </span>
       )}
       {why && <Note kind="alert">{why}</Note>}
-      <Buttons>
-        <Button disabled={!free} onClick={() => setOpens("set-up")}>
-          {!panel ? "Set up touch" : isWhole(panel) ? "Set it right again" : "Go on with the set-up"}
-        </Button>
-        {(its?.ready || its?.part) && <Button onClick={() => setOpens(its)}>Give it back to Windows</Button>}
-        {panel && now && !its?.ready && (
-          <Button onClick={() => void takeOff(file, panel.port)}>Take it off this display</Button>
-        )}
-      </Buttons>
+      {panel && takesOff ? (
+        <Ask
+          by={by}
+          yes="Take it off"
+          onYes={() => {
+            setTakesOff(false);
+            file.change(set(own.id, { panel: undefined }));
+          }}
+          onNo={() => setTakesOff(false)}
+        >
+          {its?.ready || its?.part
+            ? "What was set up for it goes. The touchscreen keeps its driver, so Windows still hears no touch on it. If Windows is to have it, press “Give it back to Windows” instead."
+            : "What was set up for it goes."}
+        </Ask>
+      ) : (
+        <Buttons>
+          <Button disabled={!free} onClick={() => setOpens("set-up")}>
+            {!panel ? "Set up touch" : isWhole(panel) ? "Set it right again" : "Go on with the set-up"}
+          </Button>
+          {(its?.ready || its?.part) && <Button onClick={() => setOpens(its)}>Give it back to Windows</Button>}
+          {panel && (
+            <Button ref={by} onClick={() => setTakesOff(true)}>
+              Take it off this display
+            </Button>
+          )}
+        </Buttons>
+      )}
       {opens === "set-up" && all && free && (
-        <SetUp own={own} file={file} touchscreens={all} free={free} onGiveBack={setOpens} onClose={close} />
+        <SetUp
+          own={own}
+          file={file}
+          touchscreens={all}
+          free={free}
+          onGiveBack={setOpens}
+          onOpen={() => setOpens(own.kind === "window" ? "monitor" : "program")}
+          onClose={close}
+        />
+      )}
+      {opens === "monitor" && (
+        <OnMonitor
+          file={file}
+          own={own}
+          onClose={goOn}
+          onDone={() => {
+            goOn();
+            void look();
+          }}
+        />
+      )}
+      {opens === "program" && (
+        <InProgram file={file} own={own} isPaired={isPaired} onClose={goOn} onMade={() => void look()} />
       )}
       {typeof opens === "object" && <GiveBack display={own.id} touchscreen={opens} file={file} onClose={close} />}
     </Group>

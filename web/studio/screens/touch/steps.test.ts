@@ -197,6 +197,30 @@ test("the right one in another socket is no mistake, and is gone on with", () =>
   expect(steps.listed(now, twin)).toMatchObject({ step: "driver", ports: ["one"], wrong: [] });
 });
 
+test("one that another display has is taken over only at the last step, and nothing of another device is this PC's", () => {
+  const all = [ONE, TWO];
+  const free = [TWO];
+  const asked = steps.another(steps.begin(undefined, free));
+  let now = steps.takeOver(asked, "one", all);
+  expect(now).toMatchObject({ step: "circles", ports: ["one"], over: "one" });
+  const could = steps.open(now, free, all);
+  expect(could).toEqual(all);
+  const closed = (now: steps.Now) => steps.resume(steps.remembered(now, undefined), undefined, free, all);
+  for (let i = 0; i < 6; i++) {
+    now = steps.listed(steps.touched(closed(now), usb(circle(now))), could);
+    expect(steps.kept(now)).toBeUndefined();
+  }
+  // The other one keeps it when this one doesn't go through with it.
+  expect(steps.open(steps.another(now), free, all)).toBe(free);
+  expect(steps.choose(steps.another(now), "two", free).over).toBeUndefined();
+  now = steps.touched(now, usb(circle(now), { pressed: true }));
+  expect(now).toMatchObject({ step: "done", over: "one" });
+  expect(steps.kept(now)?.port).toBe("one");
+
+  expect(steps.elsewhere(steps.begin(undefined, all)).step).toBe("windows");
+  expect(steps.notWindows(steps.elsewhere(steps.begin(undefined, all)), []).step).toBe("which");
+});
+
 test("what was saved stays until all of it is done again, on every way there", () => {
   const all = [ONE, TWO];
   const begun = steps.begin(SAVED, all);

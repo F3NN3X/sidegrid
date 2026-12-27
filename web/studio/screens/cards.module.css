@@ -137,6 +137,39 @@
   color: var(--dim);
 }
 
+/* The words have the colour too, where something is to be done. */
+.touch {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dim);
+  cursor: default;
+}
+
+.touch > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.touch:hover > span {
+  text-decoration: underline;
+}
+
+.touch[data-state="warn"] {
+  color: var(--warn);
+}
+
+.touch[data-state="bad"] {
+  color: var(--bad);
+}
+
 .card > .more {
   position: absolute;
   right: 0;

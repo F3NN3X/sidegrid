@@ -11423,13 +11423,17 @@ export interface WirePairing {
  */
 export interface WirePanel {
   /**
-   * With each one, also the same again, every finger there was is gone without having gone up. missing: it isn't plugged in. wrong: it can't be read. elsewhere: another page of this display has its fingers, which is the one that was opened last.
+   * With each one, also the same again, every finger there was is gone without having gone up. missing: it isn't plugged in. wrong: it can't be read. elsewhere: another page has its fingers. That is the one of this display that was opened last, or one of another display whose touch is set up with it.
    */
   state?: "connected" | "missing" | "wrong" | "elsewhere";
   /**
    * With wrong: a sentence for the user.
    */
   why?: string;
+  /**
+   * With missing and wrong: since when that has been so, in milliseconds since 1970.
+   */
+  since?: number;
   /**
    * With a state: of the panel, in px. Left out: the page covers all of it.
    */
@@ -12282,6 +12286,10 @@ export interface WireTouchSetupNow {
    */
   pages: number;
   /**
+   * They are all on other devices than the PC that runs Sidegrid, so none hears a touchscreen over USB.
+   */
+  far?: boolean;
+  /**
    * What was touched since the answer before this one, at the step that is shown.
    */
   touches: WireSetupSaid[];
@@ -12346,6 +12354,10 @@ export interface WirePanelNow {
    * With wrong: a sentence for the user.
    */
   why?: string;
+  /**
+   * As WirePanel has it.
+   */
+  since?: number;
 }
 /**
  * The answer to POST /api/connection-try and POST /api/sensor-try. Nothing is saved.

@@ -25,10 +25,17 @@ test.afterAll(async () => {
   rmSync(folder, { recursive: true, force: true });
 });
 
-const pullOut = (port = "one") => rmSync(join(plugged, `${port}.jsonl`), { force: true });
-function plugIn(port = "one") {
-  renameSync(join(folder, "next"), join(plugged, `${port}.jsonl`));
+const pullOut = (port = "one") => {
+  for (const end of ["jsonl", "next"]) rmSync(join(plugged, `${port}.${end}`), { force: true });
+};
+function put(name, lines) {
+  writeFileSync(join(folder, "made"), `${lines.join("\n")}\n`);
+  renameSync(join(folder, "made"), join(plugged, name));
 }
+/** The descriptor of a real one. */
+const head = () => readFileSync("crates/sidegrid-touch/recordings/tap.jsonl", "utf8").split("\n")[0];
+/** Nobody touches it yet. */
+const plugIn = (port = "one") => put(`${port}.jsonl`, [head()]);
 
 /** One report: each finger is 6 bits of its number after a bit that says it is down, then where it is, then how many there are. */
 function report(fingers) {
@@ -44,15 +51,25 @@ function report(fingers) {
   return bytes.toString("hex");
 }
 
-/** A touchscreen that is touched here once, as soon as the display has shown what to touch, and then no more. */
-function touchedAt(...fingers) {
-  const [head] = readFileSync("crates/sidegrid-touch/recordings/tap.jsonl", "utf8").split("\n");
+/** It is touched here once, from now on. Only what is shown by then can be meant by it. */
+function touchedAt(fingers, port = "one") {
   const frames = [...Array(8).fill(fingers), []];
-  const lines = frames.map((all, i) => JSON.stringify({ t_ms: 1200 + i * 12, report: report(all) }));
-  writeFileSync(join(folder, "next"), `${[head, ...lines].join("\n")}\n`);
+  const lines = frames.map((all, i) => JSON.stringify({ t_ms: 100 + i * 12, report: report(all) }));
+  put(`${port}.next`, [head(), ...lines]);
 }
 
 const display = { id: "bar", title: "Bar", kind: "page", dots: true };
+const files = () => `${new URL(server.display()).origin}/api/files/displays`;
+/** The displays there are. Each test says it, so none needs another one. */
+async function displaysAre(request, displays) {
+  const headers = { Authorization: `Bearer ${token}` };
+  const etag = (await request.get(files(), { headers })).headers().etag;
+  const made = await request.put(files(), {
+    headers: { ...headers, ...(etag ? { "If-Match": etag } : { "If-None-Match": "*" }) },
+    data: { format: 1, displays },
+  });
+  expect(made.ok(), await made.text()).toBe(true);
+}
 
 test("a touchscreen is set up from the first touch to the last, and what goes wrong on the way counts for nothing", async ({
   page: glass,
@@ -62,14 +79,8 @@ test("a touchscreen is set up from the first touch to the last, and what goes wr
   test.setTimeout(240_000);
   const { origin } = new URL(server.display());
   const headers = { Authorization: `Bearer ${token}` };
-  const path = `${origin}/api/files/displays`;
-  const etag = (await glass.request.get(path, { headers })).headers().etag;
-  const made = await glass.request.put(path, {
-    headers: { ...headers, ...(etag ? { "If-Match": etag } : { "If-None-Match": "*" }) },
-    data: { format: 1, displays: [display] },
-  });
-  expect(made.ok(), await made.text()).toBe(true);
-  const panel = async () => (await (await glass.request.get(path, { headers })).json()).displays[0].panel;
+  await displaysAre(glass.request, [display]);
+  const panel = async () => (await (await glass.request.get(files(), { headers })).json()).displays[0].panel;
   const given = await glass.request.post(`${origin}/api/displays/bar/address`, { headers });
   const own = `${server.display()}#${(await given.json()).key}`;
   await glass.setViewportSize({ width: 1920, height: 550 });
@@ -115,22 +126,33 @@ test("a touchscreen is set up from the first touch to the last, and what goes wr
   await setUp.click();
   await dialog.getByRole("button", { name: "Nothing happens" }).click();
   await expect(dialog).toContainText("Windows knows of no touchscreen on USB that is free");
-  // It lies there turned by half, so a finger at the left is told as one at the right.
-  touchedAt([0.85, 0.8], [0.5, 0.5]);
   plugIn();
+  await says("1 of 2");
+  // It lies there turned by half, so a finger at the left is told as one at the right.
+  touchedAt([
+    [0.85, 0.8],
+    [0.5, 0.5],
+  ]);
   await says("1 of 2. More than one finger was on it");
   /** One touch after the other: it is unplugged in between, which both say too. */
   const touch = async (x, y) => {
     pullOut();
     await says("Touchscreen not found");
-    touchedAt([x, y]);
     plugIn();
+    // Until the display shows again what to touch, a touch is meant for nothing.
+    await expect(targets).not.toContainText("Touchscreen not found");
+    touchedAt([[x, y]]);
   };
   await touch(0.84, 0.81);
   await says("2 of 2");
 
   // The display's page is closed in the middle, and is there again.
   await glass.goto("about:blank");
+  await expect(dialog).toContainText("isn't open now");
+  // It can be opened from here, and this goes on after that.
+  await dialog.getByRole("button", { name: "In Rust Panel" }).click();
+  await expect(dialog).toContainText("Make the address");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toContainText("isn't open now");
   await glass.goto(own);
   await says("2 of 2");
@@ -182,6 +204,24 @@ test("a touchscreen is set up from the first touch to the last, and what goes wr
   await expect.poll(async () => (await panel()).points.map((point) => point.at)).toHaveLength(4);
   await expect(studio.getByText("Touchscreen connected")).toBeVisible();
 
+  // Pulled out, the display says it itself after a moment, and its card too, which leads to its touch.
+  const gone = glass.locator("aside").getByText(/^Touchscreen not found since \d+.\d+.*\. Look at its USB cable\.$/);
+  await expect(studio.getByRole("button", { name: "Touch works" })).toBeVisible();
+  await expect(gone).toHaveCount(0);
+  pullOut();
+  await expect(gone).toBeVisible();
+  await studio.getByLabel("Details").getByRole("button", { name: "Close" }).click();
+  await studio.getByRole("button", { name: "Touchscreen not found" }).click();
+  await expect(studio.getByText(/^Touchscreen not found since/)).toBeInViewport();
+  plugIn();
+  await expect(gone).toHaveCount(0);
+  await expect(studio.getByText("Touchscreen connected")).toBeVisible();
+  // One that works is taken off only after a yes.
+  await studio.getByRole("button", { name: "Take it off this display" }).click();
+  await expect(studio.getByText("The touchscreen keeps its driver")).toBeVisible();
+  await studio.getByRole("button", { name: "Keep" }).click();
+  expect((await panel()).turn).toBe(180);
+
   // Back to Windows: with a no all stays as it is, and with a yes the display has it no more.
   const back = studio.getByRole("button", { name: "Give it back to Windows" });
   await back.click();
@@ -204,6 +244,7 @@ test("of two touchscreens the one that is touched is taken, and a touch that Win
   const headers = { Authorization: `Bearer ${token}` };
   const context = await browser.newContext({ hasTouch: true, viewport: { width: 550, height: 960 } });
   const glass = await context.newPage();
+  await displaysAre(glass.request, [display]);
   const { origin } = new URL(server.display());
   const given = await glass.request.post(`${origin}/api/displays/bar/address`, { headers });
   await glass.goto(`${server.display()}#${(await given.json()).key}`);
@@ -213,15 +254,15 @@ test("of two touchscreens the one that is touched is taken, and a touch that Win
   await giveToken(studio, token);
   const dialog = studio.getByRole("dialog");
   pullOut();
-  // The first one is never touched.
-  const [silent] = readFileSync("crates/sidegrid-touch/recordings/tap.jsonl", "utf8").split("\n");
-  writeFileSync(join(folder, "next"), `${silent}\n`);
   plugIn("a");
-  touchedAt([0.15, 0.2]);
   plugIn("b");
   await studio.getByRole("button", { name: "Set up touch" }).click();
   await expect(dialog).toContainText("now number 1");
-  await expect(dialog).toContainText("2 of 2");
+  // The first one is never touched, and the other one every few seconds, as the dialog says.
+  await expect(async () => {
+    touchedAt([[0.15, 0.2]], "b");
+    await expect(dialog).toContainText("2 of 2", { timeout: 2000 });
+  }).toPass();
   await dialog.getByRole("button", { name: "Close", exact: true }).last().click();
   await expect(glass.locator(".targets")).toHaveCount(0);
   pullOut("a");
@@ -236,5 +277,72 @@ test("of two touchscreens the one that is touched is taken, and a touch that Win
   await expect(glass.locator(".targets .circle")).toBeVisible();
   await glass.touchscreen.tap(275, 576);
   await expect(dialog).toContainText("There is nothing to set up.");
+  await context.close();
+});
+
+test("a touchscreen goes from one display to another once that one is through, and then the first one can be rid of it", async ({
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const headers = { Authorization: `Bearer ${token}` };
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const { origin } = new URL(server.display());
+  const { request } = context;
+  const corners = [
+    [0, 0],
+    [1, 0],
+    [1, 1],
+    [0, 1],
+  ];
+  const old = { port: "one", turn: 90, points: corners.map((at) => ({ touch: at, at })) };
+  await displaysAre(request, [
+    { ...display, panel: old },
+    { ...display, id: "side", title: "Side" },
+  ]);
+  const panels = async () =>
+    (await (await request.get(files(), { headers })).json()).displays.map(({ panel }) => panel);
+  /** The page of a display. */
+  const opened = async (id) => {
+    const given = await request.post(`${origin}/api/displays/${id}/address`, { headers });
+    const page = await context.newPage();
+    await page.goto(`${server.display()}#${(await given.json()).key}`);
+    return page;
+  };
+  plugIn();
+  const [bar, side] = [await opened("bar"), await opened("side")];
+  const studio = await context.newPage();
+  await studio.goto(server.studio("screens/display/side"));
+  await giveToken(studio, token);
+  await expect(studio.getByRole("button", { name: "Touch works" })).toBeVisible();
+  const dialog = studio.getByRole("dialog");
+  await studio.getByRole("button", { name: "Set up touch" }).click();
+  await dialog.getByRole("button", { name: "Nothing happens" }).click();
+  await expect(dialog).toContainText("The one there is belongs to “Bar”");
+  await dialog.getByRole("button", { name: "Take it over from Bar" }).click();
+  await expect(dialog).toContainText("1 of 2");
+  const touch = async (at, says) => {
+    pullOut();
+    await expect(side.locator(".targets")).toContainText("Touchscreen not found");
+    plugIn();
+    await expect(side.locator(".targets")).not.toContainText("Touchscreen not found");
+    touchedAt([at]);
+    await expect(dialog).toContainText(says);
+  };
+  await touch([0.15, 0.2], "2 of 2");
+  await touch([0.85, 0.2], "1 of 4");
+  await touch([0.1, 0.1], "2 of 4");
+  await touch([0.9, 0.1], "3 of 4");
+  await touch([0.9, 0.9], "4 of 4");
+  await touch([0.1, 0.9], "Press the button");
+  // The other one waits for it meanwhile, and says nothing of a cable.
+  await expect(bar.locator("aside")).not.toContainText("Touchscreen");
+  expect(await panels()).toEqual([old, undefined]);
+  await touch([0.35, 0.62], "Touch works");
+  await expect.poll(panels).toMatchObject([undefined, { port: "one", turn: 0 }]);
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await studio.getByRole("button", { name: "Take it off this display" }).click();
+  await studio.getByRole("button", { name: "Take it off", exact: true }).click();
+  await expect.poll(panels).toEqual([undefined, undefined]);
+  pullOut();
   await context.close();
 });

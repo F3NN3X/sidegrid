@@ -93,6 +93,11 @@ fn changed(to: &mut Vec<u8>, files: &mut Hears, is_editor: bool) {
 }
 
 impl Feed {
+    /// Its page is on another device than this PC.
+    pub fn set_far(&self) {
+        self.values.connections.set_far(&self.id);
+    }
+
     pub(super) fn new(
         values: Arc<Values>,
         id: String,

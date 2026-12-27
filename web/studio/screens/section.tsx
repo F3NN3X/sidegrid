@@ -43,9 +43,13 @@ import { inOrder, moved, type Order, useOrder, type View } from "./order.ts";
 import { ScreenCard } from "./screen-card.tsx";
 import { ScreenDetails } from "./screen-details.tsx";
 import { copy, giveScreen, idFor, LONGEST, letRead, MINE, sendAway, showOwn } from "./server.ts";
+import { howOf } from "./touch/how.ts";
+import { useTouchscreens } from "./touch/server.ts";
 import { Add } from "./window/add.tsx";
 
 const EVERY = 3000;
+/** How often it is looked at the touchscreens: while a display's details are open, and for the words on the cards, in ms. */
+const [NEAR, FAR] = [1500, 5000];
 const FIRST = "fit";
 const ORDERS: { value: Order; title: string }[] = [
   { value: "own", title: "My order" },
@@ -93,7 +97,7 @@ function useLastDisplays(): readonly WireDisplay[] | undefined {
 }
 
 /** What shows what: the displays with what is on them now, and all screens. The address names the one the details are about. */
-export default function Screens({ rest: [kind, id] }: SectionProps) {
+export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
   const around = useAround();
   const when = useWhen();
   const letInOn = (since: string) => when(since, "wholeDay") ?? since;
@@ -124,6 +128,10 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
   useEffect(() => {
     if (doc && is === "saved") void look();
   }, [is, doc]);
+
+  // Another PC isn't told.
+  const hasPanels = !isEditor && doc?.displays.some((one) => one.panel) === true;
+  const touchscreens = useTouchscreens(!isEditor && kind === "display" ? NEAR : hasPanels ? FAR : 0);
 
   const own = useMemo(() => (around ? ownOf(around) : []), [around]);
   const others = useMemo(() => (around ? othersOf(around) : []), [around]);
@@ -297,6 +305,8 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
         file={file}
         screens={choices}
         pages={(screen && around.screens.get(screen)?.doc?.pages) || display.pages}
+        touchscreens={touchscreens}
+        asked={asked}
         onShow={onShow}
         onEdit={onEdit}
         onSendAway={() => void act(sendAway(`/api/displays/${display.id}/key`), `${display.title} is sent away.`)}
@@ -316,6 +326,10 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
     }),
   ];
   const windows = new Set(doc.displays.filter((one) => one.kind === "window").map((one) => one.id));
+  const touchOf = (id: string) => {
+    const its = doc.displays.find((one) => one.id === id);
+    return its && howOf(its, touchscreens.now, when);
+  };
   const live = displays.filter((display) => display.connections > 0).length;
   const found = all.filter(({ title }) => title.toLowerCase().includes(search));
   const troubles = [said, troubleOf(state), troubleOf(settings)].filter(
@@ -373,7 +387,9 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
                       screen={display.screen ? around.screens.get(display.screen)?.doc : undefined}
                       on={kind === "display" && id === display.id}
                       isOver={isOver("display", display.id)}
+                      touch={touchOf(display.id)}
                       onChoose={() => go("screens", "display", display.id)}
+                      onTouch={() => go("screens", "display", display.id, "touch")}
                     />
                   ))}
                 </div>

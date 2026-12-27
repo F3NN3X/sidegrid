@@ -9,6 +9,10 @@
       "minimum": 0,
       "description": "How many pages of this display are open. Only the one that was opened last hears a touchscreen over USB."
     },
+    "far": {
+      "type": "boolean",
+      "description": "They are all on other devices than the PC that runs Sidegrid, so none hears a touchscreen over USB."
+    },
     "touches": {
       "type": "array",
       "description": "What was touched since the answer before this one, at the step that is shown.",

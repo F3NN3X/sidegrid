@@ -25,6 +25,7 @@ import { Did } from "./panel/did.ts";
 import { Fault } from "./panel/fault.tsx";
 import { usePanel } from "./panel/panel.ts";
 import { Targets } from "./panel/targets.tsx";
+import { useTrouble } from "./panel/trouble.ts";
 import { seldom } from "./seldom.ts";
 import { ask, follow, send } from "./server.ts";
 import { useShift } from "./shift.ts";
@@ -176,8 +177,6 @@ function Note({ lost: { since, isGone } }: { lost: Lost }) {
   return <p>{isGone ? `Sidegrid isn't running. Last seen at ${at}.` : "Not connected."}</p>;
 }
 
-/** How many ms ahead a finger is guessed, when nothing else is set. */
-const AHEAD = 16;
 /** Pictures a second, when nothing else is set. */
 const FPS = 60;
 
@@ -202,10 +201,8 @@ export function Shown({ gone }: { gone: () => void }) {
   const tuning = useMemo(() => tuningOf(display.touch), [display.touch]);
   useSettings(display, own !== undefined);
   const hasPanel = setup ? setup.reads === true : display.panel !== undefined;
-  const panel = usePanel(hasPanel && status === "open", {
-    ...tuning,
-    ahead: display.touch?.predict ?? AHEAD,
-  });
+  const panel = usePanel(hasPanel && status === "open", tuning);
+  const trouble = useTrouble(panel, own?.units.clock);
   const [holds] = useState<Holds>(() => ({}));
   // A widget says in its own place that it's gone. The rest is the screen this display was given.
   const pinned = own?.screen?.pinned ?? [];
@@ -239,6 +236,7 @@ export function Shown({ gone }: { gone: () => void }) {
         {notes.map((say) => (
           <p key={say}>{say}</p>
         ))}
+        {trouble && !setup && !isShut && <p>{trouble}</p>}
       </aside>
       <Fault tuning={tuning} show={display.touch?.show ?? []} did={did} isLinked={status === "open"} panel={panel} />
       {power && <Veil power={power} isShut={isShut} />}

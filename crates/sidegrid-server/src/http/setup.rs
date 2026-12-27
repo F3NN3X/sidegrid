@@ -131,7 +131,11 @@ pub async fn put(State(shared): App, Path(id): Path<String>, body: Bytes) -> Ans
     let mut show = asked["show"].take();
     show["reads"] = reads.into();
     shared.logic.act(Some(&id), Act::Setup(Some(show))).await?;
-    let mut now = value!({ "pages": shared.values.connections.of(&id), "touches": touches });
+    let connections = &shared.values.connections;
+    let mut now = value!({ "pages": connections.of(&id), "touches": touches });
+    if connections.is_far(&id) {
+        now["far"] = true.into();
+    }
     let how = port.and_then(|port| shared.panels.how(&id, &port));
     if let (Some(Value::Object(how)), Some(now)) = (how, now.as_object_mut()) {
         now.extend(how);

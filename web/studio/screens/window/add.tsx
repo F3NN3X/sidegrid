@@ -13,7 +13,7 @@ export function Add({ file, onCode }: { file: Doc<Displays>; onCode: () => void 
   const close = () => setAdds(undefined);
   const show = (id: string) => {
     void look();
-    go("screens", "display", id);
+    go("screens", "display", id, "new");
   };
   return (
     <>

@@ -6,7 +6,7 @@ use super::patient::Writing;
 use super::setup::Setups;
 use super::{Shared, table};
 use crate::displays::Caller;
-use crate::log;
+use crate::{clock, log};
 use axum::extract::{ConnectInfo, Extension, State};
 use axum::http::StatusCode;
 use futures_util::stream;
@@ -166,6 +166,10 @@ struct Now {
     /// Counts the readers: what one says that another took the place of is dropped.
     turn: u64,
     state: Option<Goes>,
+    /// Another display has the touchscreen, as while its touch is set up with it. This one waits, and has it again after that.
+    is_lent: bool,
+    /// What the touchscreen there was last, and since when, in milliseconds since 1970. It stays when another reader looks at the same one.
+    was: Option<(Goes, u64)>,
     /// When what it says next was, by its own clock.
     at: Duration,
     size: [Option<f64>; 2],
@@ -175,11 +179,27 @@ struct Now {
 impl Now {
     /// As `WirePanel`. None as long as nothing is known.
     fn told(&self) -> Option<Value> {
-        let mut told = state(self.state.as_ref()?);
+        if self.is_lent {
+            return Some(value!({ "state": "elsewhere" }));
+        }
+        let mut told = self.how()?;
         for (key, size) in ["width", "height"].into_iter().zip(self.size) {
             if let Some(size) = size {
                 told[key] = size.into();
             }
+        }
+        Some(told)
+    }
+
+    /// The state, and when that began of one that can't be read.
+    fn how(&self) -> Option<Value> {
+        let own = self.state.as_ref()?;
+        let mut told = state(own);
+        if let Some((was, since)) = &self.was
+            && was == own
+            && *own != Goes::Connected
+        {
+            told["since"] = (*since).into();
         }
         Some(told)
     }
@@ -211,6 +231,9 @@ impl Line {
                     let display = &self.display;
                     log::say(&format!("the touchscreen of {display}: {state:?}"));
                 }
+                if now.was.as_ref().map(|(was, _)| was) != Some(&state) {
+                    now.was = Some((state.clone(), clock::millis()));
+                }
                 now.state = Some(state);
                 now.tell();
             }
@@ -231,7 +254,8 @@ impl Line {
 
 struct Running {
     panel: Panel,
-    reader: Reader,
+    /// None: another display has the touchscreen.
+    reader: Option<Reader>,
     line: Arc<Line>,
 }
 
@@ -251,16 +275,21 @@ impl Panels {
         })
     }
 
-    /// `before` is the reader that this one takes the place of.
+    /// `before` is the reader that this one takes the place of. `is_other`: the touchscreen is at another place than the one before.
     fn read(
         &self,
         panel: &Panel,
         line: &Arc<Line>,
         before: Option<&Reader>,
+        is_other: bool,
     ) -> std::io::Result<Reader> {
         let turn = {
             let mut now = lock(&line.now);
-            (now.turn, now.state, now.size) = (now.turn + 1, None, panel.size);
+            (now.turn, now.is_lent, now.size) = (now.turn + 1, false, panel.size);
+            // One that is gone doesn't come back by another reader: it is so until this one says something else.
+            if is_other {
+                (now.state, now.was) = (None, None);
+            }
             now.turn
         };
         let (screens, own) = (Arc::clone(&self.screens), Arc::clone(line));
@@ -271,30 +300,35 @@ impl Panels {
 
     /// Has this display's touchscreen read as its panel says now, for one more page. None when it has too many.
     fn enter(&self, display: &str, panel: Panel) -> Result<Arc<Page>, Wrong> {
-        self.set(display, &panel)?;
-        let mut running = lock(&self.running);
-        if !running.contains_key(display) {
-            let line = Arc::new(Line {
-                display: display.to_string(),
-                now: Mutex::new(Now {
+        lock(&self.running)
+            .entry(display.to_string())
+            .or_insert_with(|| {
+                let now = Now {
                     turn: 0,
                     state: None,
+                    is_lent: false,
+                    was: None,
                     at: Duration::ZERO,
                     size: panel.size,
                     pages: Vec::new(),
-                }),
+                };
+                let line = Arc::new(Line {
+                    display: display.to_string(),
+                    now: Mutex::new(now),
+                });
+                Running {
+                    panel: panel.clone(),
+                    reader: None,
+                    line,
+                }
             });
-            let reader = self
-                .read(&panel, &line, None)
-                .map_err(|_| Wrong::failed())?;
-            let one = Running {
-                panel,
-                reader,
-                line,
-            };
-            running.insert(display.to_string(), one);
+        if let Err(why) = self.set(display, &panel) {
+            self.tidy(display);
+            return Err(why);
         }
-        let mut now = lock(&running[display].line.now);
+        let running = lock(&self.running);
+        let own = running.get(display).ok_or_else(Wrong::failed)?;
+        let mut now = lock(&own.line.now);
         if now.pages.len() >= MOST_PAGES {
             return Err(too_many(MOST_PAGES));
         }
@@ -307,20 +341,46 @@ impl Panels {
         Ok(page)
     }
 
-    /// The panel of a display that is read is like this now.
+    /// The panel of a display that is read is like this now. A touchscreen has one reader: the display whose touch is set up with it gets
+    /// it, and any other waits until it is free.
     fn set(&self, display: &str, panel: &Panel) -> Result<(), Wrong> {
+        let takes = matches!(self.setups.panel(display), Some(Some(_)));
         let mut running = lock(&self.running);
-        let Some(one) = running.get_mut(display).filter(|one| one.panel != *panel) else {
+        let has_it = |(id, one): &(&String, &mut Running)| {
+            *id != display && one.reader.is_some() && one.panel.port == panel.port
+        };
+        let is_done = |one: &Running| one.reader.is_some() && one.panel == *panel;
+        if running.get(display).is_none_or(is_done) {
+            return Ok(());
+        }
+        let mut before = None;
+        if let Some((_, other)) = running.iter_mut().find(has_it) {
+            let is_heard = !lock(&other.line.now).pages.is_empty();
+            if takes || !is_heard {
+                before = other.lend();
+            } else if let Some(one) = running.get_mut(display) {
+                one.panel = panel.clone();
+                one.lend();
+                return Ok(());
+            }
+        }
+        let Some(one) = running.get_mut(display) else {
             return Ok(());
         };
-        if one.panel.port == panel.port && one.line_is_read() {
-            one.reader.map(panel.mapping.clone());
+        let is_other = one.panel.port != panel.port;
+        if let Some(reader) = one
+            .reader
+            .as_ref()
+            .filter(|_| !is_other && one.line_is_read())
+        {
+            reader.map(panel.mapping.clone());
             let mut now = lock(&one.line.now);
             now.size = panel.size;
             now.tell();
         } else {
-            let reader = self.read(panel, &one.line, Some(&one.reader));
-            one.reader = reader.map_err(|_| Wrong::failed())?;
+            let before = before.as_ref().or(one.reader.as_ref());
+            let reader = self.read(panel, &one.line, before, is_other);
+            one.reader = Some(reader.map_err(|_| Wrong::failed())?);
             lock(&one.line.now).tell();
         }
         one.panel = panel.clone();
@@ -330,8 +390,8 @@ impl Panels {
     /// Lets the touchscreen of this display go. It is free when this comes back.
     pub(super) fn free(&self, display: &str) {
         let one = lock(&self.running).remove(display);
-        if let Some(one) = one {
-            one.reader.end();
+        if let Some(reader) = one.and_then(|one| one.reader) {
+            reader.end();
         }
     }
 
@@ -395,7 +455,7 @@ impl Panels {
         let running = lock(&self.running);
         let one = |(id, one): (&String, &Running)| {
             let now = lock(&one.line.now);
-            let mut told = now.state.as_ref().map_or_else(|| value!({}), state);
+            let mut told = now.how().unwrap_or_else(|| value!({}));
             told["id"] = id.as_str().into();
             told
         };
@@ -404,6 +464,16 @@ impl Panels {
 }
 
 impl Running {
+    /// Has it wait while another display has the touchscreen. Gives the reader that it had.
+    fn lend(&mut self) -> Option<Reader> {
+        let mut now = lock(&self.line.now);
+        if !now.is_lent {
+            (now.turn, now.state, now.is_lent) = (now.turn + 1, None, true);
+            now.tell();
+        }
+        self.reader.take()
+    }
+
     /// Whether the reader is one that can be told of another mapping: one that found the four points wrong waits for a while first.
     fn line_is_read(&self) -> bool {
         lock(&self.line.now).state == Some(Goes::Connected)

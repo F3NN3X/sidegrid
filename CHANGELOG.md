@@ -1,5 +1,14 @@
 # What is new in Sidegrid
 
+## Next
+
+- Under Screens, the card of a display says how its touch is: that it works, or in colour that the touchscreen isn't found, needs its driver or isn't set up to the end. A press on that opens its details at Touch.
+- A display whose touchscreen is gone says so itself, at the bottom right, with the time since when. It is gone by itself once the cable is in again. The studio says the time too.
+- A touchscreen that works can be taken off a display. It keeps its driver, so another display can have it. Before that you could only give it back to Windows.
+- In "Set up touch", the touchscreens of other displays are listed too, with whose they are and a button to take one over. The other display keeps it until you are through.
+- How fingers are read, under More at a display, has two more settings: how close in time two fingers have to come to be one touch, and how far ahead the dots are drawn. "Show how a touch was read" also says how late a touch came.
+- "Set up touch" has a button that opens a display that isn't open, names Rust Panel only where it can be what shows the display, and says when a display is on another device, where touch over USB can't work. For a display you just added it is at the top of the details.
+
 ## 2026.1227.3-beta.1, 27 December 2026
 
 - A screen you have can get another size: Screens, press the screen, "Change the size…". It is also in the menu of its card, and in Edit under "Look at it in another size". Choose a monitor or type a size, and see each page as it will be before you change it. The displays that show it go on showing it, and Undo in Edit takes it back.

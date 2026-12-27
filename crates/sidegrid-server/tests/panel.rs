@@ -152,9 +152,15 @@ fn only_the_page_that_a_display_has_open_hears_its_fingers() {
 
     // Another one of the PC, and then none.
     set(&server, &json!({ "port": "another" }));
-    first.state("missing");
+    let since = first.state("missing")["since"].as_u64().expect("a time");
+    let gone = json!([{ "id": "desk", "state": "missing", "since": since }]);
+    assert_eq!(list()["displays"], gone);
+    // It lies another way, and is still gone: nothing else is said in between.
+    set(&server, &json!({ "port": "another", "turn": 90 }));
+    assert_eq!(first.state("missing")["since"], since);
+    assert_eq!(list()["displays"], gone);
     set(&server, &json!({ "port": PORT, "turn": 90 }));
-    first.state("connected");
+    assert_eq!(first.state("connected")["since"], Value::Null);
     let away = server.as_app("DELETE", "/api/displays/desk/key", &[], b"");
     assert_eq!(away.status, 204);
     while first.until(|_| true).is_some() {}
@@ -239,6 +245,42 @@ fn a_set_up_reads_what_no_file_names_and_only_as_long_as_the_studio_goes_on() {
     while glass.until(|_| true).is_some() {}
     let answer = as_display("GET", "/api/panel", &Value::Null);
     assert_eq!((answer.status, code(&answer)), (404, "no-panel".into()));
+}
+
+#[test]
+fn a_touchscreen_is_lent_to_the_display_that_is_set_up_with_it_and_comes_back() {
+    let (_folder, server) = with_one("lent");
+    let desk = format!("Bearer {}", server.pair("displays"));
+    let path = "/api/files/displays";
+    let now = server.as_app("GET", path, &[], b"");
+    let mut doc = told(&now);
+    doc["displays"][0]["panel"] = json!({ "port": PORT });
+    let wall = json!({ "id": "wall", "title": "Wall", "kind": "page" });
+    doc["displays"].as_array_mut().expect("displays").push(wall);
+    let version = [("If-Match", now.header("etag").expect("a version"))];
+    let done = server.as_app("PUT", path, &version, doc.to_string().as_bytes());
+    assert_eq!(done.status, 200);
+    let given = server.as_app("POST", "/api/displays/wall/address", &[], b"");
+    let wall = format!("Bearer {}", told(&given)["key"].as_str().expect("a key"));
+
+    let mut its = Glass::open(&server, &desk);
+    its.state("connected");
+    let setup = "/api/displays/wall/setup";
+    let show = json!({ "step": "one", "say": "Touch the circle" });
+    let asked = json!({ "show": show, "by": "me", "panel": { "port": PORT } }).to_string();
+    let put = || server.as_app("PUT", setup, &[], asked.as_bytes());
+    assert_eq!(put().status, 200);
+    let mut other = Glass::open(&server, &wall);
+    // Never "wrong": the first one has let it go before this one opens it.
+    let first = other.until(|said| said["state"].is_string());
+    assert_eq!(first.expect("a state")["state"], "connected");
+    its.state("elsewhere");
+    put();
+    let end = server.as_app("DELETE", "/api/displays/wall/setup?by=me", &[], b"");
+    assert_eq!(end.status, 204);
+    drop(other);
+    let back = its.until(|said| said["state"].is_string());
+    assert_eq!(back.expect("a state")["state"], "connected");
 }
 
 #[test]

@@ -54,7 +54,7 @@ export function useSwipe(
     };
     const down = (event: PointerEvent) => {
       const { clientX: x, clientY: y, timeStamp, pointerId } = event;
-      const count = strokes.down(pointerId, { x, y }, timeStamp, event.isPrimary);
+      const count = strokes.down(pointerId, { x, y }, timeStamp, fingers.tuning, event.isPrimary);
       if (event.isPrimary) {
         isSwiped = false;
         own = fingers.swiped(event.composedPath().find((one) => one instanceof Element));

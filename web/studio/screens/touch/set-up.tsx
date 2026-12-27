@@ -1,13 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Display, Displays, WireTouchscreens } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
 import { Note } from "../../../ui/note.tsx";
 import type { Doc } from "../../files/document.ts";
 import { keep, kept as remembered } from "../../frame/kept.ts";
-import { save } from "../../pick/display/window.ts";
 import { Driver, idOf, nameOf } from "./driver.tsx";
-import { Elsewhere, end, put } from "./server.ts";
+import { Elsewhere, end, give, put } from "./server.ts";
 import * as steps from "./steps.ts";
 import styles from "./touch.module.css";
 
@@ -23,12 +22,22 @@ interface Props {
   /** Of those, the ones that no other display has. */
   free: readonly steps.Touchscreen[];
   onGiveBack: (touchscreen: steps.Touchscreen) => void;
+  /** The display isn't open, and somebody wants to open it. */
+  onOpen: () => void;
   onClose: () => void;
 }
 
+/** `far`: the display is only on another device. */
+type How = steps.How & { pages?: number; far?: boolean; isGone?: boolean; isElsewhere?: boolean };
+
 /** Has the display show the step, and hears what was touched there. */
-function useStep(id: string, now: steps.Now, setNow: (change: (now: steps.Now) => steps.Now) => void) {
-  const [how, setHow] = useState<steps.How & { pages?: number; isGone?: boolean; isElsewhere?: boolean }>({});
+function useStep(
+  { id, kind }: Display,
+  now: steps.Now,
+  setNow: (change: (now: steps.Now) => steps.Now) => void,
+): { how: How; take: () => void } {
+  const [how, setHow] = useState<How>({});
+  const isPage = kind !== "window";
   /** How often it was taken over from another page of the studio. */
   const [taken, setTaken] = useState(0);
   const last = useRef({ now, how });
@@ -45,14 +54,17 @@ function useStep(id: string, now: steps.Now, setNow: (change: (now: steps.Now) =
       const step = steps.shown(last.current.now).step;
       if (read !== step) [read, since] = [step, performance.now()];
       try {
-        const { touches, pages, state, why } = await put(id, show, panel, takes);
+        const { touches, pages, far, state, why } = await put(id, show, panel, takes);
         takes = false;
         if (isOver) return;
-        setHow({ pages, state, why });
+        setHow({ pages, far, state, why });
         const isLate = pages > 0 && (state === "wrong" || performance.now() - since > TURN);
         setNow((now) => {
           const is = (one: steps.Now) => steps.shown(one).step;
-          const after = touches.reduce((one, touch) => (is(one) === touch.step ? steps.touched(one, touch) : one), now);
+          const after = touches.reduce(
+            (one, touch) => (is(one) === touch.step ? steps.touched(one, touch, isPage) : one),
+            now,
+          );
           return after === now && isLate ? steps.next(now) : after;
         });
       } catch (why) {
@@ -73,7 +85,7 @@ function useStep(id: string, now: steps.Now, setNow: (change: (now: steps.Now) =
       // What is still on its way would begin it anew.
       void asked.then(() => (isElsewhere ? undefined : end(id)));
     };
-  }, [id, setNow, taken]);
+  }, [id, isPage, setNow, taken]);
   const take = () => {
     setHow({});
     setTaken((times) => times + 1);
@@ -81,20 +93,29 @@ function useStep(id: string, now: steps.Now, setNow: (change: (now: steps.Now) =
   return { how, take };
 }
 
+const NONE: readonly steps.Touchscreen[] = [];
+
 /** Finds out how a finger on a display gets to Sidegrid, one step at a time. It can be closed at any of them, and goes on there. */
-export function SetUp({ own, file, touchscreens, free, onGiveBack, onClose }: Props) {
+export function SetUp({ own, file, touchscreens, free: others, onGiveBack, onOpen, onClose }: Props) {
   const { id, title } = own;
   const name = `touch.${id}`;
-  const [now, setNow] = useState(() => steps.resume(remembered(name), own.panel, free, touchscreens));
-  const { how, take } = useStep(id, now, setNow);
+  const [now, setNow] = useState(() => steps.resume(remembered(name), own.panel, others, touchscreens));
+  const { how, take } = useStep(own, now, setNow);
   const [notSaved, setNotSaved] = useState("");
-  useEffect(() => setNow((now) => steps.listed(now, free)), [free]);
+  const isFar = how.far === true;
+  const { over } = now;
+  // On another device nothing of this PC is its touchscreen.
+  const free = useMemo(
+    () => (isFar ? NONE : steps.open({ over }, others, touchscreens)),
+    [isFar, over, others, touchscreens],
+  );
+  useEffect(() => setNow((now) => steps.listed(isFar ? steps.elsewhere(now) : now, free)), [free, isFar]);
 
   const known = steps.kept(now);
+  const takes = known !== undefined && known.port === over;
   useEffect(() => {
-    if (!known) return;
-    void save(file, id, { panel: known }).then((done) => setNotSaved("why" in done ? done.why : ""));
-  }, [known, file, id]);
+    if (known) void give(file, id, known, takes).then(setNotSaved);
+  }, [known, takes, file, id]);
   const saved = own.panel;
   useEffect(() => {
     if (!how.isElsewhere) keep(name, steps.remembered(now, saved));
@@ -109,6 +130,11 @@ export function SetUp({ own, file, touchscreens, free, onGiveBack, onClose }: Pr
   const { say, about, at: circle } = steps.shown(now, how);
   const touchscreen = free.find((one) => one.port === ports[at]);
   const mistaken = steps.mistaken(now, free);
+  const all = file.state().doc?.displays ?? [];
+  const taken = touchscreens.flatMap((one) => {
+    const holder = all.find(({ id: other, panel }) => other !== id && panel?.port === one.port);
+    return holder ? [{ ...one, by: holder.title }] : [];
+  });
   const isTouched = step === "windows" || step === "circles" || step === "points" || step === "try";
   const nth = steps.STEPS.findIndex((one) => one.step === step);
   const count = steps.STEPS.length;
@@ -127,7 +153,7 @@ export function SetUp({ own, file, touchscreens, free, onGiveBack, onClose }: Pr
               kind="main"
               onClick={() => {
                 // The other one can have saved something.
-                setNow(() => steps.resume(remembered(name), own.panel, free, touchscreens));
+                setNow(() => steps.resume(remembered(name), own.panel, others, touchscreens));
                 take();
               }}
             >
@@ -207,7 +233,8 @@ export function SetUp({ own, file, touchscreens, free, onGiveBack, onClose }: Pr
       )}
       {isTouched && how.pages === 0 && (
         <Note kind="alert">
-          “{title}” isn't open now, so nothing can be touched there. Open it, and this goes on by itself.
+          <span>“{title}” isn't open now, so nothing can be touched there. Open it, and this goes on by itself.</span>
+          <Button onClick={onOpen}>{own.kind === "window" ? "Another monitor" : "In Rust Panel"}</Button>
         </Note>
       )}
       {isTouched && (how.pages ?? 0) > 1 && (
@@ -216,7 +243,7 @@ export function SetUp({ own, file, touchscreens, free, onGiveBack, onClose }: Pr
           last.
         </Note>
       )}
-      {step === "windows" && (
+      {step === "windows" && own.kind !== "window" && (
         <Note>
           <span>
             In Rust Panel, <b>Interactive</b> has to be on for the panel that shows this display. Without it no touch
@@ -224,11 +251,19 @@ export function SetUp({ own, file, touchscreens, free, onGiveBack, onClose }: Pr
           </span>
         </Note>
       )}
-      {step === "which" && (
+      {step === "which" && isFar && (
+        <Note>
+          “{title}” is on another device. Touch over USB works only on the PC that runs Sidegrid. Look in the settings
+          of that device why it doesn't hear the finger.
+        </Note>
+      )}
+      {step === "which" && !isFar && (
         <Which
           free={free}
-          gone={steps.gone(now, free)}
+          taken={taken}
+          gone={steps.gone(now, touchscreens)}
           onChoose={(port) => setNow((now) => steps.choose(now, port, free))}
+          onTake={(port) => setNow((now) => steps.takeOver(now, port, touchscreens))}
         />
       )}
       {step === "driver" && touchscreen?.part && (
@@ -282,12 +317,15 @@ export function SetUp({ own, file, touchscreens, free, onGiveBack, onClose }: Pr
 
 interface WhichProps {
   free: readonly steps.Touchscreen[];
+  /** Those of other displays, with whose they are. */
+  taken: readonly (steps.Touchscreen & { by: string })[];
   /** Those that were in the list before. */
   gone: readonly steps.Touchscreen[];
   onChoose: (port: string) => void;
+  onTake: (port: string) => void;
 }
 
-function Which({ free, gone, onChoose }: WhichProps) {
+function Which({ free, taken, gone, onChoose, onTake }: WhichProps) {
   const [port, setPort] = useState<string>();
   const unplugged = gone.length > 0 && (
     <Note kind="status">
@@ -295,6 +333,36 @@ function Which({ free, gone, onChoose }: WhichProps) {
       touchscreen of this display, plug it in again, and choose it when it is back in the list.
     </Note>
   );
+  const others = taken.map(({ port, by, ...one }) => (
+    <div key={port}>
+      <b>{nameOf(one)}</b>
+      <small>
+        USB ID {idOf(one)}. “{by}” has it
+      </small>
+      <Button aria-label={`Take it over from ${by}`} onClick={() => onTake(port)}>
+        Take it over
+      </Button>
+    </div>
+  ));
+  const loses = taken.length > 0 && (
+    <p className={styles.lead}>A display that has one keeps it until the last step here is done.</p>
+  );
+  if (free.length === 0 && taken.length > 0)
+    return (
+      <>
+        <p>
+          {taken.length === 1
+            ? `The one there is belongs to “${taken[0].by}”.`
+            : "Those there are belong to other displays."}{" "}
+          If this display has another one, plug in its USB cable, and it is found by itself.
+        </p>
+        {unplugged}
+        <fieldset className={styles.list} aria-label="Touchscreens">
+          {others}
+        </fieldset>
+        {loses}
+      </>
+    );
   if (free.length === 0 && unplugged) return unplugged;
   if (free.length === 0)
     return (
@@ -321,7 +389,9 @@ function Which({ free, gone, onChoose }: WhichProps) {
             </small>
           </label>
         ))}
+        {others}
       </fieldset>
+      {loses}
       <div>
         <Button kind="main" disabled={!free.some((one) => one.port === port)} onClick={() => port && onChoose(port)}>
           It is this one

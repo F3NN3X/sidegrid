@@ -14,8 +14,8 @@ const [SEEN, STILL] = [40, 14];
 /** It is never guessed further ahead than this, in px. */
 const AHEAD = 48;
 
-/** How fingers are read on this display, and how many ms ahead one is guessed where it is only drawn. */
-export type Reading = Pick<Tuning, "slop" | "hold"> & { ahead: number };
+/** How fingers are read on this display. */
+export type Reading = Pick<Tuning, "slop" | "hold" | "predict">;
 
 interface Contact {
   pointer: number;
@@ -69,7 +69,7 @@ function scrolled(target: Element, [x, y]: [number, number]): Element | undefine
 }
 
 export class Glass {
-  reading: Reading = { slop: 12, hold: 500, ahead: 0 };
+  reading: Reading = { slop: 12, hold: 500, predict: 0 };
   readonly #all = new Map<number, Contact>();
   #next = FIRST;
   #frame: number | undefined;
@@ -248,8 +248,8 @@ export class Glass {
   #guess({ seen, at }: Contact): Point | undefined {
     const [first, last] = [seen[0], seen[seen.length - 1]];
     const [ms, late] = [last.ms - first.ms, Math.max(performance.now() - this.#ahead - last.ms, 0)];
-    if (this.reading.ahead === 0 || ms <= 0 || late > STILL) return undefined;
-    const by = (late + this.reading.ahead) / ms;
+    if (this.reading.predict === 0 || ms <= 0 || late > STILL) return undefined;
+    const by = (late + this.reading.predict) / ms;
     const [x, y] = [(last.at.x - first.at.x) * by, (last.at.y - first.at.y) * by];
     const less = Math.min(1, AHEAD / Math.max(Math.hypot(x, y), 1));
     return { x: at.x + x * less, y: at.y + y * less };

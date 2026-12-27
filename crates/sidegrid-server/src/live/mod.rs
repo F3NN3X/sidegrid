@@ -47,6 +47,8 @@ struct Page {
     /// Who opened it, and as the how manieth.
     caller: Caller,
     number: u64,
+    /// It is on another device than this PC.
+    is_far: bool,
     /// It is a display's, and shows what the coding agents ask.
     shows_asks: bool,
     /// It is to load anew, and wasn't told yet.
@@ -212,6 +214,14 @@ impl Connections {
         all.values().filter(of_it).count()
     }
 
+    /// Whether a display is open, and only on other devices than this PC.
+    pub fn is_far(&self, display: &str) -> bool {
+        let all = self.all();
+        let of_it = |p: &&Page| matches!(&p.caller, Caller::Display { id, .. } if id == display);
+        let mut its = all.values().filter(of_it).peekable();
+        its.peek().is_some() && its.all(|page| page.is_far)
+    }
+
     /// Whether a page of this display is open that shows what the coding agents ask.
     pub fn shows_asks(&self, display: &str) -> bool {
         let all = self.all();
@@ -286,6 +296,7 @@ impl Connections {
             seq: 0,
             new: Arc::clone(&new),
             caller,
+            is_far: false,
             shows_asks,
             reloads: false,
             for_remote,
@@ -306,6 +317,13 @@ impl Connections {
     fn follow(&self, id: &str, writing: &Arc<Writing>, told: Option<&watch::Receiver<Arc<Told>>>) {
         if let Some(page) = self.all().get_mut(id) {
             (page.writing, page.told) = (Some(Arc::clone(writing)), told.cloned());
+        }
+    }
+
+    /// This one is on another device.
+    fn set_far(&self, id: &str) {
+        if let Some(page) = self.all().get_mut(id) {
+            page.is_far = true;
         }
     }
 

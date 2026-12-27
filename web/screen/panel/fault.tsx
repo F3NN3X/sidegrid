@@ -53,9 +53,14 @@ export function Fault({ tuning, show, did, isLinked, panel }: Props) {
       dot?.style.setProperty("translate", `${clientX}px ${clientY}px`);
     // Ours says where a finger will be by the time it is drawn. A browser's own would leave the dot there.
     const drawn = (event: PointerEvent) => (event.isTrusted ? event : (event.getPredictedEvents?.()[0] ?? event));
+    /** How much later than the fastest one the page heard of the first finger, in words. Only of one of ours, which says when it was. */
+    let late = "";
     const down = (event: PointerEvent) => {
-      strokes.down(event.pointerId, { x: event.clientX, y: event.clientY }, event.timeStamp, event.isPrimary);
-      if (!now.current.hasDots) return;
+      if (event.isPrimary)
+        late = event.isTrusted ? "" : `, ${Math.max(Math.round(performance.now() - event.timeStamp), 0)} ms late`;
+      const { tuning, hasDots } = now.current;
+      strokes.down(event.pointerId, { x: event.clientX, y: event.clientY }, event.timeStamp, tuning, event.isPrimary);
+      if (!hasDots) return;
       const dot = document.createElement("i");
       put(dot, event);
       dots.current?.append(dot);
@@ -78,7 +83,7 @@ export function Fault({ tuning, show, did, isLinked, panel }: Props) {
         innerWidth,
       );
       if (!read) return;
-      setSaid(wordsOf(read, tuning));
+      setSaid(wordsOf(read, tuning) + late);
       if (read.is === "tap" && read.strokes.length === 3) setTurned((was) => !was);
     };
     const lost = (event: PointerEvent) => {
