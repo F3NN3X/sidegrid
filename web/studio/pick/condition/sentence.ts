@@ -198,6 +198,12 @@ export interface Tell {
   word: (value: string, word: ConditionScalar) => string;
 }
 
+/** A name that says it already, such as "A game is running". */
+const VERB = / (is|are) /;
+const NOT: Record<string, string> = { is: "isn't", are: "aren't" };
+/** What a name asks: "Whether the host answers". */
+const ASKED = /^Whether (.)/;
+
 const JOINS = { all: " and ", any: " or " };
 
 /** All of it in words, however deep it is. */
@@ -210,7 +216,10 @@ export function inWords(condition: unknown, tell: Tell, isInside = false): strin
   if (typeof condition === "string") {
     const { value, ask: what } = asked(condition) as { value: string; ask: Ask };
     const sort = tell.sort(value);
-    return `${tell.name(value)}${sort === "switch" ? ":" : ""} ${wordsOf(what, sort)}`;
+    const name = tell.name(value);
+    if (sort === "switch" && VERB.test(name))
+      return what === "on" ? name : name.replace(VERB, (_, verb: string) => ` ${NOT[verb]} `);
+    return `${name}${sort === "switch" ? ":" : ""} ${wordsOf(what, sort)}`;
   }
   if (!isReadable(condition)) return `something of another version: ${JSON.stringify(condition)}`;
   const { value, ...rest } = condition as Comparison;
@@ -227,5 +236,9 @@ export function inWords(condition: unknown, tell: Tell, isInside = false): strin
       .map(word)
       .join(name === "not" ? " nor " : " or ")}`;
   });
-  return `${tell.name(value)} ${parts.join(" and ")}`;
+  const name = tell.name(value);
+  // "The host answers: Doesn't answer or This PC has no network"
+  if (rest.is !== undefined && parts.length === 1 && ASKED.test(name))
+    return `${name.replace(ASKED, (_, letter: string) => letter.toUpperCase())}: ${[rest.is].flat().map(word).join(" or ")}`;
+  return `${name} ${parts.join(" and ")}`;
 }

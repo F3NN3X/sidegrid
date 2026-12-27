@@ -45,7 +45,8 @@ export function PackageQuestion({ isBare, offer, tried, busy, onYes, onNo }: Pro
   const isShared = offer.id.startsWith("shared.");
   const yes = () => onYes(remove);
   const isOther = before !== undefined && before.author !== offer.author;
-  const word = offer.changed ? "Use" : before ? "Replace" : "Install";
+  const isNewer = before && !isShared && !isOther && !before.older && before.version !== offer.version;
+  const word = offer.changed ? "Use" : isNewer ? "Update" : before ? "Replace" : "Install";
   const what = offer.changed ? `${word} ${offer.title} as it is now` : `${word} ${offer.title}`;
   const from = offer.publisher
     ? `It is by ${offer.publisher}, and signed by Themely.`

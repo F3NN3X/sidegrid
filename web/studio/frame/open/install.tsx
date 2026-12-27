@@ -4,6 +4,7 @@ import type { WireOffer } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
 import { Note } from "../../../ui/note.tsx";
+import { go } from "../address.ts";
 import { useOffer } from "./offer.ts";
 import styles from "./package-question.module.css";
 import { PackageQuestion } from "./package-question.tsx";
@@ -48,9 +49,22 @@ export function InstallDialog({ title, about, help, of, get, after, isUpdate, tr
       onClose={close}
       foot={
         isAsking ? undefined : (
-          <Button ref={done ? takeFocus : undefined} onClick={close}>
-            {done && screens.length > 0 ? "Not now" : "Close"}
-          </Button>
+          <>
+            <Button ref={done ? takeFocus : undefined} onClick={close}>
+              {done && screens.length > 0 ? "Not now" : "Close"}
+            </Button>
+            {done?.inside.plugin && (
+              <Button
+                kind={screens.length > 0 ? undefined : "main"}
+                onClick={() => {
+                  close();
+                  go("sources", "connections");
+                }}
+              >
+                Go to Connections
+              </Button>
+            )}
+          </>
         )
       }
     >
@@ -69,7 +83,8 @@ export function InstallDialog({ title, about, help, of, get, after, isUpdate, tr
         />
       )}
       {done && alone && <UseWidget offer={done} {...alone} onDone={onClose} />}
-      {done && !alone && screens.length === 0 && <p>{whereItIs(done)}</p>}
+      {done && !alone && screens.length === 0 && !done.inside.plugin && <p>{whereItIs(done)}</p>}
+      {done?.inside.plugin && <p>It gives values once it is added under Data sources › Connections.</p>}
       {done &&
         screens.map(({ id }, at) => (
           <UseScreen key={id} name={`${done.id}/${id}`} isNext={at === 0} onDone={onClose} />

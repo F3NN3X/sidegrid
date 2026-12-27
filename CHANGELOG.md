@@ -17,6 +17,21 @@
 - A tablet that opens the page for another PC that edits is told that the studio is made for a larger screen, as a phone was already, and gets to a display from there.
 - Library and Screens: the cards keep their size when details open beside them. Only how many stand in a row changes.
 - Whoever makes widgets: `sidegrid check` on your own things no longer says that Sidegrid has no source for a widget you copied from a package with a plugin.
+- A display you add has page dots and turns its pages with a swipe from the start. The displays you have stay as they are. When a screen in Edit has pages that one finger doesn't get to on one of them, and no rule shows, Edit says so, with a button that turns it on.
+- Edit: "What is on it" lists only what the card has in the arrangement it has now, and no longer the parts of the others.
+- Dates and times in the studio are written as you chose under Settings, Units and time, everywhere.
+- New backups are named by the time of your PC, and the log of Sidegrid has that time too. Backups you have keep their names and work as before.
+- First start: the new screen gets the size of the display it goes on, and the last step no longer says that the display doesn't show it yet.
+- When you let a display in, you choose which screen it shows.
+- Rules, Pages: the list on the left has your screens, as Island has. A new rule shows its pages whole.
+- Island: turning it on no longer says for a moment that somebody has hidden it, and its picture says when only a part of the page is seen.
+- Edit shows on a Web page card why a display wouldn't show the address, in the same words.
+- The mark on a display that says that the rules wait stays in the corner at the bottom right, also when the page has much room below.
+- After a data source is installed, a button leads to Connections, where you add it.
+- A widget of your own that you deleted no longer leaves the name of its file on the card. You can delete one from its File menu too.
+- Alerts: the ones that are ready to use say in plain words when they come, and the text of an alert says what {alert.value} stands for.
+- A screen with 60 pages says why it gets no more, a new key in Buttons is no longer called "0 colour", and a newer version of a package asks whether to update it, not to replace it.
+- The studio in a narrow browser window: what is in the top line no longer lies over each other.
 
 ## 2026.1226.3-beta.1, 26 December 2026
 

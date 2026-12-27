@@ -180,9 +180,10 @@ pub fn all(root: &Path) -> Result<Vec<Backup>, Refused> {
     let all = backup::all(root).map_err(|e| disk::refused(&e))?;
     let one = |(name, bytes): (String, u64)| {
         let file = backup::find(root, &name);
+        let written = file.as_ref().map_or(0, |file| super::days::written(file));
         Backup {
             bytes,
-            made: clock::iso_of(backup::since(&name)),
+            made: clock::iso_of_file(backup::since(&name), written),
             why: backup::why(&name),
             inside: match file {
                 Ok(file) => inside(root, &file),

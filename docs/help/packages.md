@@ -104,7 +104,7 @@ Under what is in a package stands its licence, and whose fonts and pictures are 
 
 Packages from Themely update by themselves. While one is installed, Sidegrid looks two minutes after it starts, and then every six hours. Without one it asks Themely only when you use the Marketplace or open a package's file. A newer version goes in when it does nothing more than the one you have, and your displays show the old one until the new one is there. **What was updated** under [Installed](studio:marketplace/installed) lists them.
 
-A version that does more waits for you, and [Marketplace](studio:marketplace) has a number on its icon. Choose the package under [Installed](studio:marketplace/installed), press **Update to**, read what is new, and press **Replace**.
+A version that does more waits for you, and [Marketplace](studio:marketplace) has a number on its icon. Choose the package under [Installed](studio:marketplace/installed), press **Update to**, read what is new, and press **Update**.
 
 What you bought updates by itself too while you are signed in. When you aren't, or your sign-in ran out, it says **Sign in to update**. One that this account hasn't bought, or that you were paid back for, stays as it is.
 

@@ -11,6 +11,7 @@ import type {
 import { Button, Buttons } from "../../ui/button.tsx";
 import { Note } from "../../ui/note.tsx";
 import { Parts } from "../../ui/parts.tsx";
+import { useWhen } from "../draw/when.ts";
 import { useEvery } from "../frame/every.ts";
 import { Waiting } from "../frame/waiting.tsx";
 import { ask, send, whyNot } from "../server.ts";
@@ -252,6 +253,7 @@ function CodexLimits(props: { limits: WireAgentsLimits; busy: boolean; turn: (on
 }
 
 function Answers({ answers }: { answers: WireAgentAnswer[] }) {
+  const when = useWhen();
   if (answers.length === 0) return null;
   return (
     <details className={part.card}>
@@ -260,7 +262,7 @@ function Answers({ answers }: { answers: WireAgentAnswer[] }) {
         <tbody>
           {answers.map((one) => (
             <tr key={`${one.at} ${one.agent} ${one.tool}`}>
-              <td>{new Date(one.at).toLocaleString()}</td>
+              <td>{when(one.at, "second")}</td>
               <td>{ANSWERS[one.answer]}</td>
               <td>{one.tool}</td>
               <td>{one.project}</td>

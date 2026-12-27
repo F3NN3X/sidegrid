@@ -215,9 +215,8 @@ impl<'a> Lines<'a> {
     /// A line of a log, with its time, as it can be told.
     pub fn told(&self, line: &str) -> Option<String> {
         let (time, text) = line.split_once(' ')?;
-        if !crate::clock::is_iso(time) {
-            return None;
-        }
+        // In UTC, whatever the line has: where this PC is, is nobody's business.
+        let time = crate::clock::utc_of(time)?;
         let told = SENTENCES.iter().find_map(|one| self.fits(one, text))?;
         Some(format!("  {time} {told}"))
     }

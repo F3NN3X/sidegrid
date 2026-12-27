@@ -1,13 +1,15 @@
 // What a backup brings back, what it replaces and what isn't in it: seen before anything is done.
+
 import { useState } from "react";
 import type { WireBackupCounts, WireBackupFile } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
 import { Note } from "../../../ui/note.tsx";
+import { useWhen } from "../../draw/when.ts";
 import { say } from "../../frame/messages.tsx";
 import { restore, useBackups } from "./list.ts";
 import styles from "./put-back.module.css";
-import { madeAt, PARTS, WHY } from "./words.ts";
+import { PARTS, WHY } from "./words.ts";
 
 interface Props {
   backup: WireBackupFile;
@@ -18,6 +20,7 @@ interface Props {
 
 export function PutBack({ backup, inside, now, onClose }: Props) {
   const { doing } = useBackups();
+  const when = useWhen();
   const [why, setWhy] = useState<string>();
   const isBusy = doing === "restore";
   const go = async () => {
@@ -46,7 +49,7 @@ export function PutBack({ backup, inside, now, onClose }: Props) {
       }
     >
       <p>
-        {madeAt(backup)}. {WHY[backup.why]}
+        {when(backup.made) ?? backup.made}. {WHY[backup.why]}
         {backup.program && `, with Sidegrid ${backup.program}`}.
       </p>
       <p>

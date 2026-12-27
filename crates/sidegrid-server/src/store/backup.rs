@@ -148,7 +148,7 @@ pub fn why(name: &str) -> Why {
     read(name).map_or(Why::Unknown, |(.., why)| why)
 }
 
-/// When it was made or brought here, by its name.
+/// When it was made or brought here, as its name has it.
 pub fn since(name: &str) -> &str {
     read(name).map_or("", |(_, stamp, _)| stamp)
 }
@@ -163,7 +163,7 @@ fn next(root: &Path, why: Why) -> Result<String, Refused> {
     let last = last.first().and_then(|(name, _)| number(name));
     let word = WHYS.iter().find(|(one, _)| *one == why);
     let word = word.map(|(_, word)| *word).unwrap_or_default();
-    let stamp = clock::stamp(clock::now());
+    let stamp = clock::stamp_here(clock::now());
     let number = last.unwrap_or(0).saturating_add(1);
     Ok(format!("{number:06}-{stamp}-{word}"))
 }

@@ -14,6 +14,7 @@ import { Rules } from "../../pick/rules/rules.tsx";
 import { BackgroundGroup } from "../background/panel.tsx";
 import type { Editing } from "../editing.ts";
 import { LONGEST_TITLE, listed, setUnder } from "../pages/changes.ts";
+import { NoWay } from "../pages/no-way.tsx";
 import { firstRailOf, hasPages, isOn } from "../pinned/items.ts";
 import { OnPage } from "../pinned/panel.tsx";
 import { onPage, put, setGrid, takenBy } from "./changes.ts";
@@ -55,6 +56,7 @@ export function PagePanel({ edit }: { edit: Editing }) {
   return (
     <Details title={title} about={`Page, ${cards.length} ${cards.length === 1 ? "widget" : "widgets"}`}>
       <Group>
+        {!isEditor && <NoWay edit={edit} />}
         <Line isWide label="Name">
           <Draft
             value={title}

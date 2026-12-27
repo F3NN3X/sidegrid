@@ -78,9 +78,9 @@ test("a package is asked about, held when it has code, and goes", async ({ page 
   };
   // Nobody signed it, so a newer one asks again. A screen reader does it with two clicks.
   await choose(newer("acme.box"));
-  const newerBox = section.getByRole("region", { name: "Replace Box" });
+  const newerBox = section.getByRole("region", { name: "Update Box" });
   await expect(newerBox).toContainText("It asks for nothing new.");
-  const replace = newerBox.getByRole("button", { name: "Hold to replace" });
+  const replace = newerBox.getByRole("button", { name: "Hold to update" });
   await replace.dispatchEvent("click");
   await replace.dispatchEvent("click");
   await expect(row).toContainText("0.2.0");
@@ -179,10 +179,10 @@ test("an update says what another package can do with it", async ({ page }) => {
   change(join(note, "sidegrid.json"), (doc) => {
     doc.version = "0.2.0";
   });
-  const question = await choose(note, "Replace Note");
+  const question = await choose(note, "Update Note");
   await expect(question).toContainText("With this, Wall can also:");
   await expect(question).toContainText("Shows web pages from a.example.");
-  await question.getByRole("button", { name: "Replace" }).click();
+  await question.getByRole("button", { name: "Update" }).click();
   await expect(section.getByRole("row", { name: "Note" })).toContainText("0.2.0");
 });
 

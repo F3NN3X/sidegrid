@@ -9,6 +9,7 @@ import { Row, Rows } from "../../ui/rows.tsx";
 import { Segments } from "../../ui/segments.tsx";
 import { Switch } from "../../ui/switch.tsx";
 import { type Around, useAround } from "../draw/around.ts";
+import { useWhen } from "../draw/when.ts";
 import { whoseIs } from "../draw/whose.ts";
 import { isEditor } from "../editor.ts";
 import { forget, useDeleted } from "../files/deleted.ts";
@@ -93,6 +94,8 @@ function useLastDisplays(): readonly WireDisplay[] | undefined {
 /** What shows what: the displays with what is on them now, and all screens. The address names the one the details are about. */
 export default function Screens({ rest: [kind, id] }: SectionProps) {
   const around = useAround();
+  const when = useWhen();
+  const letInOn = (since: string) => when(since, "wholeDay") ?? since;
   const displays = useLastDisplays();
   const [letIn, readRemotes] = useRemotes();
   const remotes = letIn.filter((one) => !one.edits);
@@ -501,6 +504,7 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
       {letting && (
         <LetIn
           displays={[...displays]}
+          screens={choices}
           others={hasOthers}
           editors={hasEditors}
           which={letting === true ? undefined : letting}
@@ -528,9 +532,6 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
     </>
   );
 }
-
-const letInOn = (since: string) =>
-  new Date(since).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
 
 /** What happens when it is let go here. */
 function wordsFor(title: string, over: Target | undefined, displays: readonly WireDisplay[]): string {

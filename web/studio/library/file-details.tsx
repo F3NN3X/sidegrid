@@ -2,6 +2,7 @@ import { Button, Buttons } from "../../ui/button.tsx";
 import { Details, Group } from "../../ui/details.tsx";
 import { Note } from "../../ui/note.tsx";
 import { Uses } from "../draw/uses.tsx";
+import { useWhen } from "../draw/when.ts";
 import { Facts } from "../pick/font/facts.tsx";
 import { idOf } from "../pick/font/mine.ts";
 import styles from "./file-details.module.css";
@@ -9,8 +10,6 @@ import type { File } from "./files.ts";
 import { Player, Preview } from "./picture.tsx";
 import { Tags } from "./tags.tsx";
 import { count, kindOf, sizeOf } from "./words.ts";
-
-const day = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
 interface Props {
   files: File[];
@@ -23,6 +22,7 @@ interface Props {
 
 /** What is chosen: one file with all there is to say of it, or how many there are and what can be done with all of them. */
 export function FileDetails({ files, same, isBusy, onChoose, onDelete }: Props) {
+  const when = useWhen();
   const [file] = files;
   if (!file) return null;
   const names = files.map(({ name }) => name);
@@ -58,7 +58,7 @@ export function FileDetails({ files, same, isBusy, onChoose, onDelete }: Props) 
         {file.problem && <Note kind="alert">{file.problem}</Note>}
         <p className={styles.facts}>
           {sizeOf(file.bytes)}
-          {file.changed && `, since ${day.format(new Date(file.changed))}`}
+          {file.changed && `, since ${when(file.changed, "day")}`}
         </p>
         {remove}
       </Group>

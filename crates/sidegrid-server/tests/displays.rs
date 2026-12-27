@@ -75,6 +75,9 @@ fn a_code_lets_in_once_and_a_display_that_is_sent_away_is_gone_at_once() {
     // Only what is worked out from it is kept.
     let file = fs::read_to_string(server.root.join("state/displays.json")).expect("the file");
     assert!(file.contains("sha256:") && !file.contains(key));
+    let settings: Value = serde_json::from_str(&file).expect("JSON");
+    let dots = &settings["displays"][0]["dots"];
+    assert_eq!(dots, true, "a new one has a way to a second page");
 
     let token = format!("Bearer {key}");
     let mut pages: Vec<_> = (0..4)
@@ -928,6 +931,19 @@ fn a_display_on_this_pc_gets_a_key_without_a_code_and_the_key_is_said_once() {
         assert!(!packed.contains(key));
         assert_eq!(having(&server.root, key), Vec::<std::path::PathBuf>::new());
     }
+}
+
+#[test]
+fn a_display_that_is_let_in_again_keeps_its_dots_as_they_were() {
+    let server = Server::start("dots");
+    let old =
+        json!({ "format": 1, "displays": [{ "id": "hall", "title": "Hall", "kind": "page" }] });
+    put(&server, "/api/files/displays", &old);
+    let (typed, _) = server.wait();
+    let again = server.let_in("displays", &typed, &json!({ "display": "hall" }));
+    assert_eq!(again.status, 201);
+    let file = fs::read_to_string(server.root.join("state/displays.json")).expect("the file");
+    assert!(file.contains("sha256:") && !file.contains("dots"), "{file}");
 }
 
 /// Whoever pairs one hasn't touched that file, so they are told which it is and what helps.
