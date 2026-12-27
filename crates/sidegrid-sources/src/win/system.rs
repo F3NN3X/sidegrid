@@ -1,6 +1,7 @@
 //! What only Windows knows about this PC, read with a few calls: how long it has been on, its network cards, its main display and
 //! its processes, which all come in one call.
 use super::names;
+use crate::machine::front::Front;
 use crate::machine::{Card, Display, Pc, Process, Way};
 use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, PoisonError};
@@ -99,10 +100,20 @@ impl Pc for System {
         made
     }
 
+    fn front(&self) -> Option<Front> {
+        super::front::follow()
+    }
+
     fn cores(&self) -> f64 {
         // SAFETY: a call with a group number; 0xFFFF is all the groups.
         f64::from(unsafe { GetActiveProcessorCount(0xFFFF) }.max(1))
     }
+}
+
+/// The file's name of a process, by the list of all of them: that has also those which can't be opened.
+pub(super) fn image_of(pid: u32) -> Option<String> {
+    let all = processes()?;
+    all.into_iter().find(|p| p.pid == pid).map(|p| p.image)
 }
 
 /// The refresh rate of the display at the top left, as a fraction, rounded to two decimals.

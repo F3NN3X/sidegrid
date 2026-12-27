@@ -12,7 +12,7 @@ import { Reset } from "./reset.tsx";
 import type { Row, RowId } from "./rows.ts";
 import { Allowed, Started } from "./safety/programs.tsx";
 import { Terminal } from "./terminal.tsx";
-import { DataFolder, Fault, Log, Tools } from "./trouble.tsx";
+import { DataFolder, Fault, Log, Tasks, Tools } from "./trouble.tsx";
 import { Channel, Updates } from "./updates.tsx";
 
 type Way =
@@ -132,6 +132,7 @@ export const WAYS: Record<RowId, Way> = {
   log: { Whole: Log },
   debug: { control: onOff(false) },
   tools: { Whole: Tools },
+  tasks: { Whole: Tasks },
   report: { Whole: Report },
   folder: { Whole: DataFolder },
   fault: { Whole: Fault },

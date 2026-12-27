@@ -359,6 +359,14 @@ const ALL = [
     isOfApp: true,
   },
   {
+    id: "tasks",
+    group: "trouble",
+    title: "What each window uses",
+    hint: "The task manager of WebView2, which draws Sidegrid's windows: the processor and the memory of each window and page. Ending one there makes that window go blank or load again.",
+    words: "webview2 task manager memory ram cpu process slow performance",
+    isOfApp: true,
+  },
+  {
     id: "report",
     group: "trouble",
     title: "A report for whoever helps you",

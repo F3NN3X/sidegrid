@@ -5,6 +5,17 @@
   color: var(--dim);
 }
 
+/* It belongs to what stands over it. */
+.auto {
+  display: grid;
+  gap: 8px;
+  max-width: 640px;
+}
+
+.auto > .lead {
+  margin-bottom: 4px;
+}
+
 .card {
   display: grid;
   gap: 12px;

@@ -237,6 +237,45 @@ async fn infopanel_2_fills_what_rust_panel_does_and_is_found_again_at_another_po
     assert_eq!(lists().0, 2);
 
     // Another start, another port.
+    // "Which one Auto means" is chosen by the name in the list, and InfoPanel calls two that are alike the same.
+    {
+        let mut program = program.lock().expect("held");
+        for (key, [group, name, unit]) in [
+            ("libre:/amdcpu/1/load/0", ["Acme Core 8", "CPU Total", "%"]),
+            (
+                "libre:/gpu-nvidia/1/load/0",
+                ["Acme Graphics X1", "GPU Core", "%"],
+            ),
+            (
+                "libre:/gpu-nvidia/1/temperature/0",
+                ["Acme Graphics X1", "GPU Core", "°C"],
+            ),
+            (
+                "libre:/nic/b/throughput/8",
+                ["Wi-Fi", "Download Speed", "B/s"],
+            ),
+        ] {
+            add(&mut program, key, [group, name, unit], "number", &json!(9));
+        }
+    }
+    for (setting, list, shown) in [
+        ("pc.cpu", "cpus", "cpu.name"),
+        ("pc.gpu", "gpus", "gpu.name"),
+        ("pc.adapter", "net.adapters", "net.name"),
+    ] {
+        let names = || -> Vec<Value> {
+            let values = host.values();
+            let rows = values[list].as_array().into_iter().flatten();
+            rows.map(|row| row["name"].clone()).collect()
+        };
+        until(list, || names().len() == 2).await;
+        assert_ne!(names()[0], names()[1], "{list}");
+        for name in names() {
+            host.set_setting(setting, name.clone());
+            until(shown, || host.values()[shown] == name).await;
+        }
+    }
+
     // The first port is another program's by then: whatever answers there isn't asked, but for a request that was on its way.
     let asked = || program.lock().expect("held").asked.len();
     ports.lock().expect("held").clear();

@@ -21,14 +21,18 @@ const lettersOf = (name: string) =>
     .toUpperCase();
 
 /** Shows pictures in `node`. */
-export const shows = (node: HTMLImageElement, source: Scope["source"], changed: (isThere: boolean) => void) =>
-  new Shown(source, (now) => {
+export const shows = (
+  node: HTMLImageElement,
+  source: Scope["source"],
+  changed: (isThere: boolean, isRefused: boolean) => void,
+) =>
+  new Shown(source, (now, isRefused) => {
     if (now) node.src = now.url;
     else node.removeAttribute("src");
-    changed(now !== undefined);
+    changed(now !== undefined, isRefused);
   });
 
-/** A picture from a value. Until it is there, and when there is none, the first letters of a name. */
+/** A picture from a value. Until it is there, and when there is none, the first letters of a name. One from the internet that doesn't come says so. */
 export function ImageElement({ spec, scope }: { spec: Image; scope: Scope }) {
   const { style = "plain", fit = style === "plain" ? "contain" : "cover", ratio, letters, align, spin, size } = spec;
   const ref = useMemo(
@@ -42,10 +46,19 @@ export function ImageElement({ spec, scope }: { spec: Image; scope: Scope }) {
         node.querySelector("img") as HTMLImageElement,
         node.querySelector(".letters") as Element,
       ];
-      const shown = shows(picture, scope.source, (isThere) => mark(node, "data-there", isThere ? "" : undefined));
+      let wanted: string | undefined;
+      const shown = shows(picture, scope.source, (isThere, isRefused) => {
+        mark(node, "data-there", isThere ? "" : undefined);
+        // One of the server's own is another one soon. An address stays as it is, and somebody has to know.
+        const isSaid = isRefused && !scope.source.isTried && wanted?.startsWith("https://");
+        mark(node, "data-refused", isSaid ? "" : undefined);
+      });
       const stop = scope.add((look: Look) => {
         const { value, isOld } = read(look);
-        const wanted = typeof value === "string" && value !== "" ? value : undefined;
+        const next = typeof value === "string" && value !== "" ? value : undefined;
+        // Nobody knows yet whether another one comes.
+        if (next !== wanted) mark(node, "data-refused", undefined);
+        wanted = next;
         shown.show(wanted);
         mark(node, "data-wanted", wanted);
         if (name) say(text, lettersOf(name(look).text));
@@ -84,6 +97,7 @@ export function ImageElement({ spec, scope }: { spec: Image; scope: Scope }) {
         <span className="view">
           <img alt="" draggable={false} />
           <span className="letters" />
+          <span className="refused">This picture can't be shown</span>
         </span>
         {style === "record" && <span className="arm" />}
       </span>

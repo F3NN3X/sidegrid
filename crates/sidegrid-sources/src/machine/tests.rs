@@ -6,11 +6,14 @@ use serde_json::json;
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
+use tokio::sync::watch;
 
 #[derive(Default)]
 struct Made {
     /// While it is set, the cards cannot be read.
     broken: Arc<AtomicBool>,
+    /// Says which program is in front, while somebody follows it.
+    front: Arc<Mutex<Option<watch::Sender<Option<String>>>>>,
 }
 
 impl Pc for Made {
@@ -54,6 +57,14 @@ impl Pc for Made {
             one(2, "one.exe", 20),
             one(3, "two.exe", 5),
         ])
+    }
+    fn front(&self) -> Option<Front> {
+        let (say, now) = watch::channel(Some("Editor".to_string()));
+        *self.front.lock().unwrap() = Some(say);
+        Some(Front {
+            now,
+            guard: Box::new(()),
+        })
     }
     fn identify(&self, process: &Process) -> (String, Option<String>) {
         (process.image.trim_end_matches(".exe").to_string(), None)
@@ -208,6 +219,39 @@ async fn only_what_a_page_listens_to_is_read_and_published() {
     ] {
         assert!(!host.has(name), "{name} was published");
     }
+    running.stop().await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_program_in_front_is_followed_only_while_wanted_and_a_change_is_said_at_once() {
+    let host = Arc::new(Recorder::new());
+    host.set_wanted(false);
+    let made = Made::default();
+    let front = made.front.clone();
+    let running = start(Arc::new(Machine::on(made)), host.clone());
+    tokio::time::sleep(Duration::from_secs(4)).await;
+    assert!(front.lock().unwrap().is_none(), "nobody asked for it");
+
+    host.set_wanted(true);
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    assert_eq!(host.values()["programs.front"], json!("Editor"));
+    let say = |name: Option<&str>| {
+        let front = front.lock().unwrap();
+        front.as_ref().unwrap().send(name.map(String::from))
+    };
+    say(Some("Game")).unwrap();
+    tokio::time::sleep(Duration::from_millis(1)).await;
+    assert_eq!(host.values()["programs.front"], json!("Game"));
+    // The desktop is no program.
+    say(None).unwrap();
+    tokio::time::sleep(Duration::from_millis(1)).await;
+    assert_eq!(host.values()["programs.front"], json!(null));
+
+    say(Some("Game")).unwrap();
+    host.set_wanted(false);
+    tokio::time::sleep(Duration::from_secs(4)).await;
+    assert_eq!(host.values()["programs.front"], json!(null));
+    assert!(say(Some("Editor")).is_err(), "it is still followed");
     running.stop().await;
 }
 
