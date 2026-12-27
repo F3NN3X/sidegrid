@@ -6,6 +6,7 @@
 - What has to be held first asks for that on the display. What a display may not do, such as pressing Stream Deck keys, it doesn't do with several fingers either.
 - Until you choose something, all is as before: two fingers to the left or right turn the page, and a tap with three shows how touches are read.
 - "Set up touch" with several touchscreens needs one touch now: Sidegrid reads all that are free at once, goes on with the one you touch, and lets the others go. Before, each was read for some seconds in turn.
+- "Set up touch" sees when Windows has a touchscreen as several devices in one, and names the one entry to choose in Zadig. Before, that stood only below the steps, and with another entry chosen the set-up went no further. When that happened, the steps can be done again at once, without giving the touchscreen back first.
 
 ## 2026.1227.5-beta.1, 27 December 2026
 

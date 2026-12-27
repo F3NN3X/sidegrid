@@ -12,9 +12,13 @@ export const idOf = ({ usb }: Pick<Touchscreen, "usb">) => usb.replace(":", " ")
 /** The socket, as the end of where Windows has it: it tells two of the same make apart. */
 export const socketOf = ({ port }: Pick<Touchscreen, "port">) => port.slice(port.lastIndexOf("-") + 1);
 
+/** Windows has it as several parts, and Zadig lists each of them with the same ID. Only the whole of it is of use. */
+const isSeveral = ({ driver, part }: Touchscreen) => part === true || driver?.toLowerCase() === "usbccgp";
+
 /** How a touchscreen gets the driver that lets Sidegrid read it. The user does it: Sidegrid installs none, and fetches none. */
 export function Driver({ touchscreen }: { touchscreen: Touchscreen }) {
   const id = <code>{idOf(touchscreen)}</code>;
+  const several = isSeveral(touchscreen);
   return (
     <>
       <Note kind="alert">
@@ -39,11 +43,25 @@ export function Driver({ touchscreen }: { touchscreen: Touchscreen }) {
         </li>
         <li>
           In its menu <b>Options</b>, turn on <b>List All Devices</b>.
+          {several && (
+            <>
+              {" "}
+              Then turn <b>off</b> <b>Ignore Hubs or Composite Parents</b> in the same menu.
+            </>
+          )}
         </li>
-        <li>
-          In the long list at the top, choose the one whose <b>USB ID</b> below it is {id}. It is probably called “
-          {nameOf(touchscreen)}”. The name can be another one, and the ID can't.
-        </li>
+        {several ? (
+          <li>
+            This touchscreen is in the long list several times, each time with the USB ID {id}. Choose the one with{" "}
+            <b>(Composite Parent)</b> behind its name. Choose none with “(Interface 0)”, “(Interface 1)” and so on: with
+            those Sidegrid can't read it.
+          </li>
+        ) : (
+          <li>
+            In the long list at the top, choose the one whose <b>USB ID</b> below it is {id}. It is probably called “
+            {nameOf(touchscreen)}”. The name can be another one, and the ID can't.
+          </li>
+        )}
         <li>
           Right of the green arrow, choose <b>WinUSB</b>.
         </li>
@@ -51,12 +69,11 @@ export function Driver({ touchscreen }: { touchscreen: Touchscreen }) {
           Look at the <b>USB ID</b> once more, and press <b>Replace Driver</b>. It takes up to some minutes.
         </li>
       </ol>
-      <p className={styles.lead}>
-        If the list has this ID more than once, with “(Interface 0)” and so on behind the name, choose none of those:
-        Sidegrid can't read a single part. In the menu <b>Options</b>, turn off <b>Ignore Hubs or Composite Parents</b>,
-        and choose the one with this ID and “(Composite Parent)” behind the name. All else that it does in Windows, such
-        as its pen or its keys, then stops too.
-      </p>
+      {several && (
+        <p className={styles.lead}>
+          All else that the touchscreen does in Windows, such as its pen or its keys, then stops too.
+        </p>
+      )}
       <p className={styles.lead}>
         If another device stops working, it got the driver by mistake. A keyboard or a mouse is noticed here, and can be
         given back with a button. Any other one you give back in Windows' <b>Device Manager</b>: find it under{" "}

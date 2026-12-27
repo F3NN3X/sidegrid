@@ -314,8 +314,9 @@ export function SetUp({ own, file, touchscreens, free: others, from, onGiveBack,
       {step === "driver" && touchscreen?.part && (
         <Note kind="alert">
           <span>
-            Only a part of “{nameOf(touchscreen)}” has the driver WinUSB. Sidegrid can only read a touchscreen that has
-            it as a whole. Give it back to Windows first, and then do it as it says here.
+            In Zadig a single part of “{nameOf(touchscreen)}” was chosen, and Sidegrid can only read all of it. Do it
+            once more as it says here, and choose the one with <b>(Composite Parent)</b> behind its name. Or give it
+            back, if Windows is to have it.
           </span>
           <Button onClick={() => giveBack(touchscreen)}>Give it back to Windows</Button>
         </Note>

@@ -20,6 +20,8 @@ const one = { port: "a", title: "Example Multi-Touch", usb: "222A:0001", driver:
 const locked = { ...one, driver: "HidUsb", ready: false };
 const two = { ...one, port: "b", title: LONG.slice(0, 80), usb: "1234:ABCD" };
 const keyboard = { ...one, port: "c", title: "Example Keyboard", usb: "1111:2222" };
+// Windows has it as several parts, and all of them with its own drivers.
+const several = { ...one, driver: "usbccgp", ready: false };
 const part = { ...one, driver: "usbccgp", ready: false, part: true };
 const forty = range(40).map((i) => ({ ...(i % 3 ? one : two), port: `p${i}`, ready: i % 2 === 0 }));
 
@@ -158,6 +160,7 @@ export const states = [
     },
   },
   not("driver", [locked]),
+  not("driver-several", [several]),
   not("driver-part", [part]),
   {
     ...not("driver-mistaken", [locked]),
