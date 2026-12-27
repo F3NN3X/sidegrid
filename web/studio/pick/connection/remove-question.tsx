@@ -1,9 +1,9 @@
 import { type RefObject, useState } from "react";
-import type { WireConnection, WireConnectionKind, WireRemovedConnection } from "../../formats/types.ts";
-import { Ask } from "../../ui/ask.tsx";
-import { Note } from "../../ui/note.tsx";
-import { Uses } from "../draw/uses.tsx";
-import { ask, whyNot } from "../server.ts";
+import type { WireConnection, WireConnectionKind, WireRemovedConnection } from "../../../formats/types.ts";
+import { Ask } from "../../../ui/ask.tsx";
+import { Note } from "../../../ui/note.tsx";
+import { Uses } from "../../draw/uses.tsx";
+import { ask, whyNot } from "../../server.ts";
 import { useUses } from "./known.ts";
 
 interface Props {

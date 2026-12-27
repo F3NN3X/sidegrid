@@ -5,11 +5,12 @@ import { Note } from "../../ui/note.tsx";
 import { Parts } from "../../ui/parts.tsx";
 import { Row, Rows } from "../../ui/rows.tsx";
 import { go } from "../frame/address.ts";
+import type { Known } from "../pick/connection/known.ts";
+import type { OpenForm } from "../pick/sensors/form.tsx";
 import { Sensors } from "../pick/sensors/sensors.tsx";
 import { SENSORS, useStates } from "../pick/sensors/states.ts";
 import { ask } from "../server.ts";
 import { WhichAuto } from "./auto.tsx";
-import type { Known } from "./known.ts";
 import { overviewOf } from "./needs.ts";
 import part from "./part.module.css";
 
@@ -34,12 +35,15 @@ function useAgentsOn(): boolean | undefined {
 interface Props {
   list: WireValueList;
   known: Known;
-  isFormOpen: boolean;
-  onForm: () => void;
+  /** What is left to do for a connection that was changed or removed. */
+  said: string;
+  /** The form of one of the sensor programs. */
+  open?: OpenForm;
+  onOpen: (form?: OpenForm) => void;
 }
 
 /** What gives values now, what doesn't, and the one thing that helps. */
-export function Overview({ list, known, isFormOpen, onForm }: Props) {
+export function Overview({ list, known, said, open, onOpen }: Props) {
   const states = useStates();
   const agentsOn = useAgentsOn();
   const { gives, needs, free } = overviewOf(list.sources, states, known, agentsOn);
@@ -53,11 +57,11 @@ export function Overview({ list, known, isFormOpen, onForm }: Props) {
       {known.note && <Note kind="alert">{known.note}</Note>}
       {list.sources.some(({ reader }) => reader === SENSORS) && (
         <Sensors
-          state={states[SENSORS]}
           infopanel={known.connections.find((one) => one.for === "infopanel")}
           count={counts.get("sensors") ?? 0}
-          isOpen={isFormOpen}
-          onOpen={onForm}
+          said={said}
+          open={open}
+          onOpen={onOpen}
         />
       )}
       {states[SENSORS]?.state === "ok" && <WhichAuto />}

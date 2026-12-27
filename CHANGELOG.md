@@ -1,5 +1,10 @@
 # What is new in Sidegrid
 
+## Next
+
+- You choose where the sensors of your PC come from: Rust Panel or InfoPanel 2, under Data sources, Sensors of this PC, and in the first start. Beside each stands how it is doing, and what you choose is used at once. When the one you chose doesn't answer and the other does, a button switches. Until you choose, Sidegrid finds one by itself, as before.
+- Rust Panel stands under Connections too, beside InfoPanel 2: on this PC, or on another one with its address.
+
 ## 2026.1227.1-beta.1, 27 December 2026
 
 - The sensors of your PC can come from InfoPanel 2 too. Press **Connect InfoPanel 2** under Data sources, and paste the link that InfoPanel prints when you start it from a terminal. Sidegrid makes itself a key from it that can only read. A sensor that Rust Panel has too has the same name, so your screens go on. Rust Panel stays the main one when both run. InfoPanel 1.x can't do this.

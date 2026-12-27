@@ -14,3 +14,82 @@
 .about {
   color: var(--dim);
 }
+
+.choice {
+  display: grid;
+  gap: 8px;
+}
+
+.choice:not(:last-child) {
+  margin-bottom: 8px;
+}
+
+.one {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 10px 12px 10px 16px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--tray);
+}
+
+/* Nothing has to be done about it. */
+.one:last-child {
+  background: none;
+}
+
+.one > label {
+  display: flex;
+  flex: 1 1 200px;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.one > label > input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+.one > label > span {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.one b {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.one .about {
+  overflow-wrap: anywhere;
+}
+
+.one > ol {
+  flex: 1 1 100%;
+}
+
+.instead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+section > .choice + table,
+section > [role="alert"] {
+  margin-bottom: 10px;
+}
+
+.one:has(> label > input:checked) {
+  border-color: var(--pick);
+  box-shadow: 0 0 0 1px var(--pick);
+}

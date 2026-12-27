@@ -139,8 +139,8 @@ async function typing(context) {
   await page.goto(`http://studio.localhost:${run().port}/studio/#sources/agents`);
   await giveToken(page, run().token);
   await page.getByRole("button", { name: "Overview" }).click();
-  await page.getByRole("button", { name: "Change where the sensors come from" }).click();
-  const form = page.getByRole("form", { name: "Sensors of this PC" });
+  await page.getByRole("button", { name: "Change where Rust Panel is" }).click();
+  const form = page.getByRole("form", { name: "Rust Panel" });
   await form.getByLabel("Address").fill(TYPED);
   return { page, form };
 }

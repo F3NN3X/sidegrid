@@ -71,7 +71,7 @@ enum Body {
 const LOOKS: u32 = 10;
 
 /// What is said of a connection that nobody reads.
-const EXTRA: &str = "Not read now: another sensor program is the main one.";
+const EXTRA: &str = "Not read now: the sensors come from another program.";
 
 /// What is remembered from one answer to the next, also when the app that gives them is started again.
 #[derive(Default)]

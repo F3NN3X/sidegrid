@@ -9,16 +9,16 @@ import type {
   WireSignIn,
   WireTried,
   WireTypedConnection,
-} from "../../formats/types.ts";
-import { Button, Buttons } from "../../ui/button.tsx";
-import { Choice } from "../../ui/choice.tsx";
-import { Details, Group } from "../../ui/details.tsx";
-import { Field, Text } from "../../ui/field.tsx";
-import { Note } from "../../ui/note.tsx";
-import { Switch, Tick } from "../../ui/switch.tsx";
-import { isTyped, leave, useUnsaved } from "../frame/unsaved.tsx";
-import { ask, send, whyNot } from "../server.ts";
-import styles from "./connection-form.module.css";
+} from "../../../formats/types.ts";
+import { Button, Buttons } from "../../../ui/button.tsx";
+import { Choice } from "../../../ui/choice.tsx";
+import { Details, Group } from "../../../ui/details.tsx";
+import { Field, Text } from "../../../ui/field.tsx";
+import { Note } from "../../../ui/note.tsx";
+import { Switch, Tick } from "../../../ui/switch.tsx";
+import { isTyped, leave, useUnsaved } from "../../frame/unsaved.tsx";
+import { ask, send, whyNot } from "../../server.ts";
+import styles from "./form.module.css";
 import { RemoveQuestion } from "./remove-question.tsx";
 import { type Begun, signIn, ToDo, useToDo } from "./sign-in.tsx";
 
@@ -212,6 +212,10 @@ export function ConnectionForm(props: {
   onDone: () => void;
   /** `say`: what is left to do at the service. */
   onSaved: (say: string) => void;
+  /** It is saved, said before that, and also when the form was closed in the meantime. */
+  onKept?: () => void;
+  /** What saving it does beside that. */
+  note?: string;
   /** It is another one now, and the form stays. */
   onChange: () => void;
   /** It was removed. `say`: what is left to do at the service. */
@@ -223,7 +227,7 @@ export function ConnectionForm(props: {
   /** Why signing in couldn't be started. */
   wasSaid?: string;
 }) {
-  const { kind, saved, onDone, onSaved, onChange, onGone, onSignIn, wasSaid } = props;
+  const { kind, saved, onDone, onSaved, onKept, onChange, onGone, onSignIn, wasSaid } = props;
   const toDo = useToDo(saved, props.toDo);
   const [said, setSaid] = useState(wasSaid ?? "");
   /** The certificate that the server showed when it was tried. It stays asked about: the answer goes along when this is saved. */
@@ -285,7 +289,12 @@ export function ConnectionForm(props: {
     if (saved) body.version = version;
     const button = (event.nativeEvent as SubmitEvent).submitter;
     if (button?.getAttribute("name") === "sign-in") return void begin(body);
-    void act("other", saved ? send("PUT", own, body) : send("POST", "/api/connections", body), onSaved);
+    const sent = saved ? send("PUT", own, body) : send("POST", "/api/connections", body);
+    const kept = sent.then((answer) => {
+      if (answer.ok) onKept?.();
+      return answer;
+    });
+    void act("other", kept, onSaved);
   };
   const begin = async (body: WireTypedConnection) => {
     setDoing("other");
@@ -354,6 +363,7 @@ export function ConnectionForm(props: {
         </Group>
         <Group>
           {toDo && <ToDo toDo={toDo} />}
+          {props.note && <Note>{props.note}</Note>}
           {doing === "trying" && <Note kind="status">Trying…</Note>}
           {said && <Note kind="alert">{said}</Note>}
           {!busy && saved && saved.version !== version && (

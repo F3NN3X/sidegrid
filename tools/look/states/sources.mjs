@@ -71,6 +71,9 @@ const called = (all) => ({
   ),
 });
 const unsure = [{ kind: "screens", id: "mine/hall", title: "Hall" }];
+/** As the settings have it. It is only shown: nothing here asks it. */
+const RUST_PANEL = "http://127.0.0.1:39210";
+const says = (words) => (p) => p.getByText(words);
 const alone = (p) => p.getByRole("region", { name: "Sensors of this PC" });
 const isThere = text("Clear its history");
 
@@ -140,7 +143,7 @@ export const states = [
   {
     name: "live",
     answers: { "/api/connections": { connections }, "/api/sensor-programs": { programs: [main, other] } },
-    until: text("Rust Panel 1.2"),
+    until: says("Rust Panel 1.2 gives"),
   },
   {
     name: "sensors",
@@ -148,12 +151,34 @@ export const states = [
       "/api/sensor-programs": { programs: [main] },
       "/api/sensor-try": { ok: true, say: "Rust Panel 1.2 answers, with 312 readings." },
     },
-    until: text("Rust Panel 1.2"),
+    until: says("Rust Panel 1.2 gives"),
     act: async (p) => {
-      await button(alone(p), "Change where the sensors come from").click();
+      await button(alone(p), "Change where Rust Panel is").click();
       await button(p.getByRole("form"), "Try").click();
       await text("Rust Panel 1.2 answers, with 312 readings.")(p).waitFor();
     },
+  },
+  {
+    name: "connect",
+    answers: { "/api/sensor-programs": { programs: [main] }, "/api/files/settings": { format: 1 } },
+    until: says("Rust Panel 1.2 gives"),
+    act: async (p) => {
+      await p.getByRole("radio", { name: "InfoPanel 2" }).click();
+      await p.getByRole("form", { name: "InfoPanel 2" }).waitFor();
+    },
+  },
+  {
+    // What was chosen doesn't answer, and the other one does.
+    name: "instead",
+    answers: {
+      "/api/live": {
+        events: doing({ "sensor-api": { state: "stopped", code: "not-found", say: "Nothing answers on this PC." } }),
+      },
+      "/api/connections": { connections: [{ ...OFF, id: "ip", title: "InfoPanel 2", for: "infopanel", state: "ok" }] },
+      "/api/sensor-programs": { programs: [{ address: RUST_PANEL, main: true, answers: false }, other] },
+      "/api/files/settings": { format: 1, network: { data: { address: RUST_PANEL } } },
+    },
+    until: text("Use InfoPanel 2"),
   },
   {
     name: "auto",

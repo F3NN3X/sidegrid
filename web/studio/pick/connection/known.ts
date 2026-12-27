@@ -7,11 +7,11 @@ import type {
   WireConnections,
   WireUses,
   WireValueList,
-} from "../../formats/types.ts";
-import { useEvery, whileSeen } from "../frame/every.ts";
-import { onAgain, theLive } from "../live.ts";
-import { inOrder } from "../pick/value/found.ts";
-import { ask, onServer } from "../server.ts";
+} from "../../../formats/types.ts";
+import { useEvery, whileSeen } from "../../frame/every.ts";
+import { onAgain, theLive } from "../../live.ts";
+import { ask, onServer } from "../../server.ts";
+import { inOrder } from "../value/found.ts";
 
 export interface Known {
   /** What is wrong with all of them. */

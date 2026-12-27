@@ -1,68 +1,17 @@
-import { type FormEvent, useEffect, useRef, useState } from "react";
-import type {
-  WireConnection,
-  WireSensorProgram,
-  WireSensorPrograms,
-  WireSensorTry,
-  WireSourceState,
-  WireTried,
-} from "../../../formats/types.ts";
-import { Button, Buttons } from "../../../ui/button.tsx";
-import { Details, Group } from "../../../ui/details.tsx";
-import { Field, Text } from "../../../ui/field.tsx";
+import { type ReactNode, useEffect, useId, useState } from "react";
+import type { WireConnection } from "../../../formats/types.ts";
+import { Button } from "../../../ui/button.tsx";
+import { Dot } from "../../../ui/dot.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { Row, Rows } from "../../../ui/rows.tsx";
-import {
-  addressIn,
-  addressOf,
-  INFOPANEL,
-  NO_ADDRESS,
-  short,
-  typedFor,
-  withAddress,
-} from "../../files/sensor-address.ts";
 import { troubleOf } from "../../files/trouble.ts";
-import { useFile } from "../../files/use.ts";
-import { go } from "../../frame/address.ts";
 import { say } from "../../frame/messages.tsx";
-import { isTyped, leave, useUnsaved } from "../../frame/unsaved.tsx";
+import { leave } from "../../frame/unsaved.tsx";
 import { theLive } from "../../live.ts";
-import { ask, send, whyNot } from "../../server.ts";
+import { send, whyNot } from "../../server.ts";
+import type { OpenForm } from "./form.tsx";
+import { addressFor, choose, type How, howIs, readOf, TITLES, usePick, type Which, whichOf } from "./programs.ts";
 import styles from "./sensors.module.css";
-
-/** What is typed for them, among what isn't saved. */
-export const FORM = "sensors";
-const SOME = "A sensor program";
-const GONE = "The server doesn't answer.";
-const NOT_SAVED = "Not saved: the server doesn't answer. Try it again.";
-
-/** Said only once it is so: what isn't saved stays as it was, and why is said beside it. */
-async function save(file: ReturnType<typeof useFile<"settings">>["file"], address: string | undefined, words: string) {
-  file.change((doc) => withAddress(doc, address));
-  if (await file.flush()) say(words);
-}
-
-const no = (say: string) => ({ ok: false, say });
-
-/** The programs that answer now, asked again whenever `when` is another one. */
-function usePrograms(when: string): WireSensorProgram[] | undefined {
-  const [programs, setPrograms] = useState<WireSensorProgram[]>();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: it is asked again for each.
-  useEffect(() => {
-    let isOver = false;
-    const read = async () => {
-      const answer = await ask("/api/sensor-programs");
-      if (!answer.ok || isOver) return;
-      setPrograms(((await answer.json()) as WireSensorPrograms).programs);
-    };
-    // How the source is doing is known without it.
-    read().catch(() => {});
-    return () => {
-      isOver = true;
-    };
-  }, [when]);
-  return programs;
-}
 
 /** Whether there is a list of batteries. Undefined: nobody has said. */
 function useBatteries(): boolean | undefined {
@@ -71,122 +20,157 @@ function useBatteries(): boolean | undefined {
   return has;
 }
 
+/** One that can be chosen, with how it is doing beside it. */
+function One(props: {
+  title: string;
+  how: Partial<How>;
+  isChosen: boolean;
+  isOff: boolean;
+  onChoose: () => void;
+  action?: ReactNode;
+  children?: ReactNode;
+}) {
+  const { title, how, isChosen, isOff, onChoose, action, children } = props;
+  const id = useId();
+  return (
+    <div className={styles.one}>
+      <label>
+        <input
+          type="radio"
+          name="sensors-from"
+          aria-label={title}
+          aria-describedby={id}
+          checked={isChosen}
+          disabled={isOff}
+          onChange={onChoose}
+        />
+        <span>
+          <b>
+            {how.state && <Dot state={how.state} />}
+            {title}
+          </b>
+          <span id={id} className={styles.about}>
+            {how.words}
+          </span>
+        </span>
+      </label>
+      {action}
+      {children}
+    </div>
+  );
+}
+
 interface Props {
-  state: WireSourceState | undefined;
   /** What is saved for InfoPanel 2. */
   infopanel?: WireConnection;
   /** How many readings there are. */
   count: number;
-  isOpen: boolean;
-  onOpen: () => void;
+  /** What is left to do for a connection that was changed. */
+  said: string;
+  open?: OpenForm;
+  /** Undefined: the form that is open goes. */
+  onOpen: (form?: OpenForm) => void;
 }
 
-/** Which program the sensors of the PC come from, and what helps when there is none. */
-export function Sensors({ state, infopanel, count, isOpen, onOpen }: Props) {
-  const { file, ...settings } = useFile("settings");
-  const chosen = addressIn(settings.doc);
-  const programs = usePrograms(`${state?.state} ${state?.code} ${chosen}`) ?? [];
+/** Which program the sensors of the PC come from, chosen here, and what helps when there is none. */
+export function Sensors({ infopanel, count, said, open, onOpen }: Props) {
+  const { file, settings, chosen, state, known, main, instead } = usePick(infopanel, count);
   const hasBatteries = useBatteries();
+  const now = chosen && whichOf(chosen);
   const isRead = state?.state === "ok";
   /** Nothing was found on this PC: it is most likely not running yet. */
   const isNone = state?.state === "stopped" && state.code === "not-found" && !chosen;
-  const main = programs.find((one) => one.main);
-  const extra = programs.filter((one) => one.answers && !one.main);
   const trouble = troubleOf(settings);
-  const button = (
-    <Button aria-label="Change where the sensors come from" onClick={onOpen}>
-      {isRead || chosen ? "Change" : "Give an address"}
-    </Button>
+  const isOff = !settings.doc || settings.is === "broken";
+
+  const show = (form: OpenForm) => {
+    if (open?.of === form.of && open.chooses === form.chooses) return;
+    leave(() => onOpen(form));
+  };
+  const pick = (which: Which | undefined) => {
+    if (which === "infopanel" && (!infopanel || infopanel.state === "key"))
+      return show({ of: "infopanel", chooses: true });
+    leave(async () => {
+      onOpen(undefined);
+      if (which === "infopanel" && infopanel?.state === "off") {
+        const path = `/api/connections/${infopanel.id}/off`;
+        const why = await send("PUT", path, { off: false }).then(
+          (answer) => (answer.ok ? undefined : whyNot(answer)),
+          () => "The server doesn't answer.",
+        );
+        if (why) return say(`InfoPanel 2 isn't turned on: ${why}`);
+      }
+      await choose(file, which && addressFor(which, known.programs));
+    });
+  };
+  const byItself = (): Partial<How> => {
+    const usual = "Rust Panel comes first, and InfoPanel 2 when only that one answers.";
+    if (chosen || state?.state !== "stopped") return { words: usual };
+    const isWhole = !["not-found", "not-running", "gone"].includes(state.code ?? "") && state.say;
+    return { state: "bad", words: isWhole || "No sensors yet: no program answers on this PC." };
+  };
+  const one = (which: Which, action: ReactNode) => (
+    <One
+      title={TITLES[which]}
+      how={howIs(which, known)}
+      isChosen={now === which}
+      isOff={isOff}
+      onChoose={() => pick(which)}
+      action={action}
+    />
   );
-  const makeMain = ({ address, title = SOME }: WireSensorProgram) =>
-    void save(file, address, `${title} is the main one now.`);
-  /** Without the address, which the server says to nobody. */
-  const why =
-    state?.say && (chosen && chosen !== INFOPANEL ? `${state.say} The address is ${short(chosen)}.` : state.say);
-  const openInfoPanel = () =>
-    go("sources", "connections", ...(infopanel ? ["open", infopanel.id] : ["add", "infopanel"]));
-  /** It has a row already when it is read, or answers beside the one that is. */
-  const isListed = programs.some((one) => one.address === INFOPANEL && (one.answers || (one.main && isRead)));
+  const needsLink = !infopanel || infopanel.state === "key";
+  const other = instead && whichOf(instead.address);
   const isRustPanel = main?.title?.startsWith("Rust Panel") ?? false;
   return (
     <section aria-label="Sensors of this PC">
       <h2>Sensors of this PC</h2>
       <p className={styles.lead}>
-        Processor, graphics card, memory, drives, fans, games and batteries. They come from Rust Panel or InfoPanel 2.
+        Processor, graphics card, memory, drives, fans, games and batteries. Choose which program they come from.
       </p>
       {trouble && <Note kind="alert">{trouble}</Note>}
-      <Rows label="Sensor programs">
-        {isRead ? (
-          <Row
-            state="ok"
-            title={main?.title ?? SOME}
-            about={
-              <>
-                {`The main one: widgets show what it says. ${count} readings`}
-                {main && ` from ${short(main.address)}`}.{state.note && ` ${state.note}`}
-              </>
-            }
-            on={isOpen}
-            actions={
-              <>
-                {main?.address === INFOPANEL && (
-                  <Button aria-label="Open the connection to InfoPanel 2" onClick={openInfoPanel}>
-                    Connection
-                  </Button>
-                )}
-                {button}
-              </>
-            }
-          />
-        ) : (
-          <Row
-            state={state?.state === "stopped" ? "bad" : "none"}
-            title={state?.state === "stopped" ? "No sensors yet" : "Looking for the sensors…"}
-            about={isNone ? "No sensor program answers on this PC." : why}
-            on={isOpen}
-            actions={button}
+      {said && <Note kind="alert">{said}</Note>}
+      {other && now && (
+        <Note kind="alert">
+          <div className={styles.instead}>
+            <span>
+              {TITLES[now]} doesn't answer{other === now && " at its address"}, and {TITLES[other]}
+              {other === now && " on this PC"} does.
+            </span>
+            <Button disabled={isOff} onClick={() => pick(other)}>
+              {`Use ${TITLES[other]}${other === now ? " on this PC" : ""}`}
+            </Button>
+          </div>
+        </Note>
+      )}
+      <div className={styles.choice} role="radiogroup" aria-label="Where the sensors come from">
+        {one(
+          "rust-panel",
+          <Button aria-label="Change where Rust Panel is" onClick={() => show({ of: "rust-panel" })}>
+            Change
+          </Button>,
+        )}
+        {one(
+          "infopanel",
+          <Button
+            aria-label={infopanel ? "Change InfoPanel 2" : "Connect InfoPanel 2"}
+            onClick={() => show({ of: "infopanel", chooses: needsLink || undefined })}
           >
-            {isNone && (
-              <ol className={styles.steps}>
-                <li>Start Rust Panel on this PC.</li>
-                <li>Turn on its Data API, in its settings.</li>
-                <li>Wait a moment. Sidegrid finds it by itself, and the values are here.</li>
-              </ol>
-            )}
-          </Row>
+            {infopanel ? "Change" : "Connect"}
+          </Button>,
         )}
-        {extra.map((one) => (
-          <Row
-            key={one.address}
-            state="none"
-            title={one.title ?? SOME}
-            about={`Extra: it answers too, ${one.address === INFOPANEL ? "on" : "at"} ${short(one.address)}, and only the main one is read.`}
-            actions={
-              <Button
-                aria-label={`Make ${one.title ?? SOME} the main one`}
-                disabled={!settings.doc || settings.is === "broken"}
-                onClick={() => makeMain(one)}
-              >
-                Make it the main one
-              </Button>
-            }
-          />
-        ))}
-        {!isListed && (
-          <Row
-            state={infopanel?.state === "wrong" ? "bad" : infopanel?.state === "key" ? "warn" : "none"}
-            title="InfoPanel 2"
-            about={
-              infopanel
-                ? (infopanel.say ?? (infopanel.state === "off" ? "Off" : "Connected before, and not read now."))
-                : "It can give the sensors too. It has to be connected first."
-            }
-            actions={
-              <Button onClick={openInfoPanel}>{infopanel ? "Change InfoPanel 2" : "Connect InfoPanel 2"}</Button>
-            }
-          />
-        )}
-        {isRead && hasBatteries === false && (
+        <One title="Found by itself" how={byItself()} isChosen={!chosen} isOff={isOff} onChoose={() => pick(undefined)}>
+          {isNone && (
+            <ol className={styles.steps}>
+              <li>Start Rust Panel on this PC.</li>
+              <li>Turn on its Data API, in its settings.</li>
+              <li>Wait a moment. Sidegrid finds it by itself, and the values are here.</li>
+            </ol>
+          )}
+        </One>
+      </div>
+      {isRead && hasBatteries === false && readOf(known) && (
+        <Rows label="Batteries">
           <Row
             state="none"
             title="Batteries"
@@ -196,97 +180,8 @@ export function Sensors({ state, infopanel, count, isOpen, onOpen }: Props) {
                 : "How full your mouse, keyboard or headset is comes only from Rust Panel, with its Battery plugin."
             }
           />
-        )}
-      </Rows>
+        </Rows>
+      )}
     </section>
-  );
-}
-
-/** Where the sensors come from: found on this PC, or at an address. */
-export function SensorForm({ onDone }: { onDone: () => void }) {
-  const { file, ...settings } = useFile("settings");
-  const now = addressIn(settings.doc);
-  const form = useRef<HTMLFormElement>(null);
-  const [said, setSaid] = useState<Pick<WireTried, "ok" | "say">>();
-  const [doing, setDoing] = useState<"trying" | "saving">();
-  /** What is being saved can still be lost, though it is what the settings here say by then. */
-  const isSaving = useRef(false);
-  const isOpen = useRef(false);
-  useEffect(() => {
-    isOpen.current = true;
-    return () => {
-      isOpen.current = false;
-    };
-  }, []);
-  useUnsaved(FORM, () => isSaving.current || isTyped(form.current));
-  const typed = () => String(new FormData(form.current ?? undefined).get("address") ?? "").trim();
-
-  const attempt = async () => {
-    const address = addressOf(typed());
-    if (!address) return setSaid(no(NO_ADDRESS));
-    setDoing("trying");
-    setSaid(undefined);
-    try {
-      const answer = await send("POST", "/api/sensor-try", { address } satisfies WireSensorTry);
-      setSaid(answer.ok ? ((await answer.json()) as WireTried) : no(await whyNot(answer)));
-    } catch {
-      setSaid(no(GONE));
-    }
-    setDoing(undefined);
-  };
-  /** The form is there until it is saved. What can't be isn't tried again behind it: the user sees it here, and can. */
-  const onSubmit = async (event: FormEvent) => {
-    event.preventDefault();
-    const address = typed() ? addressOf(typed()) : undefined;
-    if (typed() && !address) return setSaid(no(NO_ADDRESS));
-    const words = address
-      ? `The sensors come from ${address === INFOPANEL ? typedFor(address) : short(address)} now.`
-      : "Sidegrid looks for the sensors on this PC.";
-    setSaid(undefined);
-    setDoing("saving");
-    isSaving.current = true;
-    const made = file.change((doc) => withAddress(doc, address));
-    const isSaved = await made.save();
-    isSaving.current = false;
-    if (isSaved) {
-      say(words);
-      if (isOpen.current) onDone();
-      return;
-    }
-    const state = file.state();
-    made.takeBack();
-    setDoing(undefined);
-    setSaid(no(state.is === "gone" ? NOT_SAVED : (troubleOf(state) ?? "It can't be saved now.")));
-  };
-  return (
-    <form ref={form} onSubmit={onSubmit} aria-label="Sensors of this PC">
-      <Details
-        title="Sensors of this PC"
-        about="Which program is the main one"
-        onClose={() => leave(onDone, { whose: FORM })}
-      >
-        <Group>
-          <p className={styles.about}>
-            Left empty, Sidegrid finds Rust Panel on this PC by itself, and else reads InfoPanel 2 when that is
-            connected. Give an address when Rust Panel runs on another PC, or write InfoPanel 2 to have that one always.
-          </p>
-          {settings.doc && (
-            <Field label="Address" hint="Another PC has to allow it in the program's settings and in its firewall.">
-              <Text name="address" defaultValue={typedFor(now)} placeholder="Found by itself" maxLength={300} />
-            </Field>
-          )}
-          {doing && <Note kind="status">{doing === "trying" ? "Trying…" : "Saving…"}</Note>}
-          {said && <Note kind={said.ok ? "status" : "alert"}>{said.say}</Note>}
-          <Buttons>
-            <Button kind="main" type="submit" disabled={!settings.doc || doing !== undefined}>
-              Save
-            </Button>
-            <Button disabled={doing !== undefined} onClick={attempt}>
-              Try
-            </Button>
-          </Buttons>
-        </Group>
-      </Details>
-    </form>
   );
 }

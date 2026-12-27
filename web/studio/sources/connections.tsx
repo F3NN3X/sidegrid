@@ -1,15 +1,20 @@
-import { type ReactNode, useRef, useState } from "react";
+import { Fragment, type ReactNode, useRef, useState } from "react";
 import type { WireConnection, WireConnectionKind, WireSignIn } from "../../formats/types.ts";
 import { Button } from "../../ui/button.tsx";
 import { Empty, Note } from "../../ui/note.tsx";
 import { Parts } from "../../ui/parts.tsx";
 import { Row, Rows } from "../../ui/rows.tsx";
-import type { Known } from "./known.ts";
+import type { Known } from "../pick/connection/known.ts";
+import { RemoveQuestion } from "../pick/connection/remove-question.tsx";
+import { howIs, TITLES, usePick } from "../pick/sensors/programs.ts";
 import { Near } from "./near.tsx";
 import { DOTS, WORDS } from "./needs.ts";
 import part from "./part.module.css";
-import { RemoveQuestion } from "./remove-question.tsx";
 import { finds, Search } from "./search.tsx";
+
+/** Rust Panel, which needs no key: only where it is, and that is in the settings. */
+export const RUST_PANEL = "rust-panel";
+const INFOPANEL = "infopanel";
 
 /** The form that is open. */
 export interface Open {
@@ -94,6 +99,26 @@ function Said({ known, said }: Pick<Props, "known" | "said">) {
   );
 }
 
+/** It stands beside InfoPanel 2, the other program that the sensors can come from. */
+function RustPanel({ known, on, onOpen }: { known: Known; on: boolean; onOpen: () => void }) {
+  const pick = usePick(known.connections.find((one) => one.for === INFOPANEL));
+  const { state, words } = howIs(RUST_PANEL, pick.known);
+  const title = TITLES[RUST_PANEL];
+  return (
+    <Row
+      state={state}
+      title={title}
+      about={words}
+      on={on}
+      actions={
+        <Button aria-label={`Change ${title}`} onClick={onOpen}>
+          Change
+        </Button>
+      }
+    />
+  );
+}
+
 /** What wants something of the user comes first. */
 const rankOf = ({ state }: WireConnection) => (DOTS[state] === "none" || state === "ok" ? 1 : 0);
 
@@ -108,6 +133,15 @@ export function Connections({ known, said, open, onOpen, onGone }: Props) {
   const free = known.kinds
     .filter((kind) => !kind.one || !known.connections.some((one) => one.for === kind.for))
     .filter((kind) => isFound(kind.title));
+  const rustPanel = isFound(TITLES[RUST_PANEL]) && (
+    <RustPanel
+      key={RUST_PANEL}
+      known={known}
+      on={open?.for === RUST_PANEL}
+      onOpen={() => onOpen({ for: RUST_PANEL })}
+    />
+  );
+  const isBeside = [...own, ...free].some((one) => one.for === INFOPANEL);
   return (
     <Parts>
       <Said known={known} said={said} />
@@ -118,7 +152,7 @@ export function Connections({ known, said, open, onOpen, onGone }: Props) {
           shown again.
         </p>
         <Search label="Search what can be connected" placeholder="Search by name" value={typed} onValue={setTyped} />
-        {own.length + free.length === 0 && (
+        {own.length + free.length === 0 && !rustPanel && (
           <Empty icon="search" title="Nothing is called that">
             <p>A server or a service that isn't here can come with a plugin, in Marketplace.</p>
             <Button onClick={() => setTyped("")}>Show all</Button>
@@ -126,18 +160,22 @@ export function Connections({ known, said, open, onOpen, onGone }: Props) {
         )}
         <Rows label="Connections">
           {own.map((connection) => (
-            <Connection
-              key={connection.id}
-              connection={connection}
-              kind={kindOf(known, connection.for)}
-              on={open?.id === connection.id}
-              onOpen={() => onOpen({ id: connection.id, for: connection.for })}
-              onGone={onGone}
-            >
-              {connection === lastCalendar && <Near />}
-            </Connection>
+            <Fragment key={connection.id}>
+              {connection.for === INFOPANEL && rustPanel}
+              <Connection
+                connection={connection}
+                kind={kindOf(known, connection.for)}
+                on={open?.id === connection.id}
+                onOpen={() => onOpen({ id: connection.id, for: connection.for })}
+                onGone={onGone}
+              >
+                {connection === lastCalendar && <Near />}
+              </Connection>
+            </Fragment>
           ))}
-          {free.map((kind) => (
+          {!isBeside && rustPanel}
+          {free.flatMap((kind) => [
+            kind.for === INFOPANEL && rustPanel,
             <Row
               key={`new ${kind.for}`}
               state="none"
@@ -149,8 +187,8 @@ export function Connections({ known, said, open, onOpen, onGone }: Props) {
                   Add
                 </Button>
               }
-            />
-          ))}
+            />,
+          ])}
         </Rows>
       </section>
     </Parts>

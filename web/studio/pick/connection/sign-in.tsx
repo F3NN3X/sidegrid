@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import type { WireAddedConnection, WireConnection, WireSignIn, WireTypedConnection } from "../../formats/types.ts";
-import { Note } from "../../ui/note.tsx";
-import { ask, send, whyNot } from "../server.ts";
+import type { WireAddedConnection, WireConnection, WireSignIn, WireTypedConnection } from "../../../formats/types.ts";
+import { Note } from "../../../ui/note.tsx";
+import { ask, send, whyNot } from "../../server.ts";
 
 /** What came of the button: which connection it is, and what the user has to do now, or why it isn't on. */
 export interface Begun {

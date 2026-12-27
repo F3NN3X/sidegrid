@@ -2,8 +2,8 @@
 import type { WireConnection, WireConnectionKind, WireSourceState, WireValueList } from "../../formats/types.ts";
 import type { State } from "../../ui/dot.tsx";
 import { withPlaces } from "../draw/place.ts";
+import type { Known } from "../pick/connection/known.ts";
 import { SENSORS } from "../pick/sensors/states.ts";
-import type { Known } from "./known.ts";
 
 type Source = WireValueList["sources"][number];
 

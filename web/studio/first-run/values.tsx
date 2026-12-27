@@ -1,7 +1,10 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { Row, Rows } from "../../ui/rows.tsx";
 import type { Around } from "../draw/around.ts";
-import { SensorForm, Sensors } from "../pick/sensors/sensors.tsx";
+import { Waiting } from "../frame/waiting.tsx";
+import { useConnected } from "../pick/connection/known.ts";
+import { type OpenForm, SensorForm } from "../pick/sensors/form.tsx";
+import { Sensors } from "../pick/sensors/sensors.tsx";
 import { SENSORS, useStates } from "../pick/sensors/states.ts";
 import { type Reads, useNow, useReads } from "../pick/value/now.ts";
 import styles from "./first-run.module.css";
@@ -19,29 +22,44 @@ function Now({ id, title, reads }: { id: string; title: string; reads: Reads }) 
 export function Values({ around: { known } }: { around: Around }) {
   const states = useStates();
   const reads = useReads();
-  const [isForm, setForm] = useState(false);
+  const { known: connected, look } = useConnected(true);
+  const [open, setOpen] = useState<OpenForm>();
+  const [said, setSaid] = useState("");
+  const which = open?.of;
   const form = useRef<HTMLDivElement>(null);
   // It comes below what was pressed, which can be the end of what is seen.
   useLayoutEffect(() => {
-    if (!isForm) return;
+    if (!which) return;
     const before = document.activeElement;
-    form.current?.querySelector("input")?.focus();
+    form.current?.querySelector<HTMLElement>('input, [role="radio"][aria-checked="true"]')?.focus();
     form.current?.scrollIntoView({ block: "nearest" });
     return () => {
       if (before instanceof HTMLElement) before.focus();
     };
-  }, [isForm]);
+  }, [which]);
+  if (!connected) return <Waiting />;
   return (
     <>
       <Sensors
-        state={states[SENSORS]}
+        infopanel={connected.connections.find((one) => one.for === "infopanel")}
         count={known.filter(({ source }) => source === "sensors").length}
-        isOpen={isForm}
-        onOpen={() => setForm(true)}
+        said={said}
+        open={open}
+        onOpen={setOpen}
       />
-      {isForm && (
+      {open && (
         <div ref={form} className={styles.form}>
-          <SensorForm onDone={() => setForm(false)} />
+          <SensorForm
+            key={`${open.of} ${open.chooses}`}
+            open={open}
+            connections={connected.connections}
+            kinds={connected.kinds}
+            onDone={() => setOpen(undefined)}
+            onChange={(say = "") => {
+              setSaid(say);
+              void look();
+            }}
+          />
         </div>
       )}
       <section>
