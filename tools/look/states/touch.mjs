@@ -93,7 +93,15 @@ export const states = [
   details("none", [locked]),
   details("set", [one], { panel: whole, state: { state: "connected" } }),
   details("half", [one], { panel: { port: "a", turn: 90 } }),
-  details("unplugged", [], { panel: whole, state: { state: "missing" } }),
+  details("unplugged", [], { panel: whole, state: { state: "missing", since: 1_798_400_000_000 } }),
+  {
+    ...details("wrong-off", [one], {
+      panel: whole,
+      state: { state: "wrong", why: "The touchscreen can't be opened." },
+    }),
+    act: press("Take it off this display"),
+  },
+  { ...details("new", [locked]), at: `${at}/new` },
   details("windows-has", [locked], { panel: whole }),
   details("part", [part], { panel: whole }),
   details("not-open", [two], { panel: { ...whole, port: "b" } }),
@@ -110,6 +118,12 @@ export const states = [
   not("which-none", []),
   not("which", [locked, two], (p) => p.getByRole("radio").first().check()),
   not("which-forty", forty),
+  { ...not("which-taken", [one]), answers: answers([one], {}, { other: whole }) },
+  {
+    ...not("which-taken-too", [locked, two]),
+    answers: answers([locked, two, keyboard], {}, { other: { ...whole, port: "b" } }),
+  },
+  { ...not("which-far", [one]), answers: answers([one], { far: true }) },
   {
     ...not("which-unplugged", [locked, two]),
     act: async (p) => {

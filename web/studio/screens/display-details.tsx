@@ -5,15 +5,18 @@ import { Button, Buttons } from "../../ui/button.tsx";
 import { Choice } from "../../ui/choice.tsx";
 import { Details, Group } from "../../ui/details.tsx";
 import { Field } from "../../ui/field.tsx";
+import { Note } from "../../ui/note.tsx";
 import { NumberField } from "../../ui/number.tsx";
 import { Segments } from "../../ui/segments.tsx";
 import { Slider } from "../../ui/slider.tsx";
 import { Switch } from "../../ui/switch.tsx";
 import type { Doc } from "../files/document.ts";
 import { Name } from "../form/name.tsx";
+import { replace } from "../frame/address.ts";
 import { remove, set } from "./changes.ts";
 import { wordsOf } from "./display-card.tsx";
 import { More, Turn } from "./display-more.tsx";
+import type { Touchscreens } from "./touch/server.ts";
 import { Touch } from "./touch/touch.tsx";
 import { Where } from "./window/where.tsx";
 
@@ -36,6 +39,9 @@ interface Props {
   screens: { value: string; title: string }[];
   /** The pages of the one it shows. */
   pages: readonly { id: string; title: string }[];
+  touchscreens: Touchscreens;
+  /** What the address asks for: "new" was only just added, and the rest is of its touch. */
+  asked?: string;
   onShow: (screen: string | undefined) => void;
   /** Opens the screen it shows. Left out: that isn't one of the user's. */
   onEdit?: () => void;
@@ -45,7 +51,7 @@ interface Props {
 }
 
 /** A display's own settings: only those that it obeys. */
-export function DisplayDetails({ display, own, file, screens, pages, onShow, onEdit, ...more }: Props) {
+export function DisplayDetails({ display, own, file, screens, pages, onShow, onEdit, asked, ...more }: Props) {
   const { id } = own;
   /** What is asked about: another window can send it away meanwhile, and then this is no yes to remove it. */
   const [asks, setAsks] = useState<"away" | "remove">();
@@ -76,6 +82,14 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
       help="displays/what-it-shows"
       onClose={more.onClose}
     >
+      {asked === "new" && !own.panel && (
+        <Group>
+          <Note>
+            <span>Does touch work on it? If not, Sidegrid finds out why.</span>
+            <Button onClick={() => replace("screens", "display", id, "set-up")}>Set up touch</Button>
+          </Note>
+        </Group>
+      )}
       <Group>
         <Name
           title={own.title}
@@ -104,7 +118,14 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
         )}
       </Group>
       <Where own={own} isPaired={isPaired} file={file} />
-      <Touch own={own} file={file} />
+      <Touch
+        own={own}
+        file={file}
+        isPaired={isPaired}
+        isOpen={display.connections > 0}
+        touchscreens={more.touchscreens}
+        asked={asked}
+      />
       <Group title="What it shows">
         <Field label="Screen">
           <Choice

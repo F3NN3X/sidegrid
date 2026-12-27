@@ -7,6 +7,7 @@ A display is whatever shows a screen: a monitor of this PC, a page in Rust Panel
 1. Press **Add a display**, then **On a monitor of this PC**.
 2. Choose the monitor. In the Sidegrid app, **Show the numbers** shows on each one for a moment which it is.
 3. Press **Open it there**.
+4. If a finger on it does nothing, press **Set up touch** at the top of its details. See [Touch on a display](touch.md).
 
 Sidegrid opens a window of its own that fills the monitor. It needs no code and no browser. It lies over the taskbar and under the programs you open there, and it never takes the focus from a game.
 
@@ -113,6 +114,8 @@ What few displays need is under **More**:
 - **A tap may move**: make it more when taps do nothing because the finger slides.
 - **A hold takes**: what has to be held to be sure takes 400 ms longer.
 - **A swipe is this far**, and **A flick is this fast**: a fast finger swipes also when it doesn't go as far.
+- **Fingers this close in time are one touch**: make it more when a swipe with two fingers doesn't turn the page, because one comes down later than the other.
+- **A finger is guessed ahead by**: how far ahead of a finger the dots are drawn, for a touchscreen that Sidegrid reads over USB. It changes nothing about what a touch does.
 - The three that begin with **Show** put on the display what is read of your fingers. They are for finding a fault.
 
 ## Take one away

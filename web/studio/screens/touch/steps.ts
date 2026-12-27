@@ -31,6 +31,8 @@ export interface Now {
   isWindows?: boolean;
   /** Where the one is that was set up before: what is known of that stays until all of it is done again. */
   before?: string;
+  /** Where the one is that another display has and that is taken over. That one keeps it until the last step is done. */
+  over?: string;
   /** Every touchscreen that there was since this began, and that no other display has. */
   seen: Touchscreen[];
   /** Those that got the driver by mistake: another one was meant. */
@@ -55,10 +57,12 @@ const MIDDLE: Place = [0.5, 0.6];
 const BUTTON: Place = [0.35, 0.62];
 
 /** What goes along from one step to the next, whichever that is. */
-type Along = Partial<Pick<Now, "before" | "seen" | "wrong">>;
-const start = (step: Step, { before, seen = [], wrong = [] }: Along, more: Partial<Now> = {}): Now => ({
+type Along = Partial<Pick<Now, "before" | "over" | "seen" | "wrong">>;
+const start = (step: Step, { before, over, seen = [], wrong = [] }: Along, more: Partial<Now> = {}): Now => ({
   ...{ step, ports: [], at: 0, took: [], seen, wrong },
   ...(before !== undefined && { before }),
+  // Asked which one it is, it can be any again.
+  ...(over !== undefined && step !== "windows" && step !== "which" && { over }),
   ...more,
 });
 const circles = (ports: string[], along: Along) => start("circles", along, { ports });
@@ -94,15 +98,27 @@ export const again = (now: Now) => circles([now.ports[now.at]], now);
 export const pointsAgain = (now: Now) =>
   start("points", now, { ports: now.ports, panel: now.panel && { ...now.panel, points: undefined } });
 export const another = (now: Now) => start("which", now, { isAsked: true });
-/** The question before this one. */
-export const back = (now: Now) =>
-  now.step !== "which" && now.ports.length === 1 && now.seen.length > 1 ? another(now) : start("windows", now);
+/** The question before this one. Which one it is, is one when there are several. `all` are also those that other displays have. */
+export const back = (now: Now, all: readonly Touchscreen[] = []) =>
+  now.step !== "which" && now.seen.length + without(all, now.seen).length > 1 ? another(now) : start("windows", now);
 
 /** This one of several was chosen. */
 export function choose(now: Now, port: string, free: readonly Touchscreen[]): Now {
   const along = { ...now, wrong: now.wrong.filter((one) => one.port !== port) };
   return free.some((one) => one.port === port && one.ready) ? circles([port], along) : driver(port, free, along);
 }
+
+/** This one is meant, and another display has it. `all` are also those that other displays have. */
+export const takeOver = (now: Now, port: string, all: readonly Touchscreen[]) =>
+  choose({ ...now, over: port }, port, open({ over: port }, [], all));
+
+/** Those that can be this display's: the free ones, and the one that is taken over. */
+export const open = ({ over }: Pick<Now, "over">, free: readonly Touchscreen[], all: readonly Touchscreen[]) =>
+  over === undefined ? free : all.filter((one) => one.port === over || isIn(free, one));
+
+/** The display is only on another device, and nothing that is plugged in here is its touchscreen. Only the first question makes sense there. */
+export const elsewhere = (now: Now): Now =>
+  now.step === "windows" || now.step === "which" || now.step === "done" ? now : start("windows", now);
 
 /** The numbers of the one that is meant. In another socket it is the same one, or one just like it. */
 const numbersOf = ({ seen, ports, at }: Now) => seen.findLast((one) => one.port === ports[at])?.usb;
@@ -158,12 +174,14 @@ const WRONG = {
   beside: "That was far from the circle. Touch the middle of it.",
   circles: "The two touches don't fit the circles. Start with the first one again.",
   points: "The four touches don't fit each other. Start with the first one again.",
-  held: "It came down on the button and didn't press it. Tap it shortly. In Rust Panel, Interactive has to be on.",
+  held: "It came down on the button and didn't press it. Tap it shortly.",
+  heldOnPage:
+    "It came down on the button and didn't press it. Tap it shortly. In Rust Panel, Interactive has to be on.",
   missed: "It came down beside the button. If that happens again, set the four circles again.",
 };
 
-/** What a touch on the display makes of it. */
-export function touched(now: Now, { at, fingers = 1, usb, pressed }: Touch): Now {
+/** What a touch on the display makes of it. `isPage`: another program can be what shows the display, and not a window of ours. */
+export function touched(now: Now, { at, fingers = 1, usb, pressed }: Touch, isPage = false): Now {
   if (now.step === "which" || now.step === "driver" || now.step === "done") return now;
   const not = (why: keyof typeof WRONG, took = now.took): Now => ({ ...now, took, said: WRONG[why] });
   if (!usb) {
@@ -175,7 +193,7 @@ export function touched(now: Now, { at, fingers = 1, usb, pressed }: Touch): Now
   const place = at as Place;
   if (now.step === "try") {
     if (pressed) return { ...now, step: "done", said: undefined };
-    return not(isNear(place, BUTTON) ? "held" : "missed");
+    return not(!isNear(place, BUTTON) ? "missed" : isPage ? "heldOnPage" : "held");
   }
   if (now.took.some((one) => isSame(one, place))) return not("same");
   const took = [...now.took, place];
@@ -195,8 +213,9 @@ export function touched(now: Now, { at, fingers = 1, usb, pressed }: Touch): Now
   return { ...now, step: "try", panel: { ...now.panel, points }, took: [], said: undefined };
 }
 
-/** What is kept of it now. Nothing of one that was set up before, until the last step is done. */
-export const kept = ({ step, panel, before }: Now) => (before !== undefined && step !== "done" ? undefined : panel);
+/** What is kept of it now. Nothing of one that was set up before or that another display has, until the last step is done. */
+export const kept = ({ step, panel, before, over }: Now) =>
+  (before !== undefined || over !== undefined) && step !== "done" ? undefined : panel;
 
 /** What is the same about two of them, however the file has it. */
 const alike = (panel: TouchPanel | undefined) => {
@@ -207,6 +226,15 @@ const alike = (panel: TouchPanel | undefined) => {
 /** What this PC remembers of a set-up that isn't through. `saved`: what the display has in its settings. */
 export const remembered = (now: Now, saved: TouchPanel | undefined) =>
   now.step === "done" ? "" : JSON.stringify({ now, saved: alike(kept(now) ?? saved) });
+
+/** Whether that is of a set-up that was stopped with this saved. The file alone can't say it: a panel without points is right as it is. */
+export function isStopped(text: string | null, panel: TouchPanel): boolean {
+  try {
+    return !isWhole(panel) && JSON.parse(text || "{}").saved === alike(panel);
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Goes on where it was closed. It begins anew when the display was changed since, when another display has the touchscreen now, and when
@@ -227,11 +255,12 @@ export function resume(
   if (!was?.now?.seen) return begin(saved, free);
   const { now } = was;
   const { seen, wrong } = now;
-  const isTaken = without(all, free).some(({ port }) => now.ports.includes(port));
-  const isNone = !saved && free.length === 0;
+  const could = open(now, free, all);
+  const isTaken = without(all, could).some(({ port }) => now.ports.includes(port));
+  const isNone = !saved && could.length === 0;
   if (was.saved !== alike(saved) || isTaken || isNone || now.step === "windows")
     return begin(saved, free, { seen, wrong });
-  return listed(now, free);
+  return listed(now, could);
 }
 
 /** How it is with the page and the touchscreen, as the server said last. */

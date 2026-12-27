@@ -5,7 +5,7 @@ Most touchscreens work without any set-up: Windows, or the tablet that the displ
 ## Set it up
 
 1. Open the display, so its page is shown on the panel.
-2. Press the display under [Screens](studio:screens), and then **Set up touch** on the right.
+2. Press the display under [Screens](studio:screens), and then **Set up touch** on the right. For a display you just added, the button is at the top there.
 3. Do what the panel says. The studio says the same in the same words.
 
 You can close the set-up at any time. It goes on where you were, as long as the touchscreen is plugged in. **Back** goes to the question before, as far as "Does it work already?".
@@ -22,6 +22,16 @@ Only one window of the studio sets up a display at a time. A second one says so,
 | Try it | You press a button on the panel |
 
 With several touchscreens, each is read for some seconds. Touch the circle every few seconds until it moves on.
+
+When the display isn't open, the set-up says so, with a button that opens it: **Another monitor** for a window, and **In Rust Panel** for a page.
+
+## Use the touchscreen of another display
+
+A touchscreen belongs to one display. The step **Which touchscreen** lists those of other displays too, with whose they are. Press **Take it over** to use one here. The other display doesn't hear it while you set it up, and loses it only when the last step is done. If you close the set-up before that, the other display goes on with it.
+
+## Take it off a display
+
+Press the display, and then **Take it off this display** on the right. It asks first. What was set up goes, and the touchscreen keeps its driver: another display can have it then, and Windows still hears no touch on it. If Windows is to have it, [give it back](#give-it-back-to-windows) instead.
 
 ## In Rust Panel
 
@@ -71,14 +81,14 @@ With two touchscreens of the same kind, unplug the other one first: Windows has 
 
 ## When it stops working
 
-What is wrong stands at the display, under **Touch**:
+The card of the display under [Screens](studio:screens) says how its touch is: **Touch works**, or in colour what is wrong. Press that, and you are at **Touch** in its details, where it says more. When its touchscreen is gone or can't be read, the display itself says so too, at the bottom right, after some seconds.
 
-- **Touchscreen not found**: plug its USB cable in again, in the same socket. In another socket it is another touchscreen for Sidegrid: press **Take it off this display**, and set it up anew.
+- **Touchscreen not found**, with the time since when: plug its USB cable in again, in the same socket. In another socket it is another touchscreen for Sidegrid: press **Take it off this display**, and set it up anew.
 - **The touchscreen can't be opened**: another program reads it. Close that one, and unplug the USB cable and plug it in again. Only one can have it at a time.
 - **Only a part of the touchscreen has the driver WinUSB**: give it back to Windows, and do the step with Zadig once more, for the whole device.
 - **Windows has the touchscreen**: an update of Windows can put its own driver back. Press **Set it right again**, and do the step with Zadig once more.
 - **Touches land beside the finger**: press **Set it right again**. What was set stays until you are through.
 - **It works on one page and not on the other**: when a display is open twice, only the page that was opened last has the touchscreen.
-- **It works on another device only**: a touchscreen over USB works for a display on the PC that runs Sidegrid.
+- **The display is on another device**, such as a tablet: a touchscreen over USB works only for a display on the PC that runs Sidegrid. The set-up says so.
 
-When touches come, but a tap is taken for a swipe, look under **More** at the display: see [Displays](displays.md#more). What each finger does is under [Swipe and tap](displays.md#swipe-and-tap).
+When touches come, but a tap is taken for a swipe, look under **More** at the display: see [Displays](displays.md#more). **Show how a touch was read** there says what each one was. For a touchscreen that Sidegrid reads itself it also says how many ms later it came than the fastest one so far: when that is often much, the PC is busy. What each finger does is under [Swipe and tap](displays.md#swipe-and-tap).

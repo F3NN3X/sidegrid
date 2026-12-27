@@ -100,6 +100,7 @@ test("a touchscreen over USB taps, holds, drags and swipes, and nothing stays pr
   plugIn("tap");
   await expect(strip).toContainText("Touchscreen connected");
   await expect.poll(() => dims).toEqual([90, 80, 60, 70, 70]);
+  await expect(strip).toContainText(/Tap at .* \d+ ms late/);
   expect(turns).toEqual([]);
   // The mouse goes on beside it.
   await page.locator('[data-card="c80"]').click();

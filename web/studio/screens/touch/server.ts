@@ -1,21 +1,27 @@
 // What the set-up of a touchscreen asks of the server and of the app.
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type {
   Displays,
+  TouchPanel,
   WireShowsSetup,
   WireTouchSetup,
   WireTouchSetupNow,
   WireTouchscreens,
 } from "../../../formats/types.ts";
 import type { Doc } from "../../files/document.ts";
-import { useEvery } from "../../frame/every.ts";
+import { everySeen } from "../../frame/every.ts";
+import { NOT_SAVED } from "../../pick/display/window.ts";
 import { ask, send, whyNot } from "../../server.ts";
 
-const EVERY = 1500;
-
 /** The touchscreens there are now, and how those are that are read. Undefined: nobody knows yet. `why`: Windows doesn't say. */
-export function useTouchscreens(): { now?: WireTouchscreens; why?: string } {
-  const [said, setSaid] = useState<{ now?: WireTouchscreens; why?: string }>({});
+export interface Touchscreens {
+  now?: WireTouchscreens;
+  why?: string;
+}
+
+/** Asked for again after so many ms. 0: nobody wants to know. */
+export function useTouchscreens(every: number): Touchscreens {
+  const [said, setSaid] = useState<Touchscreens>({});
   const read = useCallback(async () => {
     try {
       const answer = await ask("/api/touchscreens");
@@ -25,7 +31,7 @@ export function useTouchscreens(): { now?: WireTouchscreens; why?: string } {
       // It is asked for again soon.
     }
   }, []);
-  useEvery(EVERY, read);
+  useEffect(() => (every > 0 ? everySeen(every, read) : undefined), [every, read]);
   return said;
 }
 
@@ -55,6 +61,19 @@ export async function put(
 
 /** Whatever became of it: the display is over with it by itself soon. */
 export const end = (display: string) => ask(`${pathOf(display)}?by=${ME}`, { method: "DELETE" }).catch(() => {});
+
+/** A display has this touchscreen from now on. `takes`: no other one has it any more. Why that isn't saved, or nothing. */
+export async function give(file: Doc<Displays>, id: string, panel: TouchPanel, takes: boolean): Promise<string> {
+  file.change((doc) => {
+    if (!doc.displays.some((one) => one.id === id)) return undefined;
+    const displays = doc.displays.map((one) => {
+      if (one.id === id) return { ...one, panel };
+      return takes && one.panel?.port === panel.port ? { ...one, panel: undefined } : one;
+    });
+    return { ...doc, displays };
+  });
+  return (await file.flush()) ? "" : NOT_SAVED;
+}
 
 /** No display has the touchscreen at this place any more. Whether that is saved. */
 export function takeOff(file: Doc<Displays>, port: string): Promise<boolean> {

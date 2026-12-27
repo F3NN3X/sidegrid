@@ -1,11 +1,14 @@
 //! What stands in the place of the touchscreens: files as `touchprobe record` of touch-kit writes them. Each is played once from its start
-//! when it is opened, at its own pace, and then no finger is there any more.
+//! when it is opened, at its own pace, and then no finger is there any more. Another one that is put beside it later is played from then on:
+//! so a test touches it only once somebody is there to touch it for.
 use crate::{Found, NotOpen, Report, Reports, Touchscreens};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 use touch_core::Recording;
 
 const END: &str = ".jsonl";
+/// What is played next, beside the one that is open. It is taken away when it begins.
+const NEXT: &str = "next";
 
 /// Without a folder there is none, and none can be opened.
 pub(crate) struct Folder(pub Option<PathBuf>);
@@ -62,6 +65,25 @@ struct Played {
     began: Instant,
 }
 
+impl Played {
+    /// Goes on with what was put beside it.
+    fn go_on(&mut self) {
+        let next = self.file.with_extension(NEXT);
+        if self.next < self.recording.reports.len() || !next.exists() {
+            return;
+        }
+        let Ok(recording) = Recording::load(&next) else {
+            return;
+        };
+        if std::fs::remove_file(&next).is_ok() {
+            let from = self.began.elapsed().as_millis() as u64;
+            let reports = recording.reports.into_iter();
+            self.next = 0;
+            self.recording.reports = reports.map(|(at, bytes)| (from + at, bytes)).collect();
+        }
+    }
+}
+
 impl Reports for Played {
     fn descriptor(&self) -> &[u8] {
         &self.recording.descriptor
@@ -75,6 +97,7 @@ impl Reports for Played {
         if !self.file.exists() {
             return Err(NotOpen::Missing);
         }
+        self.go_on();
         let next = self.recording.reports.get(self.next);
         let left =
             next.map(|(at, _)| Duration::from_millis(*at).saturating_sub(self.began.elapsed()));
