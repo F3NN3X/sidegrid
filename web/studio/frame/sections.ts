@@ -11,6 +11,8 @@ export interface Section {
   /** Its folder, and its name in the address. */
   id: string;
   title: string;
+  /** What search finds it by too. */
+  also?: string;
   icon: IconName;
   /** It opens from this section, and has no place of its own in the dock. */
   of?: string;
@@ -73,6 +75,7 @@ export const SECTIONS: readonly [Section, ...Section[]] = [
   {
     id: "sources",
     title: "Data sources",
+    also: "connections",
     icon: "sources",
     parts: ["connections", "decks", "agents", "values"],
     load: () => import("../sources/section.tsx"),

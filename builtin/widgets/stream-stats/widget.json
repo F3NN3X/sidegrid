@@ -6,7 +6,7 @@
   "size": { "min": { "width": 300, "height": 130 }, "usual": { "width": 480, "height": 320 } },
   "needs": { "any": ["onair.{set.program}.streaming", "twitch.live", "youtube.live"] },
   "idle": "Not live now",
-  "hint": "OBS, Meld Studio, Twitch and YouTube are connected under Data sources › Connections",
+  "hint": "OBS, Meld Studio, Twitch and YouTube are connected under Data sources",
   "settings": [
     {
       "type": "choice",

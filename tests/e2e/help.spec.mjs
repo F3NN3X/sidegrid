@@ -29,7 +29,7 @@ test("F1 opens the article for where the user is, and takes nothing away", async
   await studio.goto(server.studio("sources/connections"));
   await giveToken(studio, token);
   const help = studio.getByRole("complementary", { name: "Help" });
-  const search = studio.getByRole("searchbox", { name: "Search what can be connected" });
+  const search = studio.getByRole("searchbox", { name: "Search the sources" });
   await search.fill("tw");
   await studio.keyboard.press("F1");
   await expect(help.getByRole("region", { name: "What you can connect" })).toBeFocused();

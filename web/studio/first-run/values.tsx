@@ -20,7 +20,7 @@ function Now({ id, title, reads }: { id: string; title: string; reads: Reads }) 
 
 /** What answers on this PC, and what helps when the sensors don't. */
 export function Values() {
-  const known = useKnown() ?? [];
+  const known = useKnown();
   const states = useStates();
   const reads = useReads();
   const { known: connected, hasFailed, look } = useConnected(true);
@@ -44,7 +44,7 @@ export function Values() {
       <Sensors
         infopanel={connected?.connections.find((one) => one.for === "infopanel")}
         isUnknown={!connected}
-        count={known.filter(({ source }) => source === "sensors").length}
+        count={known?.filter(({ source }) => source === "sensors").length}
         said={said}
         open={open}
         onOpen={setOpen}
@@ -68,7 +68,7 @@ export function Values() {
         <h3>Right now</h3>
         <Rows label="Right now" small>
           {SOME.flatMap((id) => {
-            const value = known.find((one) => one.id === id);
+            const value = known?.find((one) => one.id === id);
             return value ? [<Now key={id} id={id} title={value.label} reads={reads} />] : [];
           })}
         </Rows>

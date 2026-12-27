@@ -43,14 +43,14 @@ for (const how of ["plain", "keyed"]) {
 test("what is typed for a connection goes only when the user says so", async ({ page }) => {
   await page.goto(server.studio("sources/agents"));
   await giveToken(page, token);
-  await page.getByRole("button", { name: "Connections" }).click();
+  await page.getByRole("button", { name: "Sources", exact: true }).click();
   await page.getByRole("button", { name: "OBS Studio" }).click();
   const form = page.getByRole("form", { name: "OBS Studio" });
   const question = page.getByRole("dialog", { name: "Leave without saving?" });
   const stays = async () => {
     await question.getByRole("button", { name: "Stay" }).click();
     await expect(question).toBeHidden();
-    await expect(page).toHaveURL(/#sources\/connections$/);
+    await expect(page).toHaveURL(/#sources$/);
     await expect(form.getByLabel("Password")).toHaveValue("typed-key-3308");
   };
 
@@ -70,12 +70,12 @@ test("what is typed for a connection goes only when the user says so", async ({ 
   await expect(page.getByRole("heading", { name: "Coding agents" })).toBeVisible();
 
   // Nothing of it is left, and where nothing is typed nothing is asked.
-  await page.getByRole("button", { name: "Connections" }).click();
+  await page.getByRole("button", { name: "Sources", exact: true }).click();
   await page.getByRole("button", { name: "OBS Studio" }).click();
   await expect(form.getByLabel("Password")).toHaveValue("");
   // Where one is already isn't leaving, and after a yes the focus is where it began.
   await form.getByLabel("Password").fill("typed-key-3308");
-  await page.getByRole("button", { name: "Connections" }).click();
+  await page.getByRole("button", { name: "Sources", exact: true }).click();
   await expect(question).toBeHidden();
   await page.getByRole("button", { name: "Close" }).click();
   await question.getByRole("button", { name: "Leave" }).click();

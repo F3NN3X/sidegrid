@@ -4,6 +4,7 @@ import { Note } from "../../ui/note.tsx";
 import { type Part, withPart } from "../files/at-sources.ts";
 import { troubleOf } from "../files/trouble.ts";
 import { useFile } from "../files/use.ts";
+import { Fold } from "../form/fold.tsx";
 import { Line } from "../form/line.tsx";
 import { isItem } from "../form/settings.ts";
 import { theLive } from "../live.ts";
@@ -63,14 +64,15 @@ export function WhichAuto() {
   const trouble = troubleOf(settings);
   return (
     <section aria-label="Which one Auto means" className={part.auto}>
-      <h3>Which one Auto means</h3>
-      <p className={part.lead}>
-        A widget with Auto shows this one, and so do the values of one processor, graphics card or network adapter.
-      </p>
-      {PARTS.map((one) => (
-        <One key={one.part} {...one} />
-      ))}
-      {trouble && <Note kind="alert">{trouble}</Note>}
+      <Fold id="which-auto" title="Which one Auto means">
+        <p className={part.lead}>
+          A widget with Auto shows this one, and so do the values of one processor, graphics card or network adapter.
+        </p>
+        {PARTS.map((one) => (
+          <One key={one.part} {...one} />
+        ))}
+        {trouble && <Note kind="alert">{trouble}</Note>}
+      </Fold>
     </section>
   );
 }

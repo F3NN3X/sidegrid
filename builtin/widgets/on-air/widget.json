@@ -6,7 +6,7 @@
   "size": { "min": { "width": 120, "height": 56 }, "usual": { "width": 360, "height": 210 } },
   "needs": { "all": ["onair.{set.program}.connected", "onair.{set.program}.state"] },
   "idle": "OBS or Meld Studio isn't running",
-  "hint": "Start one, or connect it under Data sources › Connections",
+  "hint": "Start one, or connect it under Data sources",
   "settings": [
     {
       "type": "choice",

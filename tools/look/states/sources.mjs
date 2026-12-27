@@ -1,6 +1,5 @@
 import { button, LONG, range, text } from "../made-up.mjs";
 
-const CONNECTIONS = "sources/connections";
 const OFF = { fields: {}, secrets: [], version: "1" };
 const connections = [
   { ...OFF, id: "obs-studio", title: "OBS Studio", for: "obs", state: "ok", address: "http://127.0.0.1:4455" },
@@ -59,10 +58,20 @@ const parts = doing(
     ],
   },
 );
+const card = (p, name) => p.getByRole("listitem", { name });
 const calendars = ["Home", "Club"].map((title) => ({
   ...OFF,
   ...{ id: title.toLowerCase(), title, for: "calendar", state: "ok" },
 }));
+const places = ["Bergen", "Oslo", "Tromsø"].map((title) => ({
+  ...{ ...OFF, id: title.toLowerCase(), title, for: "weather", state: "ok" },
+}));
+const eleven = [
+  ...[...connections.slice(0, 3), ...calendars, ...places],
+  { ...OFF, id: "twitch", title: "Twitch", for: "twitch", state: "ok" },
+  { ...OFF, id: "router", title: "Router", for: "ping", state: "ok" },
+  { ...OFF, id: "deck", title: "Stream Deck", for: "deck", state: "ok" },
+];
 /** The sources with a name of the user's own, and hidden. */
 const called = (all) => ({
   ...all,
@@ -205,15 +214,22 @@ export const states = [
       "/api/files/settings": { format: 1, pc: { gpu: "Radeon Graphics", adapter: "Old card" } },
     },
     until: text("Which one Auto means"),
+    act: async (p) => {
+      await text("Which one Auto means")(p).click();
+      await p.getByLabel("Graphics card").waitFor();
+    },
   },
   {
     name: "near",
-    at: CONNECTIONS,
     answers: {
       "/api/connections": { connections: [...connections.slice(0, 1), ...calendars] },
       "/api/files/settings": { format: 1, calendar: { near: 30 } },
     },
     until: text("Club"),
+    act: async (p) => {
+      await button(p, "Club").click();
+      await p.getByLabel("An appointment is near, in minutes before it", { exact: true }).waitFor();
+    },
   },
   {
     name: "called",
@@ -224,30 +240,54 @@ export const states = [
     },
     until: text("Offer its values"),
   },
-  { name: "empty", at: CONNECTIONS, until: text("Not connected") },
+  {
+    // As calm with this many as with a few.
+    name: "eleven",
+    answers: {
+      "/api/live": { events: doing({ "sensor-api": { state: "ok" }, clock: { state: "ok" } }) },
+      "/api/connections": { connections: eleven },
+      "/api/connection-kinds": ({ kinds }) => ({
+        kinds: [...kinds, ...range(11).map((i) => ({ for: `made.up/${i}`, title: `Server ${i + 1}`, fields: [] }))],
+      }),
+      "/api/sensor-programs": { programs: [main] },
+    },
+    until: text("Bergen"),
+  },
+  {
+    name: "source",
+    until: text("Clock"),
+    act: async (p) => {
+      await button(p, "Clock").click();
+      await text("Offer its values")(p).waitFor();
+    },
+  },
+  {
+    name: "needs",
+    answers: { "/api/connections": { connections } },
+    until: text("Work"),
+    act: (p) => p.getByRole("button", { name: /^Needs you/ }).click(),
+  },
+  { name: "empty", until: text("Not connected yet") },
   {
     name: "usual",
-    at: CONNECTIONS,
     answers: { "/api/connections": { connections } },
     until: text("Work"),
     act: async (p) => {
-      await button(p.getByRole("row", { name: "OBS Studio" }), "OBS Studio").click();
+      await button(card(p, "OBS Studio"), "OBS Studio").click();
       await p.getByRole("form").waitFor();
     },
   },
   {
     name: "remove",
-    at: CONNECTIONS,
     answers: { "/api/connections": { connections }, "/api/connections/steam/uses": { uses, unsure } },
     until: text("Work"),
     act: async (p) => {
-      await button(p.getByRole("row", { name: "Steam" }), "Steam").click();
+      await button(card(p, "Steam"), "Steam").click();
       await button(p.getByRole("form"), "Remove").click();
     },
   },
   {
     name: "much",
-    at: CONNECTIONS,
     answers: {
       "/api/connections": {
         connections: range(40).map((i) => ({
@@ -261,10 +301,9 @@ export const states = [
   },
   {
     name: "sign-in",
-    at: CONNECTIONS,
-    until: text("Not connected"),
+    until: text("Not connected yet"),
     act: async (p) => {
-      await button(p.getByRole("row", { name: "YouTube" }), "YouTube").click();
+      await button(card(p, "YouTube"), "YouTube").click();
       await button(p.getByRole("form"), "Sign in").click();
       await p.getByRole("form").getByRole("alert").waitFor();
     },
@@ -384,8 +423,7 @@ export const states = [
   },
   {
     name: "leave",
-    at: CONNECTIONS,
-    until: text("Not connected"),
+    until: text("Not connected yet"),
     act: async (p) => {
       await button(p, "OBS Studio").click();
       await p.getByLabel("Address").fill("http://127.0.0.1:4456");

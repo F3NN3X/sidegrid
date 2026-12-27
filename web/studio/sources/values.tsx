@@ -87,7 +87,7 @@ export function Values({ list, source, chosen, onChoose }: Props) {
   if (all.length === 0)
     return (
       <Empty icon="sources" title="No values yet">
-        <p>They come as soon as a source answers. The overview says what helps.</p>
+        <p>They come as soon as a source answers. Sources says what helps.</p>
       </Empty>
     );
   return (

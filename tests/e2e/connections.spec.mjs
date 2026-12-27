@@ -23,9 +23,11 @@ async function nowhere() {
 }
 
 test("a connection is added, asks for its key again at another address, and goes", async ({ page }) => {
+  // The address from before leads to the same page.
   await page.goto(server.studio("sources/connections"));
   await giveToken(page, token);
-  const row = page.getByRole("row", { name: "OBS Studio" });
+  await expect(page).toHaveURL(/#sources$/);
+  const row = page.getByRole("listitem", { name: "OBS Studio" });
   await row.getByRole("button", { name: "OBS Studio" }).click();
   const form = page.getByRole("form", { name: "OBS Studio" });
   await form.getByLabel("Address").fill("obs.example");
@@ -39,9 +41,9 @@ test("a connection is added, asks for its key again at another address, and goes
   await expect(form).toBeHidden();
   await expect(row).toContainText("OBS doesn't answer");
 
-  // Anywhere on its row, and with the keys. It is marked for as long as its form is there.
+  // Anywhere on its card, and with the keys. It is marked for as long as its form is there.
   await expect(row.getByRole("button")).toHaveCount(1);
-  await row.click({ position: { x: 300, y: 8 } });
+  await row.click({ position: { x: 200, y: 6 } });
   await expect(form).toBeVisible();
   await expect(row).toHaveAttribute("aria-current", "true");
   await form.getByRole("button", { name: "Close" }).click();
@@ -71,7 +73,7 @@ test("a connection is added, asks for its key again at another address, and goes
   await form.getByRole("button", { name: "Keep" }).click();
   await form.getByRole("button", { name: "Remove" }).click();
   await form.getByRole("button", { name: "Remove" }).click();
-  await expect(row).toContainText("Not connected");
+  await expect(row).toContainText("Add");
 });
 
 test("Enter searches for a place and saves nothing", async ({ page }) => {
@@ -93,10 +95,26 @@ test("Enter searches for a place and saves nothing", async ({ page }) => {
   expect(saves).toEqual([]);
 });
 
+test("an address that adds one opens its form, and the cards can be narrowed down", async ({ page }) => {
+  await page.goto(server.studio("sources/connections/add/twitch"));
+  await giveToken(page, token);
+  await expect(page.getByRole("form", { name: "Twitch" })).toBeVisible();
+  await expect(page).toHaveURL(/#sources$/);
+  const card = page.getByRole("listitem", { name: "Twitch" });
+  await expect(card).toHaveAttribute("aria-current", "true");
+  const shown = page.getByRole("group", { name: "Which are shown" });
+  await shown.getByRole("button", { name: /^Needs you/ }).click();
+  await expect(card).toBeHidden();
+  // The form stays: it isn't left.
+  await expect(page.getByRole("form", { name: "Twitch" })).toBeVisible();
+  await shown.getByRole("button", { name: /^Not connected/ }).click();
+  await expect(card).toBeVisible();
+});
+
 test("signing in shows where to go, and waits for it", async ({ page }) => {
   await page.goto(server.studio("sources/connections"));
   await giveToken(page, token);
-  const row = page.getByRole("row", { name: "YouTube" });
+  const row = page.getByRole("listitem", { name: "YouTube" });
   await row.getByRole("button", { name: "YouTube" }).click();
   const form = page.getByRole("form", { name: "YouTube" });
   await expect(form.getByRole("button", { name: "Save" })).toBeHidden();

@@ -1,0 +1,134 @@
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.small {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 8px;
+}
+
+.cards > li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--tray);
+}
+
+.cards > .flat,
+.small > li {
+  background: none;
+}
+
+.small > li {
+  padding: 8px 12px;
+}
+
+.cards > li:hover {
+  border-color: var(--line-up);
+  background: var(--key-up);
+}
+
+.cards > li[aria-current] {
+  border-color: var(--pick);
+  box-shadow: 0 0 0 1px var(--pick);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 22px;
+}
+
+.head > svg {
+  color: var(--dim);
+}
+
+/* The title is the button, and lies over all of its card. */
+.head > button {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: default;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.small .head > button {
+  font-weight: 500;
+}
+
+.head > button::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: 12px;
+}
+
+.head > button:focus-visible {
+  outline: none;
+}
+
+.head > button:focus-visible::after {
+  outline: 2px solid var(--pick);
+  outline-offset: 2px;
+}
+
+.state,
+.hint {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.hint {
+  gap: 4px;
+  --icon: 13px;
+}
+
+.about {
+  overflow: hidden;
+  color: var(--dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Below the icon and not beside it: a sentence needs the room. */
+.help {
+  margin-top: 6px;
+  padding: 6px 9px;
+  /* Seen only in high contrast, which takes the background away. */
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--on);
+  overflow-wrap: anywhere;
+}
+
+.warn {
+  background: color-mix(in srgb, var(--warn) 13%, transparent);
+}
+
+.bad {
+  background: color-mix(in srgb, var(--bad) 13%, transparent);
+}

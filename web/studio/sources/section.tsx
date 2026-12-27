@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Button } from "../../ui/button.tsx";
 import type { IconName } from "../../ui/icon.tsx";
 import { Entry } from "../../ui/list.tsx";
@@ -8,33 +8,38 @@ import { SECTIONS, type SectionProps } from "../frame/sections.ts";
 import { Top } from "../frame/top.tsx";
 import { leave } from "../frame/unsaved.tsx";
 import { Waiting } from "../frame/waiting.tsx";
-import { ConnectionForm } from "../pick/connection/form.tsx";
 import { useConnected, useList } from "../pick/connection/known.ts";
-import { type OpenForm, RustPanelForm, SensorForm } from "../pick/sensors/form.tsx";
+import { type OpenForm, SensorForm } from "../pick/sensors/form.tsx";
+import { SENSORS } from "../pick/sensors/states.ts";
 import { Agents } from "./agents.tsx";
+import { INFOPANEL, RUST_PANEL } from "./cards.ts";
 import { ClearAll } from "./clear.tsx";
-import { Connections, DeckConnections, type Open, RUST_PANEL } from "./connections.tsx";
+import { ConnectionDetails, type Open } from "./connection-details.tsx";
+import { DeckConnections } from "./deck-connections.tsx";
 import { Decks } from "./decks.tsx";
-import { Overview } from "./overview.tsx";
+import { type Chosen, Overview } from "./overview.tsx";
 import styles from "./section.module.css";
 import { SourceDetails } from "./source-details.tsx";
+import { ToValues } from "./to-values.tsx";
 import { ValueDetails } from "./value-details.tsx";
 import { Values } from "./values.tsx";
 
 const PARTS = ["overview", ...(SECTIONS.find(({ id }) => id === "sources")?.parts ?? [])];
 /** Where what is connected can be changed. */
-const CONNECTED = ["connections", "decks"];
+const CONNECTED = ["overview", "decks"];
 
 /**
- * Where the values come from. The address says what is shown: `#sources`, `#sources/connections`, or `#sources/values/pc` for those of one
- * source. `#sources/connections/add/<for>` and `…/open/<id>` open a form, and are only for getting there.
+ * Where the values come from. The address says what is shown: `#sources`, `#sources/decks`, or `#sources/values/pc` for those of one source.
+ * `#sources/connections` leads to `#sources`, and `#sources/connections/add/<for>` and `…/open/<id>` open a form there.
  */
 export default function Sources({ rest: [asked = "overview", which, whose] }: SectionProps) {
-  const part = PARTS.includes(asked) ? asked : "overview";
-  const { known, look } = useConnected(part === "overview" || CONNECTED.includes(part));
+  const part = PARTS.includes(asked) && asked !== "connections" ? asked : "overview";
+  const { known, look } = useConnected(CONNECTED.includes(part));
   const list = useList(part === "values" || part === "overview");
+  // The details are about one of these.
   const [open, setOpen] = useState<Open>();
   const [sensorForm, setSensorForm] = useState<OpenForm>();
+  const [shownSource, setShownSource] = useState<string>();
   /** What is left to do for a connection that was removed. */
   const [said, setSaid] = useState("");
   const [chosen, setChosen] = useState<string>();
@@ -42,33 +47,44 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
   /** How often a history was cleared here: what is drawn of it begins again. */
   const [cleared, setCleared] = useState(0);
 
-  const kind = open && known?.kinds.find((k) => k.for === open.for);
-  const saved = known?.connections.find((c) => c.id === open?.id);
+  const show = useCallback(({ open, sensors, source }: Chosen) => {
+    setOpen(open);
+    setSensorForm(sensors);
+    setShownSource(source);
+  }, []);
   const deck = known?.connections.find((c) => known.kinds.some((kind) => kind.for === c.for && kind.decks));
   useEffect(() => {
-    if (part !== asked) replace("sources");
-  }, [part, asked]);
+    if (!PARTS.includes(asked)) replace("sources");
+  }, [asked]);
   useEffect(() => {
     if (part !== "values" || which !== "open" || !whose) return;
     setChosen(whose);
     replace("sources", "values");
   }, [part, which, whose]);
   useEffect(() => {
-    if (part !== "connections" || !which || !known) return;
-    const one = known.connections.find(({ id }) => id === whose);
-    if (which === "add" && whose) setOpen({ for: whose });
-    if (which === "open" && one) setOpen({ id: one.id, for: one.for });
-    replace("sources", "connections");
-  }, [part, which, whose, known]);
+    if (asked !== "connections" || (which && !(known && list))) return;
+    const one = known?.connections.find(({ id }) => id === whose);
+    const of = which === "add" ? whose : which === "open" ? one?.for : undefined;
+    // Those that the sensors can come from stand apart.
+    const isApart = list?.sources.some(({ reader }) => reader === SENSORS);
+    if (of === RUST_PANEL) show({ sensors: { of } });
+    else if (of === INFOPANEL && isApart) show({ sensors: { of } });
+    else if (of) show({ open: { id: one?.id, for: of } });
+    replace("sources");
+  }, [asked, which, whose, known, list, show]);
   // A form belongs to its part, and doesn't wait for the user to come back there.
   if (open && !CONNECTED.includes(part)) setOpen(undefined);
   if (sensorForm && part !== "overview") setSensorForm(undefined);
+  if (shownSource && part !== "overview") setShownSource(undefined);
   if (chosen && part !== "values") setChosen(undefined);
 
-  const openOther = (next: Open) => {
-    if (next.id === open?.id && next.for === open?.for) return;
-    leave(() => setOpen(next));
+  /** Something else in the details, once what is typed there can go. */
+  const change = (next: Chosen) => {
+    if (next.open && next.open.id === open?.id && next.open.for === open?.for) return;
+    if (next.source && next.source === shownSource) return;
+    leave(() => show(next));
   };
+  const openOther = (next: Open) => change({ open: next });
   /** It is gone or another one. `say`: what is left to do at the service. */
   const gone = async (say: string) => {
     setSaid(say);
@@ -85,8 +101,7 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
   );
   const left = (
     <>
-      {entry("overview", "sources", "Overview")}
-      {entry("connections", "link", "Connections", known?.connections.length)}
+      {entry("overview", "sources", "Sources")}
       {deck && entry("decks", "widgets", "Decks")}
       {entry("agents", "agents", "Coding agents")}
       {entry("values", "list", "All values", list?.values.length)}
@@ -111,42 +126,24 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
       )}
     </>
   );
-  const form = open && CONNECTED.includes(part) && kind && (!open.id || saved) && (
-    <ConnectionForm
-      // Another form when signing in begins or ends: what is saved is another one then too.
-      key={`${open.id ?? "new"} ${kind.for} ${open.begun} ${saved?.signIn}`}
-      kind={kind}
-      saved={saved}
-      onDone={() => {
-        setOpen(undefined);
-        void look();
-      }}
-      onSaved={(say) => {
-        setOpen(undefined);
-        void gone(say);
-        // What a new one is for comes next.
-        if (kind.decks && !open.id) replace("sources", "decks");
-      }}
-      onChange={look}
-      onGone={(say) => {
-        // By now another one can be open.
-        setOpen((now) => (now?.id === open.id ? undefined : now));
-        void gone(say);
-      }}
-      onSignIn={async ({ id, toDo, said }) => {
-        // First what is saved now: the form begins with that.
-        await look();
-        setOpen((now) => now && { id, for: now.for, toDo, said, begun: (now.begun ?? 0) + 1 });
-      }}
-      toDo={open.toDo}
-      wasSaid={open.said}
-    />
-  );
   const value = list?.values.find(({ id }) => id === chosen);
-  const source = part === "values" ? list?.sources.find(({ id }) => id === which) : undefined;
+  const source = list?.sources.find(({ id }) => id === (part === "values" ? which : shownSource));
+  const count = list?.values.filter((one) => one.source === source?.id).length ?? 0;
+  const saved = known?.connections.find(({ id }) => id === open?.id);
+  /** It can be gone since. */
+  const isThere = open && known && (open.id ? saved : known.kinds.some((kind) => kind.for === open.for));
   const details =
-    form ||
-    (open?.for === RUST_PANEL && part === "connections" && <RustPanelForm onDone={() => setOpen(undefined)} />) ||
+    (isThere && (
+      <ConnectionDetails
+        open={open}
+        known={known}
+        list={part === "overview" ? list : undefined}
+        onOpen={setOpen}
+        onOther={openOther}
+        onGone={gone}
+        look={look}
+      />
+    )) ||
     (sensorForm && known && (
       <SensorForm
         key={sensorForm.of}
@@ -170,8 +167,16 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
       <SourceDetails
         key={source.id}
         source={source}
-        count={list?.values.filter((one) => one.source === source.id).length ?? 0}
-      />
+        count={count}
+        onClose={part === "overview" ? () => setShownSource(undefined) : undefined}
+      >
+        {part === "overview" && (
+          <>
+            <ToValues of={source.id} count={count} />
+            {source.id === "agents" && <Button onClick={() => go("sources", "agents")}>Set them up</Button>}
+          </>
+        )}
+      </SourceDetails>
     ));
 
   const body = () => {
@@ -189,11 +194,25 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
         <Waiting />
       );
     if (!known || (part === "overview" && !list)) return <Waiting />;
-    const shown = { known, said, open, onOpen: openOther, onGone: gone };
-    if (part === "connections") return <Connections {...shown} />;
     if (part === "decks")
-      return <DeckConnections {...shown}>{deck && <Decks connection={deck} onChange={look} />}</DeckConnections>;
-    return list && <Overview list={list} known={known} said={said} open={sensorForm} onOpen={setSensorForm} />;
+      return (
+        <DeckConnections known={known} said={said} open={open} onOpen={openOther}>
+          {deck && <Decks connection={deck} onChange={look} />}
+        </DeckConnections>
+      );
+    return (
+      list && (
+        <Overview
+          list={list}
+          known={known}
+          said={said}
+          chosen={{ open, sensors: sensorForm, source: shownSource }}
+          onChoose={change}
+          // It asks by itself whether what is typed can go.
+          onSensors={(sensors) => show({ sensors })}
+        />
+      )
+    );
   };
   return (
     <>

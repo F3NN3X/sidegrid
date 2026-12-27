@@ -138,7 +138,7 @@ async function typing(context) {
   await page.route("**/api/sensor-programs", (route) => route.fulfill({ json: { programs: [] } }));
   await page.goto(`http://studio.localhost:${run().port}/studio/#sources/agents`);
   await giveToken(page, run().token);
-  await page.getByRole("button", { name: "Overview" }).click();
+  await page.getByRole("button", { name: "Sources", exact: true }).click();
   await page.getByRole("button", { name: "Change where Rust Panel is" }).click();
   const form = page.getByRole("form", { name: "Rust Panel" });
   await form.getByLabel("Address").fill(TYPED);

@@ -1,17 +1,23 @@
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import type { WireAgents, WireValueList } from "../../formats/types.ts";
-import { Note } from "../../ui/note.tsx";
+import { Button } from "../../ui/button.tsx";
+import { Card, Cards } from "../../ui/cards.tsx";
+import { Chips } from "../../ui/chips.tsx";
+import { Icon } from "../../ui/icon.tsx";
+import { Empty, Note } from "../../ui/note.tsx";
 import { Parts } from "../../ui/parts.tsx";
-import { Row, Rows } from "../../ui/rows.tsx";
 import { go } from "../frame/address.ts";
 import type { Known } from "../pick/connection/known.ts";
+import { IconSign } from "../pick/icon/icon.tsx";
 import type { OpenForm } from "../pick/sensors/form.tsx";
 import { Sensors } from "../pick/sensors/sensors.tsx";
 import { SENSORS, useStates } from "../pick/sensors/states.ts";
 import { ask } from "../server.ts";
 import { WhichAuto } from "./auto.tsx";
-import { overviewOf } from "./needs.ts";
+import { cardsOf, type Group, INFOPANEL, type Opens, type Shown } from "./cards.ts";
+import type { Open } from "./connection-details.tsx";
 import part from "./part.module.css";
+import { finds, Search } from "./search.tsx";
 
 /** Whether the coding agents are switched on. Nothing of theirs is read for it. */
 function useAgentsOn(): boolean | undefined {
@@ -31,93 +37,147 @@ function useAgentsOn(): boolean | undefined {
   return on;
 }
 
+type Filter = "all" | Group;
+const GROUPS: readonly { value: Group; title: string; lead?: string }[] = [
+  { value: "needs", title: "Needs you" },
+  { value: "connected", title: "Connected" },
+  {
+    value: "free",
+    title: "Not connected yet",
+    lead: "Accounts, apps and servers of yours. A key or a password goes only to the address you enter it for, and is never shown again.",
+  },
+];
+/** What the sensors of this PC are found by. */
+const OF_SENSORS =
+  "Sensors of this PC Rust Panel InfoPanel 2 processor graphics card memory drives fans games batteries";
+
+/** What the details are about. */
+export interface Chosen {
+  open?: Open;
+  sensors?: OpenForm;
+  source?: string;
+}
+
 interface Props {
   list: WireValueList;
   known: Known;
   /** What is left to do for a connection that was changed or removed. */
   said: string;
-  /** The form of one of the sensor programs. */
-  open?: OpenForm;
-  onOpen: (form?: OpenForm) => void;
+  chosen: Chosen;
+  onChoose: (chosen: Chosen) => void;
+  onSensors: (form?: OpenForm) => void;
 }
 
-/** What gives values now, what doesn't, and the one thing that helps. */
-export function Overview({ list, known, said, open, onOpen }: Props) {
+/** What a press on one that isn't there yet is for. */
+function hintOf(opens: Opens): ReactNode {
+  if (opens.is === "agents") return "Set up";
+  return (
+    opens.is === "new" && (
+      <>
+        <Icon name="plus" />
+        Add
+      </>
+    )
+  );
+}
+
+/** Whether the details are about what this card opens. */
+function isOn(opens: Opens, { open, source }: Chosen): boolean {
+  if (opens.is === "connection") return open?.id === opens.id;
+  if (opens.is === "source") return source === opens.id;
+  return opens.is === "new" && open !== undefined && !open.id && open.for === opens.for;
+}
+
+/** Where the values come from: the sensors, what the user is connected to, and what can be. What needs the user comes first. */
+export function Overview({ list, known, said, chosen, onChoose, onSensors }: Props) {
   const states = useStates();
   const agentsOn = useAgentsOn();
-  const { gives, needs, free } = overviewOf(list.sources, states, known, agentsOn);
+  const [typed, setTyped] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
   const counts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const { source } of list.values) counts.set(source, (counts.get(source) ?? 0) + 1);
     return counts;
   }, [list]);
+  const sources = list.sources.filter(({ reader }) => reader !== SENSORS);
+  const hasSensors = sources.length < list.sources.length;
+  const isFound = finds(typed);
+  const titleOf = ({ opens }: Shown) => "for" in opens && known.kinds.find((kind) => kind.for === opens.for)?.title;
+  const cards = cardsOf({ sources, counts, states, known, agentsOn }, hasSensors).filter((one) =>
+    isFound(one.title, titleOf(one) || undefined),
+  );
+  /** The sensors are one more of them. */
+  const ofSensors: Group | undefined =
+    hasSensors && isFound(OF_SENSORS) ? (states[SENSORS]?.state === "stopped" ? "needs" : "connected") : undefined;
+  const countOf = (group: Group) => cards.filter((one) => one.group === group).length + Number(ofSensors === group);
+  const isShown = (group: Group) => filter === "all" || filter === group;
+  const open = (opens: Opens) => {
+    if (opens.is === "agents") return go("sources", "agents");
+    if (opens.is === "source") return onChoose({ source: opens.id });
+    onChoose({ open: opens.is === "new" ? { for: opens.for } : { id: opens.id, for: opens.for } });
+  };
+  const hasSensorsShown = ofSensors !== undefined && isShown(ofSensors);
+  const isEmpty = !hasSensorsShown && !cards.some(({ group }) => isShown(group));
   return (
     <Parts>
       {known.note && <Note kind="alert">{known.note}</Note>}
-      {list.sources.some(({ reader }) => reader === SENSORS) && (
+      {said && <Note kind="alert">{said}</Note>}
+      <div className={part.tools}>
+        <Search label="Search the sources" placeholder="Search by name" value={typed} onValue={setTyped} />
+        <Chips<Filter>
+          label="Which are shown"
+          value={filter}
+          onValue={setFilter}
+          options={[
+            { value: "all", title: "All", count: cards.length + Number(ofSensors !== undefined) },
+            { value: "needs", title: "Needs you", count: countOf("needs") },
+            { value: "connected", title: "Connected", count: countOf("connected") },
+            { value: "free", title: "Not connected", count: countOf("free") },
+          ]}
+        />
+      </div>
+      {hasSensorsShown && (
         <Sensors
-          infopanel={known.connections.find((one) => one.for === "infopanel")}
+          infopanel={known.connections.find((one) => one.for === INFOPANEL)}
           count={counts.get("sensors") ?? 0}
-          said={said}
-          open={open}
-          onOpen={onOpen}
+          open={chosen.sensors}
+          onOpen={onSensors}
         />
       )}
-      {states[SENSORS]?.state === "ok" && <WhichAuto />}
-      {needs.length > 0 && (
-        <section>
-          <h2>Gives nothing now</h2>
-          <Rows label="Gives nothing now">
-            {needs.map(({ id, title, state, words, way }) => {
-              const [name, ...to] = way ?? [];
-              return (
-                <Row
+      {hasSensorsShown && states[SENSORS]?.state === "ok" && <WhichAuto />}
+      {isEmpty &&
+        (typed ? (
+          <Empty icon="search" title="Nothing is called that">
+            <p>A server or a service that isn't here can come with a plugin, in Marketplace.</p>
+            <Button onClick={() => setTyped("")}>Show all</Button>
+          </Empty>
+        ) : (
+          <Empty icon="check" title={filter === "needs" ? "Nothing needs you now" : "There is none of these"}>
+            <Button onClick={() => setFilter("all")}>Show all</Button>
+          </Empty>
+        ))}
+      {GROUPS.map(({ value, title, lead }) => {
+        const own = cards.filter(({ group }) => group === value);
+        if (own.length === 0 || !isShown(value)) return null;
+        return (
+          <section key={value} aria-label={title}>
+            <h2>{title}</h2>
+            {lead && <p className={part.lead}>{lead}</p>}
+            <Cards label={title} small={value === "free"}>
+              {own.map(({ id, icon, opens, group: _, ...one }) => (
+                <Card
                   key={id}
-                  state={state}
-                  title={title}
-                  about={words}
-                  hint={name}
-                  onOpen={way && (() => go("sources", ...to))}
+                  {...one}
+                  icon={<IconSign icon={icon} />}
+                  hint={hintOf(opens)}
+                  on={isOn(opens, chosen)}
+                  onOpen={() => open(opens)}
                 />
-              );
-            })}
-          </Rows>
-        </section>
-      )}
-      {gives.length > 0 && (
-        <section>
-          <h2>Gives values</h2>
-          <Rows label="Gives values" small>
-            {gives.map(({ id, title, about, hidden }) => (
-              <Row
-                key={id}
-                state="ok"
-                title={title}
-                tip={about}
-                about={hidden && "Hidden where a value is chosen"}
-                hint={`${counts.get(id) ?? 0} values`}
-                onOpen={() => go("sources", "values", id)}
-              />
-            ))}
-          </Rows>
-        </section>
-      )}
-      {free.length > 0 && (
-        <section>
-          <h2>Not connected yet</h2>
-          <p className={part.lead}>Accounts, apps and servers of yours. Connect what you want to see, and no more.</p>
-          <Rows label="Not connected yet" small>
-            {free.map((kind) => (
-              <Row
-                key={kind.for}
-                title={kind.title}
-                hint="Connect"
-                onOpen={() => go("sources", "connections", "add", kind.for)}
-              />
-            ))}
-          </Rows>
-        </section>
-      )}
+              ))}
+            </Cards>
+          </section>
+        );
+      })}
     </Parts>
   );
 }

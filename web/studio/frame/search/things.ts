@@ -24,7 +24,10 @@ const action = (title: string, run: () => void): Thing => ({ id: `do:${title}`, 
 
 function places(): Thing[] {
   return [
-    ...SECTIONS.filter(({ id, of }) => !of && !isShut(id)).map(({ id, title }) => section(id, title, () => go(id))),
+    ...SECTIONS.filter(({ id, of }) => !of && !isShut(id)).map(({ id, title, also }) => ({
+      ...section(id, title, () => go(id)),
+      more: also,
+    })),
     section("help", "Help", () => openHelp()),
     // What another PC can't do isn't offered there.
     ...(isEditor ? [] : placesHere()),
@@ -35,7 +38,6 @@ function placesHere(): Thing[] {
   return [
     section("settings", "Settings", () => openSettings()),
     section("values", "All values", () => go("sources", "values")),
-    section("connections", "Connections", () => go("sources", "connections")),
     section("agents", "Coding agents", () => go("sources", "agents")),
   ];
 }
