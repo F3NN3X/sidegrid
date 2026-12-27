@@ -1,5 +1,13 @@
 # What is new in Sidegrid
 
+## Next
+
+- You choose where the sensors of your PC come from: Rust Panel or InfoPanel 2, under Data sources, Sensors of this PC, and in the first start. Beside each stands how it is doing, and what you choose is used at once. When the one you chose doesn't answer and the other does, a button switches. Until you choose, Sidegrid finds one by itself, as before.
+- While InfoPanel 2 isn't allowed to read all sensors, or lacks its driver, it says 0 for the temperature, clock and power of the processor and for the fans of the board. Those are empty now, and Data sources says what helps.
+- From InfoPanel 2, the clock of the graphics card's memory comes too, and network adapters without an address are no longer in the list of all values.
+- Data sources: a press anywhere on a connection opens its details on the right, also of one that isn't connected yet. The button "Change" is gone. The rows of the overview open what they are about in the same way, and one that gives nothing opens its own connection.
+- Rust Panel stands under Connections too, beside InfoPanel 2: on this PC, or on another one with its address.
+
 ## 2026.1227.1-beta.1, 27 December 2026
 
 - The sensors of your PC can come from InfoPanel 2 too. Press **Connect InfoPanel 2** under Data sources, and paste the link that InfoPanel prints when you start it from a terminal. Sidegrid makes itself a key from it that can only read. A sensor that Rust Panel has too has the same name, so your screens go on. Rust Panel stays the main one when both run. InfoPanel 1.x can't do this.

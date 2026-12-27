@@ -8,13 +8,13 @@ import { SECTIONS, type SectionProps } from "../frame/sections.ts";
 import { Top } from "../frame/top.tsx";
 import { leave } from "../frame/unsaved.tsx";
 import { Waiting } from "../frame/waiting.tsx";
-import { SensorForm } from "../pick/sensors/sensors.tsx";
+import { ConnectionForm } from "../pick/connection/form.tsx";
+import { useConnected, useList } from "../pick/connection/known.ts";
+import { type OpenForm, RustPanelForm, SensorForm } from "../pick/sensors/form.tsx";
 import { Agents } from "./agents.tsx";
 import { ClearAll } from "./clear.tsx";
-import { ConnectionForm, FORM } from "./connection-form.tsx";
-import { Connections, DeckConnections, type Open } from "./connections.tsx";
+import { Connections, DeckConnections, type Open, RUST_PANEL } from "./connections.tsx";
 import { Decks } from "./decks.tsx";
-import { useConnected, useList } from "./known.ts";
 import { Overview } from "./overview.tsx";
 import styles from "./section.module.css";
 import { SourceDetails } from "./source-details.tsx";
@@ -34,7 +34,7 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
   const { known, look } = useConnected(part === "overview" || CONNECTED.includes(part));
   const list = useList(part === "values" || part === "overview");
   const [open, setOpen] = useState<Open>();
-  const [isSensorForm, setSensorForm] = useState(false);
+  const [sensorForm, setSensorForm] = useState<OpenForm>();
   /** What is left to do for a connection that was removed. */
   const [said, setSaid] = useState("");
   const [chosen, setChosen] = useState<string>();
@@ -62,12 +62,12 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
   }, [part, which, whose, known]);
   // A form belongs to its part, and doesn't wait for the user to come back there.
   if (open && !CONNECTED.includes(part)) setOpen(undefined);
-  if (isSensorForm && part !== "overview") setSensorForm(false);
+  if (sensorForm && part !== "overview") setSensorForm(undefined);
   if (chosen && part !== "values") setChosen(undefined);
 
   const openOther = (next: Open) => {
     if (next.id === open?.id && next.for === open?.for) return;
-    leave(() => setOpen(next), { whose: FORM });
+    leave(() => setOpen(next));
   };
   /** It is gone or another one. `say`: what is left to do at the service. */
   const gone = async (say: string) => {
@@ -146,7 +146,17 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
   const source = part === "values" ? list?.sources.find(({ id }) => id === which) : undefined;
   const details =
     form ||
-    (isSensorForm && <SensorForm onDone={() => setSensorForm(false)} />) ||
+    (open?.for === RUST_PANEL && part === "connections" && <RustPanelForm onDone={() => setOpen(undefined)} />) ||
+    (sensorForm && known && (
+      <SensorForm
+        key={sensorForm.of}
+        open={sensorForm}
+        connections={known.connections}
+        kinds={known.kinds}
+        onDone={() => setSensorForm(undefined)}
+        onChange={(say = "") => gone(say)}
+      />
+    )) ||
     (value && (
       <ValueDetails
         key={`${value.id} ${cleared}`}
@@ -183,7 +193,7 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
     if (part === "connections") return <Connections {...shown} />;
     if (part === "decks")
       return <DeckConnections {...shown}>{deck && <Decks connection={deck} onChange={look} />}</DeckConnections>;
-    return list && <Overview list={list} known={known} isFormOpen={isSensorForm} onForm={() => setSensorForm(true)} />;
+    return list && <Overview list={list} known={known} said={said} open={sensorForm} onOpen={setSensorForm} />;
   };
   return (
     <>
@@ -197,7 +207,9 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
       <Layout
         list={left}
         details={details || undefined}
-        detailsOf={open ? `${open.id ?? "new"} ${open.for}` : isSensorForm ? "sensors" : (chosen ?? source?.id)}
+        detailsOf={
+          open ? `${open.id ?? "new"} ${open.for}` : sensorForm ? `sensors ${sensorForm.of}` : (chosen ?? source?.id)
+        }
       >
         {body()}
       </Layout>

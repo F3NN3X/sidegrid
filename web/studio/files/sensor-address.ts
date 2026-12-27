@@ -1,4 +1,4 @@
-// The address of the program that the sensors come from, as it is in the settings.
+// The address of the program that the sensors come from, as it is in the settings. It alone says which one was chosen.
 import type { Settings } from "../../formats/types.ts";
 import { orNone, put } from "./fields.ts";
 
@@ -11,12 +11,13 @@ export const withAddress = (doc: Settings, address: string | undefined): Setting
 
 /** What the server calls InfoPanel 2, whose port is another one each time. It is always on this PC. */
 export const INFOPANEL = "http://infopanel-2.localhost";
-/** What people read and write for it. */
-const INFOPANEL_NAME = "InfoPanel 2";
+/** Rust Panel on this PC. The server has the same one (sensors/programs.rs). */
+export const RUST_PANEL = "http://127.0.0.1:39210";
+/** What people read and write for them. */
+const NAMES: Readonly<Record<string, string>> = { [RUST_PANEL]: "Rust Panel", [INFOPANEL]: "InfoPanel 2" };
 
 /** As it is in the field where it is typed. */
-export const typedFor = <T extends string | undefined>(address: T) =>
-  address === INFOPANEL ? INFOPANEL_NAME : address;
+export const typedFor = (address: string) => NAMES[address] ?? address;
 
 /** As it is shown: without what every address begins with. */
 export const short = (address: string) => (address === INFOPANEL ? "this PC" : address.replace(/^http:\/\//, ""));
@@ -24,7 +25,8 @@ export const short = (address: string) => (address === INFOPANEL ? "this PC" : a
 /** What was typed as an address. Undefined when it is none, or has something in it that is no part of where a program is. */
 export function addressOf(typed: string): string | undefined {
   const text = typed.trim();
-  if (text.toLowerCase() === INFOPANEL_NAME.toLowerCase()) return INFOPANEL;
+  const named = Object.keys(NAMES).find((address) => NAMES[address]?.toLowerCase() === text.toLowerCase());
+  if (named) return named;
   const whole = /^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `http://${text}`;
   const url = URL.canParse(whole) ? new URL(whole) : undefined;
   if (!url || !/^https?:$/.test(url.protocol) || /[\s@?#]/.test(text)) return undefined;

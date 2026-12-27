@@ -12,6 +12,8 @@ use std::time::Duration;
 
 /// Where Rust Panel and the test builds of InfoPanel 1.4 listen, in the order they are asked.
 const USUAL: [u16; 2] = [39210, 3921];
+/// Rust Panel on this PC, as the settings have it when somebody chose it. The studio writes the same.
+const HERE: &str = "http://127.0.0.1:39210";
 /// Other ports on this PC to look at, for stand-ins: `5000,5001`.
 const GIVEN: &str = "SIDEGRID_SENSOR_PORTS";
 /// The setting that says which one to read.
@@ -106,10 +108,10 @@ impl Not {
 }
 
 /// Where the source looks, in words.
-pub(super) const fn place(chosen: Option<&String>) -> &'static str {
+pub(super) fn place(chosen: Option<&String>) -> &'static str {
     match chosen {
-        Some(_) => "at the address in the settings",
-        None => "on this PC",
+        Some(address) if address != HERE => "at the address in the settings",
+        _ => "on this PC",
     }
 }
 
@@ -161,7 +163,15 @@ pub(super) fn chosen(context: &Context) -> Option<String> {
 
 /// Where to look: at the address that was chosen, or else where the programs usually are.
 pub(super) fn candidates(chosen: Option<&String>) -> Vec<String> {
-    chosen.map_or_else(usual, |address| vec![address.clone()])
+    chosen.map_or_else(usual, |address| real(address).into_iter().collect())
+}
+
+/// Where an address leads to. Of Rust Panel on this PC that is the first of the usual ones, so that a debug build never asks the real one.
+fn real(address: &str) -> Option<String> {
+    match address {
+        HERE => usual().into_iter().next(),
+        _ => Some(address.to_string()),
+    }
 }
 
 /// An address on this PC is asked straight: a proxy that the environment names must not get what is meant for it.
@@ -299,6 +309,7 @@ pub(super) async fn title_of(client: &Client, base: &str) -> Option<String> {
 pub async fn programs(chosen: Option<&str>, infopanel: Option<&Connection>) -> Vec<Program> {
     let reads = READS.lock().unwrap_or_else(PoisonError::into_inner).clone();
     let chosen = chosen.map(trimmed);
+    let chosen = chosen.map(|address| real(&address).unwrap_or(address));
     let main = chosen.clone().or_else(|| reads.clone());
     let mut all: Vec<_> = main.iter().cloned().collect();
     let own = infopanel.map(|_| infopanel::PLACE.to_string());
@@ -312,7 +323,10 @@ pub async fn programs(chosen: Option<&str>, infopanel: Option<&Connection>) -> V
         async move {
             let title = match address == infopanel::PLACE {
                 true => infopanel::title_of(client, infopanel).await,
-                false => title_of(client, &address).await,
+                false => match real(&address) {
+                    Some(at) => title_of(client, &at).await,
+                    None => None,
+                },
             };
             let is = |other: &Option<String>| other.as_ref() == Some(&address);
             Program {
@@ -350,8 +364,12 @@ pub async fn attempt(address: &str, infopanel: Option<&Connection>) -> Result<St
         let (who, count) = infopanel::count(&client, infopanel).await?;
         return answers_with(Some(who), count);
     }
+    let place = match base.as_str() {
+        HERE => place(None).to_string(),
+        _ => format!("at {base}"),
+    };
+    let base = real(&base).ok_or_else(|| Not::Nobody.stop(&place).say)?;
     let who = title_of(&client, &base).await;
-    let place = format!("at {base}");
     let body = match readings(&client, &base).await {
         Ok(body) => Arc::new(body),
         Err(miss) => {
@@ -397,6 +415,7 @@ mod tests {
         assert_eq!(stand_ins("39210,5000, 3921,x,0"), [5000]);
         if std::env::var_os(GIVEN).is_none() {
             assert_eq!(ports(), Vec::<u16>::new());
+            assert_eq!(real(HERE), None);
         }
     }
 

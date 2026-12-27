@@ -55,7 +55,15 @@ pub fn all(entries: &[Entry]) -> Vec<Option<(String, String)>> {
     let mut found = vec![None; entries.len()];
     libre(entries, &mut found);
     hwinfo(entries, &mut found);
+    let connected: HashSet<&str> = { entries.iter() }
+        .filter(|entry| entry.key.contains("/ipv"))
+        .filter_map(|entry| adapter(&entry.key))
+        .collect();
+    let is_idle = |entry: &Entry| adapter(&entry.key).is_some_and(|id| !connected.contains(id));
     for (entry, found) in entries.iter().zip(&mut found) {
+        if is_idle(entry) {
+            continue;
+        }
         if let Some(rest) = entry.key.strip_prefix("plugin:/") {
             *found = Some((format!("plugins.{}", dotted(rest)), clean(&entry.name)));
         } else if let Some(rest) = entry.key.strip_prefix("infopanel:/") {
@@ -71,6 +79,13 @@ pub fn all(entries: &[Entry]) -> Vec<Option<(String, String)>> {
         }
     }
     found
+}
+
+/// The network adapter that something is said of. Windows has dozens that are parts of others, and those have no address of their own:
+/// nobody looks for them in a list.
+fn adapter(key: &str) -> Option<&str> {
+    let (id, _) = key.strip_prefix("infopanel:/network/")?.split_once('/')?;
+    (id != "public").then_some(id)
 }
 
 fn dotted(path: &str) -> String {
@@ -205,9 +220,12 @@ fn libre(entries: &[Entry], found: &mut [Option<(String, String)>]) {
         .collect();
     let waiting = all.iter().map(|(at, id, (device, kind, number), entry)| {
         let name = clean(&format!("{} {}", names[device], entry.name));
+        // Rust Panel has a load by this name too, which comes first. Not every InfoPanel has that.
+        let is_second = KINDS[*kind] == "clock" && entry.name == "GPU Memory";
+        let slug = slug(&name);
         Waiting {
             at: *at,
-            slug: slug(&name),
+            slug: if is_second { slug + "_clock" } else { slug },
             name,
             order: ((*kind).min(RANKED), *id),
             more: [KINDS[*kind].to_string(), (*number).to_string()],
@@ -256,7 +274,7 @@ mod tests {
         };
         let entries: Vec<_> = entries.iter().map(entry).collect();
         let found = all(&entries).into_iter();
-        found.map(|one| one.expect("a key").0).collect()
+        found.flatten().map(|(key, _)| key).collect()
     }
 
     /// A screen names these: another key here, and it is empty after somebody changed to InfoPanel 2.
@@ -279,6 +297,9 @@ mod tests {
                     "Acme X1",
                     "GPU Memory"
                 ),
+                ("libre:/gpu-nvidia/1/clock/4", "Acme X2", "GPU Memory"),
+                ("infopanel:/network/a1/ipv4-0", "Ethernet", "IPv4 Address"),
+                ("infopanel:/network/b2/name", "A part of another", "Name"),
                 ("hwinfo:-1:5:0:1", "Drive: Acme [C:]", "Read Activity"),
                 ("hwinfo:-1:6:0:1", "Drive: Other", "Read Activity"),
                 ("hwinfo:2:6:0:9", "Drive: Other", "Read Activity"),
@@ -294,6 +315,8 @@ mod tests {
                 "libre.acme_ssd__2_used_space",
                 "libre.acme_ssd_used_space",
                 "libre.acme_x1_gpu_memory",
+                "libre.acme_x2_gpu_memory_clock",
+                "plugins.network-info-plugin.a1.ipv4-0",
                 "hwinfo.read_activity",
                 "hwinfo.read_activity_drive__other",
                 "hwinfo.r2_read_activity",

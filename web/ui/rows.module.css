@@ -54,10 +54,56 @@
   min-width: 0;
 }
 
-.what > b > span {
+.what > b > :is(span, button) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* The title is the button, and lies over all of its row. What else can be pressed there lies over that. */
+.rows .opens {
+  position: relative;
+}
+
+.opens .what button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: default;
+  font: inherit;
+  text-align: left;
+}
+
+.opens .what button::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: 12px;
+}
+
+.opens .what button:focus-visible {
+  outline: none;
+}
+
+.opens .what button:focus-visible::after {
+  outline: 2px solid var(--pick);
+  outline-offset: 2px;
+}
+
+.rows .opens:not(.on):hover {
+  border-color: var(--line-up);
+  background: var(--key-up);
+}
+
+.opens > :is(.actions, .more) {
+  position: relative;
+  z-index: 1;
+}
+
+.rows .hint {
+  padding-right: 4px;
+  font-weight: 500;
 }
 
 .about {

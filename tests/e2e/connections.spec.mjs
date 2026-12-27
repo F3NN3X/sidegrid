@@ -26,7 +26,7 @@ test("a connection is added, asks for its key again at another address, and goes
   await page.goto(server.studio("sources/connections"));
   await giveToken(page, token);
   const row = page.getByRole("row", { name: "OBS Studio" });
-  await row.getByRole("button", { name: "Add" }).click();
+  await row.getByRole("button", { name: "OBS Studio" }).click();
   const form = page.getByRole("form", { name: "OBS Studio" });
   await form.getByLabel("Address").fill("obs.example");
   await form.getByLabel("Password").fill("typed-key-9041");
@@ -39,13 +39,20 @@ test("a connection is added, asks for its key again at another address, and goes
   await expect(form).toBeHidden();
   await expect(row).toContainText("OBS doesn't answer");
 
-  await row.getByRole("button", { name: "Change" }).click();
+  // Anywhere on its row, and with the keys. It is marked for as long as its form is there.
+  await expect(row.getByRole("button")).toHaveCount(1);
+  await row.click({ position: { x: 300, y: 8 } });
+  await expect(form).toBeVisible();
+  await expect(row).toHaveAttribute("aria-current", "true");
+  await form.getByRole("button", { name: "Close" }).click();
+  await expect(row).not.toHaveAttribute("aria-current");
+  await row.getByRole("button", { name: "OBS Studio" }).press("Enter");
   await expect(form.getByLabel("Password")).toHaveValue("");
   await form.getByLabel("Address").fill(await nowhere());
   await form.getByRole("button", { name: "Save" }).click();
   await expect(row).toContainText("Enter the key again.");
 
-  await row.getByRole("button", { name: "Enter again" }).click();
+  await row.getByRole("button", { name: "OBS Studio" }).click();
   // What was typed stays when it is turned off, and there is no way to write over what somebody else changed.
   await form.getByLabel("Microphone").fill("Desk mic");
   await form.getByRole("button", { name: "Turn off" }).click();
@@ -64,7 +71,7 @@ test("a connection is added, asks for its key again at another address, and goes
   await form.getByRole("button", { name: "Keep" }).click();
   await form.getByRole("button", { name: "Remove" }).click();
   await form.getByRole("button", { name: "Remove" }).click();
-  await expect(row.getByRole("button", { name: "Add" })).toBeVisible();
+  await expect(row).toContainText("Not connected");
 });
 
 test("Enter searches for a place and saves nothing", async ({ page }) => {
@@ -77,7 +84,7 @@ test("Enter searches for a place and saves nothing", async ({ page }) => {
   await page.route("**/api/places?*", (route) => route.fulfill({ json: { places } }));
   await page.goto(server.studio("sources/connections"));
   await giveToken(page, token);
-  await page.getByRole("row", { name: "Weather place" }).getByRole("button", { name: "Add" }).click();
+  await page.getByRole("button", { name: "Weather place" }).click();
   const form = page.getByRole("form", { name: "Weather place" });
   await form.getByLabel("Place").fill("Oslo");
   await form.getByLabel("Place").press("Enter");
@@ -90,7 +97,7 @@ test("signing in shows where to go, and waits for it", async ({ page }) => {
   await page.goto(server.studio("sources/connections"));
   await giveToken(page, token);
   const row = page.getByRole("row", { name: "YouTube" });
-  await row.getByRole("button", { name: "Add" }).click();
+  await row.getByRole("button", { name: "YouTube" }).click();
   const form = page.getByRole("form", { name: "YouTube" });
   await expect(form.getByRole("button", { name: "Save" })).toBeHidden();
   await form.getByRole("button", { name: "Sign in" }).click();
@@ -108,7 +115,7 @@ test("signing in shows where to go, and waits for it", async ({ page }) => {
   // Closed and opened again, it still says where to go.
   const href = await link.getAttribute("href");
   await form.getByRole("button", { name: "Close" }).click();
-  await row.getByRole("button", { name: "Change" }).click();
+  await row.getByRole("button", { name: "YouTube" }).click();
   await expect(link).toHaveAttribute("href", href);
 
   const state = new URL(await link.getAttribute("href")).searchParams.get("state");
@@ -146,7 +153,7 @@ test("a server's own certificate is only accepted by hand", async ({ page }) => 
   });
   await page.goto(server.studio("sources/connections"));
   await giveToken(page, token);
-  await page.getByRole("row", { name: "Box" }).getByRole("button", { name: "Add" }).click();
+  await page.getByRole("button", { name: "Box" }).click();
   const form = page.getByRole("form", { name: "Box" });
   await form.getByLabel("Address").fill("https://box.example");
   await form.getByRole("button", { name: "Try" }).click();

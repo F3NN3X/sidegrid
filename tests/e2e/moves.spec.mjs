@@ -107,7 +107,7 @@ test("what a window didn't get saved goes along, and what is typed is asked abou
   // Now something is typed: the page stays until that is saved, or gone.
   await studio.goto(`http://studio.localhost:${port}/studio/#sources/connections`);
   await giveToken(studio, run().token);
-  await studio.getByRole("row", { name: "OBS Studio" }).getByRole("button", { name: "Add" }).click();
+  await studio.getByRole("button", { name: "OBS Studio" }).click();
   const form = studio.getByRole("form", { name: "OBS Studio" });
   await form.getByLabel("Address").fill("obs.example");
   const next = await move();
@@ -139,8 +139,8 @@ async function typing(context) {
   await page.goto(`http://studio.localhost:${run().port}/studio/#sources/agents`);
   await giveToken(page, run().token);
   await page.getByRole("button", { name: "Overview" }).click();
-  await page.getByRole("button", { name: "Change where the sensors come from" }).click();
-  const form = page.getByRole("form", { name: "Sensors of this PC" });
+  await page.getByRole("button", { name: "Change where Rust Panel is" }).click();
+  const form = page.getByRole("form", { name: "Rust Panel" });
   await form.getByLabel("Address").fill(TYPED);
   return { page, form };
 }

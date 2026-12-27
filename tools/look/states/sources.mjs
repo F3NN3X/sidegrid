@@ -71,6 +71,11 @@ const called = (all) => ({
   ),
 });
 const unsure = [{ kind: "screens", id: "mine/hall", title: "Hall" }];
+/** As the settings have it. It is only shown: nothing here asks it. */
+const RUST_PANEL = "http://127.0.0.1:39210";
+const NO_DRIVER =
+  "InfoPanel 2 has no temperature, clock and power of the processor, and no fans of the board: it isn't allowed to read them. Turn on “Read all sensors” in InfoPanel.";
+const says = (words) => (p) => p.getByText(words);
 const alone = (p) => p.getByRole("region", { name: "Sensors of this PC" });
 const isThere = text("Clear its history");
 
@@ -140,7 +145,7 @@ export const states = [
   {
     name: "live",
     answers: { "/api/connections": { connections }, "/api/sensor-programs": { programs: [main, other] } },
-    until: text("Rust Panel 1.2"),
+    until: says("Rust Panel 1.2 gives"),
   },
   {
     name: "sensors",
@@ -148,12 +153,49 @@ export const states = [
       "/api/sensor-programs": { programs: [main] },
       "/api/sensor-try": { ok: true, say: "Rust Panel 1.2 answers, with 312 readings." },
     },
-    until: text("Rust Panel 1.2"),
+    until: says("Rust Panel 1.2 gives"),
     act: async (p) => {
-      await button(alone(p), "Change where the sensors come from").click();
+      await button(alone(p), "Change where Rust Panel is").click();
       await button(p.getByRole("form"), "Try").click();
       await text("Rust Panel 1.2 answers, with 312 readings.")(p).waitFor();
     },
+  },
+  {
+    name: "connect",
+    answers: { "/api/sensor-programs": { programs: [main] }, "/api/files/settings": { format: 1 } },
+    until: says("Rust Panel 1.2 gives"),
+    act: async (p) => {
+      await p.getByRole("radio", { name: "InfoPanel 2" }).click();
+      await p.getByRole("form", { name: "InfoPanel 2" }).waitFor();
+    },
+  },
+  {
+    name: "limited",
+    answers: {
+      "/api/live": { events: doing({ "sensor-api": { state: "ok", note: NO_DRIVER } }) },
+      "/api/connections": { connections: [{ ...OFF, id: "ip", title: "InfoPanel 2", for: "infopanel", state: "ok" }] },
+      "/api/sensor-programs": {
+        programs: [
+          { ...other, main: true },
+          { ...main, main: false },
+        ],
+      },
+      "/api/files/settings": { format: 1, network: { data: { address: other.address } } },
+    },
+    until: says("InfoPanel 2.0.0 gives"),
+  },
+  {
+    // What was chosen doesn't answer, and the other one does.
+    name: "instead",
+    answers: {
+      "/api/live": {
+        events: doing({ "sensor-api": { state: "stopped", code: "not-found", say: "Nothing answers on this PC." } }),
+      },
+      "/api/connections": { connections: [{ ...OFF, id: "ip", title: "InfoPanel 2", for: "infopanel", state: "ok" }] },
+      "/api/sensor-programs": { programs: [{ address: RUST_PANEL, main: true, answers: false }, other] },
+      "/api/files/settings": { format: 1, network: { data: { address: RUST_PANEL } } },
+    },
+    until: text("Use InfoPanel 2"),
   },
   {
     name: "auto",
@@ -189,7 +231,7 @@ export const states = [
     answers: { "/api/connections": { connections } },
     until: text("Work"),
     act: async (p) => {
-      await button(p.getByRole("row", { name: "OBS Studio" }), "Change OBS Studio").click();
+      await button(p.getByRole("row", { name: "OBS Studio" }), "OBS Studio").click();
       await p.getByRole("form").waitFor();
     },
   },
@@ -199,7 +241,7 @@ export const states = [
     answers: { "/api/connections": { connections }, "/api/connections/steam/uses": { uses, unsure } },
     until: text("Work"),
     act: async (p) => {
-      await button(p.getByRole("row", { name: "Steam" }), "Change Steam").click();
+      await button(p.getByRole("row", { name: "Steam" }), "Steam").click();
       await button(p.getByRole("form"), "Remove").click();
     },
   },
@@ -222,7 +264,7 @@ export const states = [
     at: CONNECTIONS,
     until: text("Not connected"),
     act: async (p) => {
-      await button(p.getByRole("row", { name: "YouTube" }), "Add YouTube").click();
+      await button(p.getByRole("row", { name: "YouTube" }), "YouTube").click();
       await button(p.getByRole("form"), "Sign in").click();
       await p.getByRole("form").getByRole("alert").waitFor();
     },
@@ -335,7 +377,7 @@ export const states = [
     answers: { "/api/connections": { connections: [deck] }, "/api/live": { events: live } },
     until: (p) => p.getByRole("form", { name: "Sidegrid 1" }),
     act: async (p) => {
-      await button(p, "Change Stream Deck").click();
+      await button(p, "Stream Deck").click();
       await p.getByRole("form", { name: "Stream Deck" }).waitFor();
       await button(p.getByRole("form", { name: "Sidegrid 1" }), "Forget").click();
     },
@@ -345,9 +387,9 @@ export const states = [
     at: CONNECTIONS,
     until: text("Not connected"),
     act: async (p) => {
-      await button(p, "Add OBS Studio").click();
+      await button(p, "OBS Studio").click();
       await p.getByLabel("Address").fill("http://127.0.0.1:4456");
-      await button(p, "Add Steam").click();
+      await button(p, "Steam").click();
       await p.getByRole("dialog").waitFor();
     },
   },

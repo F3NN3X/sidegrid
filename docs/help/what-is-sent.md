@@ -13,7 +13,7 @@ Whoever is asked sees your internet address, as with any visit to a website. Mos
 | Ask Themely for its list of packages | While a package from Themely is installed: two minutes after it starts, then every six hours, or half an hour after it couldn't be reached | `themely.dev` | A request for the whole list. When a package has to be signed anew, which one it is | It stops when you remove the last package from Themely |
 | Update packages from Themely | With that list | `themely.dev` | Which package it is, and your sign-in when the package costs something | **Update packages by themselves**, in [Settings › Updates](settings:updates) |
 | Read the sensors | All the time | Rust Panel, on this PC at `127.0.0.1:39210`, or what answers in the same way at `127.0.0.1:3921`, or at the address you gave | A request for the readings | It stays on this PC unless you give another address |
-| Read the sensors of InfoPanel 2 | Once a second, when it is connected and is the main one | InfoPanel 2, on this PC only | A request for the readings, with the key it gave Sidegrid | Remove InfoPanel 2 under [Connections](studio:sources/connections) |
+| Read the sensors of InfoPanel 2 | Once a second, when it is connected and is the one that is read | InfoPanel 2, on this PC only | A request for the readings, with the key it gave Sidegrid | Remove InfoPanel 2 under [Connections](studio:sources/connections) |
 
 ## Themely
 

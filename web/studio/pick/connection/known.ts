@@ -7,11 +7,11 @@ import type {
   WireConnections,
   WireUses,
   WireValueList,
-} from "../../formats/types.ts";
-import { useEvery, whileSeen } from "../frame/every.ts";
-import { onAgain, theLive } from "../live.ts";
-import { inOrder } from "../pick/value/found.ts";
-import { ask, onServer } from "../server.ts";
+} from "../../../formats/types.ts";
+import { useEvery, whileSeen } from "../../frame/every.ts";
+import { onAgain, theLive } from "../../live.ts";
+import { ask, onServer } from "../../server.ts";
+import { inOrder } from "../value/found.ts";
 
 export interface Known {
   /** What is wrong with all of them. */
@@ -31,17 +31,20 @@ async function readConnected(): Promise<Known> {
 /** What Sidegrid is connected to, and what can be. `isShown`: it is asked for again and again, and not only until it is known. */
 export function useConnected(isShown: boolean) {
   const [known, setKnown] = useState<Known>();
+  const [hasFailed, setFailed] = useState(false);
   const isKnown = known !== undefined;
   const look = useCallback(async () => {
     try {
       setKnown(await readConnected());
+      setFailed(false);
     } catch {
+      setFailed(true);
       // It is asked for again soon.
     }
   }, []);
   const again = useCallback(() => (isShown || !isKnown) && look(), [isShown, isKnown, look]);
   useEvery(EVERY, again);
-  return { known, look };
+  return { known, hasFailed, look };
 }
 
 /** Milliseconds in which more changes are waited for. */

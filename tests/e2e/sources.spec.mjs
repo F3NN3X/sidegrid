@@ -1,4 +1,6 @@
+import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { giveToken, listen, ownServer } from "./server.mjs";
 
@@ -9,8 +11,27 @@ const program = createServer(({ url }, answer) => {
   answer.setHeader("content-type", "application/json");
   answer.end(JSON.stringify(url === "/api" ? { app: "rust-panel", version: "1.2" } : { sensors }));
 });
+const KEY = "ipi_made-up";
+const own = { key: "libre:/amdcpu/0/load/0", unit: "%", status: "live" };
+const says = {
+  "/healthz": "ok",
+  "/api/session": { engineVersion: "2.0.0", protocol: 2 },
+  "/api/sensors": [{ ...own, source: "libre", group: "Made up", name: "CPU Total", type: "number" }],
+  "/api/sensors/values": [{ ...own, now: 56 }],
+};
+/** In the place of InfoPanel 2. */
+const infopanel = createServer(({ url, headers }, answer) => {
+  const isIn = url === "/healthz" || headers.authorization === `Bearer ${KEY}`;
+  if (!isIn || !says[url]) answer.statusCode = isIn ? 404 : 401;
+  answer.end(url === "/healthz" ? says[url] : JSON.stringify(isIn ? says[url] : undefined));
+});
 let port;
 let server;
+/** Which program is chosen, as it is on the disk. */
+const chosen = () => {
+  const file = join(server.folder, "state/settings.json");
+  return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")).network?.data.address : undefined;
+};
 
 test.beforeAll(async () => {
   test.setTimeout(600_000);
@@ -18,47 +39,95 @@ test.beforeAll(async () => {
   port = program.address().port;
   // It isn't started yet.
   await new Promise((done) => program.close(done));
-  server = ownServer("clock,sensor-api", { SIDEGRID_SENSOR_PORTS: String(port) });
+  await listen(infopanel);
+  const ports = { SIDEGRID_SENSOR_PORTS: String(port), SIDEGRID_INFOPANEL_PORTS: String(infopanel.address().port) };
+  server = ownServer("clock,sensor-api", ports);
 });
 
 test.afterAll(async () => {
   await server?.remove();
-  program.closeAllConnections();
-  program.close();
+  for (const one of [program, infopanel]) {
+    one.closeAllConnections();
+    one.close();
+  }
 });
 
 test("from an empty folder to a value that lives, with a name of its own", async ({ page }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(150_000);
   const token = await server.start();
   await page.goto(server.studio("sources"));
   await giveToken(page, token);
   const sensors = page.getByRole("region", { name: "Sensors of this PC" });
   await expect(sensors).toContainText("No sensors yet");
   await expect(sensors).toContainText("Start Rust Panel");
-  await sensors.getByRole("button", { name: "Connect InfoPanel 2" }).click();
-  const infopanel = page.getByRole("form", { name: "InfoPanel 2" });
-  await infopanel.getByLabel("Link or token").fill("http://pc.example:7628/auth/made-up");
-  await infopanel.getByRole("button", { name: "Save" }).click();
-  await expect(infopanel.getByRole("alert")).toContainText("another place than this PC");
-  await infopanel.getByLabel("Link or token").fill("");
-  await infopanel.getByRole("button", { name: "Close" }).click();
-  await page.getByRole("button", { name: "Overview" }).click();
+  // Nobody chose: it is found by itself, and InfoPanel 2 is only chosen once it is connected.
+  const from = (name) => sensors.getByRole("radio", { name });
+  await expect(from("Found by itself")).toBeChecked();
+  // The arrows only move the focus.
+  await from("Found by itself").focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(from("Rust Panel")).toBeFocused();
+  await expect(from("Found by itself")).toBeChecked();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  const connection = page.getByRole("form", { name: "InfoPanel 2" });
+  await connection.getByLabel("Link or token").fill("http://pc.example:7628/auth/made-up");
+  await connection.getByRole("button", { name: "Save" }).click();
+  await expect(connection.getByRole("alert")).toContainText("another place than this PC");
+  await connection.getByLabel("Link or token").fill("");
+  await connection.getByRole("button", { name: "Close" }).click();
+  await expect(from("Found by itself")).toBeChecked();
+  expect(chosen()).toBeUndefined();
 
-  await sensors.getByRole("button", { name: "Change where the sensors come from" }).click();
-  const form = page.getByRole("form", { name: "Sensors of this PC" });
-  await form.getByLabel("Address").fill("InfoPanel 2");
+  await sensors.getByRole("button", { name: "Change where Rust Panel is" }).click();
+  const form = page.getByRole("form", { name: "Rust Panel" });
   await form.getByRole("button", { name: "Try" }).click();
-  await expect(form.getByRole("alert")).toContainText("InfoPanel 2 isn't connected");
+  await expect(form.getByRole("alert")).toContainText("Nothing answers on this PC");
+  await form.getByRole("radio", { name: "Another PC" }).click();
   await form.getByLabel("Address").fill(`127.0.0.1:${port}`);
   await form.getByRole("button", { name: "Try" }).click();
-  await expect(form.getByRole("alert")).toContainText("Nothing answers");
+  await expect(form.getByRole("alert")).toContainText("Nothing answers at");
   // The program is started, as the page said, and is found by itself.
   await new Promise((done) => program.listen(port, "127.0.0.1", done));
   await form.getByRole("button", { name: "Try" }).click();
   await expect(form.getByRole("status")).toContainText("Rust Panel 1.2 answers, with 1 reading");
-  await form.getByLabel("Address").fill("");
+  await form.getByRole("radio", { name: "This PC" }).click();
   await form.getByRole("button", { name: "Close" }).click();
-  await expect(sensors.getByRole("row", { name: "Rust Panel 1.2" })).toContainText("The main one", { timeout: 40_000 });
+  await expect(sensors).toContainText("Rust Panel 1.2 gives 1 reading.", { timeout: 40_000 });
+  await expect(from("Found by itself")).toBeChecked();
+
+  // The address that goes is named.
+  await sensors.getByRole("button", { name: "Change where Rust Panel is" }).click();
+  await form.getByRole("radio", { name: "Another PC" }).click();
+  await form.getByLabel("Address").fill(`127.0.0.1:${port}`);
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect.poll(chosen).toBe(`http://127.0.0.1:${port}`);
+  await from("Found by itself").click();
+  await expect(page.getByRole("status", { name: "Messages" })).toContainText(`before was 127.0.0.1:${port}.`);
+  expect(chosen()).toBeUndefined();
+
+  // Its button only connects. With its radio it is chosen once that is saved, and what is typed stays. It still is when the page is loaded again.
+  await sensors.getByRole("button", { name: "Connect InfoPanel 2" }).click();
+  await expect(connection).not.toContainText("Once this is saved");
+  await connection.getByLabel("Link or token").fill(KEY);
+  await from("InfoPanel 2").click();
+  await expect(connection).toContainText("Once this is saved");
+  await connection.getByRole("button", { name: "Save" }).click();
+  await expect(from("InfoPanel 2")).toBeChecked();
+  await expect.poll(chosen).toBe("http://infopanel-2.localhost");
+  await page.reload();
+  await giveToken(page, token);
+  await expect(from("InfoPanel 2")).toBeChecked();
+  await expect(sensors).toContainText("InfoPanel 2.0.0 gives 1 reading.", { timeout: 40_000 });
+  await expect(sensors).toContainText("Rust Panel 1.2 runs, and isn't read.");
+  // It ends: the other one is offered, and taken only when the user says so.
+  infopanel.closeAllConnections();
+  await new Promise((done) => infopanel.close(done));
+  await sensors.getByRole("button", { name: "Use Rust Panel" }).click({ timeout: 40_000 });
+  await expect(from("Rust Panel")).toBeChecked();
+  await expect(sensors).toContainText("Rust Panel 1.2 gives 1 reading.", { timeout: 40_000 });
+  // The real one's address: this server asks the made-up program in its place.
+  expect(chosen()).toBe("http://127.0.0.1:39210");
 
   await page.getByRole("button", { name: "All values" }).click();
   const search = page.getByRole("searchbox", { name: "Search the values" });

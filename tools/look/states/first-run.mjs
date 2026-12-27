@@ -133,7 +133,7 @@ export const states = [
   ),
   state("values", 1, (p) => text("Processor load")(p).waitFor()),
   state("values-none", 1, (p) => text("Start Rust Panel on this PC.")(p).waitFor(), noSensors),
-  state("values-form", 1, (p) => button(p, "Change where the sensors come from").click()),
+  state("values-form", 1, (p) => button(p, "Change where Rust Panel is").click()),
   state("display", 2, bar),
   state("display-main", 2),
   // The bar has a window already: that display is taken.

@@ -25,7 +25,15 @@ Switch **Offer its values** off, and its values aren't in the list any more wher
 
 ## Where the sensors come from
 
-Sidegrid finds Rust Panel on this PC by itself. If yours is at another address, press **Change** beside **Sensors of this PC**, or **Give an address** when none was found. Or type it in [Settings › Network](settings:network).
+Under [Data sources](studio:sources), **Sensors of this PC** has three choices. Beside each stands how it is doing. What you choose is saved and used at once.
+
+- **Rust Panel**: its sensors, and no others. **Change** is for a Rust Panel on another PC: choose **Another PC**, type its address, and press **Save**. **Try** says first whether it answers.
+- **InfoPanel 2**: its sensors, and no others. It has to be connected once, see below. When it isn't yet, its form opens, and your choice counts once that is saved.
+- **Found by itself**: whichever answers on this PC, Rust Panel first. It is so until you choose.
+
+When the one you chose doesn't answer and the other does, Sidegrid says so, with a button to switch. It never switches by itself then. Only one of the two is read at a time.
+
+Rust Panel stands under [Connections](studio:sources/connections) too, beside InfoPanel 2. Once you save its form, it is the one that is chosen. The choice is also in [Settings › Network](settings:network), as an address.
 
 When your PC has several processors, graphics cards or network adapters, **Which one Auto means** says which one a widget shows that has **Auto** chosen. Left at Auto, Sidegrid takes the first processor, and the graphics card and the network adapter that do the most.
 
@@ -36,7 +44,7 @@ InfoPanel 2 has to be connected once. Versions 1.x can't do this. Its editor is 
 1. Quit InfoPanel: right-click its icon beside the clock.
 2. Open Terminal, paste `& "C:\Program Files\InfoPanel\InfoPanel.exe"` and press Enter.
 3. It prints a line with **Pair the client at**. Copy the link behind that, to its very end.
-4. Under [Data sources](studio:sources), beside **InfoPanel 2**, press **Connect InfoPanel 2**, paste the link, and press **Save**.
+4. Under [Data sources](studio:sources), choose **InfoPanel 2**, paste the link, and press **Save**.
 5. Close Terminal, which ends InfoPanel, and start InfoPanel as always. Sidegrid finds it again by itself.
 
 Whoever has the editor can paste a token instead, which begins with `ipi_`. The right to read is enough: Sidegrid keeps the token as it is, with every right that you gave it.
@@ -47,9 +55,9 @@ To read is more than the sensors in InfoPanel: whoever has such a key can also s
 
 When you remove the connection, or paste another link, InfoPanel still lists the old key as "Sidegrid": it stays there until it is removed in InfoPanel's editor. A token that you made yourself can still do all that you allowed it.
 
-- **When both run**, Rust Panel is the main one, unless you press **Make it the main one** beside InfoPanel 2.
+- **When both run**, the one you chose is read. While you have chosen none, that is Rust Panel.
 - **Your screens go on** when you change from one to the other: a sensor that both have has the same name. The sensors of the mainboard, such as its fans, are the exception. InfoPanel names the board and not the chip on it, so a card that shows one of them by its own name has to be given the new one.
-- **What it doesn't have**: batteries, every single frame of a game (the frame rate needs a plugin in InfoPanel), and the temperature, clock and power of the processor until its driver PawnIO is installed and **Read all sensors** is on.
+- **What it doesn't have**: batteries, every single frame of a game (the frame rate needs a plugin in InfoPanel), and the temperature, clock and power of the processor until its driver PawnIO is installed and **Read all sensors** is on in InfoPanel. The fans and temperatures of the mainboard need that too. Until then they are empty here, and Data sources says so.
 - **What it costs**: Sidegrid asks once a second, and InfoPanel then reads all of its sensors, also those that no card shows. That keeps its weather awake too: when you have set that up in InfoPanel, it asks its service again every 10 to 60 minutes for as long as Sidegrid runs.
 
 ### Batteries

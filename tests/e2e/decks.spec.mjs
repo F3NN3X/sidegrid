@@ -39,7 +39,7 @@ test("a deck is added, paired and pressed, and a page that closes lets go of its
   await page.goto(server.studio("sources/connections"));
   await giveToken(page, token);
   const row = page.getByRole("row", { name: "Stream Deck" });
-  await row.getByRole("button", { name: "Add" }).click();
+  await row.getByRole("button", { name: "Stream Deck" }).click();
   await page.getByRole("form", { name: "Stream Deck" }).getByRole("button", { name: "Save" }).click();
   const decks = page.getByRole("region", { name: "Decks" });
   await decks.getByRole("button", { name: "Add a deck" }).click();

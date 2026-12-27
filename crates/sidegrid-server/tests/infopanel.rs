@@ -255,6 +255,26 @@ fn a_link_brings_the_sensors_and_neither_it_nor_the_key_is_seen_again() {
     assert!(saved.status < 300, "{}", saved.status);
     studio.value("cpu.load", &|v| *v == 37);
 
+    // Rust Panel on this PC is chosen, and then has nothing to say: InfoPanel 2 answers, and isn't read in its place.
+    let now = studio.server.as_app("GET", "/api/files/settings", &[], b"");
+    let mark = now.header("etag").expect("a version").to_string();
+    let own = json!({ "address": "http://127.0.0.1:39210" });
+    let settings = json!({ "format": 1, "network": { "data": own } }).to_string();
+    let chosen = studio.server.as_app(
+        "PUT",
+        "/api/files/settings",
+        &[("If-Match", &mark)],
+        settings.as_bytes(),
+    );
+    assert!(chosen.status < 300, "{}", chosen.status);
+    studio.value("cpu.load", &|v| *v == 12);
+    held(&rust_panel).has_readings = false;
+    studio.value("cpu.load", &Value::is_null);
+    let (looked, read) = (looks(), reads());
+    studio.wait("more looks", || (looks() > looked + 12).then_some(()));
+    assert_eq!(reads(), read);
+    studio.value("cpu.load", &Value::is_null);
+
     // The key can't revoke itself, and that is said, also when another one comes in its place.
     let path = format!("/api/connections/{id}");
     let same = json!({ "for": "infopanel", "secrets": { "key": KEY } });

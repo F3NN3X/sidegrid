@@ -2,8 +2,8 @@
 import type { WireConnection, WireConnectionKind, WireSourceState, WireValueList } from "../../formats/types.ts";
 import type { State } from "../../ui/dot.tsx";
 import { withPlaces } from "../draw/place.ts";
+import type { Known } from "../pick/connection/known.ts";
 import { SENSORS } from "../pick/sensors/states.ts";
-import type { Known } from "./known.ts";
 
 type Source = WireValueList["sources"][number];
 
@@ -58,7 +58,7 @@ function needOf(
   if (own.length > 0 && !own.some((one) => one.state === "ok")) {
     const one = own.find((one) => DOTS[one.state] !== "none") ?? (own[0] as WireConnection);
     const words = one.say ?? (one.state === "off" ? "It is turned off." : WORDS[one.state]);
-    return { state: DOTS[one.state], words, way: ["Open", "connections", one.id] };
+    return { state: DOTS[one.state], words, way: ["Open", "connections", "open", one.id] };
   }
   if (!source.reader) return { state: "none", words: "Nothing reads it on this PC." };
   if (source.id === "agents" && agentsOn === false)
