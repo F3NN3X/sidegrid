@@ -32,6 +32,16 @@ Press a screen under [Screens](studio:screens) to rename it, to put it on a disp
 
 **On a display of another shape** there says what happens on such a display: **Fill it** stretches the cells, and **Keep its shape** leaves empty edges. To arrange the widgets anew for that shape, see [Edit](edit.md#see-how-it-will-be).
 
+## Change the size of a screen
+
+For a new display, or when you chose the wrong size:
+
+1. Press the screen under [Screens](studio:screens), and then **Change the size…**.
+2. Choose the monitor it is for, or type a size. The pictures show each page as it will be. A page without room for all of its widgets becomes more pages, and it says so.
+3. Press **Change the size**. The displays that show the screen have it at once.
+
+To go back, open the screen in Edit and press `Ctrl+Z`, as long as the studio window is open.
+
 ## Go on from here
 
 - [What stays on every page](pinned.md): a key for each page, and what is playing.

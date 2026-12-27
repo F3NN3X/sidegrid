@@ -27,6 +27,7 @@ import { Top } from "../frame/top.tsx";
 import { Waiting } from "../frame/waiting.tsx";
 import { useScreenDeletion } from "../pick/delete/screen.tsx";
 import { LetIn, READS, REMOTE } from "../pick/display/let-in.tsx";
+import { ResizeScreen } from "../pick/screen/resize.tsx";
 import { startsOf, widgetsOf } from "../pick/screen/starts.tsx";
 import { ask } from "../server.ts";
 import styles from "./cards.module.css";
@@ -108,6 +109,8 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
   /** The form that lets one in is open: for a new one, or for the one with this id. */
   const [letting, setLetting] = useState<true | string>();
   const [isMaking, setMaking] = useState(false);
+  /** The id of the one that gets another size. */
+  const [sizing, setSizing] = useState<string>();
   const deleted = useDeleted("screens");
   // Asked for from somewhere else.
   useEffect(() => {
@@ -248,6 +251,7 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
     return [
       { id: "edit", title: "Edit", icon: "edit", onChoose: () => go("edit", one.id) },
       { id: "copy", title: "Duplicate", icon: "copy", onChoose: () => void duplicate(one) },
+      { id: "size", title: "Change the size…", icon: "monitor", off: !one.doc, onChoose: () => setSizing(one.id) },
       ...(displays.length > 0 ? (["line"] as const) : []),
       ...onDisplays(one.id).map((item) => (item === "line" ? item : { ...item, title: `Show on ${item.title}` })),
       ...(canOrder ? (["line"] as const) : []),
@@ -265,6 +269,7 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
           id={id}
           shownOn={shownOn(id)}
           displays={onDisplays(id)}
+          onSize={() => setSizing(id)}
           onCopy={() => void duplicate(one)}
           onDelete={() => void deletion.remove(one, around)}
           onClose={close}
@@ -527,6 +532,9 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
           onClose={() => setMaking(false)}
           onDone={onMade}
         />
+      )}
+      {sizing && taken.has(sizing) && (
+        <ResizeScreen id={sizing} widgets={widgets} shownOn={shownOn(sizing)} onClose={() => setSizing(undefined)} />
       )}
       {deletion.question}
     </>

@@ -116,3 +116,35 @@
   background: var(--field);
   color: var(--dim);
 }
+
+.resize {
+  display: grid;
+  gap: 18px;
+}
+
+.after {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.after.upright {
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+}
+
+.after > li {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.after > li > span {
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
