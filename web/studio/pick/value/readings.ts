@@ -20,32 +20,43 @@ async function kept(id: string, minutes: number): Promise<Reading[]> {
 }
 
 /**
- * The last minutes of a number or a switch: what was kept of it when it has a history, and from then on each change. Whoever shows it draws
- * it again.
+ * Fills `readings` with the last minutes of a number or a switch: what was kept of it when it has a history, and from then on each change.
+ * `onKept`: what was kept is there. Returns how to stop.
  */
+export function follow(
+  readings: { current: Reading[] },
+  id: string,
+  history: boolean | undefined,
+  minutes: number,
+  onKept?: () => void,
+): () => void {
+  let isOver = false;
+  readings.current = [];
+  const stop = theLive().listen(id, (_, next) => {
+    const at = Date.now();
+    const from = readings.current.findLastIndex((one) => one.at <= at - minutes * 60_000);
+    // The last from before is what it was when that began.
+    readings.current = [...readings.current.slice(Math.max(from, 0)), { at, value: numberOf(next) }];
+  });
+  if (history)
+    kept(id, minutes)
+      .then((before) => {
+        const first = readings.current[0]?.at ?? Date.now();
+        if (isOver) return;
+        readings.current = [...before.filter(({ at }) => at < first), ...readings.current];
+        onKept?.();
+      })
+      // Then it begins now.
+      .catch(() => {});
+  return () => {
+    isOver = true;
+    stop();
+  };
+}
+
+/** The same for as long as something is shown. Whoever shows it draws it again. */
 export function useReadings(id: string, history: boolean | undefined, minutes: number): RefObject<Reading[]> {
   const readings = useRef<Reading[]>([]);
-  useEffect(() => {
-    let isOver = false;
-    readings.current = [];
-    const stop = theLive().listen(id, (_, next) => {
-      const at = Date.now();
-      const from = readings.current.findLastIndex((one) => one.at <= at - minutes * 60_000);
-      // The last from before is what it was when that began.
-      readings.current = [...readings.current.slice(Math.max(from, 0)), { at, value: numberOf(next) }];
-    });
-    if (history)
-      kept(id, minutes)
-        .then((before) => {
-          const first = readings.current[0]?.at ?? Date.now();
-          if (!isOver) readings.current = [...before.filter(({ at }) => at < first), ...readings.current];
-        })
-        // Then it begins now.
-        .catch(() => {});
-    return () => {
-      isOver = true;
-      stop();
-    };
-  }, [id, history, minutes]);
+  useEffect(() => follow(readings, id, history, minutes), [id, history, minutes]);
   return readings;
 }

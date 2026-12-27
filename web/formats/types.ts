@@ -9305,6 +9305,10 @@ export interface WireConnection {
    */
   shows?: string;
   /**
+   * With wrong: it is a program on this PC that isn't running now. Nothing has to be done about it.
+   */
+  away?: true;
+  /**
    * Somebody is signing in on the service's page now.
    */
   signIn?: true;

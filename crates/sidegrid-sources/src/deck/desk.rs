@@ -5,6 +5,7 @@ use super::pairing::Pairing;
 use super::seal;
 use super::shown::{Doing, NAMES, Shown};
 use crate::connection::Secret;
+use crate::reading::NOT_RUNNING;
 use crate::{Context, Described, Reading, State};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -261,7 +262,7 @@ impl<'a> Desk<'a> {
             return Some(("pair", say.into()));
         }
         if has(&Doing::Absent) {
-            return Some(("not-running", "The Stream Deck app isn't running.".into()));
+            return Some((NOT_RUNNING, "The Stream Deck app isn't running.".into()));
         }
         decks
             .iter()

@@ -58,10 +58,10 @@ export function InstallDialog({ title, about, help, of, get, after, isUpdate, tr
                 kind={screens.length > 0 ? undefined : "main"}
                 onClick={() => {
                   close();
-                  go("sources", "connections");
+                  go("sources");
                 }}
               >
-                Go to Connections
+                Go to Data sources
               </Button>
             )}
           </>
@@ -84,7 +84,7 @@ export function InstallDialog({ title, about, help, of, get, after, isUpdate, tr
       )}
       {done && alone && <UseWidget offer={done} {...alone} onDone={onClose} />}
       {done && !alone && screens.length === 0 && !done.inside.plugin && <p>{whereItIs(done)}</p>}
-      {done?.inside.plugin && <p>It gives values once it is added under Data sources › Connections.</p>}
+      {done?.inside.plugin && <p>It gives values once it is added under Data sources.</p>}
       {done &&
         screens.map(({ id }, at) => (
           <UseScreen key={id} name={`${done.id}/${id}`} isNext={at === 0} onDone={onClose} />

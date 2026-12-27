@@ -17,7 +17,7 @@ export function Hidden() {
   return (
     <p className={styles.hidden}>
       <span data-tip={titles}>Hidden: {titles}</span>
-      <Button onClick={() => go("sources", "values", first.id)}>Show again</Button>
+      <Button onClick={() => go("sources", "values", first.id, "about")}>Show again</Button>
     </p>
   );
 }

@@ -66,9 +66,7 @@ export function Shows({ widget, around }: { widget: Shown; around: Around }) {
               ? `It shows what a connection gives. ${lacks}.`
               : "Nobody gives what it shows now. The data sources say what helps."}
           </p>
-          <Button onClick={() => (isPlugin ? go("sources", "connections") : go("sources"))}>
-            {isPlugin ? "Go to the connections" : "Go to Data sources"}
-          </Button>
+          <Button onClick={() => go("sources")}>Go to Data sources</Button>
         </Note>
       )}
       {all.length === 0 && !lacks && <p className={styles.none}>No values: it shows what you set on its card.</p>}

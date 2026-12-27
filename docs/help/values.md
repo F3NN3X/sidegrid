@@ -9,17 +9,17 @@ A value is one thing that is known now: a temperature, a song, the next appointm
 - **Windows**: what is playing, and the volumes.
 - **What you connect**: an account, an app or a server of yours. See [What you can connect](connections.md).
 
-[Data sources](studio:sources) shows each of them, and whether it answers. Under **Gives nothing now** is what brings nothing at the moment, and why.
+[Data sources](studio:sources) shows each of them, and whether it answers. Under **Needs you** is what brings nothing until you do something, and what helps.
 
 ## Look at a value
 
-Under [All values](studio:sources/values) is everything there is, with what it is now. Press one to see where it is used, and of a number its last minute too. Of some the readings are kept on this PC for graphs, and you can clear them there.
+Under [All values](studio:sources/values) is everything there is, with what it is now, and of a number a small line of its last minute. Where no readings are kept of it, the line begins when you see it. The buttons over the list show the values of one source. The list is in groups, by source, and the sensors also by the device they are of. Press the name of a group to fold it. A search looks in the folded ones too. Press a value to see where it is used. Of some the readings are kept on this PC for graphs, and you can clear them there.
 
 **Your name for it** is shown everywhere in place of the name it came with. Nothing that uses it has to be changed.
 
 ## Name a source, or hide it
 
-Under [All values](studio:sources/values) choose a source on the left. On the right you give it **your name**, which is shown wherever the source is named.
+Under [Data sources](studio:sources) press the card of a source, or choose the source over the list of [All values](studio:sources/values) and press **Name or hide it**. On the right you give it **your name**, which is shown wherever the source is named.
 
 Switch **Offer its values** off, and its values aren't in the list any more where you choose one. Cards and rules that use them go on as they are. Under that list stands which sources are hidden, and **Show again** leads back to the switch.
 
@@ -33,9 +33,9 @@ Under [Data sources](studio:sources), **Sensors of this PC** has three choices. 
 
 When the one you chose doesn't answer and the other does, Sidegrid says so, with a button to switch. It never switches by itself then. Only one of the two is read at a time.
 
-Rust Panel stands under [Connections](studio:sources/connections) too, beside InfoPanel 2. Once you save its form, it is the one that is chosen. The choice is also in [Settings › Network](settings:network), as an address.
+Once you save the form of Rust Panel, it is the one that is chosen. The choice is also in [Settings › Network](settings:network), as an address.
 
-When your PC has several processors, graphics cards or network adapters, **Which one Auto means** says which one a widget shows that has **Auto** chosen. Left at Auto, Sidegrid takes the first processor, and the graphics card and the network adapter that do the most.
+When your PC has several processors, graphics cards or network adapters, **Which one Auto means**, below them, says which one a widget shows that has **Auto** chosen. Left at Auto, Sidegrid takes the first processor, and the graphics card and the network adapter that do the most.
 
 ### From Rust Panel on another PC
 
@@ -80,7 +80,7 @@ How full a mouse, a keyboard or a headset is comes only from Rust Panel, with it
 
 ## When an appointment is near
 
-Under your calendars, in [Connections](studio:sources/connections), you set from how many minutes before it an appointment is near. It is the same for all of them, and 15 until you change it.
+Under [Data sources](studio:sources), press one of your calendars. At the end of its details you set from how many minutes before it an appointment is near. It is the same for all of them, and 15 until you change it.
 
 ## Coding agents
 

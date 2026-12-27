@@ -16,7 +16,7 @@
   },
   "needs": "this.zone",
   "idle": "No weather yet",
-  "hint": "Choose a place under Data sources › Connections, or see there what is wrong",
+  "hint": "Choose a place under Data sources, or see there what is wrong",
   "sky": {
     "kind": "this.kind",
     "if": "set.sky",

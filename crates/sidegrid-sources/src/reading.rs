@@ -68,6 +68,9 @@ pub enum State {
     Stopped { code: String, say: String },
 }
 
+/// The code of a program on this PC that isn't running: nothing is wrong, and it is looked for again.
+pub const NOT_RUNNING: &str = "not-running";
+
 /// Why a run ended.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Stop {

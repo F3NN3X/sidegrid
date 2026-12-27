@@ -125,7 +125,9 @@ impl Saved {
     /// its choice is being saved, maybe in another window. All stays while the sensors come from InfoPanel 2, or from whatever is found.
     pub fn moved(&self) {
         let mut fresh = lock(&self.panels);
-        let chosen = self.chosen().filter(|address| address != infopanel::PLACE);
+        // Without a slash at the end, as it is read.
+        let chosen = self.chosen();
+        let chosen = chosen.filter(|at| at.trim_end_matches('/') != infopanel::PLACE);
         let Some(at) = chosen.as_deref().and_then(origin) else {
             return;
         };
@@ -198,6 +200,8 @@ mod tests {
         // What was heard of late counts as it is now.
         saved.moved();
         choose(infopanel::PLACE);
+        assert!(has(&two));
+        choose(&format!("{}/", infopanel::PLACE));
         assert!(has(&two));
         assert_eq!(saved.panel(None).map(|p| p.address), Some(two));
     }

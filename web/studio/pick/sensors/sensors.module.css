@@ -15,6 +15,10 @@
   color: var(--dim);
 }
 
+.sensors {
+  container-type: inline-size;
+}
+
 .choice {
   display: grid;
   gap: 8px;
@@ -92,4 +96,35 @@ section > [role="alert"] {
 .one:has(> label > input:checked) {
   border-color: var(--pick);
   box-shadow: 0 0 0 1px var(--pick);
+}
+
+/* Beside each other where there is room for all three. */
+@container (min-width: 760px) {
+  .choice {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .one {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .one > label {
+    flex: 1 1 auto;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .one > label > input {
+    margin-top: 2px;
+  }
+
+  .one > button {
+    align-self: flex-start;
+    margin-left: 26px;
+  }
 }

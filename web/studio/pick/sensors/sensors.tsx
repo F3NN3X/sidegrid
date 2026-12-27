@@ -5,6 +5,7 @@ import { Dot } from "../../../ui/dot.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { Row, Rows } from "../../../ui/rows.tsx";
 import { troubleOf } from "../../files/trouble.ts";
+import { isPlain } from "../../frame/keys/list.ts";
 import { say } from "../../frame/messages.tsx";
 import { leave } from "../../frame/unsaved.tsx";
 import { theLive } from "../../live.ts";
@@ -65,7 +66,8 @@ const STEPS: Readonly<Record<string, number>> = { ArrowDown: 1, ArrowRight: 1, A
 /** What is chosen is used at once, so the arrows only move the focus. Space and Enter choose. */
 function onKeyDown(event: KeyboardEvent<HTMLElement>) {
   const { target, currentTarget, key } = event;
-  if (!(target instanceof HTMLInputElement)) return;
+  // With another key held it is somebody else's: Alt and the arrow to the left go back.
+  if (!isPlain(event) || !(target instanceof HTMLInputElement)) return;
   const step = STEPS[key];
   if (!step && key !== "Enter") return;
   event.preventDefault();
@@ -79,10 +81,10 @@ interface Props {
   infopanel?: WireConnection;
   /** Nobody can say now whether it is connected. */
   isUnknown?: boolean;
-  /** How many readings there are. */
-  count: number;
+  /** How many readings there are. Undefined until somebody knows. */
+  count?: number;
   /** What is left to do for a connection that was changed. */
-  said: string;
+  said?: string;
   open?: OpenForm;
   /** Undefined: the form that is open goes. */
   onOpen: (form?: OpenForm) => void;
@@ -146,7 +148,7 @@ export function Sensors({ infopanel, isUnknown = false, count, said, open, onOpe
   const other = instead && whichOf(instead.address);
   const isRustPanel = main?.title?.startsWith("Rust Panel") ?? false;
   return (
-    <section aria-label="Sensors of this PC">
+    <section aria-label="Sensors of this PC" className={styles.sensors}>
       <h2>Sensors of this PC</h2>
       <p className={styles.lead}>
         Processor, graphics card, memory, drives, fans, games and batteries. Choose which program they come from.

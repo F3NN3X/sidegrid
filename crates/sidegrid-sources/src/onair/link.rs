@@ -4,12 +4,13 @@ use super::{Air, Which};
 use crate::connection::{Connection, Secret};
 use crate::host::Context;
 use crate::net::{Reach, may_reach, pace};
-use crate::reading::{Command, Reading, State, Stop};
+use crate::reading::{Command, NOT_RUNNING, Reading, State, Stop};
 use crate::ticker::every;
-use futures_util::{SinkExt, StreamExt};
+use futures_util::{SinkExt, StreamExt, future::select_ok};
 use serde_json::Value;
 use std::future::Future;
 use std::marker::PhantomData;
+use std::net::SocketAddr;
 use std::time::Duration;
 use tokio::net::TcpStream;
 use tokio::sync::mpsc;
@@ -37,7 +38,9 @@ pub(crate) type Socket = WebSocketStream<TcpStream>;
 pub(crate) enum Fail {
     /// What trying again cannot mend: it is said as it is, and left until the connection changes.
     Stays(&'static str),
-    /// The program is not running, or the connection was lost on the way.
+    /// It is on this PC, and nobody listens where it would.
+    NotRunning,
+    /// It can't be reached, or the connection was lost on the way.
     Lost,
 }
 
@@ -133,7 +136,7 @@ pub(crate) async fn attempt<P: Program>(connection: &Connection) -> Result<(), S
             Ok(())
         }
         Ok(Err(Fail::Stays(why))) => Err(why.into()),
-        Ok(Err(Fail::Lost)) | Err(_) => Err(P::WHICH.away().into()),
+        Ok(Err(Fail::NotRunning | Fail::Lost)) | Err(_) => Err(P::WHICH.away().into()),
     }
 }
 
@@ -143,10 +146,12 @@ async fn run<P: Program>(ctx: &Context, air: &Air, saved: Option<&Connection>) {
             ctx.connection(&saved.id, state);
         }
     };
-    let stopped = |say: &str| State::Stopped {
-        code: P::WHICH.id().to_owned(),
+    let because = |code: &str, say: &str| State::Stopped {
+        code: code.to_owned(),
         say: say.to_owned(),
     };
+    let stopped = |say: &str| because(P::WHICH.id(), say);
+    let not_running = || because(NOT_RUNNING, P::WHICH.away());
     let nothing = || {
         let readings = P::nothing();
         air.tell(P::WHICH, &readings);
@@ -179,6 +184,8 @@ async fn run<P: Program>(ctx: &Context, air: &Air, saved: Option<&Connection>) {
     let mut stays = false;
     match result {
         Ok((mut socket, greeting)) => {
+            let peer = socket.get_ref().peer_addr();
+            let is_here = peer.is_ok_and(|peer| peer.ip().is_loopback());
             let mic = saved.and_then(|c| c.text("mic")).filter(|s| !s.is_empty());
             tell(State::Ok { note: None });
             ctx.state(State::Ok { note: None });
@@ -195,13 +202,18 @@ async fn run<P: Program>(ctx: &Context, air: &Air, saved: Option<&Connection>) {
                 let _ = P::session(&mut desk, &mut socket, mic, greeting).await;
             }
             nothing();
-            tell(stopped(P::WHICH.away()));
+            // It was closed, most likely. The next try says if it is something else.
+            tell(match is_here {
+                true => not_running(),
+                false => stopped(P::WHICH.away()),
+            });
         }
         Err(Fail::Stays(reason)) => {
             stays = true;
             ctx.state(stopped(reason));
             tell(stopped(reason));
         }
+        Err(Fail::NotRunning) => tell(not_running()),
         Err(Fail::Lost) => tell(stopped(P::WHICH.away())),
     }
     let wait = async {
@@ -260,16 +272,23 @@ async fn open(which: Which, config: &Connection) -> Result<Socket, Fail> {
         .await
         .map_err(|_| Fail::Lost)?
         .collect();
+    let is_here = |a: &SocketAddr| a.ip().is_loopback();
     if addresses.is_empty()
         || addresses
             .iter()
-            .any(|a| !a.ip().is_loopback() && !may_reach(a.ip(), Reach::Typed))
+            .any(|a| !is_here(a) && !may_reach(a.ip(), Reach::Typed))
     {
         return Err(Fail::Stays(which.wrong_address()));
     }
-    let tcp = TcpStream::connect(&addresses[..])
-        .await
-        .map_err(|_| Fail::Lost)?;
+    let tcp = if addresses.iter().all(is_here) {
+        // All at once: Windows takes two seconds to say no, and localhost is two of them.
+        let all = addresses.iter().map(|a| Box::pin(TcpStream::connect(*a)));
+        let (tcp, _) = select_ok(all).await.map_err(|_| Fail::NotRunning)?;
+        tcp
+    } else {
+        let tcp = TcpStream::connect(&addresses[..]).await;
+        tcp.map_err(|_| Fail::Lost)?
+    };
     let limits = WebSocketConfig::default()
         .max_message_size(Some(LARGEST))
         .max_frame_size(Some(LARGEST));

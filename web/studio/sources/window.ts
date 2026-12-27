@@ -39,7 +39,7 @@ export function useInView(list: RefObject<HTMLElement | null>, count: number, he
 }
 
 /** Milliseconds in which scrolling comes to rest: what only goes by isn't asked for. */
-const REST = 150;
+export const REST = 150;
 
 /** Follows these values, and no others. */
 export function useFollowed(ids: readonly string[]) {

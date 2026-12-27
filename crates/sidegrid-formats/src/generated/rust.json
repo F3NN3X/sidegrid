@@ -13129,6 +13129,10 @@
                 "pattern": "^sha256:[0-9a-f]{64}$",
                 "description": "The fingerprint of the certificate the server shows now, when it isn't asked because of that. The user can accept it."
               },
+              "away": {
+                "const": true,
+                "description": "With wrong: it is a program on this PC that isn't running now. Nothing has to be done about it."
+              },
               "signIn": {
                 "const": true,
                 "description": "Somebody is signing in on the service's page now."

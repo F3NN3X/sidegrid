@@ -15,7 +15,7 @@
   },
   "needs": "deck.decks",
   "idle": "No Stream Deck yet",
-  "hint": "Connect the Stream Deck app under Data sources › Connections, and add a deck there",
+  "hint": "Connect the Stream Deck app under Data sources, and add a deck there",
   "settings": [
     {
       "type": "choice",

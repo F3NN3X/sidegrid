@@ -7,7 +7,7 @@ use crate::store::disk;
 use serde_json::{Map, Value, json};
 use sidegrid_sources::accounts::steam::ACCOUNT;
 use sidegrid_sources::deck::{DECKS, FORGOTTEN};
-use sidegrid_sources::{Connection, Secret, State};
+use sidegrid_sources::{Connection, NOT_RUNNING, Secret, State};
 use std::collections::BTreeMap;
 
 /// What keeps a connection from being used.
@@ -196,6 +196,9 @@ impl One {
         let kind = kinds::own(&self.belongs);
         let is_link = kind.as_ref().is_some_and(|k| k.address == Address::Link);
         let is_made = kind.is_some_and(|k| k.decks);
+        let is_away = self.lacks.is_none()
+            && !self.off
+            && matches!(&state, Some(State::Stopped { code, .. }) if code == NOT_RUNNING);
         let (state, say) = match (self.lacks, state) {
             _ if self.off => ("off", None),
             (Some(Lacks::Key), _) if is_link => ("key", Some("Paste the link again.".to_string())),
@@ -245,6 +248,9 @@ impl One {
         }
         if let Some(shows) = shows {
             told["shows"] = shows.as_str().into();
+        }
+        if is_away {
+            told["away"] = true.into();
         }
         if doing == Some(Doing::Waits) {
             told["signIn"] = true.into();

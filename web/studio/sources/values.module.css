@@ -10,8 +10,32 @@
   margin-bottom: -48px;
 }
 
-.all > h2 {
-  margin: 4px 0 12px;
+.head {
+  display: flex;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 32px;
+  margin-bottom: 8px;
+}
+
+.chips {
+  margin-bottom: 12px;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.tools > :first-child {
+  flex: 1 1 260px;
+}
+
+.tools > div + div {
+  display: flex;
+  margin-bottom: 12px;
 }
 
 .values {
@@ -23,7 +47,7 @@
 
 .values tr {
   display: grid;
-  grid-template-columns: minmax(0, 38fr) minmax(0, 27fr) 84px minmax(0, 27fr);
+  grid-template-columns: minmax(0, 46fr) minmax(0, 24fr) 132px 84px;
   align-items: center;
 }
 
@@ -62,7 +86,7 @@
   content: "";
 }
 
-/* A row is 34 px high: values.tsx counts on it. */
+/* Each line is 34 px high, a group's too: values.tsx counts on it. */
 .values tbody > tr {
   position: absolute;
   right: 0;
@@ -83,6 +107,20 @@
   color: var(--dim);
 }
 
+/* One line for each number: a path, and no element for a reading. */
+.values td > svg {
+  display: block;
+  width: 100%;
+  height: 20px;
+}
+
+.values td path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
+}
+
 .values td:first-child {
   padding: 0;
 }
@@ -91,7 +129,7 @@
   display: block;
   width: 100%;
   height: 33px;
-  padding: 0 12px;
+  padding: 0 12px 0 var(--in, 12px);
   overflow: hidden;
   border: 0;
   background: none;
@@ -102,7 +140,61 @@
   white-space: nowrap;
 }
 
-.values td > button:focus-visible {
+/* How far in the name stands: under the names of the groups it is in. */
+[data-depth="1"] {
+  --in: 36px;
+}
+
+[data-depth="2"] {
+  --in: 60px;
+}
+
+.values .group {
+  display: block;
+  background: var(--tray);
+}
+
+.values .group > th {
+  padding: 0;
+}
+
+.values .group button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 33px;
+  padding: 0 12px 0 var(--in, 12px);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--weight, 600);
+  text-align: left;
+}
+
+.values .group[data-depth="1"] {
+  background: none;
+  --weight: 500;
+}
+
+.values .group span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.values .group small {
+  color: var(--dim);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.values .group button[aria-expanded="false"] > svg {
+  rotate: -90deg;
+}
+
+.values button:focus-visible {
   outline-offset: -2px;
 }
 
@@ -119,9 +211,9 @@
   font-weight: 600;
 }
 
-@container (max-width: 560px) {
+@container (max-width: 620px) {
   .values tr {
-    grid-template-columns: minmax(0, 38fr) minmax(0, 40fr) 84px;
+    grid-template-columns: minmax(0, 46fr) minmax(0, 28fr) 96px;
   }
 
   .values tr > :nth-child(4) {
@@ -130,7 +222,7 @@
 }
 
 /* Beside the details in a small window: the name is what matters. */
-@container (max-width: 400px) {
+@container (max-width: 420px) {
   .values tr {
     grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
   }

@@ -1,6 +1,7 @@
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { own } from "../../engine/own.ts";
 import type { WireSource } from "../../formats/types.ts";
+import { Buttons } from "../../ui/button.tsx";
 import { Details, Group } from "../../ui/details.tsx";
 import { Text } from "../../ui/field.tsx";
 import { Note } from "../../ui/note.tsx";
@@ -9,10 +10,19 @@ import { withHidden, withSourceName } from "../files/at-sources.ts";
 import { troubleOf } from "../files/trouble.ts";
 import { useFile } from "../files/use.ts";
 import { Line } from "../form/line.tsx";
+import { valuesIn } from "./cards.ts";
 import styles from "./value-details.module.css";
 
+interface Props {
+  source: WireSource;
+  count: number;
+  onClose?: () => void;
+  /** Where it leads to. */
+  children?: ReactNode;
+}
+
 /** One source: what the user calls it, and whether its values are offered. Both are only in the settings: what reads it goes on by its id. */
-export function SourceDetails({ source, count }: { source: WireSource; count: number }) {
+export function SourceDetails({ source, count, onClose, children }: Props) {
   const { file, ...settings } = useFile("settings");
   const { id, title, given = title, about } = source;
   const now = own(settings.doc?.sources?.names, id);
@@ -21,9 +31,10 @@ export function SourceDetails({ source, count }: { source: WireSource; count: nu
   const call = (name: string | undefined) =>
     file.change((doc) => withSourceName(doc, id, name), { as: `sources.${id}`, isTyped: name !== undefined });
   return (
-    <Details title={title} about={`${count} ${count === 1 ? "value" : "values"}`}>
+    <Details title={title} about={valuesIn(count)} onClose={onClose}>
       <Group>
         {about && <p className={styles.dim}>{about}</p>}
+        {children && <Buttons>{children}</Buttons>}
         <Line
           label="Your name for it"
           isTall

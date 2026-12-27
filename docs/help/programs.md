@@ -4,7 +4,7 @@ A key on a display can switch OBS or Meld Studio, press a Stream Deck key, chang
 
 ## What can be connected
 
-- **OBS Studio**, **Meld Studio** and **Stream Deck** are added under [Connections](connections.md).
+- **OBS Studio**, **Meld Studio** and **Stream Deck** are added under [Data sources](connections.md).
 - Music and volumes come from Windows, and **Wave Link** is found while it runs.
 
 ## OBS and Meld Studio

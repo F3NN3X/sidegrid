@@ -1,6 +1,5 @@
 import { button, LONG, range, text } from "../made-up.mjs";
 
-const CONNECTIONS = "sources/connections";
 const OFF = { fields: {}, secrets: [], version: "1" };
 const connections = [
   { ...OFF, id: "obs-studio", title: "OBS Studio", for: "obs", state: "ok", address: "http://127.0.0.1:4455" },
@@ -59,10 +58,28 @@ const parts = doing(
     ],
   },
 );
+/** What was kept of the last minute. */
+const minute = {
+  to: Date.now(),
+  points: range(60).map((i) => {
+    const value = Math.round(40 + 12 * Math.sin(i / 7) + (i % 4));
+    return [Date.now() - (60 - i) * 1000, value, value, value];
+  }),
+};
+const card = (p, name) => p.getByRole("listitem", { name });
 const calendars = ["Home", "Club"].map((title) => ({
   ...OFF,
   ...{ id: title.toLowerCase(), title, for: "calendar", state: "ok" },
 }));
+const places = ["Bergen", "Oslo", "Tromsø"].map((title) => ({
+  ...{ ...OFF, id: title.toLowerCase(), title, for: "weather", state: "ok" },
+}));
+const eleven = [
+  ...[...connections.slice(0, 3), ...calendars, ...places],
+  { ...OFF, id: "twitch", title: "Twitch", for: "twitch", state: "ok" },
+  { ...OFF, id: "router", title: "Router", for: "ping", state: "ok" },
+  { ...OFF, id: "deck", title: "Stream Deck", for: "deck", state: "ok" },
+];
 /** The sources with a name of the user's own, and hidden. */
 const called = (all) => ({
   ...all,
@@ -230,49 +247,110 @@ export const states = [
       "/api/files/settings": { format: 1, pc: { gpu: "Radeon Graphics", adapter: "Old card" } },
     },
     until: text("Which one Auto means"),
+    act: async (p) => {
+      await text("Which one Auto means")(p).click();
+      await p.getByLabel("Graphics card").waitFor();
+    },
   },
   {
     name: "near",
-    at: CONNECTIONS,
     answers: {
       "/api/connections": { connections: [...connections.slice(0, 1), ...calendars] },
       "/api/files/settings": { format: 1, calendar: { near: 30 } },
     },
     until: text("Club"),
+    act: async (p) => {
+      await button(p, "Club").click();
+      await p.getByLabel("An appointment is near, in minutes before it", { exact: true }).waitFor();
+    },
   },
   {
     name: "called",
-    at: "sources/values/pc",
+    at: "sources/values/pc/about",
     answers: {
       "/api/values": called,
       "/api/files/settings": { format: 1, sources: { names: { pc: "The tower" }, hidden: ["pc"] } },
     },
     until: text("Offer its values"),
   },
-  { name: "empty", at: CONNECTIONS, until: text("Not connected") },
+  {
+    // As calm with this many as with a few.
+    name: "eleven",
+    answers: {
+      "/api/live": { events: doing({ "sensor-api": { state: "ok" }, clock: { state: "ok" } }) },
+      "/api/connections": { connections: eleven },
+      "/api/connection-kinds": ({ kinds }) => ({
+        kinds: [...kinds, ...range(11).map((i) => ({ for: `made.up/${i}`, title: `Server ${i + 1}`, fields: [] }))],
+      }),
+      "/api/sensor-programs": { programs: [main] },
+    },
+    until: text("Bergen"),
+  },
+  {
+    // Nothing has to be done about any of these.
+    name: "quiet",
+    answers: {
+      "/api/live": {
+        events: doing(
+          { "sensor-api": { state: "ok" }, clock: { state: "ok" }, wavelink: { state: "ok" }, audio: { state: "ok" } },
+          { "wavelink.connected": false },
+        ),
+      },
+      "/api/values": (all) => ({
+        ...all,
+        sources: all.sources.map((one) => (["wavelink", "audio"].includes(one.id) ? { ...one, reader: one.id } : one)),
+      }),
+      "/api/connections": {
+        connections: [
+          connections[1],
+          {
+            ...connections[0],
+            state: "wrong",
+            away: true,
+            say: "OBS doesn't answer. It may not be running, or its websocket server is off.",
+          },
+          connections[3],
+        ],
+      },
+      "/api/sensor-programs": { programs: [main] },
+    },
+    until: text("Gives nothing now"),
+  },
+  {
+    name: "source",
+    until: text("Clock"),
+    act: async (p) => {
+      await button(p, "Clock").click();
+      await text("Offer its values")(p).waitFor();
+    },
+  },
+  {
+    name: "needs",
+    answers: { "/api/connections": { connections } },
+    until: text("Work"),
+    act: (p) => p.getByRole("button", { name: /^Needs you/ }).click(),
+  },
+  { name: "empty", until: text("Not connected yet") },
   {
     name: "usual",
-    at: CONNECTIONS,
     answers: { "/api/connections": { connections } },
     until: text("Work"),
     act: async (p) => {
-      await button(p.getByRole("row", { name: "OBS Studio" }), "OBS Studio").click();
+      await button(card(p, "OBS Studio"), "OBS Studio").click();
       await p.getByRole("form").waitFor();
     },
   },
   {
     name: "remove",
-    at: CONNECTIONS,
     answers: { "/api/connections": { connections }, "/api/connections/steam/uses": { uses, unsure } },
     until: text("Work"),
     act: async (p) => {
-      await button(p.getByRole("row", { name: "Steam" }), "Steam").click();
+      await button(card(p, "Steam"), "Steam").click();
       await button(p.getByRole("form"), "Remove").click();
     },
   },
   {
     name: "much",
-    at: CONNECTIONS,
     answers: {
       "/api/connections": {
         connections: range(40).map((i) => ({
@@ -286,10 +364,9 @@ export const states = [
   },
   {
     name: "sign-in",
-    at: CONNECTIONS,
-    until: text("Not connected"),
+    until: text("Not connected yet"),
     act: async (p) => {
-      await button(p.getByRole("row", { name: "YouTube" }), "YouTube").click();
+      await button(card(p, "YouTube"), "YouTube").click();
       await button(p.getByRole("form"), "Sign in").click();
       await p.getByRole("form").getByRole("alert").waitFor();
     },
@@ -352,7 +429,36 @@ export const states = [
       await p.getByText("The file from before").click();
     },
   },
-  { name: "values", at: "sources/values", until: (p) => p.getByRole("table") },
+  {
+    name: "values",
+    at: "sources/values/pc",
+    answers: { "/api/history": minute },
+    until: (p) => p.getByRole("table"),
+    // Until the lines are drawn.
+    act: (p) => p.waitForFunction(() => document.querySelectorAll('[data-trace] [d*="V"]').length > 3),
+  },
+  {
+    name: "devices",
+    at: "sources/values",
+    until: (p) => p.getByRole("searchbox"),
+    act: async (p) => {
+      await p.getByRole("searchbox").fill("acme");
+      await p.getByRole("button", { name: /^Acme Core 8/, expanded: true }).waitFor();
+    },
+  },
+  {
+    name: "folded",
+    at: "sources/values",
+    until: (p) => p.getByRole("table"),
+    act: async (p) => {
+      await button(p, "Collapse all").click();
+      await p
+        .getByRole("row", { name: /^Clock/ })
+        .getByRole("button")
+        .click();
+      await p.getByRole("button", { name: /^Clock/, expanded: true }).waitFor();
+    },
+  },
   {
     name: "value",
     at: "sources/values",
@@ -409,8 +515,7 @@ export const states = [
   },
   {
     name: "leave",
-    at: CONNECTIONS,
-    until: text("Not connected"),
+    until: text("Not connected yet"),
     act: async (p) => {
       await button(p, "OBS Studio").click();
       await p.getByLabel("Address").fill("http://127.0.0.1:4456");
