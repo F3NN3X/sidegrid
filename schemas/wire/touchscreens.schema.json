@@ -66,6 +66,11 @@
           "why": {
             "type": "string",
             "description": "With wrong: a sentence for the user."
+          },
+          "since": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "As WirePanel has it."
           }
         },
         "required": [

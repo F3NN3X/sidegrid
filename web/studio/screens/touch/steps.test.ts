@@ -197,6 +197,52 @@ test("the right one in another socket is no mistake, and is gone on with", () =>
   expect(steps.listed(now, twin)).toMatchObject({ step: "driver", ports: ["one"], wrong: [] });
 });
 
+test("one that another display has is taken over only at the last step, and nothing of another device is this PC's", () => {
+  const all = [ONE, TWO];
+  const free = [TWO];
+  const asked = steps.another(steps.begin(undefined, free));
+  let now = steps.takeOver(asked, "one", all);
+  expect(now).toMatchObject({ step: "circles", ports: ["one"], over: "one" });
+  const could = steps.open(now, free, all);
+  expect(could).toEqual(all);
+  const closed = (now: steps.Now) => steps.resume(steps.remembered(now, undefined), undefined, free, all);
+  for (let i = 0; i < 6; i++) {
+    now = steps.listed(steps.touched(closed(now), usb(circle(now))), could);
+    expect(steps.kept(now)).toBeUndefined();
+  }
+  // The other one keeps it when this one doesn't go through with it.
+  expect(steps.open(steps.another(now), free, all)).toBe(free);
+  expect(steps.choose(steps.another(now), "two", free).over).toBeUndefined();
+  now = steps.touched(now, usb(circle(now), { pressed: true }));
+  expect(now).toMatchObject({ step: "done", over: "one" });
+  expect(steps.kept(now)?.port).toBe("one");
+
+  expect(steps.elsewhere(steps.begin(undefined, all)).step).toBe("windows");
+  expect(steps.notWindows(steps.elsewhere(steps.begin(undefined, all)), []).step).toBe("which");
+});
+
+test("back from the only free one leads to the list when another display has one too", () => {
+  const [free, taken] = [[ONE], TWO];
+  for (const one of [ONE, locked(ONE)]) {
+    const now = steps.notWindows(steps.begin(undefined, [locked(ONE)]), [one]);
+    const back = steps.listed(steps.back(now, [one, taken]), [one]);
+    expect(back).toMatchObject({ step: "which", isAsked: true });
+    expect(steps.takeOver(back, "two", [one, taken])).toMatchObject({ step: "circles", ports: ["two"], over: "two" });
+    expect(steps.back(now, [one]).step).toBe("windows");
+  }
+  const both = steps.begin(undefined, [...free, taken]);
+  expect(steps.back(both, [ONE, TWO]).step).toBe("which");
+});
+
+test("a panel without points is a set-up that was stopped only where one was", () => {
+  const half = { port: "one", turn: 90 } as const;
+  const now = steps.begin(half, [ONE]);
+  expect(steps.isStopped(steps.remembered(now, half), half)).toBe(true);
+  expect(steps.isStopped(steps.remembered(now, half), { ...half, turn: 180 })).toBe(false);
+  expect(steps.isStopped(null, half)).toBe(false);
+  expect(steps.isStopped(steps.remembered(steps.begin(SAVED, [ONE]), SAVED), SAVED)).toBe(false);
+});
+
 test("what was saved stays until all of it is done again, on every way there", () => {
   const all = [ONE, TWO];
   const begun = steps.begin(SAVED, all);

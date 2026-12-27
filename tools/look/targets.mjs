@@ -14,7 +14,7 @@ const SIZES = [
 ];
 const one = { port: "a", usb: "222A:0001", ready: true };
 const usb = (at, more) => ({ at, fingers: 1, usb: true, ...more });
-const after = (now, ...touches) => touches.reduce(steps.touched, now);
+const after = (now, ...touches) => touches.reduce((one, touch) => steps.touched(one, touch), now);
 const windows = steps.begin(undefined, [{ ...one, ready: false }]);
 const circles = steps.begin(undefined, [one]);
 const points = after(circles, usb([0.15, 0.2]), usb([0.85, 0.2]));

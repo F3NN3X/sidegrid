@@ -3,13 +3,14 @@
 import type { TouchTuning } from "../../formats/types";
 import type { Point } from "./fingers";
 
-export type Tuning = Required<Pick<TouchTuning, "slop" | "hold" | "swipe" | "flick">>;
-/** How far a tap may move and how long a hold is, how far a swipe is, and how fast a shorter one has to be: in px, ms, px and px a second. */
-export const USUAL: Tuning = { slop: 12, hold: 500, swipe: 60, flick: 500 };
+export type Tuning = Required<Omit<TouchTuning, "show">>;
+/**
+ * How far a tap may move and how long a hold is, how far a swipe is, and how fast a shorter one has to be: in px, ms, px and px a second. Then
+ * within how many ms fingers have to come to be one touch, and how many ms ahead one is guessed where it is only drawn.
+ */
+export const USUAL: Tuning = { slop: 12, hold: 500, swipe: 60, flick: 500, together: 120, predict: 16 };
 export const tuningOf = (touch: TouchTuning | undefined): Tuning => ({ ...USUAL, ...touch });
 
-/** Fingers that come within so many ms are one touch. */
-const TOGETHER = 120;
 /** A swipe takes no longer than this, in ms, */
 const LONG = 900;
 /** unless it goes along so much of the page's width. */
@@ -73,11 +74,11 @@ export class Strokes {
    * Gives how many fingers there are in this touch, when they came together. `isFirst`: no other one is there now, so what wasn't heard to
    * go is forgotten.
    */
-  down(id: number, from: Point, at: number, isFirst: boolean): number {
+  down(id: number, from: Point, at: number, { together }: Tuning, isFirst: boolean): number {
     if (isFirst) this.#down.clear();
     if (this.#down.size === 0) [this.#all, this.#isApart, this.#isLost] = [[], false, false];
     this.#down.add(id);
-    if (at - (this.#all[0]?.at ?? at) > TOGETHER) this.#isApart = true;
+    if (at - (this.#all[0]?.at ?? at) > together) this.#isApart = true;
     if (!this.#isApart) this.#all.push({ id, from, to: from, at, ms: 0 });
     return this.#isApart ? 1 : this.#all.length;
   }

@@ -28,6 +28,8 @@
 }
 
 .group {
+  /* Under the head, which stays. */
+  scroll-margin-top: 56px;
   display: grid;
   gap: 12px;
   padding: 16px;

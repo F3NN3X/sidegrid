@@ -16677,11 +16677,16 @@
             "wrong",
             "elsewhere"
           ],
-          "description": "With each one, also the same again, every finger there was is gone without having gone up. missing: it isn't plugged in. wrong: it can't be read. elsewhere: another page of this display has its fingers, which is the one that was opened last."
+          "description": "With each one, also the same again, every finger there was is gone without having gone up. missing: it isn't plugged in. wrong: it can't be read. elsewhere: another page has its fingers. That is the one of this display that was opened last, or one of another display whose touch is set up with it."
         },
         "why": {
           "type": "string",
           "description": "With wrong: a sentence for the user."
+        },
+        "since": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "With missing and wrong: since when that has been so, in milliseconds since 1970."
         },
         "width": {
           "type": "number",
@@ -18088,6 +18093,10 @@
           "minimum": 0,
           "description": "How many pages of this display are open. Only the one that was opened last hears a touchscreen over USB."
         },
+        "far": {
+          "type": "boolean",
+          "description": "They are all on other devices than the PC that runs Sidegrid, so none hears a touchscreen over USB."
+        },
         "touches": {
           "type": "array",
           "description": "What was touched since the answer before this one, at the step that is shown.",
@@ -18182,6 +18191,11 @@
               "why": {
                 "type": "string",
                 "description": "With wrong: a sentence for the user."
+              },
+              "since": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "As WirePanel has it."
               }
             },
             "required": [

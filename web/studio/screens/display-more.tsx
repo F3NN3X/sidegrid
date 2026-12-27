@@ -62,6 +62,14 @@ const FINGERS = [
   { key: "hold", label: "A hold takes (ms)", min: 150, max: 3000 },
   { key: "swipe", label: "A swipe is this far (px)", min: 10, max: 1000 },
   { key: "flick", label: "A flick is this fast (px a second)", min: 50, max: 5000 },
+  { key: "together", label: "Fingers this close in time are one touch (ms)", min: 0, max: 500 },
+  {
+    key: "predict",
+    label: "A finger is guessed ahead by (ms)",
+    hint: "Only for what is drawn, such as the dots.",
+    min: 0,
+    max: 60,
+  },
 ] as const;
 const SHOWN = [
   { key: "dots", label: "Show dots under fingers" },
@@ -72,7 +80,7 @@ const SHOWN = [
 const count = (all: object) => Object.values(all).filter((one) => one !== undefined).length;
 
 function Fingers({ touch = {}, put }: { touch?: TouchTuning; put: Put }) {
-  const { slop, hold, swipe, flick, show = [] } = touch;
+  const { show = [], ...numbers } = touch;
   const change = (more: TouchTuning) => {
     const next = { ...touch, ...more };
     put({ touch: count(next) > 0 ? next : undefined });
@@ -82,7 +90,7 @@ function Fingers({ touch = {}, put }: { touch?: TouchTuning; put: Put }) {
     change({ show: next.length > 0 ? (next as TouchTuning["show"]) : undefined });
   };
   return (
-    <Fold id="display.touch" title="How fingers are read" changed={count({ slop, hold, swipe, flick }) + show.length}>
+    <Fold id="display.touch" title="How fingers are read" changed={count(numbers) + show.length}>
       {FINGERS.map(({ key, ...rest }) => (
         <Amount
           key={key}
