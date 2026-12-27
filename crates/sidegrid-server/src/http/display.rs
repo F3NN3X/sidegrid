@@ -301,7 +301,11 @@ pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body:
             return Err(not_on_it());
         }
         if !is_on(&shared, &caller, &command) {
-            let say = "This is switched off, in the settings or for this display.";
+            let say = if command.starts_with("deck.") {
+                "This display may not press Stream Deck keys. Turn it on in Sidegrid, under Screens, at this display."
+            } else {
+                "This is switched off, in the settings or for this display."
+            };
             return Err(Wrong::new(StatusCode::FORBIDDEN, "off", say));
         }
     }
