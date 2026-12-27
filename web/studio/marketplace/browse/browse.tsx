@@ -5,9 +5,10 @@ import { Choice } from "../../../ui/choice.tsx";
 import { Text } from "../../../ui/field.tsx";
 import { Empty, Note } from "../../../ui/note.tsx";
 import { Segments } from "../../../ui/segments.tsx";
+import { useWhen } from "../../draw/when.ts";
 import { go } from "../../frame/address.ts";
 import { beside } from "../../pick/beside.ts";
-import { KINDS, whenHeard } from "../words.ts";
+import { KINDS } from "../words.ts";
 import styles from "./browse.module.css";
 import { found, type Mine, type Sort } from "./find.ts";
 import { NoneOwn } from "./none.tsx";
@@ -48,6 +49,7 @@ const NONE: readonly string[] = [];
 
 /** What there is on Themely, as pictures, with a search over it. */
 export function Browse(props: Props) {
+  const when = useWhen();
   const { market, mine, account, kind, asked, onAsked, isAsking, onAgain, onSignIn, chosen, onChoose, children } =
     props;
   const box = useRef<HTMLDivElement>(null);
@@ -110,7 +112,7 @@ export function Browse(props: Props) {
       {market.say && (
         <Note kind="alert">
           <p>{market.say}</p>
-          {market.asked !== undefined && <p>{`What you see is from ${whenHeard(market.asked)}.`}</p>}
+          {market.asked !== undefined && <p>{`What you see is from ${when(market.asked)}.`}</p>}
         </Note>
       )}
       {market.old && (

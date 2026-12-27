@@ -89,7 +89,7 @@ impl Log {
 pub fn say(text: &str) {
     let _ = writeln!(std::io::stderr(), "{text}");
     if let Some(log) = LOG.get() {
-        let line = format!("{} {text}\n", clock::iso(clock::now()));
+        let line = format!("{} {text}\n", clock::iso_here(clock::now()));
         log.lock()
             .unwrap_or_else(PoisonError::into_inner)
             .write(&line);

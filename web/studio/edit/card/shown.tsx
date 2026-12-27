@@ -9,9 +9,10 @@ import { Line } from "../../form/line.tsx";
 import { Ordered } from "../../form/ordered.tsx";
 import { orNone, put } from "./changes.ts";
 import type { SetCard } from "./panel.tsx";
+import { partsOn } from "./parts.ts";
 import styles from "./shown.module.css";
 import { ValueFields } from "./value.tsx";
-import { LISTS, type Shown, shownOn } from "./values.ts";
+import { type Shown, shownOn } from "./values.ts";
 
 interface Props {
   card: Card;
@@ -19,19 +20,9 @@ interface Props {
   setCard: SetCard;
 }
 
-/** Every object in a widget's file. */
-function* objects(node: unknown): Generator<Record<string, unknown>> {
-  if (!node || typeof node !== "object") return;
-  if (!Array.isArray(node)) yield node as Record<string, unknown>;
-  for (const one of Object.values(node)) yield* objects(one);
-}
-
-/** The parts that can be left out, by id: those the card would have without any left out. */
-function partsOf(widget: Widget | undefined): Map<string, string> {
-  const all = new Map<string, string>();
-  for (const { id, optional } of objects([widget?.view, widget?.layouts, widget?.details]))
-    if (typeof id === "string" && typeof optional === "string" && !all.has(id)) all.set(id, optional);
-  return all;
+interface Box {
+  width: number;
+  height: number;
 }
 
 const USUAL = "";
@@ -44,23 +35,31 @@ const LONG = [
 ];
 
 /** What is on the card and what isn't, and what a long list does. */
-export function Parts({ card: { hide = [], overflow }, widget, setCard }: Props) {
-  const parts = partsOf(widget);
-  const hasList = [...objects([widget?.view, widget?.layouts])].some((one) => LISTS.some((kind) => kind in one));
+export function Parts({ card, widget, setCard, box }: Props & { box: Box }) {
+  const { overflow } = card;
+  const { names } = useFormAround();
+  const { width, height } = box;
+  const read = useCallback(
+    (look: Look) => partsOn(card, widget, { width, height }, names, look),
+    [card, widget, width, height, names],
+  );
+  const { parts, gone, hasList } = useRead(read);
+  if (parts.length === 0 && gone.length === 0 && !hasList && overflow === undefined) return null;
   // One that isn't among them stays left out until the user takes it back.
-  const gone = hide.filter((id) => !parts.has(id)).map((id): [string, string] => [id, `${id} isn't there any more`]);
-  if (parts.size === 0 && gone.length === 0 && !hasList && overflow === undefined) return null;
-  const show = (id: string, isOn: boolean) =>
+  const lost = gone.map((id) => ({ title: `${id} isn't there any more`, ids: [id], isShown: false }));
+  const show = (ids: readonly string[], isOn: boolean) =>
     setCard((now) => {
-      const others = (now.hide ?? []).filter((one) => one !== id);
-      return put(now, "hide", isOn ? (others.length > 0 ? others : undefined) : [...others, id]);
+      const others = (now.hide ?? []).filter((one) => !ids.includes(one));
+      return put(now, "hide", isOn ? (others.length > 0 ? others : undefined) : [...others, ids[0] as string]);
     });
+  const all = [...parts, ...lost];
+  const changed = all.filter(({ isShown }) => !isShown).length + (overflow === undefined ? 0 : 1);
   return (
-    <Fold id="card.parts" title="What is on it" changed={hide.length + (overflow === undefined ? 0 : 1)}>
-      {parts.size + gone.length > 0 && (
+    <Fold id="card.parts" title="What is on it" changed={changed}>
+      {all.length > 0 && (
         <div className={styles.parts}>
-          {[...parts, ...gone].map(([id, title]) => (
-            <Tick key={id} checked={!hide.includes(id)} onChange={({ target }) => show(id, target.checked)}>
+          {all.map(({ title, ids, isShown }) => (
+            <Tick key={title} checked={isShown} onChange={({ target }) => show(ids, target.checked)}>
               {title}
             </Tick>
           ))}
@@ -82,7 +81,7 @@ export function Parts({ card: { hide = [], overflow }, widget, setCard }: Props)
 }
 
 /** Each number on the card, to be told otherwise there. */
-export function Values({ card, widget, setCard, box }: Props & { box: { width: number; height: number } }) {
+export function Values({ card, widget, setCard, box }: Props & { box: Box }) {
   const changed = Object.keys(card.values ?? {}).length;
   return (
     <Fold id="card.values" title="Units, limits and names of values" changed={changed}>

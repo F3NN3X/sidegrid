@@ -33,7 +33,7 @@ interface Props {
 /** So many times as wide as high, and it has a line of its own. */
 const WIDE = 3.6;
 /** One that is smaller than so many times its size shows its beginning instead: nothing of it could be told apart. */
-const [LEAST, LEAST_WIDE] = [0.2, 0.5];
+const [LEAST, LEAST_WIDE] = [0.16, 0.5];
 /** In px. A high one is narrower than there is room for. */
 const HIGHEST = 150;
 /** More than so many push away what comes after them, so the others wait until somebody asks. */

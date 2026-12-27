@@ -139,6 +139,7 @@ export function Preview(props: Props) {
 
   const { size } = screen;
   const k = Math.min(1, Math.max(LEAST, width / size.width));
+  const isCut = width > 0 && size.width * k > width + 1;
   const edge = island.edge ?? "top";
   const style = { width: size.width * k, height: size.height * k, "--k": k } as CSSProperties;
   return (
@@ -194,6 +195,7 @@ export function Preview(props: Props) {
           </div>
         )}
       </div>
+      {isCut && <small className={styles.dim}>Only the part of the page round the island is shown.</small>}
       {island.off && <small className={styles.dim}>The island is off: this is how it would look.</small>}
       {isMadeUp && <small className={styles.dim}>These values are made up: it isn't true now.</small>}
     </section>

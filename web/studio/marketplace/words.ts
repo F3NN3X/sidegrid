@@ -28,13 +28,3 @@ export function priceOf({ shown }: WireMarketPackage): string | undefined {
     return `${amount} ${currency}`;
   }
 }
-
-const day = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
-const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-export const whenHeard = (asked: number) => when.format(asked);
-
-/** Undefined: it is no time. */
-export function dayOf(at: string | undefined): string | undefined {
-  const time = Date.parse(at ?? "");
-  return Number.isNaN(time) ? undefined : day.format(time);
-}

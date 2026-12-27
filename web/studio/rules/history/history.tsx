@@ -1,11 +1,11 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Button } from "../../../ui/button.tsx";
 import { Dot } from "../../../ui/dot.tsx";
 import { Field } from "../../../ui/field.tsx";
 import { Empty } from "../../../ui/note.tsx";
 import { Segments } from "../../../ui/segments.tsx";
 import { Switch } from "../../../ui/switch.tsx";
-import { useAround } from "../../draw/around.ts";
+import { useWhen } from "../../draw/when.ts";
 import { useFile } from "../../files/use.ts";
 import { go } from "../../frame/address.ts";
 import { Layout } from "../../frame/layout.tsx";
@@ -29,14 +29,10 @@ export function HistoryTab() {
   const { file: _, doc } = useFile("alerts", undefined, NONE);
   const said = useAlertsNow("");
   const words = useWords();
-  const hour12 = useAround()?.units?.clock === "12";
+  const when = useWhen();
   const [how, setHow] = useState<How>("all");
   const [tries, setTries] = useState(false);
-  const when = useMemo(
-    () => new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", hour12 }),
-    [hour12],
-  );
-  const timeOf = (at: number) => when.format(at);
+  const timeOf = (at: number) => when(at) ?? "";
   const all = said === "gone" ? undefined : said?.history;
   const shown = all?.filter((row) => (tries || !row.test) && (how === "all" || row.severity === how)) ?? [];
   const isThere = new Set(doc?.alerts.map(({ id }) => id));

@@ -1,3 +1,5 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { button, LONG, range, text } from "../made-up.mjs";
 
 const card = (id, widget, at, settings) => ({ id, widget: `sidegrid/${widget}`, at, ...(settings && { settings }) });
@@ -400,6 +402,22 @@ const pagesDrawn = async (p) => {
 };
 const none = { widgets: [], themes: [], screens: [], commands: [], units: {}, scripts: false };
 
+/** Two pages, and nothing on the first that leads to the other. */
+const pages = [
+  { id: "main", title: "Main", cards: [card("clock", "clock", [0, 0, 6, 12])] },
+  { id: "two", title: "Page 2", cards: [] },
+];
+const stuck = screen("Two pages", pages, { pinned: [] });
+let barsFile;
+/** Displays from before there were dots on each new one, one for each of those screens. */
+const bars = (folder) => {
+  barsFile = join(folder, "state/displays.json");
+  const one = (id, title) => ({ id, title, kind: "page", screen: `mine/${id}` });
+  const displays = [one("stuck", "Example bar"), one("unstuck", "Example tablet")];
+  writeFileSync(barsFile, JSON.stringify({ format: 1, displays }));
+};
+const barsNow = () => JSON.parse(readFileSync(barsFile, "utf8")).displays;
+
 export const states = [
   { name: "usual", at: "edit/usual/main", files: { "screens/usual": usual }, until: drawn },
   { name: "chosen", at: "edit/usual/main", until: drawn, act: choose("Clock") },
@@ -435,6 +453,23 @@ export const states = [
       await p.getByRole("menuitem", { name: "Remove" }).click();
     },
     open: (p) => text("Not on the displays yet")(p).click(),
+  },
+  { name: "no-way", at: "edit/stuck/main", files: { "screens/stuck": stuck }, before: bars, until: drawn },
+  {
+    // On a display of its own: it is really pressed.
+    name: "no-way-on",
+    at: "edit/unstuck/main",
+    files: { "screens/unstuck": stuck },
+    until: drawn,
+    async act(p) {
+      const press = button(p, "Turn on page dots and swiping");
+      const isOn = () => barsNow().find(({ id }) => id === "unstuck").dots === true;
+      // The second window finds it on.
+      if (!isOn()) await press.click();
+      await press.waitFor({ state: "detached" });
+      for (let i = 0; i < 40 && !isOn(); i++) await p.waitForTimeout(100);
+      if (!isOn()) throw new Error("the display has no dots in its file");
+    },
   },
   {
     name: "ways",

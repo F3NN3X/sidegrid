@@ -28,6 +28,18 @@ export async function look() {
   }
 }
 
+/** How long it is looked again for what somebody just changed, and how often, in milliseconds. */
+const [SOON, STEP] = [2500, 250];
+
+/** Looks until this is so of them. It takes a moment until the server has made of a saved file what the displays show, and some never say it. */
+export async function lookUntil(isSo: (displays: readonly WireDisplay[]) => boolean) {
+  for (const end = Date.now() + SOON; ; ) {
+    await look();
+    if (!Array.isArray(displays) || isSo(displays as WireDisplay[]) || Date.now() > end) return;
+    await new Promise((done) => setTimeout(done, STEP));
+  }
+}
+
 function begin() {
   let isThere = false;
   const stop = onServer(() => {

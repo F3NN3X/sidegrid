@@ -241,7 +241,13 @@ export function Pages({ edit }: { edit: Editing }) {
             ),
           )}
         </fieldset>
-        <Button kind="bare" icon="plus" tip="New page" disabled={pages.length >= MOST_PAGES} onClick={add} />
+        <Button
+          kind="bare"
+          icon="plus"
+          tip={pages.length < MOST_PAGES ? "New page" : `A screen has ${MOST_PAGES} pages at most`}
+          disabled={pages.length >= MOST_PAGES}
+          onClick={add}
+        />
         <Button
           ref={opener}
           kind="bare"
