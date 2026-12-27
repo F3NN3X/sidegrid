@@ -1,6 +1,7 @@
 {
   "wrong": [],
   "layouts": [
+    "agenda: tall is not drawn",
     "batteries: narrow is not drawn",
     "batteries: narrow-single is not drawn",
     "fps: low is not drawn",
