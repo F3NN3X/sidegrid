@@ -69,7 +69,7 @@ For that the touchscreen needs the driver **WinUSB**. Sidegrid installs no drive
 
 The set-up goes on by itself once the touchscreen is ready.
 
-If Zadig lists this ID more than once, with "(Interface 0)" and so on behind the name, choose none of those: Sidegrid can't read a single part. In the menu **Options**, turn off **Ignore Hubs or Composite Parents**, and choose the one with this ID and "(Composite Parent)" behind the name. All else that the device does in Windows, such as its pen or its keys, then stops too. If a part has the driver already, the set-up says so, and gives it back first.
+Many touchscreens are several devices in one, and Zadig then lists the same ID more than once. The set-up sees that and says so in its steps. For such a one, turn **off** **Ignore Hubs or Composite Parents** in the menu **Options** too, and choose the one with "(Composite Parent)" behind its name. Choose none with "(Interface 0)" and so on: Sidegrid can't read a single part. If a part got the driver by mistake, do the steps once more with the right one. All else that the device does in Windows, such as its pen or its keys, then stops too.
 
 > [!WARNING]
 > Choose no other device. A keyboard or a mouse that gets this driver stops working at once.
