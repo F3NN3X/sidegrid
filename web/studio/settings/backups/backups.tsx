@@ -4,12 +4,13 @@ import { Ask } from "../../../ui/ask.tsx";
 import { Button } from "../../../ui/button.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { Rows, Row as Thing } from "../../../ui/rows.tsx";
+import { useWhen } from "../../draw/when.ts";
 import { say } from "../../frame/messages.tsx";
 import { inWords } from "../../frame/save-as.ts";
 import { FromFile } from "../../pick/backup/from-file.tsx";
 import { make, remove, saveElsewhere, useBackups } from "../../pick/backup/list.ts";
 import { PutBack } from "../../pick/backup/put-back.tsx";
-import { insideOf, madeAt, WHY } from "../../pick/backup/words.ts";
+import { insideOf, WHY } from "../../pick/backup/words.ts";
 import { Part } from "../part.tsx";
 import type { Row } from "../rows.ts";
 
@@ -68,7 +69,8 @@ function One({ backup, onPutBack }: { backup: WireBackupFile; onPutBack: () => v
   const { inside, problem } = backup;
   const isLast = last === backup.name;
   const isBusy = doing !== undefined;
-  const at = madeAt(backup);
+  const when = useWhen();
+  const at = when(backup.made) ?? backup.made;
   // The one that was just made or brought here is seen, wherever the list was.
   useEffect(() => {
     if (isLast) own.current?.scrollIntoView({ block: "nearest" });

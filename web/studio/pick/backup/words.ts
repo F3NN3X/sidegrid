@@ -1,12 +1,5 @@
 import type { WireBackupCounts, WireBackupFile } from "../../../formats/types.ts";
 
-const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-
-export const madeAt = ({ made }: WireBackupFile) => {
-  const at = new Date(made);
-  return Number.isNaN(at.getTime()) ? made : when.format(at);
-};
-
 export const WHY: Record<WireBackupFile["why"], string> = {
   you: "You made it",
   update: "Before an update",

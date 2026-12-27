@@ -2,10 +2,10 @@ import type { WireMarketUpdates } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Field } from "../../../ui/field.tsx";
 import { Switch } from "../../../ui/switch.tsx";
+import { useWhen } from "../../draw/when.ts";
 import { orNone, put } from "../../files/fields.ts";
 import { useFile } from "../../files/use.ts";
 import { lookNow } from "../../frame/package-updates.ts";
-import { whenHeard } from "../words.ts";
 import styles from "./news.module.css";
 
 /** How all of them stand together. What is wrong with one is said at that one. */
@@ -27,6 +27,7 @@ export function News({ told }: { told: WireMarketUpdates }) {
   const { doc, file } = useFile("settings");
   const { looking, stopped, asked, done } = told;
   const how = sentence(told);
+  const when = useWhen();
   return (
     <section className={styles.news} aria-label="Newer versions" data-help="packages/a-newer-one">
       <div className={styles.now}>
@@ -37,7 +38,7 @@ export function News({ told }: { told: WireMarketUpdates }) {
             </p>
           )}
           {how && <p>{how}</p>}
-          {asked !== undefined && <small>{`Themely was last heard on ${whenHeard(asked)}.`}</small>}
+          {asked !== undefined && <small>{`Themely was last heard on ${when(asked)}.`}</small>}
         </div>
         <Button disabled={looking} onClick={() => void lookNow()}>
           Look now
@@ -61,7 +62,7 @@ export function News({ told }: { told: WireMarketUpdates }) {
           <ul>
             {done.map(({ id, title, before, version, at }) => (
               <li key={`${id} ${at}`}>
-                {`${title}, from ${before} to ${version}`} <small>{whenHeard(at)}</small>
+                {`${title}, from ${before} to ${version}`} <small>{when(at)}</small>
               </li>
             ))}
           </ul>

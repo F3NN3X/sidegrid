@@ -5,6 +5,7 @@ import { Details, Group } from "../../../ui/details.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
 import { Icon } from "../../../ui/icon.tsx";
 import { Note } from "../../../ui/note.tsx";
+import { useWhen } from "../../draw/when.ts";
 import { go } from "../../frame/address.ts";
 import { Inside } from "../../frame/open/inside.tsx";
 import { MayList } from "../../frame/open/package-question.tsx";
@@ -13,7 +14,7 @@ import { Paid } from "../account/paid.tsx";
 import { canGet } from "../account/standing.ts";
 import type { Account } from "../account/use-account.ts";
 import { GET, isPaid, toGet } from "../market.ts";
-import { dayOf, downloadsOf, iconOf, KINDS, priceOf } from "../words.ts";
+import { downloadsOf, iconOf, KINDS, priceOf } from "../words.ts";
 import styles from "./details.module.css";
 import type { Mine } from "./find.ts";
 import { Picture } from "./picture.tsx";
@@ -80,11 +81,12 @@ function Pictures({ one }: { one: WireMarketPackage }) {
 }
 
 function Changes({ changes }: { changes: NonNullable<WireMarketPackage["shown"]>["changes"] }) {
+  const when = useWhen();
   const list = (some: typeof changes) => (
     <ul className={styles.changes}>
       {some.map(({ version, text, at }) => (
         <li key={version}>
-          <b>{version}</b> <small>{dayOf(at)}</small>
+          <b>{version}</b> <small>{when(at, "day")}</small>
           <p className={styles.written}>{text}</p>
         </li>
       ))}
@@ -122,6 +124,7 @@ interface Props {
 
 /** One package on Themely, with all there is to say of it before it is installed. */
 export function PackageDetails({ one, market, mine, account, onGet, onTry, onSignIn, onScreens, onClose }: Props) {
+  const when = useWhen();
   const { id, title, version, publisher, verified, shown } = one;
   const own = mine.get(id);
   const isHere = own !== undefined && own.state !== "missing";
@@ -129,7 +132,7 @@ export function PackageDetails({ one, market, mine, account, onGet, onTry, onSig
   const price = priceOf(one);
   const screens = own?.state === "ok" ? (own.inside?.screens.length ?? 0) : 0;
   const goesBy = shown?.author && shown.author.toLowerCase() !== publisher.toLowerCase() ? shown.author : undefined;
-  const released = dayOf(shown?.released);
+  const released = when(shown?.released, "day");
   const facts = [
     shown?.rating && `${shown.rating.average.toFixed(1)} of 5 stars from ${shown.rating.count}`,
     shown?.downloads !== undefined && downloadsOf(shown.downloads),
