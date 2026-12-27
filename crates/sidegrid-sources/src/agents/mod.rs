@@ -237,14 +237,16 @@ struct Direct<'a> {
     context: &'a Context,
     home: &'a Path,
     turn: &'a mut direct::Turn,
-    /// The request that is out. Codex is told to end when this goes.
-    out: Option<Pin<Box<dyn Future<Output = Asked> + Send>>>,
     /// What there is to say of the last one.
     note: Option<String>,
+    /// The request that is out. Codex is told to end when this goes.
+    out: Option<Pin<Box<dyn Future<Output = Asked> + Send>>>,
 }
 
 impl<'a> Direct<'a> {
     fn new(agent: Agent, context: &'a Context, home: &'a Path, turn: &'a mut direct::Turn) -> Self {
+        // What was said before this is over.
+        context.agent_says(agent, None);
         Self {
             agent,
             context,
@@ -264,11 +266,10 @@ impl<'a> Direct<'a> {
         names.into_iter().any(has)
     }
 
+    /// Tells it each time: whoever switched it off and on has nothing of what was said before.
     fn say(&mut self, note: Option<String>) {
-        if self.note != note {
-            self.context.agent_says(self.agent, note.as_deref());
-            self.note = note;
-        }
+        self.context.agent_says(self.agent, note.as_deref());
+        self.note = note;
     }
 
     fn ask(&self) -> Pin<Box<dyn Future<Output = Asked> + Send>> {
@@ -278,7 +279,10 @@ impl<'a> Direct<'a> {
                 let net = Net::shared().map_err(direct::Not::Now)?;
                 direct::ask(&net, home, now()).await
             }),
-            Agent::Codex => Box::pin(app_server::ask(home)),
+            Agent::Codex => {
+                let program = self.context.codex().unwrap_or_default();
+                Box::pin(app_server::ask(program))
+            }
         }
     }
 

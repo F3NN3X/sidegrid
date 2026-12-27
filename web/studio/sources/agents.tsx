@@ -365,7 +365,7 @@ export function Agents() {
           <CodexLimits
             limits={known.codex}
             busy={busy}
-            turn={(limits) => put("/api/agents/limits", { on: limits, agent: "codex" })}
+            turn={(limits) => put("/api/agents/limits", { on: limits, agent: "codex", file: known.codex.file })}
           />
         )}
         <Answers answers={known.answers} />

@@ -88,7 +88,8 @@ impl Drop for Home {
 }
 
 fn switch(studio: &Studio, on: bool) {
-    let body = json!({ "on": on, "agent": "codex" });
+    let shown = studio.get("/api/agents")["codex"]["file"].clone();
+    let body = json!({ "on": on, "agent": "codex", "file": shown });
     assert_eq!(studio.ask("PUT", "/api/agents/limits", &body).0, 200);
 }
 
@@ -108,6 +109,9 @@ fn codex_is_asked_only_when_that_is_on_and_ends_for_sure() {
     studio.value("agents.limits", &is_from_records);
     assert_eq!(home.asked(), "", "nothing was started");
 
+    // Only the one that was shown is ever started.
+    let other = json!({ "on": true, "agent": "codex", "file": r"C:\Windows\notepad.exe" });
+    assert_eq!(studio.ask("PUT", "/api/agents/limits", &other).0, 409);
     switch(&studio, true);
     studio.value("agents.limits", &|all: &Value| {
         all[0]["used"] == 25 && all[0]["as-of"].is_null()
@@ -148,5 +152,9 @@ fn the_last_session_stays_when_codex_has_no_answer() {
     studio.wait("it is told to end", || {
         home.asked().ends_with("the end\n").then_some(())
     });
+    // Switched off and on, it is asked again only when its time comes, and until then nothing old is said of it.
+    switch(&studio, false);
+    switch(&studio, true);
+    assert_eq!(studio.get("/api/agents")["codex"]["say"], Value::Null);
     drop(page);
 }

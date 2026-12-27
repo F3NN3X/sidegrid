@@ -12058,6 +12058,10 @@ export interface WireSwitchAgentLimits {
    * Left out: Claude.
    */
   agent?: "claude" | "codex";
+  /**
+   * Of Codex, to switch it on: the program that was shown. No other one is started.
+   */
+  file?: string;
 }
 /**
  * The body of PUT /api/agents. off: every line of Sidegrid goes out of the files again.

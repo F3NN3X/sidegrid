@@ -14,6 +14,10 @@
         "codex"
       ],
       "description": "Left out: Claude."
+    },
+    "file": {
+      "type": "string",
+      "description": "Of Codex, to switch it on: the program that was shown. No other one is started."
     }
   },
   "required": [

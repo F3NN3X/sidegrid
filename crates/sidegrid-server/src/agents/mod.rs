@@ -12,7 +12,7 @@ pub use requests::{End, Over, Requests, Waiting};
 
 use crate::came::Came;
 use crate::store::{Store, disk};
-use crate::values::Values;
+use crate::values::{AskedFor, Values};
 use lines::Start;
 use log::Answers;
 use serde_json::{Value, json};
@@ -23,6 +23,7 @@ use sidegrid_agent::{Agent, Said, home, key, shell};
 use sidegrid_sources::agents::{SAID, codex_program, login_file};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
+use std::time::{Duration, Instant};
 use switch::{Is, Kept, Seen, Switch};
 
 const NO_PROGRAM: &str =
@@ -38,7 +39,12 @@ pub struct Agents {
     /// What the program and we know each other by. None while it is switched off, and then nobody is it.
     key: RwLock<Option<Key>>,
     pub answers: Answers,
+    /// Where Codex was found, and when that was looked for.
+    found: Mutex<Option<(Instant, Option<PathBuf>)>>,
 }
+
+/// So long it is taken to be where it was found.
+const LOOKS: Duration = Duration::from_secs(60);
 
 /// Why it wasn't switched.
 #[derive(Debug)]
@@ -64,6 +70,13 @@ fn switch(root: &Path, before: Option<PathBuf>) -> Switch {
     }
 }
 
+/// The folders in which Windows looks for a program. A debug build has none, as it has no user's folder of its own accord: neither a test nor a
+/// try ever comes near the Codex that somebody works with.
+fn path() -> Vec<PathBuf> {
+    let path = std::env::var_os("PATH").filter(|_| !cfg!(debug_assertions));
+    path.iter().flat_map(std::env::split_paths).collect()
+}
+
 fn read(bytes: Option<Vec<u8>>) -> Kept {
     let kept = bytes.and_then(|b| serde_json::from_slice(&b).ok());
     kept.unwrap_or_default()
@@ -83,6 +96,7 @@ impl Agents {
             values,
             key: RwLock::default(),
             answers: Answers::default(),
+            found: Mutex::default(),
         };
         if kept.on && agents.begin(kept.asked()).is_err() {
             crate::log::say("the coding agents are switched on, but there is no key for them");
@@ -91,7 +105,7 @@ impl Agents {
     }
 
     /// Has a key for the program, and the source read.
-    fn begin(&self, limits: Vec<Agent>) -> Result<(), String> {
+    fn begin(&self, limits: AskedFor) -> Result<(), String> {
         let Some(home) = self.switch.home.clone() else {
             return Ok(());
         };
@@ -112,7 +126,7 @@ impl Agents {
 
     fn end(&self) {
         *self.key.write().unwrap_or_else(PoisonError::into_inner) = None;
-        self.values.set_agents(None, Vec::new());
+        self.values.set_agents(None, AskedFor::default());
         let _ = self.store.remove_own_file(key::NAME);
     }
 
@@ -161,16 +175,41 @@ impl Agents {
         Agent::ALL.into_iter().map(look).collect()
     }
 
+    /// The Codex that would be asked, when that can be switched on and isn't. It looks in many folders, so it is never called while
+    /// something is locked.
+    fn codex(&self) -> Option<PathBuf> {
+        {
+            let kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
+            if !kept.on || kept.codex.is_some() {
+                return None;
+            }
+        }
+        let home = self.switch.home.as_ref()?;
+        let known = self
+            .found
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        if let Some((_, found)) = known.filter(|(at, _)| at.elapsed() < LOOKS) {
+            return found;
+        }
+        let found = codex_program(&path(), home);
+        *self.found.lock().unwrap_or_else(PoisonError::into_inner) =
+            Some((Instant::now(), found.clone()));
+        found
+    }
+
     /// As `WireAgents`. It reads files, so it is never called from a task. The settings of the agents are only among them while this is
     /// switched on, or when somebody asks to see the lines.
     pub fn view(&self, with_lines: bool) -> Value {
+        let codex = self.codex();
         let kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
         if kept.on || with_lines {
-            return self.told(&kept, &[]);
+            return self.told(&kept, &[], codex);
         }
         let answers = self.answers.all(&self.store);
         let mut view = json!({ "on": false, "answers": answers });
-        self.with_limits(&mut view, &kept);
+        self.with_limits(&mut view, &kept, None);
         self.with_copies(view)
     }
 
@@ -183,16 +222,17 @@ impl Agents {
     }
 
     /// Whether the limits of each are asked for directly, how that goes, and which file is read or which program is started for it. Neither
-    /// is touched here.
-    fn with_limits(&self, view: &mut Value, kept: &Kept) {
+    /// is touched here. `codex` is the one that was found, as long as none is asked.
+    fn with_limits(&self, view: &mut Value, kept: &Kept, codex: Option<PathBuf>) {
         let asked = kept.asked();
-        for (agent, name) in [(Agent::Claude, "limits"), (Agent::Codex, "codex")] {
-            let on = asked.contains(&agent);
+        let claude = self.switch.home.as_deref().map(login_file);
+        let codex = asked.codex.clone().or(codex);
+        for (agent, name, file) in [
+            (Agent::Claude, "limits", claude),
+            (Agent::Codex, "codex", codex),
+        ] {
+            let on = asked.has(agent);
             let mut limits = json!({ "on": on });
-            let file = self.switch.home.as_ref().and_then(|home| match agent {
-                Agent::Claude => Some(login_file(home)),
-                Agent::Codex => codex_program(home),
-            });
             if let Some(file) = file {
                 limits["file"] = file.to_string_lossy().into();
             }
@@ -203,27 +243,48 @@ impl Agents {
         }
     }
 
-    /// Switches that for one of them. It goes with the rest when the agents are switched off, and doesn't come back by itself.
-    pub fn turn_limits(&self, agent: Agent, on: bool) -> Result<Value, NotSwitched> {
+    /// Switches that for one of them. It goes with the rest when the agents are switched off, and doesn't come back by itself. `shown` is the
+    /// program that somebody was told would be started: no other one is.
+    pub fn turn_limits(
+        &self,
+        agent: Agent,
+        on: bool,
+        shown: Option<&str>,
+    ) -> Result<Value, NotSwitched> {
+        let codex = self.codex();
         let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
         let why = |why: &str| NotSwitched::Why(why.to_string());
         if on && !kept.on {
             return Err(why("Switch the coding agents on first."));
         }
-        let was = std::mem::replace(kept.limits_of(agent), on);
+        let was = kept.asked();
+        let mut next = was.clone();
+        match agent {
+            Agent::Claude => next.claude = on,
+            Agent::Codex if !on => next.codex = None,
+            Agent::Codex => {
+                let program = was.codex.clone().or(codex);
+                let is_shown = |program: &PathBuf| shown == Some(&*program.to_string_lossy());
+                next.codex = Some(program.filter(is_shown).ok_or(NotSwitched::Changed)?);
+            }
+        }
+        kept.ask(next);
         if !on {
             // Whatever comes of saving it, nothing is asked from here on.
             self.set_limits(&kept);
         }
         let done = self.store.write_own_file(switch::NAME, &written(&kept));
         if done.is_err() {
-            *kept.limits_of(agent) = was && on;
+            if on {
+                kept.ask(was);
+            }
             return Err(why(
                 "This couldn't be saved. It is off until the next start.",
             ));
         }
         self.set_limits(&kept);
-        Ok(self.told(&kept, &[]))
+        drop(kept);
+        Ok(self.view(true))
     }
 
     fn set_limits(&self, kept: &Kept) {
@@ -231,7 +292,7 @@ impl Agents {
         self.values.set_agents(home, kept.asked());
     }
 
-    fn told(&self, kept: &Kept, why: &[(Agent, String)]) -> Value {
+    fn told(&self, kept: &Kept, why: &[(Agent, String)], codex: Option<PathBuf>) -> Value {
         let all = self.look(kept);
         let seen = stands_for(&all);
         let file = |mut one: Seen| {
@@ -244,7 +305,7 @@ impl Agents {
         let mut view = json!({
             "on": kept.on, "seen": seen, "files": files, "answers": self.answers.all(&self.store),
         });
-        self.with_limits(&mut view, kept);
+        self.with_limits(&mut view, kept, codex);
         self.with_copies(view)
     }
 
@@ -269,12 +330,13 @@ impl Agents {
             }
         }
         let was = std::mem::replace(&mut kept.on, on);
-        let limits = (kept.limits, kept.codex_limits);
-        kept.limits &= on;
-        kept.codex_limits &= on;
+        let limits = kept.asked();
+        if !on {
+            kept.ask(AskedFor::default());
+        }
         if let Err(say) = save(&kept) {
             kept.on = was;
-            (kept.limits, kept.codex_limits) = limits;
+            kept.ask(limits);
             return Err(NotSwitched::Why(say));
         }
         if on {
@@ -296,7 +358,10 @@ impl Agents {
             };
             not_done.extend(done.err().map(|why| (agent, why)));
         }
-        Ok(self.told(&kept, &not_done))
+        drop(kept);
+        let codex = self.codex();
+        let kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
+        Ok(self.told(&kept, &not_done, codex))
     }
 }
 
@@ -353,7 +418,7 @@ pub fn forget(root: &Path) -> Vec<String> {
     let file = root.join("state").join(switch::NAME);
     let mut kept = read(disk::read(root, &file).ok().flatten());
     kept.on = false;
-    (kept.limits, kept.codex_limits) = (false, false);
+    kept.ask(AskedFor::default());
     let save = |kept: &Kept| {
         let done = disk::write(root, &file, &written(kept));
         done.map_err(|e| format!("{} can't be written: {e}", file.display()))

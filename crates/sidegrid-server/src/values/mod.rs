@@ -60,6 +60,23 @@ const FULL_OF_ROWS: &str =
     "There are more rows in lists than can have a history, so some have none.";
 const FULL: &str = "There are more values than Sidegrid can hold, so the newest are left out.";
 
+/// Whose limits are asked for directly.
+#[derive(Default, Clone)]
+pub struct AskedFor {
+    pub claude: bool,
+    /// The program that is started for it.
+    pub codex: Option<PathBuf>,
+}
+
+impl AskedFor {
+    pub fn has(&self, agent: Agent) -> bool {
+        match agent {
+            Agent::Claude => self.claude,
+            Agent::Codex => self.codex.is_some(),
+        }
+    }
+}
+
 pub struct Values {
     held: Mutex<Held>,
     about: Arc<About>,
@@ -81,7 +98,7 @@ pub struct Values {
     /// The user's folder, once the coding agents are switched on.
     agents: Mutex<Option<PathBuf>>,
     /// Whose limits are asked for directly.
-    agent_limits: Mutex<Vec<Agent>>,
+    agent_limits: Mutex<AskedFor>,
     /// Why there are none of those now.
     agents_say: Mutex<HashMap<Agent, String>>,
     /// What the user connected, for the sources that need it.
@@ -224,8 +241,15 @@ impl Values {
     }
 
     /// Has the coding agents read, with the user's folder, or not any more; and the limits of these asked for directly.
-    pub fn set_agents(&self, home: Option<PathBuf>, limits: Vec<Agent>) {
-        *lock(&self.agent_limits) = if home.is_some() { limits } else { Vec::new() };
+    pub fn set_agents(&self, home: Option<PathBuf>, limits: AskedFor) {
+        let limits = if home.is_some() {
+            limits
+        } else {
+            AskedFor::default()
+        };
+        // What was said of one that isn't asked any more doesn't come back with it.
+        lock(&self.agents_say).retain(|agent, _| limits.has(*agent));
+        *lock(&self.agent_limits) = limits;
         *lock(&self.agents) = home;
         self.saved.changed();
     }
@@ -487,7 +511,11 @@ impl Host for Values {
     }
 
     fn agent_limits(&self, agent: Agent) -> bool {
-        lock(&self.agent_limits).contains(&agent)
+        lock(&self.agent_limits).has(agent)
+    }
+
+    fn codex(&self) -> Option<PathBuf> {
+        lock(&self.agent_limits).codex.clone()
     }
 
     fn agent_says(&self, agent: Agent, say: Option<&str>) {

@@ -16,7 +16,7 @@ const ARGS: [&str; 3] = ["-c", "features.plugins=false", "app-server"];
 /// How long all of it may take: Codex may have to renew its sign-in first.
 const LONGEST: Duration = Duration::from_secs(30);
 
-const NO_PROGRAM: &str = "Codex isn't found on this PC, so its limits can't be asked for.";
+const NO_PROGRAM: &str = "The Codex that you let Sidegrid start isn't there any more. Stop asking for its limits, and start it again.";
 const NO_LOGIN: &str = "Codex isn't signed in with a ChatGPT account, so it has no limits to tell. Sign in there first.";
 const TOO_OLD: &str = "This Codex can't tell its limits. Update Codex.";
 const OTHER_FORM: &str =
@@ -51,19 +51,15 @@ fn by_npm(folder: &Path) -> Vec<PathBuf> {
     beside.map(inside).into()
 }
 
-/// The folders in which Windows looks for a program. A debug build looks in none: a test or a try never starts the Codex that somebody
-/// works with.
-fn on_path() -> Vec<PathBuf> {
-    let path = std::env::var_os("PATH").filter(|_| !cfg!(debug_assertions));
-    let all = path.iter().flat_map(std::env::split_paths);
-    all.filter(|folder| folder.is_absolute()).collect()
-}
-
-/// The Codex that would be started. None: there is none.
-pub fn program(home: &Path) -> Option<PathBuf> {
-    let on_path = on_path().into_iter().flat_map(|folder| {
+/// The Codex that would be started: the first in these folders, which are those in which Windows looks for a program, and else where its
+/// installers put it below the user's folder. None: there is none. The caller says where to look, so a test or a try never finds the one
+/// that somebody works with.
+pub fn program(path: &[PathBuf], home: &Path) -> Option<PathBuf> {
+    // One that is named from where Sidegrid runs is another one each time.
+    let on_path = path.iter().filter(|folder| folder.is_absolute());
+    let on_path = on_path.flat_map(|folder| {
         let by_npm = if folder.join("codex.cmd").is_file() {
-            by_npm(&folder)
+            by_npm(folder)
         } else {
             Vec::new()
         };
@@ -119,7 +115,7 @@ fn refused(error: &Value) -> Not {
         error["message"].as_str().unwrap_or_default(),
     );
     if say.contains("authentication required") {
-        Not::Never(NO_LOGIN)
+        Not::SignedOut(NO_LOGIN)
     } else if code == -32601 || say.contains("unknown variant") {
         Not::Never(TOO_OLD)
     } else {
@@ -166,9 +162,11 @@ async fn talk(helper: &mut Helper) -> Result<Vec<Limit>, Not> {
 }
 
 /// Asks once. Codex is told to end when it has answered, when it takes too long, and when this is dropped.
-pub async fn ask(home: PathBuf) -> Result<Vec<Limit>, Not> {
+pub async fn ask(program: PathBuf) -> Result<Vec<Limit>, Not> {
     let start = move || {
-        let program = program(&home).ok_or(Not::Login(NO_PROGRAM))?;
+        if !program.is_file() {
+            return Err(Not::Login(NO_PROGRAM));
+        }
         Helper::start(&program, &ARGS).map_err(|e| {
             Not::Now(format!(
                 "Codex can't be started ({}). It is tried again later.",
@@ -202,4 +200,36 @@ fn an_answer_of_another_form_is_none() {
     assert!(of(json!({ "usedPercent": "25" })).is_none());
     assert!(of(json!({ "usedPercent": -1 })).is_none());
     assert!(limits(json!({ "limits": [] })).is_none());
+}
+
+#[test]
+fn codex_is_found_only_where_it_is_looked_for() {
+    let root = std::env::temp_dir().join(format!("sidegrid-find-codex-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let put = |file: PathBuf| {
+        std::fs::create_dir_all(file.parent().expect("a folder")).expect("made");
+        std::fs::write(&file, "").expect("written");
+        file
+    };
+    let [first, npm, home] = ["first", "npm", "home"].map(|name| root.join(name));
+    let path = [first.clone(), npm.clone()];
+    assert_eq!(program(&path, &home), None);
+    let installed = put(usual(&home)[0].clone());
+    assert_eq!(program(&path, &home), Some(installed.clone()));
+    // What npm has there counts only beside its command, in both of its shapes.
+    let [below, beside]: [PathBuf; 2] = by_npm(&npm).try_into().expect("two");
+    let beside = put(beside);
+    assert_eq!(program(&path, &home), Some(installed));
+    put(npm.join("codex.cmd"));
+    assert_eq!(program(&path, &home), Some(beside));
+    let below = put(below);
+    assert_eq!(program(&path, &home), Some(below));
+    let own = put(first.join("codex.exe"));
+    assert_eq!(program(&path, &home), Some(own));
+    assert_eq!(
+        program(&["first".into()], &root),
+        None,
+        "not from where it runs"
+    );
+    let _ = std::fs::remove_dir_all(&root);
 }

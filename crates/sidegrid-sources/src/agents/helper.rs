@@ -1,7 +1,7 @@
 //! A program that is started to be asked something, line by line, and that ends for sure: it is told so by the end of its input, it has a
 //! moment for that, and then Windows ends it with all it started. Windows does that too when Sidegrid itself is gone.
 #![allow(unsafe_code)]
-// The calls of a job object. Its handle is made here, nobody else has it, and every result is checked.
+// The calls of a job object, and those that let a program begin. Each handle is made here, nobody else has it, and every result is checked.
 use serde_json::Value;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
@@ -11,13 +11,18 @@ use std::process::{Child, ChildStdin, Command, Stdio};
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc;
 use windows::Win32::Foundation::HANDLE;
+use windows::Win32::System::Diagnostics::ToolHelp::{
+    CreateToolhelp32Snapshot, TH32CS_SNAPTHREAD, THREADENTRY32, Thread32First, Thread32Next,
+};
 use windows::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation,
     SetInformationJobObject,
 };
+use windows::Win32::System::Threading::{
+    CREATE_NO_WINDOW, CREATE_SUSPENDED, OpenThread, ResumeThread, THREAD_SUSPEND_RESUME,
+};
 
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 /// No line that is for us is ever longer.
 const LARGEST: u64 = 1024 * 1024;
 /// So many lines wait at most. Nobody asks for more than two answers.
@@ -59,6 +64,29 @@ impl Together {
     }
 }
 
+/// Lets a program begin that was started suspended. It has one thread then, and Rust doesn't give its handle away.
+fn begin(child: &Child) -> io::Result<()> {
+    // SAFETY: see above. The numbers outlive the calls, and say their own size.
+    unsafe {
+        let all = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0)?;
+        let all = OwnedHandle::from_raw_handle(all.0);
+        let mut one = THREADENTRY32 {
+            dwSize: size_of::<THREADENTRY32>() as u32,
+            ..Default::default()
+        };
+        Thread32First(HANDLE(all.as_raw_handle()), &mut one)?;
+        while one.th32OwnerProcessID != child.id() {
+            Thread32Next(HANDLE(all.as_raw_handle()), &mut one)?;
+        }
+        let thread = OpenThread(THREAD_SUSPEND_RESUME, false, one.th32ThreadID)?;
+        let thread = OwnedHandle::from_raw_handle(thread.0);
+        if ResumeThread(HANDLE(thread.as_raw_handle())) == u32::MAX {
+            return Err(io::Error::last_os_error());
+        }
+    }
+    Ok(())
+}
+
 pub struct Helper {
     /// None once it is told to end.
     running: Option<(Child, Together)>,
@@ -74,12 +102,13 @@ impl Helper {
         let mut child = Command::new(program)
             .args(args)
             .current_dir(program.parent().unwrap_or(program))
-            .creation_flags(CREATE_NO_WINDOW)
+            // It does nothing before it is in the job, so nothing that it starts gets away.
+            .creation_flags(CREATE_NO_WINDOW.0 | CREATE_SUSPENDED.0)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()?;
-        if let Err(why) = together.take(&child) {
+        if let Err(why) = together.take(&child).and_then(|()| begin(&child)) {
             let _ = child.kill();
             return Err(why);
         }

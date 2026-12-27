@@ -61,7 +61,9 @@ pub async fn switch_limits(State(shared): App, body: Bytes) -> Answer {
         Some(WireSwitchAgentLimitsAgent::Claude) | None => Agent::Claude,
     };
     let turned = work(shared, move |shared| {
-        shared.agents.turn_limits(agent, asked.on)
+        shared
+            .agents
+            .turn_limits(agent, asked.on, asked.file.as_deref())
     });
     let now = turned.await?.map_err(not_switched)?;
     Ok(json(StatusCode::OK, &now))

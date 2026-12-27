@@ -6,6 +6,7 @@ use super::of_1x;
 use super::text::Empty;
 use crate::pc::private_file;
 use crate::store::disk;
+use crate::values::AskedFor;
 use crate::{clock, log};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -20,8 +21,8 @@ pub struct Kept {
     pub on: bool,
     /// Claude's limits are asked for directly. Never without the first.
     pub limits: bool,
-    /// The same for Codex'.
-    pub codex_limits: bool,
+    /// The same for Codex': the program that is started for it, as it was shown when that was switched on.
+    pub codex: Option<PathBuf>,
     /// The files that have something of ours, by the id of the agent.
     files: BTreeMap<Agent, Written>,
     /// Where the lines of 1.x were taken out: the name of the copy from before that.
@@ -29,22 +30,16 @@ pub struct Kept {
 }
 
 impl Kept {
-    pub fn limits_of(&mut self, agent: Agent) -> &mut bool {
-        match agent {
-            Agent::Claude => &mut self.limits,
-            Agent::Codex => &mut self.codex_limits,
+    /// Whose limits are asked for directly.
+    pub fn asked(&self) -> AskedFor {
+        AskedFor {
+            claude: self.limits,
+            codex: self.codex.clone(),
         }
     }
 
-    /// Whose limits are asked for directly.
-    pub fn asked(&self) -> Vec<Agent> {
-        let all = [
-            (Agent::Claude, self.limits),
-            (Agent::Codex, self.codex_limits),
-        ];
-        all.into_iter()
-            .filter_map(|(agent, on)| on.then_some(agent))
-            .collect()
+    pub fn ask(&mut self, limits: AskedFor) {
+        (self.limits, self.codex) = (limits.claude, limits.codex);
     }
 }
 

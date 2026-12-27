@@ -52,17 +52,22 @@ pub enum Not {
     Now(String),
     /// What is known already can't be right any more.
     Never(&'static str),
+    /// The same, and it is over as soon as the user has signed in: it is asked again soon, however often that was so.
+    SignedOut(&'static str),
 }
 
 impl Not {
     /// Whether what is known already can't be right any more: of an answer that says so, and of an account that isn't signed in.
     pub fn is_over(&self) -> bool {
-        matches!(self, Self::Never(_) | Self::Login(NO_LOGIN))
+        matches!(
+            self,
+            Self::Never(_) | Self::SignedOut(_) | Self::Login(NO_LOGIN)
+        )
     }
 
     pub fn say(&self) -> &str {
         match self {
-            Self::Login(say) | Self::Never(say) => say,
+            Self::Login(say) | Self::Never(say) | Self::SignedOut(say) => say,
             Self::Now(say) => say,
         }
     }
@@ -144,7 +149,7 @@ pub async fn ask(net: &Net, home: PathBuf, now: u64) -> Result<Vec<Limit>, Not> 
     })?;
     match said.status {
         200 => limits(&said.json()).ok_or(Not::Never(OTHER_FORM)),
-        401 => Err(Not::Never(USE_IT)),
+        401 => Err(Not::SignedOut(USE_IT)),
         403 => Err(Not::Never(NOT_THIS)),
         status => {
             let say = "Anthropic answers with an error when it is asked for the limits";
@@ -179,6 +184,7 @@ impl Turn {
                 EVERY
             }
             Err(Not::Login(_)) => LOOK,
+            Err(Not::SignedOut(_)) => EVERY,
             Err(_) => {
                 self.failures = (self.failures + 1).min(8);
                 (EVERY * 2u32.pow(self.failures)).min(LONGEST)
@@ -239,6 +245,8 @@ mod tests {
         assert_eq!(waits(Ok(Vec::new())), EVERY);
         assert_eq!(waits(failed()), EVERY * 2);
         assert_eq!(waits(failed()), EVERY * 4);
+        assert_eq!(waits(Err(Not::SignedOut(USE_IT))), EVERY);
+        assert_eq!(waits(Err(Not::SignedOut(USE_IT))), EVERY);
         assert_eq!((0..9).map(|_| waits(failed())).last(), Some(LONGEST));
         assert_eq!(waits(Ok(Vec::new())), EVERY);
     }

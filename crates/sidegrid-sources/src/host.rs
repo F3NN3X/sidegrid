@@ -82,6 +82,10 @@ pub trait Host: Send + Sync + 'static {
     fn agent_limits(&self, _agent: Agent) -> bool {
         false
     }
+    /// The Codex that the user lets us start for that.
+    fn codex(&self) -> Option<PathBuf> {
+        None
+    }
     /// Why there are no limits of this one now, though they are asked for directly. None: nothing is wrong.
     fn agent_says(&self, _agent: Agent, _say: Option<&str>) {}
     /// A number that goes up whenever a connection or a setting changes, so that a source that waits can look again. The default
@@ -292,6 +296,10 @@ impl Context {
 
     pub fn agent_limits(&self, agent: Agent) -> bool {
         self.host.agent_limits(agent)
+    }
+
+    pub fn codex(&self) -> Option<PathBuf> {
+        self.host.codex()
     }
 
     pub fn agent_says(&self, agent: Agent, say: Option<&str>) {
