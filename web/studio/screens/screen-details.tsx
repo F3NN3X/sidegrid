@@ -28,13 +28,14 @@ interface Props {
   shownOn: string[];
   /** Where it can be shown. */
   displays: MenuItem[];
+  onSize: () => void;
   onCopy: () => void;
   onDelete: () => void;
   onClose: () => void;
 }
 
 /** A screen as a whole. What is on its pages is changed in Edit. */
-export function ScreenDetails({ id, shownOn, displays, onCopy, onDelete, onClose }: Props) {
+export function ScreenDetails({ id, shownOn, displays, onSize, onCopy, onDelete, onClose }: Props) {
   const { doc, is, why, file } = useFile("screens", id);
   if (!doc)
     return <Details title={id} about={why ?? (is === "reading" ? "One moment" : "Not there")} onClose={onClose} />;
@@ -54,6 +55,12 @@ export function ScreenDetails({ id, shownOn, displays, onCopy, onDelete, onClose
           <Button icon="trash" tip="Delete" onClick={onDelete} />
         </Buttons>
         <p className={styles.on}>{shownOn.length > 0 ? `On ${shownOn.join(", ")} now.` : "Not on a display now."}</p>
+      </Group>
+      <Group title="Size">
+        <p className={styles.on}>{`${doc.size.width} × ${doc.size.height}`}</p>
+        <Buttons>
+          <Button onClick={onSize}>Change the size…</Button>
+        </Buttons>
       </Group>
       <Group title="On a display of another shape">
         <Segments

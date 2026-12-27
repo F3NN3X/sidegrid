@@ -59,6 +59,6 @@ What is there on every page, such as the page rail, is under **Pinned** beside t
 
 - **Preview** shows the screen alone, as on a display, and it can be touched.
 - **Try it with other values** draws it with nothing there, with very long names, or with everything at its top.
-- **Look at it in another size** shows it in the shape of another display. **Arrange for this size…** then makes a copy of the screen in that size, and yours stays as it is.
+- **Look at it in another size** shows it in the shape of another display. **Arrange for this size…** then makes a copy of the screen in that size, and yours stays as it is. **Change the size of this screen…** in the same menu changes the screen itself.
 
 To have it on a monitor or a tablet, see [Displays](displays.md). For other colours and cards, see [Themes](themes.md).

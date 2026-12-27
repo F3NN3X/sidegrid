@@ -1,11 +1,14 @@
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useId, useMemo, useState } from "react";
 import type { WireMonitors } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
 import { Field } from "../../../ui/field.tsx";
 import type { MenuItem } from "../../../ui/menu.tsx";
 import { NumberField } from "../../../ui/number.tsx";
+import { MINE } from "../../files/whole.ts";
 import { useDisplays } from "../../frame/displays.ts";
+import { ResizeScreen } from "../../pick/screen/resize.tsx";
+import { widgetsOf } from "../../pick/screen/starts.tsx";
 import { ask } from "../../server.ts";
 import type { Editing } from "../editing.ts";
 import styles from "./shapes.module.css";
@@ -36,16 +39,19 @@ async function monitors(): Promise<Shape[]> {
  * The sizes to choose from: the usual ones, those of the displays, which are what their screens are made for, and those of this PC's
  * monitors, which are asked for with `look`.
  */
-export function useShapes({ screen, around }: Editing, shape: Shape | undefined, put: (shape?: Shape) => void) {
+export function useShapes({ id, screen, around }: Editing, shape: Shape | undefined, put: (shape?: Shape) => void) {
   const displays = useDisplays();
   const [own, setOwn] = useState<Shape[]>();
   const [isTyped, setTyped] = useState(false);
+  const [isResized, setResized] = useState(false);
+  const widgets = useMemo(() => widgetsOf(around), [around]);
   const look = () => {
     if (own) return;
     setOwn([]);
     void monitors().then(setOwn);
   };
-  const shown = (Array.isArray(displays) ? displays : []).flatMap(({ title, screen }): Shape[] => {
+  const there = Array.isArray(displays) ? displays : [];
+  const shown = there.flatMap(({ title, screen }): Shape[] => {
     const size = screen && around.screens.get(screen)?.doc?.size;
     return size ? [{ title, width: size.width, height: size.height }] : [];
   });
@@ -68,16 +74,29 @@ export function useShapes({ screen, around }: Editing, shape: Shape | undefined,
       on: shape !== undefined && !all.some(isOf),
       onChoose: () => setTyped(true),
     },
+    "line",
+    { id: "resize", title: "Change the size of this screen…", onChoose: () => setResized(true) },
   ];
-  const dialog = isTyped && (
-    <Typed
-      first={shape ?? { title: "", width: 1280, height: 720 }}
-      onClose={() => setTyped(false)}
-      onDone={(next) => {
-        setTyped(false);
-        put(sizeOf(next) === sizeOf(screen.size) ? undefined : next);
-      }}
+  const dialog = isResized ? (
+    <ResizeScreen
+      id={id}
+      widgets={widgets}
+      shownOn={there.filter((one) => one.screen === MINE + id).map(({ title }) => title)}
+      first={shape && { width: shape.width, height: shape.height }}
+      onClose={() => setResized(false)}
+      onDone={() => put(undefined)}
     />
+  ) : (
+    isTyped && (
+      <Typed
+        first={shape ?? { title: "", width: 1280, height: 720 }}
+        onClose={() => setTyped(false)}
+        onDone={(next) => {
+          setTyped(false);
+          put(sizeOf(next) === sizeOf(screen.size) ? undefined : next);
+        }}
+      />
+    )
   );
   return { items, look, dialog };
 }
