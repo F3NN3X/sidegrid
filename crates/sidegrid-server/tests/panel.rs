@@ -8,6 +8,7 @@ use sidegrid_formats::types;
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpStream;
 use std::path::PathBuf;
+use std::time::Duration;
 use support::{Server, code, command, told};
 
 const PORT: &str = "PCIROOT(0)-4.2";
@@ -408,4 +409,98 @@ fn a_server_of_a_test_reads_no_real_touchscreen() {
     assert!(why.contains("debug build"), "{why}");
     let all = server.as_app("GET", "/api/touchscreens", &[], b"");
     assert_eq!(told(&all)["touchscreens"], json!([]));
+}
+
+#[test]
+fn of_several_touchscreens_only_the_free_ones_are_read_until_one_is_touched() {
+    let (folder, server) = with_one("several");
+    let screens = folder.0.join("touchscreens");
+    let whole = std::fs::read_to_string(screens.join(format!("{PORT}.jsonl"))).expect("read");
+    let head = whole.lines().next().expect("what it is").to_string();
+    // Nobody touches these until something is put beside them, and that goes when it is read.
+    for port in ["a", "b", "hers"] {
+        std::fs::write(screens.join(format!("{port}.jsonl")), &head).expect("written");
+    }
+    let next = |port: &str| screens.join(format!("{port}.next"));
+    let touch = |port: &str| {
+        let made = screens.join("made");
+        std::fs::write(&made, &whole).expect("written");
+        std::fs::rename(made, next(port)).expect("put");
+    };
+    let is_read = |port: &str| {
+        std::thread::sleep(Duration::from_millis(1200));
+        !next(port).exists()
+    };
+    let key = format!("Bearer {}", server.pair("displays"));
+    let answer = server.as_app("GET", "/api/files/displays", &[], b"");
+    let version = answer.header("etag").expect("a version").to_string();
+    let mut doc = told(&answer);
+    let other =
+        json!({ "id": "side", "title": "Side", "kind": "page", "panel": { "port": "hers" } });
+    doc["displays"]
+        .as_array_mut()
+        .expect("displays")
+        .push(other);
+    let from = [("If-Match", version.as_str())];
+    let body = doc.to_string();
+    let saved = server.as_app("PUT", "/api/files/displays", &from, body.as_bytes());
+    assert_eq!(saved.status, 200);
+
+    let path = "/api/displays/desk/setup";
+    let put = |more: Value| {
+        let show = json!({ "step": "one", "say": "Touch the circle", "at": [0.1, 0.2] });
+        let mut asked = json!({ "show": show, "by": "me" });
+        for (key, value) in more.as_object().into_iter().flatten() {
+            asked[key] = value.clone();
+        }
+        let answer = server.as_app("PUT", path, &[], asked.to_string().as_bytes());
+        assert_eq!(
+            answer.status,
+            200,
+            "{}",
+            String::from_utf8_lossy(&answer.body)
+        );
+        let _: types::WireTouchSetupNow =
+            serde_json::from_slice(&answer.body).expect("as the schema");
+        told(&answer)
+    };
+    let any = json!({ "ports": ["a", "b", "hers", "none"] });
+    // Without a page of the display nobody hears a finger, so none is open.
+    put(any.clone());
+    touch("a");
+    assert!(!is_read("a"));
+    std::fs::remove_file(next("a")).expect("away");
+
+    let mut glass = Glass::open(&server, &key);
+    glass.state("connected");
+    touch("hers");
+    assert!(!is_read("hers"), "another display has it");
+    assert_eq!(put(any.clone())["state"], "connected");
+    touch("b");
+    let is_down = |said: &Value| said["fingers"][0]["is"] == "down";
+    glass.until(is_down).expect("a finger");
+    // Whatever the page says of it.
+    let said = json!({ "step": "one", "at": [0.5, 0.5], "usb": true, "port": "a" });
+    let told = server.ask(
+        "POST",
+        "/api/setup",
+        &[("Authorization", &key)],
+        said.to_string().as_bytes(),
+    );
+    assert_eq!(told.status, 204);
+    assert_eq!(put(any.clone())["touches"][0]["port"], "b");
+    // From then on it is that one alone.
+    put(json!({ "panel": { "port": "b" } }));
+    touch("a");
+    assert!(!is_read("a"), "it was let go");
+
+    // It wasn't meant, so all of them are read again. That goes for those that are free, and as long as the set-up goes on.
+    put(any.clone());
+    glass.until(is_down).expect("a finger on the other one");
+    assert!(is_read("a"));
+    let ended = server.as_app("DELETE", &format!("{path}?by=me"), &[], b"");
+    assert_eq!(ended.status, 204);
+    touch("b");
+    assert!(!is_read("b"), "nothing is set up");
+    assert!(next("hers").exists());
 }

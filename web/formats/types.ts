@@ -12119,6 +12119,10 @@ export interface WireSetupSaid {
    */
   usb?: boolean;
   /**
+   * Which touchscreen it was on, by where that is plugged in. The server says it to the studio. What a page says here counts for nothing.
+   */
+  port?: string;
+  /**
    * It pressed the button.
    */
   pressed?: boolean;
@@ -12422,6 +12426,10 @@ export interface WireTouchSetup {
    * As the panel of a display: this one is read meanwhile, whatever its settings say. Left out: none is, and what was open is free when the answer comes.
    */
   panel?: {};
+  /**
+   * Without panel: the touchscreens it can be, by where they are plugged in, as GET /api/touchscreens names them. Those of them that are free, of the first 16, are read at once, as they are, until a finger comes down on one: then only that one is. One that another display has isn't read, whoever asks. Each touch says which one it was on.
+   */
+  ports?: string[];
 }
 /**
  * The answer to PUT /api/displays/{id}/setup.

@@ -177,7 +177,7 @@ export const states = [
     },
   },
   step("circles", [one], { state: "connected" }, "1 of 2"),
-  step("circles-two", [one, two], {}, "now number 1"),
+  step("circles-two", [one, two], {}, "There are 2 touchscreens"),
   step("circles-fingers", [one], { touches: [{ ...circles[0], fingers: 2 }] }, "More than one finger"),
   step("missing", [], { state: "missing" }, "Touchscreen not found", { panel: { port: "a", turn: 0 } }),
   step(

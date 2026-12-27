@@ -18,7 +18,7 @@ export const STEPS: { step: Step; title: string }[] = [
 
 export interface Now {
   step: Step;
-  /** The touchscreens it can be, by where they are plugged in. With several, each is read in turn until one is touched. */
+  /** The touchscreens it can be, by where they are plugged in. With several, all are read until one is touched: the one at `at`. */
   ports: string[];
   at: number;
   /** What is known of it. */
@@ -68,6 +68,8 @@ const start = (step: Step, { before, over, seen = [], wrong = [] }: Along, more:
   ...more,
 });
 const circles = (ports: string[], along: Along) => start("circles", along, { ports });
+/** Whether any of several is still the one that is meant. */
+export const isAny = ({ step, ports, took }: Now) => step === "circles" && ports.length > 1 && took.length === 0;
 const hasDriver = ({ ready, part }: Touchscreen) => ready || part === true;
 const driver = (port: string, free: readonly Touchscreen[], along: Along) =>
   start("driver", along, { ports: [port], were: free.filter(hasDriver) });
@@ -164,6 +166,7 @@ const numbersOf = ({ seen, ports, at }: Now) => seen.findLast((one) => one.port 
 /** Where the one that is read now is plugged in instead. */
 export function movedIn(now: Now, free: readonly Touchscreen[]): Touchscreen | undefined {
   const { step, ports, at, over } = now;
+  if (isAny(now)) return undefined;
   const isRead = step === "circles" || step === "points" || step === "try";
   const usb = now.panel?.usb ?? numbersOf(now);
   return isRead && usb && over === undefined ? movedFrom(ports[at], usb, free) : undefined;
@@ -199,6 +202,11 @@ export function listed(before: Now, free: readonly Touchscreen[]): Now {
     if (could.every((one) => one.ready)) return circles(portsOf(could), now);
     return could.length === 1 ? driver(could[0].port, free, now) : now;
   }
+  if (isAny(now)) {
+    // One that came since can be it too. One that is gone can come back.
+    const more = portsOf(without(free, now.wrong).filter((one) => one.ready && !now.ports.includes(one.port)));
+    return more.length > 0 ? { ...now, ports: [...now.ports, ...more] } : now;
+  }
   const at = free.find((one) => one.port === now.ports[now.at]);
   // It was plugged in somewhere else while it got its driver.
   const moved = free.filter((one) => one.usb === numbersOf(now) && one.ready && !isIn(now.were ?? [], one));
@@ -217,12 +225,6 @@ export const mistaken = ({ wrong }: Now, free: readonly Touchscreen[]) =>
 /** Those that were there before and aren't now. */
 export const gone = ({ seen }: Now, free: readonly Touchscreen[]) => without(seen, free);
 
-/** Nothing was touched for a while, or this one can't be read: the next one is read. */
-export const next = (now: Now): Now =>
-  now.step === "circles" && now.took.length === 0 && now.ports.length > 1
-    ? { ...now, at: (now.at + 1) % now.ports.length }
-    : now;
-
 const WRONG = {
   many: "More than one finger was on it. Touch with one finger only.",
   windows: "That touch came from Windows, and not from the touchscreen that Sidegrid reads. It doesn't count here.",
@@ -237,7 +239,11 @@ const WRONG = {
 };
 
 /** What a touch on the display makes of it. `isPage`: another program can be what shows the display, and not a window of ours. */
-export function touched(now: Now, { at, fingers = 1, usb, pressed, size }: Touch, isPage = false): Now {
+export function touched(before: Now, { at, fingers = 1, usb, port, pressed, size }: Touch, isPage = false): Now {
+  // Of several it is the one that this touch was on.
+  const which = usb && isAny(before) ? before.ports.indexOf(port ?? "") : before.at;
+  if (which < 0) return before;
+  const now = { ...before, at: which };
   if (now.step === "which" || now.step === "driver" || now.step === "done") return now;
   const not = (why: keyof typeof WRONG, took = now.took): Now => ({ ...now, took, said: WRONG[why] });
   if (!usb) {
@@ -334,12 +340,16 @@ export type How = Partial<Pick<WireTouchSetupNow, "state" | "why" | "off">>;
 
 const HERE = "Go on in the studio.";
 /** What the display shows, and what the studio says in the same words. */
-export function shown(now: Now, { state, why, off }: How = {}): WireShowsSetup & { panel?: TouchPanel } {
+export function shown(
+  now: Now,
+  { state, why, off }: How = {},
+): WireShowsSetup & { panel?: TouchPanel; ports?: string[] } {
   const { step, ports, at, took, said, panel } = now;
   const isRead = step === "circles" || step === "points" || step === "try";
-  const name = `${step} ${ports[at] ? at + 1 : 0} ${took.length}`;
+  const isOne = !isAny(now);
+  const name = `${step} ${isOne && ports[at] ? at + 1 : 0} ${took.length}`;
   const reads: TouchPanel | undefined = !isRead ? undefined : step === "circles" ? { port: ports[at] } : panel;
-  const base = { step: name, ...(reads && { panel: reads }) };
+  const base = { step: name, ...(isOne ? reads && { panel: reads } : { ports }) };
   if (off && isRead) {
     const say = howIs({ state: "off" }) as string;
     return { ...base, step: `${name} off`, say, about: "This waits until it is turned on again in the settings." };
