@@ -1,6 +1,6 @@
 # What is new in Sidegrid
 
-## Next
+## 2026.1227.4-beta.1, 27 December 2026
 
 - Now playing has a group "Background" in its settings: nothing, the cover, only the colours of the cover, or a picture of your own behind it. You choose the blur, how much of it the card hides, how strong its colours are, which part is seen, and whether it moves slowly while music plays. On a light cover the card hides more of it by itself, so the text can be read. Cards you have look as before.
 - Now playing on a low, wide card shows the artist, how far the track is and the keys beside each other. Most of that had no room there. A long title is cut now, where the keys went before.
