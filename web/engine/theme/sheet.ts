@@ -185,7 +185,7 @@ const seen = (on: string[], ground: string[], opacity: number | undefined) =>
   opacity === undefined ? on : [...new Set([...ground, ...(opacity > 0 ? on : [])])];
 
 /** Whether nothing of what it lies on is seen through it. */
-const isSolid = (fill: Box["fill"], palette: Palette) =>
+export const isSolid = (fill: Box["fill"], palette: Palette) =>
   behind(fill, ["#000000"], palette).join() === behind(fill, ["#ffffff"], palette).join();
 
 function* rulesOf({ whole, palette, pictures, families, ground, card }: Sheet): Generator<Rule> {

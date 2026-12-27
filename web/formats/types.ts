@@ -2199,7 +2199,7 @@ export interface Card {
   look?: CardLook;
   backdrop?: CardBackdrop;
   /**
-   * Larger or smaller than the app would make it. Larger only as far as it has room: nothing on it gets smaller for it, and no text is cut.
+   * Larger or smaller than the app would make it. Larger only as far as it has room: nothing goes for it, and no text gets smaller or is cut. What is drawn beside the text, such as a gauge or a bar, can get smaller. A card that is full stays as it is.
    */
   scale?: number;
   /**
@@ -2270,7 +2270,7 @@ export interface CardLook {
    */
   edge?: number;
   /**
-   * How much what is behind it is blurred, in px. 0 for not at all, also where the theme does it. It is seen on a card that isn't solid, by its `opacity` or in its theme. A card without a surface has none, nor does any card on a display where blur is off.
+   * How much what is behind it is blurred, in px. 0 for not at all, also where the theme does it. It is seen on a card that isn't solid, by its `opacity` or in its theme. A solid card has none, nor does one without a surface, or any on a display where blur is off.
    */
   blur?: number;
   glow?: SoundGlow;
@@ -4637,7 +4637,7 @@ export interface Display {
    */
   fps?: number;
   /**
-   * false: nothing is blurred. Left out: true.
+   * false: nothing is blurred behind alerts, the island and cards, whoever wants it: the theme, or a card by its look. Left out: true.
    */
   blur?: boolean;
   /**
@@ -5805,7 +5805,7 @@ export interface Pinned {
   look?: CardLook;
   backdrop?: CardBackdrop1;
   /**
-   * Larger or smaller than the app would make it. Larger only as far as it has room: nothing on it gets smaller for it, and no text is cut.
+   * Larger or smaller than the app would make it. Larger only as far as it has room: nothing goes for it, and no text gets smaller or is cut. What is drawn beside the text, such as a gauge or a bar, can get smaller. A card that is full stays as it is.
    */
   scale?: number;
   /**

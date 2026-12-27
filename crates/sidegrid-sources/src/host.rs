@@ -107,6 +107,11 @@ pub trait Source: Send + Sync + 'static {
     fn declares(&self) -> &'static [&'static str];
     /// Reads until it is asked to stop (`Ok`) or cannot go on (`Err`). It is started again after either.
     fn run<'a>(&'a self, context: &'a Context) -> Run<'a>;
+    /// Does a command that needs nothing of what is read, also while the source doesn't run. False: it is one for the run. It may not
+    /// wait.
+    fn at_once(&self, _command: &Command) -> bool {
+        false
+    }
     /// Whether it says how each command went. Whoever sent one to another hears only that it was handed over.
     fn answers(&self) -> bool {
         false

@@ -159,7 +159,7 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
             onValue={(effects) => put({ effects: effects === "all" ? undefined : effects })}
           />
         </Field>
-        <Field label="Blur behind an alert" across>
+        <Field label="Blur" hint="What is behind alerts, the island and see-through cards." across>
           <Switch {...flip("blur", true)} />
         </Field>
       </Group>

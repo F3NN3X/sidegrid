@@ -11,6 +11,8 @@ type Word = string | number | boolean | undefined;
 
 /** The most seconds a word can have to last. */
 const LONGEST = 60;
+/** Milliseconds without a look after which nobody knows what held meanwhile, such as while the PC slept. */
+const GAP = 5000;
 
 export class Decisions {
   readonly #all: [id: string, one: Decision][];
@@ -18,7 +20,7 @@ export class Decisions {
   readonly #names: Names;
   readonly #my: ReadonlyMap<string, unknown>;
   /** The word that is there instead of the one that was taken, and since when. */
-  readonly #next = new Map<string, { word: Word; since: number }>();
+  readonly #next = new Map<string, { word: Word; since: number; looked: number }>();
 
   constructor(widget: Widget, names: Names, my: ReadonlyMap<string, unknown>) {
     this.#all = Object.entries(widget.decides ?? {});
@@ -42,8 +44,10 @@ export class Decisions {
       // From the start on nothing was said yet that could be kept.
       if (had !== start && lasts > 0) {
         const [now, before] = [look.now(), this.#next.get(id)];
-        const since = before?.word === word ? before.since : now;
-        this.#next.set(id, { word, since });
+        // A clock that was put back, or a time that nobody looked, says nothing of how long it has lasted.
+        const isSame = before?.word === word && now >= before.looked && now - before.looked <= GAP;
+        const since = isSame ? before.since : now;
+        this.#next.set(id, { word, since, looked: now });
         if (now - since < lasts * 1000) return [];
       }
       this.#next.delete(id);

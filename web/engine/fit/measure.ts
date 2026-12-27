@@ -98,7 +98,7 @@ export function partsIn(body: HTMLElement): Parts {
 
 const inside = document.createRange();
 /** How many px of a text can't be seen. A part of a px is enough for the browser to put dots in the place of its last letters. */
-function cutOff(text: HTMLElement): number {
+export function cutOff(text: HTMLElement): number {
   if (text.matches("[data-lines]")) {
     const { clientWidth, clientHeight, scrollWidth, scrollHeight } = text;
     // A word that is wider than a line gets dots too, however many lines there are.

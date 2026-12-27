@@ -128,7 +128,8 @@ export function boxRules(box: Box, fields: Iterable<string>, { palette, pictures
     if (pad) rules.padding = pad;
   }
   const glass = has.has("glass") ? within(box.glass, 0, 24) : undefined;
-  if (glass !== undefined) rules["backdrop-filter"] = glass > 0 ? `blur(${glass}px)` : "none";
+  // A display on which nothing is blurred has a word for all of it: see engine.css.
+  if (glass !== undefined) rules["backdrop-filter"] = glass > 0 ? `var(--glass, blur(${glass}px))` : "none";
   return rules;
 }
 

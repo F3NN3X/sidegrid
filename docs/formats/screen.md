@@ -374,7 +374,7 @@ A widget on a page: where it lies, and what was chosen for it.
 | `opacity` | number (0 to 100) | How solid the card is, in per cent, within what the theme allows. | no |
 | `look` | [CardLook](#cardlook) | How this card is shaped, and how its graphs and bars are drawn, where that differs from the theme. | no |
 | `backdrop` | [CardBackdrop](#cardbackdrop) | The picture behind the card. Without picture it is about the widget's own. | no |
-| `scale` | number (0.7 to 2) | Larger or smaller than the app would make it. Larger only as far as it has room: nothing on it gets smaller for it, and no text is cut. | no |
+| `scale` | number (0.7 to 2) | Larger or smaller than the app would make it. Larger only as far as it has room: nothing goes for it, and no text gets smaller or is cut. What is drawn beside the text, such as a gauge or a bar, can get smaller. A card that is full stays as it is. | no |
 | `values` | object of [ValueChange](elements.md#valuechange), by name | Changes to single values, by name. | no |
 | `hide` | list of [Id](README.md#id) | Optional parts that aren't shown, by id. | no |
 | `overflow` | `more`, `turn`, `scroll` or `cut` | For lists with more than there's room for. | no |
@@ -398,7 +398,7 @@ How this card is shaped, and how its graphs and bars are drawn. What is left out
 | `corners` | number (0 to 60) or `pill` | How round its corners are, in px, or pill for as round as they can be. It does nothing in a theme that draws the corners itself: one with cut corners, corner pieces or a frame. | no |
 | `pad` | number (0 to 48) | The room between its edge and what is on it, in px. A side on which the theme has more keeps as much more. A small card takes less, and round corners take what they need. | no |
 | `edge` | number (0 to 12) | How wide the line round it is, in px. 0 for none. It does nothing in a theme that draws a frame. | no |
-| `blur` | number (0 to 24) | How much what is behind it is blurred, in px. 0 for not at all, also where the theme does it. It is seen on a card that isn't solid, by its `opacity` or in its theme. A card without a surface has none, nor does any card on a display where blur is off. | no |
+| `blur` | number (0 to 24) | How much what is behind it is blurred, in px. 0 for not at all, also where the theme does it. It is seen on a card that isn't solid, by its `opacity` or in its theme. A solid card has none, nor does one without a surface, or any on a display where blur is off. | no |
 | `glow` | `none`, `soft` or `strong` | Light round the card, in its accent. | no |
 | `numberGlow` | `none`, `soft` or `strong` | Light round its numbers and other large text, such as the time on a clock, in its accent, or in the colour of an alarm. It is weaker where the number could not be read on it. | no |
 
@@ -444,7 +444,7 @@ Something that stays while the pages change: on an edge, or in place on the grid
 | `opacity` | number (0 to 100) | How solid the card is, in per cent, within what the theme allows. | no |
 | `look` | [CardLook](#cardlook) | How this card is shaped, and how its graphs and bars are drawn, where that differs from the theme. Not for a rail. | no |
 | `backdrop` | [CardBackdrop](#cardbackdrop) | The picture behind the card. Without picture it is about the widget's own. | no |
-| `scale` | number (0.7 to 2) | Larger or smaller than the app would make it. Larger only as far as it has room: nothing on it gets smaller for it, and no text is cut. | no |
+| `scale` | number (0.7 to 2) | Larger or smaller than the app would make it. Larger only as far as it has room: nothing goes for it, and no text gets smaller or is cut. What is drawn beside the text, such as a gauge or a bar, can get smaller. A card that is full stays as it is. | no |
 | `values` | object of [ValueChange](elements.md#valuechange), by name | Changes to single values, by name. | no |
 | `hide` | list of [Id](README.md#id) | Optional parts that aren't shown, by id. | no |
 | `overflow` | `more`, `turn`, `scroll` or `cut` | For lists with more than there's room for. | no |

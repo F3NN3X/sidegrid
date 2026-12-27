@@ -259,7 +259,7 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
   // Before any card is drawn with it.
   Object.assign(sent, now);
   const [tones, setTones] = useState<Tones>();
-  const dress = useDress(items, { screen, shown, tones, isSharp: display.blur === false }, outfit);
+  const dress = useDress(items, { screen, shown, tones }, outfit);
   const places = usePlaces(items);
   const all = useMemo(
     () => dressablesOf(items, own.widgets as Record<string, Widget>, dress, size),
@@ -333,6 +333,7 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
               data-page={shown?.id}
               data-dark={isDark ? "" : undefined}
               data-calm={isCalm ? "" : undefined}
+              data-sharp={display.blur === false ? "" : undefined}
               data-bare={display.cursor === false ? "" : undefined}
               data-jumps={display.glide === false ? "" : undefined}
             >

@@ -23,7 +23,7 @@ const widget = {
 } as Widget;
 
 /** Goes on second by second with these loads, and gives what is remembered after each. */
-function after(loads: (number | undefined)[], settings = {}): unknown[] {
+function after(loads: (number | undefined)[], settings = {}, at = (second: number) => second): unknown[] {
   const my = new Map<string, unknown>(Object.entries(widget.my ?? {}));
   const names = Names.of(
     { id: "card", widget: "sidegrid/limit", settings },
@@ -33,7 +33,7 @@ function after(loads: (number | undefined)[], settings = {}): unknown[] {
   );
   const decisions = new Decisions(widget, names, my);
   return loads.map((load, second) => {
-    const look = { live: () => load, own: () => {}, now: () => second * 1000 } as unknown as Look;
+    const look = { live: () => load, own: () => {}, now: () => at(second) * 1000 } as unknown as Look;
     for (const [id, word] of decisions.look(look)) my.set(id, word);
     return my.get("verdict");
   });
@@ -45,4 +45,12 @@ test("the first word is taken at once, and another one only when it has lasted",
 
 test("without a time to last every word is taken at once, and nothing known is the start", () => {
   expect(after([undefined, 95, 50, undefined], { lasts: 0 })).toEqual(["", "gpu", "none", ""]);
+});
+
+test("a clock that is put back and a PC that slept have it last from the start again", () => {
+  const loads = [95, 50, 50, 50, 50, 50, 50, 50, 50, 50];
+  const taken = [...Array(8).fill("gpu"), "none", "none"];
+  // An hour back, or an hour on, after the third look.
+  expect(after(loads, {}, (second) => (second < 3 ? second : second - 3600))).toEqual(taken);
+  expect(after(loads, {}, (second) => (second < 3 ? second : second + 3600))).toEqual(taken);
 });

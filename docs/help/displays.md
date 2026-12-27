@@ -76,7 +76,7 @@ Press a display under [Screens](studio:screens), and choose on the right:
 
 - **Screen**: which one it shows. You can also drag a screen onto the display. Without a choice it shows the screen under **A display without a screen of its own shows**, which stands below your displays.
 - **Page**: the one that rules and touches say, or always the same. With **Rules change its page** off, no rule changes it.
-- **On the display**: page dots, what is [pinned](pinned.md), the [island](island.md), the mouse pointer, the effects of the theme, and the blur behind an alert.
+- **On the display**: page dots, what is [pinned](pinned.md), the [island](island.md), the mouse pointer, the effects of the theme, and **Blur**: whether what is behind alerts, the island and see-through cards is blurred. Off takes it from all of them, also where the theme or a card has it. That helps a slow display.
 - **Light**: how bright it is, and whether it dims when nobody touches it. **Move the picture a little** is for panels that burn in.
 
 A change is on the display at once. Where there is an arrow behind a name, it puts the usual back.

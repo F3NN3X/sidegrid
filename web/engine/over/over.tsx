@@ -43,15 +43,7 @@ export function Over({
       style={{ ...all, "--px": `${px}px` } as CSSProperties}
     >
       {display.dots === true && <Dots pages={screen.pages} page={page.id} />}
-      <Island
-        spec={island}
-        show={spec && says.island?.show}
-        size={place}
-        isSharp={display.blur === false}
-        isCalm={isCalm}
-        isAway={!spec}
-        {...reads}
-      />
+      <Island spec={island} show={spec && says.island?.show} size={place} isCalm={isCalm} isAway={!spec} {...reads} />
       <Alert alert={says.alert} isCalm={isCalm} isUnder={isUnder} {...reads} />
     </div>
   );

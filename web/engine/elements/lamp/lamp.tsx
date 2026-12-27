@@ -54,10 +54,12 @@ export function LampElement({ spec, scope }: { spec: Lamp; scope: Scope }) {
   );
 }
 
+/** For a name that is empty. */
+const NOBODY = "?";
 function Letters({ of, scope }: { of: string; scope: Scope }) {
   const start = (node: HTMLElement) => {
     const read = scope.text(of);
-    return (look: Look) => say(node, lettersOf(read(look).text));
+    return (look: Look) => say(node, lettersOf(read(look).text) || NOBODY);
   };
   return <span aria-hidden="true" ref={scope.write(start)} />;
 }

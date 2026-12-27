@@ -5,7 +5,7 @@
 export type Steps = Generator<void, void>;
 
 /** No card needs as many, also not one that is looked at a few times: see find in card.ts. One that does would go on for ever. */
-const MOST = 400;
+const MOST = 560;
 /** Milliseconds one card may use by itself while the others wait for it, and when it goes on alone. */
 const [LONGEST, ALONE] = [150, 3000];
 

@@ -85,7 +85,7 @@
     },
     "blur": {
       "type": "boolean",
-      "description": "false: nothing is blurred. Left out: true."
+      "description": "false: nothing is blurred behind alerts, the island and cards, whoever wants it: the theme, or a card by its look. Left out: true."
     },
     "glide": {
       "type": "boolean",

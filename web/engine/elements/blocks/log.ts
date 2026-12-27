@@ -7,7 +7,7 @@ type Word = string | undefined;
 /** Milliseconds without a look after which nobody knows what was said meanwhile. */
 const GAP = 5000;
 
-class Log {
+export class Log {
   /** Each word and from when on it was said, the first of them first. */
   #said: [at: number, word: Word][] = [];
   #looked = Number.NEGATIVE_INFINITY;

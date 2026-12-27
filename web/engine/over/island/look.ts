@@ -43,7 +43,7 @@ export interface Worn {
 
 const AS_IT_IS: Worn = { style: {} };
 
-export function lookOf(spec: Island, outfit: Outfit | undefined, isSharp: boolean): Worn {
+export function lookOf(spec: Island, outfit: Outfit | undefined): Worn {
   const { opacity = 100, line, shadow = true, weight } = spec;
   if (!outfit) return AS_IT_IS;
   const { whole, pictures } = outfit;
@@ -64,7 +64,7 @@ export function lookOf(spec: Island, outfit: Outfit | undefined, isSharp: boolea
   if (opacity < 100) {
     rules["--solid"] = `${opacity}%`;
     box.fill ??= given.fill;
-    if (!isSharp) box.glass = BLUR;
+    box.glass = BLUR;
     // Whatever is behind it, its letters stand on some of its own colour.
     const [back] = backs;
     if (!text?.shadow && !text?.glow) rules["text-shadow"] = `0 0 0.3em ${back}, 0 0 0.3em ${back}`;

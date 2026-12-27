@@ -40,7 +40,7 @@
       "type": "number",
       "minimum": 0,
       "maximum": 24,
-      "description": "How much what is behind it is blurred, in px. 0 for not at all, also where the theme does it. It is seen on a card that isn't solid, by its `opacity` or in its theme. A card without a surface has none, nor does any card on a display where blur is off."
+      "description": "How much what is behind it is blurred, in px. 0 for not at all, also where the theme does it. It is seen on a card that isn't solid, by its `opacity` or in its theme. A solid card has none, nor does one without a surface, or any on a display where blur is off."
     },
     "glow": {
       "$ref": "sound-glow.schema.json",

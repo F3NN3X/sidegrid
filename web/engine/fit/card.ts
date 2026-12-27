@@ -6,6 +6,7 @@ import {
   allAcross,
   canShrink,
   cutIn,
+  cutOff,
   cutsIn,
   fewerAcross,
   HEADING,
@@ -35,7 +36,7 @@ const TIGHT = 0.6;
 /** It is looked for until it is known to a twelfth: less than that nobody sees. */
 const CLOSE = 1.08;
 /** What is tried where it has no room for what somebody wants. The same for all, so that who wants more never gets less. */
-const LESS = [1.75, 1.5, 1.25];
+const LESS = [1.75, 1.5, 1.25, 1.1, 1.05];
 /** Text larger than this is a poster, unless somebody wants it larger. */
 const TEXT = 2;
 
@@ -337,7 +338,7 @@ export function* find(body: HTMLElement, scale: number, isSmall: boolean | undef
     if (answer.isTooSmall) continue;
     put(parts, answer);
     yield;
-    const isLarger = isLargerIn(seenIn(parts), had);
+    const isLarger = isLargerIn(seenIn(parts), had, Math.min(CLOSE, 1 + (wanted - 1) / 2));
     yield;
     if (isLarger) return answer;
   }
@@ -345,19 +346,28 @@ export function* find(body: HTMLElement, scale: number, isSmall: boolean | undef
   return usual;
 }
 
-/** How large each text and number that can be seen is written, in px, and which of the texts are cut. */
-function seenIn(parts: Parts) {
-  const all = [...parts.body.querySelectorAll<HTMLElement>(".text, .value")].filter((node) => node.checkVisibility());
+/** What can be seen of it, how large each text and number is written, in px, and how much of each text is cut. */
+function seenIn({ body }: Parts) {
+  // How many more a list has is said only where it leaves some out, and a drawing is one thing.
+  const all = [...body.querySelectorAll<HTMLElement>(":not(.more, .more *, svg *)")].filter((node) =>
+    node.checkVisibility(),
+  );
+  const written = all.filter((node) => node.matches(".text, .value"));
   return {
-    sizes: new Map(all.map((node) => [node, Number.parseFloat(getComputedStyle(node).fontSize)])),
-    cut: cutIn(parts),
+    all: new Set(all),
+    sizes: new Map(written.map((node) => [node, Number.parseFloat(getComputedStyle(node).fontSize)])),
+    cut: new Map(written.filter((node) => node.matches(".text")).map((node) => [node, cutOff(node)])),
   };
 }
 
-/** Whether something is larger than it was, and nothing smaller or cut that wasn't. What is found is only close: see CLOSE. */
-function isLargerIn({ sizes, cut }: ReturnType<typeof seenIn>, had: ReturnType<typeof seenIn>): boolean {
-  const by = [...sizes].map(([node, px]) => px / (had.sizes.get(node) ?? px));
-  return Math.max(0, ...by) > CLOSE && Math.min(1, ...by) > 1 / CLOSE && [...cut].every((group) => had.cut.has(group));
+/** Of a size less than this is only how the browser counts. */
+const SAME = 0.99;
+/** Whether something is larger than it was by so much, and all is still there, with no text smaller or cut that wasn't. */
+function isLargerIn(now: ReturnType<typeof seenIn>, had: ReturnType<typeof seenIn>, by: number): boolean {
+  if ([...had.all].some((node) => !now.all.has(node))) return false;
+  if ([...now.cut].some(([node, off]) => off > (had.cut.get(node) ?? 0))) return false;
+  const grown = [...now.sizes].map(([node, px]) => px / (had.sizes.get(node) ?? px));
+  return grown.every((one) => one > SAME) && grown.some((one) => one > by);
 }
 
 function* findAt(body: HTMLElement, scale: number, isSmall: boolean | undefined): Generator<void, Answer> {

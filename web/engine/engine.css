@@ -19,6 +19,7 @@
   --shape-level: var(--shape-lit);
   /* A page this one is drawn in can have the same name for something else, and that comes in here. */
   --solid: 100%;
+  --glass: initial;
 }
 .stage *,
 .stage *::before {
@@ -84,6 +85,11 @@
   outline: none;
   border-radius: 0;
   backdrop-filter: none;
+}
+
+/* Nothing is blurred on this display: no card, no alert and no island, whoever wants it. Also in the roots of what a theme draws. */
+:is(.stage, .over)[data-sharp] {
+  --glass: none;
 }
 
 /* What lies under everything. */

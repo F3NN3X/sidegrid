@@ -9,7 +9,7 @@ pub(crate) mod solo;
 pub(crate) mod spectrum;
 
 use crate::host::{Context, Run, Source};
-use crate::reading::{Reading, State, Stop, finite};
+use crate::reading::{Command, Reading, State, Stop, finite};
 use crate::scale;
 use serde_json::{Value, json};
 use solo::Memories;
@@ -249,6 +249,15 @@ impl<M: Machine> Source for Audio<M> {
         &["audio"]
     }
 
+    /// Windows' own page is there too when its sound can't be read, and somebody may want it just then.
+    fn at_once(&self, command: &Command) -> bool {
+        let is_it = command.name == "audio.settings";
+        if is_it {
+            self.machine.settings();
+        }
+        is_it
+    }
+
     fn run<'a>(&'a self, context: &'a Context) -> Run<'a> {
         Box::pin(async move {
             let mut link = self.machine.open()?;
@@ -292,7 +301,6 @@ impl<M: Machine> Source for Audio<M> {
                         }
                     }
                     command = context.command() => match command {
-                        Some(command) if command.name == "audio.settings" => self.machine.settings(),
                         Some(command) => match self.acts(&command.name, &command.with, &self.effective(&channels)) {
                             Ok(acts) => {
                                 self.remember(&acts);

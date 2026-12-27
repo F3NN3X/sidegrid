@@ -60,9 +60,7 @@ async fn a_made_up_machine_is_read_commanded_and_measured_only_while_wanted() {
     };
     let host = Arc::new(Recorder::new());
     host.set_wanted(false);
-    let made = Made::of(link);
-    let opened = made.1.clone();
-    let running = start(Arc::new(Audio::on(made)), host.clone());
+    let running = start(Arc::new(Audio::on(Made::of(link))), host.clone());
     tokio::time::sleep(Duration::from_millis(300)).await;
 
     let values = host.values();
@@ -128,10 +126,7 @@ async fn a_made_up_machine_is_read_commanded_and_measured_only_while_wanted() {
     command("audio.use", json!({ "channel": "app:a.exe" }));
     command("audio.level", json!({ "channel": "app:gone", "value": 1 }));
     command("audio.level", json!({ "channel": "app:a.exe" }));
-    // What is sent with it is nothing that it looks at.
-    command("audio.settings", json!({ "page": "privacy" }));
     settle().await;
-    assert_eq!(opened.load(Ordering::SeqCst), 1);
     assert_eq!(
         asked.try_iter().collect::<Vec<_>>(),
         [
@@ -357,5 +352,35 @@ async fn a_microphone_is_open_only_while_a_page_names_it_and_never_while_it_is_m
     host.set_wanted(false);
     assert_eq!(look().await, Some(vec![]));
     assert_eq!(host.values()[MIC], json!([]));
+    running.stop().await;
+}
+
+/// A PC whose sound can't be read.
+struct Broken(Arc<AtomicUsize>);
+
+impl Machine for Broken {
+    fn open(&self) -> Result<Link, Stop> {
+        Err(Stop::new("unavailable", "There is no sound system here."))
+    }
+
+    fn settings(&self) {
+        self.0.fetch_add(1, Ordering::SeqCst);
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn windows_page_for_sound_is_opened_also_when_its_sound_cant_be_read() {
+    let opened = Arc::new(AtomicUsize::new(0));
+    let audio = Arc::new(Audio::on(Broken(opened.clone())));
+    let running = start(audio, Arc::new(Recorder::new()));
+    settle().await;
+    // What is sent with it is nothing that it looks at.
+    let asked = |name: &str| Command {
+        name: name.into(),
+        with: json!({ "channel": "app:a", "page": "privacy" }),
+    };
+    assert!(running.asks().at_once(&asked("audio.settings")));
+    assert!(!running.asks().at_once(&asked("audio.mute")));
+    assert_eq!(opened.load(Ordering::SeqCst), 1);
     running.stop().await;
 }
