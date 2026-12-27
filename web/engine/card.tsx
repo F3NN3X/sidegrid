@@ -13,6 +13,7 @@ import {
   useState,
 } from "react";
 import type { Element as Spec, Widget, WireUnits } from "../formats/types";
+import type { Deed } from "./actions/key";
 import { useSwiped } from "./actions/swiped";
 import { both, useTouched } from "./actions/use";
 import { arrange, headingOf } from "./arrange";
@@ -24,7 +25,7 @@ import { TITLE } from "./fit/measure";
 import type { Box, Item } from "./grid/place";
 import { hiding } from "./hidden";
 import { Decisions } from "./logic/decide";
-import { Details } from "./over/details";
+import { Details, useOpens } from "./over/details";
 import { AskOnCard } from "./over/panels";
 import { Scope, type Shared, type Told } from "./scope";
 import { type Said, Script } from "./scripts/script";
@@ -48,6 +49,8 @@ interface Given {
   gone?: string;
   units: WireUnits;
   shared: Shared;
+  /** It stands on a rail, on one that goes down or across. */
+  isOnRail?: Item["isOnRail"];
   /** Is another one for all cards: a card is built again only when that says something else of a value it reads. */
   known: Known;
 }
@@ -309,7 +312,8 @@ function Shown(given: Named & { isCovered?: boolean }) {
     const { min } = widget.size ?? {};
     return fitter.take(body.current as HTMLDivElement, { of, width, height, scale: card.scale ?? 1, min });
   }, [scope, width, height, shape, fitter]);
-  useOwnTouch(body, card, scope);
+  const isOnRail = given.isOnRail !== undefined;
+  useOwnTouch(body, card, scope, useOpens(widget.details, scope, isOnRail));
   useRest(body, widget, scope);
   const isOfAgents = useMemo(() => JSON.stringify(widget).includes('"agents.'), [widget]);
   // The details are in its place, or what is wrong with its script: what isn't seen can't be touched.
@@ -351,15 +355,15 @@ function Shown(given: Named & { isCovered?: boolean }) {
           <p className="too-small">Too small</p>
         </div>
       </Covered>
-      {widget.details && <Details spec={widget.details} {...{ scope, fitter, box, of, covers, draw }} />}
+      {widget.details && <Details spec={widget.details} {...{ scope, fitter, box, of, isOnRail, covers, draw }} />}
       {isOfAgents && <AskOnCard scope={scope} />}
     </>
   );
 }
 
 /** What a touch on the card does, where nothing on it is touched, and a swipe across it. */
-function useOwnTouch(body: RefObject<HTMLElement | null>, card: Placed, scope: Scope) {
-  const touched = useTouched(card, scope, card.title);
+function useOwnTouch(body: RefObject<HTMLElement | null>, card: Placed, scope: Scope, opens?: () => Deed) {
+  const touched = useTouched(card, scope, card.title, opens);
   useLayoutEffect(() => {
     const node = body.current?.parentElement;
     if (!node || !touched) return;
@@ -441,7 +445,9 @@ export const Card = memo(function Card({
       data-surface={surface}
       style={{ ...box, "--most-pad": `${most}px`, padding: pad } as CSSProperties}
     >
-      <Guard {...given}>{(failed) => <Body {...given} box={room} shape={shape} failed={failed} />}</Guard>
+      <Guard {...given}>
+        {(failed) => <Body {...given} isOnRail={isOnRail} box={room} shape={shape} failed={failed} />}
+      </Guard>
     </section>
   );
 });
@@ -449,7 +455,6 @@ type CardProps = Given & {
   box: Box;
   floats: boolean;
   isPinned: boolean;
-  isOnRail?: Item["isOnRail"];
   dress?: number;
   vary?: number;
   surface?: "plain" | "none";

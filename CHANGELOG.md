@@ -10,6 +10,8 @@
 - Screens says when a monitor shows Sidegrid twice: in a window of its own, and in a panel of Rust Panel. One was hidden behind the other and cost power for nothing. A button closes the window, and it says how to turn the panel off in Rust Panel. When you mean it so, it isn't said again for these two.
 - When a key of a Stream Deck is touched on a display that may not press them, it says so, and where to turn it on.
 - Batteries on a rail: the bars no longer reach the edge of the rail, and the icons stay large enough to see. On a full rail the keys now become a little shorter too, where before only the widgets did. On a rail at the top or the bottom, the devices stand side by side with their icons, where the list had bars without icons and the ring said "Too small".
+- Press the batteries on a rail, and a window shows more about each device: its name, whether it is charging or not connected, and how full it is. Those that had no room on the rail are there too. A touch that you chose yourself for the widget still does what you chose.
+- Whoever makes widgets: a touch on a widget that has `details` opens them when it stands on a rail.
 
 ## 2026.1227.5-beta.1, 27 December 2026
 

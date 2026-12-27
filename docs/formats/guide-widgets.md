@@ -205,6 +205,7 @@ A list can open one of its items in the place of the whole card. The tile of an 
 
 - `my.open` holds the field that the list has as its `key`, which is `name` here. Of a list in your own `plugin.json` you say it yourself, and the lists of Sidegrid say it in the reference.
 - Sidegrid draws the title with a key that closes it, and `item.` in the view is the open item.
+- On a rail there is no room to touch one item. A touch anywhere on the widget opens its details over the page there, at the first item, unless the rail says what a touch does. So let the details of such a widget show all of them: `repeat` works in there as well.
 - `sidegrid picture` draws the details of the first item, too.
 
 ## Common mistakes

@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { madeUpDisplay } from "./made-up-display.mjs";
 import { giveToken, ownServer } from "./server.mjs";
 
 let server;
@@ -88,4 +90,42 @@ test("the rail opens from the page at the key that is pressed, and is still pull
   await page.mouse.up();
   const saved = async () => (await (await context.request.get(file, { headers })).json()).pinned[0].edge;
   await expect.poll(saved).toBe("right");
+});
+
+test("batteries on a rail open what there is to know of all of them, unless the rail says what a touch does", async ({
+  page,
+}) => {
+  const file = (path) => JSON.parse(readFileSync(`builtin/${path}`, "utf8"));
+  const device = (name, icon, level, more) => ({ name, icon, level, ...more });
+  const small = { heading: false, name: false, note: false, percent: false };
+  const on = (id, more) => ({ id, widget: "sidegrid/batteries", settings: small, ...more });
+  const pc = await madeUpDisplay({
+    screen: { ...screen, pinned: [{ ...screen.pinned[0], rail: [on("usual"), on("own", { tap: { page: "two" } })] }] },
+    widgets: { "sidegrid/batteries": file("widgets/batteries/widget.json") },
+    known: file("sources/batteries/source.json").values,
+    values: {
+      batteries: [
+        device("Mouse", "mouse", 42, { note: "Charging", state: "ok" }),
+        device("Keyboard", "keyboard", 78, { note: "Bluetooth" }),
+        device("Headset", "headset", 0, { state: "danger" }),
+        device("Controller", "game", null, { note: "Not connected", state: "off" }),
+      ],
+    },
+  });
+  try {
+    await page.goto(pc.address);
+    const details = page.getByRole("dialog", { name: "Details" });
+    await page.locator('[data-card="usual"]').click();
+    for (const one of ["Mouse", "Keyboard", "Headset", "Controller", "Not connected"])
+      await expect(details.getByText(one, { exact: true })).toBeVisible();
+    // An empty battery has its number as well.
+    await expect(details.locator('[data-part="number"]')).toHaveText(["42", "78", "0"]);
+    await details.getByRole("button", { name: "Close" }).click();
+    await expect(details).toHaveCount(0);
+    await page.locator('[data-card="own"]').click();
+    await expect.poll(() => pc.sent.some(([path, { page }]) => path === "/api/touch" && page === "two")).toBe(true);
+    await expect(details).toHaveCount(0);
+  } finally {
+    await pc.remove();
+  }
 });

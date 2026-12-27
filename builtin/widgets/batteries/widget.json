@@ -245,6 +245,7 @@
       }
     }
   ],
+  "my": { "open": "" },
   "pick": [
     {
       "below": {
@@ -1724,5 +1725,86 @@
         "gap": 3
       }
     }
+  },
+  "details": {
+  "open": "my.open",
+  "from": "batteries",
+  "title": "Batteries",
+  "view": {
+    "repeat": "batteries",
+    "where": {
+      "any": [
+        "!set.devices",
+        {
+          "all": [
+            "!set.without",
+            {
+              "value": "item.key",
+              "is": "{set.devices}"
+            }
+          ]
+        },
+        {
+          "all": [
+            "set.without",
+            {
+              "value": "item.key",
+              "not": "{set.devices}"
+            }
+          ]
+        }
+      ]
+    },
+    "sort": "set.order",
+    "grow": 1,
+    "gap": 16,
+    "as": {
+      "col": [
+        {
+          "row": [
+            {
+              "symbol": "{item.icon}",
+              "size": "S",
+              "state": "item.state"
+            },
+            {
+              "text": "{item.name}",
+              "grow": 1
+            },
+            {
+              "text": "{item.note}",
+              "style": "label",
+              "state": "item.state",
+              "if": "item.note"
+            },
+            {
+              "number": "item.level",
+              "size": "S",
+              "state": {
+                "danger": {
+                  "value": "item.state",
+                  "is": "danger"
+                }
+              },
+              "if": { "any": ["!item.state", { "value": "item.state", "not": "off" }] }
+            }
+          ],
+          "gap": 10
+        },
+        {
+          "bar": "item.level",
+          "size": "S",
+          "state": {
+            "danger": {
+              "value": "item.state",
+              "is": "danger"
+            }
+          },
+          "if": { "any": ["!item.state", { "value": "item.state", "not": "off" }] }
+        }
+      ],
+      "gap": 6
+    }
   }
+}
 }
