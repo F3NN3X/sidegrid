@@ -1,6 +1,6 @@
 # What is new in Sidegrid
 
-## Next
+## 2026.1227.5-beta.1, 27 December 2026
 
 - Settings has a group "Touch": every touchscreen on USB in one list, with its driver and the display that has it. From there you set one up, take it off, or give it back to Windows, also when no display has it.
 - "Read touchscreens over USB", in the same place, is one switch for all of them. Off, Sidegrid lets every one go at once, for when one makes trouble. It is on unless you turn it off.
