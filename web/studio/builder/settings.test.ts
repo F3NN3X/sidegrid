@@ -161,6 +161,15 @@ it("puts what it was at first where it was read, and takes along what was only t
   expect(card.widget.presets).toEqual([{ id: "two", title: "Two", settings: { graph: true } }]);
 });
 
+it("takes a setting away also when an arrangement is only for a rail", () => {
+  const railed = {
+    ...widget,
+    layouts: { low: { text: "{cpu.load}" } },
+    pick: [{ rail: "across", use: "low" }],
+  } as Widget;
+  expect(withoutSetting(railed, "name")).toMatchObject({ widget: { pick: [{ rail: "across", use: "low" }] } });
+});
+
 it("keeps a setting right when what it can be is another, and its presets with it", () => {
   const next = changeSetting(
     widget,
