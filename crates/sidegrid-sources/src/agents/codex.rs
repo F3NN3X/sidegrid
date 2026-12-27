@@ -85,13 +85,18 @@ pub struct Told {
 
 const DAY: f64 = 24.0 * 60.0;
 
+/// A limit is called by how many minutes it lasts.
+pub fn named(minutes: Option<f64>) -> &'static str {
+    match minutes {
+        Some(m) if m <= 6.0 * 60.0 => "5 hours",
+        Some(m) if m > 8.0 * DAY => "Month",
+        _ => "Week",
+    }
+}
+
 impl Window {
     fn limit(self, at: i64) -> Option<Limit> {
-        let name = match self.window_minutes {
-            Some(m) if m <= 6.0 * 60.0 => "5 hours",
-            Some(m) if m > 8.0 * DAY => "Month",
-            _ => "Week",
-        };
+        let name = named(self.window_minutes);
         let within = |s: f64| at as f64 + s * 1000.0;
         let by_clock = self.resets_at.map(|s| s * 1000.0);
         let resets = by_clock.or(self.resets_in_seconds.map(within));

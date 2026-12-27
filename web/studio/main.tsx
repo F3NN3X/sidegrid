@@ -5,6 +5,7 @@ import { isEditor } from "./editor.ts";
 import "./server.ts";
 // Before anything looks at what the browser keeps.
 import "./moved.ts";
+import "./rest.ts";
 
 /** Which of the app's windows this is (desktop/src/windows.rs). Each loads only its own part. */
 async function part() {

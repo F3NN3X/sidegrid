@@ -4,6 +4,7 @@ use crate::connection::{Connection, Secret};
 use crate::declared::Declared;
 use crate::reading::{Asked, Command, Described, Kind, Notice, Reading, State, Stop};
 use serde_json::Value;
+use sidegrid_agent::Agent;
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::path::PathBuf;
@@ -77,10 +78,16 @@ pub trait Host: Send + Sync + 'static {
     fn agents(&self) -> Option<PathBuf> {
         None
     }
-    /// Whether the user wants Claude's limits asked for directly, with Claude Code's own login.
-    fn agent_limits(&self) -> bool {
+    /// Whether the user wants the limits of this one asked for directly: Claude's with Claude Code's own login, and Codex' by Codex itself.
+    fn agent_limits(&self, _agent: Agent) -> bool {
         false
     }
+    /// The Codex that the user lets us start for that.
+    fn codex(&self) -> Option<PathBuf> {
+        None
+    }
+    /// Why there are no limits of this one now, though they are asked for directly. None: nothing is wrong.
+    fn agent_says(&self, _agent: Agent, _say: Option<&str>) {}
     /// A number that goes up whenever a connection or a setting changes, so that a source that waits can look again. The default
     /// never says so.
     fn changed(&self) -> watch::Receiver<u64> {
@@ -292,8 +299,16 @@ impl Context {
         self.host.agents()
     }
 
-    pub fn agent_limits(&self) -> bool {
-        self.host.agent_limits()
+    pub fn agent_limits(&self, agent: Agent) -> bool {
+        self.host.agent_limits(agent)
+    }
+
+    pub fn codex(&self) -> Option<PathBuf> {
+        self.host.codex()
+    }
+
+    pub fn agent_says(&self, agent: Agent, say: Option<&str>) {
+        self.host.agent_says(agent, say);
     }
 
     /// Waits until a connection or a setting has changed since the last time this came back. Never, where the host does not say.

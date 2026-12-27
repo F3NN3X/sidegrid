@@ -1,0 +1,81 @@
+:root {
+  color-scheme: dark;
+  background: #09090b;
+  color: #e4e4e7;
+  font:
+    14px / 1.5 "Segoe UI Variable Text",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+}
+
+body {
+  margin: 0;
+  padding: 16px 20px;
+}
+
+header {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+h2 {
+  font-size: 14px;
+}
+
+p {
+  margin: 0;
+  color: #a1a1aa;
+}
+
+section,
+article {
+  margin-top: 16px;
+}
+
+ul {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  max-width: 110ch;
+  padding: 6px 0;
+  border-top: 1px solid #27272a;
+  overflow-wrap: anywhere;
+}
+
+li b {
+  margin-right: 8px;
+}
+
+li[data-level="error"] b {
+  color: #f87171;
+}
+
+li[data-level="warning"] b {
+  color: #fbbf24;
+}
+
+li span {
+  display: block;
+  color: #a1a1aa;
+}
+
+.drawing {
+  overflow-x: auto;
+}
+
+iframe {
+  display: block;
+  border: 0;
+}

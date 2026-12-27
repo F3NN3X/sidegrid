@@ -86,8 +86,10 @@ export function tell(done: Promise<unknown>) {
   frame.hidden = true;
   document.body.append(frame);
   frame.contentDocument?.open();
-  const end = (said: unknown) => {
+  const end = (said: object) => {
     write("said", JSON.stringify(said));
+    // `sidegrid preview` has the page in a frame. Nothing of it is a secret: all values are made up.
+    if (parent !== window) parent.postMessage({ said: JSON.stringify({ ...said, heard }) }, "*");
     frame.contentDocument?.close();
   };
   done.then(

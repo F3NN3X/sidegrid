@@ -43,6 +43,12 @@ Before Sidegrid changes a settings file of an agent, it keeps a copy that only y
 
 Claude Code only tells your limits while you use it on this PC. To have them otherwise, press **Read the login and ask for Claude's limits**. Read what it says there first: it uses the login that Claude Code keeps.
 
+## Codex' limits
+
+Codex writes your limits down while you use it on this PC, and Sidegrid reads them there. When they are older than a quarter of an hour, the card says how old they are.
+
+To have newer ones, press **Start Codex and ask for its limits**. Sidegrid then starts Codex without a window, asks it for your limits, and ends it again. That happens at most every five minutes, and only while a screen or an alert uses them. Codex signs in by itself, and Sidegrid never sees its login. Codex has to be installed on this PC and signed in with a ChatGPT account. **Stop asking for Codex' limits** ends it.
+
 ## Answer from a display
 
 1. In [Settings › Safety](settings:safety), switch on **Answer coding agents from a display**.

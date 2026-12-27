@@ -6,6 +6,7 @@ use super::of_1x;
 use super::text::Empty;
 use crate::pc::private_file;
 use crate::store::disk;
+use crate::values::AskedFor;
 use crate::{clock, log};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -18,12 +19,28 @@ use std::path::{Path, PathBuf};
 #[serde(default)]
 pub struct Kept {
     pub on: bool,
-    /// Claude's limits are asked for directly. Never without the other.
+    /// Claude's limits are asked for directly. Never without the first.
     pub limits: bool,
+    /// The same for Codex': the program that is started for it, as it was shown when that was switched on.
+    pub codex: Option<PathBuf>,
     /// The files that have something of ours, by the id of the agent.
     files: BTreeMap<Agent, Written>,
     /// Where the lines of 1.x were taken out: the name of the copy from before that.
     from_1x: BTreeMap<Agent, String>,
+}
+
+impl Kept {
+    /// Whose limits are asked for directly.
+    pub fn asked(&self) -> AskedFor {
+        AskedFor {
+            claude: self.limits,
+            codex: self.codex.clone(),
+        }
+    }
+
+    pub fn ask(&mut self, limits: AskedFor) {
+        (self.limits, self.codex) = (limits.claude, limits.codex);
+    }
 }
 
 /// What a file was like before we wrote in it.

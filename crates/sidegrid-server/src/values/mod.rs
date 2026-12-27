@@ -33,6 +33,7 @@ use pattern::{Asked, Pattern};
 use pictures::{Picture, Pictures};
 use plugins::OfPlugins;
 use serde_json::{Value, json};
+use sidegrid_agent::Agent;
 use sidegrid_formats::embedded_sources;
 use sidegrid_formats::names::is_microphone;
 use sidegrid_sources::{
@@ -40,7 +41,7 @@ use sidegrid_sources::{
 };
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
 use tokio::sync::{Mutex as Taken, mpsc, watch};
@@ -58,6 +59,23 @@ const NOT_THERE: [&str; 2] = ["not-found", "not-running"];
 const FULL_OF_ROWS: &str =
     "There are more rows in lists than can have a history, so some have none.";
 const FULL: &str = "There are more values than Sidegrid can hold, so the newest are left out.";
+
+/// Whose limits are asked for directly.
+#[derive(Default, Clone)]
+pub struct AskedFor {
+    pub claude: bool,
+    /// The program that is started for it.
+    pub codex: Option<PathBuf>,
+}
+
+impl AskedFor {
+    pub fn has(&self, agent: Agent) -> bool {
+        match agent {
+            Agent::Claude => self.claude,
+            Agent::Codex => self.codex.is_some(),
+        }
+    }
+}
 
 pub struct Values {
     held: Mutex<Held>,
@@ -79,8 +97,10 @@ pub struct Values {
     pub asks: Arc<Requests>,
     /// The user's folder, once the coding agents are switched on.
     agents: Mutex<Option<PathBuf>>,
-    /// Claude's limits are asked for directly.
-    agent_limits: AtomicBool,
+    /// Whose limits are asked for directly.
+    agent_limits: Mutex<AskedFor>,
+    /// Why there are none of those now.
+    agents_say: Mutex<HashMap<Agent, String>>,
     /// What the user connected, for the sources that need it.
     pub saved: Arc<Saved>,
     /// Held while what a source keeps is written or taken away.
@@ -127,7 +147,8 @@ impl Values {
             connections: Connections::default(),
             asks: Arc::default(),
             agents: Mutex::default(),
-            agent_limits: AtomicBool::default(),
+            agent_limits: Mutex::default(),
+            agents_say: Mutex::default(),
             slow: watch::Sender::new(()),
             fast: watch::Sender::new(()),
             standing: Mutex::default(),
@@ -223,12 +244,23 @@ impl Values {
         look(&held, clock::millis(), Instant::now())
     }
 
-    /// Has the coding agents read, with the user's folder, or not any more; and Claude's limits asked for directly.
-    pub fn set_agents(&self, home: Option<PathBuf>, limits: bool) {
-        self.agent_limits
-            .store(limits && home.is_some(), Ordering::Relaxed);
+    /// Has the coding agents read, with the user's folder, or not any more; and the limits of these asked for directly.
+    pub fn set_agents(&self, home: Option<PathBuf>, limits: AskedFor) {
+        let limits = if home.is_some() {
+            limits
+        } else {
+            AskedFor::default()
+        };
+        // What was said of one that isn't asked any more doesn't come back with it.
+        lock(&self.agents_say).retain(|agent, _| limits.has(*agent));
+        *lock(&self.agent_limits) = limits;
         *lock(&self.agents) = home;
         self.saved.changed();
+    }
+
+    /// Why there are no limits of this one now, though they are asked for directly.
+    pub fn agent_said(&self, agent: Agent) -> Option<String> {
+        lock(&self.agents_say).get(&agent).cloned()
     }
 
     /// Has the sources read these all the time.
@@ -489,8 +521,20 @@ impl Host for Values {
         lock(&self.agents).clone()
     }
 
-    fn agent_limits(&self) -> bool {
-        self.agent_limits.load(Ordering::Relaxed)
+    fn agent_limits(&self, agent: Agent) -> bool {
+        lock(&self.agent_limits).has(agent)
+    }
+
+    fn codex(&self) -> Option<PathBuf> {
+        lock(&self.agent_limits).codex.clone()
+    }
+
+    fn agent_says(&self, agent: Agent, say: Option<&str>) {
+        let mut all = lock(&self.agents_say);
+        match say {
+            Some(say) => _ = all.insert(agent, say.to_string()),
+            None => _ = all.remove(&agent),
+        }
     }
 
     fn changed(&self) -> watch::Receiver<u64> {

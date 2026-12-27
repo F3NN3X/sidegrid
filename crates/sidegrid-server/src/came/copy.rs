@@ -195,6 +195,7 @@ fn agents_off(before: Option<&[u8]>) -> Option<Value> {
     let all = agents.as_object_mut()?;
     all.insert("on".into(), false.into());
     all.insert("limits".into(), false.into());
+    all.remove("codex");
     Some(agents)
 }
 

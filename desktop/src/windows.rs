@@ -363,6 +363,7 @@ fn create(
                 (load.event(), app.state::<Keeper>().run())
             {
                 let _ = window.eval(hand_over(&origin(app, &run), &run));
+                engine::say_covered(&window);
             }
         })
         .build()?;
@@ -387,9 +388,13 @@ fn create(
             of.state::<Places>().write();
             closing::pressed(&of, api);
         }
-        WindowEvent::Destroyed => of.state::<Closing>().forget(&of),
+        WindowEvent::Destroyed => {
+            of.state::<Closing>().forget(&of);
+            of.state::<Engine>().forget(of.label());
+        }
         _ => {}
     });
+    engine::rests(&window);
     // It was made like this before anybody listened.
     engine::rest(&window);
     Ok(())

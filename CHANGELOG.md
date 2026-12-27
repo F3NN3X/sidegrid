@@ -3,6 +3,10 @@
 ## Next
 
 - The sensors of your PC can come from InfoPanel 2 too. Press **Connect InfoPanel 2** under Data sources, and paste the link that InfoPanel prints when you start it from a terminal. Sidegrid makes itself a key from it that can only read. A sensor that Rust Panel has too has the same name, so your screens go on. Rust Panel stays the main one when both run. InfoPanel 1.x can't do this.
+- Codex' limits can be asked for from Codex itself, as Claude's can: Data sources, Coding agents, "Start Codex and ask for its limits". It is off until you press that. Codex signs in by itself, and Sidegrid never sees its login.
+- A card with the limits of a coding agent says how old they are when they are older than a quarter of an hour.
+- The studio, Settings and Help rest while other windows lie over all of them, so they hardly use the processor then. Only a web page inside a card goes on by itself. They go on within about a second when any part of them is seen again. Their last picture stays for the taskbar, Alt+Tab and whoever shares or records the window. The windows on your displays never rest.
+- Whoever makes packages: `sidegrid preview <folder>` shows a widget, a theme or a screen in your browser while you write it. It draws anew whenever you save a file, and says what is wrong. Only your own PC can open it.
 - A page can come by itself for the program you work in: a rule can ask for "Program in front". Choose it among the programs that run, or type its name. A touch on a display changes nothing about it, and what a window is called is never read.
 - What a widget opens by itself can be switched off on each card, in Edit under "Opens by itself".
 - A data source can have a name of your own, and its values can be left out of the list where you choose one: Data sources, All values, choose the source. Cards that use a hidden one go on.

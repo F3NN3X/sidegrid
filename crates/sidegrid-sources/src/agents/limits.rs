@@ -19,6 +19,8 @@ pub struct Limits(BTreeMap<(Agent, By), (u64, Vec<Limit>)>);
 
 const MINUTE: u64 = 60_000;
 const HOUR: u64 = 60 * MINUTE;
+/// A number that is older than this says how old it is. The service is asked more often than that.
+const FRESH: u64 = 15 * MINUTE;
 
 /// When it is used up if it goes on as it did since it began, as it was at `at`. None when it begins again before that, when it is too early
 /// to tell, and when nobody knows how long such a limit lasts.
@@ -39,8 +41,12 @@ fn runs_out(limit: &Limit, at: u64) -> Option<u64> {
 
 impl Limits {
     /// What was said at this time, in the place of what the same one said before that. What the service says is all there is, so an older
-    /// word of the agent's goes: that can be of another account.
+    /// word of the agent's goes, and doesn't come back: that can be of another account.
     pub fn set(&mut self, agent: Agent, by: By, at: u64, limits: Vec<Limit>) {
+        let service = self.0.get(&(agent, By::Service));
+        if by == By::Agent && service.is_some_and(|(said, _)| at < *said) {
+            return;
+        }
         let before = self.0.get(&(agent, by));
         if before.is_none_or(|(before, _)| *before <= at) {
             self.0.insert((agent, by), (at, limits));
@@ -81,7 +87,8 @@ impl Limits {
             let left = (!is_over).then(|| finite((100.0 - limit.used).clamp(0.0, 100.0)));
             let resets = limit.resets.filter(|_| !is_over);
             let full = runs_out(limit, at).filter(|full| *full > now);
-            json!({ "name": limit.name, "used": used, "left": left, "resets": resets, "runs-out": full })
+            let of = Some(at).filter(|at| !is_over && now.saturating_sub(*at) > FRESH);
+            json!({ "name": limit.name, "used": used, "left": left, "resets": resets, "runs-out": full, "as-of": of })
         };
         Some(limits.into_iter().map(row).collect())
     }
@@ -120,11 +127,11 @@ fn a_limit_whose_time_is_over_is_not_known() {
     let of = |now| limits.of(Agent::Claude, now)[0].clone();
     assert_eq!(
         of(99),
-        json!({ "name": "5 hours", "used": 80, "left": 20, "resets": 100, "runs-out": null })
+        json!({ "name": "5 hours", "used": 80, "left": 20, "resets": 100, "runs-out": null, "as-of": null })
     );
     assert_eq!(
         of(100),
-        json!({ "name": "5 hours", "used": null, "left": null, "resets": null, "runs-out": null })
+        json!({ "name": "5 hours", "used": null, "left": null, "resets": null, "runs-out": null, "as-of": null })
     );
 }
 
@@ -173,4 +180,28 @@ fn of_what_two_say_the_newest_counts() {
     limits.set(Agent::Claude, By::Agent, 80, vec![limit("5 hours", 15.0)]);
     assert!(limits.forget(Agent::Claude, By::Service));
     assert_eq!(used(&limits), [15]);
+}
+
+#[test]
+fn an_old_number_says_how_old_it_is() {
+    let mut limits = Limits::default();
+    let limit = |used| Limit {
+        name: "Week".into(),
+        used,
+        resets: None,
+    };
+    limits.set(Agent::Codex, By::Agent, HOUR, vec![limit(80.0)]);
+    let of = |limits: &Limits, now| {
+        let row = limits.of(Agent::Codex, now)[0].clone();
+        (row["used"].as_u64(), row["as-of"].as_u64())
+    };
+    assert_eq!(of(&limits, HOUR + MINUTE), (Some(80), None));
+    assert_eq!(of(&limits, 3 * HOUR), (Some(80), Some(HOUR)));
+    // The records are read again and again, also after the service was asked.
+    limits.set(Agent::Codex, By::Service, 3 * HOUR, vec![limit(10.0)]);
+    limits.set(Agent::Codex, By::Agent, HOUR, vec![limit(80.0)]);
+    assert_eq!(of(&limits, 3 * HOUR), (Some(10), None));
+    assert!(limits.forget(Agent::Codex, By::Service));
+    limits.set(Agent::Codex, By::Agent, HOUR, vec![limit(80.0)]);
+    assert_eq!(of(&limits, 3 * HOUR), (Some(80), Some(HOUR)));
 }

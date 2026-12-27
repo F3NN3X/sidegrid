@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { WireDisplay, WireDisplays } from "../../formats/types.ts";
-import { ask, onServer } from "../server.ts";
+import { ask } from "../server.ts";
+import { everySeen } from "./every.ts";
 
 /** The displays there are, and what each shows now. Undefined: nobody knows yet. "gone": the server doesn't answer. */
 type Displays = readonly WireDisplay[] | "gone" | undefined;
@@ -40,18 +41,7 @@ export async function lookUntil(isSo: (displays: readonly WireDisplay[]) => bool
   }
 }
 
-function begin() {
-  let isThere = false;
-  const stop = onServer(() => {
-    isThere = true;
-    void look();
-  });
-  const timer = setInterval(() => isThere && look(), EVERY);
-  return () => {
-    stop();
-    clearInterval(timer);
-  };
-}
+const begin = () => everySeen(EVERY, look);
 
 const listen = (call: () => void) => {
   listeners.add(call);

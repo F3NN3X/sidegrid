@@ -4,7 +4,7 @@ mod edge;
 mod jobs;
 mod place;
 mod report;
-mod shut;
+pub mod shut;
 mod sweep;
 
 pub use sweep::sweep;
@@ -13,6 +13,7 @@ use edge::{Drawn, Page, draw};
 pub use jobs::Beside;
 use jobs::{Guest, Job, Kind, Package};
 use place::Place;
+use serde_json::Value;
 use sidegrid_formats::{Finding, Report};
 use std::borrow::Cow;
 use std::collections::BTreeMap;
@@ -197,6 +198,70 @@ pub fn picture(
         moves: false,
     };
     Ok((report, made.files, place.folder.clone()))
+}
+
+/// What a package has to draw, for whoever draws it elsewhere than in Edge.
+pub struct Drawings {
+    page: Cow<'static, str>,
+    jobs: Vec<Job>,
+}
+
+impl Drawings {
+    /// Of a package that was checked.
+    pub fn of(
+        root: &Path,
+        id: &str,
+        beside: Beside<'_>,
+        only: Option<&str>,
+    ) -> Result<Self, String> {
+        let package = Package::read(root, id, beside);
+        let mut jobs = Vec::new();
+        for (kind, name) in chosen(&package, only)? {
+            let why = |why| format!("{}/{name}: {why}", kind.folder());
+            jobs.extend(
+                package
+                    .jobs(kind, &name, package.own_theme())
+                    .map_err(why)?,
+            );
+        }
+        if jobs.is_empty() {
+            return Err("There is no theme, widget or screen in it to draw.".to_string());
+        }
+        Ok(Self {
+            page: page()?,
+            jobs,
+        })
+    }
+
+    pub fn count(&self) -> usize {
+        self.jobs.len()
+    }
+
+    /// Where it lies in the package, and which page of a screen it is.
+    pub fn title(&self, i: usize) -> String {
+        let job = &self.jobs[i];
+        match job.file.split('.').collect::<Vec<_>>()[..] {
+            [_, page, _] => format!("{}, page {page}", job.place()),
+            _ => job.place(),
+        }
+    }
+
+    pub fn size(&self, i: usize) -> (u32, u32) {
+        self.jobs[i].size()
+    }
+
+    pub fn page(&self, i: usize) -> String {
+        self.jobs[i].page(&self.page)
+    }
+
+    /// What the page said of it, in words.
+    pub fn findings(&self, i: usize, told: &Value) -> Vec<Finding> {
+        let job = &self.jobs[i];
+        match told["failed"].as_str() {
+            Some(why) => vec![report::without(job, &format!("it isn't drawn: {why}"), "")],
+            None => report::findings(job, told),
+        }
+    }
 }
 
 /// The names of the widgets that are asked for.

@@ -76,7 +76,7 @@ impl World {
             ("state/settings.json", b"{ \"format\": 1, \"start\": { \"login\": true } }"),
             ("state/displays.json", b"{ \"format\": 1, \"displays\": [] }"),
             ("state/ports.json", b"{ \"format\": 1, \"port\": 3932, \"left\": [] }"),
-            ("state/agents.json", b"{ \"on\": true, \"limits\": true, \"files\": { \"claude\": { \"made\": true, \"empty\": {} } } }"),
+            ("state/agents.json", b"{ \"on\": true, \"limits\": true, \"codex\": \"C:/made-up/codex.exe\", \"files\": { \"claude\": { \"made\": true, \"empty\": {} } } }"),
             ("state/agents.key", b"sealed"),
             ("state/run.json", b"{ \"port\": 3932 }"),
             ("state/.settings.json.12-3.new", b"half"),
@@ -186,6 +186,7 @@ fn is_whole(world: &World) {
         (&agents["on"], &agents["limits"]),
         (&json!(false), &json!(false))
     );
+    assert_eq!(agents.get("codex"), None, "nobody has let it start here");
     assert_eq!(
         agents["files"]["claude"]["made"], true,
         "how the file was before"

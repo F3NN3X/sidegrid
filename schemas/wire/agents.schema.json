@@ -8,26 +8,12 @@
       "type": "boolean"
     },
     "limits": {
-      "type": "object",
-      "title": "WireAgentLimits",
-      "description": "Whether Claude's limits are asked for directly, with Claude Code's own login.",
-      "properties": {
-        "on": {
-          "type": "boolean"
-        },
-        "file": {
-          "type": "string",
-          "description": "Which file is read for it. Left out: Sidegrid has no folder to look in."
-        },
-        "say": {
-          "type": "string",
-          "description": "Why there are no limits now."
-        }
-      },
-      "required": [
-        "on"
-      ],
-      "additionalProperties": false
+      "$ref": "#/$defs/limits",
+      "description": "Claude's: with Claude Code's own login."
+    },
+    "codex": {
+      "$ref": "#/$defs/limits",
+      "description": "Codex': by Codex itself."
     },
     "seen": {
       "type": "string",
@@ -123,7 +109,10 @@
                 "description": "The program that its lines start isn't on this PC any more."
               }
             },
-            "required": ["file", "gone"],
+            "required": [
+              "file",
+              "gone"
+            ],
             "additionalProperties": false
           }
         },
@@ -193,6 +182,7 @@
   "required": [
     "on",
     "limits",
+    "codex",
     "answers"
   ],
   "additionalProperties": false,
@@ -213,6 +203,27 @@
       "required": [
         "name",
         "text"
+      ],
+      "additionalProperties": false
+    },
+    "limits": {
+      "type": "object",
+      "description": "Whether the limits of an agent are asked for directly.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "file": {
+          "type": "string",
+          "description": "Claude: the file with Claude Code's login, which is read for it. Codex: the program that is started for it. Left out: Sidegrid has no folder to look in, or Codex isn't found."
+        },
+        "say": {
+          "type": "string",
+          "description": "Why there are no limits now."
+        }
+      },
+      "required": [
+        "on"
       ],
       "additionalProperties": false
     }
