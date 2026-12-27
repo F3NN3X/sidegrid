@@ -4,7 +4,7 @@ import { mkdirSync, rmSync } from "node:fs";
 import { chromium } from "@playwright/test";
 import { build } from "vite";
 import { madeUpDisplay } from "../../tests/e2e/made-up-display.mjs";
-import * as steps from "../../web/studio/screens/touch/steps.ts";
+import * as steps from "../../web/studio/pick/touch/steps.ts";
 
 const OUT = "target/look-targets";
 const SIZES = [
@@ -32,6 +32,7 @@ const SHOWN = {
   try: steps.shown(button),
   "try-held": steps.shown(after(button, usb([0.35, 0.62]))),
   missing: steps.shown(points, { state: "missing" }),
+  off: steps.shown(points, { off: true }),
   done: steps.shown(after(button, usb([0.35, 0.62], { pressed: true }))),
 };
 
@@ -75,6 +76,16 @@ export async function lookTargets() {
       const page = await browser.newPage({ viewport: size, reducedMotion: "reduce" });
       await page.goto(display.address);
       await page.locator(".stage").waitFor();
+      // Its name, which goes by itself.
+      for (const [name, title] of [
+        ["name", "Desk"],
+        ["name-long", "The long one in the living room behind the sofa"],
+      ]) {
+        display.say("name", { title });
+        await page.locator(".name", { hasText: title }).waitFor();
+        await page.screenshot({ path: `${OUT}/${name}-${size.width}x${size.height}.png` });
+      }
+      await page.locator(".name").waitFor({ state: "detached" });
       for (const [name, { panel, ...show }] of Object.entries(SHOWN)) {
         display.say("setup", { show });
         await page.locator(".targets h1", { hasText: show.say }).waitFor();

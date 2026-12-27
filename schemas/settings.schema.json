@@ -397,6 +397,18 @@
       "type": "boolean",
       "description": "Writes more down, for finding a fault. Left out: false."
     },
+    "touch": {
+      "type": "object",
+      "title": "TouchSettings",
+      "properties": {
+        "read": {
+          "type": "boolean",
+          "description": "Reads touchscreens over USB. false: every one is let go, and none is opened. What was set up for them stays. Left out: true."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The touchscreens that Sidegrid reads itself."
+    },
     "screen": {
       "anyOf": [
         {

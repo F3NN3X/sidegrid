@@ -4,12 +4,13 @@ import { Button } from "../../../ui/button.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
 import { Note } from "../../../ui/note.tsx";
 import type { Doc } from "../../files/document.ts";
+import { openSettings } from "../../frame/app.ts";
 import { keep, kept as remembered } from "../../frame/kept.ts";
+import { Driver, idOf, nameOf } from "../../pick/touch/driver.tsx";
+import { Elsewhere, end, give, goes, put } from "../../pick/touch/server.ts";
+import * as steps from "../../pick/touch/steps.ts";
+import styles from "../../pick/touch/touch.module.css";
 import { set } from "../changes.ts";
-import { Driver, idOf, nameOf } from "./driver.tsx";
-import { Elsewhere, end, give, goes, put } from "./server.ts";
-import * as steps from "./steps.ts";
-import styles from "./touch.module.css";
 
 /** Milliseconds between two questions to the server: a touch is heard of this late. */
 const LOOK = 300;
@@ -22,8 +23,8 @@ interface Props {
   touchscreens: WireTouchscreens["touchscreens"];
   /** Of those, the ones that no other display has. */
   free: readonly steps.Touchscreen[];
-  /** The display is on another monitor since its touch was set up. */
-  isAnew: boolean;
+  /** Where it begins. Left out: where it was closed. `anew`: the display is on another monitor since then. `four`: only the four circles. */
+  from?: "anew" | "four";
   onGiveBack: (touchscreen: steps.Touchscreen) => void;
   /** The display isn't open, and somebody wants to open it. */
   onOpen: () => void;
@@ -57,11 +58,11 @@ function useStep(
       const step = steps.shown(last.current.now).step;
       if (read !== step) [read, since] = [step, performance.now()];
       try {
-        const { touches, pages, far, state, why } = await put(id, show, panel, takes);
+        const { touches, pages, far, state, why, off } = await put(id, show, panel, takes);
         takes = false;
         if (isOver) return;
-        setHow({ pages, far, state, why });
-        const isLate = pages > 0 && (state === "wrong" || performance.now() - since > TURN);
+        setHow({ pages, far, state, why, off });
+        const isLate = pages > 0 && !off && (state === "wrong" || performance.now() - since > TURN);
         setNow((now) => {
           const is = (one: steps.Now) => steps.shown(one).step;
           const after = touches.reduce(
@@ -99,11 +100,15 @@ function useStep(
 const NONE: readonly steps.Touchscreen[] = [];
 
 /** Finds out how a finger on a display gets to Sidegrid, one step at a time. It can be closed at any of them, and goes on there. */
-export function SetUp({ own, file, touchscreens, free: others, isAnew, onGiveBack, onOpen, onClose }: Props) {
+export function SetUp({ own, file, touchscreens, free: others, from, onGiveBack, onOpen, onClose }: Props) {
   const { id, title } = own;
   const name = `touch.${id}`;
   const [now, setNow] = useState(() =>
-    isAnew ? steps.anew(own.panel, others) : steps.resume(remembered(name), own.panel, others, touchscreens),
+    from === "anew"
+      ? steps.anew(own.panel, others)
+      : from === "four" && own.panel
+        ? steps.onlyFour(own.panel, others)
+        : steps.resume(remembered(name), own.panel, others, touchscreens),
   );
   const { how, take } = useStep(own, now, setNow);
   const [notSaved, setNotSaved] = useState("");
@@ -203,6 +208,9 @@ export function SetUp({ own, file, touchscreens, free: others, isAnew, onGiveBac
         ) : (
           <>
             {step === "points" && <Button onClick={() => setNow(steps.again)}>From the first circle</Button>}
+            {step === "points" && from !== "four" && (
+              <Button onClick={() => setNow(steps.withoutFour)}>Without these circles</Button>
+            )}
             {step === "try" && <Button onClick={() => setNow(steps.pointsAgain)}>Set the four again</Button>}
             {(isMissing || isWrong || (step === "driver" && !touchscreen)) && (
               <Button onClick={() => setNow(steps.another)}>Another touchscreen</Button>
@@ -236,6 +244,15 @@ export function SetUp({ own, file, touchscreens, free: others, isAnew, onGiveBac
         <b>{circle ? `${say} on “${title}”` : say}</b>
         {(circle || isMissing) && about && <span className={styles.lead}>{about}</span>}
       </div>
+      {how.off && (step === "circles" || step === "points" || step === "try") && (
+        <Note kind="alert">
+          <span>
+            Sidegrid lets every touchscreen go while “Read touchscreens over USB” is off. Turn it on, and this goes on
+            by itself.
+          </span>
+          <Button onClick={() => openSettings("touch")}>Open the settings</Button>
+        </Note>
+      )}
       {how.isGone && <Note kind="alert">The server doesn't answer. This goes on when it is there again.</Note>}
       {isWrong && (
         <Note kind="alert">
@@ -339,6 +356,7 @@ export function SetUp({ own, file, touchscreens, free: others, isAnew, onGiveBac
           {isWindows
             ? "Windows, or the device this display is on, handles its touches. There is nothing to set up."
             : "Sidegrid reads the touchscreen itself. A touch moves no mouse pointer, and takes the focus from no game."}
+          {now.off !== undefined && ` The four touches fit each other to ${Math.max(1, Math.round(now.off))} px.`}
         </p>
       )}
       {notSaved && <Note kind="alert">{notSaved}</Note>}

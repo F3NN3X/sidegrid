@@ -1,7 +1,7 @@
 //! `/api/displays/{id}/setup`: the touch of a display is set up in the studio. The display shows what it is told and tells what was touched,
 //! and a touchscreen can be read for it that no file names. It is only in memory, and over when the studio says nothing for a while.
 use super::answer::{Answer, Wrong, json};
-use super::panel::{Panel, panel_from};
+use super::panel::{Panel, panel_from, reads as reads_any};
 use super::{Shared, asked, said};
 use crate::displays::Caller;
 use crate::logic::{Act, SETUP_LASTS};
@@ -110,6 +110,9 @@ pub async fn put(State(shared): App, Path(id): Path<String>, body: Bytes) -> Ans
     let panel = &asked["panel"];
     let panel = (!panel.is_null()).then(|| panel_from(panel).ok_or_else(no_panel));
     let panel = panel.transpose()?;
+    // It goes on with it as soon as the settings let it.
+    let is_off = !reads_any(&shared);
+    let panel = panel.filter(|_| !is_off);
     let port = panel.as_ref().map(|panel| panel.port.clone());
     let reads = port.is_some();
     let by = (
@@ -135,6 +138,9 @@ pub async fn put(State(shared): App, Path(id): Path<String>, body: Bytes) -> Ans
     let mut now = value!({ "pages": connections.of(&id), "touches": touches });
     if connections.is_far(&id) {
         now["far"] = true.into();
+    }
+    if is_off {
+        now["off"] = true.into();
     }
     let how = port.and_then(|port| shared.panels.how(&id, &port));
     if let (Some(Value::Object(how)), Some(now)) = (how, now.as_object_mut()) {

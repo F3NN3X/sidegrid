@@ -9,6 +9,9 @@ export const nameOf = ({ title }: Pick<Touchscreen, "title">) => title ?? "Touch
 /** Its numbers, as Zadig shows them. */
 export const idOf = ({ usb }: Pick<Touchscreen, "usb">) => usb.replace(":", " ");
 
+/** The socket, as the end of where Windows has it: it tells two of the same make apart. */
+export const socketOf = ({ port }: Pick<Touchscreen, "port">) => port.slice(port.lastIndexOf("-") + 1);
+
 /** How a touchscreen gets the driver that lets Sidegrid read it. The user does it: Sidegrid installs none, and fetches none. */
 export function Driver({ touchscreen }: { touchscreen: Touchscreen }) {
   const id = <code>{idOf(touchscreen)}</code>;

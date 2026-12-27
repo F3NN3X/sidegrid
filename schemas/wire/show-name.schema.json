@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireShowName",
+  "description": "The body of POST /api/displays/name: a display shows its name for some seconds.",
+  "type": "object",
+  "properties": {
+    "display": {
+      "$ref": "../id.schema.json",
+      "description": "Which one. Left out: each shows its own."
+    }
+  },
+  "additionalProperties": false
+}

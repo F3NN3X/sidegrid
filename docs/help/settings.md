@@ -41,6 +41,11 @@ A setting is saved and used at once, and `Ctrl+Z` takes it back. Two wait for a 
 - **Pages in your own network.** Where the Web page widget may show pages from, beside the internet. A display knows a new one once its page is loaded again. While other devices may connect, every device in your network can see these addresses.
 - **Address of the sensor program.** Rust Panel, InfoPanel 2, or the address of Rust Panel on another PC. Left empty, Sidegrid finds one on this PC by itself. It is easier to choose in Data sources.
 
+## Touch
+
+- **Read touchscreens over USB.** Those that a display was set up with. Off: Sidegrid lets every one go at once, for when one makes trouble. What was set up stays, and on again it all goes on.
+- **Touchscreens of this PC.** Most need no set-up: Windows handles them.
+
 ## Updates
 
 - **This version.** Its numbers are the year, the month with the day, and which one of that day it is.

@@ -89,9 +89,32 @@ const back = (name, went, more = {}) => ({
 });
 const details = (name, screens, more) => ({ name, at, until, answers: answers(screens, {}, more) });
 
+const byHand = async (p) => {
+  const fold = p.getByText("By hand", { exact: true });
+  await fold.click();
+  await p.getByRole("button", { name: "Only the four circles" }).scrollIntoViewIfNeeded();
+};
+const off = {
+  ...answers([one], {}, { panel: whole }),
+  "/api/touchscreens": { touchscreens: [one], displays: [{ id: "desk" }], off: true },
+};
+
 export const states = [
   details("none", [locked]),
   details("set", [one], { panel: whole, state: { state: "connected" } }),
+  { ...details("by-hand", [one], { panel: whole, state: { state: "connected" } }), act: byHand },
+  {
+    ...details("by-hand-forgotten", [one], { panel: whole, state: { state: "connected" } }),
+    act: async (p) => {
+      await byHand(p);
+      await p.getByRole("radio", { name: "90°" }).click();
+      await p.getByText("The four circles are forgotten.").scrollIntoViewIfNeeded();
+    },
+  },
+  { ...details("off", [one], { panel: whole }), answers: off },
+  {
+    ...step("off-set-up", [one], { off: true }, "lets every touchscreen go"),
+  },
   details("half", [one], { panel: { port: "a", turn: 90 } }),
   details("unplugged", [], { panel: whole, state: { state: "missing", since: 1_798_400_000_000 } }),
   details("moved", [{ ...one, port: "b" }], { panel: { ...whole, usb: one.usb }, state: { state: "missing" } }),

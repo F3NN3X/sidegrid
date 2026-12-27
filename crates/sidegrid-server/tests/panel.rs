@@ -86,7 +86,11 @@ fn set(server: &Server, panel: &Value) {
     let mut doc = told(&now);
     for display in doc["displays"].as_array_mut().expect("displays") {
         if display["id"] == "desk" {
-            display["panel"] = panel.clone();
+            let display = display.as_object_mut().expect("a display");
+            display.remove("panel");
+            if !panel.is_null() {
+                display.insert("panel".into(), panel.clone());
+            }
         }
     }
     let done = server.as_app(
@@ -245,6 +249,60 @@ fn a_set_up_reads_what_no_file_names_and_only_as_long_as_the_studio_goes_on() {
     while glass.until(|_| true).is_some() {}
     let answer = as_display("GET", "/api/panel", &Value::Null);
     assert_eq!((answer.status, code(&answer)), (404, "no-panel".into()));
+}
+
+#[test]
+fn the_main_switch_lets_every_touchscreen_go_and_back_on_all_goes_on() {
+    let (_folder, server) = with_one("off");
+    let key = format!("Bearer {}", server.pair("displays"));
+    let turn = |reads: bool| {
+        let path = "/api/files/settings";
+        let now = server.as_app("GET", path, &[], b"");
+        let version = [now
+            .header("etag")
+            .map_or(("If-None-Match", "*"), |own| ("If-Match", own))];
+        let doc = json!({ "format": 1, "touch": { "read": reads } }).to_string();
+        let done = server.as_app("PUT", path, &version, doc.as_bytes());
+        assert!(matches!(done.status, 200 | 201), "{}", done.status);
+    };
+    let list = || told(&server.as_app("GET", "/api/touchscreens", &[], b""));
+    // With WinUSB it can be anything, until a display was set up with it.
+    assert_eq!(list()["touchscreens"][0]["known"], Value::Null);
+    // Of one that was set up before the numbers were kept, only that it can be read says it.
+    set(&server, &json!({ "port": PORT }));
+    assert_eq!(list()["touchscreens"][0]["known"], Value::Null);
+    let mut glass = Glass::open(&server, &key);
+    glass.state("connected");
+    assert_eq!(list()["touchscreens"][0]["known"], true);
+
+    turn(false);
+    // The answer to the save came once it was let go.
+    let all = list();
+    let off = (&all["off"], &all["displays"]);
+    assert_eq!(off, (&json!(true), &json!([{ "id": "desk" }])));
+    glass.state("off");
+    let mut later = Glass::open(&server, &key);
+    later.state("off");
+    // Nor is it read for a set-up, which is told why.
+    let show = json!({ "step": "one", "say": "Touch the circle" });
+    let asked = json!({ "show": show, "by": "me", "panel": { "port": PORT } }).to_string();
+    let put = || {
+        let path = "/api/displays/desk/setup";
+        told(&server.as_app("PUT", path, &[], asked.as_bytes()))
+    };
+    let now = put();
+    assert_eq!((&now["off"], &now["state"]), (&json!(true), &Value::Null));
+    assert_eq!(list()["displays"], json!([]));
+    server.as_app("DELETE", "/api/displays/desk/setup?by=me", &[], b"");
+
+    let mut waits = Glass::open(&server, &key);
+    waits.state("off");
+    turn(true);
+    waits.state("connected");
+    assert_eq!(list()["off"], Value::Null);
+    assert_eq!(put()["off"], Value::Null);
+    set(&server, &Value::Null);
+    assert_eq!(list()["touchscreens"][0]["known"], true, "also after that");
 }
 
 #[test]

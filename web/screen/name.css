@@ -1,0 +1,20 @@
+/* Over everything, how dark the display is and its set-up too. */
+.name {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  display: grid;
+  place-content: center;
+  padding: 0 6%;
+  overflow: hidden;
+  background: #0b0b0de6;
+  color: #ededf0;
+  font-size: clamp(32px, 16vmin, 200px);
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  touch-action: none;
+  user-select: none;
+}

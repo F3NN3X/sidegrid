@@ -29,6 +29,7 @@ export type DisplayEvent =
   | "setup"
   | "pair"
   | "reload"
+  | "name"
   | "asks"
   | "files"
   | "moved"

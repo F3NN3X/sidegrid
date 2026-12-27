@@ -53,6 +53,8 @@ struct Page {
     shows_asks: bool,
     /// It is to load anew, and wasn't told yet.
     reloads: bool,
+    /// The name it is to show, and wasn't told yet.
+    named: Option<String>,
     /// It is told what a remote is told, and only the values that a remote may read.
     for_remote: bool,
     /// Of a remote that may read no values any more: nothing is read for what it asked for.
@@ -257,6 +259,27 @@ impl Connections {
         page.is_some_and(|page| std::mem::take(&mut page.reloads))
     }
 
+    /// Has the pages that are open now show the names of their displays, by their ids. Whether there is any.
+    pub fn name(&self, names: &HashMap<&str, &str>) -> bool {
+        let mut is_any = false;
+        for page in self.all().values_mut() {
+            if let Caller::Display { id, .. } = &page.caller
+                && let Some(name) = names.get(id.as_str())
+                && page.ended.is_none()
+            {
+                page.named = Some((*name).to_string());
+                page.new.notify_one();
+                is_any = true;
+            }
+        }
+        is_any
+    }
+
+    /// The name that this one is to show. It is said once.
+    fn named(&self, id: &str) -> Option<String> {
+        self.all().get_mut(id).and_then(|page| page.named.take())
+    }
+
     fn ended(&self, id: &str) -> Option<Ended> {
         self.all().get(id).and_then(|page| page.ended)
     }
@@ -299,6 +322,7 @@ impl Connections {
             is_far: false,
             shows_asks,
             reloads: false,
+            named: None,
             for_remote,
             is_shut: false,
             number: self.opened.fetch_add(1, Ordering::Relaxed),

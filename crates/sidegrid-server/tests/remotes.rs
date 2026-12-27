@@ -199,6 +199,22 @@ fn a_remote_hears_what_changes_and_nothing_private() {
     assert_eq!(does(nobody), (404, "missing".into()));
     assert_eq!(does(json!({ "reload": true })), done);
     assert!(page.until("event: reload").is_some());
+    // Its name is asked for on this PC, and changes nothing.
+    let name = |body: &Value| {
+        let body = body.to_string();
+        let answer = server.as_app("POST", "/api/displays/name", &[], body.as_bytes());
+        answer.status
+    };
+    let before = server.ask("GET", "/api/control", &[("Authorization", &key)], b"");
+    assert_eq!(name(&json!({ "display": "desk" })), 204);
+    assert!(page.until("event: name").is_some());
+    let said = page.until("data: ").expect("its name");
+    assert!(said.contains("\"title\""), "{said}");
+    assert_eq!(name(&json!({})), 204);
+    assert!(page.until("event: name").is_some());
+    assert_eq!(name(&json!({ "display": "none" })), 404);
+    let now = server.ask("GET", "/api/control", &[("Authorization", &key)], b"");
+    assert_eq!(told(&now)["displays"], told(&before)["displays"]);
     let mut later = Page::with(&server, &display, "names=");
     let said = later.heard("event: values").expect("what is now");
     assert!(!said.contains("reload"), "one that opens later is new");

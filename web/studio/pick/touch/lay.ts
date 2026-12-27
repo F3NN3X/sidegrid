@@ -37,6 +37,12 @@ export const isNear = (touch: Place, circle: Place) => far(touch, circle) <= NEA
 /** Four in the corners of the display lie so on the glass too, but for this much. */
 const BENT = 0.06;
 
+/** How far four touches are from fitting each other, in px of a display of this size: each could be this much beside its circle. */
+export function offBy(touches: readonly Place[], [width, height]: readonly number[]): number {
+  const [a, b, c, d] = touches;
+  return Math.hypot(((a[0] + c[0] - b[0] - d[0]) / 4) * width, ((a[1] + c[1] - b[1] - d[1]) / 4) * height);
+}
+
 /** The four points as a display's settings have them. Undefined: they don't fit each other, so one of them was beside its circle. */
 export function pointsOf(touches: readonly Place[], circles: readonly Place[]): Points | undefined {
   const [a, b, c, d] = touches;

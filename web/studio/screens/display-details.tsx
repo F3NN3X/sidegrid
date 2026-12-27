@@ -13,10 +13,11 @@ import { Switch } from "../../ui/switch.tsx";
 import type { Doc } from "../files/document.ts";
 import { Name } from "../form/name.tsx";
 import { replace } from "../frame/address.ts";
+import { showName } from "../frame/control.ts";
+import type { Touchscreens } from "../pick/touch/server.ts";
 import { remove, set } from "./changes.ts";
 import { wordsOf } from "./display-card.tsx";
 import { More, Turn } from "./display-more.tsx";
-import type { Touchscreens } from "./touch/server.ts";
 import { Touch } from "./touch/touch.tsx";
 import type { Moved } from "./window/fits.tsx";
 import type { Instead } from "./window/instead.ts";
@@ -116,6 +117,7 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
                 Edit its screen
               </Button>
             )}
+            {display.connections > 0 && <Button onClick={() => void showName(id)}>Show its name on it</Button>}
             {!goesAway && <Button onClick={more.onLetIn}>Let in again</Button>}
             <Button ref={by} onClick={() => setAsks(goesAway ? "away" : "remove")}>
               {goesAway ? "Send away" : "Remove"}

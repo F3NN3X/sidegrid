@@ -1,12 +1,16 @@
-//! Gives a touchscreen back to Windows, which Zadig gave the driver WinUSB. That needs an administrator, so Windows asks. Only the studio's
-//! own window can have it done, and what is run is in the app: the script beside this, with the two USB numbers of a touchscreen that is
-//! plugged in and has that driver. Sidegrid itself never installs a driver.
+//! Gives a touchscreen back to Windows, which Zadig gave the driver WinUSB. That needs an administrator, so Windows asks. Only the windows of
+//! the studio and of Settings can have it done, and what is run is in the app: the script beside this, with the two USB numbers of a device
+//! that is plugged in and has that driver. Settings only for what is known to be a touchscreen. The studio also for one that isn't, as a
+//! keyboard that got the driver by mistake while touch was set up. Sidegrid itself never installs a driver.
+use crate::server::Keeper;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
+use sidegrid_server::displays::known;
 use sidegrid_server::log;
 use sidegrid_touch::Touchscreens;
+use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, Ordering};
-use tauri::{Runtime, WebviewWindow};
+use tauri::{Manager, Runtime, WebviewWindow};
 
 const SCRIPT: &str = include_str!("give-back.ps1");
 
@@ -154,13 +158,19 @@ mod admin {
     }
 }
 
-/// Has it done when these are the numbers of one touchscreen here that has WinUSB. In a word how it went, or a sentence why not.
+/// Has it done when these are the numbers of one touchscreen here that has WinUSB. With `known` only when it is one of those. In a word how it went, or a sentence why not.
 fn give_back(
     screens: &dyn Touchscreens,
     usb: &str,
+    known: Option<&BTreeSet<String>>,
     run: impl FnOnce(&str) -> std::io::Result<Ended>,
 ) -> Result<&'static str, String> {
     let own = numbers(usb).ok_or("These are not the USB numbers of a touchscreen.")?;
+    if known.is_some_and(|known| !known.iter().any(|one| numbers(one) == Some(own))) {
+        return Err(
+            "Sidegrid doesn't know this device as a touchscreen, so it stays as it is.".into(),
+        );
+    }
     let all = screens
         .all()
         .map_err(|_| "Windows doesn't say which touchscreens there are.")?;
@@ -190,7 +200,7 @@ fn give_back(
     }
 }
 
-/// Only from the studio's window (`capabilities/studio.json`). Windows asks once at a time.
+/// Only from the windows of the studio and of Settings (`capabilities/`). Windows asks once at a time.
 #[tauri::command(async)]
 pub fn give_back_touchscreen<R: Runtime>(
     window: WebviewWindow<R>,
@@ -201,7 +211,13 @@ pub fn give_back_touchscreen<R: Runtime>(
     };
     let own = window.hwnd().map_or(0, |handle| handle.0 as isize);
     let screens = sidegrid_touch::chosen();
-    give_back(screens.as_ref(), usb, |given| admin::run(given, own, asks))
+    let known = (window.label() != "studio").then(|| {
+        let keeper = window.try_state::<Keeper>();
+        keeper.map_or_else(BTreeSet::new, |keeper| known::read(keeper.root()))
+    });
+    give_back(screens.as_ref(), usb, known.as_ref(), |given| {
+        admin::run(given, own, asks)
+    })
 }
 
 #[cfg(test)]

@@ -214,6 +214,12 @@ impl Feed {
                         self.new_names.notify_one();
                         return Some(said);
                     }
+                    if let Some(title) = self.values.connections.named(&self.id) {
+                        let mut said = Vec::new();
+                        event(&mut said, "name", &json!({ "title": title }));
+                        self.new_names.notify_one();
+                        return Some(said);
+                    }
                     if self.editor.is_none() {
                         let asked = self.values.connections.asked_by(&self.id);
                         let listener = &mut self.listener;

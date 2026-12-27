@@ -1,5 +1,6 @@
 //! The displays and the remotes: which there are, how a new one is let in, who shows which key, and how one is sent away.
 pub mod keys;
+pub mod known;
 mod left;
 pub mod may;
 pub mod pairing;

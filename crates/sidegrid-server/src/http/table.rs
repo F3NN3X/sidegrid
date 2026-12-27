@@ -230,6 +230,7 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, "/api/rules", ThisPc, rules::all),
         route(Method::POST, "/api/rules/try", ThisPc, rules::try_out),
         route(Method::PUT, DISPLAY_SCREEN, ThisPc, displays::give).and_editors(),
+        route(Method::POST, "/api/displays/name", ThisPc, displays::name),
         route(Method::POST, "/api/displays/pair", ThisPc, pair::display),
         route(Method::DELETE, DISPLAY_KEY, ThisPc, pair::send_away),
         route(Method::POST, DISPLAY_WINDOW, ThisPc, pair::window),

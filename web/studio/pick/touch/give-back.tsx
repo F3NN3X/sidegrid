@@ -21,8 +21,8 @@ const SHOWS = {
 type Went = "asks" | "busy" | "goes-on" | "done" | "restart" | "left" | "none" | "no";
 
 interface Props {
-  /** The display that it is on. */
-  display: string;
+  /** The display that it is on. Left out: none has it, so nothing reads it. */
+  display?: string;
   touchscreen: Touchscreen;
   file: Doc<Displays>;
   onClose: () => void;
@@ -35,7 +35,7 @@ export function GiveBack({ display, touchscreen, file, onClose }: Props) {
   const isBusy = went === "busy";
   const isHeld = isBusy || went === "goes-on";
   useEffect(() => {
-    if (!isHeld) return;
+    if (!isHeld || display === undefined) return;
     const timer = setInterval(() => void put(display, SHOWS).catch(() => {}), AGAIN);
     return () => {
       clearInterval(timer);
@@ -49,11 +49,11 @@ export function GiveBack({ display, touchscreen, file, onClose }: Props) {
     setSaid("");
     try {
       // The touchscreen is free when the answer is there. Without that Windows couldn't change its driver now.
-      await put(display, SHOWS);
+      if (display !== undefined) await put(display, SHOWS);
       const how = await giveBackTouchscreen(touchscreen.usb);
       // After a restart Windows can still turn out to have done something else.
       const isBack = how === "done" || how === "left";
-      if (isBack && !(await takeOff(file, touchscreen)))
+      if (isBack && display !== undefined && !(await takeOff(file, touchscreen)))
         setSaid(
           "The display still has it in its settings: they can't be saved now. What is in the way is said under Screens.",
         );
@@ -112,12 +112,14 @@ export function GiveBack({ display, touchscreen, file, onClose }: Props) {
         {went === "goes-on" && (
           <p role="status">
             Windows is still at it, after three minutes. It goes on by itself, also when you close this, and can't be
-            started a second time meanwhile. How it went, you see at the display under Touch.
+            started a second time meanwhile. How it went, you see{" "}
+            {display === undefined ? "in the list" : "at the display"} under Touch.
           </p>
         )}
         {went === "restart" && (
           <p role="status">
-            Windows has {name} again after the next restart of this PC. After that, take it off the display here.
+            Windows has {name} again after the next restart of this PC.
+            {display !== undefined && " After that, take it off the display here."}
           </p>
         )}
         {went === "left" && (

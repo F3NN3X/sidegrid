@@ -20,6 +20,7 @@ import type {
 } from "../formats/types.ts";
 import { type Lost, useLost } from "./lost.ts";
 import { Marks } from "./marks/marks.tsx";
+import { Name } from "./name.tsx";
 import { loadAgain, useNightly } from "./nightly.ts";
 import { Did } from "./panel/did.ts";
 import { Fault } from "./panel/fault.tsx";
@@ -52,6 +53,7 @@ function useShown(gone: () => void) {
   const [island, setIsland] = useState<WireLiveIsland>();
   const [power, setPower] = useState<WireLivePower>();
   const [setup, setSetup] = useState<WireLiveSetup>();
+  const [named, setNamed] = useState<{ title: string }>();
   const [asks, setAsks] = useState<WireLiveAsk[]>();
   const [status, setStatus] = useState<LiveStatus>("connecting");
   const last = useRef(0);
@@ -107,6 +109,8 @@ function useShown(gone: () => void) {
     connection.on("setup", setSetup);
     connection.on("pair", gone);
     connection.on("reload", () => void loadAgain());
+    // Another object each time: asked for again, it is there as long again.
+    connection.on("name", ({ title }) => setNamed({ title }));
     connection.on("asks", ({ asks }) => setAsks(asks));
     connection.on("moved", ({ to }) => follow(to));
     connection.onStatus((status) => {
@@ -125,7 +129,7 @@ function useShown(gone: () => void) {
     [live, wondering, did],
   );
   const says = useMemo(() => ({ alert: alert?.show, lit: alert?.lit, island, asks }), [alert, island, asks]);
-  return { source, drawn, page, says, power, setup: setup?.show, status, did };
+  return { source, drawn, page, says, power, setup: setup?.show, named, status, did };
 }
 
 /** Milliseconds between two touches that are told: the server only has to know that there is somebody. */
@@ -190,7 +194,7 @@ function useSettings({ fps = FPS, cursor, shift, refresh }: Partial<Display>, is
 
 /** What the display shows. `gone` is called when its key is no good any more. */
 export function Shown({ gone }: { gone: () => void }) {
-  const { source, drawn, page, says, power: told, setup, status, did } = useShown(gone);
+  const { source, drawn, page, says, power: told, setup, named, status, did } = useShown(gone);
   const lost = useLost(status);
   const power = told && lost ? LIT : told;
   // Nobody can choose what isn't seen: the first touch only has it lit again.
@@ -241,6 +245,7 @@ export function Shown({ gone }: { gone: () => void }) {
       <Fault tuning={tuning} show={display.touch?.show ?? []} did={did} isLinked={status === "open"} panel={panel} />
       {power && <Veil power={power} isShut={isShut} />}
       {setup && <Targets show={setup} panel={panel} />}
+      <Name named={named} />
     </>
   );
 }

@@ -21,6 +21,8 @@ export function howOf(
   isOpen: boolean,
 ): How | undefined {
   if (!panel || !now) return undefined;
+  // Nobody has to do anything about it, so the card says nothing.
+  if (now.off) return { state: "none", words: `${howIs({ state: "off" })}, in the settings.` };
   if (isReplaced(panel, now.touchscreens))
     return {
       state: "bad",

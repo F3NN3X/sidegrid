@@ -10,9 +10,10 @@
         "connected",
         "missing",
         "wrong",
-        "elsewhere"
+        "elsewhere",
+        "off"
       ],
-      "description": "With each one, also the same again, every finger there was is gone without having gone up. missing: it isn't plugged in. wrong: it can't be read. elsewhere: another page has its fingers. That is the one of this display that was opened last, or one of another display whose touch is set up with it."
+      "description": "With each one, also the same again, every finger there was is gone without having gone up. missing: it isn't plugged in. wrong: it can't be read. elsewhere: another page has its fingers. That is the one of this display that was opened last, or one of another display whose touch is set up with it. off: Sidegrid reads no touchscreens now, as the settings say."
     },
     "why": {
       "type": "string",

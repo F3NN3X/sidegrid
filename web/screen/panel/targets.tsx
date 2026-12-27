@@ -43,7 +43,8 @@ function useTouches(step: string) {
       const fingers = most;
       // The click comes after this.
       setTimeout(() => {
-        if (!stop.signal.aborted) tell({ step, at, usb, fingers, pressed: pressed.current });
+        if (!stop.signal.aborted)
+          tell({ step, at, usb, fingers, pressed: pressed.current, size: [innerWidth, innerHeight] });
       });
     };
     addEventListener("pointerdown", came, listening);

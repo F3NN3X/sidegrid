@@ -2,7 +2,7 @@
 // display shows meanwhile. No React and no server.
 import { howIs } from "../../../engine/actions/touchscreen.ts";
 import type { TouchPanel, WireShowsSetup, WireTouchSetupNow, WireTouchscreens } from "../../../formats/types.ts";
-import { isNear, isSame, layOf, type Place, pointsOf } from "./lay.ts";
+import { isNear, isSame, layOf, offBy, type Place, pointsOf } from "./lay.ts";
 
 export type Touchscreen = WireTouchscreens["touchscreens"][number];
 export type Touch = WireTouchSetupNow["touches"][number];
@@ -23,6 +23,8 @@ export interface Now {
   at: number;
   /** What is known of it. */
   panel?: TouchPanel;
+  /** How far the four touches were from fitting each other, in px. */
+  off?: number;
   /** What was touched at this step. */
   took: Place[];
   /** Why the last touch didn't count. */
@@ -120,12 +122,19 @@ export function begin(panel: TouchPanel | undefined, free: readonly Touchscreen[
 export const anew = (panel: TouchPanel | undefined, free: readonly Touchscreen[]) =>
   begin(undefined, free, panel && { before: panel.port });
 
+/** Only the four circles, with how it lies as it is saved. That stays until the last step is done. */
+export const onlyFour = ({ points: _, ...panel }: TouchPanel, free: readonly Touchscreen[]) =>
+  listed(start("points", { before: panel.port }, { ports: [panel.port], panel }), free);
+
 /** Nothing happens when it is touched. */
 export const notWindows = (now: Now, free: readonly Touchscreen[]) => listed(start("which", now), free);
 /** Both circles once more, or only the four. */
 export const again = (now: Now) => circles([now.ports[now.at]], now);
 export const pointsAgain = (now: Now) =>
   start("points", now, { ports: now.ports, panel: now.panel && { ...now.panel, points: undefined } });
+/** It is right enough as it lies: the four circles only say exactly where a touch is. */
+export const withoutFour = (now: Now) =>
+  start("try", now, { ports: now.ports, panel: now.panel && { ...now.panel, points: undefined } });
 export const another = (now: Now) => start("which", now, { isAsked: true });
 /** The question before this one. Which one it is, is one when there are several. `all` are also those that other displays have. */
 export const back = (now: Now, all: readonly Touchscreen[] = []) =>
@@ -228,7 +237,7 @@ const WRONG = {
 };
 
 /** What a touch on the display makes of it. `isPage`: another program can be what shows the display, and not a window of ours. */
-export function touched(now: Now, { at, fingers = 1, usb, pressed }: Touch, isPage = false): Now {
+export function touched(now: Now, { at, fingers = 1, usb, pressed, size }: Touch, isPage = false): Now {
   if (now.step === "which" || now.step === "driver" || now.step === "done") return now;
   const not = (why: keyof typeof WRONG, took = now.took): Now => ({ ...now, took, said: WRONG[why] });
   if (!usb) {
@@ -266,7 +275,7 @@ export function touched(now: Now, { at, fingers = 1, usb, pressed }: Touch, isPa
   // One that was begun before the panel knew its numbers has them from here on.
   const numbers = now.panel.usb ?? numbersOf(now);
   const panel = { ...now.panel, ...(numbers && { usb: numbers }), points };
-  return { ...now, step: "try", panel, took: [], said: undefined };
+  return { ...now, step: "try", panel, took: [], said: undefined, off: size && offBy(took, size) };
 }
 
 /** What is kept of it now. Nothing of one that was set up before or that another display has, until the last step is done. `costs`: nor of one that takes the place of another display's. */
@@ -275,9 +284,9 @@ export const kept = ({ step, panel, before, over }: Now, costs = false) =>
 
 /** What is the same about two of them, however the file has it. */
 const alike = (panel: TouchPanel | undefined) => {
-  const { port, usb, turn, flipX = false, points = [] } = panel ?? {};
+  const { port, usb, turn, flipX = false, flipY, points = [] } = panel ?? {};
   const places = points.map(({ touch, at }) => [...touch, ...at].map((n) => n.toFixed(4)));
-  return JSON.stringify([port, turn, flipX, places, ...(usb ? [usb] : [])]);
+  return JSON.stringify([port, turn, flipX, places, ...(usb ? [usb] : []), ...(flipY ? ["flipY"] : [])]);
 };
 
 /** What this PC remembers of a set-up that isn't through. `saved`: what the display has in its settings. */
@@ -321,16 +330,20 @@ export function resume(
 }
 
 /** How it is with the page and the touchscreen, as the server said last. */
-export type How = Partial<Pick<WireTouchSetupNow, "state" | "why">>;
+export type How = Partial<Pick<WireTouchSetupNow, "state" | "why" | "off">>;
 
 const HERE = "Go on in the studio.";
 /** What the display shows, and what the studio says in the same words. */
-export function shown(now: Now, { state, why }: How = {}): WireShowsSetup & { panel?: TouchPanel } {
+export function shown(now: Now, { state, why, off }: How = {}): WireShowsSetup & { panel?: TouchPanel } {
   const { step, ports, at, took, said, panel } = now;
   const isRead = step === "circles" || step === "points" || step === "try";
   const name = `${step} ${ports[at] ? at + 1 : 0} ${took.length}`;
   const reads: TouchPanel | undefined = !isRead ? undefined : step === "circles" ? { port: ports[at] } : panel;
   const base = { step: name, ...(reads && { panel: reads }) };
+  if (off && isRead) {
+    const say = howIs({ state: "off" }) as string;
+    return { ...base, step: `${name} off`, say, about: "This waits until it is turned on again in the settings." };
+  }
   if (isRead && state && state !== "connected") {
     const about =
       state === "missing" ? "Plug its USB cable in again, in the same socket, or go on in the studio." : HERE;
