@@ -54,8 +54,20 @@
       "description": "The card can show several connections at once. Lists are joined."
     },
     "backdrop": {
-      "$ref": "backdrop.schema.json",
-      "description": "A picture from the data, behind the whole widget."
+      "anyOf": [
+        {
+          "$ref": "backdrop.schema.json"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "backdrop.schema.json"
+          },
+          "minItems": 1,
+          "maxItems": 24
+        }
+      ],
+      "description": "A picture from the data, behind the whole widget. Of a list, the first whose if holds counts."
     },
     "sky": {
       "$ref": "sky.schema.json",

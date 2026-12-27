@@ -34,7 +34,7 @@ export async function seenIn(box: Element): Promise<Seen | undefined> {
   const root = box.querySelector(".host")?.shadowRoot;
   const own = root?.querySelector(".back > .own");
   const video = own?.querySelector("video");
-  const image = own ? undefined : root?.querySelector<HTMLImageElement>(".backdrop > img");
+  const image = own ? undefined : root?.querySelector<HTMLImageElement>(".backdrop img");
   const layer = video ?? own ?? image;
   if (!layer) return undefined;
   const room = layer.getBoundingClientRect();

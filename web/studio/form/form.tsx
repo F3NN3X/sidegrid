@@ -33,6 +33,13 @@ interface Props {
   children?: ReactNode;
 }
 
+/** Those with a heading of their own, by it, in the order in which each is first there. */
+const groupsOf = (settings: readonly Setting[]) =>
+  [...new Set(settings.flatMap(({ group }) => group ?? []))].map((group) => ({
+    group,
+    some: settings.filter((one) => one.group === group),
+  }));
+
 /** The ids of those whose `if` doesn't hold now. */
 function useHidden(settings: readonly Setting[]): string[] {
   const { names } = useFormAround();
@@ -81,9 +88,10 @@ export function Form({ title, id, settings, chosen, hidden = [], onChange, child
   const isShown = (one: Setting) =>
     (!off.includes(one.id) && !hidden.includes(one.id)) || !fits(one, values.get(one.id));
   const shown = settings.filter(isShown);
-  const usual = shown.filter((one) => !("more" in one && one.more));
+  const alone = shown.filter(({ group }) => !group);
+  const usual = alone.filter((one) => !("more" in one && one.more));
   const first = usual.length > MANY ? usual.slice(0, FIRST) : usual;
-  const rest = shown.filter((one) => !first.includes(one));
+  const rest = alone.filter((one) => !first.includes(one));
   const field = (setting: Setting) => (
     <FormField key={setting.id} setting={setting} value={values.get(setting.id)} onChange={change} />
   );
@@ -95,6 +103,11 @@ export function Form({ title, id, settings, chosen, hidden = [], onChange, child
         {children}
         {first.map(field)}
       </Group>
+      {groupsOf(shown).map(({ group, some }) => (
+        <Group key={group} title={group}>
+          {some.map(field)}
+        </Group>
+      ))}
       {rest.length > 0 && (
         <Fold id={id} title="More settings" changed={changed}>
           {rest.map(field)}

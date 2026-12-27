@@ -950,8 +950,11 @@ impl Check<'_> {
         }
     }
 
-    /// A picture from the data behind the content.
+    /// A picture from the data behind the content, or several of which the first that holds counts.
     pub(super) fn backdrop(&mut self, backdrop: &Value, at: &str) {
+        for (i, one) in backdrop.as_array().into_iter().flatten().enumerate() {
+            self.backdrop(one, &format!("{at}[{i}]"));
+        }
         let Some(object) = backdrop.as_object() else {
             return;
         };
@@ -965,6 +968,14 @@ impl Check<'_> {
         );
         let bool = [Kind::Bool];
         self.of_kind(object, "drift", &bool, "drifts by a switch", "backdrop", at);
+        if let Some(drift) = object.get("drift").filter(|drift| drift.is_object()) {
+            self.condition(drift, &join(at, "drift"));
+        }
+        for key in ["dim", "blur", "color", "middle"] {
+            if let Some(name) = object.get(key).and_then(Value::as_str) {
+                self.number_name(name, &join(at, key));
+            }
+        }
         if let Some(condition) = object.get("if") {
             self.condition(condition, &join(at, "if"));
         }

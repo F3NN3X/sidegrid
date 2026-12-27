@@ -65,8 +65,17 @@ export function inked(whole: Whole, palette: Palette, tint: unknown, grounds: Gr
   return Object.fromEntries(inks);
 }
 
-/** What a tile has on itself then, or elements without a surface of their own (`isTile` false). Undefined for what is no colour. */
-export function tinted(whole: Whole, palette: Palette, tint: unknown, isTile: boolean): Rules | undefined {
+/**
+ * What a tile has on itself then, or elements without a surface of their own (`isTile` false). `over` is what they stand on where a picture
+ * lies on the card. Undefined for what is no colour.
+ */
+export function tinted(
+  whole: Whole,
+  palette: Palette,
+  tint: unknown,
+  isTile: boolean,
+  over?: string[],
+): Rules | undefined {
   const color = tintOf(palette, tint);
   if (!color) return undefined;
   // Text stands on the accent too, in the ink of the theme.
@@ -75,7 +84,7 @@ export function tinted(whole: Whole, palette: Palette, tint: unknown, isTile: bo
   for (const [role, by] of Object.entries(ROLES)) own[role] = mix(palette[role], color, by);
   const all = { ...palette, ...own };
   const box = (isTile && whole.styles.get("tile")?.box) || {};
-  const card = behind(whole.styles.get("card")?.box?.fill, behindCards(whole), palette);
+  const card = over ?? behind(whole.styles.get("card")?.box?.fill, behindCards(whole), palette);
   const under = behind(box.fill, card, all);
   // One that is a single colour is mixed with it. In a gradient and in a drawn shape are the colours above.
   const isPlain = plainOf(box.fill) !== undefined && ![box.fill].flat().some((layer) => typeof layer === "object");

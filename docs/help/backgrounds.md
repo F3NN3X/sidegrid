@@ -31,3 +31,23 @@ With a picture or a video chosen, **Moves** can be **Still**, **Drift** or **Zoo
 2. Press the button beside **Picture**, choose one, and press **Use it**.
 
 **Covered** says how much of it the card hides.
+
+**Now playing** has this among its own settings, under **Background**: see below. What a card already had under **Picture behind it** stays, and goes first. **Use only Background** takes it away.
+
+## Behind the music
+
+Choose a **Now playing** widget in Edit. Under **Background**, **Behind it** can be:
+
+- **As the preset**: the cover, faint, for **Over the cover**, and nothing for the others.
+- **Nothing**: the card as the theme has it.
+- **The cover**: blurred from the start.
+- **The colours of the cover**: a soft wash, without any shape of the cover.
+- **A picture of your own**.
+
+Below it stands what you can change of that:
+
+- **Blur**: 0 is sharp.
+- **Covered**: how much of it the card hides. On a cover as light as the text it hides more by itself, so that the text can still be read.
+- **Strength of its colours**: from grey to stronger than they are.
+- **Which part is seen**, where the card has another shape than the picture.
+- **Moves slowly**: while music plays. It stands still where the effects of the display are **Calm** or **None**, and on a device that is set to show less motion.

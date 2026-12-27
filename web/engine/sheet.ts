@@ -41,6 +41,7 @@ import alert from "./over/alert/alert.css?inline";
 import island from "./over/island/island.css?inline";
 import over from "./over/over.css?inline";
 import panel from "./over/panel.css?inline";
+import { overRules } from "./theme/over";
 
 const ALL = [
   engine,
@@ -77,6 +78,7 @@ const ALL = [
   web,
   video,
   backdrop,
+  overRules,
   sky,
   over,
   island,

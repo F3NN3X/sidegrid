@@ -79,6 +79,7 @@ Until `needs` holds, the widget shows `idle` instead. `repeat` draws its `as` on
 - When `drop` is not enough, `pick` chooses another arrangement from `layouts`, for cards below a `width` or `height`. Let it follow settings only, never a value that changes: the layout would jump.
 - Lists: `limit` them and say what happens to the rest with `overflow`; give a list or a graph `grow`.
 - Say what is missing: `needs`, `idle` and `hint`.
+- With a cover or a banner behind it all, give its `backdrop` a `dim`: Sidegrid then covers as much of the picture as the text needs. Let `dim` and `blur` name settings, such as `set.blur`, and give those settings the same `group`.
 - Give the parts a user may not want an `id` and an `optional` name, so a card can hide them. Never change an `id` after the widget is shared.
 - Try it at 2 by 3 cells and at 12 by 12, with nothing to show, and with the longest name you can think of.
 
@@ -236,7 +237,7 @@ widget.json: which values to show and how they belong together. No colours, no s
 - `hint` (Template): What to do about it.
 - `source` (text): A source of Sidegrid's own that can have several places, such as weather. Its values are then read as this. A copy of a package's widget has its package here: pkg.f3nn3x.proxmox.
 - `several` (`true` or `false`): The card can show several connections at once. Lists are joined.
-- `backdrop` (Backdrop): A picture from the data, behind the whole widget.
+- `backdrop` (Backdrop or list of Backdrop): A picture from the data, behind the whole widget. Of a list, the first whose if holds counts.
 - `sky` (Sky): A sky that follows the weather, behind it all.
 - `alarms` (`true` or `false`): With false, what its values mean never colours the whole card. true when left out.
 - `settings` (list of Setting): What the user can choose.
@@ -299,7 +300,12 @@ A picture from the data, behind the content. The app keeps the text on it readab
 
 - `image` (ValueName, needed): The value with the picture.
 - `if` (Condition): Only while this holds.
-- `drift` (SwitchOrName): Moves slowly, or a switch for that. Stands still when the user wants less movement.
+- `drift` (SwitchOrName or Condition): Moves slowly, or a switch or a condition for that. Stands still when the user wants less movement.
+- `dim` (number (0 to 100) or ValueName): How much of the picture the card covers, in per cent, or a value with that. With it Sidegrid looks at the picture, and covers more of it where the text couldn't be read. 80 when left out.
+- `blur` (number (0 to 60) or ValueName): How much it is blurred, in px, or a value with that. 0 when left out.
+- `color` (number (0 to 200) or ValueName): How strong its colours are, in per cent, or a value with that: 0 is grey. 100 when left out.
+- `middle` (number (0 to 100) or ValueName): Which part stays in view where it is cut off, in per cent, or a value with that: 0 is its top or its left, 100 its bottom or its right. 50 when left out.
+- `wash` (`true` or `false`): Only its colours, as a soft wash without any shape. Then blur and middle do nothing.
 
 ## Sky
 
@@ -340,6 +346,7 @@ Every one of them also has:
 - `title` (text, needed): The name people see.
 - `hint` (text): A sentence more.
 - `if` (Condition): Only shown while this holds.
+- `group` (text): The heading it stands under in Edit, with all others that have the same.
 
 ## SwitchSetting
 

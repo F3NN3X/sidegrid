@@ -110,13 +110,34 @@ function Choose({ edit, card, setCard, onClose }: Omit<Props, "widget"> & { onCl
   );
 }
 
+/** Whether the widget's own settings say how its picture is seen. Then that is the place for it, and here is only what a card has already. */
+const saysItself = (widget: Widget | undefined) =>
+  [widget?.backdrop ?? []].flat().some(({ dim, blur }) => [dim, blur].some((one) => typeof one === "string"));
+
 /** A picture behind one card: its own, or how much is seen of the one its widget brings. */
 export function BehindCard({ edit, card, widget, setCard }: Props) {
   const { backdrop } = card;
+  const isOver = saysItself(widget);
+  /** The card on which something was changed here: what is under the finger stays, also when nothing is left of it. */
+  const [touched, setTouched] = useState<string>();
   const hard = useHardOnCard(edit, card);
   const set: Set = (change, as) => setCard((now) => onBackdrop(now, change), { as: as && `backdrop ${as}` });
+  if (isOver && !backdrop && touched !== card.id) return null;
   return (
     <Fold id="card.backdrop" title="Picture behind it" changed={Object.keys(backdrop ?? {}).length}>
+      {isOver && (
+        <Note>
+          <p>What is chosen here goes before Background, under the settings above.</p>
+          <Button
+            onClick={() => {
+              setTouched(undefined);
+              set(() => ({}));
+            }}
+          >
+            Use only Background
+          </Button>
+        </Note>
+      )}
       <Line isTall label="Picture">
         <PictureButton
           value={backdrop?.picture}
@@ -137,7 +158,15 @@ export function BehindCard({ edit, card, widget, setCard }: Props) {
           Take it away
         </Button>
       )}
-      {(backdrop?.picture || widget?.backdrop) && <Lying back={backdrop ?? {}} set={set} />}
+      {(backdrop?.picture || widget?.backdrop) && (
+        <Lying
+          back={backdrop ?? {}}
+          set={(change, as) => {
+            setTouched(card.id);
+            set(change, as);
+          }}
+        />
+      )}
       {hard && (
         <Note>
           <p>{hard}</p>

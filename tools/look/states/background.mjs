@@ -37,6 +37,10 @@ const files = {
   "screens/back-card": screen("Music", undefined, undefined, [
     card("clock", "clock", [0, 0, 6, 4], { backdrop: { picture: "mine/evening.png", dim: 40, middle: [50, 80] } }),
   ]),
+  "screens/back-player": screen("Player", undefined, undefined, [
+    card("covered", "now-playing", [0, 0, 6, 2], { settings: { ground: "cover", drift: true } }),
+    card("own", "now-playing", [0, 2, 6, 2], { settings: { ground: "picture" }, backdrop: { dim: 40 } }),
+  ]),
 };
 const programs = {
   programs: [LONG, "Game launcher", "Music player", "Voice chat"].map((title, i) => ({ id: `p${i}`, title })),
@@ -115,6 +119,15 @@ export const states = [
     await p.getByText("Picture behind it").click();
     await p.getByRole("button", { name: /evening/ }).click();
     await seen(p);
+  }),
+  state("player", "back-player", async (p) => {
+    await p.locator('button[data-card="covered"]').click();
+    await group(p).getByText("Moves slowly").scrollIntoViewIfNeeded();
+  }),
+  state("player-own", "back-player", async (p) => {
+    await p.locator('button[data-card="own"]').click();
+    await p.getByText("Picture behind it").click();
+    await button(p, "Use only Background").scrollIntoViewIfNeeded();
   }),
   state(
     "programs",

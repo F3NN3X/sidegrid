@@ -17,6 +17,12 @@ export interface Tones {
 /** A picture is looked at so many px wide and high, and so much of it at each end doesn't count. */
 const [SIDE, ENDS] = [24, 0.08];
 
+/** Red, green and blue as the browser draws them when colours are to be so strong. */
+function colored([red, green, blue]: number[], strength: number): number[] {
+  const grey = 0.213 * red + 0.715 * green + 0.072 * blue;
+  return [red, green, blue].map((part) => Math.min(Math.max(grey + (part - grey) * strength, 0), 255));
+}
+
 const hex = (parts: number[]) =>
   `#${parts
     .map((part) =>
@@ -26,22 +32,34 @@ const hex = (parts: number[]) =>
     )
     .join("")}`;
 
+interface Way {
+  /** So many px wide and high it is looked at. Fewer for one that is blurred. */
+  side?: number;
+  /** So much of it at each end doesn't count. */
+  ends?: number;
+  /** How strong its colours are drawn, from 0, which is grey. */
+  strength?: number;
+}
+
 /** The tones of the picture at this address. Undefined when nobody can tell. */
-export async function tonesOf(url: string): Promise<Tones | undefined> {
+export async function tonesOf(
+  url: string,
+  { side = SIDE, ends = ENDS, strength = 1 }: Way = {},
+): Promise<Tones | undefined> {
   const picture = new Image();
   picture.src = url;
   try {
     await picture.decode();
-    const context = new OffscreenCanvas(SIDE, SIDE).getContext("2d", { willReadFrequently: true });
+    const context = new OffscreenCanvas(side, side).getContext("2d", { willReadFrequently: true });
     if (!context) return undefined;
     context.imageSmoothingQuality = "high";
-    context.drawImage(picture, 0, 0, SIDE, SIDE);
-    const { data } = context.getImageData(0, 0, SIDE, SIDE);
-    const all = Array.from({ length: SIDE * SIDE }, (_, i) => [...data.subarray(i * 4, i * 4 + 4)]);
-    const solid = all.filter(([, , , alpha]) => alpha > 127).map((one) => one.slice(0, 3));
+    context.drawImage(picture, 0, 0, side, side);
+    const { data } = context.getImageData(0, 0, side, side);
+    const all = Array.from({ length: side * side }, (_, i) => [...data.subarray(i * 4, i * 4 + 4)]);
+    const solid = all.filter(([, , , alpha]) => alpha > 127).map((one) => colored(one, strength));
     if (solid.length === 0) return undefined;
     const sorted = solid.map(hex).sort((a, b) => luminance(a) - luminance(b));
-    const end = Math.floor(sorted.length * ENDS);
+    const end = Math.floor(sorted.length * ends);
     const mean = [0, 1, 2].map((i) => solid.reduce((sum, one) => sum + one[i], 0) / solid.length);
     return {
       dark: sorted[end],
@@ -103,6 +121,26 @@ export function canBeRead(back: ScreenBackground | undefined, whole: Whole, tone
   // As sheet.ts has it.
   const text = readOnAll(palette, [...ground, ...(solid > 0 ? card(ground) : [])], 4.5).text ?? palette.text;
   return all.every((one) => card([one]).every((on) => contrast(text, mix(one, on, solid / 100)) >= 4.5));
+}
+
+/** What a text stands on where so much of a picture is seen over these colours, from 0 to 1. */
+export function through(under: string[], tones: Tones | undefined, share: number): string[] {
+  const seen = tones ? [tones.dark, tones.light] : ["#000000", "#ffffff"];
+  const all = under.flatMap((on) => seen.map((one) => mix(on, one, share)));
+  return [...new Set(tones?.isClear === false ? all : [...all, ...under])];
+}
+
+/** How much less of a picture is seen with each step, until the text can be read. */
+const LESS = 0.02;
+/** How much of a picture can be seen over these colours, up to `wanted`, so that these texts can still be read on all of it. */
+export function readableShare(texts: string[], under: string[], tones: Tones | undefined, wanted: number): number {
+  const least = (text: string, on: string[]) => Math.min(...on.map((one) => contrast(text, one)));
+  // Where the theme itself has less, a picture takes nothing more.
+  const needs = texts.map((text) => ({ text, need: Math.min(4.5, least(text, under)) }));
+  const canBeRead = (on: string[]) => needs.every(({ text, need }) => least(text, on) >= need);
+  let share = wanted;
+  while (share > 0 && !canBeRead(through(under, tones, share))) share = Math.max(share - LESS, 0);
+  return share;
 }
 
 /** The same for a card with a picture of its own on it, of which it covers so many per cent. */

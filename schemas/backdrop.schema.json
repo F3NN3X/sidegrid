@@ -13,8 +13,71 @@
       "description": "Only while this holds."
     },
     "drift": {
-      "$ref": "switch-or-name.schema.json",
-      "description": "Moves slowly, or a switch for that. Stands still when the user wants less movement."
+      "anyOf": [
+        {
+          "$ref": "switch-or-name.schema.json"
+        },
+        {
+          "$ref": "condition.schema.json"
+        }
+      ],
+      "description": "Moves slowly, or a switch or a condition for that. Stands still when the user wants less movement."
+    },
+    "dim": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "How much of the picture the card covers, in per cent, or a value with that. With it Sidegrid looks at the picture, and covers more of it where the text couldn't be read. 80 when left out."
+    },
+    "blur": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "How much it is blurred, in px, or a value with that. 0 when left out."
+    },
+    "color": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "How strong its colours are, in per cent, or a value with that: 0 is grey. 100 when left out."
+    },
+    "middle": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "Which part stays in view where it is cut off, in per cent, or a value with that: 0 is its top or its left, 100 its bottom or its right. 50 when left out."
+    },
+    "wash": {
+      "type": "boolean",
+      "description": "Only its colours, as a soft wash without any shape. Then blur and middle do nothing."
     }
   },
   "additionalProperties": false,
