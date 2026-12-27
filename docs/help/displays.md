@@ -31,7 +31,7 @@ If you lose the address, press the display, and then **In Rust Panel**. You get 
 
 1. Press **Add a display**, then **A browser or another device**. It says which address to open.
 2. Open that address in the browser. The page shows a code of six letters.
-3. Type the code in the studio, give the display a name, and press **Let in**.
+3. Type the code in the studio, give the display a name, choose under **What it shows** which screen it gets, and press **Let in**.
 4. In the browser, press `F11`, so the page fills the monitor.
 5. Make a bookmark of the page. From there it opens again without a code, also after a restart.
 
@@ -45,7 +45,7 @@ Another device can only connect when you allow it:
 1. In [Settings › Network](settings:network), turn on **Let other devices connect**. Then press the button with those words that comes under **Port**.
 2. Windows asks once whether Sidegrid may be reached. Allow it for private networks.
 3. On the tablet, open the address that **Add a display** says [for a browser](#in-a-browser), with the name of this PC in place of `localhost`. It shows a code.
-4. On this PC, type that code in the studio, and press **Let in**.
+4. On this PC, type that code in the studio, choose which screen it gets, and press **Let in**.
 
 What goes over your network isn't encrypted, so do this only at home.
 
@@ -87,7 +87,7 @@ Two things a display may do only when you switch them on for it: **Answer coding
 
 ## Swipe and tap
 
-- One finger that swipes turns the page when **Page dots, and swipe between pages** is on.
+- One finger that swipes turns the page when **Page dots, and swipe between pages** is on. It is on for each display you add. For one you had before it is as you left it, and Edit says so when a screen on it has pages that nothing leads to.
 - Two fingers that swipe turn it on every display.
 - A tap with three fingers shows at the bottom how touches are read, and hides it again.
 
