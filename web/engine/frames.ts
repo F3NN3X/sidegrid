@@ -127,7 +127,7 @@ function began({ target }: Event) {
   if (every > 0) for (const one of (target as Element).getAnimations()) inSteps(one);
 }
 
-function* rootsIn(root: Document | ShadowRoot): Generator<ShadowRoot> {
+export function* rootsIn(root: Document | ShadowRoot): Generator<ShadowRoot> {
   for (const { shadowRoot } of root.querySelectorAll("*")) {
     if (!shadowRoot) continue;
     yield shadowRoot;

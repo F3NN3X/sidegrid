@@ -363,6 +363,7 @@ fn create(
                 (load.event(), app.state::<Keeper>().run())
             {
                 let _ = window.eval(hand_over(&origin(app, &run), &run));
+                engine::say_covered(&window);
             }
         })
         .build()?;

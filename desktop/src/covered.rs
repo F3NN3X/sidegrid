@@ -2,16 +2,73 @@
 //! from the windows above. Whatever isn't sure counts as seen.
 #![allow(unsafe_code)]
 // Each call is given a window that may be gone by then, and says no for it. What is written to outlives its call.
+use std::ptr::{null, null_mut};
+use std::time::Duration;
 use windows_sys::Win32::Foundation::{HWND, LPARAM, RECT};
 use windows_sys::Win32::Graphics::Dwm::{
     DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS, DWMWINDOWATTRIBUTE, DwmGetWindowAttribute,
 };
 use windows_sys::Win32::Graphics::Gdi::{GetWindowRgnBox, RGN_ERROR};
+use windows_sys::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GWL_EXSTYLE, GetLayeredWindowAttributes, GetWindowLongPtrW, IsIconic,
-    IsWindowVisible, IsZoomed, LWA_ALPHA, LWA_COLORKEY, WS_EX_LAYERED, WS_EX_NOREDIRECTIONBITMAP,
-    WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
+    EVENT_OBJECT_CLOAKED, EVENT_OBJECT_HIDE, EVENT_OBJECT_SHOW, EVENT_OBJECT_UNCLOAKED,
+    EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART,
+    EVENT_SYSTEM_MOVESIZEEND, EnumWindows, GWL_EXSTYLE, GetLayeredWindowAttributes,
+    GetWindowLongPtrW, IsIconic, IsWindowVisible, IsZoomed, LWA_ALPHA, LWA_COLORKEY, MSG,
+    MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_ALLINPUT, WINEVENT_OUTOFCONTEXT,
+    WS_EX_LAYERED, WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
 };
+
+/// Windows' own word that some window came, went, or lies otherwise. For the thread that made it.
+pub struct Notices(Vec<HWINEVENTHOOK>);
+
+/// Nothing is done with it: that it came ends the waiting.
+unsafe extern "system" fn came(_: HWINEVENTHOOK, _: u32, _: HWND, _: i32, _: i32, _: u32, _: u32) {}
+
+impl Notices {
+    pub fn begin() -> Self {
+        let kinds = [
+            (EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND),
+            (EVENT_SYSTEM_MOVESIZEEND, EVENT_SYSTEM_MOVESIZEEND),
+            (EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND),
+            (EVENT_OBJECT_SHOW, EVENT_OBJECT_HIDE),
+            (EVENT_OBJECT_CLOAKED, EVENT_OBJECT_UNCLOAKED),
+        ];
+        // SAFETY: the function lives as long as the program, and is called on this thread alone.
+        let hook = |(from, to)| unsafe {
+            SetWinEventHook(
+                from,
+                to,
+                null_mut(),
+                Some(came),
+                0,
+                0,
+                WINEVENT_OUTOFCONTEXT,
+            )
+        };
+        let all = kinds.map(hook).into_iter();
+        Self(all.filter(|hook| !hook.is_null()).collect())
+    }
+
+    /// Until there is one, or for so long.
+    pub fn wait(&self, longest: Duration) {
+        // SAFETY: this thread has no window, so there is nothing in the queue but the notices.
+        unsafe {
+            MsgWaitForMultipleObjects(0, null(), 0, longest.as_millis() as u32, QS_ALLINPUT);
+            let mut message = MSG::default();
+            while PeekMessageW(&mut message, null_mut(), 0, 0, PM_REMOVE) != 0 {}
+        }
+    }
+}
+
+impl Drop for Notices {
+    fn drop(&mut self) {
+        for hook in &self.0 {
+            // SAFETY: each was made by this thread.
+            unsafe { UnhookWinEvent(*hook) };
+        }
+    }
+}
 
 /// Left, top, right and bottom.
 type Part = [i32; 4];

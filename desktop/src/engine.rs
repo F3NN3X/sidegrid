@@ -22,9 +22,10 @@ const WITHIN: Duration = Duration::from_secs(120);
 /// How long a window has to go before another one takes its name.
 const GOES: Duration = Duration::from_secs(5);
 const LOOK: Duration = Duration::from_millis(20);
-/// How often it is looked whether a window lies wholly under others: until one does, and then until it is seen again.
+/// So long at most until it is looked again whether a window lies wholly under others, when Windows says nothing of a change.
 const SELDOM: Duration = Duration::from_secs(1);
-const OFTEN: Duration = Duration::from_millis(50);
+/// And so long at least between two looks: a change comes with many words.
+const PAUSE: Duration = Duration::from_millis(100);
 /// One that is only covered in passing goes on.
 const SETTLES: Duration = Duration::from_millis(900);
 
@@ -37,16 +38,12 @@ struct Now {
     coming: HashSet<String>,
     /// The windows that are minimised.
     down: HashSet<String>,
+    /// The windows whose engine was told so.
+    told_down: HashSet<String>,
     /// Those that rest when nobody sees them, with their handles.
     rest: HashMap<String, isize>,
     /// Of those, the ones that lie wholly under other windows.
     covered: HashSet<String>,
-}
-
-impl Now {
-    fn is_unseen(&self, label: &str) -> bool {
-        self.down.contains(label) || self.covered.contains(label)
-    }
 }
 
 #[derive(Default)]
@@ -81,6 +78,7 @@ impl Engine {
         let mut now = self.now();
         now.rest.remove(label);
         now.covered.remove(label);
+        now.told_down.remove(label);
     }
 
     /// The user tries it once more.
@@ -119,7 +117,35 @@ pub fn watch(window: &WebviewWindow) {
 /// A minimised window draws nothing: the engine goes on at full speed until it is told. To be called whenever its size changes.
 pub fn rest(window: &WebviewWindow) {
     let is_down = window.is_minimized().unwrap_or(false);
-    turn(window, is_down, |now| &mut now.down);
+    let label = window.label();
+    let is_told = {
+        let engine = window.state::<Engine>();
+        let mut now = engine.now();
+        if is_down {
+            now.down.insert(label.to_owned());
+        } else {
+            now.down.remove(label);
+        }
+        now.told_down.contains(label) == is_down
+    };
+    if !is_told {
+        tell(window);
+    }
+}
+
+/// Tells the engine of a window whether that is minimised. What it didn't take is told again by `keep`.
+fn tell(window: &WebviewWindow) {
+    let own = window.clone();
+    let _ = window.with_webview(move |webview| {
+        let engine = own.state::<Engine>();
+        let is_down = engine.now().down.contains(own.label());
+        // SAFETY: the engine is alive while Tauri shows it to us. No lock is held: it can call us meanwhile.
+        match unsafe { webview.controller().SetIsVisible(!is_down) } {
+            Ok(()) if is_down => _ = engine.now().told_down.insert(own.label().to_owned()),
+            Ok(()) => _ = engine.now().told_down.remove(own.label()),
+            Err(e) => log::say(&format!("a window can't rest or go on: {e}")),
+        }
+    });
 }
 
 /// From now on this window also rests while other windows lie over all of it. Never one of a display: that is what somebody looks at.
@@ -131,68 +157,63 @@ pub fn rests(window: &WebviewWindow) {
     }
 }
 
-/// Looks for as long as the app runs whether those windows are covered. One rests when it has been so for a while, and goes on at once.
-pub fn keep(app: &AppHandle) {
-    let mut since: HashMap<String, Instant> = HashMap::new();
-    loop {
-        let (all, covered) = {
-            let engine = app.state::<Engine>();
-            let now = engine.now();
-            (now.rest.clone(), now.covered.clone())
-        };
-        let is_under =
-            |label: &String| all.get(label).is_some_and(|w| covered::is_covered(*w as _));
-        let under = all.keys().filter(|label| is_under(label));
-        since = under
-            .map(|label| {
-                (
-                    label.clone(),
-                    since.get(label).copied().unwrap_or_else(Instant::now),
-                )
-            })
-            .collect();
-        let mut pause = SELDOM;
-        for label in all.keys() {
-            let is_covered = since.get(label).is_some_and(|at| at.elapsed() >= SETTLES);
-            if is_covered {
-                pause = OFTEN;
-            }
-            if is_covered != covered.contains(label)
-                && let Some(window) = app.get_webview_window(label)
-            {
-                turn(&window, is_covered, |now| &mut now.covered);
-            }
-        }
-        std::thread::sleep(pause);
-    }
+/// Tells the page whether its window is covered (web/studio/rest.ts). It stops by itself then, and its last picture stays: the engine must
+/// not be told that nobody sees the window, or Windows' small pictures of it and whoever shares it have nothing. Also for a page that has
+/// just come.
+pub fn say_covered(window: &WebviewWindow) {
+    let is = window
+        .state::<Engine>()
+        .now()
+        .covered
+        .contains(window.label());
+    let _ = window.eval(format!(
+        "dispatchEvent(new CustomEvent('sidegrid-rest', {{ detail: {is} }}));"
+    ));
 }
 
-/// Notes this of the window, and tells its engine when that makes a difference.
-fn turn(window: &WebviewWindow, is_so: bool, which: fn(&mut Now) -> &mut HashSet<String>) {
-    let label = window.label();
-    let has_changed = {
-        let engine = window.state::<Engine>();
-        let mut now = engine.now();
-        let was = now.is_unseen(label);
-        let of = which(&mut now);
-        if is_so {
-            of.insert(label.to_owned());
-        } else {
-            of.remove(label);
-        }
-        now.is_unseen(label) != was
-    };
-    if has_changed {
-        let own = window.clone();
-        let _ = window.with_webview(move |webview| {
-            // As it is by now: another word can have come in between.
-            let is_seen = !own.state::<Engine>().now().is_unseen(own.label());
-            // SAFETY: the engine is alive while Tauri shows it to us.
-            let done = unsafe { webview.controller().SetIsVisible(is_seen) };
-            if let Err(e) = done {
-                log::say(&format!("a window can't rest or go on: {e}"));
+/// Looks for as long as the app runs whether those windows are covered. One rests when it has been so for a while.
+pub fn keep(app: &AppHandle) {
+    let notices = covered::Notices::begin();
+    let mut since: HashMap<String, Instant> = HashMap::new();
+    loop {
+        let all: Vec<(String, isize, bool)> = {
+            let engine = app.state::<Engine>();
+            let now = engine.now();
+            let is_told = |label| now.down.contains(label) == now.told_down.contains(label);
+            let all = now.rest.iter();
+            all.map(|(label, handle)| (label.clone(), *handle, is_told(label)))
+                .collect()
+        };
+        since.retain(|label, _| all.iter().any(|(own, ..)| own == label));
+        for (label, handle, is_told) in all {
+            let is_covered = if covered::is_covered(handle as _) {
+                let since = since.entry(label.clone()).or_insert_with(Instant::now);
+                since.elapsed() >= SETTLES
+            } else {
+                since.remove(&label);
+                false
+            };
+            let Some(window) = app.get_webview_window(&label) else {
+                continue;
+            };
+            if !is_told {
+                tell(&window);
             }
-        });
+            let has_changed = {
+                let engine = window.state::<Engine>();
+                let covered = &mut engine.now().covered;
+                if is_covered {
+                    covered.insert(label)
+                } else {
+                    covered.remove(&label)
+                }
+            };
+            if has_changed {
+                say_covered(&window);
+            }
+        }
+        std::thread::sleep(PAUSE);
+        notices.wait(SELDOM);
     }
 }
 
@@ -303,6 +324,7 @@ fn come_back(app: &AppHandle, label: &str) {
         let mut now = engine.now();
         now.coming.insert(label.to_owned());
         now.down.remove(label);
+        now.told_down.remove(label);
         now.covered.remove(label);
         now.rest.remove(label);
     }

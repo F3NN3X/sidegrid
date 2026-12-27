@@ -307,3 +307,28 @@ test("what a tap on a card does is chosen, and only a display does it", async ({
   await display.locator(".card").first().click();
   await expect(onPage("two")).toBeVisible();
 });
+
+test("the studio stands still while it lies under other windows, and goes on after", async ({ page: studio }) => {
+  await server.kill();
+  await server.start();
+  await studio.goto(server.studio("edit"));
+  await expect(studio.locator("#app > *").first()).toBeVisible();
+  const says = (is) => studio.evaluate((is) => dispatchEvent(new CustomEvent("sidegrid-rest", { detail: is })), is);
+  const now = () => studio.evaluate(() => [document.hidden, getComputedStyle(document.body).animationPlayState]);
+  expect(await now()).toEqual([false, "running"]);
+  await says(true);
+  expect(await now()).toEqual([true, "paused"]);
+  // A frame that is asked for meanwhile comes when it goes on, and one that was taken back never does.
+  await studio.evaluate(() => {
+    window.came = [];
+    requestAnimationFrame(() => came.push("one"));
+    cancelAnimationFrame(requestAnimationFrame(() => came.push("other")));
+  });
+  // Pictures are drawn meanwhile, and it isn't in them.
+  await studio.screenshot();
+  await studio.screenshot();
+  expect(await studio.evaluate(() => came)).toEqual([]);
+  await says(false);
+  expect(await now()).toEqual([false, "running"]);
+  await expect.poll(() => studio.evaluate(() => came)).toEqual(["one"]);
+});
