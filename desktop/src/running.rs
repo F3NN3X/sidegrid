@@ -1,4 +1,5 @@
 //! A server that runs already: whether it is this app's, and what is asked of it.
+use serde_json::{Value, json};
 use sidegrid_server::folder::{self, Taken};
 use sidegrid_server::http::own::Me;
 use sidegrid_server::pc::{port, process::Process};
@@ -6,10 +7,14 @@ use sidegrid_server::run_file::{self, Run};
 use sidegrid_server::{client, log};
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 pub const PROGRAM: &str = "sidegrid-server.exe";
 const ANSWER: Duration = Duration::from_secs(5);
+/// For what is said every few seconds, and holds up the windows until it is.
+const SAYS: Duration = Duration::from_secs(2);
+static SAID: AtomicU64 = AtomicU64::new(0);
 /// A library can be large.
 const BACKUP: Duration = Duration::from_secs(20 * 60);
 /// How long the server gets to stop by itself. It can wait 10 s for a new token of a sign-in, which would be lost.
@@ -93,6 +98,24 @@ pub fn window_key(run: &Run, id: &str) -> Result<String, String> {
     let key = said.as_ref().and_then(|said| said["key"].as_str());
     let key = key.filter(|_| reply.status == 201).map(str::to_string);
     key.ok_or_else(|| format!("the server gives it no key ({})", reply.status))
+}
+
+/// Says which displays have a window, and whether each is on its monitor. Which of them may have none now: none when the server doesn't say,
+/// and then it gives no key either.
+pub fn windows(run: &Run, windows: &[(String, bool)]) -> Vec<String> {
+    let token = format!("Bearer {}", run.token);
+    let headers = [("Authorization", token.as_str())];
+    let one = |(display, seen): &(String, bool)| json!({ "display": display, "seen": seen });
+    let all: Vec<_> = windows.iter().map(one).collect();
+    let number = SAID.fetch_add(1, Ordering::Relaxed);
+    let body = json!({ "app": std::process::id(), "number": number, "windows": all }).to_string();
+    let path = "/api/windows";
+    let reply = client::ask(run.port, "PUT", path, &headers, body.as_bytes(), SAYS);
+    let reply = reply.ok().filter(|reply| reply.status == 200);
+    let said = reply.and_then(|reply| serde_json::from_slice::<Value>(&reply.body).ok());
+    let away = said.as_ref().and_then(|said| said["away"].as_array());
+    let away = away.into_iter().flatten().filter_map(Value::as_str);
+    away.map(str::to_string).collect()
 }
 
 /// Asks the server to stop, and ends it when it doesn't.

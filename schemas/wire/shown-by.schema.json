@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireShownBy",
+  "description": "GET /api/shown-by: the displays that Rust Panel shows on this PC. None when it doesn't run or can't say it.",
+  "type": "object",
+  "properties": {
+    "panels": {
+      "type": "array",
+      "items": {
+        "title": "WireShownPanel",
+        "type": "object",
+        "properties": {
+          "panel": {
+            "type": "string",
+            "description": "What Rust Panel calls it by."
+          },
+          "name": {
+            "type": "string",
+            "description": "The name it has there."
+          },
+          "display": {
+            "type": "string",
+            "description": "The display it shows."
+          },
+          "monitor": {
+            "type": "string",
+            "description": "The name of the monitor it is on. Empty: Windows knows none."
+          },
+          "path": {
+            "type": "string",
+            "description": "Windows' own path of that monitor. Empty: Windows doesn't say."
+          },
+          "fills": {
+            "type": "boolean",
+            "description": "It covers the whole monitor. Only then a window of Sidegrid's can take its place."
+          }
+        },
+        "required": [
+          "panel",
+          "name",
+          "display",
+          "monitor",
+          "path",
+          "fills"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "panels"
+  ],
+  "additionalProperties": false
+}

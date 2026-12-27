@@ -11,10 +11,11 @@ use crate::logic::{Logic, Parts};
 use crate::market::{self, Shop};
 use crate::outside::Outside;
 use crate::packages::Packages;
-use crate::pc::{process::Process, rust_panel::RustPanel, session};
+use crate::pc::{process::Process, rust_panel::RustPanel, session, shown_pipe::Pipes};
 use crate::plugins::Plugins;
 use crate::programs::Programs;
 use crate::run_file::{self, Run};
+use crate::shown::{self, Shown};
 use crate::stop::Stop;
 use crate::store::{LOOKS_EVERY, Store};
 use crate::values::Values;
@@ -173,6 +174,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         tickets: Tickets::default(),
         panels: Panels::new(sidegrid_touch::chosen()),
         rust_panel: RustPanel::find(),
+        shown: Arc::new(Shown::new(Pipes::find())),
     });
     say_ready(&run, written.is_ok());
     let served = runtime.block_on(until_stopped(listeners, shared));
@@ -257,6 +259,7 @@ async fn until_stopped(listeners: Listeners, shared: Arc<Shared>) -> Result<(), 
     tokio::spawn(look_at_connections(Arc::clone(&shared)));
     tokio::spawn(look_at_files(Arc::clone(&shared)));
     tokio::spawn(tell_of_market(Arc::clone(&shared)));
+    tokio::spawn(shown::ours::serve(Arc::clone(&shared)));
     if run::is_chosen(market::NAME) {
         tokio::spawn(look_at_market(Arc::clone(&shared)));
     }

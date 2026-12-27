@@ -117,8 +117,12 @@ async fn new_key(shared: &Arc<Shared>, id: String, place: Place) -> Answer {
     Ok(json(StatusCode::CREATED, &WireNewKey { key }))
 }
 
-/// For the app's own window, each time it opens one.
+/// For the app's own window, each time it opens one. None opens without it, so there is none while Rust Panel is taking the display over.
 pub async fn window(State(shared): App, Path(id): Path<String>) -> Answer {
+    if shared.shown.is_away(&id) {
+        let say = "Rust Panel is taking this display over.";
+        return Err(Wrong::new(StatusCode::CONFLICT, "away", say));
+    }
     new_key(&shared, id, Place::Window).await
 }
 

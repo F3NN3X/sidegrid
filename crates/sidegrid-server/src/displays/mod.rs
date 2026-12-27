@@ -166,6 +166,12 @@ pub fn to_page(display: &mut Map<String, Value>) {
     display.remove("path");
 }
 
+/// Whether this one is a window on the monitor with this path.
+pub fn has_window_on(display: &Value, path: &str) -> bool {
+    let own = display["path"].as_str().unwrap_or_default();
+    display["kind"] == "window" && !path.is_empty() && own.eq_ignore_ascii_case(path)
+}
+
 /// Whether this is that window still, and wasn't put on a monitor anew.
 fn is_same_window(a: &Value, b: &Value) -> bool {
     let names = ["id", "kind", "key", "monitor", "path"];
@@ -455,6 +461,63 @@ impl Displays {
         })?;
         self.is_here(&hash);
         Ok(key)
+    }
+
+    /// The window that this display has on this monitor is a page in another program from here on, which has the key with this hash.
+    pub fn window_to_page(&self, id: &str, path: &str, hash: Option<&str>) -> Result<(), NotIn> {
+        let _files = lock(&self.files);
+        self.change(&|all| {
+            // It can be another one by now, or on another monitor.
+            let is_it = |d: &&mut Value| id_of(d) == id && has_window_on(d, path);
+            let own = all.iter_mut().find(is_it);
+            if let Some(own) = own.and_then(Value::as_object_mut) {
+                to_page(own);
+                own.remove("key");
+                if let Some(hash) = hash {
+                    own.insert("key".into(), hash.into());
+                }
+            }
+        })?;
+        let all = self.all();
+        let own = all.iter().find(|d| id_of(d) == id).ok_or(NotIn::Missing)?;
+        if own["kind"] == "window" || own["key"].as_str() != hash {
+            return Err(NotIn::NoWindow);
+        }
+        if let Some(hash) = hash {
+            self.is_here(hash);
+        }
+        Ok(())
+    }
+
+    /// The other way round: a window on this monitor, for which the app gets a key by itself. Gives the hash of the one before.
+    pub fn page_to_window(
+        &self,
+        id: &str,
+        monitor: &str,
+        path: &str,
+    ) -> Result<Option<String>, NotIn> {
+        let _files = lock(&self.files);
+        let before = Mutex::new(None);
+        self.change(&|all| {
+            if all.iter().any(|d| has_window_on(d, path)) {
+                return;
+            }
+            let is_it = |d: &&mut Value| id_of(d) == id && d["kind"] != "window";
+            let own = all.iter_mut().find(is_it);
+            if let Some(own) = own.and_then(Value::as_object_mut) {
+                own.insert("kind".into(), "window".into());
+                own.insert("monitor".into(), monitor.into());
+                own.insert("path".into(), path.into());
+                *lock(&before) = own.remove("key");
+            }
+        })?;
+        let all = self.all();
+        let is_it = |d: &Value| id_of(d) == id && has_window_on(d, path);
+        if !all.iter().any(is_it) {
+            return Err(NotIn::NoWindow);
+        }
+        let before = lock(&before).take();
+        Ok(before.and_then(|key| key.as_str().map(str::to_string)))
     }
 
     /// The display's key is good for nothing any more, and its connections end, whatever its file is like. Its settings stay.

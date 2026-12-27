@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireShowHere",
+  "description": "POST /api/shown-by/sidegrid: a window of Sidegrid's takes the place of this panel of Rust Panel.",
+  "type": "object",
+  "properties": {
+    "panel": {
+      "type": "string",
+      "description": "The panel that shows it now."
+    },
+    "display": {
+      "type": "string",
+      "description": "The display."
+    }
+  },
+  "required": [
+    "panel",
+    "display"
+  ],
+  "additionalProperties": false
+}

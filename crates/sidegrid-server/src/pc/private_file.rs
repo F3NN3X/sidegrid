@@ -18,12 +18,18 @@ use windows_sys::Win32::Storage::FileSystem::{CREATE_NEW, CreateFileW, FILE_ATTR
 use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
 /// This user, as Windows writes it in a rule about who may do what.
-fn user() -> io::Result<String> {
+pub(super) fn user() -> io::Result<String> {
+    // SAFETY: what comes back stands for this process, and is never closed.
+    user_of(unsafe { GetCurrentProcess() })
+}
+
+/// The same for whoever runs this process, whose handle has to be open.
+pub(super) fn user_of(process: HANDLE) -> io::Result<String> {
     // SAFETY: the token is closed once it is read. The buffer is as large as the first call asks for, and outlives the SID that
     // points into it. The text is freed after it is copied.
     unsafe {
         let mut token: HANDLE = null_mut();
-        if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) == 0 {
+        if OpenProcessToken(process, TOKEN_QUERY, &mut token) == 0 {
             return Err(io::Error::last_os_error());
         }
         let mut length = 0u32;
@@ -54,44 +60,58 @@ fn user() -> io::Result<String> {
     }
 }
 
+/// Has something made that is under this rule from its first moment.
+pub(super) fn under<T>(
+    rule: &str,
+    make: impl FnOnce(&SECURITY_ATTRIBUTES) -> io::Result<T>,
+) -> io::Result<T> {
+    let mut descriptor: PSECURITY_DESCRIPTOR = null_mut();
+    // SAFETY: the text ends with a zero and outlives the call.
+    let read = unsafe {
+        ConvertStringSecurityDescriptorToSecurityDescriptorW(
+            wide(rule).as_ptr(),
+            SDDL_REVISION_1,
+            &mut descriptor,
+            null_mut(),
+        )
+    };
+    if read == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let made = make(&SECURITY_ATTRIBUTES {
+        nLength: size_of::<SECURITY_ATTRIBUTES>() as u32,
+        lpSecurityDescriptor: descriptor,
+        bInheritHandle: 0,
+    });
+    // SAFETY: Windows gave it, and what was made has a copy of its own.
+    unsafe { LocalFree(descriptor) };
+    made
+}
+
 /// Makes the file, which must not be there yet.
 pub fn create(file: &Path, bytes: &[u8]) -> io::Result<()> {
     let user = user()?;
     // The user owns it. Nothing comes down from the folder, and only the user and Windows itself get in.
-    let rule = wide(format!("O:{user}D:P(A;;FA;;;{user})(A;;FA;;;SY)"));
-    // SAFETY: the descriptor is freed once the file is made, and the handle is the File's from there.
-    unsafe {
-        let mut descriptor: PSECURITY_DESCRIPTOR = null_mut();
-        if ConvertStringSecurityDescriptorToSecurityDescriptorW(
-            rule.as_ptr(),
-            SDDL_REVISION_1,
-            &mut descriptor,
-            null_mut(),
-        ) == 0
-        {
-            return Err(io::Error::last_os_error());
+    let rule = format!("O:{user}D:P(A;;FA;;;{user})(A;;FA;;;SY)");
+    let mut made = under(&rule, |attributes| {
+        // SAFETY: the name and the rule outlive the call, and the handle is the File's from there.
+        unsafe {
+            let handle = CreateFileW(
+                wide(file).as_ptr(),
+                GENERIC_WRITE,
+                0,
+                attributes,
+                CREATE_NEW,
+                FILE_ATTRIBUTE_NORMAL,
+                null_mut(),
+            );
+            if handle == INVALID_HANDLE_VALUE {
+                return Err(io::Error::last_os_error());
+            }
+            Ok(std::fs::File::from_raw_handle(handle))
         }
-        let attributes = SECURITY_ATTRIBUTES {
-            nLength: size_of::<SECURITY_ATTRIBUTES>() as u32,
-            lpSecurityDescriptor: descriptor,
-            bInheritHandle: 0,
-        };
-        let handle = CreateFileW(
-            wide(file).as_ptr(),
-            GENERIC_WRITE,
-            0,
-            &attributes,
-            CREATE_NEW,
-            FILE_ATTRIBUTE_NORMAL,
-            null_mut(),
-        );
-        let error = io::Error::last_os_error();
-        LocalFree(descriptor);
-        if handle == INVALID_HANDLE_VALUE {
-            return Err(error);
-        }
-        std::fs::File::from_raw_handle(handle).write_all(bytes)
-    }
+    })?;
+    made.write_all(bytes)
 }
 
 /// A rule as Windows writes it, which has short names for some users.

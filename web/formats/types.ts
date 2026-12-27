@@ -12135,6 +12135,22 @@ export interface WireSetupSaid {
   size?: [number, number];
 }
 /**
+ * POST /api/shown-by/sidegrid: a window of Sidegrid's takes the place of this panel of Rust Panel.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireShowHere".
+ */
+export interface WireShowHere {
+  /**
+   * The panel that shows it now.
+   */
+  panel: string;
+  /**
+   * The display.
+   */
+  display: string;
+}
+/**
  * The body of POST /api/displays/name: a display shows its name for some seconds.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -12142,6 +12158,41 @@ export interface WireSetupSaid {
  */
 export interface WireShowName {
   display?: Id;
+}
+/**
+ * GET /api/shown-by: the displays that Rust Panel shows on this PC. None when it doesn't run or can't say it.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireShownBy".
+ */
+export interface WireShownBy {
+  panels: WireShownPanel[];
+}
+export interface WireShownPanel {
+  /**
+   * What Rust Panel calls it by.
+   */
+  panel: string;
+  /**
+   * The name it has there.
+   */
+  name: string;
+  /**
+   * The display it shows.
+   */
+  display: string;
+  /**
+   * The name of the monitor it is on. Empty: Windows knows none.
+   */
+  monitor: string;
+  /**
+   * Windows' own path of that monitor. Empty: Windows doesn't say.
+   */
+  path: string;
+  /**
+   * It covers the whole monitor. Only then a window of Sidegrid's can take its place.
+   */
+  fills: boolean;
 }
 /**
  * GET /api/shown-twice: the monitors that show Sidegrid twice, as far as Rust Panel's settings say it.
@@ -12741,4 +12792,46 @@ export interface WireValue {
   fields?: {
     [k: string]: Value;
   };
+}
+/**
+ * PUT /api/windows: the windows for displays that the app has now, which it says again and again.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireWindows".
+ */
+export interface WireWindows {
+  /**
+   * The app's process.
+   */
+  app: number;
+  /**
+   * Counts up each time this app says it. One that comes after a later one says nothing any more.
+   */
+  number: number;
+  /**
+   * @maxItems 100
+   */
+  windows: WireOpenWindow[];
+}
+export interface WireOpenWindow {
+  /**
+   * The display it shows.
+   */
+  display: string;
+  /**
+   * It is on its monitor. false: it is hidden until it is known where it belongs.
+   */
+  seen: boolean;
+}
+/**
+ * The answer to PUT /api/windows.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireWindowsAway".
+ */
+export interface WireWindowsAway {
+  /**
+   * The displays that may have no window now, as Rust Panel is taking them over. The app closes theirs, and says so when it has.
+   */
+  away: string[];
 }

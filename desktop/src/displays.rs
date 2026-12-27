@@ -339,6 +339,19 @@ pub fn keep(app: &AppHandle) {
         } else {
             known.extend(seen.keys().cloned());
         }
+        // Said before anything opens, so whoever waits for a window to be gone hears of each one there is.
+        let there = there(app, &displays);
+        let is_said = is_needed || !there.is_empty();
+        let away = run.as_ref().filter(|_| is_said);
+        let away = away.map(|run| running::windows(run, &there));
+        let away = away.unwrap_or_default();
+        for id in &away {
+            wait = SOON;
+            lock(&displays.open).remove(id);
+            if let Some(window) = app.get_webview_window(&format!("{FRONT}{id}")) {
+                engine::go(app, &window);
+            }
+        }
         if !is_needed && lock(&displays.open).is_empty() {
             since = None;
             before = Some((seen, port));
@@ -354,7 +367,8 @@ pub fn keep(app: &AppHandle) {
             let known = together.get_or_insert_with(|| Together::read(root));
             known.saw(root, &monitors);
         }
-        let wanted = wanted(&all, &monitors);
+        let mut wanted = wanted(&all, &monitors);
+        wanted.retain(|id, _| !away.contains(id));
         let steps = {
             let open = lock(&displays.open);
             steps(&open, &wanted, &known, settled, port)
@@ -373,6 +387,15 @@ pub fn keep(app: &AppHandle) {
         }
         before = Some((seen, port));
     }
+}
+
+/// Every window that there is for a display, also one that should be gone, and whether it is on its monitor.
+fn there(app: &AppHandle, displays: &Displays) -> Vec<(String, bool)> {
+    let windows = app.webview_windows();
+    let ids = windows.keys().filter_map(|label| label.strip_prefix(FRONT));
+    let open = lock(&displays.open);
+    let is_seen = |id: &str| open.get(id).is_some_and(|is| !is.is_hidden);
+    ids.map(|id| (id.to_string(), is_seen(id))).collect()
 }
 
 /// Does it. The choice whose window is on its monitor with that.

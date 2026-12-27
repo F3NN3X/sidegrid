@@ -1,4 +1,5 @@
 //! A process on this PC, by its number.
+use super::private_file;
 use std::os::windows::ffi::OsStringExt;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -68,6 +69,12 @@ impl Process {
     pub fn runs(&self, program: &Path) -> bool {
         let full = |p: &Path| p.canonicalize().unwrap_or_else(|_| p.to_path_buf());
         self.program().is_some_and(|p| full(&p) == full(program))
+    }
+
+    /// Whether this user runs it. No when Windows doesn't say, as of one that runs as an administrator when this doesn't.
+    pub fn is_ours(&self) -> bool {
+        let user = private_file::user_of(self.0).ok();
+        user.is_some() && user == private_file::user().ok()
     }
 
     /// Ends it at once.
