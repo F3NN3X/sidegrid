@@ -4,7 +4,7 @@ import type { Look } from "../values/readers";
 import { isDrawn, type Rules } from "./box";
 import { luminance, mix, readable as moved, type Palette, readOnAll, writtenIn } from "./colors";
 import { behind, plainOf } from "./paint";
-import { readable } from "./sheet";
+import { type Grounds, readable } from "./sheet";
 import { behindCards, type Whole } from "./whole";
 
 /** What a reader asks for that looks at `data-tint`, to run again when a tile has another. */
@@ -33,14 +33,36 @@ export function tintedBy(node: Element, look: Look, palette: Palette): Palette {
   return found;
 }
 
-/** A colour from the data for a text, as it can be read on this card, and on a tile there. Undefined for what is no colour. */
-export function inked(whole: Whole, palette: Palette, tint: unknown, card: string[]) {
+/**
+ * What a text can stand on inside a card, in the states in which it keeps a colour from the data. One that means something else is in a
+ * colour of its own, and its text is as the theme has it: see text.css.
+ */
+const SURFACES = { tile: ["tile", "tile:info"], row: ["row", "row:odd"], block: ["block"] };
+/** Where a text can have a colour from the data, by the property that has it there. */
+export const INKS = ["card", ...Object.keys(SURFACES), "chip"].flatMap((place) =>
+  ["", "-warning", "-danger"].map((alarm) => `--ink-${place}${alarm}`),
+);
+
+/** The contrast such a text gets: a little more than the 4.5 it needs, as a gradient under it is drawn between the colours that were looked at. */
+const INKED = 4.6;
+
+/** A colour from the data for a text, as it can be read wherever it can stand on this card, also in its alarms. Undefined for no colour. */
+export function inked(whole: Whole, palette: Palette, tint: unknown, grounds: Grounds): Rules | undefined {
   const color = tintOf(palette, tint);
   if (!color) return undefined;
-  const on = (grounds: string[]) => readOnAll({ text: color }, grounds, 4.5).text ?? color;
-  // One that means something else is in a colour of its own, and its text is as the theme has it: see text.css.
-  const tiles = ["tile", "tile:info"].flatMap((key) => behind(whole.styles.get(key)?.box?.fill, card, palette));
-  return { card: on(card), tile: on(tiles) };
+  const on = (under: string[]) => readOnAll({ text: color }, under, INKED).text ?? color;
+  const over = (part: string, under: string[]) => behind(whole.styles.get(part)?.box?.fill, under, palette);
+  const inks = Object.entries(grounds).flatMap(([state, card]) => {
+    const surfaces = Object.entries(SURFACES).map(([place, parts]) => ({
+      place,
+      under: parts.flatMap((part) => over(part, card)),
+    }));
+    const chip = [card, ...surfaces.map(({ under }) => under)].flatMap((under) => over("chip", under));
+    const all = [{ place: "card", under: card }, ...surfaces, { place: "chip", under: chip }];
+    const alarm = state === "card" ? "" : `-${state}`;
+    return all.map(({ place, under }) => [`--ink-${place}${alarm}`, on([...new Set(under)])]);
+  });
+  return Object.fromEntries(inks);
 }
 
 /** What a tile has on itself then, or elements without a surface of their own (`isTile` false). Undefined for what is no colour. */

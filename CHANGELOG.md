@@ -33,6 +33,7 @@
 - A screen with 60 pages says why it gets no more, a new key in Buttons is no longer called "0 colour", and a newer version of a package asks whether to update it, not to replace it.
 - The studio in a narrow browser window: what is in the top line no longer lies over each other.
 - Chat can have the newest message at the foot, and the name itself in the chatter's own colour, made lighter or darker until it can be read on the card.
+- Chat: the card no longer turns red or yellow as a whole when you or a VIP writes. Only the badge beside the name has that colour.
 - Friends can have a badge with the first letters of each name, and a view with keys on the card: all, online and playing.
 - What holds it back can wait with its answer until the same thing has held the game back for some seconds, and show the last 5 minutes as a strip.
 - Lowest and highest has a view with bars: each goes from the lowest to the highest of the day, with a mark for now.
@@ -49,6 +50,7 @@
 - The screen Starter has its row of values at the foot, so the island no longer covers one of their names.
 - Whoever makes widgets: `tint` on a text takes a colour from the data, `foot` on a `repeat` begins at the foot, and `letters` on a `lamp` makes a badge of a name. `decides` works out one word by conditions, which can have to last, and `held` on `blocks` shows what conditions said. `range` can have a `mark`, and without `within` it lies on the scale of its values.
 - Whoever makes screens: `blur` in the `look` of a card, `scale` up to 2, and the command `audio.settings`.
+- The departure board of Day planner and the rows of Wave Link mixer show whole names on a small card. In some themes they ended in dots.
 
 ## 2026.1226.3-beta.1, 26 December 2026
 

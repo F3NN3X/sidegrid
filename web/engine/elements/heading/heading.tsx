@@ -41,6 +41,8 @@ function Mark({ icon, scope }: { icon: AnyIcon; scope: Scope }) {
 /** A picture has a dot, a slash or a value in its name, and an icon that a card has never has. */
 const isPicture = (icon: AnyIcon | undefined): icon is string => typeof icon === "string" && /[./{]/.test(icon);
 
+/** A note that is one value alone can be a name, and its letters are a little wider than as many digits: by so much in all, in digits. */
+const NAME = 0.25;
 /** How many digits wide the room is that a value in a note is given, how many there are of a list, and all that a script says. */
 const [VALUE, COUNT, SAID] = [8, 3, 12];
 /**
@@ -49,7 +51,7 @@ const [VALUE, COUNT, SAID] = [8, 3, 12];
  */
 const noteOf = (note: string) => {
   const filled = note.replace(/\{[^}]*\}/g, (value) => "0".repeat(value.endsWith(":count}") ? COUNT : VALUE));
-  const wide = slotted(note) === undefined ? filled.length : SAID;
+  const wide = slotted(note) === undefined ? filled.length + (/^\{(?!set\.)[^{}]+\}$/.test(note) ? NAME : 0) : SAID;
   return { "data-drop": 21, style: { "--room": `${wide}ch` } as CSSProperties };
 };
 

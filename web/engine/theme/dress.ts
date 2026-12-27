@@ -10,7 +10,7 @@ import type { Palette } from "./colors";
 import { groundOf, type Tones } from "./ground";
 import { chosenOn, hasFrame, type Padded, padded, shapedBox } from "./look";
 import { type Dressable, type Dressables, Painter } from "./painter";
-import { cardSheet, groundOn, isSolid, surfaced } from "./sheet";
+import { cardSheet, type Grounds, groundOn, groundsOn, isSolid, surfaced } from "./sheet";
 import type { Outfit } from "./wardrobe";
 import type { Whole } from "./whole";
 
@@ -57,7 +57,7 @@ export function useDress(
     const [dresses, sheets] = [new Map<string, number>(), new Set<CSSStyleSheet>()];
     const [said, palettes]: [string[], Map<string, Palette>] = [[], new Map()];
     const [looks, pads] = [new Map<string, CardLook>(), new Map<string, Padded>()];
-    const grounds = new Map<string, () => string[]>();
+    const grounds = new Map<string, () => Grounds>();
     if (!outfit) return { dresses, sheets, said, palettes, looks, pads, grounds };
     const page = groundOf(backOf(screen, shown), outfit.whole, tones);
     // What stands on a rail comes after it, and has no surface but that of the rail under it.
@@ -71,9 +71,9 @@ export function useDress(
       const look = own?.blur && isCovering(outfit.whole, opacity) ? { ...own, blur: undefined } : own;
       if (look) looks.set(card.id, look);
       const ground = isOnRail ? rail : page;
-      let known: string[] | undefined;
+      let known: Grounds | undefined;
       grounds.set(id, () => {
-        known ??= groundOn(outfit.whole, { colors, surface, opacity }, ground);
+        known ??= groundsOn(outfit.whole, { colors, surface, opacity }, ground);
         return known;
       });
       try {
