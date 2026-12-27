@@ -268,10 +268,7 @@
       "use": "narrow-single"
     },
     {
-      "below": {
-        "width": 150,
-        "height": 100
-      },
+      "rail": "across",
       "if": {
         "value": "set.view",
         "is": ["list", "pills"]
@@ -279,10 +276,8 @@
       "use": "low"
     },
     {
-      "below": {
-        "width": 150,
-        "height": 90
-      },
+      "rail": "across",
+      "below": { "height": 90 },
       "if": {
         "value": "set.view",
         "is": ["ring", "blocks"]
@@ -1756,6 +1751,7 @@
       ]
     },
     "sort": "set.order",
+"overflow": "scroll",
     "grow": 1,
     "gap": 16,
     "as": {

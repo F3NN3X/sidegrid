@@ -196,7 +196,8 @@ function titled(view: Spec, card: Placed): Spec {
 /** Which arrangement it has in this room, and the card as its elements see it. */
 function useArranged(whole: Named, told: Told): { scope: Scope; view: Spec; name: string; isTitled: boolean } {
   const { card, widget, units, shared, box, names, my, script, slots } = whole;
-  const found = shared.readers.once((look) => arrange(widget, card, box, names, look));
+  const room = { ...box, rail: whole.isOnRail };
+  const found = shared.readers.once((look) => arrange(widget, card, room, names, look));
   if (!found) throw new CardError("This widget has nothing to show.");
   const { spec, name } = found;
   const view = useMemo(() => titled(spec, card), [spec, card]);

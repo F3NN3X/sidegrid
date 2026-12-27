@@ -24,7 +24,7 @@ interface Given {
   /** The card's own room, and what decides a size there. */
   box: Room;
   of: string;
-  /** A rail is too narrow to read more in: it opens over the page. */
+  /** A rail is too narrow to read more in: it opens over the page, and stays there until it is closed. */
   isOnRail: boolean;
   /** Has the card's own content step back while this is in its place. */
   covers: (isCovered: boolean) => void;
@@ -134,7 +134,11 @@ function One({ spec, scope, fitter, box, of, isOnRail, covers, draw, open }: Giv
   const id = idOf(spec);
   const body = useRef<HTMLDivElement>(null);
   const { rows, listed } = useListed(spec.from, ALL, scope);
-  const key = listed.keys.find((one) => one === open) ?? listed.keys.find((one) => safe(one) === safe(open));
+  const found = listed.keys.find((one) => one === open) ?? listed.keys.find((one) => safe(one) === safe(open));
+  // From a rail nobody chose this item, so what is open stays when the item goes, or when nothing is known for a moment.
+  const had = useRef(found);
+  if (found !== undefined) had.current = found;
+  const key = found ?? (isOnRail ? had.current : undefined);
   const place = `${of} ${box.width} ${box.height}`;
   const [isOver, setOver] = useState(() => isOnRail || box.height < HEAD * 3 || roomless.has(place));
   const close = useCallback(() => scope.remember(id, ""), [scope, id]);

@@ -131,3 +131,15 @@ it("shares what a full rail lacks between its widgets and its keys", () => {
   expect(short).toBeGreaterThan(40);
   expect(short).toBeLessThan(91);
 });
+
+it("keeps the keys of a full rail apart for a finger as long as its widget can give", () => {
+  const lengths = (count: number) => {
+    const keys = Array.from({ length: count }, (_, i) => key(`k${i}`));
+    const spots = on([...keys, { id: "wide", widget: "a/b" }], { width: 80, least: 130 });
+    return [spots[0], spots[count]].map((one) => Math.round(one?.box.height ?? 0));
+  };
+  // Beside ten keys the widget gives all it has before one of them is shorter than 48 px, and beside twelve they give the rest.
+  expect(lengths(9)).toEqual([50, 80]);
+  expect(lengths(10)).toEqual([48, 45]);
+  expect(lengths(12)).toEqual([40, 45]);
+});

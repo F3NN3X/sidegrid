@@ -36,12 +36,17 @@ export function belowInWords({ below }: Pick): string | undefined {
   return all.length > 0 ? all.join(" and ") : undefined;
 }
 
+const RAILS = { across: "on a rail at the top or the bottom", down: "on a rail at the side" };
+/** The rail it is only used on, in words. */
+export const railInWords = ({ rail }: Pick): string | undefined => rail && RAILS[rail];
+
 export const withPicks = (widget: Widget, all: readonly Pick[]) =>
   put(widget, "pick", all.length > 0 ? [...all] : undefined) as Widget;
 
 /** Whether each card that `b` is for would get `a` before it. */
 const covers = (a: Pick, b: Pick) =>
   !a.if &&
+  (!a.rail || a.rail === b.rail) &&
   (["width", "height"] as const).every((side) => (a.below?.[side] ?? Infinity) >= (b.below?.[side] ?? Infinity));
 
 /** Why there can't be one more. Undefined: there can. */

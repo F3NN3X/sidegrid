@@ -41,6 +41,11 @@
 .card[data-on-rail="down"] .symbol {
   font-size: max(16px, calc(var(--size) * var(--text)));
 }
+/* So a ring gives a little for the icon under it, where a full rail leaves the two hardly any height. */
+.card[data-on-rail="down"] .gauge[data-of="icon"] {
+  min-width: 44px;
+  min-height: 44px;
+}
 .key {
   position: absolute;
   display: flex;
