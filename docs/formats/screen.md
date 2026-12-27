@@ -21,9 +21,9 @@
       "title": "PC",
       "icon": "home",
       "cards": [
-        { "id": "glance", "widget": "sidegrid/glance", "at": [0, 0, 12, 2] },
-        { "id": "history", "widget": "sidegrid/history", "at": [0, 2, 6, 4] },
-        { "id": "playing", "widget": "sidegrid/now-playing", "at": [6, 2, 6, 4] }
+        { "id": "glance", "widget": "sidegrid/glance", "at": [0, 4, 12, 2] },
+        { "id": "history", "widget": "sidegrid/history", "at": [0, 0, 6, 4] },
+        { "id": "playing", "widget": "sidegrid/now-playing", "at": [6, 0, 6, 4] }
       ]
     },
     {

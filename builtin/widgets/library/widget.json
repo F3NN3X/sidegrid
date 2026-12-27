@@ -6,7 +6,7 @@
   "size": { "min": { "width": 240, "height": 110 }, "usual": { "width": 500, "height": 290 } },
   "needs": "steam.name",
   "idle": "Nothing from Steam",
-  "hint": "Sign in to Steam under Connections, or see there what is wrong",
+  "hint": "Sign in to Steam under Data sources › Connections, or see there what is wrong",
   "settings": [
     {
       "type": "choice",

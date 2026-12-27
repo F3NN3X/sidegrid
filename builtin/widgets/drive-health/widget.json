@@ -6,7 +6,7 @@
   "size": { "min": { "width": 220, "height": 130 }, "usual": { "width": 460, "height": 240 } },
   "needs": "drives",
   "idle": "No drives found",
-  "hint": "Needs a program that reads the sensors: Rust Panel or InfoPanel",
+  "hint": "Needs a program that reads the sensors: Rust Panel or InfoPanel 2",
   "settings": [
     {
       "type": "choice",
@@ -34,10 +34,7 @@
       "if": { "value": "set.view", "is": "one" }
     }
   ],
-  "presets": [
-    { "id": "one", "title": "One drive", "settings": { "view": "one" } },
-    { "id": "more", "title": "All about one drive", "settings": { "view": "one", "more": true } }
-  ],
+  "presets": [{ "id": "one", "title": "One drive", "settings": { "view": "one" } }],
   "pick": [
     { "below": { "width": 400 }, "if": { "value": "set.view", "is": "one" }, "use": "one-narrow" },
     { "if": { "value": "set.view", "is": "one" }, "use": "one" }

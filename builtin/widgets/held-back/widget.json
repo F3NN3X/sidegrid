@@ -4,9 +4,9 @@
   "icon": "bolt",
   "about": "What keeps the game from being faster: the processor, the graphics card, its memory, heat or power.",
   "size": { "min": { "width": 180, "height": 80 }, "usual": { "width": 360, "height": 240 } },
-  "needs": "game.running",
-  "idle": "No game is running",
-  "hint": "Needs a program that reads the sensors: Rust Panel or InfoPanel",
+  "needs": { "any": ["game.running", { "value": "game.running", "is": false }] },
+  "idle": "Nothing to tell it from",
+  "hint": "Needs a program that reads the sensors: Rust Panel or InfoPanel 2",
   "settings": [
     { "type": "switch", "id": "temp", "title": "Temperature of the graphics card", "default": false },
     {
@@ -141,303 +141,330 @@
   "view": {
     "col": [
       {
-        "heading": "What holds it back",
-        "icon": "bolt",
-        "note": "{game.fps}",
-        "id": "heading",
-        "optional": "Heading",
-        "drop": 1
-      },
-      {
-        "col": [
-          {
-            "text": "Probably held back by",
-            "style": "label",
-            "size": "XS",
-            "if": {
-              "all": [
-                { "value": "game.limit", "missing": true },
-                {
-                  "any": [
-                    { "value": "gpu.load", "above": -1 },
-                    { "value": "cpu.peak", "above": -1 },
-                    { "value": "gpu.vram.load", "above": -1 }
-                  ]
-                }
-              ]
-            }
-          },
-          {
-            "text": "Held back by",
-            "style": "label",
-            "size": "XS",
-            "if": {
-              "all": [
-                { "value": "game.limit", "missing": true },
-                {
-                  "all": [
-                    { "value": "gpu.vram.load", "missing": true },
-                    { "value": "gpu.load", "missing": true },
-                    { "value": "cpu.peak", "missing": true }
-                  ]
-                }
-              ]
-            }
-          },
-          {
-            "text": "Graphics card",
-            "style": "title",
-            "size": "XL",
-            "lines": 2,
-            "state": "ok",
-            "if": { "value": "my.verdict", "is": "gpu" }
-          },
-          {
-            "text": "Processor",
-            "style": "title",
-            "size": "XL",
-            "lines": 2,
-            "state": "warning",
-            "if": { "value": "my.verdict", "is": "cpu" }
-          },
-          {
-            "text": "Graphics memory",
-            "style": "title",
-            "size": "XL",
-            "lines": 2,
-            "state": "warning",
-            "if": { "value": "my.verdict", "is": "memory" }
-          },
-          {
-            "text": "Heat",
-            "style": "title",
-            "size": "XL",
-            "lines": 2,
-            "state": "danger",
-            "if": { "value": "my.verdict", "is": "heat" }
-          },
-          {
-            "text": "Power",
-            "style": "title",
-            "size": "XL",
-            "lines": 2,
-            "state": "warning",
-            "if": { "value": "my.verdict", "is": "power" }
-          },
-          {
-            "text": "Nothing",
-            "style": "title",
-            "size": "XL",
-            "lines": 2,
-            "state": "ok",
-            "if": { "value": "my.verdict", "is": "none" }
-          },
-          { "text": "Not known", "style": "title", "size": "XL", "lines": 2, "if": "!my.verdict" },
-          {
-            "text": "{game.why}",
-            "style": "label",
-            "lines": 2,
-            "if": {
-              "all": [
-                "game.why",
-                {
-                  "any": [{ "value": "game.limit", "missing": true }, { "value": "game.limit", "is": "{my.verdict}" }]
-                }
-              ]
-            },
-            "id": "why",
-            "optional": "Why",
-            "drop": 5
-          }
-        ],
+        "col": [{ "text": "No game is running", "align": "center", "lines": 3 }],
         "grow": 1,
         "justify": "center",
-        "gap": 2
-      },
-      {
-        "col": [
-          { "text": "The last 5 minutes", "style": "label", "size": "XS" },
-          {
-            "blocks": "my.verdict",
-            "minutes": 5,
-            "count": 60,
-            "held": {
-              "ok": { "value": "my.verdict", "is": ["gpu", "none"] },
-              "warning": { "value": "my.verdict", "is": ["cpu", "memory", "power"] },
-              "danger": { "value": "my.verdict", "is": "heat" }
-            }
-          }
-        ],
-        "gap": 3,
-        "if": "set.strip",
-        "drop": 1
+        "if": "!game.running"
       },
       {
         "col": [
           {
-            "row": [
-              { "text": "Graphics card", "style": "label", "lines": 2, "grow": 1 },
-              { "number": "gpu.load", "size": "S", "levels": { "lit": 1000 } }
-            ],
-            "gap": 8
+            "heading": "What holds it back",
+            "icon": "bolt",
+            "note": "{game.fps}",
+            "id": "heading",
+            "optional": "Heading",
+            "drop": 1
           },
           {
-            "bar": "gpu.load",
-            "size": "S",
-            "levels": { "lit": 1000 },
-            "state": { "ok": { "value": "gpu.load", "above": "set.gpu" } }
-          }
-        ],
-        "gap": 3,
-        "if": { "value": "gpu.load", "above": -1 },
-        "id": "gpu",
-        "optional": "Graphics card",
-        "drop": 2
-      },
-      {
-        "col": [
-          {
-            "row": [
-              { "text": "Busiest core", "style": "label", "lines": 2, "grow": 1 },
-              { "number": "cpu.peak", "size": "S", "levels": { "lit": 1000 } }
+            "col": [
+              {
+                "text": "Probably held back by",
+                "style": "label",
+                "size": "XS",
+                "if": {
+                  "all": [
+                    { "value": "game.limit", "missing": true },
+                    {
+                      "any": [
+                        { "value": "gpu.load", "above": -1 },
+                        { "value": "cpu.peak", "above": -1 },
+                        { "value": "gpu.vram.load", "above": -1 }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "text": "Held back by",
+                "style": "label",
+                "size": "XS",
+                "if": {
+                  "all": [
+                    { "value": "game.limit", "missing": true },
+                    {
+                      "all": [
+                        { "value": "gpu.vram.load", "missing": true },
+                        { "value": "gpu.load", "missing": true },
+                        { "value": "cpu.peak", "missing": true }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "text": "Graphics card",
+                "style": "title",
+                "size": "XL",
+                "lines": 2,
+                "state": "ok",
+                "if": { "value": "my.verdict", "is": "gpu" }
+              },
+              {
+                "text": "Processor",
+                "style": "title",
+                "size": "XL",
+                "lines": 2,
+                "state": "warning",
+                "if": { "value": "my.verdict", "is": "cpu" }
+              },
+              {
+                "text": "Graphics memory",
+                "style": "title",
+                "size": "XL",
+                "lines": 2,
+                "state": "warning",
+                "if": { "value": "my.verdict", "is": "memory" }
+              },
+              {
+                "text": "Heat",
+                "style": "title",
+                "size": "XL",
+                "lines": 2,
+                "state": "danger",
+                "if": { "value": "my.verdict", "is": "heat" }
+              },
+              {
+                "text": "Power",
+                "style": "title",
+                "size": "XL",
+                "lines": 2,
+                "state": "warning",
+                "if": { "value": "my.verdict", "is": "power" }
+              },
+              {
+                "text": "Nothing",
+                "style": "title",
+                "size": "XL",
+                "lines": 2,
+                "state": "ok",
+                "if": { "value": "my.verdict", "is": "none" }
+              },
+              { "text": "Not known", "style": "title", "size": "XL", "lines": 2, "if": "!my.verdict" },
+              {
+                "text": "{game.why}",
+                "style": "label",
+                "lines": 2,
+                "if": {
+                  "all": [
+                    "game.why",
+                    {
+                      "any": [
+                        { "value": "game.limit", "missing": true },
+                        { "value": "game.limit", "is": "{my.verdict}" }
+                      ]
+                    }
+                  ]
+                },
+                "id": "why",
+                "optional": "Why",
+                "drop": 5
+              }
             ],
-            "gap": 8
+            "grow": 1,
+            "justify": "center",
+            "gap": 2
           },
           {
-            "bar": "cpu.peak",
-            "size": "S",
-            "levels": { "lit": 1000 },
-            "state": { "warning": { "value": "cpu.peak", "above": "set.cpu" } }
-          }
-        ],
-        "gap": 3,
-        "if": { "value": "cpu.peak", "above": -1 },
-        "id": "cpu",
-        "optional": "Busiest core",
-        "drop": 3
-      },
-      {
-        "col": [
-          {
-            "row": [
-              { "text": "Graphics memory", "style": "label", "lines": 2, "grow": 1 },
-              { "number": "gpu.vram.load", "size": "S", "levels": { "lit": 1000 } }
+            "col": [
+              { "text": "The last 5 minutes", "style": "label", "size": "XS" },
+              {
+                "blocks": "my.verdict",
+                "minutes": 5,
+                "count": 60,
+                "held": {
+                  "ok": { "value": "my.verdict", "is": ["gpu", "none"] },
+                  "warning": { "value": "my.verdict", "is": ["cpu", "memory", "power"] },
+                  "danger": { "value": "my.verdict", "is": "heat" }
+                }
+              }
             ],
-            "gap": 8
+            "gap": 3,
+            "if": "set.strip",
+            "drop": 1
           },
           {
-            "bar": "gpu.vram.load",
+            "col": [
+              {
+                "row": [
+                  { "text": "Graphics card", "style": "label", "lines": 2, "grow": 1 },
+                  { "number": "gpu.load", "size": "S", "levels": { "lit": 1000 } }
+                ],
+                "gap": 8
+              },
+              {
+                "bar": "gpu.load",
+                "size": "S",
+                "levels": { "lit": 1000 },
+                "state": { "ok": { "value": "gpu.load", "above": "set.gpu" } }
+              }
+            ],
+            "gap": 3,
+            "if": { "value": "gpu.load", "above": -1 },
+            "id": "gpu",
+            "optional": "Graphics card",
+            "drop": 2
+          },
+          {
+            "col": [
+              {
+                "row": [
+                  { "text": "Busiest core", "style": "label", "lines": 2, "grow": 1 },
+                  { "number": "cpu.peak", "size": "S", "levels": { "lit": 1000 } }
+                ],
+                "gap": 8
+              },
+              {
+                "bar": "cpu.peak",
+                "size": "S",
+                "levels": { "lit": 1000 },
+                "state": { "warning": { "value": "cpu.peak", "above": "set.cpu" } }
+              }
+            ],
+            "gap": 3,
+            "if": { "value": "cpu.peak", "above": -1 },
+            "id": "cpu",
+            "optional": "Busiest core",
+            "drop": 3
+          },
+          {
+            "col": [
+              {
+                "row": [
+                  { "text": "Graphics memory", "style": "label", "lines": 2, "grow": 1 },
+                  { "number": "gpu.vram.load", "size": "S", "levels": { "lit": 1000 } }
+                ],
+                "gap": 8
+              },
+              {
+                "bar": "gpu.vram.load",
+                "size": "S",
+                "levels": { "lit": 1000 },
+                "state": { "warning": { "value": "gpu.vram.load", "above": "set.memory" } }
+              }
+            ],
+            "gap": 3,
+            "if": { "value": "gpu.vram.load", "above": -1 },
+            "id": "memory",
+            "optional": "Graphics memory",
+            "drop": 4
+          },
+          {
+            "stat": "gpu.temp",
+            "label": "Graphics card, temp",
             "size": "S",
-            "levels": { "lit": 1000 },
-            "state": { "warning": { "value": "gpu.vram.load", "above": "set.memory" } }
+            "if": { "all": ["set.temp", { "value": "gpu.temp", "above": -1 }] },
+            "drop": 3
           }
         ],
-        "gap": 3,
-        "if": { "value": "gpu.vram.load", "above": -1 },
-        "id": "memory",
-        "optional": "Graphics memory",
-        "drop": 4
-      },
-      {
-        "stat": "gpu.temp",
-        "label": "Graphics card, temp",
-        "size": "S",
-        "if": { "all": ["set.temp", { "value": "gpu.temp", "above": -1 }] },
-        "drop": 3
+        "gap": 8,
+        "grow": 1,
+        "if": "game.running"
       }
-    ],
-    "gap": 8
+    ]
   },
   "layouts": {
     "small": {
       "col": [
-        { "text": "Held back by", "style": "label", "size": "XS", "if": { "value": "game.limit", "has": "" } },
         {
-          "text": "Probably held back by",
-          "style": "label",
-          "size": "XS",
-          "if": {
-            "all": [
-              { "value": "game.limit", "missing": true },
-              {
-                "any": [
-                  { "value": "gpu.load", "above": -1 },
-                  { "value": "cpu.peak", "above": -1 },
-                  { "value": "gpu.vram.load", "above": -1 }
-                ]
-              }
-            ]
-          }
+          "col": [{ "text": "No game is running", "align": "center", "lines": 3 }],
+          "grow": 1,
+          "justify": "center",
+          "if": "!game.running"
         },
         {
-          "text": "Held back by",
-          "style": "label",
-          "size": "XS",
-          "if": {
-            "all": [
-              { "value": "game.limit", "missing": true },
-              {
+          "col": [
+            { "text": "Held back by", "style": "label", "size": "XS", "if": { "value": "game.limit", "has": "" } },
+            {
+              "text": "Probably held back by",
+              "style": "label",
+              "size": "XS",
+              "if": {
                 "all": [
-                  { "value": "gpu.vram.load", "missing": true },
-                  { "value": "gpu.load", "missing": true },
-                  { "value": "cpu.peak", "missing": true }
+                  { "value": "game.limit", "missing": true },
+                  {
+                    "any": [
+                      { "value": "gpu.load", "above": -1 },
+                      { "value": "cpu.peak", "above": -1 },
+                      { "value": "gpu.vram.load", "above": -1 }
+                    ]
+                  }
                 ]
               }
-            ]
-          }
-        },
-        {
-          "text": "Graphics card",
-          "style": "title",
-          "size": "M",
-          "lines": 2,
-          "state": "ok",
-          "if": { "value": "my.verdict", "is": "gpu" }
-        },
-        {
-          "text": "Processor",
-          "style": "title",
-          "size": "M",
-          "lines": 2,
-          "state": "warning",
-          "if": { "value": "my.verdict", "is": "cpu" }
-        },
-        {
-          "text": "Graphics memory",
-          "style": "title",
-          "size": "M",
-          "lines": 2,
-          "state": "warning",
-          "if": { "value": "my.verdict", "is": "memory" }
-        },
-        {
-          "text": "Heat",
-          "style": "title",
-          "size": "M",
-          "lines": 2,
-          "state": "danger",
-          "if": { "value": "my.verdict", "is": "heat" }
-        },
-        {
-          "text": "Power",
-          "style": "title",
-          "size": "M",
-          "lines": 2,
-          "state": "warning",
-          "if": { "value": "my.verdict", "is": "power" }
-        },
-        {
-          "text": "Nothing",
-          "style": "title",
-          "size": "M",
-          "lines": 2,
-          "state": "ok",
-          "if": { "value": "my.verdict", "is": "none" }
-        },
-        { "text": "Not known", "style": "title", "size": "M", "lines": 2, "if": "!my.verdict" }
-      ],
-      "justify": "center",
-      "gap": 2
+            },
+            {
+              "text": "Held back by",
+              "style": "label",
+              "size": "XS",
+              "if": {
+                "all": [
+                  { "value": "game.limit", "missing": true },
+                  {
+                    "all": [
+                      { "value": "gpu.vram.load", "missing": true },
+                      { "value": "gpu.load", "missing": true },
+                      { "value": "cpu.peak", "missing": true }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "text": "Graphics card",
+              "style": "title",
+              "size": "M",
+              "lines": 2,
+              "state": "ok",
+              "if": { "value": "my.verdict", "is": "gpu" }
+            },
+            {
+              "text": "Processor",
+              "style": "title",
+              "size": "M",
+              "lines": 2,
+              "state": "warning",
+              "if": { "value": "my.verdict", "is": "cpu" }
+            },
+            {
+              "text": "Graphics memory",
+              "style": "title",
+              "size": "M",
+              "lines": 2,
+              "state": "warning",
+              "if": { "value": "my.verdict", "is": "memory" }
+            },
+            {
+              "text": "Heat",
+              "style": "title",
+              "size": "M",
+              "lines": 2,
+              "state": "danger",
+              "if": { "value": "my.verdict", "is": "heat" }
+            },
+            {
+              "text": "Power",
+              "style": "title",
+              "size": "M",
+              "lines": 2,
+              "state": "warning",
+              "if": { "value": "my.verdict", "is": "power" }
+            },
+            {
+              "text": "Nothing",
+              "style": "title",
+              "size": "M",
+              "lines": 2,
+              "state": "ok",
+              "if": { "value": "my.verdict", "is": "none" }
+            },
+            { "text": "Not known", "style": "title", "size": "M", "lines": 2, "if": "!my.verdict" }
+          ],
+          "justify": "center",
+          "gap": 2,
+          "grow": 1,
+          "if": "game.running"
+        }
+      ]
     }
   }
 }

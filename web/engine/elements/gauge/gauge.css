@@ -77,10 +77,10 @@
     min(var(--height) * 0.82 * var(--one), var(--width) * var(--one) / (var(--length, 4) * var(--digit, 0.6)))
   );
 }
+/* As one line that is as high as its place: a name that is longer than that ends with dots. */
 .gauge .middle > .text[data-slotted] {
-  display: grid;
-  align-content: center;
-  justify-content: center;
+  line-height: calc(var(--height) * var(--one));
+  text-align: center;
   max-width: none;
   font-size: max(11px, var(--height) * 0.8 * var(--one));
 }

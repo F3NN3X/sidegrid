@@ -166,7 +166,7 @@
         { "value": "icon", "title": "Icon" }
       ]
     },
-    { "type": "switch", "id": "above", "title": "Names above the values", "default": false },
+    { "type": "switch", "id": "above", "title": "Names above the values", "hint": "Of those that you gave a name.", "default": false },
     { "type": "switch", "id": "dividers", "title": "Dividers", "default": true },
     {
       "type": "choice",

@@ -15,7 +15,7 @@
   },
   "needs": "chat",
   "idle": "It's quiet in here",
-  "hint": "Twitch and YouTube are connected under Connections",
+  "hint": "Twitch and YouTube are connected under Data sources › Connections",
   "settings": [
     {
       "type": "choice",

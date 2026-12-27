@@ -4,9 +4,9 @@
   "icon": "game",
   "about": "How many frames a second the game makes, with its lows, the time of a frame and a graph. As figures or as a gauge.",
   "size": { "min": { "width": 140, "height": 80 }, "usual": { "width": 360, "height": 220 } },
-  "needs": "game.running",
-  "idle": "No game is running",
-  "hint": "Needs a program that reads the sensors: Rust Panel or InfoPanel",
+  "needs": { "any": ["game.running", { "value": "game.running", "is": false }] },
+  "idle": "No frame rate to show",
+  "hint": "Needs a program that reads the sensors: Rust Panel or InfoPanel 2",
   "settings": [
     {
       "type": "choice",
@@ -88,361 +88,419 @@
   ],
   "view": {
     "col": [
-      { "heading": "Frame rate", "icon": "game", "id": "heading", "optional": "Heading" },
-      { "text": "{game.name}", "style": "label", "if": "game.name", "id": "name", "optional": "Game", "drop": 6 },
       {
-        "row": [
-          { "number": "game.fps", "size": "XXL", "grow": 1 },
+        "col": [{ "text": "No game is running", "align": "center", "lines": 3 }],
+        "grow": 1,
+        "justify": "center",
+        "if": "!game.running"
+      },
+      {
+        "col": [
+          { "heading": "Frame rate", "icon": "game", "id": "heading", "optional": "Heading" },
+          { "text": "{game.name}", "style": "label", "if": "game.name", "id": "name", "optional": "Game", "drop": 6 },
           {
-            "col": [
+            "row": [
+              { "number": "game.fps", "size": "XXL", "grow": 1 },
               {
-                "stat": "game.low",
-                "label": "1 % low",
-                "if": { "value": "game.low", "above": -1 },
-                "id": "low",
-                "optional": "1 % low",
-                "drop": 2
-              },
-              {
-                "stat": "game.worst",
-                "label": "0.1 % low",
-                "if": { "value": "game.worst", "above": -1 },
-                "id": "worst",
-                "optional": "0.1 % low",
-                "drop": 4
-              },
-              {
-                "stat": "game.frametime",
-                "label": "Frame time",
-                "if": { "value": "game.frametime", "above": -1 },
-                "id": "time",
-                "optional": "Frame time",
-                "drop": 3
-              },
-              {
-                "stat": "game.latency",
-                "label": "To the display",
-                "if": { "all": [{ "value": "set.also", "has": "latency" }, { "value": "game.latency", "above": -1 }] },
-                "drop": 2
+                "col": [
+                  {
+                    "stat": "game.low",
+                    "label": "1 % low",
+                    "if": { "value": "game.low", "above": -1 },
+                    "id": "low",
+                    "optional": "1 % low",
+                    "drop": 2
+                  },
+                  {
+                    "stat": "game.worst",
+                    "label": "0.1 % low",
+                    "if": { "value": "game.worst", "above": -1 },
+                    "id": "worst",
+                    "optional": "0.1 % low",
+                    "drop": 4
+                  },
+                  {
+                    "stat": "game.frametime",
+                    "label": "Frame time",
+                    "if": { "value": "game.frametime", "above": -1 },
+                    "id": "time",
+                    "optional": "Frame time",
+                    "drop": 3
+                  },
+                  {
+                    "stat": "game.latency",
+                    "label": "To the display",
+                    "if": {
+                      "all": [{ "value": "set.also", "has": "latency" }, { "value": "game.latency", "above": -1 }]
+                    },
+                    "drop": 2
+                  }
+                ],
+                "grow": 1,
+                "justify": "center",
+                "gap": 4
               }
             ],
+            "gap": 16,
+            "grow": 1
+          },
+          {
+            "row": [
+              {
+                "stat": "game.fps.mean",
+                "label": "Average",
+                "over": true,
+                "size": "S",
+                "grow": 1,
+                "if": { "value": "game.fps.mean", "above": -1 }
+              },
+              {
+                "stat": "game.fps.min",
+                "label": "Lowest",
+                "over": true,
+                "size": "S",
+                "grow": 1,
+                "if": { "value": "game.fps.min", "above": -1 }
+              },
+              {
+                "stat": "game.fps.max",
+                "label": "Highest",
+                "over": true,
+                "size": "S",
+                "grow": 1,
+                "if": { "value": "game.fps.max", "above": -1 }
+              }
+            ],
+            "gap": 12,
+            "if": { "value": "set.also", "has": "rates" },
+            "drop": 2
+          },
+          {
+            "row": [
+              {
+                "text": "{game.api}",
+                "style": "chip",
+                "if": { "all": [{ "value": "set.also", "has": "api" }, "game.api"] }
+              },
+              {
+                "text": "{game.resolution}",
+                "style": "chip",
+                "if": { "all": [{ "value": "set.also", "has": "resolution" }, "game.resolution"] }
+              },
+              {
+                "text": "{display.hz}",
+                "style": "chip",
+                "if": { "all": [{ "value": "set.also", "has": "hz" }, { "value": "display.hz", "above": -1 }] }
+              }
+            ],
+            "gap": 6,
+            "if": {
+              "any": [
+                { "value": "set.also", "has": "api" },
+                { "value": "set.also", "has": "resolution" },
+                { "value": "set.also", "has": "hz" }
+              ]
+            },
+            "drop": 3
+          },
+          {
+            "trend": "game.fps",
+            "minutes": "set.minutes",
+            "lines": [{ "at": "set.line", "role": "info" }],
+            "axis": true,
             "grow": 1,
-            "justify": "center",
-            "gap": 4
+            "if": { "all": [{ "value": "set.shows", "is": "rate" }, { "value": "game.fps", "above": -1 }] },
+            "id": "graph",
+            "optional": "Graph",
+            "drop": 1
+          },
+          {
+            "trend": "game.frametime",
+            "minutes": "set.minutes",
+            "axis": true,
+            "grow": 1,
+            "if": { "all": [{ "value": "set.shows", "is": "time" }, { "value": "game.frametime", "above": -1 }] },
+            "id": "graph-time",
+            "optional": "Graph, frame time",
+            "drop": 1
           }
         ],
-        "gap": 16,
-        "grow": 1
-      },
-      {
-        "row": [
-          {
-            "stat": "game.fps.mean",
-            "label": "Average",
-            "over": true,
-            "size": "S",
-            "grow": 1,
-            "if": { "value": "game.fps.mean", "above": -1 }
-          },
-          {
-            "stat": "game.fps.min",
-            "label": "Lowest",
-            "over": true,
-            "size": "S",
-            "grow": 1,
-            "if": { "value": "game.fps.min", "above": -1 }
-          },
-          {
-            "stat": "game.fps.max",
-            "label": "Highest",
-            "over": true,
-            "size": "S",
-            "grow": 1,
-            "if": { "value": "game.fps.max", "above": -1 }
-          }
-        ],
-        "gap": 12,
-        "if": { "value": "set.also", "has": "rates" },
-        "drop": 2
-      },
-      {
-        "row": [
-          {
-            "text": "{game.api}",
-            "style": "chip",
-            "if": { "all": [{ "value": "set.also", "has": "api" }, "game.api"] }
-          },
-          {
-            "text": "{game.resolution}",
-            "style": "chip",
-            "if": { "all": [{ "value": "set.also", "has": "resolution" }, "game.resolution"] }
-          },
-          {
-            "text": "{display.hz}",
-            "style": "chip",
-            "if": { "all": [{ "value": "set.also", "has": "hz" }, { "value": "display.hz", "above": -1 }] }
-          }
-        ],
-        "gap": 6,
-        "if": {
-          "any": [
-            { "value": "set.also", "has": "api" },
-            { "value": "set.also", "has": "resolution" },
-            { "value": "set.also", "has": "hz" }
-          ]
-        },
-        "drop": 3
-      },
-      {
-        "trend": "game.fps",
-        "minutes": "set.minutes",
-        "lines": [{ "at": "set.line", "role": "info" }],
-        "axis": true,
         "grow": 1,
-        "if": { "all": [{ "value": "set.shows", "is": "rate" }, { "value": "game.fps", "above": -1 }] },
-        "id": "graph",
-        "optional": "Graph",
-        "drop": 1
-      },
-      {
-        "trend": "game.frametime",
-        "minutes": "set.minutes",
-        "axis": true,
-        "grow": 1,
-        "if": { "all": [{ "value": "set.shows", "is": "time" }, { "value": "game.frametime", "above": -1 }] },
-        "id": "graph-time",
-        "optional": "Graph, frame time",
-        "drop": 1
+        "if": "game.running"
       }
     ]
   },
   "layouts": {
     "small": {
       "col": [
-        { "number": "game.fps", "size": "XL", "grow": 1, "align": "center" },
         {
-          "stat": "game.low",
-          "label": "1 % low",
-          "if": { "value": "game.low", "above": -1 },
-          "id": "small-low",
-          "optional": "1 % low",
-          "drop": 1
+          "col": [{ "text": "No game is running", "align": "center", "lines": 3 }],
+          "grow": 1,
+          "justify": "center",
+          "if": "!game.running"
         },
         {
-          "trend": "game.fps",
-          "minutes": "set.minutes",
-          "lines": [{ "at": "set.line", "role": "info" }],
-          "grow": 2,
-          "drop": 2,
-          "if": {
-            "all": [
-              { "value": "set.shows", "is": "rate" },
-              { "value": "set.view", "is": "figures" },
-              { "value": "game.fps", "above": -1 }
-            ]
-          },
-          "id": "graph",
-          "optional": "Graph"
-        },
-        {
-          "trend": "game.frametime",
-          "minutes": "set.minutes",
-          "grow": 2,
-          "drop": 2,
-          "if": {
-            "all": [
-              { "value": "set.shows", "is": "time" },
-              { "value": "set.view", "is": "figures" },
-              { "value": "game.frametime", "above": -1 }
-            ]
-          },
-          "id": "graph-time",
-          "optional": "Graph, frame time"
+          "col": [
+            { "number": "game.fps", "size": "XL", "grow": 1, "align": "center" },
+            {
+              "stat": "game.low",
+              "label": "1 % low",
+              "if": { "value": "game.low", "above": -1 },
+              "id": "small-low",
+              "optional": "1 % low",
+              "drop": 1
+            },
+            {
+              "trend": "game.fps",
+              "minutes": "set.minutes",
+              "lines": [{ "at": "set.line", "role": "info" }],
+              "grow": 2,
+              "drop": 2,
+              "if": {
+                "all": [
+                  { "value": "set.shows", "is": "rate" },
+                  { "value": "set.view", "is": "figures" },
+                  { "value": "game.fps", "above": -1 }
+                ]
+              },
+              "id": "graph",
+              "optional": "Graph"
+            },
+            {
+              "trend": "game.frametime",
+              "minutes": "set.minutes",
+              "grow": 2,
+              "drop": 2,
+              "if": {
+                "all": [
+                  { "value": "set.shows", "is": "time" },
+                  { "value": "set.view", "is": "figures" },
+                  { "value": "game.frametime", "above": -1 }
+                ]
+              },
+              "id": "graph-time",
+              "optional": "Graph, frame time"
+            }
+          ],
+          "justify": "center",
+          "gap": 2,
+          "grow": 1,
+          "if": "game.running"
         }
-      ],
-      "justify": "center",
-      "gap": 2
+      ]
     },
     "low": {
-      "row": [
-        { "number": "game.fps", "size": "XL", "grow": 1 },
+      "col": [
         {
-          "trend": "game.fps",
-          "minutes": "set.minutes",
-          "lines": [{ "at": "set.line", "role": "info" }],
-          "grow": 2,
-          "drop": 2,
-          "if": { "all": [{ "value": "set.shows", "is": "rate" }, { "value": "game.fps", "above": -1 }] },
-          "id": "graph",
-          "optional": "Graph"
+          "col": [{ "text": "No game is running", "align": "center", "lines": 3 }],
+          "grow": 1,
+          "justify": "center",
+          "if": "!game.running"
         },
         {
-          "trend": "game.frametime",
-          "minutes": "set.minutes",
-          "grow": 2,
-          "drop": 2,
-          "if": { "all": [{ "value": "set.shows", "is": "time" }, { "value": "game.frametime", "above": -1 }] },
-          "id": "graph-time",
-          "optional": "Graph, frame time"
-        },
-        {
-          "stat": "game.low",
-          "label": "1 % low",
-          "over": true,
-          "if": { "value": "game.low", "above": -1 },
-          "id": "low",
-          "optional": "1 % low",
-          "drop": 1
+          "row": [
+            { "number": "game.fps", "size": "XL", "grow": 1 },
+            {
+              "trend": "game.fps",
+              "minutes": "set.minutes",
+              "lines": [{ "at": "set.line", "role": "info" }],
+              "grow": 2,
+              "drop": 2,
+              "if": { "all": [{ "value": "set.shows", "is": "rate" }, { "value": "game.fps", "above": -1 }] },
+              "id": "graph",
+              "optional": "Graph"
+            },
+            {
+              "trend": "game.frametime",
+              "minutes": "set.minutes",
+              "grow": 2,
+              "drop": 2,
+              "if": { "all": [{ "value": "set.shows", "is": "time" }, { "value": "game.frametime", "above": -1 }] },
+              "id": "graph-time",
+              "optional": "Graph, frame time"
+            },
+            {
+              "stat": "game.low",
+              "label": "1 % low",
+              "over": true,
+              "if": { "value": "game.low", "above": -1 },
+              "id": "low",
+              "optional": "1 % low",
+              "drop": 1
+            }
+          ],
+          "gap": 16,
+          "grow": 1,
+          "if": "game.running"
         }
-      ],
-      "gap": 16
+      ]
     },
     "gauge": {
       "col": [
-        { "heading": "Frame rate", "icon": "game", "id": "gauge-heading", "optional": "Heading", "drop": 1 },
         {
-          "text": "{game.name}",
-          "style": "label",
-          "if": "game.name",
-          "id": "gauge-name",
-          "optional": "Game",
-          "drop": 7
+          "col": [{ "text": "No game is running", "align": "center", "lines": 3 }],
+          "grow": 1,
+          "justify": "center",
+          "if": "!game.running"
         },
         {
-          "row": [
-            { "gauge": "game.fps", "label": "", "grow": 1 },
+          "col": [
+            { "heading": "Frame rate", "icon": "game", "id": "gauge-heading", "optional": "Heading", "drop": 1 },
             {
-              "col": [
+              "text": "{game.name}",
+              "style": "label",
+              "if": "game.name",
+              "id": "gauge-name",
+              "optional": "Game",
+              "drop": 7
+            },
+            {
+              "row": [
+                { "gauge": "game.fps", "label": "", "grow": 1 },
                 {
-                  "stat": "game.low",
-                  "label": "1 % low",
-                  "if": { "value": "game.low", "above": -1 },
-                  "id": "gauge-low",
-                  "optional": "1 % low",
-                  "drop": 3
-                },
-                {
-                  "stat": "game.worst",
-                  "label": "0.1 % low",
-                  "if": { "value": "game.worst", "above": -1 },
-                  "id": "gauge-worst",
-                  "optional": "0.1 % low",
-                  "drop": 5
-                },
-                {
-                  "stat": "game.frametime",
-                  "label": "Frame time",
-                  "if": { "value": "game.frametime", "above": -1 },
-                  "id": "gauge-time",
-                  "optional": "Frame time",
-                  "drop": 4
-                },
-                {
-                  "stat": "game.latency",
-                  "label": "To the display",
-                  "if": { "all": [{ "value": "set.also", "has": "latency" }, { "value": "game.latency", "above": -1 }] },
-                  "drop": 2
+                  "col": [
+                    {
+                      "stat": "game.low",
+                      "label": "1 % low",
+                      "if": { "value": "game.low", "above": -1 },
+                      "id": "gauge-low",
+                      "optional": "1 % low",
+                      "drop": 3
+                    },
+                    {
+                      "stat": "game.worst",
+                      "label": "0.1 % low",
+                      "if": { "value": "game.worst", "above": -1 },
+                      "id": "gauge-worst",
+                      "optional": "0.1 % low",
+                      "drop": 5
+                    },
+                    {
+                      "stat": "game.frametime",
+                      "label": "Frame time",
+                      "if": { "value": "game.frametime", "above": -1 },
+                      "id": "gauge-time",
+                      "optional": "Frame time",
+                      "drop": 4
+                    },
+                    {
+                      "stat": "game.latency",
+                      "label": "To the display",
+                      "if": {
+                        "all": [{ "value": "set.also", "has": "latency" }, { "value": "game.latency", "above": -1 }]
+                      },
+                      "drop": 2
+                    }
+                  ],
+                  "grow": 1,
+                  "justify": "center",
+                  "gap": 4
                 }
               ],
+              "gap": 16,
+              "grow": 2
+            },
+            {
+              "row": [
+                { "stat": "gpu.load", "label": "Graphics card", "if": { "value": "gpu.load", "above": -1 }, "grow": 1 },
+                { "stat": "cpu.load", "label": "Processor", "if": { "value": "cpu.load", "above": -1 }, "grow": 1 }
+              ],
+              "gap": 16,
+              "id": "gauge-more",
+              "optional": "Extra readings",
+              "drop": 8
+            },
+            {
+              "row": [
+                {
+                  "stat": "game.fps.mean",
+                  "label": "Average",
+                  "over": true,
+                  "size": "S",
+                  "grow": 1,
+                  "if": { "value": "game.fps.mean", "above": -1 }
+                },
+                {
+                  "stat": "game.fps.min",
+                  "label": "Lowest",
+                  "over": true,
+                  "size": "S",
+                  "grow": 1,
+                  "if": { "value": "game.fps.min", "above": -1 }
+                },
+                {
+                  "stat": "game.fps.max",
+                  "label": "Highest",
+                  "over": true,
+                  "size": "S",
+                  "grow": 1,
+                  "if": { "value": "game.fps.max", "above": -1 }
+                }
+              ],
+              "gap": 12,
+              "if": { "value": "set.also", "has": "rates" },
+              "drop": 2
+            },
+            {
+              "row": [
+                {
+                  "text": "{game.api}",
+                  "style": "chip",
+                  "if": { "all": [{ "value": "set.also", "has": "api" }, "game.api"] }
+                },
+                {
+                  "text": "{game.resolution}",
+                  "style": "chip",
+                  "if": { "all": [{ "value": "set.also", "has": "resolution" }, "game.resolution"] }
+                },
+                {
+                  "text": "{display.hz}",
+                  "style": "chip",
+                  "if": { "all": [{ "value": "set.also", "has": "hz" }, { "value": "display.hz", "above": -1 }] }
+                }
+              ],
+              "gap": 6,
+              "if": {
+                "any": [
+                  { "value": "set.also", "has": "api" },
+                  { "value": "set.also", "has": "resolution" },
+                  { "value": "set.also", "has": "hz" }
+                ]
+              },
+              "drop": 3
+            },
+            {
+              "trend": "game.fps",
+              "minutes": "set.minutes",
+              "lines": [{ "at": "set.line", "role": "info" }],
+              "axis": true,
               "grow": 1,
-              "justify": "center",
-              "gap": 4
+              "if": {
+                "all": [{ "value": "set.shows", "is": "rate" }, { "value": "game.fps", "above": -1 }, "set.graph"]
+              },
+              "drop": 2,
+              "id": "graph",
+              "optional": "Graph"
+            },
+            {
+              "trend": "game.frametime",
+              "minutes": "set.minutes",
+              "axis": true,
+              "grow": 1,
+              "if": {
+                "all": [
+                  { "value": "set.shows", "is": "time" },
+                  { "value": "game.frametime", "above": -1 },
+                  "set.graph"
+                ]
+              },
+              "drop": 2,
+              "id": "graph-time",
+              "optional": "Graph, frame time"
             }
           ],
-          "gap": 16,
-          "grow": 2
-        },
-        {
-          "row": [
-            { "stat": "gpu.load", "label": "Graphics card", "if": { "value": "gpu.load", "above": -1 }, "grow": 1 },
-            { "stat": "cpu.load", "label": "Processor", "if": { "value": "cpu.load", "above": -1 }, "grow": 1 }
-          ],
-          "gap": 16,
-          "id": "gauge-more",
-          "optional": "Extra readings",
-          "drop": 8
-        },
-        {
-          "row": [
-            {
-              "stat": "game.fps.mean",
-              "label": "Average",
-              "over": true,
-              "size": "S",
-              "grow": 1,
-              "if": { "value": "game.fps.mean", "above": -1 }
-            },
-            {
-              "stat": "game.fps.min",
-              "label": "Lowest",
-              "over": true,
-              "size": "S",
-              "grow": 1,
-              "if": { "value": "game.fps.min", "above": -1 }
-            },
-            {
-              "stat": "game.fps.max",
-              "label": "Highest",
-              "over": true,
-              "size": "S",
-              "grow": 1,
-              "if": { "value": "game.fps.max", "above": -1 }
-            }
-          ],
-          "gap": 12,
-          "if": { "value": "set.also", "has": "rates" },
-          "drop": 2
-        },
-        {
-          "row": [
-            {
-              "text": "{game.api}",
-              "style": "chip",
-              "if": { "all": [{ "value": "set.also", "has": "api" }, "game.api"] }
-            },
-            {
-              "text": "{game.resolution}",
-              "style": "chip",
-              "if": { "all": [{ "value": "set.also", "has": "resolution" }, "game.resolution"] }
-            },
-            {
-              "text": "{display.hz}",
-              "style": "chip",
-              "if": { "all": [{ "value": "set.also", "has": "hz" }, { "value": "display.hz", "above": -1 }] }
-            }
-          ],
-          "gap": 6,
-          "if": {
-            "any": [
-              { "value": "set.also", "has": "api" },
-              { "value": "set.also", "has": "resolution" },
-              { "value": "set.also", "has": "hz" }
-            ]
-          },
-          "drop": 3
-        },
-        {
-          "trend": "game.fps",
-          "minutes": "set.minutes",
-          "lines": [{ "at": "set.line", "role": "info" }],
-          "axis": true,
           "grow": 1,
-          "if": { "all": [{ "value": "set.shows", "is": "rate" }, { "value": "game.fps", "above": -1 }, "set.graph"] },
-          "drop": 2,
-          "id": "graph",
-          "optional": "Graph"
-        },
-        {
-          "trend": "game.frametime",
-          "minutes": "set.minutes",
-          "axis": true,
-          "grow": 1,
-          "if": {
-            "all": [{ "value": "set.shows", "is": "time" }, { "value": "game.frametime", "above": -1 }, "set.graph"]
-          },
-          "drop": 2,
-          "id": "graph-time",
-          "optional": "Graph, frame time"
+          "if": "game.running"
         }
       ]
     }

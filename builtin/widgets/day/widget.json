@@ -131,7 +131,7 @@
             "align": "center"
           },
           {
-            "text": "Add one under Connections, or see there what is wrong",
+            "text": "Add one under Data sources › Connections, or see there what is wrong",
             "style": "label",
             "align": "center",
             "lines": 3
@@ -244,7 +244,7 @@
               "align": "center"
             },
             {
-              "text": "Add one under Connections, or see there what is wrong",
+              "text": "Add one under Data sources › Connections, or see there what is wrong",
               "style": "label",
               "align": "center",
               "lines": 3
@@ -369,7 +369,7 @@
             { "symbol": "calendar", "size": "L" },
             { "text": "No calendar to show", "style": "title", "size": "M", "align": "center" },
             {
-              "text": "Add one under Connections, or see there what is wrong",
+              "text": "Add one under Data sources › Connections, or see there what is wrong",
               "style": "label",
               "align": "center",
               "lines": 3
