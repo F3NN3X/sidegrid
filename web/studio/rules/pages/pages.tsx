@@ -80,6 +80,16 @@ function Opened({ id, asked, screens }: { id: string; asked: string | undefined;
         list={
           <>
             <Tabs on="pages" />
+            <h2 className={styles.pages}>On which screen</h2>
+            {screens.map((one) => (
+              <Entry
+                key={one.id}
+                title={one.id === id ? screen.title : one.title}
+                on={one.id === id}
+                onChoose={() => go("rules", "pages", one.id)}
+              />
+            ))}
+            <h2 className={styles.pages}>Which rules</h2>
             <Entry
               icon="rules"
               title="All rules"
@@ -87,7 +97,6 @@ function Opened({ id, asked, screens }: { id: string; asked: string | undefined;
               on={page === undefined}
               onChoose={() => go("rules", "pages", id)}
             />
-            <h2 className={styles.pages}>Rules of one page</h2>
             {screen.pages.map((one) => (
               <Entry
                 key={one.id}

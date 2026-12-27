@@ -363,7 +363,24 @@ export function Bench(props: BenchProps) {
           <small>{whose}</small>
         </span>
       </h1>
-      <FileMenu exports={isMine ? [{ title: "Export this widget…", what: { kind: "widget", name } }] : []} />
+      <FileMenu
+        exports={isMine ? [{ title: "Export this widget…", what: { kind: "widget", name } }] : []}
+        items={
+          isMine
+            ? [
+                "line",
+                // Where it is, and the way back, are said under Widgets.
+                {
+                  id: "delete",
+                  title: "Delete this widget…",
+                  icon: "trash",
+                  bad: true,
+                  onChoose: () => go("widgets", "delete", name),
+                },
+              ]
+            : undefined
+        }
+      />
       <span className={top.space} />
       {tools}
       <p className={panel.saved} role="status" aria-label="How it is saved">

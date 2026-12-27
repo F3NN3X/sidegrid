@@ -49,7 +49,10 @@ function useSay(setting: ListSetting) {
   return (one: unknown, at: number) => {
     const item = isItem(one) ? one : {};
     const all = [...of(item, "text"), ...of(item, "value"), ...of(item, "choice"), ...of(item, "action")];
-    const [title = String(at + 1), about] = all.length > 0 ? all : [...of(item, "choice", true), ...of(item, "number")];
+    // A number nobody chose says nothing of one that has other fields for that.
+    const isNumbers = !setting.fields.some(({ type }) => type === "text" || type === "value" || type === "action");
+    const [title = String(at + 1), about] =
+      all.length > 0 ? all : [...of(item, "choice", true), ...(isNumbers ? of(item, "number") : [])];
     return { title, about };
   };
 }

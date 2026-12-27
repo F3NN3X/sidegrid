@@ -34,7 +34,12 @@ import styles from "./widgets.module.css";
 export default function Widgets({ rest: [kind, one] }: SectionProps) {
   const around = useAround();
   return around ? (
-    <All around={around} asked={kind} brought={kind === "open" ? one : undefined} />
+    <All
+      around={around}
+      asked={kind}
+      brought={kind === "open" ? one : undefined}
+      gone={kind === "delete" ? one : undefined}
+    />
   ) : (
     <>
       <Top title="Widgets" />
@@ -66,9 +71,11 @@ interface AllProps {
   asked: string | undefined;
   /** One that is to be looked at closely, asked for from somewhere else. */
   brought: string | undefined;
+  /** One of the user's own that is to be deleted, asked for from there too. */
+  gone: string | undefined;
 }
 
-function All({ around, asked: address, brought }: AllProps) {
+function All({ around, asked: address, brought, gone }: AllProps) {
   const widgets = useMemo(() => widgetsOf(around), [around]);
   const broken = useMemo(() => brokenOf(around), [around]);
   const [from, setFrom] = useState<From>("all");
@@ -137,16 +144,24 @@ function All({ around, asked: address, brought }: AllProps) {
     });
     middle.current?.closest("main")?.scrollTo(0, 0);
   };
-  const askDelete = async (name: string, title: string) => {
+  /** `isSure`: it is asked also when nothing has it. */
+  const askDelete = async (name: string, title: string, isSure = false) => {
     const seen = await withScreensNow(around);
     if (!seen) {
       setFailed(`${title} isn't deleted. The server doesn't answer.`);
       return middle.current?.closest("main")?.scrollTo(0, 0);
     }
     const isUsed = placesOfWidget(seen, name).length > 0 || unsureOf(seen).length > 0;
-    if (isUsed) ask((open) => open ?? { is: "delete", name, title, seen });
+    if (isUsed || isSure) ask((open) => open ?? { is: "delete", name, title, seen });
     else void deleteIt(name, title, seen);
   };
+  const deleteAsked = useRef(askDelete);
+  deleteAsked.current = askDelete;
+  useEffect(() => {
+    if (gone === undefined) return;
+    replace("widgets");
+    void deleteAsked.current(gone, around.widgets.get(gone)?.doc?.title ?? idOf(gone), true);
+  }, [gone, around]);
   const bringBack = async (one: Parameters<typeof takeBack>[0]) => {
     const back = await takeBack(one);
     if ("why" in back) return setFailed(back.why);

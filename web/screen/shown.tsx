@@ -212,7 +212,7 @@ export function Shown({ gone }: { gone: () => void }) {
   const cards = [...(own?.screen?.pages.flatMap((page) => page.cards) ?? []), ...pinned];
   const names = [...cards, ...pinned.flatMap(({ rail }) => rail ?? [])].map((one) => "widget" in one && one.widget);
   const missing = own?.gone.filter((name) => !names.includes(name)) ?? [];
-  const notes = own ? missing.map((name) => whyGone(name, own)) : [];
+  const notes = own ? missing.map((name) => whyGone(name, own, own.screen ? "theme" : "screen")) : [];
   return (
     <>
       {source && own?.screen && (
