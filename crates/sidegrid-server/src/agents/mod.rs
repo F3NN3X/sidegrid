@@ -331,7 +331,8 @@ impl Agents {
         }
         let was = std::mem::replace(&mut kept.on, on);
         let limits = kept.asked();
-        if !on {
+        // Each is switched on by its own button, and only after this.
+        if !on || !was {
             kept.ask(AskedFor::default());
         }
         if let Err(say) = save(&kept) {

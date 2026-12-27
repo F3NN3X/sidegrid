@@ -331,4 +331,16 @@ test("the studio stands still while it lies under other windows, and goes on aft
   await says(false);
   expect(await now()).toEqual([false, "running"]);
   await expect.poll(() => studio.evaluate(() => came)).toEqual(["one"]);
+  // Whoever uses it wakes it, also when nobody says that it is seen again.
+  const uses = [
+    () => studio.mouse.move(200, 200),
+    () => studio.keyboard.press("Shift"),
+    () => studio.evaluate(() => dispatchEvent(new FocusEvent("focus"))),
+  ];
+  for (const use of uses) {
+    await says(true);
+    expect(await now()).toEqual([true, "paused"]);
+    await use();
+    expect(await now()).toEqual([false, "running"]);
+  }
 });
