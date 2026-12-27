@@ -113,8 +113,11 @@ fn read(stream: &TcpStream, at: SocketAddr) -> io::Result<Result<Asked, &'static
     };
     // A page of the internet can give its own name this address. It then asks for that name, and isn't answered.
     let port = at.port();
-    let ours = [format!("127.0.0.1:{port}"), format!("localhost:{port}")];
-    let is_ours = |host: &str| ours.iter().any(|own| own == host);
+    let is_ours = |host: &str| {
+        // A browser leaves the usual port away.
+        let (name, own) = host.split_once(':').unwrap_or((host, "80"));
+        matches!(name, "127.0.0.1" | "localhost") && own == port.to_string()
+    };
     if !header("host").is_some_and(is_ours) {
         return Ok(Err("403 Forbidden"));
     }

@@ -160,6 +160,9 @@ fn only_this_pc_is_answered_and_only_with_what_is_in_the_folder() {
     assert!(link.expect("made").status.success());
     let now = preview.until(|now| now["findings"][0]["level"] == "error");
     assert!(!now.to_string().contains(SECRET));
-    let (_, page) = preview.get(&format!("/draw/{}/0", now["drawn"]));
+    // The newest drawing there is, once nothing more is read. Where the page of the pictures isn't built there is none.
+    let now: Value = serde_json::from_str(&preview.get("/now?after=0").1).expect("JSON");
+    let (status, page) = preview.get(&format!("/draw/{}/0", now["drawn"]));
+    assert_eq!(status, if now["drawn"] == 0 { 404 } else { 200 });
     assert!(!page.contains(SECRET));
 }

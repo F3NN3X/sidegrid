@@ -162,8 +162,12 @@ fn stamp(folders: &[&Path]) -> u64 {
     while let Some((folder, deep)) = all.pop() {
         for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
             let name = entry.file_name();
-            // What the picture command makes, and what belongs to other programs.
-            if left == 0 || name == "pictures" || name == ".git" || name == "node_modules" {
+            // What the picture command makes in a package, and what belongs to other programs.
+            let is_made = ["pictures", "dev/pictures"];
+            let is_made = is_made
+                .iter()
+                .any(|at| folders.iter().any(|f| f.join(at) == entry.path()));
+            if left == 0 || is_made || name == ".git" || name == "node_modules" {
                 continue;
             }
             left -= 1;
