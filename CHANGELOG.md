@@ -6,6 +6,7 @@
 - Codex' limits can be asked for from Codex itself, as Claude's can: Data sources, Coding agents, "Start Codex and ask for its limits". It is off until you press that. Codex signs in by itself, and Sidegrid never sees its login.
 - A card with the limits of a coding agent says how old they are when they are older than a quarter of an hour.
 - The studio, Settings and Help rest while other windows lie over all of them, as they do when they are minimised, and go on as soon as any part of them is seen again. The windows on your displays never rest.
+- Whoever makes packages: `sidegrid preview <folder>` shows a widget, a theme or a screen in your browser while you write it. It draws anew whenever you save a file, and says what is wrong. Only your own PC can open it.
 
 ## 2026.1226.3-beta.1, 26 December 2026
 
