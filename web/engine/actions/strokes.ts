@@ -44,11 +44,38 @@ export const isSwipe = (far: number, ms: number, { slop, swipe, flick }: Tuning,
 /** Whether it would be one on a page of any width. */
 export const isQuick = (stroke: Stroke, tuning: Tuning) => isSwipe(farOf(stroke), stroke.ms, tuning);
 
+export type Way = "left" | "right" | "up" | "down";
+/** Which way it went. Undefined: none clearly. */
+export function headingOf(stroke: Pick<Stroke, "from" | "to">): Way | undefined {
+  const [x, y] = gone(stroke);
+  if (Math.abs(x) > Math.abs(y) * 2) return x < 0 ? "left" : "right";
+  if (Math.abs(y) > Math.abs(x) * 2) return y < 0 ? "up" : "down";
+  return undefined;
+}
+
 /** Which way it went along the page: 1 is on, to the left. Undefined: neither way clearly. */
 export function wayOf(stroke: Pick<Stroke, "from" | "to">): 1 | -1 | undefined {
-  const [x, y] = gone(stroke);
-  if (Math.abs(x) <= Math.abs(y) * 2) return undefined;
-  return x < 0 ? 1 : -1;
+  const way = headingOf(stroke);
+  return way === "left" ? 1 : way === "right" ? -1 : undefined;
+}
+
+/** What several fingers do that is for the whole display, as gestures.schema.json has it. */
+export interface Gesture {
+  fingers: "two" | "three";
+  way: "tap" | Way;
+}
+
+/** Undefined: it is none. Two that swipe along the page turn it, and are none of these. */
+export function gestureOf({ is, strokes }: Read, tuning: Tuning): Gesture | undefined {
+  const fingers = ([undefined, undefined, "two", "three"] as const)[strokes.length];
+  // One that went before the last one came was a touch of its own, and has pressed what it was on.
+  const areTogether = Math.max(...strokes.map(({ at }) => at)) <= Math.min(...strokes.map(({ at, ms }) => at + ms));
+  if (!fingers || !areTogether) return undefined;
+  if (is === "tap") return fingers === "three" ? { fingers, way: "tap" } : undefined;
+  const way = headingOf(strokes[0]);
+  // Slowly only a page is turned: what this does isn't seen coming.
+  if (is !== "swipe" || !way || !strokes.every((one) => isQuick(one, tuning))) return undefined;
+  return fingers === "two" && wayOf(strokes[0]) ? undefined : { fingers, way };
 }
 
 function read(strokes: Stroke[], tuning: Tuning, width: number): Read {
@@ -56,7 +83,8 @@ function read(strokes: Stroke[], tuning: Tuning, width: number): Read {
   const isStill = strokes.every(({ from, to }) => Math.hypot(to.x - from.x, to.y - from.y) <= tuning.slop);
   const isLong = strokes.some(({ ms }) => ms >= tuning.hold);
   if (isStill) return { is: isLong ? "hold" : "tap", strokes };
-  const isOneWay = strokes.length === 1 || (wayOf(first) && strokes.every((one) => wayOf(one) === wayOf(first)));
+  const way = headingOf(first);
+  const isOneWay = strokes.length === 1 || (way && strokes.every((one) => headingOf(one) === way));
   const isSwiped =
     isOneWay && strokes.every((one) => isSwipe(farOf(one), one.ms, tuning, wayOf(one) ? width : undefined));
   return { is: isSwiped ? "swipe" : "move", strokes };

@@ -116,6 +116,7 @@ impl Store {
     pub fn value_uses(&self, is: Is<'_>) -> Result<(Vec<Use>, Vec<Use>), Refused> {
         self.uses_of(&|kind, own, found| match kind {
             Kind::Screens => screen(&self.root, own, found, is),
+            Kind::Displays => has(&found["gestures"], None, is).then_some(own),
             _ => has(found, found["source"].as_str(), is).then_some(own),
         })
     }
@@ -130,6 +131,10 @@ impl Store {
             text.starts_with(&part) || after.any(|rest| rest.is_empty() || rest.starts_with('.'))
         };
         self.uses_of(&|kind, own, found| {
+            let found = match kind {
+                Kind::Displays => &found["gestures"],
+                _ => found,
+            };
             if !any(found, &is_of_it) {
                 return None;
             }
@@ -147,7 +152,7 @@ impl Store {
         })
     }
 
-    /// Looks through all that is the user's own with `is_one`, an alert at a time.
+    /// Looks through all that is the user's own with `is_one`, an alert and a display at a time.
     fn uses_of(
         &self,
         is_one: &dyn Fn(Kind, Use, &Value) -> Option<Use>,
@@ -160,6 +165,7 @@ impl Store {
             Kind::Themes,
             Kind::Changes,
             Kind::Alerts,
+            Kind::Displays,
         ] {
             for (doc, bytes) in self.each(kind)? {
                 let own = Use {
@@ -177,9 +183,9 @@ impl Store {
                     ..own.clone()
                 };
                 match kind {
-                    Kind::Alerts => {
-                        let (alerts, _) = apart(&found, "alerts");
-                        uses.extend(alerts.iter().filter_map(|alert| {
+                    Kind::Alerts | Kind::Displays => {
+                        let (all, _) = apart(&found, kind.word());
+                        uses.extend(all.iter().filter_map(|alert| {
                             let own = Use {
                                 id: alert["id"].as_str().map(str::to_string),
                                 ..titled(alert)

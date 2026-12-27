@@ -1,16 +1,18 @@
 //! What displays.json says that the schema cannot: that each display shows a screen there is, and a page of it.
-use super::{items, screens, text, unique};
+use super::{Ctx, items, screens, text, unique};
 use crate::explain::{join, suggest};
 use crate::finding::{Level, Rule, Sink};
+use crate::screen::Scene;
+use crate::used::Used;
+use crate::widget;
 use serde_json::Value;
-use std::path::Path;
 
-pub(super) fn check(doc: &Value, root: &Path, sink: &mut Sink) {
+pub(super) fn check(doc: &Value, ctx: &Ctx<'_>, sink: &mut Sink) {
     let mut ids = Vec::new();
     for (i, display) in items(doc.get("displays")).iter().enumerate() {
         let at = format!("displays[{i}]");
         ids.push((join(&at, "id"), text(display, "id").to_string()));
-        one(display, &at, root, sink);
+        one(display, &at, ctx, sink);
     }
     unique("display", &ids, sink);
     monitors(items(doc.get("displays")), sink);
@@ -63,7 +65,34 @@ fn monitors(displays: &[Value], sink: &mut Sink) {
     }
 }
 
-fn one(display: &Value, at: &str, root: &Path, sink: &mut Sink) {
+/// What several fingers do on it, each with where that stands.
+fn gestures<'v>(display: &'v Value, at: &str) -> Vec<(String, &'v Value)> {
+    let of = |value: Option<&'v Value>| value.and_then(Value::as_object).into_iter().flatten();
+    let all = of(display.get("gestures")).flat_map(|(fingers, ways)| {
+        of(Some(ways)).map(move |(way, action)| (format!("gestures.{fingers}.{way}"), action))
+    });
+    all.map(|(path, action)| (join(at, &path), action))
+        .collect()
+}
+
+/// The pages that these actions open, each with where that stands.
+fn opened<'v>(action: &'v Value, at: &str, found: &mut Vec<(String, &'v str)>) {
+    if let Value::Array(steps) = action {
+        for (i, step) in steps.iter().enumerate() {
+            opened(step, &format!("{at}[{i}]"), found);
+        }
+    }
+    let page = action.get("page").and_then(Value::as_str);
+    let page = page.filter(|page| !page.contains('{'));
+    found.extend(page.map(|page| (join(at, "page"), page)));
+    for (i, key) in items(action.get("keys")).iter().enumerate() {
+        if let Some(tap) = key.get("tap") {
+            opened(tap, &format!("{}[{i}].tap", join(at, "keys")), found);
+        }
+    }
+}
+
+fn one(display: &Value, at: &str, ctx: &Ctx<'_>, sink: &mut Sink) {
     if text(display, "kind") == "window" && display.get("monitor").is_none() {
         sink.error(
             Rule::Complete,
@@ -97,16 +126,36 @@ fn one(display: &Value, at: &str, root: &Path, sink: &mut Sink) {
             );
         }
     }
+    let gestures = gestures(display, at);
+    let mut named = Vec::new();
+    for (at, action) in &gestures {
+        opened(action, at, &mut named);
+    }
+    // They are for whichever screen it shows then, so whether that has the page isn't wrong or right here.
+    let pages = named.iter().map(|(_, page)| (*page).to_string()).collect();
+    let scene = Scene::new(ctx.scene.around, pages);
+    for (at, action) in &gestures {
+        widget::action(action, ctx.scope, &scene, at, &mut Used::default(), sink);
+    }
     let Some(name) = display.get("screen").and_then(Value::as_str) else {
         return;
     };
-    let Some(screen) = screens::find(root, name, &join(at, "screen"), Level::Error, sink) else {
-        return;
-    };
-    let Some(page) = display.get("page").and_then(Value::as_str) else {
+    let Some(screen) = screens::find(ctx.root, name, &join(at, "screen"), Level::Error, sink)
+    else {
         return;
     };
     let all = screens::pages(&screen);
+    for (at, page) in named.iter().filter(|(_, page)| !all.contains(page)) {
+        sink.warning(
+            Rule::Names,
+            at,
+            format!("{name} has no page called \"{page}\", so on that screen nothing happens"),
+            suggest(page, &all),
+        );
+    }
+    let Some(page) = display.get("page").and_then(Value::as_str) else {
+        return;
+    };
     if !all.contains(&page) {
         sink.error(
             Rule::Names,

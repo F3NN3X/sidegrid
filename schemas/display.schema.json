@@ -145,6 +145,10 @@
       "$ref": "touch-tuning.schema.json",
       "description": "How its fingers are read. Left out: the usual."
     },
+    "gestures": {
+      "$ref": "gestures.schema.json",
+      "description": "What several fingers do on all of it, whatever it shows. Left out: only what they do on every display."
+    },
     "panel": {
       "type": "object",
       "properties": {

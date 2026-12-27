@@ -106,7 +106,7 @@ async function opened(page, { scripts = {}, ...of } = {}) {
       "made.rows": [row("Cold", 20), row("Hot", 90)],
       "made.many": Array.from({ length: 40 }, (_, i) => row(`Row ${i}`, i)),
     },
-    more: { commands, display: { dots: true } },
+    more: { commands, display: { dots: true, ...of.display } },
     said: async (_, { do: command }) => {
       if (command === "made.set") await pause(wait);
       return command === "made.bad" ? [502, { error: { code: "failed", say: "The box said no." } }] : [202];
@@ -321,6 +321,93 @@ test("a swipe that begins on what has its own turns no page and presses nothing"
     await swipe(off, -300, 950);
     await expect.poll(turned).toEqual(["two"]);
     expect(done()).toHaveLength(5);
+  } finally {
+    await display.remove();
+  }
+});
+
+test("several fingers do what the display is set to, and press nothing they are on", async ({ page }) => {
+  const gestures = {
+    two: { up: { page: "two" }, down: { do: "made.bad" } },
+    three: {
+      tap: { do: "made.held" },
+      left: { do: "made.good", with: { how: "{made.word}" } },
+      up: { keys: [{ title: "Other", tap: { do: "made.good", with: { how: "other" } } }] },
+    },
+  };
+  const { display, touch, at, tap, button, done, down, words, turned } = await opened(page, {
+    // A busy PC sends the fingers of one touch later than a hand does.
+    display: { gestures, touch: { together: 500 } },
+  });
+  try {
+    const strip = page.locator(".fault .strip");
+    /** So many fingers beside each other that begin on this and go so far, each `after` ms later than the one before. */
+    const all = async (count, from, [x, y] = [0, 0], after = 10) => {
+      const points = Array.from({ length: count }, (_, i) => ({ x: from.x + i * 60, y: from.y, id: i }));
+      for (let i = 1; i <= count; i++) {
+        await touch("touchStart", ...points.slice(0, i));
+        await pause(after);
+      }
+      for (const share of x || y ? [0.3, 0.7, 1] : [])
+        await touch("touchMove", ...points.map((one) => ({ ...one, x: one.x + x * share, y: one.y + y * share })));
+      await touch("touchEnd");
+    };
+    const good = await at(button("Good"));
+    const low = await at(page.locator('[data-card="rows"]'), 0.9);
+    await all(3, good, [-150, 0]);
+    await expect.poll(done).toEqual([{ do: "made.good", with: { how: "word" } }]);
+    await expect(down).toHaveCount(0);
+    await all(2, good, [0, 150]);
+    await expect(words).toHaveText("The box said no.");
+    await all(2, low, [0, -150]);
+    await expect.poll(turned).toEqual(["two"]);
+
+    // What has to be held asks for that, in the place of the strip that three fingers show elsewhere.
+    await all(3, good);
+    await expect(page.locator('.panel [data-part="title"]')).toHaveText("Hold to do this");
+    await expect(strip).toHaveCount(0);
+    expect(done()).toHaveLength(2);
+    // While that is asked, nothing else is done.
+    await all(3, good, [-150, 0]);
+    const held = await at(page.locator(".panel").getByRole("button", { name: "Held" }));
+    await touch("touchStart", held);
+    await expect.poll(() => done().slice(2)).toEqual([{ do: "made.held", confirmed: true }]);
+    await touch("touchEnd");
+    await expect(page.locator(".panel")).toHaveCount(0);
+
+    await all(3, low, [0, -150]);
+    await tap(button("Other"));
+    await expect.poll(() => done().slice(3)).toEqual([{ do: "made.good", with: { how: "other" } }]);
+    await expect(page.locator(".panel")).toHaveCount(0);
+
+    // What isn't set does nothing, and neither do two that go up along sliders: those move.
+    const fader = await at(page.locator('[data-card="slides"] .fader').first());
+    await all(2, fader, [0, -80]);
+    await expect
+      .poll(() =>
+        done()
+          .slice(4)
+          .map((one) => one.do),
+      )
+      .toContain("made.set");
+    // Its last value goes a little later.
+    await pause(500);
+    const count = done().length;
+    await all(3, good, [150, 0]);
+    await all(2, good, [150, 0]);
+    await pause(100);
+    expect([done().length, turned()]).toEqual([count, ["two"]]);
+
+    // Without anything set it is as ever.
+    display.put({ display: { dots: true, touch: { together: 500 } } });
+    await expect(page.locator(".stage[data-gestures]")).toHaveCount(0);
+    await all(3, good, [-150, 0]);
+    await all(2, good, [0, 150]);
+    await all(3, good);
+    await expect(strip).toContainText("Tap with 3 fingers");
+    expect([done().length, turned()]).toEqual([count, ["two"]]);
+    await all(2, good, [-150, 0]);
+    await expect.poll(turned).toEqual(["two", "two"]);
   } finally {
     await display.remove();
   }

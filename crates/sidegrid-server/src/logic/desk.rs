@@ -2,10 +2,11 @@
 //! itself: the machines do, and this gives them what they ask for.
 use super::SETUP_LASTS;
 use super::brain::{Act, No};
-use super::files::{Found, Screen};
+use super::files::{Found, Gestures, Screen};
 use super::locks::Pages as Locked;
 use super::look::View;
 use super::tried::Tried;
+use crate::displays::may::May;
 use crate::values::known::Known;
 use serde_json::{Value, json};
 use sidegrid_formats::installed::Use;
@@ -40,6 +41,10 @@ pub struct Desk {
     pub(super) gone: Option<(String, String, Use)>,
     away: Option<Away>,
     pub(super) screen: Option<Arc<Screen>>,
+    pub(super) gestures: Option<Arc<Gestures>>,
+    /// What it may see and do by the screen it shows, and with what fingers do on it.
+    by_screen: Arc<May>,
+    pub(super) may: Arc<May>,
     pub pages: Pages,
     /// A page that is only tried out. It lies over all that decides, and changes nothing of it.
     pub(super) tried: Option<Tried>,
@@ -89,6 +94,9 @@ impl Desk {
             gone: None,
             away: None,
             screen: None,
+            gestures: None,
+            by_screen: Arc::default(),
+            may: Arc::default(),
             pages: Pages::new(Setup::new(Vec::new(), Vec::new())),
             tried: None,
             setup: None,
@@ -166,6 +174,7 @@ impl Desk {
     /// Shows the screen it is to show, as that is now. `new`: from its start, also when it is the same.
     fn fit(&mut self, found: &Found, now: u64, new: bool) {
         let screen = self.find(found);
+        self.allow(screen.as_ref(), found.gestures.get(&self.id));
         let name = |s: &Option<Arc<Screen>>| s.as_ref().map(|s| s.name.clone());
         let is_other = name(&screen) != name(&self.screen);
         self.screen = screen;
@@ -190,6 +199,24 @@ impl Desk {
             self.island.set(island);
         }
         self.stand();
+    }
+
+    /// The same object as before as long as nothing of it is another: whoever hears the display goes by that.
+    fn allow(&mut self, screen: Option<&Arc<Screen>>, gestures: Option<&Arc<Gestures>>) {
+        let by_screen = screen.map(|s| Arc::clone(&s.may)).unwrap_or_default();
+        let is_same = match (gestures, &self.gestures) {
+            (Some(new), Some(old)) => Arc::ptr_eq(new, old),
+            (new, old) => new.is_none() && old.is_none(),
+        };
+        if is_same && Arc::ptr_eq(&by_screen, &self.by_screen) {
+            return;
+        }
+        self.gestures = gestures.cloned();
+        self.may = match gestures {
+            Some(gestures) => Arc::new(by_screen.and(&gestures.may)),
+            None => Arc::clone(&by_screen),
+        };
+        self.by_screen = by_screen;
     }
 
     /// The stage knows which screen it is on, and whether that has an island on this page.

@@ -2789,6 +2789,10 @@
           "$ref": "#/$defs/TouchTuning",
           "description": "How its fingers are read. Left out: the usual."
         },
+        "gestures": {
+          "$ref": "#/$defs/Gestures",
+          "description": "What several fingers do on all of it, whatever it shows. Left out: only what they do on every display."
+        },
         "panel": {
           "type": "object",
           "properties": {
@@ -4145,6 +4149,58 @@
       "required": [
         "gauge"
       ],
+      "additionalProperties": false
+    },
+    "Gestures": {
+      "title": "Gestures",
+      "description": "What several fingers do on a whole display, wherever on it they come down. What lies under them isn't pressed then. Two that swipe to the left or right turn the page, and nothing here changes that.",
+      "type": "object",
+      "properties": {
+        "two": {
+          "type": "object",
+          "properties": {
+            "up": {
+              "$ref": "#/$defs/Actions",
+              "description": "They swipe up."
+            },
+            "down": {
+              "$ref": "#/$defs/Actions",
+              "description": "They swipe down."
+            }
+          },
+          "additionalProperties": false,
+          "title": "TwoFingers",
+          "description": "What two fingers do."
+        },
+        "three": {
+          "type": "object",
+          "properties": {
+            "tap": {
+              "$ref": "#/$defs/Actions",
+              "description": "They tap. Left out: that shows how touches are read, and hides it again."
+            },
+            "left": {
+              "$ref": "#/$defs/Actions",
+              "description": "They swipe to the left."
+            },
+            "right": {
+              "$ref": "#/$defs/Actions",
+              "description": "They swipe to the right."
+            },
+            "up": {
+              "$ref": "#/$defs/Actions",
+              "description": "They swipe up."
+            },
+            "down": {
+              "$ref": "#/$defs/Actions",
+              "description": "They swipe down."
+            }
+          },
+          "additionalProperties": false,
+          "title": "ThreeFingers",
+          "description": "What three fingers do."
+        }
+      },
       "additionalProperties": false
     },
     "Glow": {

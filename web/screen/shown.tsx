@@ -242,7 +242,14 @@ export function Shown({ gone }: { gone: () => void }) {
         ))}
         {trouble && !setup && !isShut && <p>{trouble}</p>}
       </aside>
-      <Fault tuning={tuning} show={display.touch?.show ?? []} did={did} isLinked={status === "open"} panel={panel} />
+      <Fault
+        tuning={tuning}
+        show={display.touch?.show ?? []}
+        did={did}
+        isLinked={status === "open"}
+        isTapTaken={display.gestures?.three?.tap !== undefined}
+        panel={panel}
+      />
       {power && <Veil power={power} isShut={isShut} />}
       {setup && <Targets show={setup} panel={panel} />}
       <Name named={named} />

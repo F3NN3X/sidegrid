@@ -67,6 +67,20 @@ test("a display is let in by its code, and shows what the rules, a finger and th
   await expect(shown("one")).toBeVisible();
   await expect(page.getByText("How far the day is")).toBeVisible();
 
+  // What several fingers do is chosen for the display, and is on it at once.
+  for (const title of ["More", "What several fingers do"]) await details.locator("summary", { hasText: title }).click();
+  await details.getByRole("button", { name: "Choose what it does" }).nth(2).click();
+  await studio.getByRole("menuitem", { name: "Go to a page" }).click();
+  await details.getByLabel("Page", { exact: true }).last().selectOption("two");
+  await expect(page.locator(".stage[data-gestures]")).toBeVisible();
+  const client = await context.newCDPSession(page);
+  const points = [200, 300, 400].map((x, id) => ({ x, y: 300, id }));
+  const touch = (type, touchPoints) => client.send("Input.dispatchTouchEvent", { type, touchPoints });
+  await touch("touchStart", points);
+  await touch("touchEnd", []);
+  await expect(shown("two")).toBeVisible();
+  await expect(page.locator(".fault .strip")).toHaveCount(0);
+
   await put("/api/files/screens/desk", { ...screen, rules });
   await expect(shown("two")).toBeVisible();
   await page.getByRole("button", { name: "First" }).click();

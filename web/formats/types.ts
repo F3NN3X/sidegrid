@@ -4701,6 +4701,7 @@ export interface Display {
    */
   press?: boolean;
   touch?: TouchTuning;
+  gestures?: Gestures;
   panel?: TouchPanel;
   /**
    * What its address is recognised by. Never shown again. Left out: none, so it is known by its name.
@@ -4761,6 +4762,33 @@ export interface TouchTuning {
     | ["dots" | "strip" | "actions"]
     | ["dots" | "strip" | "actions", "dots" | "strip" | "actions"]
     | ["dots" | "strip" | "actions", "dots" | "strip" | "actions", "dots" | "strip" | "actions"];
+}
+/**
+ * What several fingers do on a whole display, wherever on it they come down. What lies under them isn't pressed then. Two that swipe to the left or right turn the page, and nothing here changes that.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Gestures".
+ */
+export interface Gestures {
+  two?: TwoFingers;
+  three?: ThreeFingers;
+}
+/**
+ * What two fingers do.
+ */
+export interface TwoFingers {
+  up?: Actions;
+  down?: Actions;
+}
+/**
+ * What three fingers do.
+ */
+export interface ThreeFingers {
+  tap?: Actions;
+  left?: Actions;
+  right?: Actions;
+  up?: Actions;
+  down?: Actions;
 }
 /**
  * A touchscreen that Sidegrid reads over USB itself, past Windows. Left out: it has none, or Windows handles it.

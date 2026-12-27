@@ -1,7 +1,7 @@
 // For finding out what is wrong with a touchscreen: dots where fingers are, a strip with how the last touch was read, and what touches led
-// to. A tap with three fingers shows the strip, and hides it.
+// to. A tap with three fingers shows the strip, and hides it, unless the display has something else for that.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { type Read, Strokes, speedOf, type Tuning, wayOf } from "../../engine/actions/strokes.ts";
+import { headingOf, type Read, Strokes, speedOf, type Tuning } from "../../engine/actions/strokes.ts";
 import { howIs } from "../../engine/actions/touchscreen.ts";
 import type { WirePanel } from "../../formats/types.ts";
 import type { Did } from "./did.ts";
@@ -19,8 +19,7 @@ function wordsOf({ is, strokes }: Read, { slop, hold }: Tuning): string {
   const far = px(Math.hypot(x, y));
   if (is === "tap") return `Tap${fingers} at ${Math.round(first.from.x)}, ${Math.round(first.from.y)}, moved ${far}`;
   if (is === "hold") return `Hold${fingers}, ${Math.round(first.ms)} ms (from ${hold} ms)`;
-  const by = wayOf(first);
-  const way = by ? (by > 0 ? "left" : "right") : y < 0 ? "up" : "down";
+  const way = headingOf(first) ?? (y < 0 ? "up" : "down");
   const how = `${far} in ${Math.round(first.ms)} ms, ${Math.round(speedOf(first))} px a second`;
   return is === "swipe" ? `Swipe ${way}${fingers}, ${how}` : `No tap (over ${slop} px) and no swipe${fingers}: ${how}`;
 }
@@ -30,20 +29,22 @@ interface Props {
   show: readonly string[];
   did: Did;
   isLinked: boolean;
+  /** A tap with three fingers does something else here. */
+  isTapTaken: boolean;
   /** Of a touchscreen that Sidegrid reads itself. */
   panel?: WirePanel;
 }
 
-export function Fault({ tuning, show, did, isLinked, panel }: Props) {
+export function Fault({ tuning, show, did, isLinked, isTapTaken, panel }: Props) {
   const dots = useRef<HTMLDivElement>(null);
   const [said, setSaid] = useState("Nothing was touched yet");
   /** Three fingers turned it to the other way than it is set to. */
   const [isTurned, setTurned] = useState(false);
-  const [hasDots, hasStrip] = [show.includes("dots"), show.includes("strip") !== isTurned];
+  const [hasDots, hasStrip] = [show.includes("dots"), show.includes("strip") !== (isTurned && !isTapTaken)];
   const lines = useSyncExternalStore(did.hear, () => did.lines);
-  const now = useRef({ tuning, hasDots });
+  const now = useRef({ tuning, hasDots, isTapTaken });
   useEffect(() => {
-    now.current = { tuning, hasDots };
+    now.current = { tuning, hasDots, isTapTaken };
   });
   useEffect(() => {
     const [strokes, all] = [new Strokes(), new Map<number, HTMLElement>()];
@@ -74,7 +75,7 @@ export function Fault({ tuning, show, did, isLinked, panel }: Props) {
     };
     const up = (event: PointerEvent) => {
       leave(event);
-      const { tuning } = now.current;
+      const { tuning, isTapTaken } = now.current;
       const read = strokes.up(
         event.pointerId,
         { x: event.clientX, y: event.clientY },
@@ -84,7 +85,7 @@ export function Fault({ tuning, show, did, isLinked, panel }: Props) {
       );
       if (!read) return;
       setSaid(wordsOf(read, tuning) + late);
-      if (read.is === "tap" && read.strokes.length === 3) setTurned((was) => !was);
+      if (read.is === "tap" && read.strokes.length === 3 && !isTapTaken) setTurned((was) => !was);
     };
     const lost = (event: PointerEvent) => {
       leave(event);

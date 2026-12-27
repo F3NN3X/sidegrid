@@ -1,5 +1,5 @@
-//! What a display may see and do: what the screen it shows names, and nothing else. It is worked out when the screen is read, and every
-//! request and every message is held against it.
+//! What a display may see and do: what the screen it shows names, and what the user has several fingers do on it. Nothing else. It is
+//! worked out when these are read, and every request and every message is held against it.
 use crate::programs::START;
 use crate::values::about::{fits, named};
 use crate::values::known::row_of;
@@ -9,7 +9,7 @@ use sidegrid_formats::screen::Shown;
 use sidegrid_formats::used::{Given, Sent};
 use std::collections::{BTreeSet, HashSet};
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct May {
     names: HashSet<String>,
     /// Names with a `*` for a part that is only known while it runs.
@@ -45,6 +45,23 @@ impl May {
             widgets: shown.widgets.keys().cloned().collect(),
             is_editor: false,
         }
+    }
+
+    /// What this allows and what that allows.
+    pub fn and(&self, other: &Self) -> Self {
+        let mut all = self.clone();
+        let own = other.clone();
+        all.names.extend(own.names);
+        all.open.extend(own.open);
+        all.commands.extend(own.commands);
+        all.screens.extend(own.screens);
+        all.files.extend(own.files);
+        all.pictures.extend(own.pictures);
+        all.fonts.extend(own.fonts);
+        all.themes.extend(own.themes);
+        all.widgets.extend(own.widgets);
+        all.is_editor |= own.is_editor;
+        all
     }
 
     /// What another PC that edits may see of this: every theme, widget, font and file of the library.

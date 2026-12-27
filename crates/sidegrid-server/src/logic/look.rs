@@ -144,7 +144,7 @@ impl Desk {
             .collect();
 
         let screen = self.screen.as_ref();
-        let may = screen.map(|s| Arc::clone(&s.may)).unwrap_or_default();
+        let may = Arc::clone(&self.may);
         let lit = showing.iter().filter(|alert| self.is_for(alert));
         let lit: Vec<Value> = lit
             .filter_map(|alert| match &alert.highlight {
@@ -208,7 +208,8 @@ impl Desk {
         let display = self.public();
         let mut is_screen = json!({ "version": "none" });
         if let Some(screen) = screen {
-            let all = format!("{} {display} {:?}", screen.version, self.gone);
+            let gestures = self.gestures.as_ref().map(|own| &own.version);
+            let all = format!("{} {display} {:?} {gestures:?}", screen.version, self.gone);
             let version = disk::version(all.as_bytes());
             is_screen = json!({ "name": screen.name, "version": version });
         }
@@ -244,6 +245,7 @@ impl Desk {
                 .map(|left| time.at + Duration::from_millis(left)),
             may,
             screen: self.screen.clone(),
+            gestures: self.gestures.clone(),
             version,
             gone: self.gone.clone(),
             display,

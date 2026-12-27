@@ -233,6 +233,43 @@ fn read(store: &Store, name: &str, values: &Values) -> Result<Option<Screen>, Re
     }))
 }
 
+/// What several fingers do on a display, whichever screen it shows.
+pub struct Gestures {
+    /// As the display has them.
+    given: Value,
+    /// Another one when anything of it is.
+    pub version: String,
+    pub may: May,
+    /// As those of a screen.
+    pub connections: Value,
+    pub commands: Value,
+}
+
+impl Gestures {
+    /// None when they do nothing.
+    fn read(store: &Store, given: &Value, values: &Values) -> Option<Self> {
+        let all = given.as_object().into_iter().flatten();
+        let all = all.flat_map(|(_, ways)| ways.as_object().into_iter().flatten());
+        let keys: Vec<Value> = all.map(|(_, action)| json!({ "tap": action })).collect();
+        if keys.is_empty() {
+            return None;
+        }
+        // Read as keys of a rail that the user made: those may do the same.
+        let doc = json!({ "pages": [], "pinned": [{ "rail": keys }] });
+        let shown = store.within(|root| screen::shown(root, doc));
+        let may = May::of(&shown, &Map::new());
+        let (connections, commands) = (values.connections_on(&may), values.commands_on(&may));
+        let all = json!([connections, commands, may.values(), values.names_on(&may)]);
+        Some(Self {
+            given: given.clone(),
+            version: disk::version(all.to_string().as_bytes()),
+            may,
+            connections,
+            commands,
+        })
+    }
+}
+
 /// Everything the logic goes by, as it is in the files.
 #[derive(Clone)]
 pub struct Found {
@@ -241,6 +278,8 @@ pub struct Found {
     /// What a display without a choice of its own shows.
     pub usual: String,
     pub screens: HashMap<String, Arc<Screen>>,
+    /// Of the displays that have any, by their ids.
+    pub gestures: HashMap<String, Arc<Gestures>>,
     /// The screens that displays were given and that aren't there, with their package and whether that can be used. Only those of
     /// packages.
     pub gone: BTreeMap<String, (String, Use)>,
@@ -259,6 +298,11 @@ impl Found {
             && self.gone == other.gone
             && self.screens.len() == other.screens.len()
             && self.screens.iter().all(same)
+            && self.gestures.len() == other.gestures.len()
+            && self.gestures.iter().all(|(id, own)| {
+                let other = other.gestures.get(id);
+                other.is_some_and(|other| Arc::ptr_eq(own, other))
+            })
     }
 }
 
@@ -270,6 +314,7 @@ impl Default for Found {
             alerts: Arc::new(alerts.expect("no alerts have their shape")),
             usual: STARTER.to_string(),
             screens: HashMap::new(),
+            gestures: HashMap::new(),
             gone: BTreeMap::new(),
         }
     }
@@ -353,7 +398,25 @@ impl Files {
             Some((name.to_string(), package))
         });
         self.found.gone = gone.collect();
+        self.gestures(saved);
         self.say_undecided();
+    }
+
+    fn gestures(&mut self, saved: bool) {
+        let mut old = std::mem::take(&mut self.found.gestures);
+        let one = |display: &Value| {
+            let (id, given) = (text(display, "id"), &display["gestures"]);
+            let old = old.remove(&id).filter(|old| old.given == *given);
+            let is_same =
+                |old: &Arc<Gestures>| self.values.connections_on(&old.may) == old.connections;
+            if let Some(old) = old.as_ref().filter(|old| !saved && is_same(old)) {
+                return Some((id, Arc::clone(old)));
+            }
+            let new = Gestures::read(&self.store, given, &self.values)?;
+            let old = old.filter(|old| old.version == new.version);
+            Some((id, old.unwrap_or_else(|| Arc::new(new))))
+        };
+        self.found.gestures = self.found.displays.iter().filter_map(one).collect();
     }
 
     /// Looks which screens there are. Packages only come and go by the app, and that says so.

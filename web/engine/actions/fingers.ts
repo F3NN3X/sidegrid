@@ -2,7 +2,7 @@
 // and goes. Enter and the space bar are a finger too. Whatever ends a press early (the link, another page, a dark display, the browser)
 // ends it in one place, so nothing stays down. No React.
 import { mark } from "../write";
-import { USUAL } from "./strokes";
+import { type Gesture, USUAL } from "./strokes";
 
 /** The least an area for a finger is, in px. */
 const FINGER = 40;
@@ -105,6 +105,8 @@ export class Fingers {
   readonly #swiped = new Map<Element, Swiped>();
   #held: { id: number; from: Point; hold: Hold; since: number; leave: () => void } | undefined;
   holds: Holds = {};
+  /** Does what several fingers are for on this display. False: nothing. */
+  does: ((gesture: Gesture) => boolean) | undefined;
   readonly #heard = new Set<(path: EventTarget[]) => void>();
   /** Where what a key has to say is written: over everything on the page. */
   layer: HTMLElement | null = null;

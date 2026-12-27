@@ -2,7 +2,15 @@
 // outside reaches in, and none gets out.
 import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { Page, Pinned, TouchTuning, Widget, WireLit, WireLiveAsk } from "../formats/types";
+import type {
+  Gestures as GivenGestures,
+  Page,
+  Pinned,
+  TouchTuning,
+  Widget,
+  WireLit,
+  WireLiveAsk,
+} from "../formats/types";
 import { Fingers, type Holds } from "./actions/fingers";
 import { tuningOf } from "./actions/strokes";
 import { Card, Place } from "./card";
@@ -13,6 +21,7 @@ import { keepsPace } from "./frames";
 import { comeIn } from "./grid/come";
 import { drawersOn, type Item, place, type Size } from "./grid/place";
 import { whyGone, whyNoScript } from "./missing";
+import { Gestures } from "./over/gestures";
 import { Lit } from "./over/lit";
 import { Opened } from "./over/opened";
 import { Over, type Says } from "./over/over";
@@ -249,6 +258,8 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
     fingers.holds = holds ?? {};
   }, [fingers, display, holds]);
 
+  const gestures = display.gestures as GivenGestures | undefined;
+
   const whole = outfit?.whole;
   const items = useMemo(() => {
     if (!screen || !shown || !size) return NOTHING;
@@ -336,6 +347,7 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
               data-sharp={display.blur === false ? "" : undefined}
               data-bare={display.cursor === false ? "" : undefined}
               data-jumps={display.glide === false ? "" : undefined}
+              data-gestures={gestures ? "" : undefined}
             >
               {readers && (
                 <Back {...{ source, readers, outfit, isStill: isCalm }} back={backOf(screen, shown)} told={setTones} />
@@ -352,6 +364,7 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
                 }}
               />
               {shown && <Panels {...{ units, known, shared }} />}
+              {gestures && <Gestures given={gestures} {...{ units, known, shared }} />}
               {shown && size && <Over {...{ own, size, says, units, known, shared }} page={shown} />}
               <div
                 className="words-of"
