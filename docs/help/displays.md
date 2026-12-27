@@ -44,6 +44,17 @@ After that you are asked about what was made for the old monitor:
 
 If you lose the address, press the display, and then **In Rust Panel**. You get another one, and the one before is over.
 
+### When a monitor shows Sidegrid twice
+
+A monitor can have a window of Sidegrid and a panel of Rust Panel with another of your displays at the same time. You see only the one in front. The other costs power for nothing, and a touch that Sidegrid [reads over USB](touch.md) gets to only one of them, which can be the hidden one. [Screens](studio:screens) says so within some seconds, with the names of both. Keep one:
+
+- **Rust Panel**: press **Close the window of** with the display's name. The display stays in the list with its settings, and with the touch that was set up for it. Set up touch for the one in Rust Panel too.
+- **The window**: open the settings of Rust Panel, choose the panel on the left, and turn off **Show this panel**.
+
+If you want both, press **It is meant so**. It isn't said again for these two on this monitor.
+
+To see it, Sidegrid reads the settings of Rust Panel on this PC while Screens is open. It takes from them only which address is on which monitor, and never changes them. It says nothing of a floating panel, or of one whose address has no key in it.
+
 ## In a browser
 
 1. Press **Add a display**, then **A browser or another device**. It says which address to open.

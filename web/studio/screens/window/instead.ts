@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Display, WireMonitors } from "../../../formats/types.ts";
 import { useEvery } from "../../frame/every.ts";
-import { keep, kept } from "../../frame/kept.ts";
+import { addKept, keptList } from "../../frame/kept.ts";
 import { type Monitor, monitorOf, whyNone } from "../../pick/display/window.ts";
 import { ask } from "../../server.ts";
 
@@ -16,8 +16,6 @@ export interface Instead {
 const EVERY = 3000;
 /** For how long it has to be so, and how long nobody may have looked in between, in ms. */
 const [LONG, GAP] = [60_000, 15_000];
-/** How many are remembered. */
-const MOST = 40;
 
 const low = (text: string) => text.toLowerCase();
 const nameOf = ({ path, monitor }: Display) => low(path || monitor || "");
@@ -80,19 +78,7 @@ export const isLong = (seen: Seen, pair: string) => {
 };
 
 const NOT = "monitors.not";
-function nots(): string[] {
-  try {
-    const all: unknown = JSON.parse(kept(NOT) ?? "[]");
-    return Array.isArray(all) ? all.filter((one) => typeof one === "string") : [];
-  } catch {
-    return [];
-  }
-}
-function add(pairs: readonly string[]) {
-  const before = nots();
-  const next = [...new Set([...before, ...pairs])].slice(-MOST);
-  if (next.length !== before.length || next.some((one, i) => one !== before[i])) keep(NOT, JSON.stringify(next));
-}
+const add = (pairs: readonly string[]) => addKept(NOT, pairs);
 
 /** It goes on while the user is elsewhere in the studio only when they are soon back. */
 let seen: Seen = new Map();
@@ -117,7 +103,7 @@ export function useInstead(displays: readonly Display[] | undefined) {
       if (!remote) add(together(all, monitors));
       const pairs = remote
         ? []
-        : insteadOf(all, monitors, [...nots(), ...were.flatMap(([a, b]) => [`${a}|${b}`, `${b}|${a}`])]);
+        : insteadOf(all, monitors, [...keptList(NOT), ...were.flatMap(([a, b]) => [`${a}|${b}`, `${b}|${a}`])]);
       seen = seenAt(seen, pairs.map(pairOf), now);
       const next = pairs.filter((one) => isLong(seen, pairOf(one)));
       setFound((before) => (JSON.stringify(before) === JSON.stringify(next) ? before : next));

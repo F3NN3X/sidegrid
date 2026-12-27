@@ -41,6 +41,11 @@ fn is_address(name: &str) -> bool {
     bare.unwrap_or(name).parse::<IpAddr>().is_ok()
 }
 
+/// Whether this name, without a port, always means this PC.
+pub fn is_this_pc(name: &str) -> bool {
+    THIS_PC.contains(&name)
+}
+
 /// Whether a `Host` header has the studio's own name.
 pub fn is_studio(host: &str) -> bool {
     name_of(host).is_some_and(|name| name == STUDIO)

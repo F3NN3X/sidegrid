@@ -168,6 +168,22 @@ const twoOnOne = (() => {
   const [first, second, ...others] = doc.displays;
   return { ...doc, displays: [{ ...second, kind: "window", monitor: "Example 27", path: "b" }, first, ...others] };
 })();
+/** Rust Panel shows the second one on the monitor of the first one. */
+const isTwice = (title, panel) => {
+  const all = three.map((one, i) => (i < 2 ? { ...one, connections: 1, ...(i === 0 && title && { title }) } : one));
+  const doc = onMonitor["/api/files/displays"];
+  const [first, ...others] = doc.displays;
+  return {
+    ...onMonitor,
+    "/api/displays": { displays: all },
+    "/api/files/displays": {
+      ...doc,
+      displays: [{ ...first, title: all[0].title, monitor: title ?? first.monitor, panel }, ...others],
+    },
+    "/api/shown-twice": { twice: [{ window: "desk", page: "kitchen" }] },
+  };
+};
+const seesTwice = (p) => p.getByText("shows Sidegrid twice").waitFor();
 /** Their port was left, and one was sent away. */
 const left = answers(
   three.map((one, i) => ({ ...one, connections: 0, paired: false, left: i === 2 ? undefined : 4000 })),
@@ -358,6 +374,17 @@ export const states = [
         .waitFor();
     },
   })),
+  { name: "twice", at: "screens", answers: isTwice(), until, open, act: seesTwice },
+  { name: "twice-new", at: "screens/display/desk/new", answers: isTwice(), until, open, act: seesTwice },
+  { name: "twice-long", at: "screens", answers: isTwice(LONG), until, open, act: seesTwice },
+  {
+    name: "twice-close",
+    at: "screens",
+    answers: isTwice(undefined, { port: "a", turn: 0 }),
+    until,
+    open,
+    act: (p) => p.getByRole("button", { name: /^Close the window of/ }).click(),
+  },
   {
     name: "window-shared",
     at: "screens/display/desk",

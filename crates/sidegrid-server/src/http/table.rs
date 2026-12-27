@@ -4,8 +4,8 @@ use super::{
     Shared, agents, alerts, backups, connections, control, control_values, copies, copy, decks,
     display, displays, drafts, export, files, first_start, fonts, history, library, live, logs,
     market, monitors, network, outside_picture, own, packages, pages, pair, panel, parts,
-    plugin_picture, programs, report, reset, rules, rust_panel, sensors, setup, starts, status,
-    ticket, uses, values,
+    plugin_picture, programs, report, reset, rules, rust_panel, sensors, setup, shown_twice,
+    starts, status, ticket, uses, values,
 };
 use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
@@ -225,6 +225,7 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, "/api/displays", ThisPc, displays::all).and_editors(),
         route(Method::GET, "/api/monitors", ThisPc, monitors::all),
         route(Method::GET, "/api/touchscreens", ThisPc, panel::all),
+        route(Method::GET, "/api/shown-twice", ThisPc, shown_twice::all),
         route(Method::GET, FIRST_START, ThisPc, first_start::read),
         route(Method::DELETE, FIRST_START, ThisPc, first_start::over),
         route(Method::GET, "/api/rules", ThisPc, rules::all),

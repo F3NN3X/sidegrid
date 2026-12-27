@@ -51,6 +51,8 @@ import { Add } from "./window/add.tsx";
 import { Fits, isOther, type Moved } from "./window/fits.tsx";
 import { useInstead } from "./window/instead.ts";
 import { InsteadNote } from "./window/instead-note.tsx";
+import { nameOf as nameOfTwo, useTwice } from "./window/twice.ts";
+import { TwiceNote } from "./window/twice-note.tsx";
 
 const EVERY = 3000;
 /** How often it is looked at the touchscreens: while a display's details are open, and for the words on the cards, in ms. */
@@ -142,6 +144,7 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
   const touchscreens = useTouchscreens(!isEditor && kind === "display" ? NEAR : hasPanels ? FAR : 0);
 
   const instead = useInstead(isEditor ? undefined : doc?.displays);
+  const twice = useTwice(isEditor ? undefined : doc?.displays);
 
   useNumbers(isEditor ? undefined : file, doc?.displays, touchscreens.now);
 
@@ -226,6 +229,8 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
     void readRemotes();
     return !why;
   };
+  const sendDisplayAway = ({ id, title }: Pick<WireDisplay, "id" | "title">) =>
+    act(sendAway(`/api/displays/${id}/key`), `${title} is sent away.`);
   const deletion = useScreenDeletion({
     onSaid: setSaid,
     act,
@@ -353,7 +358,7 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
         onMoved={onMoved}
         onShow={onShow}
         onEdit={onEdit}
-        onSendAway={() => void act(sendAway(`/api/displays/${display.id}/key`), `${display.title} is sent away.`)}
+        onSendAway={() => void sendDisplayAway(display)}
         onLetIn={() => setLetting(display.id)}
         onClose={close}
       />
@@ -423,6 +428,15 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
             ) : (
               <>
                 {!isEditor && <LeftNote displays={displays} windows={windows} others={hasOthers} />}
+                {twice.all.map((one) => (
+                  <div key={nameOfTwo(one)} className={styles.left}>
+                    <TwiceNote
+                      twice={one}
+                      onClose={() => sendDisplayAway(one.window)}
+                      onMeant={() => twice.dismiss(one)}
+                    />
+                  </div>
+                ))}
                 {newOne && (
                   <div className={styles.left}>
                     <InsteadNote
@@ -444,6 +458,7 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
                       on={kind === "display" && id === display.id}
                       isOver={isOver("display", display.id)}
                       touch={touchOf(display)}
+                      isTwice={twice.all.some(({ window, page }) => [window.id, page.id].includes(display.id))}
                       onChoose={() => go("screens", "display", display.id)}
                       onTouch={() => go("screens", "display", display.id, "touch")}
                     />

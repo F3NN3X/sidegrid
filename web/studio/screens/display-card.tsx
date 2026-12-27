@@ -24,12 +24,14 @@ interface Props {
   isOver: boolean;
   /** How its touch is. Left out: it has no touchscreen that Sidegrid reads. */
   touch?: How;
+  /** Its monitor shows Sidegrid twice, and this is one of the two. */
+  isTwice: boolean;
   onChoose: () => void;
   onTouch: () => void;
 }
 
 /** A display with what it shows now. */
-export function DisplayCard({ display, isWindow, screen, on, isOver, touch, onChoose, onTouch }: Props) {
+export function DisplayCard({ display, isWindow, screen, on, isOver, touch, isTwice, onChoose, onTouch }: Props) {
   const [state, words] = wordsOf(display, isWindow);
   const page = display.pages.find(({ id }) => id === display.page);
   const isLive = display.connections > 0;
@@ -63,6 +65,12 @@ export function DisplayCard({ display, isWindow, screen, on, isOver, touch, onCh
           {screen ? `${screen.title}${page ? ` · ${page.title}` : ""}` : "No screen"}
         </span>
         {!isLive && <span className={styles.about}>{words}</span>}
+        {isTwice && (
+          <span className={styles.twice}>
+            <Dot state="warn" />
+            <span>Twice on one monitor</span>
+          </span>
+        )}
         {touch?.short && (
           <button type="button" className={styles.touch} data-state={touch.state} onClick={onTouch}>
             <Dot state={touch.state} />

@@ -44,8 +44,9 @@ export function ownServer(sources, more = {}) {
     const started = spawn(program, {
       env: {
         ...process.env,
-        // Not a real touchscreen, whatever whoever runs this has set.
+        // Neither a real touchscreen nor Rust Panel's settings, whatever whoever runs this has set.
         SIDEGRID_TOUCH: undefined,
+        SIDEGRID_RUST_PANEL_FILE: undefined,
         ...more,
         SIDEGRID_DATA_DIR: folder,
         SIDEGRID_PORT: String(port),

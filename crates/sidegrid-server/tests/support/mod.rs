@@ -23,6 +23,7 @@ pub fn command(root: &PathBuf) -> Command {
         // Not what plays on the PC that runs this.
         .env("SIDEGRID_SOURCES", "clock")
         .env_remove("SIDEGRID_TOUCH")
+        .env_remove("SIDEGRID_RUST_PANEL_FILE")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
