@@ -17,14 +17,16 @@ const pages = [page("home"), page("sound"), page("mixer", "sound"), page("mics",
 const all: RailItem = { pages: true };
 const belongs: RailItem = { pages: true, which: "together" };
 
-function on(rail: RailItem[], { shown = pages[0], width = 120, style }: About = {}) {
+function on(rail: RailItem[], { shown = pages[0], width = 120, style, least }: About = {}) {
   const box = { left: 0, top: 0, width, height: 600 };
-  return spotsOf(rail, pages, { edge: "left", style, shown, box, px: 1, least: () => undefined });
+  return spotsOf(rail, pages, { edge: "left", style, shown, box, px: 1, least: () => least });
 }
 interface About {
   shown?: Page;
   width?: number;
   style?: Pinned["style"];
+  /** The least height of each widget. */
+  least?: number;
 }
 
 it("gives a page under another one its key only beside those it belongs with", () => {
@@ -114,4 +116,18 @@ it("stands the keys where they were asked to, and never beside a space", () => {
   // More than there is room for is scrolled, wherever they stand.
   const many = Array.from({ length: 20 }, (_, i) => key(`k-${i}`));
   expect(on(many, { style: { stand: "end" } })[0]?.box.top).toBe(8);
+});
+
+it("shares what a full rail lacks between its widgets and its keys", () => {
+  const rail: RailItem[] = [...["a", "b", "c", "d", "e"].map((id) => key(id)), { id: "wide", widget: "a/b" }];
+  const longOf = (width: number) => {
+    const spots = on(rail, { width, least: 130 });
+    return [spots[0], spots[5]].map((one) => Math.round(one?.box.height ?? 0));
+  };
+  const [[, whole], [short, given]] = [longOf(80), longOf(107)];
+  expect(whole).toBe(130);
+  // More than the 75 px it could be: a key is shorter for it, and still enough for a finger.
+  expect(given).toBeGreaterThan(105);
+  expect(short).toBeGreaterThan(40);
+  expect(short).toBeLessThan(91);
 });

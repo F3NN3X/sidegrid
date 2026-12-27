@@ -26,8 +26,22 @@ const more = Object.fromEntries(
     return [`libre._made_${i}_up`, { name, value: value + (i % 9), unit }];
   }),
 );
-/** What the stand-in for the sensor program says: those of a PC that never was, and 300 more. */
-export const sensors = { ...JSON.parse(readFileSync(PC, "utf8")).sensors, ...more };
+const devices = [
+  { name: "Example mouse", kind: "mouse", percent: 42, charging: "yes" },
+  { name: "Example keyboard", kind: "keyboard", percent: 78, via: "Bluetooth" },
+  { name: LONG, kind: "headset", percent: 9, low: "yes", via: "USB" },
+  { name: "Example controller", kind: "controller", connected: "no" },
+];
+const batteries = Object.fromEntries(
+  devices.flatMap((device, i) =>
+    Object.entries(device).map(([entry, value]) => [
+      `plugins.RustPanel.Battery.dev-0000000${i}.${entry}`,
+      { name: entry, ...(entry === "percent" ? { value, unit: "%" } : { text: value, unit: "" }) },
+    ]),
+  ),
+);
+/** What the stand-in for the sensor program says: those of a PC that never was, its batteries, and 300 more. */
+export const sensors = { ...JSON.parse(readFileSync(PC, "utf8")).sensors, ...batteries, ...more };
 
 const program = (id, title, run, more) => ({ id, title, run, ...more });
 /** What the server says where a key may start two programs. */

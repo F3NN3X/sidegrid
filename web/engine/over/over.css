@@ -33,6 +33,14 @@
   letter-spacing: 0;
   overflow-wrap: anywhere;
 }
+/* Words may go near to the edges of an upright rail, as they need its width. A row of blocks stays away from them, like the keys do. */
+.card[data-on-rail="down"] .col > .bar[data-blocks]:not([data-upright]) {
+  margin-inline: 10%;
+}
+/* Its icons are seen from afar, like the keys beside them: before they are smaller than this, fewer rows are shown. */
+.card[data-on-rail="down"] .symbol {
+  font-size: max(16px, calc(var(--size) * var(--text)));
+}
 .key {
   position: absolute;
   display: flex;
