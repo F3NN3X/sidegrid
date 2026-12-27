@@ -153,8 +153,8 @@ Claude and Codex: sessions, limits and tokens.
 | Name | What it is | Takes |
 | --- | --- | --- |
 | `agents.sessions` | Coding agents | list of items with id, name, agent, model, state, tool, since, context, cost |
-| `agents.limits` | Agent limits | list of items with id, agent, name, used, left, resets, runs-out |
-| `agents.claude.limits` | Claude limits | list of items with name, used, left, resets, runs-out |
+| `agents.limits` | Agent limits | list of items with id, agent, name, used, left, resets, runs-out, as-of |
+| `agents.claude.limits` | Claude limits | list of items with name, used, left, resets, runs-out, as-of |
 | `agents.claude.today` | Claude tokens today | number |
 | `agents.claude.today-in` | Claude tokens today, read | number |
 | `agents.claude.today-out` | Claude tokens today, written | number |
@@ -163,7 +163,7 @@ Claude and Codex: sessions, limits and tokens.
 | `agents.claude.days` | Claude tokens by day | list of items with day, tokens |
 | `agents.claude.models` | Claude tokens by model | list of items with name, tokens, share |
 | `agents.claude.projects` | Claude tokens by project | list of items with name, tokens, share |
-| `agents.codex.limits` | Codex limits | list of items with name, used, left, resets, runs-out |
+| `agents.codex.limits` | Codex limits | list of items with name, used, left, resets, runs-out, as-of |
 | `agents.codex.today` | Codex tokens today | number |
 | `agents.codex.today-in` | Codex tokens today, read | number |
 | `agents.codex.today-out` | Codex tokens today, written | number |

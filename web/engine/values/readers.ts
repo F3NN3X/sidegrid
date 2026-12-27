@@ -1,5 +1,6 @@
 // What on a stage reads which values. A reader is a function that reads some values and writes what comes out into its own nodes. It
 // runs once when it is made, and then only when something it read is another: all of one message in one go. No React, no layout.
+import { isResting, onGoesOn } from "../rest";
 import type { Clock, Values } from "../source";
 
 /** What a reader looks things up with: what it asked for is what it runs again for. */
@@ -48,7 +49,11 @@ export class Readers {
   constructor(values: Values, clock: Clock) {
     this.#values = values;
     this.#clock = clock;
-    const ends = [clock.every(1000, () => this.#tick()), values.onStates?.(() => this.changed(STATES))];
+    const ends = [
+      onGoesOn(() => this.#flush()),
+      clock.every(1000, () => this.#tick()),
+      values.onStates?.(() => this.changed(STATES)),
+    ];
     this.#stopClock = () => {
       for (const end of ends) end?.();
     };
@@ -160,6 +165,8 @@ export class Readers {
   }
 
   #flush() {
+    // While the page rests they wait, and all run once when it goes on.
+    if (isResting()) return;
     const waiting = [...this.#waiting];
     this.#waiting.clear();
     for (const reader of waiting) {

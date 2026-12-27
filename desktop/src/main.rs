@@ -5,6 +5,7 @@
 mod browser;
 mod came;
 mod closing;
+mod covered;
 mod displays;
 mod engine;
 mod fault;
@@ -165,6 +166,8 @@ fn main() -> ExitCode {
             updater::keep(&handle);
             let own = handle.clone();
             std::thread::spawn(move || displays::keep(&own));
+            let own = handle.clone();
+            std::thread::spawn(move || engine::keep(&own));
             std::thread::spawn(move || handle.state::<Keeper>().keep(&handle));
             Ok(())
         })

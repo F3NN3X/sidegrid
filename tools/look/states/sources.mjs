@@ -105,7 +105,15 @@ const claudeFile = (more) => agentFile("claude", "Claude Code", ".claude\\settin
 const codexFile = (more) => agentFile("codex", "Codex", ".codex\\hooks.json", more);
 const COPIES = "C:\\Users\\you\\AppData\\Local\\made-up\\agents-before";
 const agents = (on, files) => ({
-  "/api/agents": { on, limits: { on: false }, seen: "made-up", files, answers: [], copies: COPIES },
+  "/api/agents": {
+    on,
+    limits: { on: false },
+    codex: { on: false, file: "C:\\Users\\pebble\\AppData\\Local\\Programs\\OpenAI\\Codex\\bin\\codex.exe" },
+    seen: "made-up",
+    files,
+    answers: [],
+    copies: COPIES,
+  },
 });
 const gone = (file) => ({ ...file, old: { ...file.old, gone: true } });
 const copy = (agent, gone) => ({ file: `${COPIES}\\from-1x-${agent}-20261223-101500-01.json`, gone });

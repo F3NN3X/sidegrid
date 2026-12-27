@@ -8,7 +8,7 @@ import type {
   WireUses,
   WireValueList,
 } from "../../formats/types.ts";
-import { useEvery } from "../frame/every.ts";
+import { useEvery, whileSeen } from "../frame/every.ts";
 import { onAgain, theLive } from "../live.ts";
 import { inOrder } from "../pick/value/found.ts";
 import { ask, onServer } from "../server.ts";
@@ -96,8 +96,7 @@ export function useList(isShown: boolean): WireValueList | undefined {
   }, [read]);
   useEffect(() => {
     if (!isShown) return;
-    const timer = setInterval(read, SELDOM);
-    return () => clearInterval(timer);
+    return whileSeen(SELDOM, read);
   }, [isShown, read]);
   return list;
 }

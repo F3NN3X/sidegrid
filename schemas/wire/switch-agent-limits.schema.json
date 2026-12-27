@@ -1,11 +1,23 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "WireSwitchAgentLimits",
-  "description": "The body of PUT /api/agents/limits: whether Claude's limits are asked for directly. Only while the coding agents are switched on.",
+  "description": "The body of PUT /api/agents/limits: whether the limits of an agent are asked for directly. Only while the coding agents are switched on.",
   "type": "object",
   "properties": {
     "on": {
       "type": "boolean"
+    },
+    "agent": {
+      "type": "string",
+      "enum": [
+        "claude",
+        "codex"
+      ],
+      "description": "Left out: Claude."
+    },
+    "file": {
+      "type": "string",
+      "description": "Of Codex, to switch it on: the program that was shown. No other one is started."
     }
   },
   "required": [

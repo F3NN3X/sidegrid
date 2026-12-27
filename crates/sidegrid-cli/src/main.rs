@@ -1,6 +1,7 @@
 #![deny(unsafe_code)]
 //! The `sidegrid` command.
 mod picture;
+mod preview;
 
 use serde::Serialize;
 use sidegrid_formats::{
@@ -35,6 +36,9 @@ const HELP: &str = "sidegrid: checks, packs and starts packages for Sidegrid.
       its least to 1920 x 1080, and lists where a card has no room though a smaller one has, where something is cut, and where a
       larger card shows less. It exits 0 when it could look.
       Exits as check does: 0, 1 when something is wrong, 2 when it could not look.
+  sidegrid preview <folder> [--with <folder>...] [--only <name>] [--port <number>]
+      Shows the same in your browser while you write it: open the address it prints. It checks and draws again whenever a file is
+      saved, and says there and here what is wrong, and why a script or an effect failed. Only this PC can open it. Ctrl+C ends it.
   sidegrid pack <folder> [--out <file or folder>]
       Writes <id>-<version>.sidegrid. It refuses a package that has errors in it.
       The same files give the same bytes on every PC.
@@ -42,7 +46,7 @@ const HELP: &str = "sidegrid: checks, packs and starts packages for Sidegrid.
       Makes a folder for a package that already passes the check, with a README and a guide for whoever writes it.
   sidegrid --help, sidegrid --version";
 
-const USAGE: &str = "usage: sidegrid check <folder|file.sidegrid> [--with <folder>...] [--values] [--json] [--strict]\n       sidegrid check <file.sidegrid> --read [--json] [--strict]\n       sidegrid picture <folder> [--with <folder>...] [--in <theme folder>]... [--only <name>] [--out <folder>] [--sweep]\n       sidegrid pack <folder> [--out <file>]\n       sidegrid new <plugin|widget|theme|screen> <publisher.name>\n       sidegrid --help";
+const USAGE: &str = "usage: sidegrid check <folder|file.sidegrid> [--with <folder>...] [--values] [--json] [--strict]\n       sidegrid check <file.sidegrid> --read [--json] [--strict]\n       sidegrid picture <folder> [--with <folder>...] [--in <theme folder>]... [--only <name>] [--out <folder>] [--sweep]\n       sidegrid preview <folder> [--with <folder>...] [--only <name>] [--port <number>]\n       sidegrid pack <folder> [--out <file>]\n       sidegrid new <plugin|widget|theme|screen> <publisher.name>\n       sidegrid --help";
 
 /// What the command is started with when it is the helper that runs a plugin's script. Nobody types it.
 const SCRIPT_HELPER: &str = "--script-helper";
@@ -56,6 +60,7 @@ fn main() -> ExitCode {
     match args.first().map(String::as_str) {
         Some("check") => check(&args[1..]),
         Some("picture") => picture_command(&args[1..]),
+        Some("preview") => preview_command(&args[1..]),
         Some("pack") => pack_command(&args[1..]),
         Some("new") => new(&args[1..]),
         Some("--help" | "-h" | "help") => {
@@ -353,6 +358,67 @@ fn picture_command(args: &[String]) -> ExitCode {
             }
             code
         }
+        Err(why) => cannot(&why),
+    }
+}
+
+fn preview_command(args: &[String]) -> ExitCode {
+    let (mut target, mut only, mut port, mut with) = (None, None, 0, Vec::new());
+    let mut giving = false;
+    let mut rest = args.iter();
+    while let Some(arg) = rest.next() {
+        match arg.as_str() {
+            "--with" => giving = true,
+            "--only" | "--port" => {
+                giving = false;
+                let Some(value) = rest.next().filter(|value| !value.starts_with("--")) else {
+                    return cannot(&format!("{arg} needs a value\n{USAGE}"));
+                };
+                if arg == "--only" {
+                    only = Some(value.as_str());
+                } else if let Ok(number) = value.parse() {
+                    port = number;
+                } else {
+                    return cannot(&format!("{value} is no port\n{USAGE}"));
+                }
+            }
+            flag if flag.starts_with("--") => {
+                return cannot(&format!("no option called {flag}\n{USAGE}"));
+            }
+            _ if giving => with.push(arg),
+            _ if target.is_none() => target = Some(arg),
+            _ => return cannot(&format!("one at a time\n{USAGE}")),
+        }
+    }
+    let Some(target) = target else {
+        return cannot(USAGE);
+    };
+    let root = Path::new(target);
+    if !root.is_dir() || (root.join("state").is_dir() && !root.join("sidegrid.json").exists()) {
+        return cannot(&format!("{target} is not the folder of a package"));
+    }
+    let setup = match setup() {
+        Ok(setup) => setup,
+        Err(code) => return code,
+    };
+    if let Err(code) = given_by(&with) {
+        return code;
+    }
+    let folders: Vec<PathBuf> = with.iter().map(PathBuf::from).collect();
+    let wanted = preview::Wanted {
+        root,
+        with: &folders,
+        only,
+        port,
+        setup: &setup,
+    };
+    // Those beside it can be written at the same time.
+    let check = || {
+        let gone = |_| format!("{target} can't be read now");
+        report_of(target, &given_by(&with).map_err(gone)?, &setup).map_err(gone)
+    };
+    match preview::preview(&wanted, &check) {
+        Ok(()) => ExitCode::SUCCESS,
         Err(why) => cannot(&why),
     }
 }
