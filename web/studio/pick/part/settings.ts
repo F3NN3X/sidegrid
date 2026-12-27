@@ -360,7 +360,7 @@ export function withoutSetting(widget: Widget, id: string): Gone | Not {
     if (now !== next[key]) next = putField(next, key, (now === GOES ? undefined : now) as never);
   }
   // One with nothing said of when would be used always, which a file can't say.
-  if (next.pick?.some((one) => !one.below && !one.if)) return stuck(widget, id);
+  if (next.pick?.some((one) => !one.below && !one.if && !one.rail)) return stuck(widget, id);
   if (next.layouts) {
     const all = Object.entries(next.layouts).map(([name, one]) => [name, settled(one, "layouts", own)]);
     if (all.some(([, one]) => one === STUCK || one === GOES)) return stuck(widget, id);

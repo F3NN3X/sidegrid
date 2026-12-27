@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { Actions } from "../../formats/types";
 import type { Scope } from "../scope";
 import type { Fingers } from "./fingers";
-import { type Does, Key } from "./key";
+import { type Deed, type Does, Key } from "./key";
 import { deedOf } from "./run";
 
 type Reached = (node: Element | null) => undefined | (() => void);
@@ -39,14 +39,19 @@ export function touches(fingers: Fingers, does: Does, of: unknown[] = [does]): R
   };
 }
 
-/** What makes a node something that can be touched, when it does anything. */
-export function useTouched({ tap, hold }: { tap?: Actions; hold?: Actions }, scope: Scope, title?: string) {
+/** What makes a node something that can be touched, when it does anything. `usual` is what a tap does when nobody says what it does. */
+export function useTouched(
+  { tap, hold }: { tap?: Actions; hold?: Actions },
+  scope: Scope,
+  title?: string,
+  usual?: () => Deed,
+) {
   return useMemo(() => {
-    if (!deedOf(tap, scope) && !deedOf(hold, scope)) return undefined;
-    const does = { tap: () => deedOf(tap, scope, title), hold: () => deedOf(hold, scope, title) };
+    if (!deedOf(tap, scope) && !deedOf(hold, scope) && !usual) return undefined;
+    const does = { tap: () => (tap ? deedOf(tap, scope, title) : usual?.()), hold: () => deedOf(hold, scope, title) };
     return {
       ref: touches(scope.fingers, does, [scope.names, JSON.stringify([tap, hold])]),
       props: { role: "button", tabIndex: 0 },
     };
-  }, [scope, tap, hold, title]);
+  }, [scope, tap, hold, title, usual]);
 }
