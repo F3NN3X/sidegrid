@@ -36,11 +36,22 @@
   },
   "idle": "Waiting for {cpu.name}",
   "hint": "Check {cpu.load:int} and {cpu.temp of cpu.load}",
-  "backdrop": {
-    "image": "lab.cover",
-    "if": "cpu.load",
-    "drift": true
-  },
+  "backdrop": [
+    {
+      "image": "lab.cover",
+      "if": "cpu.load",
+      "drift": { "all": ["cpu.load", "cpu.temp"] },
+      "dim": "cpu.load",
+      "blur": 28,
+      "color": 120,
+      "middle": 30
+    },
+    {
+      "image": "lab.cover",
+      "dim": 60,
+      "wash": true
+    }
+  ],
   "sky": {
     "kind": "cpu.name",
     "if": "cpu.load",

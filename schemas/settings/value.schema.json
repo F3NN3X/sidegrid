@@ -28,6 +28,13 @@
       "$ref": "../condition.schema.json",
       "description": "Only shown while this holds."
     },
+    "group": {
+      "type": "string",
+      "description": "The heading it stands under in Edit, with all others that have the same.",
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "\\S"
+    },
     "default": {
       "type": "string",
       "description": "A value's name, or empty."

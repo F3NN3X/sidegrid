@@ -158,6 +158,13 @@
           "$ref": "#/$defs/Condition",
           "description": "Only shown while this holds."
         },
+        "group": {
+          "type": "string",
+          "description": "The heading it stands under in Edit, with all others that have the same.",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "\\S"
+        },
         "default": {
           "$ref": "#/$defs/Actions",
           "description": "What it does until somebody changes it."
@@ -851,8 +858,71 @@
           "description": "Only while this holds."
         },
         "drift": {
-          "$ref": "#/$defs/SwitchOrName",
-          "description": "Moves slowly, or a switch for that. Stands still when the user wants less movement."
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SwitchOrName"
+            },
+            {
+              "$ref": "#/$defs/Condition"
+            }
+          ],
+          "description": "Moves slowly, or a switch or a condition for that. Stands still when the user wants less movement."
+        },
+        "dim": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "How much of the picture the card covers, in per cent, or a value with that. With it Sidegrid looks at the picture, and covers more of it where the text couldn't be read. 80 when left out."
+        },
+        "blur": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 60
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "How much it is blurred, in px, or a value with that. 0 when left out."
+        },
+        "color": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 200
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "How strong its colours are, in per cent, or a value with that: 0 is grey. 100 when left out."
+        },
+        "middle": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "Which part stays in view where it is cut off, in per cent, or a value with that: 0 is its top or its left, 100 its bottom or its right. 50 when left out."
+        },
+        "wash": {
+          "type": "boolean",
+          "description": "Only its colours, as a soft wash without any shape. Then blur and middle do nothing."
         }
       },
       "additionalProperties": false,
@@ -1800,6 +1870,13 @@
         "if": {
           "$ref": "#/$defs/Condition",
           "description": "Only shown while this holds."
+        },
+        "group": {
+          "type": "string",
+          "description": "The heading it stands under in Edit, with all others that have the same.",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "\\S"
         },
         "default": {
           "anyOf": [
@@ -4432,6 +4509,13 @@
           "$ref": "#/$defs/Condition",
           "description": "Only shown while this holds."
         },
+        "group": {
+          "type": "string",
+          "description": "The heading it stands under in Edit, with all others that have the same.",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "\\S"
+        },
         "default": {
           "anyOf": [
             {
@@ -5209,6 +5293,13 @@
           "$ref": "#/$defs/Condition",
           "description": "Only shown while this holds."
         },
+        "group": {
+          "type": "string",
+          "description": "The heading it stands under in Edit, with all others that have the same.",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "\\S"
+        },
         "fields": {
           "type": "array",
           "items": {
@@ -5679,6 +5770,13 @@
         "if": {
           "$ref": "#/$defs/Condition",
           "description": "Only shown while this holds."
+        },
+        "group": {
+          "type": "string",
+          "description": "The heading it stands under in Edit, with all others that have the same.",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "\\S"
         },
         "default": {
           "type": "number",
@@ -6179,6 +6277,13 @@
         "if": {
           "$ref": "#/$defs/Condition",
           "description": "Only shown while this holds."
+        },
+        "group": {
+          "type": "string",
+          "description": "The heading it stands under in Edit, with all others that have the same.",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "\\S"
         }
       },
       "required": [
@@ -9576,6 +9681,13 @@
           "$ref": "#/$defs/Condition",
           "description": "Only shown while this holds."
         },
+        "group": {
+          "type": "string",
+          "description": "The heading it stands under in Edit, with all others that have the same.",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "\\S"
+        },
         "default": {
           "type": "boolean",
           "description": "Whether it is on until somebody changes it."
@@ -9986,6 +10098,13 @@
         "if": {
           "$ref": "#/$defs/Condition",
           "description": "Only shown while this holds."
+        },
+        "group": {
+          "type": "string",
+          "description": "The heading it stands under in Edit, with all others that have the same.",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "\\S"
         },
         "default": {
           "type": "string",
@@ -10850,6 +10969,13 @@
           "$ref": "#/$defs/Condition",
           "description": "Only shown while this holds."
         },
+        "group": {
+          "type": "string",
+          "description": "The heading it stands under in Edit, with all others that have the same.",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "\\S"
+        },
         "default": {
           "type": "string",
           "description": "Such as 2027-01-01T00:00, in this PC's time, or empty.",
@@ -11601,6 +11727,13 @@
           "$ref": "#/$defs/Condition",
           "description": "Only shown while this holds."
         },
+        "group": {
+          "type": "string",
+          "description": "The heading it stands under in Edit, with all others that have the same.",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "\\S"
+        },
         "default": {
           "type": "string",
           "description": "A value's name, or empty."
@@ -11663,6 +11796,13 @@
         "if": {
           "$ref": "#/$defs/Condition",
           "description": "Only shown while this holds."
+        },
+        "group": {
+          "type": "string",
+          "description": "The heading it stands under in Edit, with all others that have the same.",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "\\S"
         },
         "default": {
           "type": "array",
@@ -11851,8 +11991,20 @@
           "description": "The card can show several connections at once. Lists are joined."
         },
         "backdrop": {
-          "$ref": "#/$defs/Backdrop",
-          "description": "A picture from the data, behind the whole widget."
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Backdrop"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Backdrop"
+              },
+              "minItems": 1,
+              "maxItems": 24
+            }
+          ],
+          "description": "A picture from the data, behind the whole widget. Of a list, the first whose if holds counts."
         },
         "sky": {
           "$ref": "#/$defs/Sky",
@@ -12127,7 +12279,7 @@
             "$ref": "#/$defs/Id"
           },
           "description": "With a script: the drawings it makes, for the element draw.",
-          "maxItems": 12
+          "maxItems": 24
         }
       },
       "required": [

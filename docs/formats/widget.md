@@ -182,7 +182,7 @@ widget.json: which values to show and how they belong together. No colours, no s
 | `hint` | [Template](README.md#template) | What to do about it. | no |
 | `source` | text | A source of Sidegrid's own that can have several places, such as weather. Its values are then read as this. A copy of a package's widget has its package here: pkg.f3nn3x.proxmox. | no |
 | `several` | `true` or `false` | The card can show several connections at once. Lists are joined. | no |
-| `backdrop` | [Backdrop](#backdrop) | A picture from the data, behind the whole widget. | no |
+| `backdrop` | [Backdrop](#backdrop) or list of [Backdrop](#backdrop) | A picture from the data, behind the whole widget. Of a list, the first whose if holds counts. | no |
 | `sky` | [Sky](#sky) | A sky that follows the weather, behind it all. | no |
 | `alarms` | `true` or `false` | With false, what its values mean never colours the whole card. true when left out. | no |
 | `settings` | list of [Setting](#setting) | What the user can choose. | no |
@@ -215,7 +215,12 @@ A picture from the data, behind the content. The app keeps the text on it readab
 | --- | --- | --- | --- |
 | `image` | [ValueName](README.md#valuename) | The value with the picture. | yes |
 | `if` | [Condition](conditions-and-actions.md#condition) | Only while this holds. | no |
-| `drift` | [SwitchOrName](README.md#switchorname) | Moves slowly, or a switch for that. Stands still when the user wants less movement. | no |
+| `drift` | [SwitchOrName](README.md#switchorname) or [Condition](conditions-and-actions.md#condition) | Moves slowly, or a switch or a condition for that. Stands still when the user wants less movement. | no |
+| `dim` | number (0 to 100) or [ValueName](README.md#valuename) | How much of the picture the card covers, in per cent, or a value with that. With it Sidegrid looks at the picture, and covers more of it where the text couldn't be read. 80 when left out. | no |
+| `blur` | number (0 to 60) or [ValueName](README.md#valuename) | How much it is blurred, in px, or a value with that. 0 when left out. | no |
+| `color` | number (0 to 200) or [ValueName](README.md#valuename) | How strong its colours are, in per cent, or a value with that: 0 is grey. 100 when left out. | no |
+| `middle` | number (0 to 100) or [ValueName](README.md#valuename) | Which part stays in view where it is cut off, in per cent, or a value with that: 0 is its top or its left, 100 its bottom or its right. 50 when left out. | no |
+| `wash` | `true` or `false` | Only its colours, as a soft wash without any shape. Then blur and middle do nothing. | no |
 
 ## Sky
 
@@ -262,6 +267,7 @@ Every one of them also has:
 | `title` | text | The name people see. | yes |
 | `hint` | text | A sentence more. | no |
 | `if` | [Condition](conditions-and-actions.md#condition) | Only shown while this holds. | no |
+| `group` | text | The heading it stands under in Edit, with all others that have the same. | no |
 
 ## SwitchSetting
 

@@ -172,7 +172,7 @@ You choose: View, Style, Colours, Device, Show, Devices, Always the output in us
 
 The track with its cover, how far it is, and keys for the music: a player for touch. Seven presets.
 
-You choose: Preset, Cover, Artist, Album, Cover behind it, Colours, Progress, Style of the sound, Colours of the sound, Progress under the sound, Times, How long is left, Keys, Name of the player, Small moving bars by the title, Shape of the bars, Smooth line, Glow, Outputs, Microphone, Bars, Marks where it was loudest, Sensitivity, Make quiet sound larger, Bars from, Bars up to, Lift high pitches, Time to rise, Time to fall.
+You choose: Preset, Cover, Artist, Album, Behind it, Cover behind it, Picture, Blur, Covered, Strength of its colours, Which part is seen, Moves slowly, Colours, Progress, Style of the sound, Colours of the sound, Progress under the sound, Times, How long is left, Keys, Name of the player, Small moving bars by the title, Shape of the bars, Smooth line, Glow, Outputs, Microphone, Bars, Marks where it was loudest, Sensitivity, Make quiet sound larger, Bars from, Bars up to, Lift high pitches, Time to rise, Time to fall.
 
 ### One sound
 

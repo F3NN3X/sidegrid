@@ -23,15 +23,43 @@
   z-index: -1;
   clip-path: none;
 }
-.backdrop > img {
+/* What moves is a layer of its own, and what is blurred is drawn into it once: it is only moved then, and nothing that changes on the card draws it again. */
+.backdrop > .moves {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.backdrop:is([data-soft], [data-drift]) > .moves {
+  will-change: transform;
+}
+.backdrop img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   /* Faint, so the text on it can be read, and the card's line and what a theme draws there still show. */
   opacity: 0.2;
 }
+/* It goes over its edges as far as the blur does, which would let the card through there. */
+.backdrop[data-soft] img {
+  position: absolute;
+  inset: calc(var(--soft) * -1.5);
+  width: calc(100% + var(--soft) * 3);
+  height: calc(100% + var(--soft) * 3);
+  max-width: none;
+}
+/* All of the picture, so soft that only its colours are left, on a card of any size. */
+.backdrop[data-soft="wash"] {
+  container-type: size;
+}
+.backdrop[data-soft="wash"] img {
+  --soft: 15cqmax;
+  object-fit: fill;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .backdrop[data-drift] > img {
-    animation: drift 60s ease-in-out infinite alternate;
+  .stage:not([data-calm]) .backdrop[data-drift] > .moves {
+    animation: drift 60s ease-in-out infinite alternate var(--play, running);
+  }
+  .backdrop[data-drift="rests"] > .moves.moves {
+    animation-play-state: paused;
   }
 }

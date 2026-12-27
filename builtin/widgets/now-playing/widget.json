@@ -5,7 +5,42 @@
   "icon": "music",
   "needs": "media.title",
   "idle": "Nothing is playing",
-  "backdrop": { "image": "media.cover", "if": { "any": [{ "value": "set.look", "is": "cover" }, "set.behind"] } },
+  "backdrop": [
+    {
+      "image": "media.cover",
+      "if": { "value": "set.ground", "is": "cover" },
+      "dim": "set.covered",
+      "blur": "set.blur",
+      "color": "set.strength",
+      "middle": "set.part",
+      "drift": { "all": ["set.drift", "media.playing"] }
+    },
+    {
+      "image": "media.cover",
+      "if": { "value": "set.ground", "is": "colors" },
+      "dim": "set.covered",
+      "color": "set.strength",
+      "wash": true
+    },
+    {
+      "image": "set.picture",
+      "if": { "value": "set.ground", "is": "picture" },
+      "dim": "set.covered",
+      "blur": "set.soft",
+      "color": "set.strength",
+      "middle": "set.part",
+      "drift": { "all": ["set.drift", "media.playing"] }
+    },
+    {
+      "image": "media.cover",
+      "if": {
+        "all": [
+          { "value": "set.ground", "is": "preset" },
+          { "any": [{ "value": "set.look", "is": "cover" }, "set.behind"] }
+        ]
+      }
+    }
+  ],
   "settings": [
     {
       "type": "choice",
@@ -26,10 +61,104 @@
     { "type": "switch", "id": "artist", "title": "Artist", "default": true },
     { "type": "switch", "id": "album", "title": "Album", "default": true },
     {
+      "type": "choice",
+      "id": "ground",
+      "title": "Behind it",
+      "hint": "As the preset: the cover, faint, for Over the cover, and nothing for the others.",
+      "group": "Background",
+      "default": "preset",
+      "options": [
+        { "value": "preset", "title": "As the preset" },
+        { "value": "none", "title": "Nothing" },
+        { "value": "cover", "title": "The cover" },
+        { "value": "colors", "title": "The colours of the cover" },
+        { "value": "picture", "title": "A picture of your own" }
+      ]
+    },
+    {
       "type": "switch",
       "id": "behind",
       "title": "Cover behind it",
-      "if": { "value": "set.look", "not": "cover" },
+      "hint": "Of an earlier version. With The cover above you can blur it too.",
+      "if": {
+        "all": ["set.behind", { "value": "set.ground", "is": "preset" }, { "value": "set.look", "not": "cover" }]
+      },
+      "group": "Background",
+      "default": false
+    },
+    {
+      "type": "picture",
+      "id": "picture",
+      "title": "Picture",
+      "if": { "value": "set.ground", "is": "picture" },
+      "group": "Background"
+    },
+    {
+      "type": "number",
+      "id": "blur",
+      "title": "Blur",
+      "hint": "0 is sharp.",
+      "if": { "value": "set.ground", "is": "cover" },
+      "group": "Background",
+      "min": 0,
+      "max": 60,
+      "default": 28
+    },
+    {
+      "type": "number",
+      "id": "soft",
+      "title": "Blur",
+      "hint": "0 is sharp.",
+      "if": { "value": "set.ground", "is": "picture" },
+      "group": "Background",
+      "min": 0,
+      "max": 60,
+      "default": 0
+    },
+    {
+      "type": "number",
+      "id": "covered",
+      "title": "Covered",
+      "hint": "How much of it the card hides. It hides more by itself where the text couldn't be read.",
+      "if": { "value": "set.ground", "is": ["cover", "colors", "picture"] },
+      "group": "Background",
+      "min": 0,
+      "max": 100,
+      "unit": "%",
+      "default": 50
+    },
+    {
+      "type": "number",
+      "id": "strength",
+      "title": "Strength of its colours",
+      "hint": "0 is grey, and 100 is as it is.",
+      "if": { "value": "set.ground", "is": ["cover", "colors", "picture"] },
+      "group": "Background",
+      "min": 0,
+      "max": 200,
+      "step": 5,
+      "unit": "%",
+      "default": 100
+    },
+    {
+      "type": "number",
+      "id": "part",
+      "title": "Which part is seen",
+      "hint": "Where it is cut off: 0 is its top or its left, and 100 its bottom or its right.",
+      "if": { "value": "set.ground", "is": ["cover", "picture"] },
+      "group": "Background",
+      "min": 0,
+      "max": 100,
+      "unit": "%",
+      "default": 50
+    },
+    {
+      "type": "switch",
+      "id": "drift",
+      "title": "Moves slowly",
+      "hint": "While music plays.",
+      "if": { "value": "set.ground", "is": ["cover", "picture"] },
+      "group": "Background",
       "default": false
     },
     {
@@ -375,6 +504,18 @@
       "if": { "value": "set.look", "is": ["card", "record", "tall", "vinyl"] },
       "use": "short"
     },
+    { "below": { "width": 520, "height": 140 }, "if": { "value": "set.look", "is": ["card", "tall"] }, "use": "low" },
+    {
+      "below": { "width": 520, "height": 140 },
+      "if": { "value": "set.look", "is": ["record", "vinyl"] },
+      "use": "low-record"
+    },
+    { "below": { "width": 520, "height": 140 }, "if": { "value": "set.look", "is": "cover" }, "use": "low-cover" },
+    {
+      "below": { "height": 140 },
+      "if": { "value": "set.look", "is": ["card", "record", "tall", "vinyl", "cover"] },
+      "use": "flat"
+    },
     { "below": { "height": 260 }, "if": { "value": "set.look", "is": "tall" }, "use": "low" },
     { "if": { "value": "set.look", "is": "tall" }, "use": "tall" },
     { "below": { "height": 200 }, "if": { "value": "set.look", "is": "cover" }, "use": "low-cover" },
@@ -611,6 +752,209 @@
     "tint": "{set.colors}"
   },
   "layouts": {
+    "flat": {
+      "row": [
+        {
+          "image": "media.cover",
+          "letters": "{media.title}",
+          "style": "cover",
+          "ratio": "1/1",
+          "if": { "all": ["set.art", { "value": "set.look", "not": ["record", "vinyl", "cover"] }] }
+        },
+        {
+          "image": "media.cover",
+          "letters": "{media.title}",
+          "style": "disc",
+          "ratio": "1/1",
+          "spin": "media.playing",
+          "if": { "all": ["set.art", { "value": "set.look", "is": "record" }] }
+        },
+        {
+          "image": "media.cover",
+          "letters": "{media.title}",
+          "style": "record",
+          "ratio": "1/1",
+          "spin": "media.playing",
+          "if": { "all": ["set.art", { "value": "set.look", "is": "vinyl" }] }
+        },
+        {
+          "col": [
+            { "text": "{media.app}", "style": "label", "if": { "all": ["set.player", "media.app"] }, "drop": 7 },
+            { "text": "{media.title}", "style": "title", "size": "L", "if": "!set.beat" },
+            {
+              "row": [
+                { "text": "{media.title}", "style": "title", "size": "L", "grow": 1 },
+                {
+                  "spectrum": "audio.spectrum",
+                  "bands": 4,
+                  "min": -60,
+                  "max": -12,
+                  "tilt": 3,
+                  "rise": 0.06,
+                  "fall": 0.3,
+                  "boost": true,
+                  "linger": 0,
+                  "look": {
+                    "size": "XS",
+                    "style": "bars",
+                    "ends": "round",
+                    "space": "medium",
+                    "coloring": "one",
+                    "rest": 15
+                  }
+                }
+              ],
+              "gap": 8,
+              "align": "center",
+              "if": "set.beat"
+            },
+            {
+              "text": "{media.artist}",
+              "style": "label",
+              "size": "M",
+              "if": { "all": ["set.artist", "media.artist"] },
+              "drop": 2
+            },
+            { "text": "{media.album}", "style": "label", "if": { "all": ["set.album", "media.album"] }, "drop": 6 },
+            {
+              "row": [
+                { "text": "{media.position}", "style": "label", "if": "set.times" },
+                { "bar": "media.position", "size": "S", "do": "media.seek", "grow": 1 },
+                { "text": "{media.length}", "style": "label", "if": { "all": ["set.times", "!set.left"] } },
+                { "text": "-{media.position:left}", "style": "label", "if": { "all": ["set.times", "set.left"] } }
+              ],
+              "gap": 10,
+              "align": "center",
+              "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+              "drop": 3
+            },
+            {
+              "row": [
+                { "text": "{media.position}", "style": "label", "if": "set.times" },
+                { "bar": "media.position", "wave": true, "size": "L", "do": "media.seek", "grow": 1 },
+                { "text": "{media.length}", "style": "label", "if": { "all": ["set.times", "!set.left"] } },
+                { "text": "-{media.position:left}", "style": "label", "if": { "all": ["set.times", "set.left"] } }
+              ],
+              "gap": 10,
+              "align": "center",
+              "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+              "drop": 3
+            },
+            {
+              "spectrum": "audio.spectrum",
+              "drop": 3,
+              "bands": "set.bands",
+              "min": "set.floor",
+              "max": "set.top",
+              "tilt": "set.tilt",
+              "rise": "set.rise",
+              "fall": "set.fall",
+              "boost": "set.boost",
+              "gain": "set.gain",
+              "linger": "set.marks",
+              "look": {
+                "style": "set.style",
+                "coloring": "set.coloring",
+                "glow": "set.glow",
+                "ends": "set.ends",
+                "smooth": "set.smooth"
+              },
+              "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "!set.microphone"] },
+              "grow": 1
+            },
+            {
+              "spectrum": "audio.microphone.{set.microphone}",
+              "drop": 3,
+              "bands": "set.bands",
+              "min": "set.floor",
+              "max": "set.top",
+              "tilt": "set.tilt",
+              "rise": "set.rise",
+              "fall": "set.fall",
+              "boost": "set.boost",
+              "gain": "set.gain",
+              "linger": "set.marks",
+              "look": {
+                "style": "set.style",
+                "coloring": "set.coloring",
+                "glow": "set.glow",
+                "ends": "set.ends",
+                "smooth": "set.smooth"
+              },
+              "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.microphone"] },
+              "grow": 1
+            },
+            {
+              "repeat": "audio.outputs",
+              "where": { "value": "item.id", "is": "{set.devices}" },
+              "limit": 4,
+              "fill": true,
+              "overflow": "cut",
+              "gap": 6,
+              "empty": "That output isn't there now",
+              "drop": 3,
+              "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
+              "as": {
+                "col": [
+                  {
+                    "spectrum": "audio.pitch.{item.id}",
+                    "grow": 1,
+                    "bands": "set.bands",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "tilt": "set.tilt",
+                    "rise": "set.rise",
+                    "fall": "set.fall",
+                    "boost": "set.boost",
+                    "gain": "set.gain",
+                    "linger": "set.marks",
+                    "look": {
+                      "style": "set.style",
+                      "coloring": "set.coloring",
+                      "glow": "set.glow",
+                      "ends": "set.ends",
+                      "smooth": "set.smooth"
+                    }
+                  }
+                ],
+                "gap": 2
+              },
+              "grow": 1
+            },
+            {
+              "row": [
+                { "text": "{media.position}", "style": "label", "if": "set.times" },
+                { "bar": "media.position", "size": "S", "do": "media.seek", "grow": 1 },
+                { "text": "{media.length}", "style": "label", "if": { "all": ["set.times", "!set.left"] } },
+                { "text": "-{media.position:left}", "style": "label", "if": { "all": ["set.times", "set.left"] } }
+              ],
+              "gap": 10,
+              "align": "center",
+              "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+              "drop": 4
+            }
+          ],
+          "grow": 1,
+          "gap": 4,
+          "justify": "center"
+        },
+        {
+          "row": [
+            { "button": "", "icon": "prev", "tap": { "do": "media.back" } },
+            { "button": "", "icon": "pause", "tap": { "do": "media.play" }, "if": "media.playing" },
+            { "button": "", "icon": "play", "tap": { "do": "media.play" }, "if": "!media.playing" },
+            { "button": "", "icon": "next", "tap": { "do": "media.next" } }
+          ],
+          "gap": 10,
+          "justify": "center",
+          "if": "set.keys",
+          "align": "center"
+        }
+      ],
+      "gap": 16,
+      "grow": 1,
+      "tint": "{set.colors}"
+    },
     "large": {
       "row": [
         { "image": "media.cover", "letters": "{media.title}", "style": "cover", "ratio": "1/1", "if": "set.art" },
@@ -2877,7 +3221,6 @@
           "gap": 10,
           "justify": "center",
           "if": "set.keys",
-          "drop": 1,
           "align": "center"
         }
       ],
@@ -3059,5 +3402,5 @@
       "tint": "{set.colors}"
     }
   },
-  "size": { "min": { "width": 240, "height": 140 }, "usual": { "width": 420, "height": 240 } }
+  "size": { "min": { "width": 240, "height": 100 }, "usual": { "width": 420, "height": 240 } }
 }

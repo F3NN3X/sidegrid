@@ -327,7 +327,8 @@ function Shown(given: Named & { isCovered?: boolean }) {
       {card.backdrop?.picture ? (
         <OwnBackdrop {...card.backdrop} picture={card.backdrop.picture} scope={scope} />
       ) : (
-        widget.backdrop && !isCovered && <BackdropLayer spec={widget.backdrop} own={card.backdrop} scope={scope} />
+        widget.backdrop &&
+        !isCovered && <BackdropLayer isOfCard spec={widget.backdrop} own={card.backdrop} scope={scope} />
       )}
       {widget.sky && !isCovered && !card.backdrop?.picture && (
         <SkyLayer spec={widget.sky} scope={scope} isCovered={isUnder} />

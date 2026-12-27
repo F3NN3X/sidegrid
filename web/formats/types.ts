@@ -784,6 +784,10 @@ export interface ActionSetting {
    */
   hint?: string;
   if?: Condition;
+  /**
+   * The heading it stands under in Edit, with all others that have the same.
+   */
+  group?: string;
   default?: Actions;
 }
 /**
@@ -1438,7 +1442,30 @@ export interface SessionOver {
 export interface Backdrop {
   image: ValueName;
   if?: Condition;
-  drift?: SwitchOrName;
+  /**
+   * Moves slowly, or a switch or a condition for that. Stands still when the user wants less movement.
+   */
+  drift?: SwitchOrName | Condition;
+  /**
+   * How much of the picture the card covers, in per cent, or a value with that. With it Sidegrid looks at the picture, and covers more of it where the text couldn't be read. 80 when left out.
+   */
+  dim?: number | ValueName;
+  /**
+   * How much it is blurred, in px, or a value with that. 0 when left out.
+   */
+  blur?: number | ValueName;
+  /**
+   * How strong its colours are, in per cent, or a value with that: 0 is grey. 100 when left out.
+   */
+  color?: number | ValueName;
+  /**
+   * Which part stays in view where it is cut off, in per cent, or a value with that: 0 is its top or its left, 100 its bottom or its right. 50 when left out.
+   */
+  middle?: number | ValueName;
+  /**
+   * Only its colours, as a soft wash without any shape. Then blur and middle do nothing.
+   */
+  wash?: boolean;
 }
 /**
  * How full something is. The value needs a top.
@@ -2477,6 +2504,10 @@ export interface ChoiceSetting {
    */
   hint?: string;
   if?: Condition;
+  /**
+   * The heading it stands under in Edit, with all others that have the same.
+   */
+  group?: string;
   /**
    * What is chosen until somebody changes it.
    */
@@ -5113,6 +5144,10 @@ export interface IconSetting {
   hint?: string;
   if?: Condition;
   /**
+   * The heading it stands under in Edit, with all others that have the same.
+   */
+  group?: string;
+  /**
    * The icon until somebody changes it. "" is none.
    */
   default: IconName | "";
@@ -5318,6 +5353,10 @@ export interface SwitchSetting {
   hint?: string;
   if?: Condition;
   /**
+   * The heading it stands under in Edit, with all others that have the same.
+   */
+  group?: string;
+  /**
    * Whether it is on until somebody changes it.
    */
   default: boolean;
@@ -5343,6 +5382,10 @@ export interface NumberSetting {
    */
   hint?: string;
   if?: Condition;
+  /**
+   * The heading it stands under in Edit, with all others that have the same.
+   */
+  group?: string;
   /**
    * What it is until somebody changes it.
    */
@@ -5387,6 +5430,10 @@ export interface TextSetting {
   hint?: string;
   if?: Condition;
   /**
+   * The heading it stands under in Edit, with all others that have the same.
+   */
+  group?: string;
+  /**
    * What it says until somebody changes it.
    */
   default: string;
@@ -5417,6 +5464,10 @@ export interface TimeSetting {
   hint?: string;
   if?: Condition;
   /**
+   * The heading it stands under in Edit, with all others that have the same.
+   */
+  group?: string;
+  /**
    * Such as 2027-01-01T00:00, in this PC's time, or empty.
    */
   default: string;
@@ -5442,6 +5493,10 @@ export interface ValueSetting {
    */
   hint?: string;
   if?: Condition;
+  /**
+   * The heading it stands under in Edit, with all others that have the same.
+   */
+  group?: string;
   /**
    * A value's name, or empty.
    */
@@ -5478,6 +5533,10 @@ export interface ValuesSetting {
   hint?: string;
   if?: Condition;
   /**
+   * The heading it stands under in Edit, with all others that have the same.
+   */
+  group?: string;
+  /**
    * Which values are there until somebody changes them.
    *
    * @maxItems 60
@@ -5509,6 +5568,10 @@ export interface PictureSetting {
    */
   hint?: string;
   if?: Condition;
+  /**
+   * The heading it stands under in Edit, with all others that have the same.
+   */
+  group?: string;
 }
 /**
  * A list the user fills in, such as keys.
@@ -5531,6 +5594,10 @@ export interface ListSetting {
    */
   hint?: string;
   if?: Condition;
+  /**
+   * The heading it stands under in Edit, with all others that have the same.
+   */
+  group?: string;
   /**
    * What each item has.
    *
@@ -8505,7 +8572,10 @@ export interface Widget {
    * The card can show several connections at once. Lists are joined.
    */
   several?: boolean;
-  backdrop?: Backdrop;
+  /**
+   * A picture from the data, behind the whole widget. Of a list, the first whose if holds counts.
+   */
+  backdrop?: Backdrop | [Backdrop, ...Backdrop[]];
   sky?: Sky;
   /**
    * With false, what its values mean never colours the whole card. true when left out.
@@ -8567,22 +8637,9 @@ export interface Widget {
   /**
    * With a script: the drawings it makes, for the element draw.
    *
-   * @maxItems 12
+   * @maxItems 24
    */
-  draws?:
-    | []
-    | [Id]
-    | [Id, Id]
-    | [Id, Id, Id]
-    | [Id, Id, Id, Id]
-    | [Id, Id, Id, Id, Id]
-    | [Id, Id, Id, Id, Id, Id]
-    | [Id, Id, Id, Id, Id, Id, Id]
-    | [Id, Id, Id, Id, Id, Id, Id, Id]
-    | [Id, Id, Id, Id, Id, Id, Id, Id, Id]
-    | [Id, Id, Id, Id, Id, Id, Id, Id, Id, Id]
-    | [Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id]
-    | [Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id];
+  draws?: Id[];
 }
 /**
  * How large a card with this widget is, in px, edges included.

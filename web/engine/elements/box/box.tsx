@@ -3,6 +3,7 @@ import { useSwiped } from "../../actions/swiped";
 import { both, useTouched } from "../../actions/use";
 import { Element } from "../../element";
 import type { Scope } from "../../scope";
+import { overOf } from "../../theme/over";
 import { TINTED, tinted } from "../../theme/tint";
 import type { Look } from "../../values/readers";
 import { mark, states } from "../../write";
@@ -20,10 +21,11 @@ function tinting(node: HTMLElement, tint: string, scope: Scope) {
   let names: string[] = [];
   return (look: Look, isTile: boolean) => {
     const [{ value }, outfit, palette] = [read(look), scope.worn(look), scope.palette(look)];
-    const now = [value, outfit, palette, isTile];
+    const over = overOf(scope, look);
+    const now = [value, outfit, palette, isTile, over];
     if (now.every((one, i) => one === worn[i])) return;
     worn = now;
-    const rules = (outfit && palette && tinted(outfit.whole, palette, value, isTile)) ?? {};
+    const rules = (outfit && palette && tinted(outfit.whole, palette, value, isTile, over)) ?? {};
     for (const name of names) if (!Object.hasOwn(rules, name)) node.style.removeProperty(name);
     names = Object.keys(rules);
     for (const [name, one] of Object.entries(rules)) node.style.setProperty(name, one);

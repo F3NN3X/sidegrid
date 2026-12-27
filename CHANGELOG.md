@@ -1,5 +1,12 @@
 # What is new in Sidegrid
 
+## Next
+
+- Now playing has a group "Background" in its settings: nothing, the cover, only the colours of the cover, or a picture of your own behind it. You choose the blur, how much of it the card hides, how strong its colours are, which part is seen, and whether it moves slowly while music plays. On a light cover the card hides more of it by itself, so the text can be read. Cards you have look as before.
+- Now playing on a low, wide card shows the artist, how far the track is and the keys beside each other. Most of that had no room there. A long title is cut now, where the keys went before.
+- A picture behind a card that moves slowly stands still on a display with the effects Calm or None, as the background of a page does.
+- Whoever makes widgets: a backdrop can say how much of it is covered, its blur, the strength of its colours and which part is seen, each by a number or by a setting, or be only a wash of its colours. There can be several, each with its "if". Settings with the same "group" stand under a heading of their own in Edit.
+
 ## 2026.1227.3-beta.1, 27 December 2026
 
 - A screen you have can get another size: Screens, press the screen, "Change the size…". It is also in the menu of its card, and in Edit under "Look at it in another size". Choose a monitor or type a size, and see each page as it will be before you change it. The displays that show it go on showing it, and Undo in Edit takes it back.
