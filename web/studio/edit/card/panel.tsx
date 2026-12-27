@@ -161,7 +161,7 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
         <Dress {...common} />
         <Shape {...common} box={box} />
         <BehindCard {...common} />
-        <Parts {...common} />
+        <Parts {...common} box={box} />
         <Values {...common} box={box} />
         {looks.layouts.length > 0 && (
           <Fold id="card.layout" title="Arrangement" changed={card.layout === undefined ? 0 : 1}>
