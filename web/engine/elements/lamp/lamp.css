@@ -27,8 +27,10 @@
   --size: 28px;
   position: relative;
   flex: none;
-  width: calc(var(--size) * var(--text));
-  height: calc(var(--size) * var(--text));
+  /* Its letters get no smaller than this has room for. */
+  --wide: max(22px, calc(var(--size) * var(--text)));
+  width: var(--wide);
+  height: var(--wide);
 }
 .initials[data-size="XS"] {
   --size: 20px;

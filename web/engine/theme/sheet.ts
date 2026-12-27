@@ -173,12 +173,29 @@ export function surfaced(style: Style, surface: Own["surface"]): Style {
   return { ...style, box: { ...less(style.box ?? {}), ...none }, vary };
 }
 
-/** What stands on a card that differs from the others like this one has under it: the colours of its surface, on the ground of the page. */
-export function groundOn({ colors: raw, styles, palette }: Whole, { colors, opacity, surface }: Own, ground: string[]) {
+/**
+ * What stands on a card that differs from the others like this one has under it: the colours of its surface, on the ground of the page.
+ * `state`: while something on it says that.
+ */
+export function groundOn(
+  { colors: raw, styles, palette }: Whole,
+  { colors, opacity, surface }: Own,
+  ground: string[],
+  state?: string,
+) {
   const own = colors ? resolve(recolored(raw, colors).colors) : palette;
-  const on = behind(surfaced(styles.get("card") ?? {}, surface).box?.fill, ground, own);
+  const { fill } = merged(styles, state ? `card:${state}` : "card").box;
+  const on = behind(surfaced({ box: fill === undefined ? {} : { fill } }, surface).box?.fill, ground, own);
   return seen(on, ground, opacity);
 }
+
+/** What a card has under what stands on it: as it is, and in each of its alarms. */
+export type Grounds = Record<"card" | "warning" | "danger", string[]>;
+export const groundsOn = (whole: Whole, own: Own, ground: string[]): Grounds => ({
+  card: groundOn(whole, own, ground),
+  warning: groundOn(whole, own, ground, "warning"),
+  danger: groundOn(whole, own, ground, "danger"),
+});
 
 /** A card that is less solid shows some of what is behind it. */
 const seen = (on: string[], ground: string[], opacity: number | undefined) =>

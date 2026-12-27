@@ -24,6 +24,7 @@ import { type Slots, slotted } from "./scripts/slots";
 import type { Source } from "./source";
 import { Steady } from "./steady";
 import type { Palette } from "./theme/colors";
+import type { Grounds } from "./theme/sheet";
 import type { Outfit } from "./theme/wardrobe";
 import { joined, UNKNOWN, type Written } from "./values/format";
 import { isState, type Names, type Placed, pieces, plain, type Row, within } from "./values/names";
@@ -58,7 +59,7 @@ export interface Dress {
   /** How the cards are drawn that chose something of it. */
   looks?: ReadonlyMap<string, CardLook>;
   /** What stands on each card has under it, by their ids. Worked out only for who asks. */
-  grounds?: ReadonlyMap<string, () => string[]>;
+  grounds?: ReadonlyMap<string, () => Grounds>;
 }
 /** What readers of that ask for, to run again with another theme. */
 export const WORN = "theme";
@@ -263,9 +264,9 @@ export class Scope {
   }
 
   /** What a text on this card has under it. Who asks runs again with another theme. */
-  ground(look: Look): string[] {
+  ground(look: Look): Grounds | undefined {
     look.own(WORN);
-    return this.#dress.grounds?.get(this.card.id)?.() ?? [];
+    return this.#dress.grounds?.get(this.card.id)?.();
   }
 
   /** Something of the card itself is another. */

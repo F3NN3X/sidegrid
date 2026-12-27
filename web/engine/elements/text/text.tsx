@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { ElementSize, ElementState, Text } from "../../../formats/types";
 import type { Scope } from "../../scope";
-import { inked } from "../../theme/tint";
+import { INKS, inked } from "../../theme/tint";
 import type { Look } from "../../values/readers";
 import { zoneOf } from "../../values/zone";
 import { mark, say, states } from "../../write";
@@ -37,12 +37,11 @@ function inking(node: HTMLElement, tint: string, scope: Scope) {
       scope.palette(look),
       scope.ground(look),
     ];
-    const now = [value, outfit, palette, ...ground];
-    if (now.length === worn.length && now.every((one, i) => one === worn[i])) return;
+    const now = [value, outfit, palette, ground];
+    if (now.every((one, i) => one === worn[i])) return;
     worn = now;
-    const ink = outfit && palette && inked(outfit.whole, palette, value, ground);
-    node.style.setProperty("--ink-card", ink?.card ?? "");
-    node.style.setProperty("--ink-tile", ink?.tile ?? "");
+    const ink = outfit && palette && ground && inked(outfit.whole, palette, value, ground);
+    for (const name of INKS) node.style.setProperty(name, ink?.[name] ?? "");
     mark(node, "data-inked", ink ? "" : undefined);
   };
 }

@@ -49,6 +49,7 @@
 - The screen Starter has its row of values at the foot, so the island no longer covers one of their names.
 - Whoever makes widgets: `tint` on a text takes a colour from the data, `foot` on a `repeat` begins at the foot, and `letters` on a `lamp` makes a badge of a name. `decides` works out one word by conditions, which can have to last, and `held` on `blocks` shows what conditions said. `range` can have a `mark`, and without `within` it lies on the scale of its values.
 - Whoever makes screens: `blur` in the `look` of a card, `scale` up to 2, and the command `audio.settings`.
+- The departure board of Day planner and the rows of Wave Link mixer show whole names on a small card. In some themes they ended in dots.
 
 ## 2026.1226.3-beta.1, 26 December 2026
 

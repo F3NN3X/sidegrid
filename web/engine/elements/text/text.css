@@ -66,17 +66,51 @@
   align-self: center;
   padding: 0.25em 0.7em;
 }
-/* A colour from the data goes before that of the theme. What the text means goes before it. */
+/* A colour from the data goes before that of the theme, moved to be read on what it stands on: see tint.ts. A card in an alarm can be in
+ * another colour. What the text means goes before it. */
+.text[data-inked] {
+  --on-card: var(--ink-card);
+  --on-tile: var(--ink-tile);
+  --on-row: var(--ink-row);
+  --on-block: var(--ink-block);
+  --on-chip: var(--ink-chip);
+}
+[data-part="card"][data-state~="warning"] .text[data-inked] {
+  --on-card: var(--ink-card-warning);
+  --on-tile: var(--ink-tile-warning);
+  --on-row: var(--ink-row-warning);
+  --on-block: var(--ink-block-warning);
+  --on-chip: var(--ink-chip-warning);
+}
+[data-part="card"][data-state~="danger"] .text[data-inked] {
+  --on-card: var(--ink-card-danger);
+  --on-tile: var(--ink-tile-danger);
+  --on-row: var(--ink-row-danger);
+  --on-block: var(--ink-block-danger);
+  --on-chip: var(--ink-chip-danger);
+}
 .stage.stage.stage.stage .text[data-inked]:not([data-state]) {
-  color: var(--ink-card);
+  color: var(--on-card);
+}
+.stage.stage.stage.stage [data-part="row"] .text[data-inked]:not([data-state]) {
+  color: var(--on-row);
+}
+.stage.stage.stage.stage [data-part="block"] .text[data-inked]:not([data-state]) {
+  color: var(--on-block);
 }
 .stage.stage.stage.stage [data-part="tile"] .text[data-inked]:not([data-state]) {
+  color: var(--on-tile);
+}
+/* A tile that has such a colour itself has all of its text moved to be read on that. */
+.stage.stage.stage.stage [data-part="tile"][data-tint] .text[data-inked]:not([data-state]) {
+  color: var(--text-lit);
+}
+.stage.stage.stage.stage :is([data-part="row"], [data-part="block"])[data-state] .text[data-inked]:not([data-state]),
+.stage.stage.stage.stage [data-part="tile"][data-state]:not([data-state="info"]) .text[data-inked]:not([data-state]) {
   color: var(--text-text);
 }
-.stage.stage.stage.stage
-  [data-part="tile"]:is(:not([data-state]), [data-state="info"])
-  .text[data-inked]:not([data-state]) {
-  color: var(--ink-tile);
+.stage.stage.stage.stage .text[data-part="chip"][data-inked]:not([data-state]):not([data-state]) {
+  color: var(--on-chip);
 }
 .colon {
   font-style: normal;
