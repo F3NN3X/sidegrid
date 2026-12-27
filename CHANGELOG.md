@@ -1,5 +1,12 @@
 # What is new in Sidegrid
 
+## Next
+
+- Several fingers can do what you choose, for each display: two that swipe up or down, three that tap, and three that swipe any way. They open a page or a screen, do something or start a program, as a tap on a card does. It is at a display, under More, "What several fingers do". They work with every touchscreen that hears that many fingers, in Rust Panel, in a browser and on a tablet.
+- What has to be held first asks for that on the display. What a display may not do, such as pressing Stream Deck keys, it doesn't do with several fingers either.
+- Until you choose something, all is as before: two fingers to the left or right turn the page, and a tap with three shows how touches are read.
+- "Set up touch" with several touchscreens needs one touch now: Sidegrid reads all that are free at once, goes on with the one you touch, and lets the others go. Before, each was read for some seconds in turn.
+
 ## 2026.1227.5-beta.1, 27 December 2026
 
 - Settings has a group "Touch": every touchscreen on USB in one list, with its driver and the display that has it. From there you set one up, take it off, or give it back to Windows, also when no display has it.

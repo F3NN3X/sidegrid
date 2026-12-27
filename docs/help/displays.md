@@ -110,7 +110,26 @@ Press a display, and then **Show its name on it**: its name is there large for 4
 
 - One finger that swipes turns the page when **Page dots, and swipe between pages** is on. It is on for each display you add. For one you had before it is as you left it, and Edit says so when a screen on it has pages that no rail, key or rule leads to.
 - Two fingers that swipe turn it on every display.
-- A tap with three fingers shows at the bottom how touches are read, and hides it again.
+- A tap with three fingers shows at the bottom how touches are read, and hides it again, unless you choose something else for it.
+
+## Several fingers
+
+Two or three fingers can do something of your own on a display, whichever page it shows and wherever on it they come down. Press the display under [Screens](studio:screens), and open **More** and then **What several fingers do**. You can choose for:
+
+- two fingers that swipe up, or down
+- a tap with three fingers
+- three fingers that swipe to the left, to the right, up or down
+
+Each can do what a tap on a card can: open a page or another screen, do something, start a program or open more keys. Two fingers to the left or right always turn the page. What you leave empty does nothing.
+
+- Put the fingers down together, and swipe quickly. What lies under them isn't pressed. Over a list that scrolls, two fingers scroll it. Over a slider they move it.
+- What has to be held or touched twice asks first: a key for it comes up on the display.
+- Nothing happens on a dark display, while touch is set up, while the display shows its name, or while keys or a question are open on it.
+- To **Press Stream Deck keys** has to be [switched on](#what-a-touch-on-it-may-do) for the display here too.
+- With a tap of three fingers used for something else, you still see how touches are read with **Show how a touch was read**, under [More](#more).
+- When Windows handles the touch, three fingers can be Windows' own. Turn off **Three- and four-finger touch gestures** in the settings of Windows, under **Bluetooth & devices** › **Touch**. Some small panels hear only two fingers. Then use those with two.
+
+There is nothing for a hold with several fingers, for two that tap or for four: a small panel mistakes these for a hand that rests on it, or for a swipe that began badly.
 
 When a finger on it does nothing at all, see [Touch on a display](touch.md).
 

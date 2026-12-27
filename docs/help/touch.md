@@ -21,7 +21,7 @@ Only one window of the studio sets up a display at a time. A second one says so,
 | Touch four circles | Shows exactly where a touch is. **Without these circles** goes on without them |
 | Try it | You press a button on the panel |
 
-With several touchscreens, each is read for some seconds. Touch the circle every few seconds until it moves on.
+With several touchscreens, Sidegrid reads all of them at once until you touch the circle. It goes on with the one you touched, and lets the others go. A touchscreen that another display has is never among them.
 
 When the display isn't open, the set-up says so, with a button that opens it: **Another monitor** for a window, and **In Rust Panel** for a page.
 
