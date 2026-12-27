@@ -6,7 +6,7 @@ Each has a card. Those that need something of you come first, then what gives va
 
 A package from the [Marketplace](studio:marketplace) can bring more kinds. They stand under **Not connected yet** once it is installed. They never go to this PC itself, such as `localhost`. When a server doesn't take the name and the password you gave one of these, Sidegrid tries the same ones again only after half an hour, and then later each time, up to a day, so that the server doesn't lock you out. Corrected ones are tried at once.
 
-Rust Panel and InfoPanel 2 stand at the top, under **Sensors of this PC**: see [Where the sensors come from](values.md#where-the-sensors-come-from).
+Rust Panel and InfoPanel 2 stand at the top, under **Sensors of this PC**. Rust Panel needs nothing on this PC, and on another one only a code: see [Where the sensors come from](values.md#where-the-sensors-come-from).
 
 <!-- made: connections -->
 

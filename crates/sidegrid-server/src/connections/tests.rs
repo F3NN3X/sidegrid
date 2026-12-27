@@ -6,7 +6,7 @@ use std::path::PathBuf;
 const HERE: &str = "http://10.0.0.1:4455";
 const THERE: &str = "http://10.0.0.2:4455";
 
-struct Scratch(PathBuf);
+pub(super) struct Scratch(pub PathBuf);
 
 impl Drop for Scratch {
     fn drop(&mut self) {
@@ -14,7 +14,7 @@ impl Drop for Scratch {
     }
 }
 
-fn scratch(name: &str) -> (Scratch, Saved) {
+pub(super) fn scratch(name: &str) -> (Scratch, Saved) {
     let root = std::env::temp_dir().join(format!("sidegrid-saved-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     let saved = Saved::new(Arc::new(Store::open(&root, "1")));

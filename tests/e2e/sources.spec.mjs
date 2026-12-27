@@ -104,6 +104,9 @@ test("from an empty folder to a value that lives, with a name of its own", async
   await expect.poll(chosen).toBe(`http://127.0.0.1:${port}`);
   // The cards move once there is no form beside them.
   await expect(form).toBeHidden();
+  // Its address is kept beside the choice, and is no card of its own.
+  await expect(page.getByRole("listitem", { name: "Clock" })).toBeVisible();
+  await expect(page.getByRole("listitem", { name: "Rust Panel" })).toHaveCount(0);
   await from("Found by itself").click();
   await expect(page.getByRole("status", { name: "Messages" })).toContainText(`before was 127.0.0.1:${port}.`);
   expect(chosen()).toBeUndefined();
@@ -127,9 +130,9 @@ test("from an empty folder to a value that lives, with a name of its own", async
   await new Promise((done) => infopanel.close(done));
   await sensors.getByRole("button", { name: "Use Rust Panel" }).click({ timeout: 40_000 });
   await expect(from("Rust Panel")).toBeChecked();
-  await expect(sensors).toContainText("Rust Panel 1.2 gives 1 reading.", { timeout: 40_000 });
-  // The real one's address: this server asks the made-up program in its place.
-  expect(chosen()).toBe("http://127.0.0.1:39210");
+  await expect(sensors).toContainText(`Rust Panel 1.2 gives 1 reading, from 127.0.0.1:${port}.`, { timeout: 40_000 });
+  // Its address from before, which was kept beside the choice.
+  expect(chosen()).toBe(`http://127.0.0.1:${port}`);
 
   await page.getByRole("button", { name: "All values" }).click();
   const search = page.getByRole("searchbox", { name: "Search the values" });

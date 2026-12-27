@@ -31,7 +31,7 @@ pub struct One {
     pub id: String,
     pub belongs: String,
     title: String,
-    address: Option<String>,
+    pub address: Option<String>,
     certificate: Option<String>,
     fields: Map<String, Value>,
     secrets: Vec<String>,

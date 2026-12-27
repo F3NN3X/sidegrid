@@ -174,7 +174,7 @@ export function cardsOf(asked: Asked, isApart: boolean): Shown[] {
     ...known.connections.flatMap((one) => [one.for, sourceOf(one, known, sources)?.id]),
   ]);
   const isBrought = ({ id }: WireSource) => brought.has(id) || withPlaces(id);
-  const alone = sources.filter((one) => !OWN.includes(one.id) && !isBrought(one));
+  const alone = sources.filter((one) => ![...OWN, ...PROGRAMS].includes(one.id) && !isBrought(one));
   const free = known.kinds.filter((kind) => isHere(kind.for) && !own.some((one) => one.for === kind.for));
   const agents = alone.find((one) => one.id === AGENTS && agentsOn === false);
   const all = [

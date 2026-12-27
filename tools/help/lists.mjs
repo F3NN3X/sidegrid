@@ -57,7 +57,9 @@ function shortcutList({ SECTIONS, SHORTCUTS, PRESSES, keysOf }) {
 }
 
 function connectionList() {
-  const kinds = builtin("sources", "source").flatMap(({ about, connection, places }) => {
+  // Rust Panel has one only for its key, and an article of its own.
+  const listed = builtin("sources", "source").filter(({ id }) => id !== "rust-panel");
+  const kinds = listed.flatMap(({ about, connection, places }) => {
     if (connection) return [{ ...connection, about: connection.about ?? about }];
     // What is after the first sentence is whose data it is.
     return places ? [{ ...places, about: about.replace(/\. .*/, ".") }] : [];

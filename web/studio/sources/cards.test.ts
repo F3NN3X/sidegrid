@@ -14,7 +14,14 @@ const kinds = [
   ...[kind("twitch", "Twitch", { one: true }), kind("acme.nas/box", "NAS")],
 ];
 const asked = (connections: WireConnection[], more = {}) => ({
-  sources: [source("clock"), source("media"), source("obs"), source("calendar")],
+  // Where Rust Panel is belongs to the choice of the sensors.
+  sources: [
+    { id: "rust-panel", title: "Rust Panel" },
+    source("clock"),
+    source("media"),
+    source("obs"),
+    source("calendar"),
+  ],
   counts: new Map([
     ["obs", 14],
     ["calendar", 5],

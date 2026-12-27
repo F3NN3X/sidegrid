@@ -1,5 +1,13 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import type { WireConnection, WireConnectionKind, WireSensorTry, WireTried } from "../../../formats/types.ts";
+import type {
+  WireConnection,
+  WireConnectionKind,
+  WireError,
+  WireRustPanel,
+  WireRustPanelAt,
+  WireSensorTry,
+  WireTried,
+} from "../../../formats/types.ts";
 import { Button, Buttons } from "../../../ui/button.tsx";
 import { Details, Group } from "../../../ui/details.tsx";
 import { Field, Text } from "../../../ui/field.tsx";
@@ -12,8 +20,9 @@ import { say } from "../../frame/messages.tsx";
 import { isTyped, leave, useUnsaved } from "../../frame/unsaved.tsx";
 import { send, whyNot } from "../../server.ts";
 import { ConnectionForm } from "../connection/form.tsx";
-import { choose, isFar, saidOf, type Which } from "./programs.ts";
+import { choose, isFar, PAIR, saidOf, useKept, type Which } from "./programs.ts";
 import styles from "./sensors.module.css";
+import { SENSORS, useStates } from "./states.ts";
 
 /** What is typed for Rust Panel, among what isn't saved. */
 const FORM = "sensors";
@@ -74,10 +83,20 @@ const WHERE = [
 
 /** Rust Panel, on this PC or at an address. What is saved here is what the sensors come from. */
 export function RustPanelForm({ onDone }: { onDone: () => void }) {
+  const kept = useKept();
+  return kept && <Filled kept={kept} onDone={onDone} />;
+}
+
+function Filled({ kept, onDone }: { kept: WireRustPanel; onDone: () => void }) {
   const { file, ...settings } = useFile("settings");
+  const state = useStates()[SENSORS];
   const now = addressIn(settings.doc);
+  /** Where it is, or was before another program was chosen. */
+  const far = isFar(now) ? now : now === RUST_PANEL ? undefined : kept.address;
   const form = useRef<HTMLFormElement>(null);
-  const [before] = useState<Where>(isFar(now) ? "far" : "here");
+  const [before] = useState<Where>(far ? "far" : "here");
+  /** Rust Panel there wants a code. */
+  const [pairs, setPairs] = useState(isFar(now) && state?.state === "stopped" && state.code === PAIR);
   const [where, setWhere] = useState(before);
   const [said, setSaid] = useState<Pick<WireTried, "ok" | "say">>();
   const [doing, setDoing] = useState<"trying" | "saving">();
@@ -105,11 +124,27 @@ export function RustPanelForm({ onDone }: { onDone: () => void }) {
     setSaid(undefined);
     try {
       const answer = await send("POST", "/api/sensor-try", { address } satisfies WireSensorTry);
-      setSaid(answer.ok ? ((await answer.json()) as WireTried) : no(await whyNot(answer)));
+      const tried: WireTried = answer.ok ? await answer.json() : no(await whyNot(answer));
+      if (tried.pairs) setPairs(true);
+      setSaid(tried);
     } catch {
       setSaid(no(GONE));
     }
     setDoing(undefined);
+  };
+  /** Has the server get a key for the code, and keep the address. Why it couldn't, or nothing. */
+  const letIn = async (address: string): Promise<string | undefined> => {
+    const code = String(new FormData(form.current ?? undefined).get("code") ?? "").trim();
+    try {
+      const body: WireRustPanelAt = { address, code: code || undefined };
+      const answer = await send("PUT", "/api/rust-panel", body);
+      if (answer.ok) return undefined;
+      const { error } = (await answer.json()) as WireError;
+      if (error.code === PAIR) setPairs(true);
+      return error.say;
+    } catch {
+      return NOT_SAVED;
+    }
   };
   /** The form is there until it is saved. What can't be isn't tried again behind it: the user sees it here, and can. */
   const onSubmit = async (event: FormEvent) => {
@@ -119,11 +154,17 @@ export function RustPanelForm({ onDone }: { onDone: () => void }) {
     setSaid(undefined);
     setDoing("saving");
     isSaving.current = true;
+    const why = where === "far" ? await letIn(address) : undefined;
+    if (why) {
+      isSaving.current = false;
+      setDoing(undefined);
+      return setSaid(no(why));
+    }
     const made = file.change((doc) => withAddress(doc, address));
     const isSaved = await made.save();
     isSaving.current = false;
     if (isSaved) {
-      say(saidOf(address, now));
+      say(saidOf(address, now, kept));
       if (isOpen.current) onDone();
       return;
     }
@@ -144,13 +185,19 @@ export function RustPanelForm({ onDone }: { onDone: () => void }) {
             <Segments options={WHERE} value={where} onValue={setWhere} />
           </Field>
           {where === "far" && settings.doc && (
-            <Field label="Address" hint="The other PC has to allow it, in Rust Panel's settings and in its firewall.">
-              <Text
-                name="address"
-                defaultValue={isFar(now) ? now : ""}
-                placeholder="192.168.1.20:39210"
-                maxLength={300}
-              />
+            <Field
+              label="Address"
+              hint="The other PC has to allow it, in Rust Panel's settings and in its firewall. The readings travel unencrypted, so only in your own network."
+            >
+              <Text name="address" defaultValue={far} placeholder="192.168.1.20:39210" maxLength={300} />
+            </Field>
+          )}
+          {where === "far" && pairs && settings.doc && (
+            <Field
+              label="Code"
+              hint="Six letters that Rust Panel shows on the other PC: in its settings, Data API, press “Let a PC in”. It is good for five minutes and once."
+            >
+              <Text name="code" maxLength={20} />
             </Field>
           )}
           {doing && <Note kind="status">{doing === "trying" ? "Trying…" : "Saving…"}</Note>}

@@ -27,7 +27,7 @@ use tokio::task::JoinHandle;
 pub const ID: &str = "infopanel";
 pub const KEY: &str = "key";
 /// Where it is, in the settings and in the list of programs. Its port changes, and this name stays: it is always this PC.
-pub(super) const PLACE: &str = "http://infopanel-2.localhost";
+pub const PLACE: &str = "http://infopanel-2.localhost";
 /// The version of its interface that is known here. It only goes up when an older program can't go on.
 const PROTOCOL: u64 = 2;
 /// How long a reading that InfoPanel calls old is still shown: as long as one that doesn't come at all.
@@ -42,10 +42,10 @@ const LESS_OFTEN: Duration = Duration::from_secs(10);
 
 const NOT_RUNNING: &str =
     "InfoPanel 2 isn't running on this PC. Start it, and Sidegrid connects by itself.";
-const REFUSED: &str = "InfoPanel 2 doesn't take Sidegrid's key any more. Open InfoPanel 2 under Connections, and paste a new link.";
+const REFUSED: &str = "InfoPanel 2 doesn't take Sidegrid's key any more. Open InfoPanel 2 under Data sources, and paste a new link.";
 const OTHER_VERSION: &str = "This InfoPanel speaks in another way than Sidegrid knows. Look whether there is a newer Sidegrid.";
 const NONSENSE: &str = "InfoPanel 2 answers, and Sidegrid can't read what it says.";
-const NOT_CONNECTED: &str = "InfoPanel 2 isn't connected. Connect it under Connections.";
+const NOT_CONNECTED: &str = "InfoPanel 2 isn't connected. Connect it under Data sources.";
 const MADE_UP: &str = "InfoPanel 2 was started to try it out: its readings are made up.";
 const SILENT: &str = "InfoPanel 2 doesn't say how its sensors are doing.";
 const OLD: &str = "InfoPanel 2 has nothing new of some readings, and they are left out.";

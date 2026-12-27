@@ -101,6 +101,7 @@ pub struct Unread;
 
 /// The largest picture a source may hand over.
 pub const PICTURE_LARGEST: usize = 4 * 1024 * 1024;
+pub(crate) const PICTURE_TOO_LARGE: &str = "the picture is too large";
 
 pub type Token<'a> = Pin<Box<dyn Future<Output = Result<Secret, NoToken>> + Send + 'a>>;
 
@@ -242,17 +243,20 @@ impl Context {
 
     /// Hands a picture over and gets the address to publish. Not a png, jpeg, webp or gif by its first bytes, or too large: None.
     pub fn picture(&self, name: &str, bytes: Vec<u8>) -> Option<String> {
+        let taken = self.try_picture(name, bytes);
+        taken.unwrap_or_else(|why| {
+            self.log(&format!("{name}: {why}"));
+            None
+        })
+    }
+
+    /// The same, and why it isn't taken is for who asks: one that comes again and again would fill the log.
+    pub fn try_picture(&self, name: &str, bytes: Vec<u8>) -> Result<Option<String>, &'static str> {
         if bytes.len() > PICTURE_LARGEST {
-            self.log(&format!("{name}: the picture is too large"));
-            return None;
+            return Err(PICTURE_TOO_LARGE);
         }
-        let Some(media_type) = media_type(&bytes) else {
-            self.log(&format!(
-                "{name}: the picture is not a png, jpeg, webp or gif"
-            ));
-            return None;
-        };
-        self.host.picture(self.source, name, bytes, media_type)
+        let media_type = media_type(&bytes).ok_or("the picture is not a png, jpeg, webp or gif")?;
+        Ok(self.host.picture(self.source, name, bytes, media_type))
     }
 
     /// The connections saved for this source.

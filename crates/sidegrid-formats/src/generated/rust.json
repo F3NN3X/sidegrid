@@ -17207,6 +17207,46 @@
       ],
       "additionalProperties": false
     },
+    "WireRustPanel": {
+      "title": "WireRustPanel",
+      "description": "GET /api/rust-panel: the address that Rust Panel had last, when that isn't its usual one on this PC. It is kept while the sensors come from another program. Which one they come from is network.data.address in the settings, and nothing here.",
+      "type": "object",
+      "properties": {
+        "address": {
+          "type": "string",
+          "description": "Left out: there is none."
+        },
+        "paired": {
+          "type": "boolean",
+          "description": "Rust Panel there gave this PC a key. The key itself is told to nobody."
+        }
+      },
+      "required": [
+        "paired"
+      ],
+      "additionalProperties": false
+    },
+    "WireRustPanelAt": {
+      "title": "WireRustPanelAt",
+      "description": "The body of PUT /api/rust-panel: where Rust Panel is, before that is chosen in the settings. Refused with the code pair when Rust Panel there wants a code, or another one. A key for another address is forgotten once this one is saved in the settings.",
+      "type": "object",
+      "properties": {
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "code": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "The code that Rust Panel shows there. The server trades it for a key and forgets it."
+        }
+      },
+      "required": [
+        "address"
+      ],
+      "additionalProperties": false
+    },
     "WireSaved": {
       "title": "WireSaved",
       "description": "The answer to a write that was done.",
@@ -18007,7 +18047,7 @@
     },
     "WireTried": {
       "title": "WireTried",
-      "description": "The answer to POST /api/connection-try. Nothing is saved.",
+      "description": "The answer to POST /api/connection-try and POST /api/sensor-try. Nothing is saved.",
       "type": "object",
       "properties": {
         "ok": {
@@ -18021,6 +18061,10 @@
           "type": "string",
           "pattern": "^sha256:[0-9a-f]{64}$",
           "description": "The fingerprint of the certificate the server shows, when that is why it isn't asked. The user can accept it."
+        },
+        "pairs": {
+          "type": "boolean",
+          "description": "Rust Panel there wants a code, which it shows on its own PC. PUT /api/rust-panel takes it."
         }
       },
       "required": [

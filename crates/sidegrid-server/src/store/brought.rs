@@ -3,6 +3,7 @@ use super::backup::{self, LIMITS, Why};
 use super::{Refused, disk, inside, restore, secrets, text};
 use serde_json::{Value, json};
 use sidegrid_sources::deck::FORGOTTEN;
+use sidegrid_sources::rust_panel::ID as PANEL;
 use std::fs;
 use std::io::{self, Read};
 use std::path::Path;
@@ -39,6 +40,12 @@ fn is_set(value: &Value) -> bool {
 fn settle_connections(new: &mut Value, now: &Value) {
     let all = |doc: &Value| doc["connections"].as_array().cloned().unwrap_or_default();
     let now = all(now);
+    // Where Rust Panel is belongs to the choice in `network`, which is this PC's own: so is what is kept of it.
+    let own: Vec<_> = now.iter().filter(|c| c["for"] == PANEL).collect();
+    if let Some(new) = new["connections"].as_array_mut() {
+        new.retain(|c| c["for"] != PANEL && own.iter().all(|own| own["id"] != c["id"]));
+        new.extend(own.into_iter().cloned());
+    }
     for own in new["connections"].as_array_mut().into_iter().flatten() {
         let same = |keys: &[&str]| now.iter().find(|n| keys.iter().all(|k| n[k] == own[k]));
         // There is one at most, whatever it goes by.

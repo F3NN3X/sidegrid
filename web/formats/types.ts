@@ -11842,6 +11842,35 @@ export interface WireIslandRule {
   lacks?: string[];
 }
 /**
+ * GET /api/rust-panel: the address that Rust Panel had last, when that isn't its usual one on this PC. It is kept while the sensors come from another program. Which one they come from is network.data.address in the settings, and nothing here.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireRustPanel".
+ */
+export interface WireRustPanel {
+  /**
+   * Left out: there is none.
+   */
+  address?: string;
+  /**
+   * Rust Panel there gave this PC a key. The key itself is told to nobody.
+   */
+  paired: boolean;
+}
+/**
+ * The body of PUT /api/rust-panel: where Rust Panel is, before that is chosen in the settings. Refused with the code pair when Rust Panel there wants a code, or another one. A key for another address is forgotten once this one is saved in the settings.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireRustPanelAt".
+ */
+export interface WireRustPanelAt {
+  address: string;
+  /**
+   * The code that Rust Panel shows there. The server trades it for a key and forgets it.
+   */
+  code?: string;
+}
+/**
  * The answer to a write that was done.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -12319,7 +12348,7 @@ export interface WirePanelNow {
   why?: string;
 }
 /**
- * The answer to POST /api/connection-try. Nothing is saved.
+ * The answer to POST /api/connection-try and POST /api/sensor-try. Nothing is saved.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireTried".
@@ -12334,6 +12363,10 @@ export interface WireTried {
    * The fingerprint of the certificate the server shows, when that is why it isn't asked. The user can accept it.
    */
   certificate?: string;
+  /**
+   * Rust Panel there wants a code, which it shows on its own PC. PUT /api/rust-panel takes it.
+   */
+  pairs?: boolean;
 }
 /**
  * The body of POST /api/rules/try: shows a page on one display for a moment.

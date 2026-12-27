@@ -9,6 +9,8 @@
 - All values: the list is in groups, by source, and the sensors of the PC also by device. Press a group to fold it, or fold all of them. The buttons over the list show one source, with how many values it has. Each number has a small line of its last minute.
 - Settings, Troubleshoot: new lines of the log come by themselves while you are at its end. "Read again" is gone.
 - Data sources: a press anywhere on a card opens its details on the right. A button there leads to its values, and another one adds a second calendar, place or server. From how many minutes before it an appointment is near is in the details of each calendar.
+- Rust Panel on another PC can ask for a code before it gives its sensors. Sidegrid says so and has a field for it, under Data sources, Rust Panel, "Another PC". The key it gets for the code is kept encrypted and goes only to that address. An older Rust Panel goes on working without a code.
+- The pictures that plugins of Rust Panel give are shown from another PC too.
 
 ## 2026.1227.1-beta.1, 27 December 2026
 
