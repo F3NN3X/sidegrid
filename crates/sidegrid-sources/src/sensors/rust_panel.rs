@@ -1,6 +1,7 @@
 //! Rust Panel on another PC. It lets nobody read without a key, and gives one for a code that it shows there. The key goes only to the
 //! address it came from: never through a proxy or a redirect, and never to a page. On this PC it asks for none.
 use super::programs::{Client, Miss, Not, Refusal, patient, readings, there};
+use super::wire;
 use crate::connection::{Connection, Secret};
 use crate::reading::Stop;
 use reqwest::Url;
@@ -65,7 +66,13 @@ pub async fn key_of(
     // A proxy can't say whether it wants a code.
     let client = patient()?.straight();
     let (base, place) = there(address)?;
-    match (readings(&client, &base, kept).await, code) {
+    let came = readings(&client, &base, kept).await;
+    // Any page answers something. A code that was typed is only not needed where there are readings.
+    let came = came.and_then(|body| match code {
+        Some(_) => wire::parse(&body).map(|_| ()).map_err(|_| Miss::Nonsense),
+        None => Ok(()),
+    });
+    match (came, code) {
         (Err(Miss::Pair), Some(code)) => {
             let code: String = code.expose().split_whitespace().collect();
             if code.len() != LETTERS || !code.bytes().all(|b| b.is_ascii_alphabetic()) {

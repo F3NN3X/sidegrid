@@ -91,19 +91,26 @@ async fn until(what: &str, done: impl Fn() -> bool) {
 
 #[tokio::test]
 async fn a_code_that_was_not_used_is_no_success() {
-    let listener = TcpListener::bind("127.0.0.1:0").await.expect("a port");
-    let at = format!("http://{}", listener.local_addr().expect("an address"));
-    tokio::spawn(async move {
-        while let Ok((mut socket, _)) = listener.accept().await {
-            let _ = socket.read(&mut [0u8; 4096]).await;
-            let bad = b"HTTP/1.1 502 X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
-            let _ = socket.write_all(bad).await;
-        }
-    });
-    let code = Secret::new("ABCXYZ");
-    assert!(key_of(&at, Some(&code), None).await.is_err());
-    // Without one the address is saved, also of a PC that is off.
-    assert!(matches!(key_of(&at, None, None).await, Ok(None)));
+    for answer in ["502 X\r\nContent-Length: 0", "200 X\r\nContent-Length: 6"] {
+        let listener = TcpListener::bind("127.0.0.1:0").await.expect("a port");
+        let at = format!("http://{}", listener.local_addr().expect("an address"));
+        let page = if answer.starts_with("200") {
+            "<html>"
+        } else {
+            ""
+        };
+        let whole = format!("HTTP/1.1 {answer}\r\nConnection: close\r\n\r\n{page}");
+        tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                let _ = socket.read(&mut [0u8; 4096]).await;
+                let _ = socket.write_all(whole.as_bytes()).await;
+            }
+        });
+        let code = Secret::new("ABCXYZ");
+        assert!(key_of(&at, Some(&code), None).await.is_err(), "{answer}");
+        // Without one the address is saved, also of a PC that is off.
+        assert!(matches!(key_of(&at, None, None).await, Ok(None)));
+    }
 }
 
 #[tokio::test]

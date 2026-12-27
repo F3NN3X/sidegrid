@@ -26,6 +26,8 @@ pub(super) type Fresh = Vec<(String, Instant)>;
 /// One that is kept.
 pub struct Panel {
     id: String,
+    /// What its key is held to. It is of the address alone: a path that was changed in the file can't make another host of it.
+    at: Option<String>,
     pub address: String,
     /// None: it needs none, or it doesn't open on this PC.
     pub key: Option<Secret>,
@@ -35,9 +37,11 @@ impl Panel {
     fn of(one: &One) -> Option<Self> {
         let address = one.address.as_ref()?;
         let key = one.own.as_ref().and_then(|own| own.secrets.get(KEY));
+        let path = Some(one.field(PATH)).filter(|path| path.starts_with('/'));
         Some(Self {
             id: one.id.clone(),
-            address: format!("{address}{}", one.field(PATH)),
+            at: origin(address),
+            address: format!("{address}{}", path.unwrap_or_default()),
             key: key.cloned(),
         })
     }
@@ -62,7 +66,7 @@ impl Saved {
     pub fn panel_at(&self, address: &str) -> Option<Panel> {
         let at = origin(address)?;
         let mut all = self.panels().into_iter();
-        all.find(|panel| origin(&panel.address).as_ref() == Some(&at))
+        all.find(|panel| panel.at.as_ref() == Some(&at))
     }
 
     /// The one that is chosen, or else was the last time: a newer one was never saved as the choice.
@@ -105,6 +109,18 @@ impl Saved {
         Ok(())
     }
 
+    /// One was let in, and its choice was never saved. Its time is over.
+    pub fn forget_late(&self) {
+        let mut fresh = lock(&self.panels);
+        let before = fresh.len();
+        fresh.retain(|(_, since)| since.elapsed() < SOON);
+        let is_late = fresh.len() < before;
+        drop(fresh);
+        if is_late {
+            self.moved();
+        }
+    }
+
     /// Another address was chosen in the settings. What is kept of Rust Panel anywhere else goes, but not one that was let in just now:
     /// its choice is being saved, maybe in another window. All stays while the sensors come from InfoPanel 2, or from whatever is found.
     pub fn moved(&self) {
@@ -115,8 +131,8 @@ impl Saved {
         };
         fresh.retain(|(own, since)| *own != at && since.elapsed() < SOON);
         let stays = |panel: &Panel| {
-            let own = origin(&panel.address);
-            own.is_some_and(|own| own == at || fresh.iter().any(|(fresh, _)| *fresh == own))
+            let own = panel.at.as_ref();
+            own.is_some_and(|own| *own == at || fresh.iter().any(|(fresh, _)| fresh == own))
         };
         for panel in self.panels().iter().filter(|panel| !stays(panel)) {
             if self.remove(&panel.id).is_err() {
@@ -130,6 +146,24 @@ impl Saved {
 mod tests {
     use super::super::tests::scratch;
     use super::*;
+
+    #[test]
+    fn a_path_in_the_file_makes_no_other_host_of_it() {
+        let (root, saved) = scratch("panel-path");
+        let key = Some(Secret::new("rpk_made-up"));
+        saved.keep_panel("http://nas/panel", key).expect("kept");
+        let file = root.0.join(super::super::FILES[0]);
+        let was = std::fs::read_to_string(&file).expect("there");
+        assert!(was.contains("\"/panel\""), "{was}");
+        std::fs::write(&file, was.replace("\"/panel\"", "\".evil.example\"")).expect("written");
+        *lock(&saved.files) = None;
+        saved.look();
+        assert!(saved.panel_at("http://nas.evil.example").is_none());
+        assert_eq!(
+            saved.panel(None).map(|p| p.address),
+            Some("http://nas".into())
+        );
+    }
 
     #[test]
     fn a_key_goes_once_another_address_is_chosen_and_not_before() {

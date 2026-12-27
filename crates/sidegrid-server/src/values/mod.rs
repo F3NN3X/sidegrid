@@ -212,6 +212,7 @@ impl Values {
         let file = file.and_then(|f| Ok((f.modified()?, f.len()))).ok();
         let mut read = lock(&self.settings_file);
         if file.is_some() && *read == file {
+            self.saved.forget_late();
             return;
         }
         let (settings, in_use) = self.store.settings(Duration::ZERO);
@@ -224,9 +225,9 @@ impl Values {
             if before["sources"]["names"] != settings["sources"]["names"] {
                 self.change(|held, now| self.again(held, Told::default(), now));
             }
-            // Nobody chose anything between nothing and the first time.
+            // The first time too: one may be left that was never chosen before the server ended.
             let chosen = |of: &Value| of["network"]["data"]["address"].clone();
-            if !before.is_null() && chosen(&before) != chosen(&settings) {
+            if before.is_null() || chosen(&before) != chosen(&settings) {
                 self.saved.moved();
             }
             self.saved.changed();
