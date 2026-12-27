@@ -68,7 +68,7 @@ What is private, such as your appointments, isn't sent: the widget shows an exam
 
 **Send away**, under **PCs that may edit** in Screens, ends it at once. So does switching off **Other PCs may edit**, for all of them. What was typed there and isn't saved yet stays in its browser, and is saved when you let it in again.
 
-A phone or a tablet is no place to edit: the studio is made for a larger screen. The page says so there, and leads to a display instead. The same address without `/studio` does that too. A tablet can open the studio all the same.
+A phone or a tablet is no place to edit: the studio is made for a larger screen. The page says so there, and leads to a display instead. The same address without `/studio` does that too. A tablet can open the studio all the same, with the button on that page. The browser of some tablets says that it is one of a phone, and gets no button.
 
 ## What it shows
 

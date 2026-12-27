@@ -26,6 +26,7 @@ import type { How } from "../../files/document.ts";
 import { useFormAround, useRead } from "../../form/around.tsx";
 import { useKeys } from "../../form/ordered.tsx";
 import { changeItem, GONE, isItem, removeItem } from "../../form/settings.ts";
+import { inApp } from "../../frame/app.ts";
 import { GoneValue } from "../gone.tsx";
 import { Kept } from "../kept.tsx";
 import { Template, useKept } from "../template.tsx";
@@ -231,10 +232,10 @@ function Against(props: {
     );
   const words = [...new Set([...Object.keys(map), ...Object.keys(states)])];
   if (words.length === 0) {
-    const field = (
-      <Template aria-label="Word" value={value} maxLength={LONGEST} onValue={(next) => onValue(next, TYPED)} />
+    const field = (onBlur?: () => void) => (
+      <Template {...{ value, onBlur }} aria-label="Word" maxLength={LONGEST} onValue={(next) => onValue(next, TYPED)} />
     );
-    return of === IN_FRONT ? <Running field={field} value={value} onValue={onValue} /> : field;
+    return of === IN_FRONT ? <Running field={field} value={value} onValue={onValue} /> : field();
   }
   const all = [...(words.includes(value) ? [] : [value]), ...words];
   return (
@@ -403,6 +404,10 @@ function Sentence({ condition, tell, isMoment, onChange }: PartProps) {
       {below !== undefined && <End of={value} bound={below} tell={tell} onValue={put("below")} />}
       {is !== undefined && <Words {...{ of: value, sort, tell }} value={is} isNot={false} onValue={put("is")} />}
       {not !== undefined && <Words {...{ of: value, sort, tell }} value={not} isNot onValue={put("not")} />}
+      {/* In a browser that is the one in front itself, and another PC isn't told. */}
+      {inApp && value === IN_FRONT && has === undefined && (
+        <small className={styles.hint}>Bring the program to the front once, and it is first in this list.</small>
+      )}
       {has !== undefined && (
         <span className={styles.text}>
           {names.options(value) ? (

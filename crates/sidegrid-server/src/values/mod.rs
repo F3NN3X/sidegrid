@@ -199,6 +199,10 @@ impl Values {
         let before = std::mem::replace(&mut *lock(&self.settings), Arc::new(settings.clone()));
         if *before != settings {
             log::say_more(settings["debug"] == true);
+            // The services say what the user calls each source.
+            if before["sources"]["names"] != settings["sources"]["names"] {
+                self.change(|held, now| self.again(held, Told::default(), now));
+            }
             self.saved.changed();
         }
     }
@@ -416,13 +420,17 @@ impl Values {
         ]
     }
 
-    /// What people know a source by: a reader of several source.json files goes by the last.
+    /// What people know a source by: the user's own name for it, or else that of its file. A reader of several source.json files goes by
+    /// the last.
     fn title(&self, reader: &str) -> String {
+        let fills = self.readers.iter().find(|(id, _)| *id == reader);
+        let file = fills.and_then(|(_, fills)| fills.last()).unwrap_or(&reader);
+        if let Some(Value::String(own)) = self.names_at("sources.names").remove(*file) {
+            return own;
+        }
         if let Some(title) = lock(&self.of_plugins).title(reader) {
             return title.to_string();
         }
-        let fills = self.readers.iter().find(|(id, _)| *id == reader);
-        let file = fills.and_then(|(_, fills)| fills.last()).unwrap_or(&reader);
         let mut all = embedded_sources().iter();
         let found = all.find(|(id, _)| id == file);
         found

@@ -28,7 +28,7 @@ fn rename(all: &mut [Value], names: &Map<String, Value>, key: &str) {
 }
 
 impl Values {
-    fn names_at(&self, path: &str) -> Map<String, Value> {
+    pub(super) fn names_at(&self, path: &str) -> Map<String, Value> {
         match self.setting(path) {
             Some(Value::Object(names)) => names,
             _ => Map::new(),

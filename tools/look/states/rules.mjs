@@ -137,6 +137,13 @@ export const states = [
     until: (p) => p.getByText("somebody touched").first(),
   }),
   at("front", { ...seen, answers: inFront, act: open(0), open: (p) => button(p, "Running now").click() }),
+  at("typed", {
+    ...{ ...seen, answers: inFront, act: open(0), isInApp: true },
+    open: async (p) => {
+      await p.getByLabel("Word").first().fill("video editor");
+      await p.keyboard.press("Tab");
+    },
+  }),
   at("hidden", {
     answers: { ...answers(left), "/api/values": hidden },
     act: open(1),

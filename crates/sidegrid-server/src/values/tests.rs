@@ -410,6 +410,7 @@ fn a_source_has_the_name_the_user_gave_it_and_says_when_it_is_hidden() {
     assert_eq!(source("pc")["given"], "This PC");
     assert_eq!(source("pc")["hidden"], true);
     assert_eq!(source("clock").get("hidden"), None);
+    assert_eq!(values.title("pc"), "My tower");
     // What it brings is all there: it is only not offered.
     let values_of = list["values"].as_array().expect("values").iter();
     assert!(values_of.clone().any(|one| one["id"] == "cpu.load"));

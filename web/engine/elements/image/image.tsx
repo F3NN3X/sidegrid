@@ -50,11 +50,15 @@ export function ImageElement({ spec, scope }: { spec: Image; scope: Scope }) {
       const shown = shows(picture, scope.source, (isThere, isRefused) => {
         mark(node, "data-there", isThere ? "" : undefined);
         // One of the server's own is another one soon. An address stays as it is, and somebody has to know.
-        mark(node, "data-refused", isRefused && wanted?.startsWith("https://") ? "" : undefined);
+        const isSaid = isRefused && !scope.source.isTried && wanted?.startsWith("https://");
+        mark(node, "data-refused", isSaid ? "" : undefined);
       });
       const stop = scope.add((look: Look) => {
         const { value, isOld } = read(look);
-        wanted = typeof value === "string" && value !== "" ? value : undefined;
+        const next = typeof value === "string" && value !== "" ? value : undefined;
+        // Nobody knows yet whether another one comes.
+        if (next !== wanted) mark(node, "data-refused", undefined);
+        wanted = next;
         shown.show(wanted);
         mark(node, "data-wanted", wanted);
         if (name) say(text, lettersOf(name(look).text));

@@ -51,10 +51,10 @@ A rule for a page shows it by itself for as long as something is so, such as a p
 To show a page while you work in a program, such as your keys for a video editor:
 
 1. Press **New rule**, and choose the value **Program in front**.
-2. Leave it at **is**, and press **Running now** to choose the program. When it doesn't run now, type its name as the list of programs has it, with the same capitals.
+2. Leave it at **is**, and press **Running now** to choose the program. Bring it to the front once, and it is first in that list. When it doesn't run now, type its name as the list of programs has it, with the same capitals.
 3. Choose the page, and press **Add the rule**.
 
-The desktop is no program, so the display goes back when you minimise everything. A touch on a display, or on Sidegrid itself, leaves the program you were in as the one in front. Sidegrid reads only the program's name, and never what its window is called.
+The page comes when the program has been in front for 3 seconds, or as long as the rule says, and leaves at once when it no longer is. The desktop is no program, so the display goes back too when you minimise everything. A touch on a display, or on Sidegrid itself, leaves the program you were in as the one in front. Sidegrid reads only the program's name, and never what its window is called.
 
 **And another one** adds something else that has to be so. **Try it**, beside a rule, shows its page for a moment on a display that has this screen.
 

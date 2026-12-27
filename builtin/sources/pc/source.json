@@ -742,7 +742,8 @@
     },
     "programs.front": {
       "label": "Program in front",
-      "type": "text"
+      "type": "text",
+      "private": true
     },
     "display.hz": {
       "label": "Refresh rate",

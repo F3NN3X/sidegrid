@@ -11,7 +11,12 @@ const ALL = "programs";
 const textOf = (one: unknown) => (typeof one === "string" && one ? [one] : []);
 
 /** The name of a program: typed in the field, or one of those that run now. The one that was in front last is the first. */
-export function Running(props: { field: ReactNode; value: string; onValue: (name: string) => void }) {
+export function Running(props: {
+  /** `onBlur`: what it does once it is left. */
+  field: (onBlur: () => void) => ReactNode;
+  value: string;
+  onValue: (name: string) => void;
+}) {
   const { field, value, onValue } = props;
   const { names } = useFormAround();
   const read = useCallback(
@@ -32,9 +37,15 @@ export function Running(props: { field: ReactNode; value: string; onValue: (name
     const isBoth = front.length > 0 && others.length > 0;
     return [...front.map(one), ...(isBoth ? (["line"] as const) : []), ...others.map(one)];
   }, [front, others, value, onValue]);
+  /** What was typed is held against the name to the letter, so it gets the capitals of the one in the list. */
+  const spell = () => {
+    const listed = [...front, ...others];
+    const same = listed.find((name) => name.toLowerCase() === value.trim().toLowerCase());
+    if (same !== undefined && !listed.includes(value)) onValue(same);
+  };
   return (
     <>
-      {field}
+      {field(spell)}
       <MenuButton label="Programs that run now" items={items} disabled={items.length === 0}>
         Running now
       </MenuButton>
