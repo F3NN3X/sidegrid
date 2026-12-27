@@ -17,6 +17,7 @@ use tokio::net::windows::named_pipe::{ClientOptions, NamedPipeClient};
 
 const MONITOR: &str = r"\\?\DISPLAY#ABC1234#made-up";
 const LOOK: Duration = Duration::from_millis(20);
+const SLOW: Duration = Duration::from_secs(1);
 
 /// What the two show, and how the app is.
 #[derive(Default)]
@@ -29,6 +30,8 @@ struct Seen {
     were_both: AtomicBool,
     closes_nothing: AtomicBool,
     opens_nothing: AtomicBool,
+    /// It never says that it has none any more.
+    says_no_end: AtomicBool,
     is_over: AtomicBool,
 }
 
@@ -68,14 +71,24 @@ fn app(port: u16, token: &str, seen: &Seen) {
         sidegrid_server::client::ask(port, method, path, &headers, body.as_bytes(), PATIENCE).ok()
     };
     let mut number = 0;
+    let mut is_quiet = false;
     while !seen.is_over.load(SeqCst) {
-        std::thread::sleep(LOOK);
+        // The real one looks every two seconds, so what it said before counts for a while.
+        let is_slow = is_quiet && seen.says_no_end.load(SeqCst);
+        std::thread::sleep(if is_slow { SLOW } else { LOOK });
         let Some(file) = ask("GET", "/api/files/displays", "") else {
             continue;
         };
         let file = told(&file);
         let own = &file["displays"][0];
         let key = seen.window.lock().expect("it").clone();
+        // It says once that it has none, and nothing more until there is to be one.
+        let has_none = own["kind"] != "window" && key.is_none();
+        let is_said = is_quiet || seen.says_no_end.load(SeqCst);
+        is_quiet = has_none;
+        if has_none && is_said {
+            continue;
+        }
         let windows = if key.is_some() {
             json!([{ "display": "desk", "seen": true }])
         } else {
@@ -212,6 +225,13 @@ impl Rig {
         told(&file)["displays"][0].clone()
     }
 
+    /// Another address for the display, for whoever is to show it: its key.
+    fn address(&self) -> String {
+        let path = "/api/displays/desk/address";
+        let given = told(&self.server.as_app("POST", path, &[], b""));
+        given["key"].as_str().expect("a key").to_string()
+    }
+
     /// What this key opens.
     fn status(&self, key: &str) -> u16 {
         let key = format!("Bearer {key}");
@@ -303,6 +323,7 @@ fn rust_panel_takes_a_display_over_and_gives_it_back() {
     rig.seen.panel(true);
     assert_ne!(rig.status(&key), 401);
     assert_eq!(rig.display()["path"], Value::Null);
+    assert_eq!(rig.display()["taken"]["path"], MONITOR);
     let which = Ask::Which {
         keys: vec![keys::hash("nobody's"), keys::hash(&key)],
     };
@@ -314,6 +335,38 @@ fn rust_panel_takes_a_display_over_and_gives_it_back() {
     rig.has_window();
     assert_eq!(rig.status(&key), 401);
     assert_eq!(rig.display()["path"], MONITOR);
+}
+
+#[test]
+fn one_that_went_to_somebody_else_isnt_given_back() {
+    let rig = Rig::start("changed", &this());
+    rig.has_window();
+    let mut them = rig.call();
+    let let_go = rig.ask(&mut them, &let_go(MONITOR));
+    assert!(matches!(let_go, Answer::LetGo { .. }));
+    assert!(rig.ask(&mut them, &taken()) == Answer::Done {});
+    let other = rig.address();
+    assert!(rig.ask(&mut them, &back()) == Answer::No(No::Changed));
+    assert_eq!(rig.display()["kind"], "page");
+    assert_ne!(rig.status(&other), 401);
+}
+
+#[test]
+fn whoever_asks_on_and_on_doesnt_keep_a_window_away() {
+    let rig = Rig::start("polls", &this());
+    rig.has_window();
+    let mut them = rig.call();
+    let let_go = rig.ask(&mut them, &let_go(MONITOR));
+    assert!(matches!(let_go, Answer::LetGo { .. }));
+    let began = Instant::now();
+    rig.runtime.block_on(async {
+        while them.say(&Ask::Shown).await.is_some() && them.next::<Answer>(PATIENCE).await.is_some()
+        {
+            assert!(began.elapsed() < PATIENCE, "it goes on");
+            tokio::time::sleep(LOOK).await;
+        }
+    });
+    wait("the window", || rig.seen.has_window());
 }
 
 #[test]
@@ -354,18 +407,19 @@ fn wherever_it_breaks_off_one_of_them_shows_it() {
             own["kind"] = "window".into();
             own["monitor"] = "Example".into();
             own["path"] = MONITOR.into();
-            put(&rig.server, &own);
+            own.as_object_mut().expect("it").remove("taken");
+            save(&rig.server, &[own]);
         }
     }
     rig.has_window();
 }
 
-/// As the studio saves it.
-fn put(server: &Server, display: &Value) {
+/// As the studio saves them.
+fn save(server: &Server, displays: &[Value]) {
     let path = "/api/files/displays";
     let version = server.as_app("GET", path, &[], b"");
     let version = version.header("etag").expect("a version").to_string();
-    let doc = json!({ "format": 1, "displays": [display] }).to_string();
+    let doc = json!({ "format": 1, "displays": displays }).to_string();
     let done = server.as_app("PUT", path, &[("If-Match", &version)], doc.as_bytes());
     assert_eq!(done.status, 200, "{}", String::from_utf8_lossy(&done.body));
 }
@@ -408,7 +462,8 @@ fn be_rust_panel(rig: &Rig) -> tokio::task::JoinHandle<bool> {
     let seen = Arc::clone(&rig.seen);
     seen.panel(true);
     rig.runtime.spawn(async move {
-        pipe.connect().await.expect("connected");
+        let comes = tokio::time::timeout(PATIENCE, pipe.connect()).await;
+        comes.expect("somebody comes").expect("connected");
         let mut them = Lines::new(&mut pipe);
         let theirs: Hello = them.next(PATIENCE).await.expect("a word");
         assert!(theirs.is_from("sidegrid"));
@@ -482,9 +537,24 @@ fn sidegrid_takes_a_display_over_from_rust_panel() {
 }
 
 #[test]
+fn a_monitor_that_another_display_has_only_by_its_name_is_taken() {
+    let (rig, _) = Rig::paired("named");
+    let named = json!({ "id": "old", "title": "Old", "kind": "window", "monitor": "Example" });
+    save(&rig.server, &[rig.display(), named]);
+    let them = be_rust_panel(&rig);
+    assert_eq!(code(&show_here(&rig, "one")), "monitor-taken");
+    assert!(!rig.runtime.block_on(them).expect("it ended"));
+}
+
+#[test]
 fn a_window_that_never_comes_leaves_it_with_rust_panel() {
-    let (rig, old) = Rig::paired("never");
+    // It had a window, and the last thing the app said is that it is there.
+    let rig = Rig::start("never", &this());
+    rig.has_window();
+    rig.seen.says_no_end.store(true, SeqCst);
     rig.seen.opens_nothing.store(true, SeqCst);
+    let old = rig.address();
+    wait("no window", || !rig.seen.has_window());
     let them = be_rust_panel(&rig);
     assert_eq!(code(&show_here(&rig, "one")), "not-opened");
     assert!(!rig.runtime.block_on(them).expect("it ended"));

@@ -125,8 +125,9 @@ fn installed() -> Option<PathBuf> {
 /// when somebody has done so before, there is none.
 pub fn create(name: &str) -> io::Result<NamedPipeServer> {
     let user = user()?;
-    // Only the user and Windows itself, nobody over the network, and no program that is held apart, as a page's in a browser is.
-    let rule = format!("D:P(A;;GA;;;SY)(A;;GRGW;;;{user})S:(ML;;NW;;;ME)");
+    // Only the user and Windows itself, nobody over the network, and no program that is held apart, as a page's in a browser is: one that could only read would
+    // still keep the one end busy.
+    let rule = format!("D:P(A;;GA;;;SY)(A;;GRGW;;;{user})S:(ML;;NWNR;;;ME)");
     under(&rule, |attributes| {
         let mut options = ServerOptions::new();
         options
@@ -142,6 +143,75 @@ pub fn create(name: &str) -> io::Result<NamedPipeServer> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::ptr::null;
+    use windows_sys::Win32::Foundation::{
+        CloseHandle, ERROR_ACCESS_DENIED, GENERIC_READ, INVALID_HANDLE_VALUE, LocalFree,
+    };
+    use windows_sys::Win32::Security::Authorization::ConvertStringSidToSidW;
+    use windows_sys::Win32::Security::{
+        DuplicateTokenEx, ImpersonateLoggedOnUser, RevertToSelf, SID_AND_ATTRIBUTES,
+        SecurityImpersonation, SetTokenInformation, TOKEN_ALL_ACCESS, TOKEN_DUPLICATE,
+        TOKEN_MANDATORY_LABEL, TOKEN_QUERY, TokenImpersonation, TokenIntegrityLevel,
+    };
+    use windows_sys::Win32::Storage::FileSystem::{CreateFileW, OPEN_EXISTING};
+    use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+
+    /// Does this as a program of the same user that is held as low as a page's in a browser.
+    fn held_low<T>(what: impl FnOnce() -> T) -> T {
+        // SAFETY: each handle and block is one that Windows just gave, checked, and let go at the end. Only this thread is held low.
+        unsafe {
+            let (mut own, mut low, mut sid) = (null_mut(), null_mut(), null_mut());
+            let rights = TOKEN_DUPLICATE | TOKEN_QUERY;
+            assert_ne!(OpenProcessToken(GetCurrentProcess(), rights, &mut own), 0);
+            let (level, kind) = (SecurityImpersonation, TokenImpersonation);
+            let copied = DuplicateTokenEx(own, TOKEN_ALL_ACCESS, null(), level, kind, &mut low);
+            assert_ne!(copied, 0);
+            assert_ne!(
+                ConvertStringSidToSidW(wide("S-1-16-4096").as_ptr(), &mut sid),
+                0
+            );
+            // SE_GROUP_INTEGRITY
+            let label = TOKEN_MANDATORY_LABEL {
+                Label: SID_AND_ATTRIBUTES {
+                    Sid: sid,
+                    Attributes: 0x20,
+                },
+            };
+            let size = size_of_val(&label) as u32;
+            let set = SetTokenInformation(low, TokenIntegrityLevel, from_ref(&label).cast(), size);
+            assert_ne!(set, 0);
+            assert_ne!(ImpersonateLoggedOnUser(low), 0);
+            let done = what();
+            assert_ne!(RevertToSelf(), 0);
+            LocalFree(sid);
+            CloseHandle(low);
+            CloseHandle(own);
+            done
+        }
+    }
+
+    #[tokio::test]
+    async fn a_program_that_is_held_low_cant_keep_it_busy() {
+        let name = format!(r"\\.\pipe\sidegrid-test-low-{}", std::process::id());
+        let _pipe = create(&name).expect("a pipe");
+        let open = || {
+            let name = wide(&name);
+            // SAFETY: the name outlives the call, and the handle is closed.
+            unsafe {
+                let how = OPEN_EXISTING;
+                let handle =
+                    CreateFileW(name.as_ptr(), GENERIC_READ, 0, null(), how, 0, null_mut());
+                let error = io::Error::last_os_error();
+                if handle == INVALID_HANDLE_VALUE {
+                    return Err(error.raw_os_error());
+                }
+                CloseHandle(handle);
+                Ok(())
+            }
+        };
+        assert_eq!(held_low(open), Err(Some(ERROR_ACCESS_DENIED as i32)));
+        assert_eq!(open(), Ok(()));
+    }
 
     #[test]
     fn never_somebodys_own_in_a_test_or_a_try() {

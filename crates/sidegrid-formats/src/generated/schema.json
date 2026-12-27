@@ -2678,6 +2678,29 @@
           "minLength": 1,
           "maxLength": 400
         },
+        "taken": {
+          "type": "object",
+          "title": "TakenFrom",
+          "description": "With page: Rust Panel took it over from Sidegrid's own window on this monitor. Sidegrid writes it, to offer the way back.",
+          "properties": {
+            "monitor": {
+              "type": "string",
+              "description": "The name Windows gives it.",
+              "maxLength": 200
+            },
+            "path": {
+              "type": "string",
+              "description": "Windows' own path of it.",
+              "minLength": 1,
+              "maxLength": 400
+            }
+          },
+          "required": [
+            "monitor",
+            "path"
+          ],
+          "additionalProperties": false
+        },
         "screen": {
           "$ref": "#/$defs/PartName",
           "description": "What it shows. Left out: the one the settings say."

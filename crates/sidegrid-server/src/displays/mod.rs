@@ -164,6 +164,7 @@ pub fn to_page(display: &mut Map<String, Value>) {
     display.insert("kind".into(), "page".into());
     display.remove("monitor");
     display.remove("path");
+    display.remove("taken");
 }
 
 /// Whether this one is a window on the monitor with this path.
@@ -471,7 +472,11 @@ impl Displays {
             let is_it = |d: &&mut Value| id_of(d) == id && has_window_on(d, path);
             let own = all.iter_mut().find(is_it);
             if let Some(own) = own.and_then(Value::as_object_mut) {
+                let monitor = own.get("monitor").cloned().unwrap_or_default();
+                let path = own.get("path").cloned().unwrap_or_default();
                 to_page(own);
+                // For the way back, when that program doesn't show it any more.
+                own.insert("taken".into(), json!({ "monitor": monitor, "path": path }));
                 own.remove("key");
                 if let Some(hash) = hash {
                     own.insert("key".into(), hash.into());
@@ -489,12 +494,14 @@ impl Displays {
         Ok(())
     }
 
-    /// The other way round: a window on this monitor, for which the app gets a key by itself. Gives the hash of the one before.
+    /// The other way round: a window on this monitor, for which the app gets a key by itself. Gives the hash of the one before. With `hash` only
+    /// while that is the key it has: somebody else can have been let in as this display since.
     pub fn page_to_window(
         &self,
         id: &str,
         monitor: &str,
         path: &str,
+        hash: Option<&str>,
     ) -> Result<Option<String>, NotIn> {
         let _files = lock(&self.files);
         let before = Mutex::new(None);
@@ -502,12 +509,14 @@ impl Displays {
             if all.iter().any(|d| has_window_on(d, path)) {
                 return;
             }
-            let is_it = |d: &&mut Value| id_of(d) == id && d["kind"] != "window";
+            let is_same = |d: &Value| hash.is_none_or(|hash| d["key"] == hash);
+            let is_it = |d: &&mut Value| id_of(d) == id && d["kind"] != "window" && is_same(d);
             let own = all.iter_mut().find(is_it);
             if let Some(own) = own.and_then(Value::as_object_mut) {
                 own.insert("kind".into(), "window".into());
                 own.insert("monitor".into(), monitor.into());
                 own.insert("path".into(), path.into());
+                own.remove("taken");
                 *lock(&before) = own.remove("key");
             }
         })?;

@@ -7,8 +7,10 @@ copy of it.
 ## Rules
 
 - A message is one line of JSON that ends with `\n`, at most 16 KiB with it. Fields that aren't known are left alone.
-- Only the user's own programs get at a pipe, nobody over the network, and there is one end of it that is never closed. Before anything is
+- Only the user's own programs get at a pipe, nobody over the network, and there is one end of it that is never closed. The rule of each is
+  `D:P(A;;GA;;;SY)(A;;GRGW;;;<user>)S:(ML;;NWNR;;;ME)`. Without `NR` a program of low integrity could open it to read, and keep it busy. Before anything is
   read or said, each side looks which program is at the other end, and ends it without a word when it isn't the right one.
+- The times count from the answer they follow, whatever is asked meanwhile.
 - The client says `hello` first, then the server does. With another `protocol` nothing more is said.
 - Then the client asks, one thing at a time, and each has one answer. `no` says why not: `busy` (ask again soon), `not-there`,
   `not-closed`, `changed`, `unknown` (a later version asks that), `failed`, which is also what any other word means.
@@ -25,7 +27,7 @@ copy of it.
 | `which` | For each of at most 64 hashes of keys (`sha256:` and the hex of it) the display that has it, or null. |
 | `let-go` | The window on this monitor is closed. With the port and the key that the display has once it is `taken`: the page is `http://localhost:<port>/#<key>`. Until then the key is good for nothing. Takes up to 10 s. |
 | `taken` | The display is a page from here on, and the key counts. Within 10 s of `let-go`, on the same connection. |
-| `back` | The panel didn't come after all and is closed: the display is a window on its monitor again. Within 60 s of `taken`, on the same connection. |
+| `back` | The panel didn't come after all and is closed: the display is a window on its monitor again. Within 60 s of `taken`, on the same connection. `changed` when it is no longer the one that was taken. |
 
 Rust Panel keeps the key before it says `taken`, and opens its panel after the answer. When the connection ends anywhere after `let-go`, it opens
 nothing before it has asked `whose`: with `page` the key it kept counts, with `window` Sidegrid's window is back by itself.
@@ -40,3 +42,6 @@ nothing before it has asked `whose`: with `page` the key it kept counts, with `w
 
 When the connection ends after `let-go` without `taken`, Rust Panel asks `whose`, again as long as it is `busy` or nobody answers: with `page` it
 shows its panel again, with the address it had, and with `window` it stays off.
+
+It asks `whose` also before it opens a panel of a display of Sidegrid's at its own start: the user can have put the display back in a window
+while Rust Panel was away.

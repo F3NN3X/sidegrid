@@ -10,7 +10,7 @@ use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::windows::named_pipe::NamedPipeServer;
 use tokio::sync::OwnedMutexGuard;
-use tokio::time::sleep;
+use tokio::time::{Instant, sleep};
 
 /// How often it is tried again when somebody else has the name.
 const TAKEN: Duration = Duration::from_secs(30);
@@ -73,6 +73,8 @@ struct Held {
     key: String,
     /// None once it is taken.
     away: Option<Away>,
+    /// When it is over, whatever is asked until then.
+    until: Instant,
     _turn: OwnedMutexGuard<()>,
 }
 
@@ -86,12 +88,9 @@ async fn talk<P: AsyncRead + AsyncWrite + Unpin>(shared: &Arc<Shared>, pipe: P) 
     }
     let mut held: Option<Held> = None;
     loop {
-        let patience = match &held {
-            None => NEXT,
-            Some(held) if held.away.is_some() => TAKES,
-            Some(_) => OPENS,
-        };
-        let ask: Ask = them.next(patience).await?;
+        let next = Instant::now() + NEXT;
+        let until = held.as_ref().map_or(next, |held| held.until);
+        let ask: Ask = them.next_until(until).await?;
         let answer = answer(shared, &mut held, ask).await;
         them.say(&answer.unwrap_or_else(Answer::No)).await?;
     }
@@ -119,14 +118,17 @@ async fn answer(shared: &Arc<Shared>, held: &mut Option<Held>, ask: Ask) -> Resu
             });
             taken.await.ok_or(No::Changed)?;
             held.away = None;
+            held.until = Instant::now() + OPENS;
             Ok(Answer::Done {})
         }
         Ask::Back { display } => {
             let is_it = |held: &mut Held| held.display == display && held.away.is_none();
             let held = held.take_if(is_it).ok_or(No::NotThere)?;
             let Monitor { title, path } = held.monitor.clone();
+            let hash = keys::hash(&held.key);
             let back = write(shared, move |shared| {
-                shared.displays.page_to_window(&display, &title, &path)
+                let displays = &shared.displays;
+                displays.page_to_window(&display, &title, &path, Some(&hash))
             });
             back.await.ok_or(No::Changed)?;
             Ok(Answer::Done {})
@@ -198,6 +200,7 @@ async fn let_go(shared: &Arc<Shared>, display: String, monitor: &str) -> Result<
         monitor,
         key,
         away: Some(away),
+        until: Instant::now() + TAKES,
         _turn: turn,
     })
 }

@@ -4633,6 +4633,7 @@ export interface Display {
    * With window: Windows' own path of that monitor. Two of the same make have the same name, and this tells them apart. Left out: the only monitor with that name.
    */
   path?: string;
+  taken?: TakenFrom;
   screen?: PartName;
   page?: Id;
   /**
@@ -4707,6 +4708,19 @@ export interface Display {
    * What its address is recognised by. Never shown again. Left out: none, so it is known by its name.
    */
   key?: string;
+}
+/**
+ * With page: Rust Panel took it over from Sidegrid's own window on this monitor. Sidegrid writes it, to offer the way back.
+ */
+export interface TakenFrom {
+  /**
+   * The name Windows gives it.
+   */
+  monitor: string;
+  /**
+   * Windows' own path of it.
+   */
+  path: string;
 }
 /**
  * Dims when nobody has touched it. Left out: it does not dim.

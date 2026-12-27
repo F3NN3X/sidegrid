@@ -309,6 +309,7 @@ pub fn keep(app: &AppHandle) {
     let mut before: Option<(HashMap<Choice, bool>, Option<u16>)> = None;
     let mut wait = Duration::ZERO;
     let mut together: Option<Together> = None;
+    let mut is_quiet = false;
     loop {
         {
             let woken = lock(&displays.woken);
@@ -341,10 +342,12 @@ pub fn keep(app: &AppHandle) {
         }
         // Said before anything opens, so whoever waits for a window to be gone hears of each one there is.
         let there = there(app, &displays);
-        let is_said = is_needed || !there.is_empty();
-        let away = run.as_ref().filter(|_| is_said);
-        let away = away.map(|run| running::windows(run, &there));
-        let away = away.unwrap_or_default();
+        let has_none = !is_needed && there.is_empty();
+        let asked = run.as_ref().filter(|_| !(has_none && is_quiet));
+        let said = asked.and_then(|run| running::windows(run, &there));
+        // That there is none is said once more, until the server has heard it.
+        is_quiet = has_none && (is_quiet || said.is_some());
+        let away = said.unwrap_or_default();
         for id in &away {
             wait = SOON;
             lock(&displays.open).remove(id);

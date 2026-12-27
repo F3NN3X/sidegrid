@@ -84,6 +84,10 @@ impl Shown {
         is_fresh && windows.any(|one| one.is_seen && one.display == display)
     }
 
+    fn count(&self) -> u64 {
+        lock(&self.now).count
+    }
+
     /// Whether no window may open for it now.
     pub fn is_away(&self, display: &str) -> bool {
         lock(&self.now).away.contains(display)

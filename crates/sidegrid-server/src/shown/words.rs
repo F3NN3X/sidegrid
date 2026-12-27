@@ -4,7 +4,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
-use tokio::time::timeout;
+use tokio::time::{Instant, timeout, timeout_at};
 
 pub const PROTOCOL: u32 = 1;
 /// A line is never longer.
@@ -159,7 +159,15 @@ impl<P: AsyncRead + AsyncWrite + Unpin> Lines<P> {
 
     /// The next line. None when there is none within this time, or when it is too long or not understood: nothing more is said then.
     pub async fn next<T: DeserializeOwned>(&mut self, within: Duration) -> Option<T> {
-        let line = timeout(within, self.line()).await.ok()??;
+        self.next_until(Instant::now() + within).await
+    }
+
+    /// The same until then. A line that is there already is none any more after that.
+    pub async fn next_until<T: DeserializeOwned>(&mut self, end: Instant) -> Option<T> {
+        if Instant::now() >= end {
+            return None;
+        }
+        let line = timeout_at(end, self.line()).await.ok()??;
         serde_json::from_slice(&line).ok()
     }
 

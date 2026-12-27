@@ -100,9 +100,9 @@ pub fn window_key(run: &Run, id: &str) -> Result<String, String> {
     key.ok_or_else(|| format!("the server gives it no key ({})", reply.status))
 }
 
-/// Says which displays have a window, and whether each is on its monitor. Which of them may have none now: none when the server doesn't say,
+/// Says which displays have a window, and whether each is on its monitor. Which of them may have none now. None when the server doesn't say,
 /// and then it gives no key either.
-pub fn windows(run: &Run, windows: &[(String, bool)]) -> Vec<String> {
+pub fn windows(run: &Run, windows: &[(String, bool)]) -> Option<Vec<String>> {
     let token = format!("Bearer {}", run.token);
     let headers = [("Authorization", token.as_str())];
     let one = |(display, seen): &(String, bool)| json!({ "display": display, "seen": seen });
@@ -111,11 +111,10 @@ pub fn windows(run: &Run, windows: &[(String, bool)]) -> Vec<String> {
     let body = json!({ "app": std::process::id(), "number": number, "windows": all }).to_string();
     let path = "/api/windows";
     let reply = client::ask(run.port, "PUT", path, &headers, body.as_bytes(), SAYS);
-    let reply = reply.ok().filter(|reply| reply.status == 200);
-    let said = reply.and_then(|reply| serde_json::from_slice::<Value>(&reply.body).ok());
-    let away = said.as_ref().and_then(|said| said["away"].as_array());
-    let away = away.into_iter().flatten().filter_map(Value::as_str);
-    away.map(str::to_string).collect()
+    let reply = reply.ok().filter(|reply| reply.status == 200)?;
+    let said: Value = serde_json::from_slice(&reply.body).ok()?;
+    let away = said["away"].as_array()?.iter().filter_map(Value::as_str);
+    Some(away.map(str::to_string).collect())
 }
 
 /// Asks the server to stop, and ends it when it doesn't.

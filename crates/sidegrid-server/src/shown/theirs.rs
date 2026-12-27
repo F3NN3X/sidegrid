@@ -1,8 +1,9 @@
 //! The other end: which displays Rust Panel shows, and how one of them gets a window of Sidegrid's own instead.
-use super::words::{AskThem, Hello, Lines, No, Panel, TheirAnswer};
+use super::words::{AskThem, Hello, Lines, Monitor, No, Panel, TheirAnswer};
 use super::write;
 use crate::displays::{Displays, has_window_on};
 use crate::http::Shared;
+use serde_json::Value;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::net::windows::named_pipe::{ClientOptions, NamedPipeClient};
@@ -74,6 +75,15 @@ impl Them {
     }
 }
 
+/// Whether another window belongs there. One of an old version has only the name of its monitor.
+fn may_have_window_on(display: &Value, monitor: &Monitor) -> bool {
+    let text = |name: &str| display[name].as_str().unwrap_or_default();
+    let name = text("monitor");
+    let is_named =
+        text("path").is_empty() && !name.is_empty() && name.eq_ignore_ascii_case(&monitor.title);
+    has_window_on(display, &monitor.path) || display["kind"] == "window" && is_named
+}
+
 fn is_page(displays: &Displays, id: &str) -> bool {
     let all = displays.all();
     all.iter().any(|d| d["id"] == id && d["kind"] != "window")
@@ -100,7 +110,7 @@ pub async fn take(shared: &Arc<Shared>, panel: &str, display: &str) -> Result<()
     let found = found.filter(|_| is_page(&shared.displays, display));
     let monitor = found.ok_or(NotTaken::NotThere)?.monitor;
     let all = shared.displays.all();
-    if all.iter().any(|d| has_window_on(d, &monitor.path)) {
+    if all.iter().any(|d| may_have_window_on(d, &monitor)) {
         return Err(NotTaken::Full);
     }
     let let_go = AskThem::LetGo {
@@ -115,14 +125,16 @@ pub async fn take(shared: &Arc<Shared>, panel: &str, display: &str) -> Result<()
     }
     let (id, path) = (display.to_string(), monitor.path.clone());
     let title = monitor.title;
+    // What the app said until now can be of a window that it had long ago: it says nothing more once no display is one.
+    let before = shared.shown.count();
     let written = write(shared, move |shared| {
-        shared.displays.page_to_window(&id, &title, &path)
+        shared.displays.page_to_window(&id, &title, &path, None)
     });
     // The key of the address that Rust Panel has.
     let key = written.await.ok_or(NotTaken::NotOpened)?;
     let is_there = |now: &super::Now| {
         let mut windows = now.windows.iter();
-        windows.any(|one| one.is_seen && one.display == display)
+        now.count > before && windows.any(|one| one.is_seen && one.display == display)
     };
     if shared.shown.until(OPENS, is_there).await {
         let panel = panel.to_string();

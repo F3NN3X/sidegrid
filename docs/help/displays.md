@@ -55,6 +55,10 @@ If you want both, press **It is meant so**. It isn't said again for these two on
 
 To see it, Sidegrid reads the settings of Rust Panel on this PC while Screens is open. It takes from them only which address is on which monitor, and never changes them. It says nothing of a floating panel, or of one whose address has no key in it.
 
+### When Rust Panel took a display over
+
+Rust Panel can show a display in the place of Sidegrid's own window. When Rust Panel is closed, nothing shows that display. Its card says **Not open in Rust Panel** then. Press the card, and under **Where it is** press **Show it with Sidegrid**: its window is back on the same monitor.
+
 ## In a browser
 
 1. Press **Add a display**, then **A browser or another device**. It says which address to open.

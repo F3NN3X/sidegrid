@@ -11,11 +11,13 @@ import type { Moved } from "./fits.tsx";
 import type { Instead } from "./instead.ts";
 import { InsteadNote } from "./instead-note.tsx";
 import { OnMonitor } from "./monitor.tsx";
+import { TakenNote } from "./taken-note.tsx";
 import styles from "./window.module.css";
 
 interface Props {
   own: Display;
   isPaired: boolean;
+  isOpen: boolean;
   file: Doc<Displays>;
   /** The monitor that may be there in place of its own. */
   instead?: Instead;
@@ -24,7 +26,7 @@ interface Props {
 }
 
 /** Where a display is: a window of the app on one of the monitors, or a page. */
-export function Where({ own, isPaired, file, instead, onNotInstead, onMoved }: Props) {
+export function Where({ own, isPaired, isOpen, file, instead, onNotInstead, onMoved }: Props) {
   const [changes, setChanges] = useState<"monitor" | "program">();
   const close = () => setChanges(undefined);
   const isWindow = own.kind === "window";
@@ -36,7 +38,10 @@ export function Where({ own, isPaired, file, instead, onNotInstead, onMoved }: P
           {instead && <InsteadNote instead={instead} file={file} onNo={onNotInstead} onMoved={onMoved} />}
         </>
       ) : (
-        <span className={styles.lead}>A page in a browser or in another program.</span>
+        <>
+          <span className={styles.lead}>A page in a browser or in another program.</span>
+          {own.taken && !isOpen && <TakenNote own={own} taken={own.taken} file={file} />}
+        </>
       )}
       <Buttons>
         <Button onClick={() => setChanges("monitor")}>
