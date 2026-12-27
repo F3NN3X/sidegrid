@@ -26,7 +26,7 @@ Choose it, and look on the right.
 
 - **Presets** are ready-made ways to show it. Choose one first, and change the rest after.
 - **Settings** are what this widget asks. They are listed for each in [Widgets](widgets.md).
-- **Title** and **Icon** are at the top of the card. What is grey in **Title** stands there by itself, and with **None** the widget has no such line until you type one. Take all letters of the title away, and the card has none.
+- **Title** and **Icon** are at the top of the card. What is grey in **Title** stands there by itself, and with **None** the widget has no such line until you type one. Take all letters of the title away, and the card has none. On a very small card, where nothing else would have room beside it, a title isn't shown, and a line under it says so.
 - **Opens by itself** is there for a widget that shows more about something when it happens, such as a drive that gets too hot. Each of these has a switch, and it is only about this card.
 - **Tap, hold and swipe** is what a finger on the whole card does. With a swipe of its own, a swipe that begins on it doesn't turn the page.
 - **Look of the card** has its colours, how much shows through it and how large its content is, only for this one. **Picture behind it** is in [Backgrounds and pictures](backgrounds.md#behind-one-card).

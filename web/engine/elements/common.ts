@@ -16,9 +16,16 @@ export const lastWord = (name: string) => {
   return word.charAt(0).toUpperCase() + word.slice(1);
 };
 
-/** What one reads as one sign can be several of them, such as a flag, or a letter with its accent. */
-const signs = new Intl.Segmenter();
-const firstOf = (word: string) => [...signs.segment(word)][0]?.segment ?? "";
+/**
+ * What one reads as one sign can be several of them, such as a flag, or a letter with its accent. A browser that is too old to know gives
+ * the first of them.
+ */
+const firstOf = (word: string) => {
+  const [sign = ""] = word;
+  if (typeof Intl.Segmenter !== "function") return sign;
+  for (const { segment } of new Intl.Segmenter().segment(word)) return segment;
+  return sign;
+};
 
 /** Of a name, the first letters of its first two words. */
 export const lettersOf = (name: string) => name.trim().split(/\s+/).slice(0, 2).map(firstOf).join("").toUpperCase();

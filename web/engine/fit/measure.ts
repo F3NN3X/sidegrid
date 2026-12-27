@@ -13,10 +13,10 @@ export const HEADING = "heading";
 const GIVEN = ":is(.span, .place)";
 
 /**
- * The number of a title that somebody gave a widget without a line for one. The little extras of the widget go before it, and it goes before
- * what the widget is about. No widget has a number in halves.
+ * The number of a title that somebody gave a widget without a line for one. It goes last, and never to make room for a part: only where
+ * nothing of the widget would be left beside it. No widget has a number below 1.
  */
-export const TITLE = 5.5;
+export const TITLE = 0;
 
 export interface Parts {
   /** The numbers of what has gone from the start. */
@@ -115,9 +115,13 @@ export function cutOff(text: HTMLElement): number {
   }
   inside.selectNodeContents(text);
   const { right, width } = text.getBoundingClientRect();
+  // What isn't drawn isn't cut.
+  if (width === 0 && text.getClientRects().length === 0) return 0;
+  // The dots come before the room that a chip has beside its letters.
+  const pad = text.matches("[data-part=chip]") ? Number.parseFloat(getComputedStyle(text).paddingRight) : 0;
   // The page can be drawn smaller than it is. The other width is in whole px, so less than one between them is nothing.
   const zoom = Math.abs(text.offsetWidth - width) < 1 ? 1 : text.offsetWidth / width;
-  const off = (inside.getBoundingClientRect().right - right) * zoom;
+  const off = (inside.getBoundingClientRect().right - right) * zoom + pad;
   return off > 0.02 ? off : 0;
 }
 const isCut = (text: HTMLElement) => cutOff(text) > 0;
@@ -284,6 +288,18 @@ export const placesLost = ({ lists }: Parts, rows: number[]) =>
       items.filter((item) => [...item.querySelectorAll<HTMLElement>(".text")].some(isCut)).length
     );
   }, 0);
+
+/** Whether something of the widget can be seen beside its title line and the word for how many more there are. */
+export function hasContent({ body }: Parts): boolean {
+  const { bottom } = body.getBoundingClientRect();
+  return [...body.querySelectorAll(":not(.heading, .heading *, .more, .more *, svg *)")].some((node) => {
+    if (node.childElementCount > 0 && !node.matches("svg")) return false;
+    const box = node.getBoundingClientRect();
+    // The line of a text is higher than its letters, so it can reach a little below.
+    const isOn = bottom - box.top > box.height / 2;
+    return box.width > 2 && box.height > 2 && isOn && node.checkVisibility();
+  });
+}
 
 /** Of a text that is cut, less than this part says nothing any more. */
 const LEAST_SEEN = 1 / 3;

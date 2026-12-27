@@ -40,12 +40,12 @@
 - "Content size" of a card goes up to 200 %. Above 100 % it is larger as far as the card has room: nothing goes for it any more, and no text gets smaller or is cut. What is drawn beside the text, such as a gauge or a bar, can get smaller. A card that is full stays as it is.
 - A card that is see-through can blur what is behind it: in Edit, under Shape and drawing. It takes the graphics card more work where the background moves.
 - "Blur" of a display, under Screens, switches it off for all that has it: alerts, the island, and cards, also those of a theme with frosted glass. It was called "Blur behind an alert", and frosted cards stayed.
-- A title that you give a card takes nothing of the widget any more. Buttons, Pages and Calendar lost their keys and days, and others moved to the top. Where there is no room for a title it isn't there.
+- A title that you give a card takes nothing of the widget any more. Buttons, Pages and Calendar lost their keys and days, and others moved to the top. The title stays as long as anything of the widget has room under it. Where nothing would, the title isn't shown, and Edit says so beside it.
 - The name inside a gauge is no longer cut at both ends: one that is too long ends with "…".
-- Agenda on a narrow, tall card has two lines for each appointment, and Drives on a tall card has a large bar and the temperature for each drive. Their lists were tiny there. The table is still there, under Arrangement.
+- Agenda on a narrow, tall card has two lines for each appointment, and Drives on a tall card has a wide bar and the temperature for each drive, and a row for every drive the table had one for. Their lists were tiny there. The table is still there, under Arrangement, and Drives keeps it when it shows how each drive is formatted.
 - Frame rate and What holds it back say only "No game is running" when that is all. The widgets that need a sensor program name Rust Panel or InfoPanel 2.
 - Countdown says the year of a day that is far away.
-- In Edit, the pictures of the presets have made-up values while a widget has nothing to show. Two presets that looked like another one are gone: Tiles of Values, and All about one drive of Drive health. Cards that use them stay as they are.
+- In Edit, the pictures of the presets have made-up values while a widget has nothing to show, and say "Example values". Two presets that looked like another one are gone: Tiles of Values, and All about one drive of Drive health. Cards that use them stay as they are.
 - The screen Starter has its row of values at the foot, so the island no longer covers one of their names.
 - Whoever makes widgets: `tint` on a text takes a colour from the data, `foot` on a `repeat` begins at the foot, and `letters` on a `lamp` makes a badge of a name. `decides` works out one word by conditions, which can have to last, and `held` on `blocks` shows what conditions said. `range` can have a `mark`, and without `within` it lies on the scale of its values.
 - Whoever makes screens: `blur` in the `look` of a card, `scale` up to 2, and the command `audio.settings`.

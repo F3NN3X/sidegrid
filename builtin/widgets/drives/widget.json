@@ -86,7 +86,8 @@
   "pick": [
     { "below": { "width": 330, "height": 400 }, "if": { "value": "set.view", "is": "list" }, "use": "small" },
     { "below": { "height": 400 }, "if": { "value": "set.view", "is": "list" }, "use": "view" },
-    { "if": { "value": "set.view", "is": "list" }, "use": "tall" },
+    { "if": { "all": [{ "value": "set.view", "is": "list" }, "!set.format"] }, "use": "tall" },
+    { "if": { "value": "set.view", "is": "list" }, "use": "view" },
     { "if": { "value": "set.view", "is": ["bars", "blocks"] }, "use": "rows" },
     { "below": { "height": 150 }, "if": { "value": "set.view", "is": "one" }, "use": "small-one" },
     { "below": { "width": 260 }, "if": { "value": "set.view", "is": "one" }, "use": "small-one" },
@@ -351,25 +352,25 @@
           "empty": "No drive to show",
           "grow": 1,
           "fill": true,
-          "gap": 10,
+          "gap": 0,
           "as": {
             "row": [
               {
                 "row": [
                   {
                     "image": "set.icons.{item.key}.picture",
-                    "size": "M",
+                    "size": "S",
                     "ratio": "1/1",
                     "if": "set.icons.{item.key}.picture"
                   },
                   {
                     "symbol": "{set.icons.{item.key}.icon}",
-                    "size": "M",
+                    "size": "S",
                     "if": { "all": ["set.icons.{item.key}.icon", "!set.icons.{item.key}.picture"] }
                   },
                   {
                     "symbol": "disk",
-                    "size": "M",
+                    "size": "S",
                     "if": { "all": ["!set.icons.{item.key}.icon", "!set.icons.{item.key}.picture"] }
                   }
                 ],
@@ -404,9 +405,9 @@
                     ],
                     "gap": 10
                   },
-                  { "bar": "item.load", "size": "M", "id": "bar", "optional": "Bar", "drop": 2 }
+                  { "bar": "item.load", "size": "S", "id": "bar", "optional": "Bar", "drop": 2 }
                 ],
-                "gap": 4,
+                "gap": 1,
                 "grow": 1,
                 "justify": "center"
               },

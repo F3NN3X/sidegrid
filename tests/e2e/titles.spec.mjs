@@ -67,3 +67,29 @@ for (const [size, height] of [
       await pc.remove();
     }
   });
+
+test("a title stays on a small card as long as something of the widget has room under it", async ({ page }) => {
+  const cards = [
+    { id: "a", widget: "sidegrid/value", at: [0, 0, 1, 1], title: "Mine", settings: { value: "made.one" } },
+  ];
+  const small = {
+    ...screenOf({}, 126),
+    size: { width: 166, height: 126 },
+    grid: { columns: 1, rows: 1, gap: 8, pad: 8 },
+  };
+  const pc = await madeUpDisplay({
+    screen: { ...small, pages: [{ id: "one", title: "One", cards }] },
+    widgets: { "sidegrid/value": built("value") },
+    known: { "made.one": { unit: "%", max: 100 } },
+    values: { "made.one": 42 },
+  });
+  try {
+    await page.setViewportSize(small.size);
+    await page.goto(pc.address);
+    await expect(page.locator(".body[data-titled][data-fitted]")).toHaveCount(1);
+    await expect(titles(page)).toHaveText(["Mine"]);
+    await expect(page.locator('[data-part="number"]:visible').first()).toHaveText("42");
+  } finally {
+    await pc.remove();
+  }
+});

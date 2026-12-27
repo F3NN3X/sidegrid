@@ -10,6 +10,7 @@ import {
   cutsIn,
   fewerAcross,
   HEADING,
+  hasContent,
   holderOf,
   holdsSize,
   isLabel,
@@ -66,6 +67,12 @@ export interface Answer {
   isTooSmall?: boolean;
   /** It is still looked for. Until it is found, a message takes one line, however long it is. */
   isSought?: boolean;
+}
+
+/** What is told of a card when its size is found. `isUntitled`: the title that somebody gave it has no room. */
+export interface Fitted {
+  isTooSmall: boolean;
+  isUntitled: boolean;
 }
 
 /** Numbers follow the size, text about half of it and headings less. When it's tight, text gives first: the sheets have its least. */
@@ -126,7 +133,7 @@ export function put(parts: Parts, answer: Answer) {
   mark(body, "data-too-small", isTooSmall ? "" : undefined);
   mark(body, "data-sought", isSought ? "" : undefined);
   // For whoever shows the stage, such as an editor.
-  const detail = { isTooSmall: isTooSmall === true };
+  const detail: Fitted = { isTooSmall: isTooSmall === true, isUntitled: gone.includes(TITLE) };
   if (!isSought) body.dispatchEvent(new CustomEvent("sidegrid-fitted", { detail, bubbles: true, composed: true }));
 }
 
@@ -228,7 +235,7 @@ const isListOf = (node: Element, name: Element) => {
  */
 function mended(parts: Parts, answer: Answer, rows: number[]): Mended | undefined {
   const { size, gone, small } = answer;
-  const drops = parts.drops.filter(([order]) => !gone.includes(order));
+  const drops = parts.drops.filter(([order]) => order !== TITLE && !gone.includes(order));
   const { body, leastRows } = parts;
   const lacks = inAll([...lacksIn(parts, true), ...shortIn(parts, rows)], body, {
     rows: leastRows,
@@ -327,16 +334,17 @@ function* mend(
  * what the widget is made for.
  */
 export function* find(body: HTMLElement, scale: number, isSmall: boolean | undefined): Generator<void, Answer> {
-  const usual = yield* findAt(body, Math.min(scale, 1), isSmall);
+  const usual = yield* findUsual(body, Math.min(scale, 1), isSmall);
   if (scale <= 1 || usual.isTooSmall) return usual;
-  const parts = partsIn(body);
+  // Whether there is room for its title is known by now, so each size is looked for once.
+  const parts = { ...partsIn(body), gone: usual.gone.filter((order) => order === TITLE) };
   put(parts, usual);
   yield;
   const had = seenIn(parts);
   yield;
   // What was asked for, or as near to it as there is room.
   for (const wanted of [scale, ...LESS.filter((less) => less < scale)]) {
-    const answer = yield* findAt(body, wanted, isSmall);
+    const answer = yield* findOf(parts, wanted, isSmall);
     if (answer.isTooSmall) continue;
     put(parts, answer);
     yield;
@@ -372,13 +380,24 @@ function isLargerIn(now: ReturnType<typeof seenIn>, had: ReturnType<typeof seenI
   return grown.every((one) => one > SAME) && grown.some((one) => one > by);
 }
 
-/** Where the title that somebody gave it has no room, the rest is as it would be without one. */
-function* findAt(body: HTMLElement, scale: number, isSmall: boolean | undefined): Generator<void, Answer> {
+/** The title that somebody gave it stays, with less or smaller parts under it, unless nothing of the widget is left there. */
+function* findUsual(body: HTMLElement, scale: number, isSmall: boolean | undefined): Generator<void, Answer> {
   const parts = partsIn(body);
   const answer = yield* findOf(parts, scale, isSmall);
   const isTitled = parts.drops.some(([order]) => order === TITLE);
-  const isPressed = answer.isTooSmall || (answer.gone.includes(TITLE) && answer.gone.length > 1);
-  return isTitled && isPressed ? yield* findOf({ ...parts, gone: [TITLE] }, scale, isSmall) : answer;
+  if (!isTitled || !(yield* isEmptied(parts, answer))) return answer;
+  const untitled = yield* findOf({ ...parts, gone: [TITLE] }, scale, isSmall);
+  return (yield* isEmptied(parts, untitled)) ? answer : untitled;
+}
+
+/** Whether nothing can be seen under its title, or not all places of a field, such as the days of a month. */
+function* isEmptied(parts: Parts, answer: Answer): Generator<void, boolean> {
+  if (answer.isTooSmall) return true;
+  put(parts, answer);
+  yield;
+  const isLost = placesLost(parts, answer.rows) > 0 || !hasContent(parts);
+  yield;
+  return isLost;
 }
 
 function* findOf(parts: Parts, scale: number, isSmall: boolean | undefined): Generator<void, Answer> {

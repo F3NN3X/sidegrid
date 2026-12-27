@@ -95,7 +95,12 @@
             {
               "cell": {
                 "col": [
-                  { "text": "{item.day:day} {item.day:daynumber}", "style": "label" },
+                  {
+                    "text": "{item.day:day} {item.day:daynumber}",
+                    "style": "label",
+                    "id": "day",
+                    "optional": "Day"
+                  },
                   {
                     "row": [
                       { "text": "{item.start}", "if": "!item.allday" },
@@ -104,9 +109,7 @@
                   }
                 ],
                 "gap": 2
-              },
-              "id": "day",
-              "optional": "Day"
+              }
             },
             {
               "cell": {

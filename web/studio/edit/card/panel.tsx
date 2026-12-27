@@ -21,6 +21,7 @@ import { BehindCard } from "../background/behind-card.tsx";
 import { type Editing, titleOf, wrongOn } from "../editing.ts";
 import { boxOf } from "../pinned/items.ts";
 import { Where } from "../pinned/where.tsx";
+import { useUntitled } from "../place/untitled.ts";
 import { Gone } from "../several/gone.tsx";
 import { State } from "../several/state.tsx";
 import { onCard, orNone, put } from "./changes.ts";
@@ -197,7 +198,12 @@ function Presets({ widget, ...props }: ComponentProps<typeof Pictures> & { widge
     [needs, names],
   );
   const isEmpty = useRead(read);
-  return <Pictures {...props} known={isEmpty ? props.known : undefined} />;
+  return (
+    <>
+      <Pictures {...props} known={isEmpty ? props.known : undefined} />
+      {isEmpty && <p className={styles.example}>Example values</p>}
+    </>
+  );
 }
 
 /** What was chosen and the widget doesn't ask for: of another version of it. It is kept, and only the user takes it away. */
@@ -244,10 +250,16 @@ function useOwnTitle({ card, widget, box: { width, height } }: Omit<HeadingProps
 function Heading({ card, widget, setCard, box }: HeadingProps) {
   const usual = useOwnTitle({ card, widget, box });
   const { title, icon } = card;
+  const isUntitled = useUntitled(card.id) && Boolean(title);
   const back = (key: "title" | "icon") => () => setCard((now) => put(now, key, undefined));
   return (
     <>
-      <Line isWide label="Title" onReset={title === undefined ? undefined : back("title")}>
+      <Line
+        isWide
+        label="Title"
+        hint={isUntitled ? "Not shown: the card has no room for it." : undefined}
+        onReset={title === undefined ? undefined : back("title")}
+      >
         <Draft
           value={title ?? ""}
           placeholder={title === "" ? "None" : (usual ?? "None")}

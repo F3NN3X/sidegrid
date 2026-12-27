@@ -1,3 +1,10 @@
+/* Under the pictures of the presets. */
+.example {
+  margin: 0;
+  color: var(--dim);
+  font-size: 12px;
+}
+
 /* Stays under the head: what caused it can be far down. */
 .wrong {
   position: sticky;

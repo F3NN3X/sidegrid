@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { DeskApi } from "../desk/api.ts";
 
 /** What the engine tells of each card when it has found its size, and when it has none: see engine/fit/card.ts. */
-const FITTED = "sidegrid-fitted";
+export const FITTED = "sidegrid-fitted";
 
 /** The cards that can't show anything in the room they have, by the word of who draws them. `told` hears each time what is known of one. */
 export function useTooSmall(

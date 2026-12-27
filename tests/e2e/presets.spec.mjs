@@ -2,9 +2,11 @@ import { expect, test } from "@playwright/test";
 import { giveToken, ownServer } from "./server.mjs";
 
 let server;
-test.beforeAll(() => {
+let token;
+test.beforeAll(async () => {
   test.setTimeout(600_000);
   server = ownServer("clock");
+  token = await server.start();
 });
 test.afterAll(() => server?.remove());
 
@@ -55,7 +57,6 @@ const CARDS = [
 ];
 
 test("a preset's picture has on it what the card has with that preset, on a low card too", async ({ page }) => {
-  const token = await server.start();
   await page.addInitScript(lend, lent);
   await page.route("**/api/picture/made-up", (route) => route.fulfill({ contentType: "image/svg+xml", body: COVER }));
   const headers = { authorization: `Bearer ${token}`, "content-type": "application/json", "if-none-match": "*" };
@@ -89,4 +90,36 @@ test("a preset's picture has on it what the card has with that preset, on a low 
       await expect.poll(() => card.evaluate(partsOf), `${widget}, ${name}`).toEqual(promised);
     }
   }
+});
+
+test("Edit says when the pictures have example values, and when a title has no room", async ({ page }) => {
+  const headers = { authorization: `Bearer ${token}`, "content-type": "application/json", "if-none-match": "*" };
+  const screen = {
+    format: 1,
+    title: "Notes",
+    size: { width: 480, height: 160 },
+    grid: { columns: 2, rows: 2, gap: 8, pad: 8 },
+    theme: "sidegrid/classic",
+    pages: [
+      {
+        id: "one",
+        title: "One",
+        cards: [
+          { id: "music", widget: "sidegrid/now-playing", at: [0, 0, 1, 1] },
+          { id: "month", widget: "sidegrid/month", at: [1, 0, 1, 1], title: "Mine" },
+        ],
+      },
+    ],
+  };
+  const asked = { method: "PUT", headers, body: JSON.stringify(screen) };
+  expect((await fetch(`${server.display()}api/files/screens/notes`, asked)).status).toBe(201);
+  await page.goto("about:blank");
+  await page.goto(server.studio("edit/notes"));
+  await giveToken(page, token);
+  await page.locator('button[data-card="music"]').click();
+  await expect(page.getByText("Example values", { exact: true })).toBeVisible();
+  const note = page.getByText("Not shown: the card has no room for it.");
+  await expect(note).toHaveCount(0);
+  await page.locator('button[data-card="month"]').click();
+  await expect(note).toBeVisible();
 });
