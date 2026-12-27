@@ -105,3 +105,25 @@ test("a unit reaches a display at once, and the server goes to another port with
     await new Promise((done) => next.close(done));
   }).toPass();
 });
+
+test("the log goes on by itself, and stays where somebody reads", async ({ page }) => {
+  let lines = Array.from({ length: 200 }, (_, i) => `line ${i}`);
+  await page.route("**/api/logs/server", (route) => route.fulfill({ json: { lines } }));
+  // The other test can have left it running.
+  await pc.server.kill();
+  await pc.start();
+  await page.goto(pc.server.studio("trouble").replace("/studio/", "/studio/?window=settings"));
+  await giveToken(page, JSON.parse(readFileSync(join(pc.server.folder, "state/run.json"), "utf8")).token);
+  const log = page.getByRole("region", { name: "What is in the log" });
+  await expect(log).toContainText("line 199");
+  lines = [...lines, "line 200"];
+  await expect(log).toContainText("line 200");
+  // Further up nothing moves under the eyes, until the end is seen again.
+  await log.evaluate((box) => box.scrollTo(0, 100));
+  lines = [...lines, "line 201"];
+  const asked = page.waitForRequest("**/api/logs/server", { timeout: 5000 }).catch(() => "nobody");
+  expect(await asked).toBe("nobody");
+  expect(await log.evaluate((box) => box.scrollTop)).toBe(100);
+  await log.evaluate((box) => box.scrollTo(0, box.scrollHeight));
+  await expect(log).toContainText("line 201");
+});

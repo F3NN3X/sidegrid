@@ -18,7 +18,6 @@ import { ConnectionDetails, type Open } from "./connection-details.tsx";
 import { DeckConnections } from "./deck-connections.tsx";
 import { Decks } from "./decks.tsx";
 import { type Chosen, Overview } from "./overview.tsx";
-import styles from "./section.module.css";
 import { SourceDetails } from "./source-details.tsx";
 import { ToValues } from "./to-values.tsx";
 import { ValueDetails } from "./value-details.tsx";
@@ -30,6 +29,7 @@ const CONNECTED = ["overview", "decks"];
 
 /**
  * Where the values come from. The address says what is shown: `#sources`, `#sources/decks`, or `#sources/values/pc` for those of one source.
+ * `#sources/values/pc/about` opens what the user calls that source.
  * `#sources/connections` leads to `#sources`, and `#sources/connections/add/<for>` and `…/open/<id>` open a form there.
  */
 export default function Sources({ rest: [asked = "overview", which, whose] }: SectionProps) {
@@ -40,6 +40,8 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
   const [open, setOpen] = useState<Open>();
   const [sensorForm, setSensorForm] = useState<OpenForm>();
   const [shownSource, setShownSource] = useState<string>();
+  /** The part that was shown before: the details of a source don't go along to another one. */
+  const [shownOn, setShownOn] = useState(part);
   /** What is left to do for a connection that was removed. */
   const [said, setSaid] = useState("");
   const [chosen, setChosen] = useState<string>();
@@ -72,10 +74,19 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
     else if (of) show({ open: { id: one?.id, for: of } });
     replace("sources");
   }, [asked, which, whose, known, list, show]);
+  useEffect(() => {
+    if (part !== "values" || !which || whose !== "about") return;
+    show({ source: which });
+    replace("sources", "values", which);
+  }, [part, which, whose, show]);
   // A form belongs to its part, and doesn't wait for the user to come back there.
   if (open && !CONNECTED.includes(part)) setOpen(undefined);
   if (sensorForm && part !== "overview") setSensorForm(undefined);
-  if (shownSource && part !== "overview") setShownSource(undefined);
+  if (shownOn !== part) {
+    setShownOn(part);
+    setShownSource(undefined);
+  }
+  if (shownSource && part === "values" && whose !== "about" && shownSource !== which) setShownSource(undefined);
   if (chosen && part !== "values") setChosen(undefined);
 
   /** Something else in the details, once what is typed there can go. */
@@ -95,7 +106,7 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
       icon={icon}
       title={title}
       count={count || undefined}
-      on={part === id && !(id === "values" && which)}
+      on={part === id}
       onChoose={() => (id === "overview" ? go("sources") : go("sources", id))}
     />
   );
@@ -105,29 +116,10 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
       {deck && entry("decks", "widgets", "Decks")}
       {entry("agents", "agents", "Coding agents")}
       {entry("values", "list", "All values", list?.values.length)}
-      {part === "values" && list && list.values.length > 0 && (
-        <>
-          <h2 className={styles.head}>Values of</h2>
-          {list.sources.map(({ id, title, hidden }) => {
-            const count = list.values.filter(({ source }) => source === id).length;
-            if (count === 0) return null;
-            const isOn = which === id;
-            return (
-              <Entry
-                key={id}
-                title={title}
-                count={hidden ? "Hidden" : count}
-                on={isOn}
-                onChoose={() => go("sources", "values", id)}
-              />
-            );
-          })}
-        </>
-      )}
     </>
   );
   const value = list?.values.find(({ id }) => id === chosen);
-  const source = list?.sources.find(({ id }) => id === (part === "values" ? which : shownSource));
+  const source = list?.sources.find(({ id }) => id === shownSource);
   const count = list?.values.filter((one) => one.source === source?.id).length ?? 0;
   const saved = known?.connections.find(({ id }) => id === open?.id);
   /** It can be gone since. */
@@ -164,12 +156,7 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
       />
     )) ||
     (source && (
-      <SourceDetails
-        key={source.id}
-        source={source}
-        count={count}
-        onClose={part === "overview" ? () => setShownSource(undefined) : undefined}
-      >
+      <SourceDetails key={source.id} source={source} count={count} onClose={() => setShownSource(undefined)}>
         {part === "overview" && (
           <>
             <ToValues of={source.id} count={count} />
@@ -184,11 +171,16 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
     if (part === "values")
       return list ? (
         <Values
-          key={which}
           list={list}
           source={which === "open" ? undefined : which}
+          onSource={(id) => (id === undefined ? go("sources", "values") : go("sources", "values", id))}
+          onAbout={() => {
+            setChosen(undefined);
+            setShownSource(which);
+          }}
           chosen={chosen}
           onChoose={setChosen}
+          cleared={cleared}
         />
       ) : (
         <Waiting />

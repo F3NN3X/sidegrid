@@ -67,7 +67,7 @@ A setting is saved and used at once, and `Ctrl+Z` takes it back. Two wait for a 
 
 ## Troubleshoot
 
-- **The log.** What Sidegrid wrote down, the newest at the end. There can be names and addresses of yours in it: look before you give it to anybody.
+- **The log.** What Sidegrid wrote down, the newest at the end. New lines come by themselves while you are there. Scroll up, and it stays as it is. There can be names and addresses of yours in it: look before you give it to anybody.
 - **Write more in the log.** For finding a fault. Turn it on, do what goes wrong once more, and read the log.
 - **The browser's tools.** For whoever makes widgets or looks for a fault in the studio. They open only while more is written in the log.
 - **What each window uses.** The task manager of WebView2, which draws Sidegrid's windows: the processor and the memory of each window and page. Ending one there makes that window go blank or load again.

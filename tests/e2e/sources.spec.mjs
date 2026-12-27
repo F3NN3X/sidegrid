@@ -102,6 +102,8 @@ test("from an empty folder to a value that lives, with a name of its own", async
   await form.getByLabel("Address").fill(`127.0.0.1:${port}`);
   await form.getByRole("button", { name: "Save" }).click();
   await expect.poll(chosen).toBe(`http://127.0.0.1:${port}`);
+  // The cards move once there is no form beside them.
+  await expect(form).toBeHidden();
   await from("Found by itself").click();
   await expect(page.getByRole("status", { name: "Messages" })).toContainText(`before was 127.0.0.1:${port}.`);
   expect(chosen()).toBeUndefined();

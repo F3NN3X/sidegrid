@@ -58,6 +58,14 @@ const parts = doing(
     ],
   },
 );
+/** What was kept of the last minute. */
+const minute = {
+  to: Date.now(),
+  points: range(60).map((i) => {
+    const value = Math.round(40 + 12 * Math.sin(i / 7) + (i % 4));
+    return [Date.now() - (60 - i) * 1000, value, value, value];
+  }),
+};
 const card = (p, name) => p.getByRole("listitem", { name });
 const calendars = ["Home", "Club"].map((title) => ({
   ...OFF,
@@ -233,7 +241,7 @@ export const states = [
   },
   {
     name: "called",
-    at: "sources/values/pc",
+    at: "sources/values/pc/about",
     answers: {
       "/api/values": called,
       "/api/files/settings": { format: 1, sources: { names: { pc: "The tower" }, hidden: ["pc"] } },
@@ -366,7 +374,36 @@ export const states = [
       await p.getByText("The file from before").click();
     },
   },
-  { name: "values", at: "sources/values", until: (p) => p.getByRole("table") },
+  {
+    name: "values",
+    at: "sources/values/pc",
+    answers: { "/api/history": minute },
+    until: (p) => p.getByRole("table"),
+    // Until the lines are drawn.
+    act: (p) => p.waitForFunction(() => document.querySelectorAll('[data-trace] [d*="V"]').length > 3),
+  },
+  {
+    name: "devices",
+    at: "sources/values",
+    until: (p) => p.getByRole("searchbox"),
+    act: async (p) => {
+      await p.getByRole("searchbox").fill("acme");
+      await p.getByRole("button", { name: /^Acme Core 8/, expanded: true }).waitFor();
+    },
+  },
+  {
+    name: "folded",
+    at: "sources/values",
+    until: (p) => p.getByRole("table"),
+    act: async (p) => {
+      await button(p, "Collapse all").click();
+      await p
+        .getByRole("row", { name: /^Clock/ })
+        .getByRole("button")
+        .click();
+      await p.getByRole("button", { name: /^Clock/, expanded: true }).waitFor();
+    },
+  },
   {
     name: "value",
     at: "sources/values",

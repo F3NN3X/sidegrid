@@ -3,8 +3,8 @@ import styles from "./chips.module.css";
 export interface Chip<T extends string> {
   value: T;
   title: string;
-  /** How many there are of it. */
-  count?: number;
+  /** How many there are of it, or another short word. */
+  count?: number | string;
   /** Shown when the pointer is over it. */
   tip?: string;
 }

@@ -3,6 +3,7 @@ import type { WireLog, WireStatus } from "../../formats/types.ts";
 import { Button, Buttons } from "../../ui/button.tsx";
 import { Segments } from "../../ui/segments.tsx";
 import { inApp, openFolder, openTasks, openTools } from "../frame/app.ts";
+import { useEvery } from "../frame/every.ts";
 import { ask, onServer } from "../server.ts";
 import { Link, Part, Plain } from "./part.tsx";
 import type { Row } from "./rows.ts";
@@ -23,18 +24,38 @@ const LOGS = [
   { value: "app", title: "App" },
 ] as const;
 
+/** Milliseconds between two looks at the log. */
+const EVERY = 2000;
+
+/** Whether somebody reads further up in it, or has chosen some of it to copy: then it stays as it is. */
+function isRead(box: HTMLElement): boolean {
+  const { scrollHeight, scrollTop, clientHeight } = box;
+  const chosen = getSelection();
+  return (
+    scrollHeight - scrollTop - clientHeight > 8 || (!!chosen && !chosen.isCollapsed && chosen.containsNode(box, true))
+  );
+}
+
+/** The end of what was written down. New lines come by themselves for who is at its end. */
 export function Log({ row }: Shown) {
   const [which, setWhich] = useState<"server" | "app">("server");
   const [lines, setLines] = useState<string[] | "gone">();
   const box = useRef<HTMLElement>(null);
   const last = useRef(which);
   last.current = which;
+  /** Which of the two is shown now. */
+  const shown = useRef<string>(undefined);
   const look = useCallback(async () => {
+    const stays = () => shown.current === which && box.current !== null && isRead(box.current);
+    if (stays()) return;
     const log = await read<WireLog>(`/api/logs/${which}`);
-    // The other one was chosen since.
-    if (last.current === which) setLines(log?.lines ?? "gone");
+    // The other one was chosen since, or somebody began to read.
+    if (last.current !== which || stays()) return;
+    shown.current = which;
+    const next = log?.lines ?? "gone";
+    setLines((now) => (String(now) === String(next) ? now : next));
   }, [which]);
-  useEffect(() => onServer(look), [look]);
+  useEvery(EVERY, look);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the newest is seen each time there are others.
   useLayoutEffect(() => {
     box.current?.scrollTo(0, box.current.scrollHeight);
@@ -44,7 +65,6 @@ export function Log({ row }: Shown) {
     <Part row={row}>
       <Buttons>
         <Segments label="Whose log" options={LOGS} value={which} onValue={setWhich} />
-        <Button onClick={look}>Read again</Button>
         {inApp && <Button onClick={() => openFolder("logs")}>Show the folder</Button>}
       </Buttons>
       {lines && <Plain own={box} label="What is in the log" text={text} />}

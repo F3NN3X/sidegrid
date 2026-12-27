@@ -13,13 +13,13 @@ A value is one thing that is known now: a temperature, a song, the next appointm
 
 ## Look at a value
 
-Under [All values](studio:sources/values) is everything there is, with what it is now. Press one to see where it is used, and of a number its last minute too. Of some the readings are kept on this PC for graphs, and you can clear them there.
+Under [All values](studio:sources/values) is everything there is, with what it is now, and of a number a small line of its last minute. Where no readings are kept of it, the line begins when you see it. The buttons over the list show the values of one source. The list is in groups, by source, and the sensors also by the device they are of. Press the name of a group to fold it. A search looks in the folded ones too. Press a value to see where it is used. Of some the readings are kept on this PC for graphs, and you can clear them there.
 
 **Your name for it** is shown everywhere in place of the name it came with. Nothing that uses it has to be changed.
 
 ## Name a source, or hide it
 
-Under [Data sources](studio:sources) press the card of a source, or choose the source over the list of [All values](studio:sources/values). On the right you give it **your name**, which is shown wherever the source is named.
+Under [Data sources](studio:sources) press the card of a source, or choose the source over the list of [All values](studio:sources/values) and press **Name or hide it**. On the right you give it **your name**, which is shown wherever the source is named.
 
 Switch **Offer its values** off, and its values aren't in the list any more where you choose one. Cards and rules that use them go on as they are. Under that list stands which sources are hidden, and **Show again** leads back to the switch.
 

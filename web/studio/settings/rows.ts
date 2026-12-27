@@ -339,7 +339,7 @@ const ALL = [
     id: "log",
     group: "trouble",
     title: "The log",
-    hint: "What Sidegrid wrote down, the newest at the end. There can be names and addresses of yours in it: look before you give it to anybody.",
+    hint: "What Sidegrid wrote down, the newest at the end. New lines come by themselves while you are there. Scroll up, and it stays as it is. There can be names and addresses of yours in it: look before you give it to anybody.",
     words: "messages errors file folder",
   },
   {

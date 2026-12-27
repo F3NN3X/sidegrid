@@ -48,3 +48,40 @@ test("the values fill, and go on after the server was started again", async ({ p
   await expect(row).toContainText("56 %", { timeout: 15_000 });
   await expect(row).toContainText("now");
 });
+
+test("groups are folded and found again, and a number has a line", async ({ page }) => {
+  // The other test can have ended it.
+  await server.kill();
+  const token = await server.start();
+  await page.goto(server.studio("sources/values"));
+  await giveToken(page, token);
+  const first = page.getByRole("button", { name: /^This PC \d+$/, expanded: true });
+  const sensors = page.getByRole("button", { name: /^Sensors/, expanded: false });
+  const row = page.getByRole("row", { name: "CPU Total" });
+  await expect(first).toBeVisible();
+  await page.getByRole("button", { name: "Collapse all" }).click();
+  await expect(first).toBeHidden();
+  await expect(sensors).toBeVisible();
+  // It is still so after the user was somewhere else.
+  await page.getByRole("button", { name: "Coding agents", exact: true }).first().click();
+  await page.getByRole("button", { name: "All values" }).click();
+  await expect(sensors).toBeVisible();
+  // A search looks in all of them, and changes none.
+  const search = page.getByRole("searchbox", { name: "Search the values" });
+  await search.fill("cpu total");
+  await expect(row).toBeVisible();
+  load = 71;
+  await expect(row.locator("path")).toHaveAttribute("d", /H/);
+  await search.fill("");
+  await expect(sensors).toBeVisible();
+  await expect(row).toBeHidden();
+  // One source has a place of its own.
+  await page
+    .getByRole("group", { name: "Values of" })
+    .getByRole("button", { name: /^Sensors/ })
+    .click();
+  await expect(row).toBeVisible();
+  await expect(page).toHaveURL(/#sources\/values\/sensors$/);
+  await page.getByRole("button", { name: "Name or hide it" }).click();
+  await expect(page.getByRole("complementary", { name: "Details" })).toContainText("Offer its values");
+});
