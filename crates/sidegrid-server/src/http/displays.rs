@@ -1,4 +1,5 @@
 //! `GET /api/displays`: every display and how it is doing, for the studio. `PUT /api/displays/{id}/screen`: which screen it shows.
+//! `POST /api/displays/name`: one or each shows what it is called.
 use super::answer::{Answer, Wrong, json};
 use super::{Shared, said};
 use crate::displays::Caller;
@@ -8,7 +9,7 @@ use axum::extract::{Extension, Path, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use serde_json::{Value, json as value};
-use sidegrid_formats::types::WireGiveScreen;
+use sidegrid_formats::types::{WireGiveScreen, WireShowName};
 use std::sync::Arc;
 
 /// Every display, as `WireDisplays`. Another PC that edits isn't told which page is shown, nor of the island: with a rule of its own about a
@@ -71,4 +72,21 @@ pub async fn give(
     shared.tell().await?;
     shared.logic.act(Some(&id), Act::Screen(None)).await?;
     Ok(StatusCode::NO_CONTENT.into_response())
+}
+
+/// Has a display that is open show its name for some seconds, or each its own. It is no touch, and changes nothing.
+pub async fn name(State(shared): State<Arc<Shared>>, body: Bytes) -> Answer {
+    let WireShowName { display } = said(&body)?;
+    let all = shared.displays.all();
+    let is_meant = |own: &Value| display.as_ref().is_none_or(|id| own["id"] == id.as_str());
+    let mut names = all.iter().filter(|own| is_meant(own)).peekable();
+    if names.peek().is_none() {
+        return Err(Wrong::missing());
+    }
+    let names = names.filter_map(|own| Some((own["id"].as_str()?, own["title"].as_str()?)));
+    if shared.values.connections.name(&names.collect()) {
+        return Ok(StatusCode::NO_CONTENT.into_response());
+    }
+    let say = "No page of it is open, so there is nothing to show its name on.";
+    Err(Wrong::new(StatusCode::CONFLICT, "not-open", say))
 }

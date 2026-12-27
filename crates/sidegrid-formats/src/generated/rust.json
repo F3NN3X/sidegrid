@@ -8556,6 +8556,18 @@
           "type": "boolean",
           "description": "Writes more down, for finding a fault. Left out: false."
         },
+        "touch": {
+          "type": "object",
+          "title": "TouchSettings",
+          "properties": {
+            "read": {
+              "type": "boolean",
+              "description": "Reads touchscreens over USB. false: every one is let go, and none is opened. What was set up for them stays. Left out: true."
+            }
+          },
+          "additionalProperties": false,
+          "description": "The touchscreens that Sidegrid reads itself."
+        },
         "screen": {
           "oneOf": [
             {
@@ -14523,6 +14535,9 @@
         "reload": {
           "$ref": "#/$defs/WireLiveReload"
         },
+        "name": {
+          "$ref": "#/$defs/WireLiveName"
+        },
         "asks": {
           "$ref": "#/$defs/WireLiveAsks"
         },
@@ -14863,6 +14878,20 @@
         "to"
       ],
       "additionalProperties": false
+    },
+    "WireLiveName": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "What the display is called."
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "additionalProperties": false,
+      "description": "Somebody wants to know which display this is: the page shows its name for some seconds, over everything. It is said once, to the pages that are open then."
     },
     "WireLiveNames": {
       "type": "object",
@@ -16694,9 +16723,10 @@
             "connected",
             "missing",
             "wrong",
-            "elsewhere"
+            "elsewhere",
+            "off"
           ],
-          "description": "With each one, also the same again, every finger there was is gone without having gone up. missing: it isn't plugged in. wrong: it can't be read. elsewhere: another page has its fingers. That is the one of this display that was opened last, or one of another display whose touch is set up with it."
+          "description": "With each one, also the same again, every finger there was is gone without having gone up. missing: it isn't plugged in. wrong: it can't be read. elsewhere: another page has its fingers. That is the one of this display that was opened last, or one of another display whose touch is set up with it. off: Sidegrid reads no touchscreens now, as the settings say."
         },
         "why": {
           "type": "string",
@@ -17580,12 +17610,34 @@
         "pressed": {
           "type": "boolean",
           "description": "It pressed the button."
+        },
+        "size": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 1
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "How wide and high the page is, in px."
         }
       },
       "required": [
         "step",
         "at"
       ],
+      "additionalProperties": false
+    },
+    "WireShowName": {
+      "title": "WireShowName",
+      "description": "The body of POST /api/displays/name: a display shows its name for some seconds.",
+      "type": "object",
+      "properties": {
+        "display": {
+          "$ref": "#/$defs/Id",
+          "description": "Which one. Left out: each shows its own."
+        }
+      },
       "additionalProperties": false
     },
     "WireShowsSetup": {
@@ -18135,6 +18187,10 @@
         "why": {
           "type": "string",
           "description": "With wrong: a sentence for the user."
+        },
+        "off": {
+          "type": "boolean",
+          "description": "None is read now, as the settings say."
         }
       },
       "required": [
@@ -18177,6 +18233,10 @@
               "part": {
                 "type": "boolean",
                 "description": "Only a part of it has that driver. Sidegrid can't read it that way, and it can be given back to Windows."
+              },
+              "known": {
+                "type": "boolean",
+                "description": "Windows said that it is a touchscreen, or a display was set up with it. Without that it can be another device that got the driver by mistake."
               }
             },
             "required": [
@@ -18222,6 +18282,10 @@
             ],
             "additionalProperties": false
           }
+        },
+        "off": {
+          "type": "boolean",
+          "description": "None is read now, as the settings say."
         }
       },
       "required": [

@@ -33,6 +33,16 @@
     "pressed": {
       "type": "boolean",
       "description": "It pressed the button."
+    },
+    "size": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 1
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "How wide and high the page is, in px."
     }
   },
   "required": [

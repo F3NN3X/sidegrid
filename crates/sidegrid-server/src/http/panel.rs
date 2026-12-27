@@ -5,13 +5,14 @@ use super::live::{goes_on, too_many};
 use super::patient::Writing;
 use super::setup::Setups;
 use super::{Shared, table};
-use crate::displays::Caller;
+use crate::displays::{Caller, known};
 use crate::{clock, log};
 use axum::extract::{ConnectInfo, Extension, State};
 use axum::http::StatusCode;
 use futures_util::stream;
 use serde_json::{Value, json as value};
 use sidegrid_formats::types::TouchPanel;
+use sidegrid_sources::Host;
 use sidegrid_touch::{
     Finger, Found, Is, Mapping, NotOpen, Point, Reader, Reports, State as Goes, Told, Touchscreens,
 };
@@ -46,15 +47,24 @@ pub(super) struct Panel {
     usb: Option<String>,
     mapping: Mapping,
     size: [Option<f64>; 2],
+    /// The settings say that none is read.
+    is_off: bool,
+}
+
+/// Whether touchscreens are read at all.
+pub(super) fn reads(shared: &Shared) -> bool {
+    shared.values.setting("touch.read") != Some(Value::Bool(false))
 }
 
 /// None when there is none, or none that can be read: then nothing is opened. While its touch is set up that says which.
 fn panel_of(shared: &Shared, display: &str) -> Option<Panel> {
-    if let Some(panel) = shared.panels.setups.panel(display) {
-        return panel;
-    }
-    let all = shared.displays.all();
-    panel_from(&all.iter().find(|one| one["id"] == display)?["panel"])
+    let its = || {
+        let all = shared.displays.all();
+        panel_from(&all.iter().find(|one| one["id"] == display)?["panel"])
+    };
+    let mut panel = shared.panels.setups.panel(display).unwrap_or_else(its)?;
+    panel.is_off = !reads(shared);
+    Some(panel)
 }
 
 pub(super) fn panel_from(panel: &Value) -> Option<Panel> {
@@ -77,6 +87,7 @@ pub(super) fn panel_from(panel: &Value) -> Option<Panel> {
             points: panel["points"].is_array().then(|| [0, 1, 2, 3].map(point)),
         },
         size: ["width", "height"].map(|key| panel[key].as_f64()),
+        is_off: false,
     })
 }
 
@@ -207,6 +218,8 @@ struct Now {
     state: Option<Goes>,
     /// Another display has the touchscreen, as while its touch is set up with it. This one waits, and has it again after that.
     is_lent: bool,
+    /// None is read now, as the settings say.
+    is_off: bool,
     /// What the touchscreen there was last, and since when, in milliseconds since 1970. It stays when another reader looks at the same one.
     was: Option<(Goes, u64)>,
     /// When what it says next was, by its own clock.
@@ -220,6 +233,9 @@ struct Now {
 impl Now {
     /// As `WirePanel`. None as long as nothing is known.
     fn told(&self) -> Option<Value> {
+        if self.is_off {
+            return Some(value!({ "state": "off" }));
+        }
         if self.is_lent {
             return Some(value!({ "state": "elsewhere" }));
         }
@@ -326,7 +342,8 @@ impl Panels {
     ) -> std::io::Result<Reader> {
         let turn = {
             let mut now = lock(&line.now);
-            (now.turn, now.is_lent, now.size) = (now.turn + 1, false, panel.size);
+            (now.turn, now.size) = (now.turn + 1, panel.size);
+            (now.is_lent, now.is_off) = (false, false);
             now.usb.clone_from(&panel.usb);
             // One that is gone doesn't come back by another reader: it is so until this one says something else.
             if is_other {
@@ -354,6 +371,7 @@ impl Panels {
                 turn: 0,
                 state: None,
                 is_lent: false,
+                is_off: false,
                 was: None,
                 at: Duration::ZERO,
                 size: panel.size,
@@ -411,6 +429,14 @@ impl Panels {
         let has_it = |(id, one): &(&String, &mut Running)| {
             *id != display && one.reader.is_some() && one.panel.is_same(panel)
         };
+        if panel.is_off {
+            if let Some(one) = running.get_mut(display) {
+                one.panel = panel.clone();
+                // It ends by itself: nobody waits for the device now.
+                drop(one.off());
+            }
+            return Ok(());
+        }
         let is_done = |one: &Running| one.reader.is_some() && one.panel == *panel;
         if running.get(display).is_none_or(is_done) {
             return Ok(());
@@ -450,6 +476,17 @@ impl Panels {
         }
         one.panel = panel.clone();
         Ok(())
+    }
+
+    /// Lets every touchscreen go. They are free when this comes back.
+    pub(super) fn off(&self) {
+        let readers: Vec<_> = lock(&self.running)
+            .values_mut()
+            .filter_map(Running::off)
+            .collect();
+        for reader in readers {
+            reader.end();
+        }
     }
 
     /// Lets the touchscreen of this display go. It is free when this comes back.
@@ -537,6 +574,19 @@ impl Running {
         let mut now = lock(&self.line.now);
         if !now.is_lent {
             (now.turn, now.state, now.is_lent) = (now.turn + 1, None, true);
+            now.is_off = false;
+            now.tell();
+        }
+        self.reader.take()
+    }
+
+    /// Nothing is read for it until it is told otherwise. Gives the reader that it had.
+    fn off(&mut self) -> Option<Reader> {
+        self.panel.is_off = true;
+        let mut now = lock(&self.line.now);
+        if !now.is_off {
+            (now.turn, now.is_off, now.is_lent) = (now.turn + 1, true, false);
+            (now.state, now.was) = (None, None);
             now.tell();
         }
         self.reader.take()
@@ -647,15 +697,32 @@ pub async fn fingers(
 
 /// The touchscreens there are. None is opened for this.
 pub async fn all(State(shared): App) -> Answer {
-    let panels = Arc::clone(&shared.panels);
-    let found = tokio::task::spawn_blocking(move || panels.screens.all()).await;
-    let found = found.map_err(|_| Wrong::failed())?.map_err(|why| {
+    let own = Arc::clone(&shared);
+    let look = move || {
+        let found = own.panels.screens.all()?;
+        let displays = own.displays.all();
+        let is_set_up = |one: &Found| {
+            let panels = displays.iter().map(|display| &display["panel"]);
+            panels
+                .filter(|panel| panel["port"] == one.port)
+                .any(|panel| panel["usb"] == one.usb)
+        };
+        let is_touch = |one: &&Found| (!one.is_ready && !one.is_part) || is_set_up(one);
+        let now = found.iter().filter(is_touch).map(|one| one.usb.clone());
+        let known = known::touchscreens(own.store.root(), now);
+        Ok((found, known))
+    };
+    let found = tokio::task::spawn_blocking(look).await;
+    let (found, known) = found.map_err(|_| Wrong::failed())?.map_err(|why: String| {
         log::say(&format!("the touchscreens can't be listed: {why}"));
         let say = "Windows doesn't say which touchscreens there are.";
         Wrong::new(StatusCode::BAD_GATEWAY, "usb", say)
     })?;
     let one = |found: Found| {
         let mut one = value!({ "port": found.port, "usb": found.usb, "ready": found.is_ready });
+        if known.contains(&found.usb) {
+            one["known"] = true.into();
+        }
         if found.is_part {
             one["part"] = true.into();
         }
@@ -667,6 +734,9 @@ pub async fn all(State(shared): App) -> Answer {
         one
     };
     let screens: Vec<_> = found.into_iter().map(one).collect();
-    let told = value!({ "touchscreens": screens, "displays": shared.panels.states() });
+    let mut told = value!({ "touchscreens": screens, "displays": shared.panels.states() });
+    if !reads(&shared) {
+        told["off"] = true.into();
+    }
     Ok(json(StatusCode::OK, &told))
 }

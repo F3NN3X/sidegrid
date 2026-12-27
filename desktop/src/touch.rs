@@ -190,7 +190,7 @@ fn give_back(
     }
 }
 
-/// Only from the studio's window (`capabilities/studio.json`). Windows asks once at a time.
+/// Only from the windows of the studio and of Settings (`capabilities/`). Windows asks once at a time.
 #[tauri::command(async)]
 pub fn give_back_touchscreen<R: Runtime>(
     window: WebviewWindow<R>,

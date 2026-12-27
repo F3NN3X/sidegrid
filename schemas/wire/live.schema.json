@@ -43,6 +43,9 @@
     "reload": {
       "$ref": "#/$defs/reload"
     },
+    "name": {
+      "$ref": "#/$defs/name"
+    },
     "asks": {
       "$ref": "#/$defs/asks"
     },
@@ -535,6 +538,20 @@
       "properties": {},
       "additionalProperties": false,
       "description": "Somebody wants the page to load anew. It is said once, to the pages that are open then."
+    },
+    "name": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "What the display is called."
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "additionalProperties": false,
+      "description": "Somebody wants to know which display this is: the page shows its name for some seconds, over everything. It is said once, to the pages that are open then."
     },
     "asks": {
       "type": "object",

@@ -17,6 +17,7 @@ import type { Own } from "../files/deleted-screens.ts";
 import { troubleOf } from "../files/trouble.ts";
 import { files, useFile } from "../files/use.ts";
 import { go, replace } from "../frame/address.ts";
+import { showName } from "../frame/control.ts";
 import { DeletedNotes } from "../frame/deleted-notes.tsx";
 import { look, useDisplays } from "../frame/displays.ts";
 import { useEvery } from "../frame/every.ts";
@@ -30,6 +31,8 @@ import { LetIn, READS, REMOTE } from "../pick/display/let-in.tsx";
 import { changed, NOT_SAVED } from "../pick/display/window.ts";
 import { ResizeScreen } from "../pick/screen/resize.tsx";
 import { startsOf, widgetsOf } from "../pick/screen/starts.tsx";
+import { howOf } from "../pick/touch/how.ts";
+import { useNumbers, useTouchscreens } from "../pick/touch/server.ts";
 import { ask } from "../server.ts";
 import styles from "./cards.module.css";
 import { Ghost, type Target, useCarry } from "./carry.tsx";
@@ -44,8 +47,6 @@ import { inOrder, moved, type Order, useOrder, type View } from "./order.ts";
 import { ScreenCard } from "./screen-card.tsx";
 import { ScreenDetails } from "./screen-details.tsx";
 import { copy, giveScreen, idFor, LONGEST, letRead, MINE, sendAway, showOwn } from "./server.ts";
-import { howOf } from "./touch/how.ts";
-import { useNumbers, useTouchscreens } from "./touch/server.ts";
 import { Add } from "./window/add.tsx";
 import { Fits, isOther, type Moved } from "./window/fits.tsx";
 import { useInstead } from "./window/instead.ts";
@@ -409,6 +410,7 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
           <section>
             <div className={styles.head}>
               <h2>Displays</h2>
+              {!isEditor && live > 0 && <Button onClick={() => void showName()}>Show their names on them</Button>}
             </div>
             {displays.length === 0 ? (
               <Empty icon="monitor" title="No display yet">

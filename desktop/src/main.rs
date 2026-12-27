@@ -249,8 +249,8 @@ fn a_page_only_calls_what_its_window_may() {
         ("open_help", &["studio", "settings"]),
         ("open_widget", &["studio"]),
         ("number_monitors", &["studio"]),
-        ("give_back_touchscreen", &["studio"]),
-        ("open_place", &["help"]),
+        ("give_back_touchscreen", &["studio", "settings"]),
+        ("open_place", &["help", "settings"]),
     ];
     let own = [
         "terminal",

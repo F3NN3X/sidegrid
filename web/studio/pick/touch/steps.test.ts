@@ -1,6 +1,6 @@
 // The set-up of a touchscreen with touches as the one that was recorded gives them, and with those that go wrong.
 import { expect, test } from "vitest";
-import { type Lay, laid, layOf, type Place, pointsOf } from "./lay.ts";
+import { type Lay, laid, layOf, offBy, type Place, pointsOf } from "./lay.ts";
 import * as steps from "./steps.ts";
 
 const screen = (port: string, ready = true) => ({ port, usb: "222A:0001", ready });
@@ -329,4 +329,41 @@ test("what was saved stays until all of it is done again, on every way there", (
   // Another display has it now.
   expect(steps.resume(text, steps.kept(now), [], [ONE])).toMatchObject({ step: "circles", took: [] });
   expect(steps.resume("not", undefined, [], []).step).toBe("windows");
+});
+
+test("only the four circles are touched again, and what was set by hand stays", () => {
+  const own = { ...SAVED, usb: ONE.usb, flipY: true };
+  let now = steps.onlyFour(own, [ONE]);
+  const lies = { port: "one", usb: ONE.usb, turn: 90, flipY: true };
+  expect(now).toMatchObject({ step: "points", panel: lies });
+  // Read without the old ones, or a touch would be told where they put it.
+  expect(steps.shown(now).panel).toEqual(lies);
+  for (let i = 0; i < 4; i++) now = steps.touched(now, usb(circle(now), { size: [1920, 550] }));
+  expect([now.step, steps.kept(now)]).toEqual(["try", undefined]);
+  now = steps.touched(now, usb(circle(now), { pressed: true }));
+  expect(steps.kept(now)).toMatchObject(lies);
+  expect(now.off).toBeCloseTo(0);
+  // One of them 40 px beside its circle: that is between all four.
+  const beside: Place[] = [
+    [0.1 + 40 / 1000, 0.1],
+    [0.9, 0.1],
+    [0.9, 0.9],
+    [0.1, 0.9],
+  ];
+  expect(offBy(beside, [1000, 500])).toBeCloseTo(10);
+});
+
+test("without the four circles it is through all the same", () => {
+  let now = steps.begin({ port: "one", usb: ONE.usb, turn: 90 }, [ONE]);
+  const saved = steps.kept(now) as { port: string };
+  expect(steps.isStopped(steps.remembered(now, saved), saved)).toBe(true);
+  now = steps.touched(steps.withoutFour(now), usb(circle(steps.withoutFour(now)), { pressed: true }));
+  expect(steps.kept(now)).toMatchObject(saved);
+  expect(steps.isStopped(steps.remembered(now, saved), saved)).toBe(false);
+});
+
+test("while the settings let nothing be read, the display says so and no touch counts for a step", () => {
+  const now = steps.begin(undefined, [ONE]);
+  const { step, say, at } = steps.shown(now, { off: true });
+  expect([step === steps.shown(now).step, say, at]).toEqual([false, "Reading touchscreens over USB is off", undefined]);
 });

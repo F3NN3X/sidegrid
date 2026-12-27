@@ -34,6 +34,7 @@ export const SECTIONS: readonly [Section, ...Section[]] = [
   {
     id: "screens",
     title: "Screens",
+    also: "displays touch touchscreen",
     icon: "screens",
     parts: ["new"],
     load: () => import("../screens/section.tsx"),

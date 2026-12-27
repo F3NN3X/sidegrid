@@ -12,6 +12,7 @@ import { Reset } from "./reset.tsx";
 import type { Row, RowId } from "./rows.ts";
 import { Allowed, Started } from "./safety/programs.tsx";
 import { Terminal } from "./terminal.tsx";
+import { Touchscreens } from "./touchscreens.tsx";
 import { DataFolder, Fault, Log, Tasks, Tools } from "./trouble.tsx";
 import { Channel, Updates } from "./updates.tsx";
 
@@ -114,6 +115,8 @@ export const WAYS: Record<RowId, Way> = {
       },
     }),
   },
+  touch: { control: onOff(true) },
+  touchscreens: { Whole: Touchscreens },
   update: { Whole: Updates },
   channel: { control: (given) => <Channel {...given} /> },
   check: { control: onOff(true) },

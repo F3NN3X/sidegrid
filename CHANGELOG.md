@@ -2,6 +2,12 @@
 
 ## Next
 
+- Settings has a group "Touch": every touchscreen on USB in one list, with its driver and the display that has it. From there you set one up, take it off, or give it back to Windows, also when no display has it.
+- "Read touchscreens over USB", in the same place, is one switch for all of them. Off, Sidegrid lets every one go at once, for when one makes trouble. It is on unless you turn it off.
+- Touch by hand: at a display, under Touch, you can turn and mirror the touchscreen yourself, forget the four circles, or touch only those again. At the end it says how well they fit.
+- A display can show its name on itself for 4 seconds, so you see which one it is. That works for a monitor, Rust Panel, a browser and a tablet, for one display or for all.
+- `Ctrl+K` finds "Set up touch" for each display and "Show its name on the display", and the search of Settings finds touch.
+- A touchscreen that was set up without the four circles no longer counts as one that isn't set up to the end.
 - When the monitor of a display is gone and there is a new one, Screens asks whether that is in its place. One press, and the display goes there with its screen and settings. Then it asks about what was made for the old one: the size of the screen, and touch. It never does this by itself, and a no is remembered.
 - "Another monitor" at a display can also take a monitor that another display has. The touch that was set up there comes along, and the other display stays in the list without a monitor.
 - A touchscreen in another USB socket needs no new set-up: press "It is this one" at the display, under Touch.

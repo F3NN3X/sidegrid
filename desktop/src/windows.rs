@@ -119,7 +119,7 @@ pub fn open_help(app: AppHandle, article: String) -> bool {
     show(&app, &HELP, Some(&article), run.as_ref())
 }
 
-/// The studio, at one of its places or as it is, for the window of Help. Whether it is there now: if not it comes as soon as it can, and until
+/// The studio, at one of its places or as it is, for the windows of Help and Settings. Whether it is there now: if not it comes as soon as it can, and until
 /// then there is what helps.
 #[tauri::command(async)]
 pub fn open_place(app: AppHandle, place: Option<String>) -> bool {

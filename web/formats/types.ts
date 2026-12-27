@@ -6951,6 +6951,7 @@ export interface Settings {
    * Writes more down, for finding a fault. Left out: false.
    */
   debug?: boolean;
+  touch?: TouchSettings;
   /**
    * What a display without a choice of its own shows: the one that fits best, or always this. Left out: fit.
    */
@@ -7456,6 +7457,15 @@ export interface CalendarSettings {
    * Minutes before an appointment from which it counts as near. Left out: 15.
    */
   near?: number;
+}
+/**
+ * The touchscreens that Sidegrid reads itself.
+ */
+export interface TouchSettings {
+  /**
+   * Reads touchscreens over USB. false: every one is let go, and none is opened. What was set up for them stays. Left out: true.
+   */
+  read?: boolean;
 }
 /**
  * A sky that moves and follows the weather. The text on it stays readable, and it stands still with less movement. The user's own picture replaces it.
@@ -10137,6 +10147,7 @@ export interface WireLive {
   setup?: WireLiveSetup;
   pair?: WireLivePair;
   reload?: WireLiveReload;
+  name?: WireLiveName;
   asks?: WireLiveAsks;
   files?: WireLiveFiles;
   moved?: WireLiveMoved;
@@ -10503,6 +10514,18 @@ export interface WireLivePair {}
  * via the `definition` "WireLiveReload".
  */
 export interface WireLiveReload {}
+/**
+ * Somebody wants to know which display this is: the page shows its name for some seconds, over everything. It is said once, to the pages that are open then.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLiveName".
+ */
+export interface WireLiveName {
+  /**
+   * What the display is called.
+   */
+  title: string;
+}
 /**
  * What coding agents ask now, all of it. Only a display that may answer hears it, on a page that says it shows them: GET /api/live?asks=1. As long as no such page is open, agents ask at the PC at once. One that is gone for a few seconds is waited for.
  *
@@ -11505,9 +11528,9 @@ export interface WirePairing {
  */
 export interface WirePanel {
   /**
-   * With each one, also the same again, every finger there was is gone without having gone up. missing: it isn't plugged in. wrong: it can't be read. elsewhere: another page has its fingers. That is the one of this display that was opened last, or one of another display whose touch is set up with it.
+   * With each one, also the same again, every finger there was is gone without having gone up. missing: it isn't plugged in. wrong: it can't be read. elsewhere: another page has its fingers. That is the one of this display that was opened last, or one of another display whose touch is set up with it. off: Sidegrid reads no touchscreens now, as the settings say.
    */
-  state?: "connected" | "missing" | "wrong" | "elsewhere";
+  state?: "connected" | "missing" | "wrong" | "elsewhere" | "off";
   /**
    * With wrong: a sentence for the user.
    */
@@ -12071,6 +12094,22 @@ export interface WireSetupSaid {
    * It pressed the button.
    */
   pressed?: boolean;
+  /**
+   * How wide and high the page is, in px.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  size?: [number, number];
+}
+/**
+ * The body of POST /api/displays/name: a display shows its name for some seconds.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireShowName".
+ */
+export interface WireShowName {
+  display?: Id;
 }
 /**
  * The answer to POST /api/connections/{id}/sign-in, and to GET while that is on: what the user has to do now. GET /api/connections says when it is done.
@@ -12383,6 +12422,10 @@ export interface WireTouchSetupNow {
    * With wrong: a sentence for the user.
    */
   why?: string;
+  /**
+   * None is read now, as the settings say.
+   */
+  off?: boolean;
 }
 /**
  * GET /api/touchscreens: the touchscreens that are plugged in to this PC over USB, and how those are that displays have.
@@ -12396,6 +12439,10 @@ export interface WireTouchscreens {
    * Those that are read now: a display has a panel, and a page of it is open.
    */
   displays: WirePanelNow[];
+  /**
+   * None is read now, as the settings say.
+   */
+  off?: boolean;
 }
 export interface WireTouchscreen {
   /**
@@ -12422,6 +12469,10 @@ export interface WireTouchscreen {
    * Only a part of it has that driver. Sidegrid can't read it that way, and it can be given back to Windows.
    */
   part?: boolean;
+  /**
+   * Windows said that it is a touchscreen, or a display was set up with it. Without that it can be another device that got the driver by mistake.
+   */
+  known?: boolean;
 }
 export interface WirePanelNow {
   /**

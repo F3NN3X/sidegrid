@@ -19,4 +19,5 @@ export const howIs = ({ state, why, since }: How, written?: Written) =>
     missing: missing(since, written),
     elsewhere: "Another page has the touchscreen",
     wrong: why ?? "The touchscreen can't be read",
+    off: "Reading touchscreens over USB is off",
   }[state];

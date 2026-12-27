@@ -33,6 +33,10 @@
           "part": {
             "type": "boolean",
             "description": "Only a part of it has that driver. Sidegrid can't read it that way, and it can be given back to Windows."
+          },
+          "known": {
+            "type": "boolean",
+            "description": "Windows said that it is a touchscreen, or a display was set up with it. Without that it can be another device that got the driver by mistake."
           }
         },
         "required": [
@@ -78,6 +82,10 @@
         ],
         "additionalProperties": false
       }
+    },
+    "off": {
+      "type": "boolean",
+      "description": "None is read now, as the settings say."
     }
   },
   "required": [

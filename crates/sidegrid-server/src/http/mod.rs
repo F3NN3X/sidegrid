@@ -132,6 +132,10 @@ impl Shared {
             displays.end_others();
         };
         let _ = tokio::task::spawn_blocking(look).await;
+        if !panel::reads(self) {
+            let panels = Arc::clone(&self.panels);
+            let _ = tokio::task::spawn_blocking(move || panels.off()).await;
+        }
         // It can be the connections, or a backup with others. The sources are not waited for.
         let values = Arc::clone(&self.values);
         drop(tokio::task::spawn_blocking(move || values.saved.look()));

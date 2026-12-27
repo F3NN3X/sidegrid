@@ -11,9 +11,9 @@ import type {
 } from "../../../formats/types.ts";
 import type { Doc } from "../../files/document.ts";
 import { everySeen } from "../../frame/every.ts";
-import { changed } from "../../pick/display/window.ts";
 import { ask, send, whyNot } from "../../server.ts";
-import { isAt, isWhole, type Touchscreen } from "./steps.ts";
+import { changed } from "../display/window.ts";
+import { isAt, type Touchscreen } from "./steps.ts";
 
 /** The touchscreens there are now, and how those are that are read. Undefined: nobody knows yet. `why`: Windows doesn't say. */
 export interface Touchscreens {
@@ -46,7 +46,7 @@ export function useNumbers(file: Doc<Displays> | undefined, displays?: readonly 
   const tried = useRef(new Set<string>());
   useEffect(() => {
     for (const { id, panel } of displays ?? []) {
-      if (!file || !panel || panel.usb || !isWhole(panel) || tried.current.has(id)) continue;
+      if (!file || !panel || panel.usb || tried.current.has(id)) continue;
       const its = now?.touchscreens.find((one) => one.ready && one.port === panel.port);
       const isRead = now?.displays.some((one) => one.id === id && one.state === "connected");
       if (!its?.usb || !isRead) continue;

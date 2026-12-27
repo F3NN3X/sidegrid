@@ -102,6 +102,10 @@ A change is on the display at once. Where there is an arrow behind a name, it pu
 
 Two things a display may do only when you switch them on for it: **Answer coding agents**, see [Coding agents](coding-agents.md#answer-from-a-display), and **Press Stream Deck keys**, see [Programs you can control](programs.md#what-may-need-your-yes).
 
+## Which one is which
+
+Press a display, and then **Show its name on it**: its name is there large for 4 seconds, over everything else, also when the display is dark. **Show their names on them**, beside **Displays**, does it on all that are open. It works on a monitor, in Rust Panel, in a browser and on a tablet. It changes nothing else, and rules don't wait because of it. `Ctrl+K` finds both too.
+
 ## Swipe and tap
 
 - One finger that swipes turns the page when **Page dots, and swipe between pages** is on. It is on for each display you add. For one you had before it is as you left it, and Edit says so when a screen on it has pages that no rail, key or rule leads to.

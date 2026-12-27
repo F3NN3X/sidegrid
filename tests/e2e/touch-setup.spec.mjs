@@ -165,7 +165,8 @@ test("a touchscreen is set up from the first touch to the last, and what goes wr
   const other = await (await studio.context().browser().newContext()).newPage();
   await other.goto(server.studio("screens/display/bar"));
   await giveToken(other, token);
-  await other.getByRole("button", { name: "Go on with the set-up" }).click();
+  // Nobody told this one that it isn't through, and what is saved so far is right as it is.
+  await other.getByRole("button", { name: "Set it right again" }).click();
   await expect(other.getByRole("dialog")).toContainText("in another window of the studio");
   await says("1 of 4");
   await other.getByRole("button", { name: "Go on here" }).click();
@@ -458,6 +459,130 @@ test("one that is plugged in where another display had a different one takes the
   await studio.getByRole("switch", { name: "Island" }).click();
   await expect.poll(async () => (await now())[1].island).toBe(false);
   expect((await panels())[1].port).toBe("one");
+  pullOut("two");
+  await context.close();
+});
+
+test("touch by hand, the switch for all of it, the list in Settings, and a display that shows its name", async ({
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const headers = { Authorization: `Bearer ${token}` };
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const { origin } = new URL(server.display());
+  const { request } = context;
+  const points = [
+    [0, 0],
+    [1, 0],
+    [1, 1],
+    [0, 1],
+  ].map((at) => ({ touch: at, at }));
+  const panel = { port: "one", usb: "0000:0000", turn: 0, points };
+  await displaysAre(request, [
+    { ...display, panel },
+    { ...display, id: "side", title: "Side" },
+  ]);
+  const now = async () => (await (await request.get(files(), { headers })).json()).displays[0].panel;
+  pullOut();
+  plugIn();
+  // Nobody ever said that this one is a touchscreen.
+  put("two.usb", ["1234:ABCD"]);
+  plugIn("two");
+  const given = await request.post(`${origin}/api/displays/bar/address`, { headers });
+  const glass = await context.newPage();
+  await glass.goto(`${server.display()}#${(await given.json()).key}`);
+  const studio = await context.newPage();
+  await studio.goto(server.studio("screens/display/bar"));
+  await giveToken(studio, token);
+  await expect(studio.getByText("Touchscreen connected")).toBeVisible();
+
+  // The circles were touched while it lay as it did.
+  await studio.getByText("By hand", { exact: true }).click();
+  await studio.getByRole("radio", { name: "90°" }).click();
+  await expect.poll(now).toEqual({ port: "one", usb: "0000:0000", turn: 90 });
+  await expect(studio.getByText("The four circles are forgotten.")).toBeVisible();
+  await expect(studio.getByRole("button", { name: "Set it right again" })).toBeVisible();
+  await studio.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect.poll(now).toEqual(panel);
+  await studio.getByRole("button", { name: "Only the four circles" }).click();
+  const dialog = studio.getByRole("dialog");
+  await expect(dialog).toContainText("1 of 4");
+  for (const [at, says] of [
+    [[0.12, 0.1], "2 of 4"],
+    [[0.92, 0.1], "3 of 4"],
+    [[0.92, 0.9], "4 of 4"],
+    [[0.12, 0.9], "Press the button"],
+    [[0.37, 0.62], "The four touches fit each other to 1 px."],
+  ]) {
+    expect(await now()).toEqual(panel);
+    pullOut();
+    await expect(glass.locator(".targets")).toContainText("Touchscreen not found");
+    plugIn();
+    await expect(glass.locator(".targets")).not.toContainText("Touchscreen not found");
+    touchedAt([at]);
+    await expect(dialog).toContainText(says);
+  }
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect.poll(async () => (await now()).points[0].touch[0]).toBeCloseTo(0.12);
+
+  // In Settings, as in the app. What Windows is asked is only an answer here.
+  const settings = await context.newPage();
+  await settings.addInitScript(() => {
+    window.asked = [];
+    window.__TAURI_INTERNALS__ = {
+      invoke: async (command, given) => {
+        window.asked.push([command, given]);
+        return command === "give_back_touchscreen" ? "done" : undefined;
+      },
+    };
+  });
+  await settings.goto(server.studio("touch").replace("#", "?window=settings#"));
+  await giveToken(settings, token);
+  const row = (text) =>
+    settings.getByRole("table", { name: "Touchscreens of this PC" }).getByRole("row", { name: text });
+  const its = row("socket one");
+  await expect(its).toContainText("“Bar” has it. Touchscreen connected");
+  const reads = settings.getByRole("switch", { name: "Read touchscreens over USB" });
+  await reads.click();
+  await expect(its).toContainText("Reading touchscreens over USB is off");
+  await expect(studio.getByText("Reading touchscreens over USB is off")).toBeVisible();
+  // Nobody has to do anything, so neither the card nor the display warns.
+  await expect(studio.getByRole("button", { name: /^Touch(screen| works| needs)/ })).toHaveCount(0);
+  await studio.getByRole("button", { name: "Set it right again" }).click();
+  await expect(dialog).toContainText("Sidegrid lets every touchscreen go while");
+  await expect(glass.locator(".targets")).toContainText("Reading touchscreens over USB is off");
+  await reads.click();
+  await expect(dialog).toContainText("1 of 2");
+  await dialog.getByRole("button", { name: "Close", exact: true }).last().click();
+  await expect(studio.getByText("Touchscreen connected")).toBeVisible();
+  await expect(glass.locator("aside")).toHaveText("");
+
+  // It names itself, over everything and only for a moment, also when it is dark.
+  await studio.getByRole("slider", { name: "Brightness" }).fill("0");
+  await expect(glass.locator(".veil")).toHaveCSS("opacity", "1");
+  await studio.getByRole("button", { name: "Show its name on it" }).click();
+  await expect(glass.locator(".name")).toHaveText("Bar");
+  await expect(glass.locator(".name")).toHaveCount(0);
+  await studio.getByRole("button", { name: "Show their names on them" }).click();
+  await expect(glass.locator(".name")).toHaveText("Bar");
+
+  // One that no display has any more can still go back. Something else with that driver is never offered for it.
+  await its.getByRole("button", { name: "Take it off “Bar”" }).click();
+  await its.getByRole("button", { name: "Take it off", exact: true }).click();
+  await expect(its).toContainText("No display has it.");
+  await expect.poll(now).toBeUndefined();
+  await expect(row("socket two")).toContainText("It can be another device than a touchscreen");
+  await expect(row("socket two").getByRole("button", { name: "Give it back to Windows" })).toHaveCount(0);
+  await its.getByRole("button", { name: "Give it back to Windows" }).click();
+  await settings.getByRole("dialog").getByRole("button", { name: "Give it back" }).click();
+  await expect(settings.getByRole("dialog")).toContainText("again.");
+  await settings.getByRole("dialog").getByRole("button", { name: "Done" }).click();
+  await its.getByRole("button", { name: "Set up touch on…" }).click();
+  await settings.getByRole("menuitem", { name: "Side" }).click();
+  const asked = await settings.evaluate(() => window.asked);
+  expect(asked).toContainEqual(["give_back_touchscreen", { usb: "0000:0000" }]);
+  expect(asked).toContainEqual(["open_place", { place: "screens/display/side/set-up" }]);
+  pullOut();
   pullOut("two");
   await context.close();
 });

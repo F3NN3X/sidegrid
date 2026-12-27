@@ -41,7 +41,7 @@ function opener(): Window | undefined {
   const from = window.opener as Window | null;
   return from && !from.closed && from.location.search === "" ? from : undefined;
 }
-/** The studio, at one of its places. Only the window for Help asks for it. */
+/** The studio, at one of its places. The windows for Help and for Settings ask for it. */
 export function goInStudio(place: string) {
   if (inApp) return void call("open_place", { place });
   const studio = opener();

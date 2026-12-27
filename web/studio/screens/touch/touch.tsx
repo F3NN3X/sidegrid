@@ -8,17 +8,20 @@ import { Note } from "../../../ui/note.tsx";
 import { useWhen } from "../../draw/when.ts";
 import type { Doc } from "../../files/document.ts";
 import { replace } from "../../frame/address.ts";
+import { openSettings } from "../../frame/app.ts";
 import { look } from "../../frame/displays.ts";
+import { kept } from "../../frame/kept.ts";
+import { nameOf } from "../../pick/touch/driver.tsx";
+import { GiveBack } from "../../pick/touch/give-back.tsx";
+import { howOf } from "../../pick/touch/how.ts";
+import { give, goes, type Touchscreens } from "../../pick/touch/server.ts";
+import { hadPlace, isAt, isReplaced, isStopped, movedTo, type Touchscreen } from "../../pick/touch/steps.ts";
+import styles from "../../pick/touch/touch.module.css";
 import { set } from "../changes.ts";
 import { InProgram } from "../window/address.tsx";
 import { OnMonitor } from "../window/monitor.tsx";
-import { nameOf } from "./driver.tsx";
-import { GiveBack } from "./give-back.tsx";
-import { howOf } from "./how.ts";
-import { give, goes, type Touchscreens } from "./server.ts";
+import { ByHand } from "./by-hand.tsx";
 import { SetUp } from "./set-up.tsx";
-import { hadPlace, isAt, isReplaced, isWhole, movedTo, type Touchscreen } from "./steps.ts";
-import styles from "./touch.module.css";
 
 interface Props {
   own: Display;
@@ -34,7 +37,7 @@ interface Props {
 
 /** How fingers on a display get to Sidegrid: how that is now, and the way to set it up. */
 export function Touch({ own, file, isPaired, isOpen, touchscreens: { now, why }, asked }: Props) {
-  const [opens, setOpens] = useState<"set-up" | "anew" | "monitor" | "program" | Touchscreen>();
+  const [opens, setOpens] = useState<"set-up" | "anew" | "four" | "monitor" | "program" | Touchscreen>();
   const [notSaved, setNotSaved] = useState("");
   const [takesOff, setTakesOff] = useState(false);
   const by = useRef<HTMLButtonElement>(null);
@@ -76,6 +79,11 @@ export function Touch({ own, file, isPaired, isOpen, touchscreens: { now, why },
           <span>{how.words}</span>
         </span>
       )}
+      {now?.off && (
+        <Buttons>
+          <Button onClick={() => openSettings("touch")}>Open the settings</Button>
+        </Buttons>
+      )}
       {moved && panel && (
         <Note>
           <span>
@@ -108,9 +116,9 @@ export function Touch({ own, file, isPaired, isOpen, touchscreens: { now, why },
           <Button disabled={!free} onClick={() => setOpens("set-up")}>
             {!panel || isReplaced(panel, all ?? [])
               ? "Set up touch"
-              : isWhole(panel)
-                ? "Set it right again"
-                : "Go on with the set-up"}
+              : isStopped(kept(`touch.${own.id}`), panel)
+                ? "Go on with the set-up"
+                : "Set it right again"}
           </Button>
           {(its?.ready || its?.part) && <Button onClick={() => setOpens(its)}>Give it back to Windows</Button>}
           {panel && (
@@ -120,13 +128,16 @@ export function Touch({ own, file, isPaired, isOpen, touchscreens: { now, why },
           )}
         </Buttons>
       )}
-      {(opens === "set-up" || opens === "anew") && all && free && (
+      {panel && !isReplaced(panel, all ?? []) && (
+        <ByHand own={own} panel={panel} its={its} file={file} onFour={free && (() => setOpens("four"))} />
+      )}
+      {(opens === "set-up" || opens === "anew" || opens === "four") && all && free && (
         <SetUp
           own={own}
           file={file}
           touchscreens={all}
           free={free}
-          isAnew={opens === "anew"}
+          from={opens === "set-up" ? undefined : opens}
           onGiveBack={setOpens}
           onOpen={() => setOpens(own.kind === "window" ? "monitor" : "program")}
           onClose={close}

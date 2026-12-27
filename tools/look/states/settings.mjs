@@ -101,6 +101,43 @@ const status = (own) => ({ ...own, data: { ...own.data, folder: "C:\\Users\\you\
 const typed = (words) => (p) => p.getByRole("searchbox").fill(words);
 
 export const states = [
+  ...Object.entries({ touch: {}, "touch-none": { touchscreens: [] }, "touch-off": { off: true } }).map(
+    ([name, more]) => ({
+      ...group("touch", "Touch", { name, isInApp: true }),
+      answers: {
+        ...answers,
+        "/api/files/settings": { ...settings, ...(more.off && { touch: { read: false } }) },
+        "/api/files/displays": {
+          format: 1,
+          displays: [
+            ...(name === "touch-none"
+              ? []
+              : [
+                  {
+                    id: "desk",
+                    title: "Desk panel",
+                    kind: "page",
+                    panel: { port: "USBROOT(0)-4.2", usb: "222A:0001" },
+                  },
+                  { id: "hall", title: "Hall", kind: "page", panel: { port: "USBROOT(0)-9", usb: "1234:ABCD" } },
+                ]),
+            { id: "wall", title: "Wall", kind: "page" },
+            { id: "long", title: LONG, kind: "page" },
+          ],
+        },
+        "/api/touchscreens": {
+          touchscreens: [
+            { port: "USBROOT(0)-4.2", usb: "222A:0001", title: "Example Multi-Touch", ready: true, known: true },
+            { port: "USBROOT(0)-5", usb: "222A:0002", title: LONG, driver: "HidUsb", ready: false, known: true },
+            { port: "USBROOT(0)-6.1", usb: "1111:2222", ready: true },
+            { port: "USBROOT(0)-7", usb: "222A:0003", title: "Example Pad", ready: false, part: true, known: true },
+          ],
+          displays: [{ id: "desk", state: "connected" }],
+          ...more,
+        },
+      },
+    }),
+  ),
   group("start", "Start", { answers }),
   group("look", "Look", { answers }),
   group("units", "Units and time", { answers }),

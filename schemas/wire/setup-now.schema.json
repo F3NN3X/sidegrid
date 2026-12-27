@@ -32,6 +32,10 @@
     "why": {
       "type": "string",
       "description": "With wrong: a sentence for the user."
+    },
+    "off": {
+      "type": "boolean",
+      "description": "None is read now, as the settings say."
     }
   },
   "required": [
