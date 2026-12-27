@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { Row, Rows } from "../../ui/rows.tsx";
-import type { Around } from "../draw/around.ts";
+import { useKnown } from "../draw/around.ts";
 import { Waiting } from "../frame/waiting.tsx";
 import { useConnected } from "../pick/connection/known.ts";
 import { type OpenForm, SensorForm } from "../pick/sensors/form.tsx";
@@ -19,10 +19,11 @@ function Now({ id, title, reads }: { id: string; title: string; reads: Reads }) 
 }
 
 /** What answers on this PC, and what helps when the sensors don't. */
-export function Values({ around: { known } }: { around: Around }) {
+export function Values() {
+  const known = useKnown() ?? [];
   const states = useStates();
   const reads = useReads();
-  const { known: connected, look } = useConnected(true);
+  const { known: connected, hasFailed, look } = useConnected(true);
   const [open, setOpen] = useState<OpenForm>();
   const [said, setSaid] = useState("");
   const which = open?.of;
@@ -37,11 +38,12 @@ export function Values({ around: { known } }: { around: Around }) {
       if (before instanceof HTMLElement) before.focus();
     };
   }, [which]);
-  if (!connected) return <Waiting />;
+  if (!connected && !hasFailed) return <Waiting />;
   return (
     <>
       <Sensors
-        infopanel={connected.connections.find((one) => one.for === "infopanel")}
+        infopanel={connected?.connections.find((one) => one.for === "infopanel")}
+        isUnknown={!connected}
         count={known.filter(({ source }) => source === "sensors").length}
         said={said}
         open={open}
@@ -50,10 +52,10 @@ export function Values({ around: { known } }: { around: Around }) {
       {open && (
         <div ref={form} className={styles.form}>
           <SensorForm
-            key={`${open.of} ${open.chooses}`}
+            key={open.of}
             open={open}
-            connections={connected.connections}
-            kinds={connected.kinds}
+            connections={connected?.connections ?? []}
+            kinds={connected?.kinds ?? []}
             onDone={() => setOpen(undefined)}
             onChange={(say = "") => {
               setSaid(say);

@@ -5,22 +5,14 @@ import { Details, Group } from "../../../ui/details.tsx";
 import { Field, Text } from "../../../ui/field.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { Segments } from "../../../ui/segments.tsx";
-import {
-  addressIn,
-  addressOf,
-  INFOPANEL,
-  NO_ADDRESS,
-  RUST_PANEL,
-  short,
-  withAddress,
-} from "../../files/sensor-address.ts";
+import { addressIn, addressOf, INFOPANEL, NO_ADDRESS, RUST_PANEL, withAddress } from "../../files/sensor-address.ts";
 import { troubleOf } from "../../files/trouble.ts";
 import { useFile } from "../../files/use.ts";
 import { say } from "../../frame/messages.tsx";
 import { isTyped, leave, useUnsaved } from "../../frame/unsaved.tsx";
 import { send, whyNot } from "../../server.ts";
 import { ConnectionForm } from "../connection/form.tsx";
-import { choose, isFar, TITLES, type Which } from "./programs.ts";
+import { choose, isFar, saidOf, type Which } from "./programs.ts";
 import styles from "./sensors.module.css";
 
 /** What is typed for Rust Panel, among what isn't saved. */
@@ -131,7 +123,7 @@ export function RustPanelForm({ onDone }: { onDone: () => void }) {
     const isSaved = await made.save();
     isSaving.current = false;
     if (isSaved) {
-      say(`The sensors come from ${isFar(address) ? short(address) : TITLES["rust-panel"]} now.`);
+      say(saidOf(address, now));
       if (isOpen.current) onDone();
       return;
     }

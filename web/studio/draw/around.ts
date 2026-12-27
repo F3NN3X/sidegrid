@@ -271,5 +271,8 @@ export async function withScreensNow(around: Around): Promise<Around | undefined
   return parts && { ...around, screens: named(parts.screens, around.screens) };
 }
 
+/** What each value is, also while the rest of it can't be read. Undefined until that is there. */
+export const useKnown = () => useSyncExternalStore(listen, () => now.known);
+
 /** Undefined until all of it is there. */
 export const useAround = () => useSyncExternalStore(listen, () => whole);

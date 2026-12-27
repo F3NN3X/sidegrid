@@ -21,6 +21,7 @@ use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
+use tokio::task::JoinHandle;
 
 /// What its connection belongs to, and the secret in it.
 pub const ID: &str = "infopanel";
@@ -33,6 +34,11 @@ const PROTOCOL: u64 = 2;
 const KEPT: Duration = Duration::from_secs(12);
 /// How often it is asked how its own sources are doing, and whether what is gone from the readings is gone from the list.
 const SELDOM: Duration = Duration::from_secs(60);
+/// The readings wait this long for how its sources are doing, and no longer. What takes the driver is empty until that is known.
+const HELD_UP: Duration = Duration::from_millis(300);
+/// After this many tries without an answer to that, it is said, and it is asked less often.
+const TRIES: u32 = 3;
+const LESS_OFTEN: Duration = Duration::from_secs(10);
 
 const NOT_RUNNING: &str =
     "InfoPanel 2 isn't running on this PC. Start it, and Sidegrid connects by itself.";
@@ -41,6 +47,7 @@ const OTHER_VERSION: &str = "This InfoPanel speaks in another way than Sidegrid 
 const NONSENSE: &str = "InfoPanel 2 answers, and Sidegrid can't read what it says.";
 const NOT_CONNECTED: &str = "InfoPanel 2 isn't connected. Connect it under Connections.";
 const MADE_UP: &str = "InfoPanel 2 was started to try it out: its readings are made up.";
+const SILENT: &str = "InfoPanel 2 doesn't say how its sensors are doing.";
 const OLD: &str = "InfoPanel 2 has nothing new of some readings, and they are left out.";
 
 /// The one connection there can be.
@@ -169,7 +176,8 @@ pub(super) struct Told {
 
 impl PartialEq for Told {
     fn eq(&self, other: &Self) -> bool {
-        !self.has_old && self.is_shut == other.is_shut && self.body == other.body
+        let is_said = self.answer.notes == other.answer.notes;
+        !self.has_old && is_said && self.is_shut == other.is_shut && self.body == other.body
     }
 }
 
@@ -189,7 +197,12 @@ pub(super) struct Reader {
     trouble: Option<&'static str>,
     /// It has no driver, or that isn't known: what takes one is 0 there and says that it is live.
     is_shut: bool,
-    looked: Option<Instant>,
+    /// The request for how they are doing, while it is on its way.
+    asking: Option<JoinHandle<Result<Value, Miss>>>,
+    /// How many of those failed, one after the other.
+    failed: u32,
+    /// Not asked again before this. None: with the next readings.
+    looks_at: Option<Instant>,
     /// When a reading was last a new one.
     live: HashMap<String, Instant>,
 }
@@ -216,7 +229,9 @@ impl Reader {
             missing: HashSet::new(),
             trouble: None,
             is_shut: true,
-            looked: None,
+            asking: None,
+            failed: 0,
+            looks_at: None,
             live: HashMap::new(),
         };
         match reader.next(client).await {
@@ -241,7 +256,9 @@ impl Reader {
             self.list = None;
             // It can have been started in another way.
             self.is_shut = true;
-            self.looked = None;
+            self.asking = None;
+            self.failed = 0;
+            self.looks_at = None;
         }
         let told = self.told(client).await;
         self.is_lost = told.is_err();
@@ -272,15 +289,7 @@ impl Reader {
                 cut,
             });
         }
-        if self.looked.is_none_or(|at| at.elapsed() >= SELDOM) {
-            let sources = self.ask(client, "/api/sensors/sources").await;
-            // Without it the others are good all the same, and it is asked again with the next readings.
-            if let Ok(sources) = sources.and_then(|body| read(&body)) {
-                self.looked = Some(Instant::now());
-                self.trouble = trouble(&sources);
-                self.is_shut = is_shut(&sources);
-            }
-        }
+        self.look(client).await;
         let (answer, has_old) = self.answer(&values, Instant::now());
         Ok(Arc::new(Told {
             body,
@@ -288,6 +297,44 @@ impl Reader {
             has_old,
             is_shut: self.is_shut,
         }))
+    }
+
+    /// Asks how its sources are doing when it is time. The readings are good without it, but for what takes the driver.
+    async fn look(&mut self, client: &Client) {
+        if self.asking.is_none() {
+            if self.looks_at.is_some_and(|at| Instant::now() < at) {
+                return;
+            }
+            let (client, door, key) = (client.clone(), self.door.clone(), self.key.clone());
+            let asking = tokio::spawn(async move {
+                read(&door.ask(&client, "/api/sensors/sources", &key).await?)
+            });
+            // Only the readings that it was asked with wait for it.
+            let _ = tokio::time::timeout(HELD_UP, async {
+                while !asking.is_finished() {
+                    tokio::time::sleep(Duration::from_millis(5)).await;
+                }
+            })
+            .await;
+            self.asking = Some(asking);
+        }
+        let Some(asking) = self.asking.take_if(|asking| asking.is_finished()) else {
+            return;
+        };
+        let Ok(Ok(sources)) = asking.await else {
+            self.failed += 1;
+            self.looks_at = (self.failed >= TRIES).then(|| Instant::now() + LESS_OFTEN);
+            return;
+        };
+        self.failed = 0;
+        // What it has can still be 0 then.
+        if libre(&sources).is_some_and(|libre| libre["state"] == "starting") {
+            self.looks_at = None;
+            return;
+        }
+        self.looks_at = Some(Instant::now() + SELDOM);
+        self.trouble = trouble(&sources);
+        self.is_shut = is_shut(&sources);
     }
 
     async fn ask(&self, client: &Client, path: &str) -> Result<Vec<u8>, Miss> {
@@ -355,7 +402,8 @@ impl Reader {
             });
         }
         let made_up = self.is_made_up.then_some(MADE_UP);
-        let notes = [made_up, self.trouble, is_gone.then_some(OLD)];
+        let silent = (self.failed >= TRIES).then_some(SILENT);
+        let notes = [made_up, self.trouble.or(silent), is_gone.then_some(OLD)];
         answer.notes = notes.into_iter().flatten().collect();
         (answer, has_old)
     }

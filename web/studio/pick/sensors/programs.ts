@@ -1,5 +1,5 @@
 // Which program the sensors of the PC come from, and how each of the two is doing.
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type {
   Settings,
   WireConnection,
@@ -38,10 +38,14 @@ export async function choose(file: Doc<Settings>, address: string | undefined) {
   const before = addressIn(file.state().doc);
   file.change((doc) => withAddress(doc, address));
   if (!(await file.flush())) return;
-  if (!address) return say("Sidegrid finds the sensors by itself now.");
-  // It is typed again when that one is to be read again.
-  const was = before && isFar(before) ? ` The address before was ${short(before)}.` : "";
-  say(`The sensors come from ${TITLES[whichOf(address)]} now.${was}`);
+  say(saidOf(address, before));
+}
+
+/** What is said once it is saved. An address that goes is named: it is typed again when that one is to be read again. */
+export function saidOf(address: string | undefined, before: string | undefined): string {
+  const from = address && (isFar(address) ? short(address) : TITLES[whichOf(address)]);
+  const now = from ? `The sensors come from ${from} now.` : "Sidegrid finds the sensors by itself now.";
+  return before && before !== address && isFar(before) ? `${now} The address before was ${short(before)}.` : now;
 }
 
 const EVERY = 10_000;
@@ -49,11 +53,17 @@ const EVERY = 10_000;
 /** The programs that answer now, asked again whenever `when` is another one. `of`: what was chosen when they were asked for. */
 function usePrograms(when: string, of: string | undefined) {
   const [found, setFound] = useState<{ of?: string; programs: WireSensorProgram[] }>();
+  const last = useRef(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: it is asked again for each.
   const look = useCallback(async () => {
+    last.current += 1;
+    const own = last.current;
     try {
       const answer = await ask("/api/sensor-programs");
-      if (answer.ok) setFound({ of, programs: ((await answer.json()) as WireSensorPrograms).programs });
+      if (!answer.ok) return;
+      const { programs } = (await answer.json()) as WireSensorPrograms;
+      // An older answer can come after a newer one.
+      if (own === last.current) setFound({ of, programs });
     } catch {
       // How the source is doing is known without it.
     }

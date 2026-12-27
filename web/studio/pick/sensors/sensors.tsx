@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useState } from "react";
 import type { WireConnection } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Dot } from "../../../ui/dot.tsx";
@@ -60,9 +60,25 @@ function One(props: {
   );
 }
 
+const STEPS: Readonly<Record<string, number>> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+
+/** What is chosen is used at once, so the arrows only move the focus. Space and Enter choose. */
+function onKeyDown(event: KeyboardEvent<HTMLElement>) {
+  const { target, currentTarget, key } = event;
+  if (!(target instanceof HTMLInputElement)) return;
+  const step = STEPS[key];
+  if (!step && key !== "Enter") return;
+  event.preventDefault();
+  if (!step) return target.click();
+  const all = [...currentTarget.querySelectorAll<HTMLInputElement>("input:enabled")];
+  all[(all.indexOf(target) + step + all.length) % all.length]?.focus();
+}
+
 interface Props {
   /** What is saved for InfoPanel 2. */
   infopanel?: WireConnection;
+  /** Nobody can say now whether it is connected. */
+  isUnknown?: boolean;
   /** How many readings there are. */
   count: number;
   /** What is left to do for a connection that was changed. */
@@ -73,7 +89,7 @@ interface Props {
 }
 
 /** Which program the sensors of the PC come from, chosen here, and what helps when there is none. */
-export function Sensors({ infopanel, count, said, open, onOpen }: Props) {
+export function Sensors({ infopanel, isUnknown = false, count, said, open, onOpen }: Props) {
   const { file, settings, chosen, state, known, main, instead } = usePick(infopanel, count);
   const hasBatteries = useBatteries();
   const now = chosen && whichOf(chosen);
@@ -84,7 +100,8 @@ export function Sensors({ infopanel, count, said, open, onOpen }: Props) {
   const isOff = !settings.doc || settings.is === "broken";
 
   const show = (form: OpenForm) => {
-    if (open?.of === form.of && open.chooses === form.chooses) return;
+    // What is typed in it stays. Once its radio is pressed, saving it chooses it too.
+    if (open?.of === form.of) return form.chooses && onOpen(form);
     leave(() => onOpen(form));
   };
   const pick = (which: Which | undefined) => {
@@ -109,17 +126,17 @@ export function Sensors({ infopanel, count, said, open, onOpen }: Props) {
     const isWhole = !["not-found", "not-running", "gone"].includes(state.code ?? "") && state.say;
     return { state: "bad", words: isWhole || "No sensors yet: no program answers on this PC." };
   };
+  const isLost = (which: Which) => isUnknown && which === "infopanel";
   const one = (which: Which, action: ReactNode) => (
     <One
       title={TITLES[which]}
-      how={howIs(which, known)}
+      how={isLost(which) ? { state: "none", words: "Nobody can say now how it is doing." } : howIs(which, known)}
       isChosen={now === which}
-      isOff={isOff}
+      isOff={isOff || isLost(which)}
       onChoose={() => pick(which)}
       action={action}
     />
   );
-  const needsLink = !infopanel || infopanel.state === "key";
   const other = instead && whichOf(instead.address);
   const isRustPanel = main?.title?.startsWith("Rust Panel") ?? false;
   return (
@@ -143,7 +160,7 @@ export function Sensors({ infopanel, count, said, open, onOpen }: Props) {
           </div>
         </Note>
       )}
-      <div className={styles.choice} role="radiogroup" aria-label="Where the sensors come from">
+      <div className={styles.choice} role="radiogroup" aria-label="Where the sensors come from" onKeyDown={onKeyDown}>
         {one(
           "rust-panel",
           <Button aria-label="Change where Rust Panel is" onClick={() => show({ of: "rust-panel" })}>
@@ -152,12 +169,14 @@ export function Sensors({ infopanel, count, said, open, onOpen }: Props) {
         )}
         {one(
           "infopanel",
-          <Button
-            aria-label={infopanel ? "Change InfoPanel 2" : "Connect InfoPanel 2"}
-            onClick={() => show({ of: "infopanel", chooses: needsLink || undefined })}
-          >
-            {infopanel ? "Change" : "Connect"}
-          </Button>,
+          !isUnknown && (
+            <Button
+              aria-label={infopanel ? "Change InfoPanel 2" : "Connect InfoPanel 2"}
+              onClick={() => show({ of: "infopanel" })}
+            >
+              {infopanel ? "Change" : "Connect"}
+            </Button>
+          ),
         )}
         <One title="Found by itself" how={byItself()} isChosen={!chosen} isOff={isOff} onChoose={() => pick(undefined)}>
           {isNone && (

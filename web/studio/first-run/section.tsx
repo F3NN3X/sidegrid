@@ -183,8 +183,9 @@ export default function FirstRun() {
           isWindow={kept.some((one) => one.id === which && one.kind === "window")}
         />
       );
+    // It needs nothing else, and what can't be read is said there.
+    if (at === VALUES) return <Values />;
     if (!around) return <Waiting />;
-    if (at === VALUES) return <Values around={around} />;
     if (at === START && made) return <Made id={made.id} around={around} />;
     if (!displays || !monitors || !stored.doc) return <Waiting />;
     if (at === DISPLAY)

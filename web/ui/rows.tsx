@@ -21,6 +21,8 @@ export function Row(props: {
   actions?: ReactNode;
   /** A press anywhere on it, but for what else can be pressed in it. Its title is the button. */
   onOpen?: () => void;
+  /** The name of that button, where another one has the title too. */
+  called?: string;
   /** A word at its end on what a press is for, where that isn't only looking. */
   hint?: string;
   /** It is what the details are about. */
@@ -35,7 +37,13 @@ export function Row(props: {
         <b>
           {props.state && <Dot state={props.state} />}
           {props.onOpen ? (
-            <button type="button" data-tip={props.tip} aria-describedby={`${id}a ${id}h`} onClick={props.onOpen}>
+            <button
+              type="button"
+              aria-label={props.called}
+              data-tip={props.tip}
+              aria-describedby={`${id}a ${id}h`}
+              onClick={props.onOpen}
+            >
               {props.title}
             </button>
           ) : (

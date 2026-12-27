@@ -165,6 +165,7 @@ export function Connections({ known, said, open, onOpen, onGone }: Props) {
               title={kind.title}
               about={known.connections.some((one) => one.for === kind.for) ? "Another one" : "Not connected"}
               on={open !== undefined && !open.id && open.for === kind.for}
+              called={known.connections.some((one) => one.for === kind.for) ? `Another ${kind.title}` : undefined}
               hint="Add"
               onOpen={() => onOpen({ for: kind.for })}
             />,

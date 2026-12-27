@@ -15,6 +15,7 @@ type Place = (u16, u32);
 /// Where a stand-in listens now. None: the real program is looked for.
 pub type StandIns = Option<Arc<Mutex<Vec<Place>>>>;
 
+#[derive(Clone)]
 pub(super) struct Door {
     place: Place,
     stand_ins: StandIns,

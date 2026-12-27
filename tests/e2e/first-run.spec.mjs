@@ -150,3 +150,22 @@ test.describe(() => {
     expect(kept().map(({ title, screen }) => [title, screen])).toEqual([["Example bar", "mine/quiet-clock"]]);
   });
 });
+
+test.describe(() => {
+  let own;
+  test.beforeAll(() => {
+    test.setTimeout(600_000);
+    own = ownServer("clock,sensor-api");
+  });
+  test.afterAll(() => own?.remove());
+
+  test("the values are shown also while nobody can say what is connected", async ({ page }) => {
+    const token = await own.start();
+    await page.route("**/api/connections", (route) => route.abort());
+    await page.goto(own.studio("first-run"));
+    await giveToken(page, token);
+    await page.getByRole("button", { name: "Begin", exact: true }).click();
+    await expect(page.getByRole("radio", { name: "Rust Panel" })).toBeEnabled();
+    await expect(page.getByRole("radio", { name: "InfoPanel 2" })).toBeDisabled();
+  });
+});

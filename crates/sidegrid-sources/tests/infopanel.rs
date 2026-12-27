@@ -25,6 +25,8 @@ struct Program {
     refuses: bool,
     /// What it says of its own source. None: it gives no answer to that.
     libre: Option<Value>,
+    /// It never answers to that.
+    hangs: bool,
     asked: Vec<String>,
 }
 
@@ -142,6 +144,14 @@ async fn serve(program: Shared) -> (u16, JoinHandle<()>) {
                 if n == 0 || whole {
                     break;
                 }
+            }
+            let is_of_sources = asked.starts_with(b"GET /api/sensors/sources ");
+            if is_of_sources && program.lock().expect("held").hangs {
+                tokio::spawn(async move {
+                    tokio::time::sleep(Duration::from_secs(60)).await;
+                    drop(socket);
+                });
+                continue;
             }
             let (status, body) = answer(&program, &String::from_utf8_lossy(&asked));
             let said = format!(
@@ -338,8 +348,7 @@ async fn what_takes_the_driver_is_empty_without_it() {
         ] {
             add(&mut pc, key, name, "number", &json!(now));
         }
-        // How it is doing isn't known at first.
-        pc.libre = None;
+        pc.libre = Some(json!({ "id": "libre", "state": "starting" }));
     }
     let (port, server) = serve(program.clone()).await;
     let ports = Arc::new(Mutex::new(vec![(port, 1)]));
@@ -375,6 +384,30 @@ async fn what_takes_the_driver_is_empty_without_it() {
         || matches!(last(), Some(State::Ok { note: Some(note) }) if note.contains("PawnIO")),
     )
     .await;
+    running.stop().await;
+
+    // It doesn't say how it is doing, and then it doesn't even answer to that.
+    program.lock().expect("held").libre = None;
+    let running = start();
+    until(
+        "a word on that",
+        || matches!(last(), Some(State::Ok { note: Some(note) }) if note.contains("doesn't say")),
+    )
+    .await;
+    assert!(is_empty());
+    running.stop().await;
+    let reads = || {
+        let program = program.lock().expect("held");
+        let values = |line: &&String| line.contains("/values ");
+        program.asked.iter().filter(values).count()
+    };
+    program.lock().expect("held").hangs = true;
+    let (before, since) = (reads(), std::time::Instant::now());
+    let running = start();
+    until("ten readings", || reads() >= before + 10).await;
+    // One request waits two seconds.
+    assert!(since.elapsed() < Duration::from_millis(1900));
+    assert!(is_empty());
     running.stop().await;
     server.abort();
 }

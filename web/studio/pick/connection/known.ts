@@ -31,17 +31,20 @@ async function readConnected(): Promise<Known> {
 /** What Sidegrid is connected to, and what can be. `isShown`: it is asked for again and again, and not only until it is known. */
 export function useConnected(isShown: boolean) {
   const [known, setKnown] = useState<Known>();
+  const [hasFailed, setFailed] = useState(false);
   const isKnown = known !== undefined;
   const look = useCallback(async () => {
     try {
       setKnown(await readConnected());
+      setFailed(false);
     } catch {
+      setFailed(true);
       // It is asked for again soon.
     }
   }, []);
   const again = useCallback(() => (isShown || !isKnown) && look(), [isShown, isKnown, look]);
   useEvery(EVERY, again);
-  return { known, look };
+  return { known, hasFailed, look };
 }
 
 /** Milliseconds in which more changes are waited for. */

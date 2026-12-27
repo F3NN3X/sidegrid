@@ -63,7 +63,13 @@ test("from an empty folder to a value that lives, with a name of its own", async
   // Nobody chose: it is found by itself, and InfoPanel 2 is only chosen once it is connected.
   const from = (name) => sensors.getByRole("radio", { name });
   await expect(from("Found by itself")).toBeChecked();
-  await from("InfoPanel 2").click();
+  // The arrows only move the focus.
+  await from("Found by itself").focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(from("Rust Panel")).toBeFocused();
+  await expect(from("Found by itself")).toBeChecked();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
   const connection = page.getByRole("form", { name: "InfoPanel 2" });
   await connection.getByLabel("Link or token").fill("http://pc.example:7628/auth/made-up");
   await connection.getByRole("button", { name: "Save" }).click();
@@ -90,9 +96,22 @@ test("from an empty folder to a value that lives, with a name of its own", async
   await expect(sensors).toContainText("Rust Panel 1.2 gives 1 reading.", { timeout: 40_000 });
   await expect(from("Found by itself")).toBeChecked();
 
-  // Connected, it is chosen at once, and still is when the page is loaded again.
-  await from("InfoPanel 2").click();
+  // The address that goes is named.
+  await sensors.getByRole("button", { name: "Change where Rust Panel is" }).click();
+  await form.getByRole("radio", { name: "Another PC" }).click();
+  await form.getByLabel("Address").fill(`127.0.0.1:${port}`);
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect.poll(chosen).toBe(`http://127.0.0.1:${port}`);
+  await from("Found by itself").click();
+  await expect(page.getByRole("status", { name: "Messages" })).toContainText(`before was 127.0.0.1:${port}.`);
+  expect(chosen()).toBeUndefined();
+
+  // Its button only connects. With its radio it is chosen once that is saved, and what is typed stays. It still is when the page is loaded again.
+  await sensors.getByRole("button", { name: "Connect InfoPanel 2" }).click();
+  await expect(connection).not.toContainText("Once this is saved");
   await connection.getByLabel("Link or token").fill(KEY);
+  await from("InfoPanel 2").click();
+  await expect(connection).toContainText("Once this is saved");
   await connection.getByRole("button", { name: "Save" }).click();
   await expect(from("InfoPanel 2")).toBeChecked();
   await expect.poll(chosen).toBe("http://infopanel-2.localhost");

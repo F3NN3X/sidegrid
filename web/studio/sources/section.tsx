@@ -149,7 +149,7 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
     (open?.for === RUST_PANEL && part === "connections" && <RustPanelForm onDone={() => setOpen(undefined)} />) ||
     (sensorForm && known && (
       <SensorForm
-        key={`${sensorForm.of} ${sensorForm.chooses}`}
+        key={sensorForm.of}
         open={sensorForm}
         connections={known.connections}
         kinds={known.kinds}
