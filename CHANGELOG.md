@@ -11,6 +11,8 @@
 - A picture from the internet that doesn't come says on its card that it can't be shown. It was an empty place before.
 - Marketplace shows the licence of an installed package, and whose fonts and pictures are in it.
 - A tablet that opens the page for another PC that edits is told that the studio is made for a larger screen, as a phone was already, and gets to a display from there.
+- Library and Screens: the cards keep their size when details open beside them. Only how many stand in a row changes.
+- Whoever makes widgets: `sidegrid check` on your own things no longer says that Sidegrid has no source for a widget you copied from a package with a plugin.
 
 ## 2026.1226.3-beta.1, 26 December 2026
 

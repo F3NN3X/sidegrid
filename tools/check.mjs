@@ -76,6 +76,9 @@ if (part && only === "rust") {
   ROWS.browser = [["browser", `npx playwright test --shard=${part}${workers}`]];
 }
 
+/** A step's output comes only when it is over, so of one that hangs this is all there is to read. */
+const STILL = 5 * 60_000;
+
 /** Runs one step and prints its output in one piece, so the two rows don't mix. */
 function run([name, command]) {
   return new Promise((done) => {
@@ -85,9 +88,13 @@ function run([name, command]) {
     child.stdout.on("data", (part) => output.push(part));
     child.stderr.on("data", (part) => output.push(part));
     let finished = false;
+    const still = setInterval(() => {
+      console.log(`still running after ${Math.round((Date.now() - start) / 60_000)} min: ${name}: ${command}`);
+    }, STILL);
     const finish = (ok, note = "") => {
       if (finished) return;
       finished = true;
+      clearInterval(still);
       console.log(`\n== ${name}: ${command}\n${Buffer.concat(output)}${note}`);
       done({ name, ok, seconds: ((Date.now() - start) / 1000).toFixed(1) });
     };

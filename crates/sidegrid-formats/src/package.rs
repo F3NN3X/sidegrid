@@ -589,11 +589,13 @@ impl Run<'_> {
         let mut scripts = false;
         self.items(&top, &WIDGETS, &mut |dir, doc, sink| {
             scripts |= doc.get("script").is_some();
-            // One that was made from a widget of another package reads the plugin of that, which has to be among those it needs.
-            let Some(from) = plugin_of(doc).filter(|_| kind == Root::Package) else {
+            // One that was made from a widget of another package reads the plugin of that. In a package that one is among those it needs.
+            let Some(from) = plugin_of(doc).filter(|_| kind != Root::Builtin) else {
                 return widget::check(doc, dir, &scope, plugin_source.is_some(), &mut used, sink);
             };
-            if !needs.as_ref().is_some_and(|needs| needs.contains(from)) {
+            // The user's own widgets have no sidegrid.json that could list it.
+            let needed = needs.as_ref().is_some_and(|needs| needs.contains(from));
+            if kind == Root::Package && !needed {
                 return sink.error(
                     Rule::Names,
                     "source",
@@ -610,7 +612,17 @@ impl Run<'_> {
                 Some(known) => Scope::new(known.whole()),
                 None => Scope::new(embedded_catalog()).without(from),
             };
-            widget::check(doc, dir, &scope, false, &mut used, sink)
+            widget::check(doc, dir, &scope, false, &mut used, sink);
+            // Here nothing is installed or broken: the folder alone was looked at.
+            if kind == Root::Mine && given.is_none_or(|known| known.plugin.is_none()) {
+                let notes = sink.findings.iter_mut();
+                for note in notes.filter(|f| f.level == Level::Note && f.at == "source") {
+                    note.problem = format!(
+                        "what the widget reads of {from} is not checked: that package was not given"
+                    );
+                    note.fix = "give its folder with --with".into();
+                }
+            }
         });
         let themes = self.items(&top, &THEMES, &mut |dir, doc, sink| {
             scripts |= doc
