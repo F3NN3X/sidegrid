@@ -7,7 +7,7 @@ import type { Doc } from "../../files/document.ts";
 import { keep, kept as remembered } from "../../frame/kept.ts";
 import { set } from "../changes.ts";
 import { Driver, idOf, nameOf } from "./driver.tsx";
-import { Elsewhere, end, give, put } from "./server.ts";
+import { Elsewhere, end, give, goes, put } from "./server.ts";
 import * as steps from "./steps.ts";
 import styles from "./touch.module.css";
 
@@ -116,7 +116,12 @@ export function SetUp({ own, file, touchscreens, free: others, isAnew, onGiveBac
   );
   useEffect(() => setNow((now) => steps.listed(isFar ? steps.elsewhere(now) : now, free)), [free, isFar]);
 
-  const known = steps.kept(now);
+  const all = file.state().doc?.displays ?? [];
+  const read = free.find((one) => one.port === now.ports[now.at]);
+  const its = now.panel?.usb ? { port: now.panel.port, usb: now.panel.usb } : read;
+  const had = its && steps.hadPlace(all, id, its);
+  const costs = had !== undefined;
+  const known = steps.kept(now, costs);
   const takes = known !== undefined && known.port === over;
   useEffect(() => {
     if (known) void give(file, id, known, takes).then(setNotSaved);
@@ -129,8 +134,8 @@ export function SetUp({ own, file, touchscreens, free: others, isAnew, onGiveBac
     if (isUseless) file.change(set(id, { panel: undefined }));
   }, [isUseless, file, id]);
   useEffect(() => {
-    if (!how.isElsewhere) keep(name, steps.remembered(now, saved));
-  }, [now, saved, name, how.isElsewhere]);
+    if (!how.isElsewhere) keep(name, steps.remembered(now, saved, costs));
+  }, [now, saved, costs, name, how.isElsewhere]);
   const giveBack = (one: steps.Touchscreen, isOther = false) => {
     // Without its driver there is nothing to go on with.
     if (!isOther) keep(name, "");
@@ -139,9 +144,8 @@ export function SetUp({ own, file, touchscreens, free: others, isAnew, onGiveBac
 
   const { step, ports, at, isWindows } = now;
   const { say, about, at: circle } = steps.shown(now, how);
-  const touchscreen = free.find((one) => one.port === ports[at]);
+  const touchscreen = read;
   const mistaken = steps.mistaken(now, free);
-  const all = file.state().doc?.displays ?? [];
   const taken = touchscreens.flatMap((one) => {
     const holder = all.find(({ id: other, panel }) => other !== id && steps.isAt(panel, one));
     return holder ? [{ ...one, by: holder.title }] : [];
@@ -152,6 +156,7 @@ export function SetUp({ own, file, touchscreens, free: others, isAnew, onGiveBac
   const isMissing = isTouched && how.state === "missing";
   const isWrong = isTouched && how.state === "wrong";
   const moved = steps.movedIn(now, free);
+  const movedOver = moved && steps.hadPlace(all, id, moved);
   const goThere = (port: string) => {
     // What was set up before goes along, also when this is closed now.
     if (saved && saved.port === now.ports[now.at]) void give(file, id, { ...saved, port }, false).then(setNotSaved);
@@ -243,9 +248,13 @@ export function SetUp({ own, file, touchscreens, free: others, isAnew, onGiveBac
         <Note kind="alert">
           <span>
             “{nameOf(moved)}” (USB ID {idOf(moved)}) is plugged in somewhere else now. Is it the one of this display?
+            {movedOver && ` ${goes(movedOver.title)}`}
           </span>
           <Button onClick={() => goThere(moved.port)}>It is this one</Button>
         </Note>
+      )}
+      {had && !moved && step !== "done" && step !== "windows" && step !== "which" && (
+        <Note>{goes(had.title)} Until the last step here is done, it stays.</Note>
       )}
       {mistaken && (
         <Note kind="alert">

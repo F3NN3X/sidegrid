@@ -15,9 +15,9 @@ import { OnMonitor } from "../window/monitor.tsx";
 import { nameOf } from "./driver.tsx";
 import { GiveBack } from "./give-back.tsx";
 import { howOf } from "./how.ts";
-import type { Touchscreens } from "./server.ts";
+import { give, goes, type Touchscreens } from "./server.ts";
 import { SetUp } from "./set-up.tsx";
-import { isAt, isReplaced, isWhole, movedTo, type Touchscreen } from "./steps.ts";
+import { hadPlace, isAt, isReplaced, isWhole, movedTo, type Touchscreen } from "./steps.ts";
 import styles from "./touch.module.css";
 
 interface Props {
@@ -35,6 +35,7 @@ interface Props {
 /** How fingers on a display get to Sidegrid: how that is now, and the way to set it up. */
 export function Touch({ own, file, isPaired, isOpen, touchscreens: { now, why }, asked }: Props) {
   const [opens, setOpens] = useState<"set-up" | "anew" | "monitor" | "program" | Touchscreen>();
+  const [notSaved, setNotSaved] = useState("");
   const [takesOff, setTakesOff] = useState(false);
   const by = useRef<HTMLButtonElement>(null);
   const group = useRef<HTMLElement>(null);
@@ -55,6 +56,7 @@ export function Touch({ own, file, isPaired, isOpen, touchscreens: { now, why },
   const { panel } = own;
   const its = all?.find((one) => isAt(panel, one));
   const moved = all && free && movedTo(panel, free, all);
+  const movedOver = moved && hadPlace(displays, own.id, moved);
   const how = howOf(own, now, when, isOpen);
   const close = () => setOpens(undefined);
   /** The display was opened from the set-up, which goes on. */
@@ -76,12 +78,16 @@ export function Touch({ own, file, isPaired, isOpen, touchscreens: { now, why },
       )}
       {moved && panel && (
         <Note>
-          <span>“{nameOf(moved)}” is plugged in somewhere else now. Is it the one of this display?</span>
-          <Button onClick={() => file.change(set(own.id, { panel: { ...panel, port: moved.port } }))}>
+          <span>
+            “{nameOf(moved)}” is plugged in somewhere else now. Is it the one of this display?
+            {movedOver && ` ${goes(movedOver.title)}`}
+          </span>
+          <Button onClick={() => void give(file, own.id, { ...panel, port: moved.port }, false).then(setNotSaved)}>
             It is this one
           </Button>
         </Note>
       )}
+      {notSaved && <Note kind="alert">{notSaved}</Note>}
       {why && <Note kind="alert">{why}</Note>}
       {panel && takesOff ? (
         <Ask

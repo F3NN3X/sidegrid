@@ -10993,6 +10993,10 @@ export interface WireMarketUpdated {
 export interface WireMonitors {
   monitors: WireMonitor[];
   /**
+   * Each two that were on at the same time, by their paths in small letters, as far as the app saw them.
+   */
+  together?: string[][];
+  /**
    * Whoever is at this PC is so over Remote Desktop: these are that one's monitors, and those of the PC are away for as long.
    */
   remote?: boolean;

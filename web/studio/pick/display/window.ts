@@ -1,7 +1,7 @@
 // A display on this PC that needs no code: a window of the app on a monitor, or an address that is copied into another program.
 import { useCallback, useState } from "react";
 import type { Display, Displays, WireMonitors, WireNewKey } from "../../../formats/types.ts";
-import type { Doc } from "../../files/document.ts";
+import type { Change, Doc } from "../../files/document.ts";
 import { idFor } from "../../files/whole.ts";
 import { useEvery } from "../../frame/every.ts";
 import { ask, whyNot } from "../../server.ts";
@@ -67,6 +67,19 @@ export const whyNone = ({ path, shared }: Monitor) =>
       ? undefined
       : "Windows doesn't say which monitor this is, so Sidegrid couldn't find it again. Another socket or cable can help.";
 
+/**
+ * Changes the displays. Why that isn't saved, or nothing. What the server refuses is taken back: all changes are in one file, so it would
+ * hold up every later one. Anything else waits, and is saved when it can be.
+ */
+export async function changed(file: Doc<Displays>, change: Change<Displays>): Promise<string> {
+  const made = file.change(change);
+  if (await made.save()) return "";
+  const { is, findings } = file.state();
+  if (is !== "refused") return NOT_SAVED;
+  made.takeBack();
+  return `Nothing was changed, because it can't be saved${findings[0] ? `: ${findings[0].problem}` : ""}.`;
+}
+
 /** What a new display begins with: whoever has a second page finds the way to it. As the server has it for one that is let in by its code. */
 const NEW: Partial<Display> = { kind: "page", dots: true };
 
@@ -83,7 +96,7 @@ export async function save(
   const all = file.state().doc?.displays ?? [];
   const title = more.title || "Display";
   const own = id ?? idFor(title, new Set(all.map((one) => one.id)), "display");
-  file.change((doc) => {
+  const why = await changed(file, (doc) => {
     if (!id) return { ...doc, displays: [...doc.displays, { ...NEW, ...more, id: own, title } as Display] };
     if (!doc.displays.some((one) => one.id === id)) return undefined;
     return {
@@ -93,7 +106,7 @@ export async function save(
       ),
     };
   });
-  return (await file.flush()) ? { id: own } : { why: NOT_SAVED, waits: own };
+  return why ? { why, waits: own } : { id: own };
 }
 
 /** Another address for a display, with its key in it. The one before is over with that. */

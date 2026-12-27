@@ -367,7 +367,8 @@ test("a touchscreen goes from one display to another once that one is through, a
   await touch([0.1, 0.9], "Press the button");
   // The other one waits for it meanwhile, and says nothing of a cable.
   await expect(bar.locator("aside")).not.toContainText("Touchscreen");
-  expect(await panels()).toEqual([old, undefined]);
+  // Its numbers were written down when it was seen to work.
+  expect(await panels()).toEqual([{ ...old, usb: "0000:0000" }, undefined]);
   await touch([0.35, 0.62], "Touch works");
   await expect.poll(panels).toMatchObject([undefined, { port: "one", turn: 0 }]);
   await dialog.getByRole("button", { name: "Done" }).click();
@@ -375,6 +376,89 @@ test("a touchscreen goes from one display to another once that one is through, a
   await studio.getByRole("button", { name: "Take it off", exact: true }).click();
   await expect.poll(panels).toEqual([undefined, undefined]);
   pullOut();
+  await context.close();
+});
+
+test("one that is plugged in where another display had a different one takes the place, and nothing is held up", async ({
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const headers = { Authorization: `Bearer ${token}` };
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const { origin } = new URL(server.display());
+  const { request } = context;
+  const corners = [
+    [0, 0],
+    [1, 0],
+    [1, 1],
+    [0, 1],
+  ];
+  const points = corners.map((at) => ({ touch: at, at }));
+  const old = { port: "one", usb: "1234:ABCD", turn: 0, points };
+  const moves = { port: "two", usb: "0000:0000", turn: 0, points };
+  const side = { ...display, id: "side", title: "Side" };
+  await displaysAre(request, [
+    { ...display, panel: old },
+    { ...side, panel: moves },
+  ]);
+  const now = async () => (await (await request.get(files(), { headers })).json()).displays;
+  const panels = async () => (await now()).map(({ panel }) => panel);
+  pullOut();
+  plugIn();
+  const given = await request.post(`${origin}/api/displays/side/address`, { headers });
+  const glass = await context.newPage();
+  await glass.goto(`${server.display()}#${(await given.json()).key}`);
+  const studio = await context.newPage();
+  await studio.goto(server.studio("screens/display/side"));
+  await giveToken(studio, token);
+  await expect(studio.getByText("“Bar” had another touchscreen in that socket.")).toBeVisible();
+  await studio.getByRole("button", { name: "It is this one" }).click();
+  await expect.poll(panels).toEqual([undefined, { ...moves, port: "one" }]);
+
+  // The same from the first circle on: the other display keeps what it had until the last step.
+  const { panel: _, ...open } = (await now())[1];
+  await displaysAre(request, [{ ...display, panel: old }, open]);
+  await expect(studio.getByRole("button", { name: "Set up touch" })).toBeVisible();
+  await studio.getByRole("button", { name: "Set up touch" }).click();
+  const dialog = studio.getByRole("dialog");
+  await expect(dialog).toContainText("1 of 2");
+  await expect(dialog).toContainText("“Bar” had another touchscreen in that socket.");
+  for (const [at, says] of [
+    [[0.15, 0.2], "2 of 2"],
+    [[0.85, 0.2], "1 of 4"],
+    [[0.1, 0.1], "2 of 4"],
+    [[0.9, 0.1], "3 of 4"],
+    [[0.9, 0.9], "4 of 4"],
+    [[0.1, 0.9], "Press the button"],
+    [[0.35, 0.62], "Touch works"],
+  ]) {
+    expect(await panels()).toEqual([old, undefined]);
+    pullOut();
+    await expect(glass.locator(".targets")).toContainText("Touchscreen not found");
+    plugIn();
+    await expect(glass.locator(".targets")).not.toContainText("Touchscreen not found");
+    touchedAt([at]);
+    await expect(dialog).toContainText(says);
+  }
+  await expect.poll(panels).toMatchObject([undefined, { port: "one", usb: "0000:0000", turn: 0 }]);
+  await dialog.getByRole("button", { name: "Done" }).click();
+
+  // What the server refuses is taken back, and the next change is saved.
+  await studio.route("**/api/files/displays", async (route) => {
+    if (route.request().method() !== "PUT") return route.fallback();
+    const doc = route.request().postDataJSON();
+    const panel = { ...moves, port: "three" };
+    await route.continue({ postData: { ...doc, displays: doc.displays.map((one) => ({ ...one, panel })) } });
+  });
+  pullOut();
+  plugIn("two");
+  await studio.getByRole("button", { name: "It is this one" }).click();
+  await expect(studio.getByText("Nothing was changed, because it can't be saved")).toBeVisible();
+  await studio.unroute("**/api/files/displays");
+  await studio.getByRole("switch", { name: "Island" }).click();
+  await expect.poll(async () => (await now())[1].island).toBe(false);
+  expect((await panels())[1].port).toBe("one");
+  pullOut("two");
   await context.close();
 });
 
@@ -451,6 +535,13 @@ test("a display goes to the monitor that is there in place of its own, and then 
   monitors = { monitors: [main, other] };
   await studio.clock.runFor(6000);
   await expect(use).toHaveCount(0);
+  await minute();
+  await expect(use).toBeVisible();
+  // Just now something else shows the same picture as the new one.
+  monitors = { monitors: [main, { ...other, shared: true }] };
+  await use.click();
+  await expect(studio.getByText("Something changed just now")).toBeVisible();
+  monitors = { monitors: [main, other] };
   await minute();
   await expect(use).toBeVisible();
   expect(await first()).toMatchObject({ path: "old" });

@@ -83,8 +83,8 @@ With two touchscreens of the same kind, unplug the other one first: Windows has 
 
 The card of the display under [Screens](studio:screens) says how its touch is: **Touch works**, or in colour what is wrong. Press that, and you are at **Touch** in its details, where it says more. When its touchscreen is gone or can't be read, the display itself says so too, at the bottom right, after some seconds.
 
-- **Touchscreen not found**, with the time since when: plug its USB cable in again. When it is in another socket now, Sidegrid sees one like it there and asks: press **It is this one**, and all that was set up stays. With two of the same kind it can't tell which it is. Then use the same socket as before, or set it up anew.
-- **Another touchscreen is plugged in there**: it isn't the one that was set up, so Sidegrid doesn't read it. Press **Set up touch**. What was set up for the old one stays until you are through.
+- **Touchscreen not found**, with the time since when: plug its USB cable in again. When it is in another socket now, Sidegrid sees one like it there and asks: press **It is this one**, and all that was set up stays. It knows the touchscreen by its USB ID, which it writes down during the set-up. For one that was set up before Sidegrid did that, it does so when Screens is open while the touchscreen works. With two of the same kind it can't tell which it is. Then use the same socket as before, or set it up anew.
+- **Another touchscreen is plugged in there**: it isn't the one that was set up, so Sidegrid doesn't read it. Press **Set up touch**. What was set up for the old one stays until you are through, also when that belongs to another display.
 - **The touchscreen can't be opened**: another program reads it. Close that one, and unplug the USB cable and plug it in again. Only one can have it at a time.
 - **Only a part of the touchscreen has the driver WinUSB**: give it back to Windows, and do the step with Zadig once more, for the whole device.
 - **Windows has the touchscreen**: an update of Windows can put its own driver back. Press **Set it right again**, and do the step with Zadig once more.

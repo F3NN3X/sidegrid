@@ -6,7 +6,7 @@ import type { Doc } from "../../files/document.ts";
 import { look } from "../../frame/displays.ts";
 import { save, windowOn } from "../../pick/display/window.ts";
 import type { Moved } from "./fits.tsx";
-import type { Instead } from "./instead.ts";
+import { type Instead, isStill } from "./instead.ts";
 
 interface Props {
   instead: Instead;
@@ -18,11 +18,18 @@ interface Props {
 }
 
 /** Asks whether a new monitor is there in the place of the one a display had. */
-export function InsteadNote({ instead: { own, monitor }, file, isNamed, onNo, onMoved }: Props) {
+export function InsteadNote({ instead, file, isNamed, onNo, onMoved }: Props) {
+  const { own, monitor } = instead;
   const [said, setSaid] = useState("");
   const [isBusy, setBusy] = useState(false);
   const use = async () => {
     setBusy(true);
+    if (!(await isStill(instead, file.state().doc?.displays ?? []))) {
+      setBusy(false);
+      return setSaid(
+        "Something changed just now, so nothing was done. Look at which monitors are on, and try it again.",
+      );
+    }
     const done = await save(file, own.id, windowOn(monitor));
     setBusy(false);
     if ("why" in done) return setSaid(done.why);

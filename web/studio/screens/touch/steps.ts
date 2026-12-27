@@ -81,6 +81,14 @@ export const isAt = (panel: TouchPanel | undefined, { port, usb }: Touchscreen) 
 /** Whether another one is plugged in where that of this panel was: what is known of it was measured on that one. */
 export const isReplaced = (panel: TouchPanel | undefined, all: readonly Touchscreen[]) =>
   all.some((one) => one.port === panel?.port && !isAt(panel, one));
+/** The other display that had another touchscreen where this one is. Only one can have a place, so what was set up for that one goes. */
+export const hadPlace = <T extends { id: string; panel?: TouchPanel }>(
+  displays: readonly T[] | undefined,
+  id: string,
+  { port, usb }: Pick<Touchscreen, "port" | "usb">,
+): T | undefined =>
+  displays?.find(({ id: other, panel }) => other !== id && panel?.port === port && panel.usb && panel.usb !== usb);
+
 /** The only one there is with these numbers, when nothing is at the place where it was. Two of the same make look alike, so it is only a guess. */
 function movedFrom(port: string, usb: string | undefined, free: readonly Touchscreen[]): Touchscreen | undefined {
   const alike = free.filter((one) => one.usb === usb);
@@ -261,9 +269,9 @@ export function touched(now: Now, { at, fingers = 1, usb, pressed }: Touch, isPa
   return { ...now, step: "try", panel, took: [], said: undefined };
 }
 
-/** What is kept of it now. Nothing of one that was set up before or that another display has, until the last step is done. */
-export const kept = ({ step, panel, before, over }: Now) =>
-  (before !== undefined || over !== undefined) && step !== "done" ? undefined : panel;
+/** What is kept of it now. Nothing of one that was set up before or that another display has, until the last step is done. `costs`: nor of one that takes the place of another display's. */
+export const kept = ({ step, panel, before, over }: Now, costs = false) =>
+  (costs || before !== undefined || over !== undefined) && step !== "done" ? undefined : panel;
 
 /** What is the same about two of them, however the file has it. */
 const alike = (panel: TouchPanel | undefined) => {
@@ -273,8 +281,8 @@ const alike = (panel: TouchPanel | undefined) => {
 };
 
 /** What this PC remembers of a set-up that isn't through. `saved`: what the display has in its settings. */
-export const remembered = (now: Now, saved: TouchPanel | undefined) =>
-  now.step === "done" ? "" : JSON.stringify({ now, saved: alike(kept(now) ?? saved) });
+export const remembered = (now: Now, saved: TouchPanel | undefined, costs = false) =>
+  now.step === "done" ? "" : JSON.stringify({ now, saved: alike(kept(now, costs) ?? saved) });
 
 /** Whether that is of a set-up that was stopped with this saved. The file alone can't say it: a panel without points is right as it is. */
 export function isStopped(text: string | null, panel: TouchPanel): boolean {

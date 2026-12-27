@@ -23,7 +23,7 @@ On the monitor that the studio is on, the window opens behind the studio. When t
 
 When the monitor of a display is gone and there is a new one that no display has, Sidegrid asks under [Screens](studio:screens) whether that is in its place. It asks after about a minute, and only in the studio. Press **Use it for** with the display's name, and the display goes there with its screen and all its settings. Press **No, it is another one**, and you aren't asked about these two again.
 
-Sidegrid doesn't ask about your main monitor, about one that was on beside the old one, while there are several new ones, or over Remote Desktop. You can always do it yourself: press the display, then **Another monitor**.
+Sidegrid doesn't ask about your main monitor, about one that it saw on beside the old one before, while there are several new ones, or over Remote Desktop. You can always do it yourself: press the display, then **Another monitor**.
 
 If you added the new monitor as a display of its own already, choose it for the old display with **Another monitor** all the same. The other display leaves the monitor to it, with the touch that was set up there. It stays in the list without a monitor, and you can remove it.
 

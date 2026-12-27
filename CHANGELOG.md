@@ -5,7 +5,7 @@
 - When the monitor of a display is gone and there is a new one, Screens asks whether that is in its place. One press, and the display goes there with its screen and settings. Then it asks about what was made for the old one: the size of the screen, and touch. It never does this by itself, and a no is remembered.
 - "Another monitor" at a display can also take a monitor that another display has. The touch that was set up there comes along, and the other display stays in the list without a monitor.
 - A touchscreen in another USB socket needs no new set-up: press "It is this one" at the display, under Touch.
-- When another touchscreen is plugged in where the one you set up was, Sidegrid says so and doesn't read it with the wrong settings. This is known for those you set up from now on.
+- When another touchscreen is plugged in where the one you set up was, Sidegrid says so and doesn't read it with the wrong settings. One that you set up before is known from when Screens is open while it works.
 
 ## 2026.1227.4-beta.1, 27 December 2026
 

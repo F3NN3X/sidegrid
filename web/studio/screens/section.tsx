@@ -27,6 +27,7 @@ import { Top } from "../frame/top.tsx";
 import { Waiting } from "../frame/waiting.tsx";
 import { useScreenDeletion } from "../pick/delete/screen.tsx";
 import { LetIn, READS, REMOTE } from "../pick/display/let-in.tsx";
+import { changed, NOT_SAVED } from "../pick/display/window.ts";
 import { ResizeScreen } from "../pick/screen/resize.tsx";
 import { startsOf, widgetsOf } from "../pick/screen/starts.tsx";
 import { ask } from "../server.ts";
@@ -44,7 +45,7 @@ import { ScreenCard } from "./screen-card.tsx";
 import { ScreenDetails } from "./screen-details.tsx";
 import { copy, giveScreen, idFor, LONGEST, letRead, MINE, sendAway, showOwn } from "./server.ts";
 import { howOf } from "./touch/how.ts";
-import { useTouchscreens } from "./touch/server.ts";
+import { useNumbers, useTouchscreens } from "./touch/server.ts";
 import { Add } from "./window/add.tsx";
 import { Fits, isOther, type Moved } from "./window/fits.tsx";
 import { useInstead } from "./window/instead.ts";
@@ -141,6 +142,8 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
 
   const instead = useInstead(isEditor ? undefined : doc?.displays);
 
+  useNumbers(isEditor ? undefined : file, doc?.displays, touchscreens.now);
+
   const own = useMemo(() => (around ? ownOf(around) : []), [around]);
   const others = useMemo(() => (around ? othersOf(around) : []), [around]);
   const all = useMemo(() => inOrder(own, layout.order, layout.own), [own, layout.order, layout.own]);
@@ -170,9 +173,10 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
     const before = its();
     if (!before) return "gone";
     if (before.screen !== screen) {
-      file.change(give(display, screen));
-      // Whatever is in the way is said above the displays.
-      if (!(await file.flush())) return "not";
+      const why = await changed(file, give(display, screen));
+      // Whatever else is in the way is said above the displays.
+      setSaid(why === NOT_SAVED ? "" : why);
+      if (why) return "not";
     } else if (displays?.find((one) => one.id === display)?.screen !== screen) {
       const why = await showOwn(display);
       setSaid(why ?? "");

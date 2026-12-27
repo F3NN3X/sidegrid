@@ -32,6 +32,12 @@ export function together(displays: readonly Display[], monitors: readonly Monito
   );
 }
 
+/** Those that a display can go to: they aren't the main one, and no display has them. */
+function freeOf(displays: readonly Display[], monitors: readonly Monitor[]): Monitor[] {
+  const held = displays.filter((one) => one.kind === "window").map((one) => monitorOf(one, monitors));
+  return monitors.filter((one) => !one.main && !whyNone(one) && !held.includes(one));
+}
+
 /** Which displays could go to which monitor. Of several new monitors nobody knows which it is. */
 export function insteadOf(
   displays: readonly Display[],
@@ -39,14 +45,23 @@ export function insteadOf(
   not: readonly string[],
 ): Instead[] {
   const windows = displays.filter((one) => one.kind === "window");
-  const held = new Set(windows.map((one) => monitorOf(one, monitors)));
-  const free = monitors.filter((one) => !one.main && !whyNone(one) && !held.has(one));
+  const free = freeOf(displays, monitors);
   return windows
     .filter((own) => !monitorOf(own, monitors))
     .flatMap((own) => {
       const its = free.map((monitor) => ({ own, monitor })).filter((one) => !not.includes(pairOf(one)));
       return its.length === 1 ? its : [];
     });
+}
+
+/** Whether it is still so. What was asked about can be some seconds old, and another window can have done something meanwhile. */
+export async function isStill({ own, monitor }: Instead, displays: readonly Display[]): Promise<boolean> {
+  const answer = await ask("/api/monitors").catch(() => undefined);
+  if (!answer?.ok) return false;
+  const { monitors, remote } = (await answer.json()) as WireMonitors;
+  const now = displays.find((one) => one.id === own.id && one.kind === "window" && nameOf(one) === nameOf(own));
+  const isFree = freeOf(displays, monitors).some((one) => low(one.path) === low(monitor.path));
+  return !remote && now !== undefined && !monitorOf(now, monitors) && isFree;
 }
 
 /** Since when each pair is so, as far as it was looked at, and when that was. */
@@ -96,11 +111,13 @@ export function useInstead(displays: readonly Display[] | undefined) {
     try {
       const answer = await ask("/api/monitors");
       if (!answer.ok) return;
-      const { monitors, remote } = (await answer.json()) as WireMonitors;
+      const { monitors, remote, together: were = [] } = (await answer.json()) as WireMonitors;
       const all = last.current ?? [];
       // Those of another PC say nothing about the ones here.
       if (!remote) add(together(all, monitors));
-      const pairs = remote ? [] : insteadOf(all, monitors, nots());
+      const pairs = remote
+        ? []
+        : insteadOf(all, monitors, [...nots(), ...were.flatMap(([a, b]) => [`${a}|${b}`, `${b}|${a}`])]);
       seen = seenAt(seen, pairs.map(pairOf), now);
       const next = pairs.filter((one) => isLong(seen, pairOf(one)));
       setFound((before) => (JSON.stringify(before) === JSON.stringify(next) ? before : next));
@@ -114,7 +131,7 @@ export function useInstead(displays: readonly Display[] | undefined) {
     setFound((all) => all.filter((other) => pairOf(other) !== pairOf(one)));
   };
   // What was found is some seconds old, and the display can have gone elsewhere since.
-  const isStill = ({ own }: Instead) =>
+  const isThere = ({ own }: Instead) =>
     displays?.some((one) => one.id === own.id && one.kind === "window" && nameOf(one) === nameOf(own));
-  return { all: found.filter(isStill), dismiss };
+  return { all: found.filter(isThere), dismiss };
 }

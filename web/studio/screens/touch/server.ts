@@ -1,6 +1,7 @@
 // What the set-up of a touchscreen asks of the server and of the app.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type {
+  Display,
   Displays,
   TouchPanel,
   WireShowsSetup,
@@ -10,9 +11,9 @@ import type {
 } from "../../../formats/types.ts";
 import type { Doc } from "../../files/document.ts";
 import { everySeen } from "../../frame/every.ts";
-import { NOT_SAVED } from "../../pick/display/window.ts";
+import { changed } from "../../pick/display/window.ts";
 import { ask, send, whyNot } from "../../server.ts";
-import { isAt, type Touchscreen } from "./steps.ts";
+import { isAt, isWhole, type Touchscreen } from "./steps.ts";
 
 /** The touchscreens there are now, and how those are that are read. Undefined: nobody knows yet. `why`: Windows doesn't say. */
 export interface Touchscreens {
@@ -34,6 +35,32 @@ export function useTouchscreens(every: number): Touchscreens {
   }, []);
   useEffect(() => (every > 0 ? everySeen(every, read) : undefined), [every, read]);
   return said;
+}
+
+/**
+ * Writes down the USB numbers of the touchscreens that were set up before a display knew them, while they are read and work. Without
+ * them nobody could tell it from another one later.
+ */
+export function useNumbers(file: Doc<Displays> | undefined, displays?: readonly Display[], now?: WireTouchscreens) {
+  /** Those it was tried for: once is enough. */
+  const tried = useRef(new Set<string>());
+  useEffect(() => {
+    for (const { id, panel } of displays ?? []) {
+      if (!file || !panel || panel.usb || !isWhole(panel) || tried.current.has(id)) continue;
+      const its = now?.touchscreens.find((one) => one.ready && one.port === panel.port);
+      const isRead = now?.displays.some((one) => one.id === id && one.state === "connected");
+      if (!its?.usb || !isRead) continue;
+      tried.current.add(id);
+      void changed(file, (doc) => ({
+        ...doc,
+        displays: doc.displays.map((one) =>
+          one.id === id && one.panel?.port === its.port && !one.panel.usb
+            ? { ...one, panel: { ...one.panel, usb: its.usb } }
+            : one,
+        ),
+      }));
+    }
+  }, [file, displays, now]);
 }
 
 const pathOf = (display: string) => `/api/displays/${display}/setup`;
@@ -63,25 +90,32 @@ export async function put(
 /** Whatever became of it: the display is over with it by itself soon. */
 export const end = (display: string) => ask(`${pathOf(display)}?by=${ME}`, { method: "DELETE" }).catch(() => {});
 
-/** A display has this touchscreen from now on. `takes`: no other one has it any more. Why that isn't saved, or nothing. */
-export async function give(file: Doc<Displays>, id: string, panel: TouchPanel, takes: boolean): Promise<string> {
-  file.change((doc) => {
+/**
+ * A display has this touchscreen from now on. What another one had at that place goes: that isn't there any more, and only one can have a
+ * place. `takes`: also when it is this one that the other display has. Why that isn't saved, or nothing.
+ */
+export function give(file: Doc<Displays>, id: string, panel: TouchPanel, takes: boolean): Promise<string> {
+  return changed(file, (doc) => {
     if (!doc.displays.some((one) => one.id === id)) return undefined;
     const displays = doc.displays.map((one) => {
       if (one.id === id) return { ...one, panel };
       const { port, usb = "" } = panel;
-      return takes && isAt(one.panel, { port, usb, ready: true }) ? { ...one, panel: undefined } : one;
+      const isIts = isAt(one.panel, { port, usb, ready: true });
+      return one.panel?.port === port && (takes || !isIts) ? { ...one, panel: undefined } : one;
     });
     return { ...doc, displays };
   });
-  return (await file.flush()) ? "" : NOT_SAVED;
 }
 
+/** What it costs another display that this one gets a place. */
+export const goes = (title: string) =>
+  `“${title}” had another touchscreen in that socket. What was set up for it there goes with this.`;
+
 /** No display has this touchscreen any more. Whether that is saved. */
-export function takeOff(file: Doc<Displays>, touchscreen: Touchscreen): Promise<boolean> {
-  file.change((doc) => ({
+export async function takeOff(file: Doc<Displays>, touchscreen: Touchscreen): Promise<boolean> {
+  const why = await changed(file, (doc) => ({
     ...doc,
     displays: doc.displays.map((one) => (isAt(one.panel, touchscreen) ? { ...one, panel: undefined } : one)),
   }));
-  return file.flush();
+  return why === "";
 }
