@@ -5,6 +5,7 @@ import { Dialog } from "../../../ui/dialog.tsx";
 import { Note } from "../../../ui/note.tsx";
 import type { Doc } from "../../files/document.ts";
 import { keep, kept as remembered } from "../../frame/kept.ts";
+import { set } from "../changes.ts";
 import { Driver, idOf, nameOf } from "./driver.tsx";
 import { Elsewhere, end, give, put } from "./server.ts";
 import * as steps from "./steps.ts";
@@ -21,6 +22,8 @@ interface Props {
   touchscreens: WireTouchscreens["touchscreens"];
   /** Of those, the ones that no other display has. */
   free: readonly steps.Touchscreen[];
+  /** The display is on another monitor since its touch was set up. */
+  isAnew: boolean;
   onGiveBack: (touchscreen: steps.Touchscreen) => void;
   /** The display isn't open, and somebody wants to open it. */
   onOpen: () => void;
@@ -96,10 +99,12 @@ function useStep(
 const NONE: readonly steps.Touchscreen[] = [];
 
 /** Finds out how a finger on a display gets to Sidegrid, one step at a time. It can be closed at any of them, and goes on there. */
-export function SetUp({ own, file, touchscreens, free: others, onGiveBack, onOpen, onClose }: Props) {
+export function SetUp({ own, file, touchscreens, free: others, isAnew, onGiveBack, onOpen, onClose }: Props) {
   const { id, title } = own;
   const name = `touch.${id}`;
-  const [now, setNow] = useState(() => steps.resume(remembered(name), own.panel, others, touchscreens));
+  const [now, setNow] = useState(() =>
+    isAnew ? steps.anew(own.panel, others) : steps.resume(remembered(name), own.panel, others, touchscreens),
+  );
   const { how, take } = useStep(own, now, setNow);
   const [notSaved, setNotSaved] = useState("");
   const isFar = how.far === true;
@@ -117,6 +122,12 @@ export function SetUp({ own, file, touchscreens, free: others, onGiveBack, onOpe
     if (known) void give(file, id, known, takes).then(setNotSaved);
   }, [known, takes, file, id]);
   const saved = own.panel;
+  // Windows has the new one, and the one that was set up isn't there: nothing would ever be read.
+  const isOver = now.isWindows === true && saved !== undefined;
+  const isUseless = isOver && !touchscreens.some((one) => one.ready && steps.isAt(saved, one));
+  useEffect(() => {
+    if (isUseless) file.change(set(id, { panel: undefined }));
+  }, [isUseless, file, id]);
   useEffect(() => {
     if (!how.isElsewhere) keep(name, steps.remembered(now, saved));
   }, [now, saved, name, how.isElsewhere]);
@@ -132,7 +143,7 @@ export function SetUp({ own, file, touchscreens, free: others, onGiveBack, onOpe
   const mistaken = steps.mistaken(now, free);
   const all = file.state().doc?.displays ?? [];
   const taken = touchscreens.flatMap((one) => {
-    const holder = all.find(({ id: other, panel }) => other !== id && panel?.port === one.port);
+    const holder = all.find(({ id: other, panel }) => other !== id && steps.isAt(panel, one));
     return holder ? [{ ...one, by: holder.title }] : [];
   });
   const isTouched = step === "windows" || step === "circles" || step === "points" || step === "try";
@@ -140,6 +151,12 @@ export function SetUp({ own, file, touchscreens, free: others, onGiveBack, onOpe
   const count = steps.STEPS.length;
   const isMissing = isTouched && how.state === "missing";
   const isWrong = isTouched && how.state === "wrong";
+  const moved = steps.movedIn(now, free);
+  const goThere = (port: string) => {
+    // What was set up before goes along, also when this is closed now.
+    if (saved && saved.port === now.ports[now.at]) void give(file, id, { ...saved, port }, false).then(setNotSaved);
+    setNow((now) => steps.moveTo(now, port));
+  };
   if (how.isElsewhere)
     return (
       <Dialog
@@ -220,6 +237,14 @@ export function SetUp({ own, file, touchscreens, free: others, onGiveBack, onOpe
           Close any other program that reads the touchscreen, such as one of its maker. Then unplug its USB cable, and
           plug it in again. This goes on by itself once it can be read. If it is another device, press “Another
           touchscreen”.
+        </Note>
+      )}
+      {moved && (
+        <Note kind="alert">
+          <span>
+            “{nameOf(moved)}” (USB ID {idOf(moved)}) is plugged in somewhere else now. Is it the one of this display?
+          </span>
+          <Button onClick={() => goThere(moved.port)}>It is this one</Button>
         </Note>
       )}
       {mistaken && (

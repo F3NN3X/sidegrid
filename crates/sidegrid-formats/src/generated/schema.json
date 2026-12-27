@@ -2797,6 +2797,11 @@
               "description": "Where it is plugged in, as GET /api/touchscreens names it. No other touchscreen is ever read for this display.",
               "maxLength": 200
             },
+            "usb": {
+              "type": "string",
+              "description": "Which one it is, by its numbers, such as 222A:0001. Another one at that place isn't read: what is set here was measured on this one. Left out: whichever is there is read.",
+              "pattern": "^[0-9A-F]{4}:[0-9A-F]{4}$"
+            },
             "width": {
               "type": "number",
               "description": "Of the panel, in px. Left out: the display's page covers all of it.",
@@ -15893,6 +15898,10 @@
             ],
             "additionalProperties": false
           }
+        },
+        "remote": {
+          "type": "boolean",
+          "description": "Whoever is at this PC is so over Remote Desktop: these are that one's monitors, and those of the PC are away for as long."
         }
       },
       "required": [

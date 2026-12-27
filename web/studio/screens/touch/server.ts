@@ -12,6 +12,7 @@ import type { Doc } from "../../files/document.ts";
 import { everySeen } from "../../frame/every.ts";
 import { NOT_SAVED } from "../../pick/display/window.ts";
 import { ask, send, whyNot } from "../../server.ts";
+import { isAt, type Touchscreen } from "./steps.ts";
 
 /** The touchscreens there are now, and how those are that are read. Undefined: nobody knows yet. `why`: Windows doesn't say. */
 export interface Touchscreens {
@@ -68,18 +69,19 @@ export async function give(file: Doc<Displays>, id: string, panel: TouchPanel, t
     if (!doc.displays.some((one) => one.id === id)) return undefined;
     const displays = doc.displays.map((one) => {
       if (one.id === id) return { ...one, panel };
-      return takes && one.panel?.port === panel.port ? { ...one, panel: undefined } : one;
+      const { port, usb = "" } = panel;
+      return takes && isAt(one.panel, { port, usb, ready: true }) ? { ...one, panel: undefined } : one;
     });
     return { ...doc, displays };
   });
   return (await file.flush()) ? "" : NOT_SAVED;
 }
 
-/** No display has the touchscreen at this place any more. Whether that is saved. */
-export function takeOff(file: Doc<Displays>, port: string): Promise<boolean> {
+/** No display has this touchscreen any more. Whether that is saved. */
+export function takeOff(file: Doc<Displays>, touchscreen: Touchscreen): Promise<boolean> {
   file.change((doc) => ({
     ...doc,
-    displays: doc.displays.map((one) => (one.panel?.port === port ? { ...one, panel: undefined } : one)),
+    displays: doc.displays.map((one) => (isAt(one.panel, touchscreen) ? { ...one, panel: undefined } : one)),
   }));
   return file.flush();
 }

@@ -11,5 +11,9 @@ pub async fn all() -> Answer {
         .iter()
         .map(|m| value!({ "title": m.title, "path": m.path, "main": m.is_main(), "shared": m.is_shared(&found), "width": m.width, "height": m.height }))
         .collect();
-    Ok(json(StatusCode::OK, &value!({ "monitors": monitors })))
+    let mut told = value!({ "monitors": monitors });
+    if monitors::are_remote() {
+        told["remote"] = true.into();
+    }
+    Ok(json(StatusCode::OK, &told))
 }

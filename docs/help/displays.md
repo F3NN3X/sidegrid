@@ -14,9 +14,25 @@ Sidegrid opens a window of its own that fills the monitor. It needs no code and 
 The window is back after a restart, and when the monitor was off or unplugged. When it doesn't come back:
 
 - **The cable is in another socket.** For Windows that is another monitor. Press the display, then **Another monitor**, and choose it again.
+- **There is another monitor in its place.** See [below](#another-monitor-in-its-place).
 - **Windows shows the same picture on two monitors.** The window would cover both, so it stays away. Choose **Extend these displays** in Windows.
 
 On the monitor that the studio is on, the window opens behind the studio. When the window covers the studio all the same, press the Windows key and start Sidegrid again: that brings the studio to the front.
+
+### Another monitor in its place
+
+When the monitor of a display is gone and there is a new one that no display has, Sidegrid asks under [Screens](studio:screens) whether that is in its place. It asks after about a minute, and only in the studio. Press **Use it for** with the display's name, and the display goes there with its screen and all its settings. Press **No, it is another one**, and you aren't asked about these two again.
+
+Sidegrid doesn't ask about your main monitor, about one that was on beside the old one, while there are several new ones, or over Remote Desktop. You can always do it yourself: press the display, then **Another monitor**.
+
+If you added the new monitor as a display of its own already, choose it for the old display with **Another monitor** all the same. The other display leaves the monitor to it, with the touch that was set up there. It stays in the list without a monitor, and you can remove it.
+
+After that you are asked about what was made for the old monitor:
+
+- The screen has another shape: **Change its size…** shows how each page will look before you change it.
+- Touch was set up for the old one: **Set up touch** begins anew.
+
+**Not now** leaves it as it is. Both can be done later, in the details of the screen and of the display.
 
 ## In Rust Panel
 

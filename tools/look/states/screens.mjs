@@ -134,6 +134,24 @@ const onMonitor = {
     return { ...doc, displays: [{ ...first, kind: "window", monitor: "Example 27", path: "b" }, ...others] };
   })(),
 };
+/** That monitor is gone, and there is a new one. */
+const isInstead = {
+  ...onMonitor,
+  "/api/monitors": { monitors: [monitors[0], { ...monitors[1], title: "Example 34", path: "d", height: 720 }] },
+  "/api/files/displays": (() => {
+    const doc = onMonitor["/api/files/displays"];
+    const [first, ...others] = doc.displays;
+    return { ...doc, displays: [{ ...first, screen: "mine/desk", panel: { port: "a", turn: 0 } }, ...others] };
+  })(),
+};
+/** It asks only after a minute, which goes by faster here. */
+const seesInstead = async (p) => {
+  await p.evaluate(() => {
+    const [now, since] = [Date.now, Date.now()];
+    Date.now = () => since + (now() - since) * 4;
+  });
+  await p.getByRole("button", { name: /^Use it for/ }).waitFor({ timeout: 40_000 });
+};
 /** Another display has the monitor of the first one, and stands before it. */
 const twoOnOne = (() => {
   const doc = onMonitor["/api/files/displays"];
@@ -298,6 +316,20 @@ export const states = [
     until,
     open,
   },
+  { name: "instead", at: "screens", answers: isInstead, until, open, act: seesInstead },
+  { name: "instead-details", at: "screens/display/desk", answers: isInstead, until, open, act: seesInstead },
+  ...["size", "touch"].map((step) => ({
+    ...{ name: `instead-${step}`, at: "screens", answers: isInstead, until, open },
+    act: async (p) => {
+      await seesInstead(p);
+      await p.getByRole("button", { name: /^Use it for/ }).click();
+      if (step === "touch") await p.getByRole("dialog").getByRole("button", { name: "Not now" }).click();
+      await p
+        .getByRole("dialog")
+        .getByText(step === "size" ? "is made for" : "Touch was set up")
+        .waitFor();
+    },
+  })),
   {
     name: "window-shared",
     at: "screens/display/desk",

@@ -70,11 +70,15 @@ export const whyNone = ({ path, shared }: Monitor) =>
 /** What a new display begins with: whoever has a second page finds the way to it. As the server has it for one that is let in by its code. */
 const NEW: Partial<Display> = { kind: "page", dots: true };
 
-/** Adds a display, or changes one that is there. Its id once it is saved. Or why it isn't, and the id it gets when it can be. */
+/** Makes a display one that is on no monitor. Its other settings stay. */
+const OFF: Partial<Display> = { kind: "page", monitor: undefined, path: undefined, key: undefined, panel: undefined };
+
+/** Adds a display, or changes one that is there. Those that `leaves` names leave their monitor to it. Its id once it is saved. Or why it isn't, and the id it gets when it can be. */
 export async function save(
   file: Doc<Displays>,
   id: string | undefined,
   more: Partial<Display> & { title?: string },
+  leaves: readonly string[] = [],
 ): Promise<{ id: string } | { why: string; waits: string }> {
   const all = file.state().doc?.displays ?? [];
   const title = more.title || "Display";
@@ -82,7 +86,12 @@ export async function save(
   file.change((doc) => {
     if (!id) return { ...doc, displays: [...doc.displays, { ...NEW, ...more, id: own, title } as Display] };
     if (!doc.displays.some((one) => one.id === id)) return undefined;
-    return { ...doc, displays: doc.displays.map((one) => (one.id === id ? { ...one, ...more } : one)) };
+    return {
+      ...doc,
+      displays: doc.displays.map((one) =>
+        one.id === id ? { ...one, ...more } : leaves.includes(one.id) ? { ...one, ...OFF } : one,
+      ),
+    };
   });
   return (await file.flush()) ? { id: own } : { why: NOT_SAVED, waits: own };
 }

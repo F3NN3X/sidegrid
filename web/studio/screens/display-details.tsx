@@ -18,6 +18,8 @@ import { wordsOf } from "./display-card.tsx";
 import { More, Turn } from "./display-more.tsx";
 import type { Touchscreens } from "./touch/server.ts";
 import { Touch } from "./touch/touch.tsx";
+import type { Moved } from "./window/fits.tsx";
+import type { Instead } from "./window/instead.ts";
 import { Where } from "./window/where.tsx";
 
 /** What they are when nothing is said: see schemas/display.schema.json. */
@@ -42,6 +44,10 @@ interface Props {
   touchscreens: Touchscreens;
   /** What the address asks for: "new" was only just added, and the rest is of its touch. */
   asked?: string;
+  /** The monitor that may be there in place of its own. */
+  instead?: Instead;
+  onNotInstead: () => void;
+  onMoved: (moved: Moved) => void;
   onShow: (screen: string | undefined) => void;
   /** Opens the screen it shows. Left out: that isn't one of the user's. */
   onEdit?: () => void;
@@ -117,7 +123,14 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
           </Buttons>
         )}
       </Group>
-      <Where own={own} isPaired={isPaired} file={file} />
+      <Where
+        own={own}
+        isPaired={isPaired}
+        file={file}
+        instead={more.instead}
+        onNotInstead={more.onNotInstead}
+        onMoved={more.onMoved}
+      />
       <Touch
         own={own}
         file={file}

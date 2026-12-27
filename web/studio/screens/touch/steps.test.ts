@@ -30,7 +30,7 @@ test("two circles say how the glass lies, whichever way that is, and four where 
     expect(laid(raw([0.2, 0.7], lay), lay).map((part) => part.toFixed(3))).toEqual(["0.200", "0.700"]);
     for (let i = 0; i < 2; i++) now = steps.touched(now, usb(raw(beside(circle(now)), lay)));
     expect(now.step).toBe("points");
-    expect(now.panel).toEqual({ port: "one", turn: lay.turn, ...(lay.flipX && { flipX: true }) });
+    expect(now.panel).toEqual({ port: "one", usb: ONE.usb, turn: lay.turn, ...(lay.flipX && { flipX: true }) });
     for (let i = 0; i < 4; i++) now = steps.touched(now, usb(beside(circle(now))));
     expect(now.step).toBe("try");
     expect(now.panel?.points?.map(({ at }) => at)).toEqual([
@@ -219,6 +219,52 @@ test("one that another display has is taken over only at the last step, and noth
 
   expect(steps.elsewhere(steps.begin(undefined, all)).step).toBe("windows");
   expect(steps.notWindows(steps.elsewhere(steps.begin(undefined, all)), []).step).toBe("which");
+});
+
+test("another touchscreen where the old one was begins anew, and the old one's settings stay until it is through", () => {
+  const own = { ...SAVED, usb: ONE.usb };
+  const other = { ...ONE, usb: "1234:ABCD" };
+  expect(steps.isReplaced(own, [other])).toBe(true);
+  // One that was set up before it had numbers is whichever is there.
+  expect([steps.isReplaced(SAVED, [other]), steps.isReplaced(own, [ONE]), steps.isReplaced(own, [])]).toEqual([
+    ...[false, false, false],
+  ]);
+  expect(steps.begin(own, [locked(other)])).toMatchObject({ step: "windows", before: "one" });
+  let now = steps.begin(own, [other]);
+  for (let i = 0; i < 6; i++) {
+    now = steps.touched(now, usb(circle(now)));
+    expect(steps.kept(now)).toBeUndefined();
+  }
+  now = steps.touched(now, usb(circle(now), { pressed: true }));
+  expect(steps.kept(now)).toMatchObject({ port: "one", usb: other.usb, turn: 0 });
+  // Exchanged in the middle: what was touched on the other one is over.
+  const half = steps.listed(steps.begin({ port: "one", usb: ONE.usb, turn: 90 }, [ONE]), []);
+  expect(half.step).toBe("points");
+  expect(steps.listed(half, [other])).toMatchObject({ step: "circles", took: [] });
+  // On another monitor it is asked again though it looks the same.
+  expect(steps.anew(own, [locked(ONE)])).toMatchObject({ step: "windows", before: "one" });
+  expect(steps.kept(steps.anew(own, [ONE]))).toBeUndefined();
+});
+
+test("the same one in another socket is offered only when there is no doubt which it is", () => {
+  const own = { ...SAVED, usb: ONE.usb };
+  const [there, twin] = [
+    { ...ONE, port: "there" },
+    { ...ONE, port: "twin" },
+  ];
+  expect(steps.movedTo(own, [there], [there])).toBe(there);
+  for (const all of [[], [ONE, there], [there, twin], [{ ...there, usb: "1234:ABCD" }]])
+    expect(steps.movedTo(own, all, all)).toBeUndefined();
+  // Another display has what is at the old place, or the one that looks like it.
+  expect(steps.movedTo(own, [there], [there, ONE])).toBeUndefined();
+  expect(steps.movedTo(own, [], [there])).toBeUndefined();
+  expect(steps.movedTo(SAVED, [there], [there])).toBeUndefined();
+  let now = steps.listed(steps.begin(own, [ONE]), [there]);
+  expect(steps.movedIn(now, [there])).toBe(there);
+  expect(steps.movedIn(now, [ONE, there])).toBeUndefined();
+  now = steps.listed(steps.moveTo(now, "there"), [there]);
+  expect(now).toMatchObject({ step: "circles", ports: ["there"], before: "there" });
+  expect(steps.kept(now)).toBeUndefined();
 });
 
 test("back from the only free one leads to the list when another display has one too", () => {

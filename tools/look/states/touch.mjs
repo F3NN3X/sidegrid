@@ -94,6 +94,8 @@ export const states = [
   details("set", [one], { panel: whole, state: { state: "connected" } }),
   details("half", [one], { panel: { port: "a", turn: 90 } }),
   details("unplugged", [], { panel: whole, state: { state: "missing", since: 1_798_400_000_000 } }),
+  details("moved", [{ ...one, port: "b" }], { panel: { ...whole, usb: one.usb }, state: { state: "missing" } }),
+  details("replaced", [{ ...two, port: "a" }], { panel: { ...whole, usb: one.usb }, state: { state: "wrong" } }),
   {
     ...details("wrong-off", [one], {
       panel: whole,

@@ -29,6 +29,7 @@
       "touch": { "slop": 12, "hold": 500, "swipe": 80, "flick": 600, "together": 40, "predict": 16 },
       "panel": {
         "port": "PCIROOT(0)#PCI(1400)#USBROOT(0)-4.2",
+        "usb": "222A:0001",
         "width": 800,
         "height": 480,
         "turn": 90,

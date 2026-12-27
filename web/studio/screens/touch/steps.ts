@@ -75,11 +75,28 @@ const isIn = (all: readonly Touchscreen[], { port, usb }: Touchscreen) =>
   all.some((one) => one.port === port && one.usb === usb);
 const without = (all: readonly Touchscreen[], these: readonly Touchscreen[]) => all.filter((one) => !isIn(these, one));
 
+/** Whether this is the touchscreen of this panel. One that was set up before the panel knew its numbers is whichever is there. */
+export const isAt = (panel: TouchPanel | undefined, { port, usb }: Touchscreen) =>
+  panel?.port === port && (panel.usb === undefined || panel.usb === usb);
+/** Whether another one is plugged in where that of this panel was: what is known of it was measured on that one. */
+export const isReplaced = (panel: TouchPanel | undefined, all: readonly Touchscreen[]) =>
+  all.some((one) => one.port === panel?.port && !isAt(panel, one));
+/** The only one there is with these numbers, when nothing is at the place where it was. Two of the same make look alike, so it is only a guess. */
+function movedFrom(port: string, usb: string | undefined, free: readonly Touchscreen[]): Touchscreen | undefined {
+  const alike = free.filter((one) => one.usb === usb);
+  return alike.length === 1 && !free.some((one) => one.port === port) ? alike[0] : undefined;
+}
+/** Where that of this panel is plugged in now, as far as one can tell. `all` are also those that other displays have. */
+export const movedTo = (panel: TouchPanel | undefined, free: readonly Touchscreen[], all: readonly Touchscreen[]) =>
+  panel?.usb && !all.some((one) => one.port === panel.port) ? movedFrom(panel.port, panel.usb, free) : undefined;
+
 /** Whether everything is known of it that the set-up finds out. */
 export const isWhole = (panel: TouchPanel | undefined) => panel?.turn !== undefined && panel.points !== undefined;
 
 /** Where it begins, or goes on with what is saved. `free` are the touchscreens that no other display has. */
 export function begin(panel: TouchPanel | undefined, free: readonly Touchscreen[], along: Along = {}): Now {
+  // What is saved is kept until the new one is set up.
+  if (isReplaced(panel, free)) return begin(undefined, free, { ...along, before: panel?.port });
   if (panel) {
     const { port, turn } = panel;
     if (isWhole(panel)) return listed(circles([port], { ...along, before: port }), free);
@@ -90,6 +107,10 @@ export function begin(panel: TouchPanel | undefined, free: readonly Touchscreen[
   if (could.length > 0 && could.every((one) => one.ready)) return listed(circles(portsOf(could), along), free);
   return listed(start("windows", along), free);
 }
+
+/** Begins as if nothing were known: the display is on another monitor, so its touchscreen is another one too. */
+export const anew = (panel: TouchPanel | undefined, free: readonly Touchscreen[]) =>
+  begin(undefined, free, panel && { before: panel.port });
 
 /** Nothing happens when it is touched. */
 export const notWindows = (now: Now, free: readonly Touchscreen[]) => listed(start("which", now), free);
@@ -123,6 +144,21 @@ export const elsewhere = (now: Now): Now =>
 /** The numbers of the one that is meant. In another socket it is the same one, or one just like it. */
 const numbersOf = ({ seen, ports, at }: Now) => seen.findLast((one) => one.port === ports[at])?.usb;
 
+/** Where the one that is read now is plugged in instead. */
+export function movedIn(now: Now, free: readonly Touchscreen[]): Touchscreen | undefined {
+  const { step, ports, at, over } = now;
+  const isRead = step === "circles" || step === "points" || step === "try";
+  const usb = now.panel?.usb ?? numbersOf(now);
+  return isRead && usb && over === undefined ? movedFrom(ports[at], usb, free) : undefined;
+}
+/** It is that one, and this goes on with it. */
+export const moveTo = (now: Now, port: string): Now => ({
+  ...now,
+  ...{ ports: [port], at: 0, said: undefined },
+  ...(now.panel && { panel: { ...now.panel, port } }),
+  ...(now.before !== undefined && { before: port }),
+});
+
 /** What is new in the list: one that wasn't there before, and one that got the driver though another one was meant. */
 function noticed(now: Now, free: readonly Touchscreen[]): Now {
   const { step, ports, before, were = [] } = now;
@@ -152,7 +188,10 @@ export function listed(before: Now, free: readonly Touchscreen[]): Now {
   const own = at ?? (now.step === "driver" && moved.length === 1 ? moved[0] : undefined);
   if (now.step === "driver") return own?.ready ? circles([own.port], now) : now;
   const isRead = now.step === "circles" || now.step === "points" || now.step === "try";
-  return isRead && own && !own.ready ? driver(own.port, free, now) : now;
+  if (!isRead || !own) return now;
+  // Another one came in its place, and nothing that was touched counts for that.
+  const isOther = now.panel?.usb !== undefined && now.panel.usb !== own.usb;
+  return !own.ready ? driver(own.port, free, now) : isOther ? circles([own.port], now) : now;
 }
 
 /** One that got the driver by mistake, and still has it. */
@@ -203,14 +242,23 @@ export function touched(now: Now, { at, fingers = 1, usb, pressed }: Touch, isPa
     const lay = layOf(took, CIRCLES);
     if (!lay) return not("circles", []);
     const { turn, flipX } = lay;
-    const panel: TouchPanel = { port: now.ports[now.at], turn, ...(flipX && { flipX }) };
+    const numbers = numbersOf(now);
+    const panel: TouchPanel = {
+      port: now.ports[now.at],
+      ...(numbers && { usb: numbers }),
+      turn,
+      ...(flipX && { flipX }),
+    };
     return start("points", now, { ports: [panel.port], panel });
   }
   if (!isNear(place, POINTS[now.took.length])) return not("beside");
   if (took.length < POINTS.length) return on;
   const points = pointsOf(took, POINTS);
   if (!points || !now.panel) return not("points", []);
-  return { ...now, step: "try", panel: { ...now.panel, points }, took: [], said: undefined };
+  // One that was begun before the panel knew its numbers has them from here on.
+  const numbers = now.panel.usb ?? numbersOf(now);
+  const panel = { ...now.panel, ...(numbers && { usb: numbers }), points };
+  return { ...now, step: "try", panel, took: [], said: undefined };
 }
 
 /** What is kept of it now. Nothing of one that was set up before or that another display has, until the last step is done. */
@@ -219,8 +267,9 @@ export const kept = ({ step, panel, before, over }: Now) =>
 
 /** What is the same about two of them, however the file has it. */
 const alike = (panel: TouchPanel | undefined) => {
-  const { port, turn, flipX = false, points = [] } = panel ?? {};
-  return JSON.stringify([port, turn, flipX, points.map(({ touch, at }) => [...touch, ...at].map((n) => n.toFixed(4)))]);
+  const { port, usb, turn, flipX = false, points = [] } = panel ?? {};
+  const places = points.map(({ touch, at }) => [...touch, ...at].map((n) => n.toFixed(4)));
+  return JSON.stringify([port, turn, flipX, places, ...(usb ? [usb] : [])]);
 };
 
 /** What this PC remembers of a set-up that isn't through. `saved`: what the display has in its settings. */
@@ -275,7 +324,8 @@ export function shown(now: Now, { state, why }: How = {}): WireShowsSetup & { pa
   const reads: TouchPanel | undefined = !isRead ? undefined : step === "circles" ? { port: ports[at] } : panel;
   const base = { step: name, ...(reads && { panel: reads }) };
   if (isRead && state && state !== "connected") {
-    const about = state === "missing" ? "Plug its USB cable in again, in the same socket." : HERE;
+    const about =
+      state === "missing" ? "Plug its USB cable in again, in the same socket, or go on in the studio." : HERE;
     // Another name: nothing is there to touch, so a touch right after it is back counts for nothing.
     return { ...base, step: `${name} ${state}`, say: howIs({ state, why }) as string, about };
   }

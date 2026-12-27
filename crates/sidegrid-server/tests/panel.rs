@@ -304,6 +304,43 @@ fn a_touchscreen_is_lent_to_the_display_that_is_set_up_with_it_and_comes_back() 
 }
 
 #[test]
+fn another_touchscreen_at_the_same_place_is_not_read_as_the_one_that_was_set_up() {
+    let (folder, server) = with_one("other");
+    let key = format!("Bearer {}", server.pair("displays"));
+    set(&server, &json!({ "port": PORT, "usb": "0000:0000" }));
+    let mut page = Glass::open(&server, &key);
+    page.state("connected");
+    // It is pulled out, and one of another make comes in its place.
+    let screens = folder.0.join("touchscreens");
+    let own = screens.join(format!("{PORT}.jsonl"));
+    let away = folder.0.join("away.jsonl");
+    std::fs::rename(&own, &away).expect("pulled out");
+    page.state("missing");
+    std::fs::write(own.with_extension("usb"), "222A:0001").expect("written");
+    std::fs::rename(&away, &own).expect("plugged in");
+    let why = page.state("wrong")["why"].to_string();
+    assert!(why.contains("Another touchscreen"), "{why}");
+    // It is set up now. Whichever is there is read when nobody said which.
+    set(&server, &json!({ "port": PORT, "usb": "222A:0001" }));
+    page.state("connected");
+    set(&server, &json!({ "port": PORT, "usb": "0000:0000" }));
+    page.state("wrong");
+    set(&server, &json!({ "port": PORT }));
+    page.state("connected");
+    // And from when somebody did, no other one, though this one was open already.
+    set(
+        &server,
+        &json!({ "port": PORT, "usb": "222A:0001", "turn": 90 }),
+    );
+    page.state("connected");
+    std::fs::rename(&own, &away).expect("pulled out");
+    page.state("missing");
+    std::fs::write(own.with_extension("usb"), "1234:ABCD").expect("written");
+    std::fs::rename(&away, &own).expect("plugged in");
+    page.state("wrong");
+}
+
+#[test]
 fn a_server_of_a_test_reads_no_real_touchscreen() {
     let server = Server::start("panel-none");
     let key = format!("Bearer {}", server.pair("displays"));

@@ -46,6 +46,9 @@ import { copy, giveScreen, idFor, LONGEST, letRead, MINE, sendAway, showOwn } fr
 import { howOf } from "./touch/how.ts";
 import { useTouchscreens } from "./touch/server.ts";
 import { Add } from "./window/add.tsx";
+import { Fits, isOther, type Moved } from "./window/fits.tsx";
+import { useInstead } from "./window/instead.ts";
+import { InsteadNote } from "./window/instead-note.tsx";
 
 const EVERY = 3000;
 /** How often it is looked at the touchscreens: while a display's details are open, and for the words on the cards, in ms. */
@@ -115,6 +118,9 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
   const [isMaking, setMaking] = useState(false);
   /** The id of the one that gets another size. */
   const [sizing, setSizing] = useState<string>();
+  /** The display that went to another monitor, while it is asked about what no longer fits. */
+  const [went, setWent] = useState<Moved>();
+  const onFit = useCallback(() => setWent(undefined), []);
   const deleted = useDeleted("screens");
   // Asked for from somewhere else.
   useEffect(() => {
@@ -132,6 +138,8 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
   // Another PC isn't told.
   const hasPanels = !isEditor && doc?.displays.some((one) => one.panel) === true;
   const touchscreens = useTouchscreens(!isEditor && kind === "display" ? NEAR : hasPanels ? FAR : 0);
+
+  const instead = useInstead(isEditor ? undefined : doc?.displays);
 
   const own = useMemo(() => (around ? ownOf(around) : []), [around]);
   const others = useMemo(() => (around ? othersOf(around) : []), [around]);
@@ -274,6 +282,34 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
     ];
   };
 
+  const onMoved = (next: Moved) => {
+    say(`“${next.before.title}” is on ${next.monitor.title || "the other monitor"} now.`);
+    if (isOther(next)) setWent(next);
+  };
+  const fits = () => {
+    const its = doc.displays.find((one) => one.id === went?.before.id);
+    if (!went || !its) return null;
+    const shown = its.screen ?? displays.find((one) => one.id === its.id)?.screen;
+    const screen = own.find((one) => `${MINE}${one.id}` === shown);
+    return (
+      <Fits
+        moved={went}
+        own={its}
+        screen={screen?.doc && { id: screen.id, doc: screen.doc }}
+        widgets={widgets}
+        shownOn={screen ? shownOn(screen.id) : []}
+        onTouch={() => {
+          setWent(undefined);
+          go("screens", "display", its.id, "anew");
+        }}
+        onClose={onFit}
+      />
+    );
+  };
+  // Of several displays without a monitor nobody knows which it is for: each says it in its details.
+  const [only, another] = instead.all;
+  const newOne = another || (kind === "display" && id === only?.own.id) ? undefined : only;
+
   const detailsOf = () => {
     if (kind === "screen" && id && taken.has(id)) {
       const one = own.find((screen) => screen.id === id) as Own;
@@ -307,6 +343,9 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
         pages={(screen && around.screens.get(screen)?.doc?.pages) || display.pages}
         touchscreens={touchscreens}
         asked={asked}
+        instead={instead.all.find((one) => one.own.id === display.id)}
+        onNotInstead={() => instead.all.filter((one) => one.own.id === display.id).forEach(instead.dismiss)}
+        onMoved={onMoved}
         onShow={onShow}
         onEdit={onEdit}
         onSendAway={() => void act(sendAway(`/api/displays/${display.id}/key`), `${display.title} is sent away.`)}
@@ -378,6 +417,17 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
             ) : (
               <>
                 {!isEditor && <LeftNote displays={displays} windows={windows} others={hasOthers} />}
+                {newOne && (
+                  <div className={styles.left}>
+                    <InsteadNote
+                      isNamed
+                      instead={newOne}
+                      file={file}
+                      onNo={() => instead.dismiss(newOne)}
+                      onMoved={onMoved}
+                    />
+                  </div>
+                )}
                 <div className={styles.grid}>
                   {displays.map((display) => (
                     <DisplayCard
@@ -557,6 +607,7 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
       {sizing && taken.has(sizing) && (
         <ResizeScreen id={sizing} widgets={widgets} shownOn={shownOn(sizing)} onClose={() => setSizing(undefined)} />
       )}
+      {fits()}
       {deletion.question}
     </>
   );
