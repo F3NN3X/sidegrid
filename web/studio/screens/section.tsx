@@ -132,6 +132,11 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
   const widgets = useMemo(() => (around ? widgetsOf(around) : {}), [around]);
   const taken = useMemo(() => new Set(own.map((one) => one.id)), [own]);
 
+  // One that was deleted elsewhere can come back, and nobody asks for its size then.
+  useEffect(() => {
+    if (sizing && !taken.has(sizing)) setSizing(undefined);
+  }, [sizing, taken]);
+
   const close = () => go("screens");
   const nameOf = (screen: string) => around?.screens.get(screen)?.doc?.title ?? screen.split("/").pop();
   const usual = settings.doc?.screen ?? FIRST;

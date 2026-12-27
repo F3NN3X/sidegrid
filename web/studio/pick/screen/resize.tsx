@@ -4,7 +4,7 @@ import type { Screen } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
 import { Note } from "../../../ui/note.tsx";
-import { arrange } from "../../draw/arrange/arrange.ts";
+import { type Arranged, arrange } from "../../draw/arrange/arrange.ts";
 import { ArrangeNotes } from "../../draw/arrange/notes.tsx";
 import { Small } from "../../draw/small.tsx";
 import type { Change } from "../../files/document.ts";
@@ -52,12 +52,16 @@ export function ResizeScreen({ id, widgets, shownOn, first, onClose, onDone }: P
   const { width, height } = sizes.find((one) => one.id === on) ?? typed;
   // While a size is typed the pictures come after it.
   const [wide, high] = [useDeferredValue(width), useDeferredValue(height)];
-  const found = useMemo(
-    () =>
-      doc && !isSame(doc.size, { width: wide, height: high }) && arrange(doc, { width: wide, height: high }, widgets),
-    [doc, wide, high, widgets],
-  );
-  if (!doc) return null;
+  const isNew = doc !== undefined && !isSame(doc.size, { width: wide, height: high });
+  /** With the size it has it is there as it is, so little moves when another one is chosen. */
+  const found = useMemo((): Arranged | { why: string } | undefined => {
+    if (!doc || !isNew) return doc && { screen: doc, split: [], small: [] };
+    return arrange(doc, { width: wide, height: high }, widgets);
+  }, [doc, isNew, wide, high, widgets]);
+  if (!doc || !found) return null;
+  /** While it is saved it can't be called back: closing would only hide that. */
+  const close = () => isBusy || onClose();
+  const isSplit = !("why" in found) && found.split.length > 0;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -92,10 +96,12 @@ export function ResizeScreen({ id, widgets, shownOn, first, onClose, onDone }: P
       isWide
       title={`Change the size of “${doc.title}”`}
       help="first-screen"
-      onClose={onClose}
+      onClose={close}
       foot={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose} disabled={isBusy}>
+            Cancel
+          </Button>
           {/* A size that is typed is known when its field is left, so this isn't off until then: the press would be lost. */}
           <Button kind="main" type="submit" form={form} disabled={isBusy || !monitors}>
             Change the size
@@ -105,8 +111,12 @@ export function ResizeScreen({ id, widgets, shownOn, first, onClose, onDone }: P
     >
       <form id={form} className={styles.resize} onSubmit={submit}>
         <p>
-          {`It is ${words(doc.size)} now. Its widgets are arranged for the new size, and none is left out.`}
-          {shownOn.length > 0 && ` ${shownOn.join(", ")} ${shownOn.length === 1 ? "shows" : "show"} it at once.`}
+          {isBusy
+            ? "Its new size is being saved."
+            : `It is ${words(doc.size)} now. Its widgets are arranged for the new size, and none is left out.`}
+          {!isBusy &&
+            shownOn.length > 0 &&
+            ` ${shownOn.join(", ")} ${shownOn.length === 1 ? "shows" : "show"} it at once.`}
         </p>
         <Sizes
           legend="New size"
@@ -117,13 +127,17 @@ export function ResizeScreen({ id, widgets, shownOn, first, onClose, onDone }: P
           onOwn={(next) => setOwn(next(typed))}
         />
         {said && <Note kind="alert">{said}</Note>}
-        {!found ? (
-          on && <Note>It has this size already.</Note>
-        ) : "why" in found ? (
+        {!isNew && on && !isBusy && <Note>It has this size already.</Note>}
+        {"why" in found ? (
           <Note kind="alert">{found.why}</Note>
         ) : (
           <>
             <ArrangeNotes found={found} widgets={widgets} />
+            {isSplit && shownOn.length > 0 && (
+              <Note>
+                A display that is kept on one page, or can't turn pages, doesn't come to the new ones by itself.
+              </Note>
+            )}
             <ul className={high > wide ? `${styles.after} ${styles.upright}` : styles.after}>
               {found.screen.pages.map((page) => (
                 <li key={page.id}>
