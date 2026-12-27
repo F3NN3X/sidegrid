@@ -4,7 +4,7 @@ A value is one thing that is known now: a temperature, a song, the next appointm
 
 ## Where they come from
 
-- **A sensor program**: load, temperatures, fans, drives and the frame rate of games. Sidegrid doesn't read these from your PC itself: Rust Panel does, and has to run beside it.
+- **A sensor program**: load, temperatures, fans, drives and the frame rate of games. Sidegrid doesn't read these from your PC itself: Rust Panel or InfoPanel 2 does, and has to run beside it.
 - **Sidegrid itself**: the time, timers, alerts and what the displays are doing.
 - **Windows**: what is playing, and the volumes.
 - **What you connect**: an account, an app or a server of yours. See [What you can connect](connections.md).
@@ -28,6 +28,31 @@ Switch **Offer its values** off, and its values aren't in the list any more wher
 Sidegrid finds Rust Panel on this PC by itself. If yours is at another address, press **Change** beside **Sensors of this PC**, or **Give an address** when none was found. Or type it in [Settings › Network](settings:network).
 
 When your PC has several processors, graphics cards or network adapters, **Which one Auto means** says which one a widget shows that has **Auto** chosen. Left at Auto, Sidegrid takes the first processor, and the graphics card and the network adapter that do the most.
+
+### From InfoPanel 2
+
+InfoPanel 2 has to be connected once. Versions 1.x can't do this. Its editor is by invitation for now, so the way in is a link that InfoPanel prints when it is started from a terminal:
+
+1. Quit InfoPanel: right-click its icon beside the clock.
+2. Open Terminal, paste `& "C:\Program Files\InfoPanel\InfoPanel.exe"` and press Enter.
+3. It prints a line with **Pair the client at**. Copy the link behind that, to its very end.
+4. Under [Data sources](studio:sources), beside **InfoPanel 2**, press **Connect InfoPanel 2**, paste the link, and press **Save**.
+5. Close Terminal, which ends InfoPanel, and start InfoPanel as always. Sidegrid finds it again by itself.
+
+Whoever has the editor can paste a token instead, which begins with `ipi_`. The right to read is enough: Sidegrid keeps the token as it is, with every right that you gave it.
+
+The link can do everything in InfoPanel. Sidegrid uses it once, to make itself a key that can only read, and forgets it. Only that key is kept, encrypted. It goes to nothing but InfoPanel on this PC: before each request Sidegrid looks whether the port still belongs to a program called `InfoPanel.exe` that your own Windows user started.
+
+To read is more than the sensors in InfoPanel: whoever has such a key can also see your profiles there, with their pictures, and your displays. Sidegrid asks only for the sensors. InfoPanel has no smaller right to give.
+
+When you remove the connection, or paste another link, InfoPanel still lists the old key as "Sidegrid": it stays there until it is removed in InfoPanel's editor. A token that you made yourself can still do all that you allowed it.
+
+- **When both run**, Rust Panel is the main one, unless you press **Make it the main one** beside InfoPanel 2.
+- **Your screens go on** when you change from one to the other: a sensor that both have has the same name. The sensors of the mainboard, such as its fans, are the exception. InfoPanel names the board and not the chip on it, so a card that shows one of them by its own name has to be given the new one.
+- **What it doesn't have**: batteries, every single frame of a game (the frame rate needs a plugin in InfoPanel), and the temperature, clock and power of the processor until its driver PawnIO is installed and **Read all sensors** is on.
+- **What it costs**: Sidegrid asks once a second, and InfoPanel then reads all of its sensors, also those that no card shows. That keeps its weather awake too: when you have set that up in InfoPanel, it asks its service again every 10 to 60 minutes for as long as Sidegrid runs.
+
+### Batteries
 
 How full a mouse, a keyboard or a headset is comes only from Rust Panel, with its Battery plugin.
 

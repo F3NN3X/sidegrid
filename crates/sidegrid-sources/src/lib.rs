@@ -74,6 +74,10 @@ pub use ping::Ping;
 pub use reading::{Command, Described, Kind, Notice, Reading, State, Stop, finite};
 pub use recorder::Recorder;
 pub use run::{Asks, Running, start};
+/// InfoPanel 2: what its connection belongs to, the secret in it, and how that is made from what somebody pastes.
+pub mod infopanel {
+    pub use crate::sensors::infopanel::{ID, KEY, LEFT, key_of};
+}
 pub use sensors::{
     Program as SensorProgram, SensorApi, attempt as try_sensors, programs as sensor_programs,
 };
@@ -95,6 +99,7 @@ pub async fn attempt(source: &str, connection: &Connection) -> Result<(), String
         "meld" => onair::link::attempt::<Meld>(connection).await,
         "ping" => ping::attempt(connection).await,
         "steam" => steam::attempt(connection).await,
+        infopanel::ID => sensors::infopanel::attempt(connection).await,
         _ => Err("This can't be tried.".into()),
     }
 }

@@ -29,6 +29,8 @@ pub struct Answer {
     pub skipped: usize,
     /// Readings past the most that are taken.
     pub cut: usize,
+    /// What else is worth saying of them.
+    pub notes: Vec<&'static str>,
 }
 
 /// The numbers in the first column of a table, which come as text, some with their unit and some with a comma.

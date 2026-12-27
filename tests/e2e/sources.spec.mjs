@@ -35,9 +35,20 @@ test("from an empty folder to a value that lives, with a name of its own", async
   const sensors = page.getByRole("region", { name: "Sensors of this PC" });
   await expect(sensors).toContainText("No sensors yet");
   await expect(sensors).toContainText("Start Rust Panel");
+  await sensors.getByRole("button", { name: "Connect InfoPanel 2" }).click();
+  const infopanel = page.getByRole("form", { name: "InfoPanel 2" });
+  await infopanel.getByLabel("Link or token").fill("http://pc.example:7628/auth/made-up");
+  await infopanel.getByRole("button", { name: "Save" }).click();
+  await expect(infopanel.getByRole("alert")).toContainText("another place than this PC");
+  await infopanel.getByLabel("Link or token").fill("");
+  await infopanel.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Overview" }).click();
 
   await sensors.getByRole("button", { name: "Change where the sensors come from" }).click();
   const form = page.getByRole("form", { name: "Sensors of this PC" });
+  await form.getByLabel("Address").fill("InfoPanel 2");
+  await form.getByRole("button", { name: "Try" }).click();
+  await expect(form.getByRole("alert")).toContainText("InfoPanel 2 isn't connected");
   await form.getByLabel("Address").fill(`127.0.0.1:${port}`);
   await form.getByRole("button", { name: "Try" }).click();
   await expect(form.getByRole("alert")).toContainText("Nothing answers");

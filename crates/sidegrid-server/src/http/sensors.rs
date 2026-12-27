@@ -6,14 +6,16 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use serde_json::{Value, json as value};
 use sidegrid_formats::types::{WireSensorTry, WireTried};
-use sidegrid_sources::{Host, SensorProgram, sensor_programs, try_sensors};
+use sidegrid_sources::{Host, SensorProgram, infopanel, sensor_programs, try_sensors};
 use std::sync::Arc;
 
 type App = State<Arc<Shared>>;
 
 pub async fn programs(State(shared): App) -> Answer {
     let chosen = shared.values.setting("network.data.address");
-    let programs = sensor_programs(chosen.as_ref().and_then(Value::as_str)).await;
+    let connected = shared.values.saved.of(infopanel::ID);
+    let chosen = chosen.as_ref().and_then(Value::as_str);
+    let programs = sensor_programs(chosen, connected.first()).await;
     let one = |program: SensorProgram| {
         let mut told = value!({ "address": program.address, "main": program.main, "answers": program.answers });
         if let Some(title) = program.title {
@@ -26,9 +28,10 @@ pub async fn programs(State(shared): App) -> Answer {
 }
 
 /// Asks once, and saves nothing.
-pub async fn attempt(body: Bytes) -> Answer {
+pub async fn attempt(State(shared): App, body: Bytes) -> Answer {
     let asked: WireSensorTry = said(&body)?;
-    let came = try_sensors(&asked.address).await;
+    let connected = shared.values.saved.of(infopanel::ID);
+    let came = try_sensors(&asked.address, connected.first()).await;
     let ok = came.is_ok();
     let say = came.unwrap_or_else(|why| why);
     let certificate = None;
