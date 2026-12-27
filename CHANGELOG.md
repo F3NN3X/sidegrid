@@ -1,6 +1,6 @@
 # What is new in Sidegrid
 
-## Next
+## 2026.1227.2-beta.1, 27 December 2026
 
 - You choose where the sensors of your PC come from: Rust Panel or InfoPanel 2, under Data sources, Sensors of this PC, and in the first start. Beside each stands how it is doing, and what you choose is used at once. When the one you chose doesn't answer and the other does, a button switches. Until you choose, Sidegrid finds one by itself, as before.
 - While InfoPanel 2 isn't allowed to read all sensors, or lacks its driver, it says 0 for the temperature, clock and power of the processor and for the fans of the board. Those are empty now, and Data sources says what helps.
