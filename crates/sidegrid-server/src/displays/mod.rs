@@ -409,7 +409,9 @@ impl Displays {
                     own.as_object_mut().into_iter().for_each(to_page);
                     return;
                 }
-                let mut new = json!({ "id": id, "title": title, "kind": "page", "key": hash });
+                // Whoever has a second page finds the way to it.
+                let mut new =
+                    json!({ "id": id, "title": title, "kind": "page", "key": hash, "dots": true });
                 if let Some(screen) = screen {
                     new["screen"] = screen.into();
                 }
