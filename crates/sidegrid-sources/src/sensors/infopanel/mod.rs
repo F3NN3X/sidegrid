@@ -27,7 +27,7 @@ use tokio::task::JoinHandle;
 pub const ID: &str = "infopanel";
 pub const KEY: &str = "key";
 /// Where it is, in the settings and in the list of programs. Its port changes, and this name stays: it is always this PC.
-pub(super) const PLACE: &str = "http://infopanel-2.localhost";
+pub const PLACE: &str = "http://infopanel-2.localhost";
 /// The version of its interface that is known here. It only goes up when an older program can't go on.
 const PROTOCOL: u64 = 2;
 /// How long a reading that InfoPanel calls old is still shown: as long as one that doesn't come at all.

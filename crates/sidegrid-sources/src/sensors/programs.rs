@@ -1,6 +1,6 @@
 //! The programs that have the readings: where they listen, what they say they are, and which one is read. That is the main one, and any
 //! other that answers is extra.
-use super::{infopanel, wire};
+use super::{infopanel, rust_panel, wire};
 use crate::connection::{Connection, Secret};
 use crate::host::Context;
 use crate::reading::Stop;
@@ -47,6 +47,8 @@ pub struct Program {
 pub(super) enum Miss {
     Gone(String),
     Says(reqwest::StatusCode),
+    /// Rust Panel on another PC wants a key, and has none or a wrong one.
+    Pair,
     Large,
     /// It can't be read.
     Nonsense,
@@ -57,6 +59,7 @@ impl fmt::Display for Miss {
         match self {
             Self::Gone(why) => f.write_str(why),
             Self::Says(status) => write!(f, "it says {status}"),
+            Self::Pair => f.write_str("it wants a key"),
             Self::Large => f.write_str("the answer is too large"),
             Self::Nonsense => f.write_str("the answer can't be read"),
         }
@@ -75,6 +78,7 @@ impl From<&Miss> for Not {
     fn from(miss: &Miss) -> Self {
         match miss {
             Miss::Gone(_) => Self::Nobody,
+            Miss::Pair => Self::Shut,
             Miss::Says(status) if matches!(status.as_u16(), 401 | 403) => Self::Shut,
             Miss::Says(_) | Miss::Large | Miss::Nonsense => Self::Nonsense,
         }
@@ -198,12 +202,19 @@ impl Client {
         answer(sent.body(what.to_string())).await
     }
 
+    /// Asks Rust Panel to let this PC in. As with a key, no proxy hears it.
+    pub async fn pair(&self, address: String, what: &Value) -> Result<Vec<u8>, Miss> {
+        let sent = self.near.post(address);
+        let sent = sent.header("Content-Type", "application/json");
+        answer(sent.body(what.to_string())).await
+    }
+
     pub async fn delete(&self, address: String, key: &Secret) -> Result<Vec<u8>, Miss> {
         answer(self.near.delete(address).bearer_auth(key.expose())).await
     }
 }
 
-fn is_this_pc(host: &str) -> bool {
+pub(super) fn is_this_pc(host: &str) -> bool {
     let bare = host.trim_start_matches('[').trim_end_matches(']');
     let name = bare.trim_end_matches('.');
     let is_local = name == "localhost" || name.ends_with(".localhost");
@@ -236,10 +247,10 @@ pub(super) async fn get(
     address: String,
     key: Option<&Secret>,
 ) -> Result<Vec<u8>, Miss> {
-    let asked = client.to(&address).get(address);
     answer(match key {
-        Some(key) => asked.bearer_auth(key.expose()),
-        None => asked,
+        // Straight there: a proxy would hear it.
+        Some(key) => client.near.get(address).bearer_auth(key.expose()),
+        None => client.to(&address).get(address),
     })
     .await
 }
@@ -248,8 +259,17 @@ pub(super) async fn get(
 async fn answer(asked: reqwest::RequestBuilder) -> Result<Vec<u8>, Miss> {
     let gone = |e: reqwest::Error| Miss::Gone(e.without_url().to_string());
     let mut response = asked.send().await.map_err(gone)?;
-    if !response.status().is_success() {
-        return Err(Miss::Says(response.status()));
+    let status = response.status();
+    if status == reqwest::StatusCode::UNAUTHORIZED {
+        // Enough for its answer, and no more of anybody else's.
+        let part = response.chunk().await.ok().flatten().unwrap_or_default();
+        let said = serde_json::from_slice::<Value>(&part).unwrap_or_default();
+        if said["error"] == "pair" {
+            return Err(Miss::Pair);
+        }
+    }
+    if !status.is_success() {
+        return Err(Miss::Says(status));
     }
     if response
         .content_length()
@@ -267,14 +287,18 @@ async fn answer(asked: reqwest::RequestBuilder) -> Result<Vec<u8>, Miss> {
     Ok(body)
 }
 
-pub(super) async fn readings(client: &Client, base: &str) -> Result<Vec<u8>, Miss> {
-    get(client, format!("{base}/api/sensors"), None).await
+pub(super) async fn readings(
+    client: &Client,
+    base: &str,
+    key: Option<&Secret>,
+) -> Result<Vec<u8>, Miss> {
+    get(client, format!("{base}/api/sensors"), key).await
 }
 
 /// Whether one of those that are asked first answers with readings now. One that has none doesn't take the place of another.
 pub(super) async fn is_usual_there(client: Client) -> bool {
     for base in usual() {
-        let body = readings(&client, &base).await;
+        let body = readings(&client, &base, None).await;
         if body.is_ok_and(|body| wire::parse(&body).is_ok_and(|a| !a.sensors.is_empty())) {
             return true;
         }
@@ -354,36 +378,65 @@ fn plain(address: &str) -> Option<String> {
     is_plain.then(|| trimmed(url.as_str()))
 }
 
-/// Asks once at this address. What came of it, in a sentence: `Ok` when there are readings. `infopanel` is what is saved for InfoPanel 2.
-pub async fn attempt(address: &str, infopanel: Option<&Connection>) -> Result<String, String> {
+/// Why something isn't so, in a sentence. `pairs`: a code that Rust Panel shows helps.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Refusal {
+    pub say: String,
+    pub pairs: bool,
+}
+
+impl From<String> for Refusal {
+    fn from(say: String) -> Self {
+        Self { say, pairs: false }
+    }
+}
+
+/// Where an address that somebody typed is asked, and how that place is called.
+pub(super) fn there(address: &str) -> Result<(String, String), String> {
     let base = plain(address).ok_or(
         "Write the address as http://host:port, such as http://192.168.1.20:39210, and nothing else.",
     )?;
-    let client = patient()?;
-    if base == infopanel::PLACE {
-        let (who, count) = infopanel::count(&client, infopanel).await?;
-        return answers_with(Some(who), count);
-    }
     let place = match base.as_str() {
         HERE => place(None).to_string(),
         _ => format!("at {base}"),
     };
     let base = real(&base).ok_or_else(|| Not::Nobody.stop(&place).say)?;
+    Ok((base, place))
+}
+
+/// Asks once at this address. What came of it, in a sentence: `Ok` when there are readings. `infopanel` is what is saved for InfoPanel 2,
+/// and `panel` for Rust Panel on another PC.
+pub async fn attempt(
+    address: &str,
+    infopanel: Option<&Connection>,
+    panel: Option<&Connection>,
+) -> Result<String, Refusal> {
+    let client = patient()?;
+    if plain(address).as_deref() == Some(infopanel::PLACE) {
+        let (who, count) = infopanel::count(&client, infopanel).await?;
+        return Ok(answers_with(Some(who), count)?);
+    }
+    let (base, place) = there(address)?;
     let who = title_of(&client, &base).await;
-    let body = match readings(&client, &base).await {
+    let key = rust_panel::key_for(&base, panel);
+    let body = match readings(&client, &base, key.as_ref()).await {
         Ok(body) => Arc::new(body),
+        Err(Miss::Pair) => {
+            let say = rust_panel::refused(key.is_some()).say;
+            return Err(Refusal { say, pairs: true });
+        }
         Err(miss) => {
             let not = match Not::from(&miss) {
                 Not::Nobody if who.is_some() => Not::Nonsense,
                 not => not,
             };
-            return Err(not.stop(&place).say);
+            return Err(not.stop(&place).say.into());
         }
     };
     let Ok(answer) = super::parse(&super::Body::Api(body)).await else {
-        return Err(Not::Nonsense.stop(&place).say);
+        return Err(Not::Nonsense.stop(&place).say.into());
     };
-    answers_with(who, answer.sensors.len())
+    Ok(answers_with(who, answer.sensors.len())?)
 }
 
 fn answers_with(who: Option<String>, count: usize) -> Result<String, String> {

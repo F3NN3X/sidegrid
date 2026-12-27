@@ -9,17 +9,21 @@ mod game;
 mod generic;
 pub mod infopanel;
 mod pc;
+mod pictures;
 mod programs;
+pub mod rust_panel;
 mod units;
 mod wire;
 
+use crate::connection::Secret;
 use crate::host::{Context, Run, Source};
 use crate::reading::{Described, State, Stop};
 use pc::Picks;
 use programs::{
     Client, Miss, Not, candidates, chosen, client, empty, is_usual_there, place, readings, reads,
 };
-pub use programs::{Program, attempt, programs};
+pub use programs::{Program, Refusal, attempt, programs};
+use rust_panel::Api;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -38,22 +42,24 @@ pub struct SensorApi {
 
 /// The program that is read.
 enum Found {
-    /// One with the sensor API, by its address.
-    Api(String),
+    /// One with the sensor API.
+    Api(Api),
     InfoPanel(Box<infopanel::Reader>),
 }
 
 impl Found {
     fn place(&self) -> &str {
         match self {
-            Self::Api(base) => base,
+            Self::Api(api) => &api.base,
             Self::InfoPanel(_) => infopanel::PLACE,
         }
     }
 
     async fn next(&mut self, client: &Client) -> Result<Body, Miss> {
         Ok(match self {
-            Self::Api(base) => Body::Api(Arc::new(readings(client, base).await?)),
+            Self::Api(api) => Body::Api(Arc::new(
+                readings(client, &api.base, api.key.as_ref()).await?,
+            )),
             Self::InfoPanel(reader) => Body::InfoPanel(reader.next(client).await?),
         })
     }
@@ -145,9 +151,18 @@ impl SensorApi {
             Found::Api(_) => None,
             Found::InfoPanel(reader) => Some(reader.connection.clone()),
         };
-        // Another program is chosen, or what was saved for InfoPanel 2 is another connection now.
-        let is_other =
-            || chosen(context) != asked || (own.is_some() && infopanel::connection(context) != own);
+        let api = match &found {
+            Found::Api(api) => Some(api.clone()),
+            Found::InfoPanel(_) => None,
+        };
+        // Another program is chosen, or what was saved for the one that is read is another connection now.
+        let is_other = || {
+            let key = |api: &Api| key_at(asked.as_deref(), context) != api.key;
+            chosen(context) != asked
+                || (own.is_some() && infopanel::connection(context) != own)
+                || api.as_ref().is_some_and(key)
+        };
+        let mut pictures = pictures::Pictures::default();
         reads(Some(found.place()));
         // The connection to InfoPanel 2 that is known not to be read, and the one that didn't help while there are no readings.
         let mut extra = None;
@@ -180,6 +195,9 @@ impl SensorApi {
             if own.is_some() && asked.is_none() && first.is_none() && answers % LOOKS == 0 {
                 first = Some(tokio::spawn(is_usual_there(client.clone())));
             }
+            if pictures.came(context).await {
+                last = None;
+            }
             if last.as_ref() == Some(&body) {
                 // The same answer twice (the API keeps one for a moment) says nothing new, only that it is still so.
                 context.fresh();
@@ -203,6 +221,9 @@ impl SensorApi {
                             adapter: text_setting(context, "pc.adapter"),
                         };
                         let mut readings = every.readings;
+                        if let Some(api) = &api {
+                            pictures.put(&answer.sensors, &mut readings, context, client, api);
+                        }
                         readings.extend(pc::readings(
                             &answer.sensors,
                             &picks,
@@ -295,7 +316,8 @@ impl SensorApi {
                         context.state(State::Waiting);
                         waiting = true;
                         // It is looked for again, and what is wrong is said there: it can have another port by now.
-                        if misses >= FAILURES && own.is_some() {
+                        let is_refused = matches!(why, Miss::Pair);
+                        if is_refused || (misses >= FAILURES && own.is_some()) {
                             return Ok(());
                         }
                         if misses >= FAILURES {
@@ -325,19 +347,23 @@ impl SensorApi {
         let mut empty = None;
         let bases = candidates(chosen.as_ref()).into_iter();
         for base in bases.filter(|_| !is_infopanel) {
-            let not = match readings(client, &base).await {
+            let key = key_at(chosen.as_deref(), context);
+            let not = match readings(client, &base, key.as_ref()).await {
                 Ok(body) => {
                     let body = Body::Api(Arc::new(body));
                     match parse(&body).await {
                         Ok(answer) if !answer.sensors.is_empty() => {
-                            return Ok((Found::Api(base), body));
+                            return Ok((Found::Api(Api { base, key }), body));
                         }
                         Ok(_) => {
-                            empty.get_or_insert((Found::Api(base), body));
+                            empty.get_or_insert((Found::Api(Api { base, key }), body));
                             continue;
                         }
                         Err(_) => Not::Nonsense,
                     }
+                }
+                Err(Miss::Pair) if chosen.is_some() => {
+                    return Err(rust_panel::refused(key.is_some()));
                 }
                 Err(miss) => Not::from(&miss),
             };
@@ -395,6 +421,11 @@ impl SensorApi {
             }
         }
     }
+}
+
+/// The key for the address that was chosen. One that is found by itself is on this PC and needs none.
+fn key_at(chosen: Option<&str>, context: &Context) -> Option<Secret> {
+    rust_panel::key_for(chosen?, rust_panel::connection(context).as_ref())
 }
 
 /// What is worth saying beside "ok": units that are not known or did not fit, and readings that were left out.

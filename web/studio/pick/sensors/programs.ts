@@ -1,8 +1,9 @@
 // Which program the sensors of the PC come from, and how each of the two is doing.
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   Settings,
   WireConnection,
+  WireRustPanel,
   WireSensorProgram,
   WireSensorPrograms,
   WireSourceState,
@@ -26,25 +27,51 @@ const CHOICES: Readonly<Record<Which, string>> = { "rust-panel": RUST_PANEL, inf
 export const isFar = (address: string | undefined) =>
   address !== undefined && !Object.values(CHOICES).includes(address);
 
-/** Where one is read when it is chosen: where it is on this PC. A program that answers as Rust Panel and is another one is taken as it was found. */
-export function addressFor(which: Which, programs: readonly WireSensorProgram[] = []): string {
+/** What a source stops with when Rust Panel on another PC wants a code. */
+export const PAIR = "pair";
+
+/** Where one is read when it is chosen: where Rust Panel was the last time, or else on this PC. A program that answers as Rust Panel and is another one is taken as it was found. */
+export function addressFor(which: Which, programs: readonly WireSensorProgram[] = [], kept?: string): string {
   if (which === "infopanel") return INFOPANEL;
+  if (kept) return kept;
   const found = programs.find((one) => one.answers && whichOf(one.address) === which);
   return found?.title && !found.title.startsWith(TITLES[which]) ? found.address : RUST_PANEL;
 }
 
+/** What is kept of Rust Panel at another address: that, and whether it gave a key. Undefined: nobody has said yet. Asked again whenever `when` is another one. */
+export function useKept(when?: string): WireRustPanel | undefined {
+  const [kept, setKept] = useState<WireRustPanel>();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: it is asked again for each.
+  useEffect(() => {
+    let isOver = false;
+    const none = { paired: false };
+    ask("/api/rust-panel")
+      .then(async (answer) => (answer.ok ? ((await answer.json()) as WireRustPanel) : none))
+      .catch(() => none)
+      .then((now) => !isOver && setKept(now));
+    return () => {
+      isOver = true;
+    };
+  }, [when]);
+  return kept;
+}
+
 /** Said only once it is so: what isn't saved stays as it was, and why is said beside it. */
-export async function choose(file: Doc<Settings>, address: string | undefined) {
+export async function choose(file: Doc<Settings>, address: string | undefined, kept?: WireRustPanel) {
   const before = addressIn(file.state().doc);
   file.change((doc) => withAddress(doc, address));
   if (!(await file.flush())) return;
-  say(saidOf(address, before));
+  say(saidOf(address, before, kept));
 }
 
 /** What is said once it is saved. An address that goes is named: it is typed again when that one is to be read again. */
-export function saidOf(address: string | undefined, before: string | undefined): string {
+export function saidOf(address: string | undefined, before: string | undefined, kept?: WireRustPanel): string {
   const from = address && (isFar(address) ? short(address) : TITLES[whichOf(address)]);
   const now = from ? `The sensors come from ${from} now.` : "Sidegrid finds the sensors by itself now.";
+  // The server forgets a key once Rust Panel is somewhere else.
+  const isOver = kept?.paired && address && address !== INFOPANEL && address !== kept.address;
+  if (isOver && kept.address)
+    return `${now} The key for ${short(kept.address)} is forgotten. You can take this PC back in Rust Panel there.`;
   return before && before !== address && isFar(before) ? `${now} The address before was ${short(before)}.` : now;
 }
 
@@ -85,6 +112,8 @@ interface Known {
   infopanel?: WireConnection;
   /** How many readings there are, where that is known. */
   count?: number;
+  /** What is kept of Rust Panel at another address. */
+  kept?: WireRustPanel;
 }
 
 /** Which one is read, or is to be. Undefined: nobody chose, and none is found. */
@@ -96,7 +125,7 @@ export function readOf({ chosen, programs, state }: Known): Which | undefined {
 
 /** How one of them is doing, in words. */
 export function howIs(which: Which, known: Known): How {
-  const { chosen, programs, state, infopanel, count } = known;
+  const { chosen, programs, state, infopanel, count, kept } = known;
   const isRead = readOf(known) === which;
   const own = programs?.filter(({ address }) => whichOf(address) === which);
   const program = own?.find((one) => one.main) ?? own?.find((one) => one.answers);
@@ -116,9 +145,14 @@ export function howIs(which: Which, known: Known): How {
   }
   const isGone = which === "rust-panel" && !far && ["not-found", "gone"].includes(state?.code ?? "");
   if (isRead && state?.state === "stopped" && !isGone)
-    return { state: "bad", words: `${state.say}${far ? ` The address is ${far}.` : ""}` };
+    return {
+      state: state.code === PAIR ? "warn" : "bad",
+      words: `${state.say}${far ? ` The address is ${far}.` : ""}`,
+    };
   if (isRead && !isGone) return { state: "none", words: "Looking for it…" };
   if (!isRead && program?.answers) return { state: "none", words: `${title} runs, and isn't read.` };
+  if (which === "rust-panel" && !isRead && kept?.address)
+    return { state: "none", words: `Is at ${short(kept.address)}, and isn't read.` };
   if (!programs) return { state: "none", words: "Looking for it…" };
   if (which === "infopanel" && infopanel?.state === "wrong" && infopanel.say)
     return { state: "bad", words: infopanel.say };
@@ -136,7 +170,8 @@ export function usePick(infopanel: WireConnection | undefined, count?: number) {
   const chosen = addressIn(settings.doc);
   const found = usePrograms(`${state?.state} ${state?.code} ${infopanel?.id} ${infopanel?.state}`, chosen);
   const programs = found?.programs;
-  const known: Known = { chosen, programs, state, infopanel, count };
+  const kept = useKept(`${chosen} ${state?.state}`);
+  const known: Known = { chosen, programs, state, infopanel, count, kept };
   const main = programs?.find((one) => one.main);
   /** The one to switch to: what was chosen doesn't answer, and this does. */
   const instead =

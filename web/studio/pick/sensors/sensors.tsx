@@ -10,7 +10,7 @@ import { leave } from "../../frame/unsaved.tsx";
 import { theLive } from "../../live.ts";
 import { send, whyNot } from "../../server.ts";
 import type { OpenForm } from "./form.tsx";
-import { addressFor, choose, type How, howIs, readOf, TITLES, usePick, type Which, whichOf } from "./programs.ts";
+import { addressFor, choose, type How, howIs, PAIR, readOf, TITLES, usePick, type Which, whichOf } from "./programs.ts";
 import styles from "./sensors.module.css";
 
 /** Whether there is a list of batteries. Undefined: nobody has said. */
@@ -96,6 +96,7 @@ export function Sensors({ infopanel, isUnknown = false, count, said, open, onOpe
   const isRead = state?.state === "ok";
   /** Nothing was found on this PC: it is most likely not running yet. */
   const isNone = state?.state === "stopped" && state.code === "not-found" && !chosen;
+  const isShut = state?.state === "stopped" && state.code === PAIR;
   const trouble = troubleOf(settings);
   const isOff = !settings.doc || settings.is === "broken";
 
@@ -104,7 +105,8 @@ export function Sensors({ infopanel, isUnknown = false, count, said, open, onOpe
     if (open?.of === form.of) return form.chooses && onOpen(form);
     leave(() => onOpen(form));
   };
-  const pick = (which: Which | undefined) => {
+  /** `isBack`: Rust Panel is where it was the last time, also on another PC. */
+  const pick = (which: Which | undefined, isBack = true) => {
     if (which === "infopanel" && (!infopanel || infopanel.state === "key"))
       return show({ of: "infopanel", chooses: true });
     leave(async () => {
@@ -117,7 +119,11 @@ export function Sensors({ infopanel, isUnknown = false, count, said, open, onOpe
         );
         if (why) return say(`InfoPanel 2 isn't turned on: ${why}`);
       }
-      await choose(file, which && addressFor(which, known.programs));
+      await choose(
+        file,
+        which && addressFor(which, known.programs, isBack ? known.kept?.address : undefined),
+        known.kept,
+      );
     });
   };
   const byItself = (): Partial<How> => {
@@ -154,7 +160,7 @@ export function Sensors({ infopanel, isUnknown = false, count, said, open, onOpe
               {TITLES[now]} doesn't answer{other === now && " at its address"}, and {TITLES[other]}
               {other === now && " on this PC"} does.
             </span>
-            <Button disabled={isOff} onClick={() => pick(other)}>
+            <Button disabled={isOff} onClick={() => pick(other, other !== now)}>
               {`Use ${TITLES[other]}${other === now ? " on this PC" : ""}`}
             </Button>
           </div>
@@ -163,8 +169,11 @@ export function Sensors({ infopanel, isUnknown = false, count, said, open, onOpe
       <div className={styles.choice} role="radiogroup" aria-label="Where the sensors come from" onKeyDown={onKeyDown}>
         {one(
           "rust-panel",
-          <Button aria-label="Change where Rust Panel is" onClick={() => show({ of: "rust-panel" })}>
-            Change
+          <Button
+            aria-label={isShut ? "Enter a code for Rust Panel" : "Change where Rust Panel is"}
+            onClick={() => show({ of: "rust-panel" })}
+          >
+            {isShut ? "Enter a code" : "Change"}
           </Button>,
         )}
         {one(

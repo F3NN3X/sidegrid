@@ -7,6 +7,8 @@
 - From InfoPanel 2, the clock of the graphics card's memory comes too, and network adapters without an address are no longer in the list of all values.
 - Data sources: a press anywhere on a connection opens its details on the right, also of one that isn't connected yet. The button "Change" is gone. The rows of the overview open what they are about in the same way, and one that gives nothing opens its own connection.
 - Rust Panel stands under Connections too, beside InfoPanel 2: on this PC, or on another one with its address.
+- Rust Panel on another PC can ask for a code before it gives its sensors. Sidegrid says so and has a field for it, under Data sources, Rust Panel, "Another PC". The key it gets for the code is kept encrypted and goes only to that address. An older Rust Panel goes on working without a code.
+- The pictures that plugins of Rust Panel give are shown from another PC too.
 
 ## 2026.1227.1-beta.1, 27 December 2026
 

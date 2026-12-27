@@ -224,6 +224,16 @@ impl Values {
             if before["sources"]["names"] != settings["sources"]["names"] {
                 self.change(|held, now| self.again(held, Told::default(), now));
             }
+            // Nobody chose anything between nothing and the first time.
+            let chosen = |of: &Value| {
+                of["network"]["data"]["address"]
+                    .as_str()
+                    .map(str::to_string)
+            };
+            let now = chosen(&settings);
+            if !before.is_null() && chosen(&before) != now {
+                self.saved.moved(now.as_deref());
+            }
             self.saved.changed();
         }
     }

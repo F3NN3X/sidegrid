@@ -9,6 +9,7 @@ mod decks;
 mod flow;
 pub mod kinds;
 mod one;
+mod rust_panel;
 mod sealed;
 mod sign_in;
 #[cfg(test)]
@@ -29,6 +30,7 @@ use kinds::{Kinds, Plugins};
 use one::One;
 use sealed::Sealed;
 use serde_json::{Value, json};
+use sidegrid_sources::rust_panel::ID as PANEL;
 use sidegrid_sources::{Connection, Secret, State};
 use std::collections::HashMap;
 use std::path::Path;
@@ -260,7 +262,9 @@ impl Saved {
             let doing = lock(&self.flow).of(&c.id);
             c.told(own.or_else(|| stopped(&c.belongs)), doing, shows.get(&c.id))
         };
-        let mut told = json!({ "connections": known.iter().map(one).collect::<Vec<_>>() });
+        // Rust Panel is no connection of the lists: where it is belongs to the choice of the sensors.
+        let listed = known.iter().filter(|c| c.belongs != PANEL);
+        let mut told = json!({ "connections": listed.map(one).collect::<Vec<_>>() });
         if let Some(why) = lock(&self.unreadable).as_deref() {
             told["note"] = why.into();
         }
