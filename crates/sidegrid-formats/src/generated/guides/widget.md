@@ -968,7 +968,7 @@ It starts with the word `blocks`.
 - `minutes` (Minutes): How far back. 30 when left out.
 - `count` (whole number (5 to 120)): How many blocks. 40 when left out.
 - `well` (Template): For a value that is a word or on and off: what it says when all is well. Each block then is ok or danger. Words are only known from when the card is shown.
-- `state` (object of Condition, by name): Instead of the level: each block is in the colour of what held then, a condition per word. Only known from when the card is shown.
+- `held` (object of Condition, by name): Instead of the level: each block is in the colour of what held then, a condition per word. Only known from when the card is shown.
 
 It also takes everything in ElementCommon and ElementReading.
 

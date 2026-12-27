@@ -30,7 +30,7 @@
       "$ref": "../template.schema.json",
       "description": "For a value that is a word or on and off: what it says when all is well. Each block then is ok or danger. Words are only known from when the card is shown."
     },
-    "state": {
+    "held": {
       "type": "object",
       "propertyNames": {
         "$ref": "../state-word.schema.json"

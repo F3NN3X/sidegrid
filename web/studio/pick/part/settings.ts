@@ -241,6 +241,9 @@ const TEXTS = [
   "web",
 ];
 
+/** Where there is a condition for each word. */
+const BY_WORD = ["state", "held"];
+
 /** The same without the setting: where it was read there is what it was at first. GOES: it is there only with the setting on. */
 function settled(node: unknown, key: string, setting: Setting): unknown {
   const { id } = setting;
@@ -264,7 +267,7 @@ function settled(node: unknown, key: string, setting: Setting): unknown {
     const isPart = kindOf(one as object) !== undefined;
     const next: Record<string, unknown> = {};
     for (const [name, value] of Object.entries(one as object)) {
-      const now = key === "state" ? word(value) : stands(value, name);
+      const now = BY_WORD.includes(key) ? word(value) : stands(value, name);
       if (now === STUCK) return STUCK;
       if (now === undefined && value !== undefined && name === kindOf(one as object)) return STUCK;
       if (now === undefined) continue;
@@ -276,7 +279,7 @@ function settled(node: unknown, key: string, setting: Setting): unknown {
       else if (name !== "middle") return STUCK;
     }
     // A colour with no word left is none, and can't stand in a file.
-    return key === "state" && Object.keys(next).length === 0 ? undefined : next;
+    return BY_WORD.includes(key) && Object.keys(next).length === 0 ? undefined : next;
   };
   const word = (one: unknown) => {
     const next = reads(one) ? condition(one as Condition) : one;

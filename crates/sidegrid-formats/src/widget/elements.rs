@@ -605,7 +605,7 @@ impl Check<'_> {
                 continue;
             };
             // Its blocks are what the conditions say, and no reading of it.
-            if kind == "blocks" && object.contains_key("state") {
+            if kind == "blocks" && object.contains_key("held") {
                 continue;
             }
             if kind == "blocks" && object.contains_key("well") {

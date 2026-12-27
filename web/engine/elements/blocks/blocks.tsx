@@ -42,8 +42,8 @@ function wellOf({ value, how: { info } }: Shown, word: string) {
   return (mean: number) => (mean === good ? "ok" : "danger");
 }
 
-type Said = Blocks & { state: NonNullable<Blocks["state"]> };
-const isSaid = (spec: Blocks): spec is Said => spec.state !== undefined;
+type Said = Blocks & { held: NonNullable<Blocks["held"]> };
+const isSaid = (spec: Blocks): spec is Said => spec.held !== undefined;
 
 const boxesIn = (node: HTMLElement, count: number) => {
   node.append(...Array.from({ length: count }, () => document.createElement("i")));
@@ -58,7 +58,7 @@ const minutesOf = ({ minutes = 30 }: Blocks, scope: Scope) => {
 function SaidBlocks({ spec, scope }: { spec: Said; scope: Scope }) {
   const start = (node: HTMLDivElement) => {
     const { count = 40 } = spec;
-    const [minutes, read, log] = [minutesOf(spec, scope), scope.states(spec.state), logOf(scope, spec.state)];
+    const [minutes, read, log] = [minutesOf(spec, scope), scope.states(spec.held), logOf(scope, spec.held)];
     boxesIn(node, count);
     return (look: Look) => {
       const to = look.now();

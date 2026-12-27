@@ -1535,7 +1535,7 @@ export interface Blocks {
   /**
    * Instead of the level: each block is in the colour of what held then, a condition per word. Only known from when the card is shown.
    */
-  state?: {
+  held?: {
     [k: string]: Condition;
   };
 }

@@ -442,7 +442,7 @@ It starts with the word `blocks`.
 | `minutes` | [Minutes](README.md#minutes) | How far back. 30 when left out. | no |
 | `count` | whole number (5 to 120) | How many blocks. 40 when left out. | no |
 | `well` | [Template](README.md#template) | For a value that is a word or on and off: what it says when all is well. Each block then is ok or danger. Words are only known from when the card is shown. | no |
-| `state` | object of [Condition](conditions-and-actions.md#condition), by name | Instead of the level: each block is in the colour of what held then, a condition per word. Only known from when the card is shown. | no |
+| `held` | object of [Condition](conditions-and-actions.md#condition), by name | Instead of the level: each block is in the colour of what held then, a condition per word. Only known from when the card is shown. | no |
 
 It also takes everything in [ElementCommon](#elementcommon) and [ElementReading](#elementreading).
 

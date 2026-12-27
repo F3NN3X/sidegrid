@@ -261,7 +261,7 @@
             "blocks": "my.verdict",
             "minutes": 5,
             "count": 60,
-            "state": {
+            "held": {
               "ok": { "value": "my.verdict", "is": ["gpu", "none"] },
               "warning": { "value": "my.verdict", "is": ["cpu", "memory", "power"] },
               "danger": { "value": "my.verdict", "is": "heat" }

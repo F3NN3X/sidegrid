@@ -38,10 +38,10 @@ const MOST = 40;
 const all = new WeakMap<Source, Map<string, Log>>();
 
 /** The one of these conditions on this card. */
-export function logOf({ source, card }: Scope, state: object): Log {
+export function logOf({ source, card }: Scope, held: object): Log {
   const logs = all.get(source) ?? new Map<string, Log>();
   all.set(source, logs);
-  const key = `${card.id} ${JSON.stringify([card.settings, state])}`;
+  const key = `${card.id} ${JSON.stringify([card.settings, held])}`;
   const log = logs.get(key) ?? new Log();
   // The one that was asked for last goes last.
   logs.delete(key);
