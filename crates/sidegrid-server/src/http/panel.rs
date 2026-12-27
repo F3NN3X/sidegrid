@@ -4,6 +4,7 @@ use super::answer::{Answer, Wrong, json};
 use super::live::{goes_on, too_many};
 use super::patient::Writing;
 use super::setup::Setups;
+use super::several::{One, Several};
 use super::{Shared, table};
 use crate::displays::{Caller, known};
 use crate::{clock, log};
@@ -47,6 +48,8 @@ pub(super) struct Panel {
     usb: Option<String>,
     mapping: Mapping,
     size: [Option<f64>; 2],
+    /// Those it can be, while a set-up finds out which. All of them are read until one is touched. Otherwise none.
+    among: Vec<One>,
     /// The settings say that none is read.
     is_off: bool,
 }
@@ -87,11 +90,37 @@ pub(super) fn panel_from(panel: &Value) -> Option<Panel> {
             points: panel["points"].is_array().then(|| [0, 1, 2, 3].map(point)),
         },
         size: ["width", "height"].map(|key| panel[key].as_f64()),
+        among: Vec::new(),
         is_off: false,
     })
 }
 
 impl Panel {
+    fn of(One { port, usb }: &One) -> Self {
+        Self {
+            port: port.clone(),
+            usb: Some(usb.clone()),
+            mapping: Mapping::default(),
+            size: [None; 2],
+            among: Vec::new(),
+            is_off: false,
+        }
+    }
+
+    /// Any of these, as they are. None when there is none.
+    fn of_several(among: Vec<One>) -> Option<Self> {
+        let first = Self::of(among.first()?);
+        Some(Self {
+            usb: None,
+            among,
+            ..first
+        })
+    }
+
+    pub(super) fn is_at(&self, port: &str) -> bool {
+        self.port == port || self.among.iter().any(|one| one.port == port)
+    }
+
     /// Whether both are the same touchscreen, as far as is known.
     fn is_same(&self, other: &Self) -> bool {
         let is_other = matches!((&self.usb, &other.usb), (Some(own), Some(its)) if own != its);
@@ -100,9 +129,23 @@ impl Panel {
 }
 
 /// Those there are, but the one at a place is only opened when it is the one that was set up there.
-struct Only {
+pub(super) struct Only {
     screens: Arc<dyn Touchscreens>,
-    line: Arc<Line>,
+    usb: Usb,
+}
+
+/// Which numbers it has to have.
+enum Usb {
+    These(String),
+    /// Those of the panel, as that is by then.
+    Of(Arc<Line>),
+}
+
+impl Only {
+    pub fn one(screens: Arc<dyn Touchscreens>, usb: String) -> Self {
+        let usb = Usb::These(usb);
+        Self { screens, usb }
+    }
 }
 
 impl Touchscreens for Only {
@@ -111,7 +154,10 @@ impl Touchscreens for Only {
     }
 
     fn open(&self, port: &str) -> Result<Box<dyn Reports>, NotOpen> {
-        let usb = lock(&self.line.now).usb.clone();
+        let usb = match &self.usb {
+            Usb::These(usb) => Some(usb.clone()),
+            Usb::Of(line) => lock(&line.now).usb.clone(),
+        };
         let Some(usb) = usb else {
             return self.screens.open(port);
         };
@@ -125,7 +171,7 @@ impl Touchscreens for Only {
     }
 }
 
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(super) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
@@ -207,7 +253,7 @@ impl Page {
 }
 
 /// What one touchscreen says now, and who hears it: the page that was opened last. Two would press everything twice.
-struct Line {
+pub(super) struct Line {
     display: String,
     now: Mutex<Now>,
 }
@@ -277,7 +323,7 @@ fn state(state: &Goes) -> Value {
 }
 
 impl Line {
-    fn hear(&self, turn: u64, told: Told) {
+    pub fn hear(&self, turn: u64, told: Told) {
         let mut now = lock(&self.now);
         if now.turn != turn {
             return;
@@ -313,6 +359,10 @@ struct Running {
     panel: Panel,
     /// None: another display has the touchscreen.
     reader: Option<Reader>,
+    /// Instead of that: several are read, until one of them is touched.
+    several: Option<Several>,
+    /// Those of several that were told to end: whoever is read next waits for them.
+    ending: Vec<Reader>,
     line: Arc<Line>,
 }
 
@@ -337,7 +387,7 @@ impl Panels {
         &self,
         panel: &Panel,
         line: &Arc<Line>,
-        before: Option<&Reader>,
+        before: &[Reader],
         is_other: bool,
     ) -> std::io::Result<Reader> {
         let turn = {
@@ -354,7 +404,7 @@ impl Panels {
         let own = Arc::clone(line);
         let screens = Arc::new(Only {
             screens: Arc::clone(&self.screens),
-            line: Arc::clone(line),
+            usb: Usb::Of(Arc::clone(line)),
         });
         let hear = move |told| own.hear(turn, told);
         let (port, mapping) = (panel.port.clone(), panel.mapping.clone());
@@ -385,6 +435,8 @@ impl Panels {
             Running {
                 panel: panel.clone(),
                 reader: None,
+                several: None,
+                ending: Vec::new(),
                 line,
             }
         });
@@ -426,22 +478,28 @@ impl Panels {
         panel: &Panel,
         takes: bool,
     ) -> Result<(), Wrong> {
-        let has_it = |(id, one): &(&String, &mut Running)| {
-            *id != display && one.reader.is_some() && one.panel.is_same(panel)
-        };
+        let has_it = |(id, one): &(&String, &mut Running)| *id != display && one.holds(panel);
         if panel.is_off {
             if let Some(one) = running.get_mut(display) {
                 one.panel = panel.clone();
                 // It ends by itself: nobody waits for the device now.
-                drop(one.off());
+                one.off();
             }
             return Ok(());
         }
-        let is_done = |one: &Running| one.reader.is_some() && one.panel == *panel;
-        if running.get(display).is_none_or(is_done) {
+        if let Some(one) = running.get_mut(display) {
+            one.settle(panel);
+        }
+        if running
+            .get(display)
+            .is_none_or(|one| one.is_done_with(panel))
+        {
             return Ok(());
         }
-        let mut before = None;
+        if !panel.among.is_empty() {
+            return self.any(running, display, panel);
+        }
+        let mut before = Vec::new();
         if let Some((id, other)) = running.iter_mut().find(has_it) {
             let is_heard = !lock(&other.line.now).pages.is_empty();
             if !is_heard || (takes && !self.is_set_up(id)) {
@@ -469,8 +527,8 @@ impl Panels {
             now.usb.clone_from(&panel.usb);
             now.tell();
         } else {
-            let before = before.as_ref().or(one.reader.as_ref());
-            let reader = self.read(panel, &one.line, before, is_other);
+            before.extend(one.release());
+            let reader = self.read(panel, &one.line, &before, is_other);
             one.reader = Some(reader.map_err(|_| Wrong::failed())?);
             lock(&one.line.now).tell();
         }
@@ -478,22 +536,95 @@ impl Panels {
         Ok(())
     }
 
+    /// Reads all of these for a display, until one of them is touched.
+    fn any(
+        &self,
+        running: &mut HashMap<String, Running>,
+        display: &str,
+        panel: &Panel,
+    ) -> Result<(), Wrong> {
+        // What another display has now, or finds out at this moment, is that one's.
+        let is_free = |one: &&One| {
+            !running
+                .iter()
+                .any(|(id, other)| id != display && other.holds(&Panel::of(one)))
+        };
+        let free: Vec<_> = panel.among.iter().filter(is_free).cloned().collect();
+        let Some(one) = running.get_mut(display) else {
+            return Ok(());
+        };
+        let before = one.release();
+        let turn = {
+            let mut now = lock(&one.line.now);
+            (now.turn, now.size, now.usb) = (now.turn + 1, [None; 2], None);
+            (now.is_lent, now.is_off) = (free.is_empty(), false);
+            (now.state, now.was) = (None, None);
+            now.tell();
+            now.turn
+        };
+        one.panel = panel.clone();
+        if !free.is_empty() {
+            let several = Several::start(&self.screens, &one.line, turn, &free, &before);
+            one.several = Some(several.map_err(|_| Wrong::failed())?);
+        }
+        Ok(())
+    }
+
+    /// Those of these that can be read for a display whose touch is set up: they are plugged in and have the driver, and no other display has
+    /// one of them or is set up with it. None is opened for this.
+    pub(super) fn free_ones(
+        &self,
+        display: &str,
+        displays: &[Value],
+        ports: &[String],
+    ) -> Option<Panel> {
+        let all = self.screens.all().unwrap_or_default();
+        let is_had = |one: &Found| {
+            let others = displays.iter().filter(|other| other["id"] != display);
+            others.map(|other| &other["panel"]).any(|panel| {
+                panel["port"] == one.port && (panel["usb"].is_null() || panel["usb"] == one.usb)
+            })
+        };
+        let is_free = |one: &Found| {
+            one.is_ready
+                && ports.contains(&one.port)
+                && !is_had(one)
+                && !self.setups.has(display, &one.port)
+        };
+        let free = all.into_iter().filter(is_free);
+        let one = |Found { port, usb, .. }| One { port, usb };
+        Panel::of_several(free.map(one).collect())
+    }
+
+    /// Where the touchscreen is that a finger on this display is on. None: none is read.
+    pub(super) fn touched(&self, display: &str) -> Option<String> {
+        let running = lock(&self.running);
+        let one = running.get(display)?;
+        match &one.several {
+            Some(several) => several.touched(),
+            None => one.reader.as_ref().map(|_| one.panel.port.clone()),
+        }
+    }
+
     /// Lets every touchscreen go. They are free when this comes back.
     pub(super) fn off(&self) {
-        let readers: Vec<_> = lock(&self.running)
+        let readers = lock(&self.running)
             .values_mut()
-            .filter_map(Running::off)
+            .flat_map(Running::off)
             .collect();
-        for reader in readers {
-            reader.end();
-        }
+        end_all(readers);
     }
 
     /// Lets the touchscreen of this display go. It is free when this comes back.
     pub(super) fn free(&self, display: &str) {
         let one = lock(&self.running).remove(display);
-        if let Some(reader) = one.and_then(|one| one.reader) {
-            reader.end();
+        end_all(one.map(|mut one| one.release()).unwrap_or_default());
+    }
+
+    /// Lets those go that were read to find out which one it is.
+    pub(super) fn end_several(&self, display: &str) {
+        if let Some(one) = lock(&self.running).get_mut(display) {
+            one.end_several();
         }
     }
 
@@ -514,7 +645,7 @@ impl Panels {
     }
 
     fn leave(self: &Arc<Self>, display: &str, page: &Arc<Page>) {
-        let running = lock(&self.running);
+        let mut running = lock(&self.running);
         let Some(one) = running.get(display) else {
             return;
         };
@@ -526,6 +657,10 @@ impl Panels {
         }
         let is_last = now.pages.is_empty();
         drop(now);
+        // None of several stays open for a page that isn't there.
+        if is_last && let Some(one) = running.get_mut(display) {
+            one.end_several();
+        }
         drop(running);
         if !is_last {
             return;
@@ -561,6 +696,12 @@ impl Panels {
     }
 }
 
+/// Ends all of them at once, and comes back when they have.
+fn end_all(readers: Vec<Reader>) {
+    readers.iter().for_each(Reader::stop);
+    readers.into_iter().for_each(Reader::end);
+}
+
 fn tidy(running: &mut HashMap<String, Running>, display: &str) {
     let is_heard = |one: &Running| !lock(&one.line.now).pages.is_empty();
     if running.get(display).is_some_and(|one| !is_heard(one)) {
@@ -569,19 +710,66 @@ fn tidy(running: &mut HashMap<String, Running>, display: &str) {
 }
 
 impl Running {
+    /// Whether this touchscreen is read for it, or one of several that are.
+    fn holds(&self, panel: &Panel) -> bool {
+        let several = self.several.as_ref();
+        (self.reader.is_some() && self.panel.is_same(panel))
+            || several.is_some_and(|several| several.holds(&panel.port))
+    }
+
+    /// Nothing has to be done for this panel. One of several that is touched now stays, whatever is new among them.
+    fn is_done_with(&self, panel: &Panel) -> bool {
+        match &self.several {
+            Some(several) if panel.among.is_empty() || several.is_over() => false,
+            Some(several) => several.touched().is_some() || self.panel == *panel,
+            None => self.reader.is_some() && self.panel == *panel,
+        }
+    }
+
+    /// Goes on with the one of several that was touched, when there is a panel for one alone. Its finger can still be there.
+    fn settle(&mut self, panel: &Panel) {
+        if !panel.among.is_empty() {
+            return;
+        }
+        if let Some((one, reader)) = self.several.as_ref().and_then(Several::winner) {
+            self.panel = Panel::of(&one);
+            self.reader = Some(reader);
+        }
+        self.end_several();
+    }
+
+    /// Lets those go that were read to find out which one it is.
+    fn end_several(&mut self) {
+        let readers = self.several.take().map(Several::readers);
+        for reader in readers.into_iter().flatten() {
+            reader.stop();
+            self.ending.push(reader);
+        }
+    }
+
+    /// The readers it had, which end when they are dropped.
+    fn release(&mut self) -> Vec<Reader> {
+        let several = self.several.take().map(Several::readers);
+        let mut all = several.unwrap_or_default();
+        all.extend(self.reader.take());
+        all.append(&mut self.ending);
+        all
+    }
+
     /// Has it wait while another display has the touchscreen. Gives the reader that it had.
-    fn lend(&mut self) -> Option<Reader> {
+    fn lend(&mut self) -> Vec<Reader> {
         let mut now = lock(&self.line.now);
         if !now.is_lent {
             (now.turn, now.state, now.is_lent) = (now.turn + 1, None, true);
             now.is_off = false;
             now.tell();
         }
-        self.reader.take()
+        drop(now);
+        self.release()
     }
 
-    /// Nothing is read for it until it is told otherwise. Gives the reader that it had.
-    fn off(&mut self) -> Option<Reader> {
+    /// Nothing is read for it until it is told otherwise. Gives the readers that it had. They end by themselves too.
+    fn off(&mut self) -> Vec<Reader> {
         self.panel.is_off = true;
         let mut now = lock(&self.line.now);
         if !now.is_off {
@@ -589,7 +777,8 @@ impl Running {
             (now.state, now.was) = (None, None);
             now.tell();
         }
-        self.reader.take()
+        drop(now);
+        self.release()
     }
 
     /// Whether the reader is one that can be told of another mapping: one that found the four points wrong waits for a while first.

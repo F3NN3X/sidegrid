@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Gestures",
+  "description": "What several fingers do on a whole display, wherever on it they come down. What lies under them isn't pressed then. Two that swipe to the left or right turn the page, and nothing here changes that.",
+  "type": "object",
+  "properties": {
+    "two": {
+      "type": "object",
+      "properties": {
+        "up": {
+          "$ref": "actions.schema.json",
+          "description": "They swipe up."
+        },
+        "down": {
+          "$ref": "actions.schema.json",
+          "description": "They swipe down."
+        }
+      },
+      "additionalProperties": false,
+      "title": "TwoFingers",
+      "description": "What two fingers do."
+    },
+    "three": {
+      "type": "object",
+      "properties": {
+        "tap": {
+          "$ref": "actions.schema.json",
+          "description": "They tap. Left out: that shows how touches are read, and hides it again."
+        },
+        "left": {
+          "$ref": "actions.schema.json",
+          "description": "They swipe to the left."
+        },
+        "right": {
+          "$ref": "actions.schema.json",
+          "description": "They swipe to the right."
+        },
+        "up": {
+          "$ref": "actions.schema.json",
+          "description": "They swipe up."
+        },
+        "down": {
+          "$ref": "actions.schema.json",
+          "description": "They swipe down."
+        }
+      },
+      "additionalProperties": false,
+      "title": "ThreeFingers",
+      "description": "What three fingers do."
+    }
+  },
+  "additionalProperties": false
+}

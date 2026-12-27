@@ -47,6 +47,7 @@ mod rules;
 mod rust_panel;
 mod sensors;
 mod setup;
+mod several;
 mod starts;
 mod status;
 pub mod table;

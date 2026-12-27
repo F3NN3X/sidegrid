@@ -1,9 +1,9 @@
 // A finger that swipes: to the next page, a pinned item in from its edge, or what it began on does something of its own. What it swiped
-// over isn't pressed. Two fingers turn the page everywhere.
+// over isn't pressed. Two fingers turn the page everywhere, and what else several do is set per display.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Pinned } from "../../formats/types";
 import type { Fingers, Swiped } from "../actions/fingers";
-import { isQuick, isSwipe, type Stroke, Strokes, wayOf } from "../actions/strokes";
+import { gestureOf, isQuick, isSwipe, type Stroke, Strokes, wayOf } from "../actions/strokes";
 
 type Edge = NonNullable<Pinned["edge"]>;
 
@@ -82,7 +82,9 @@ export function useSwipe(
     const up = ({ clientX: x, clientY: y, timeStamp, pointerId }: PointerEvent) => {
       const { width } = host.getBoundingClientRect();
       const read = strokes.up(pointerId, { x, y }, timeStamp, fingers.tuning, width, fingers.isUsed(pointerId));
-      if (read?.is !== "swipe") return;
+      const gesture = read && gestureOf(read, fingers.tuning);
+      if (gesture && fingers.does?.(gesture)) isSwiped = true;
+      if (read?.is !== "swipe" || isSwiped) return;
       isSwiped = true;
       const [first] = read.strokes;
       const by = wayOf(first);

@@ -83,13 +83,13 @@ impl Steer {
 pub struct Reader(Arc<Steer>);
 
 impl Reader {
-    /// `hear` is called on the thread that reads, so it must be quick. `before` is the one that this takes the place of: it is told to end
-    /// at once, and nothing is opened until it has, or a moment has gone by.
-    pub fn start(
+    /// `hear` is called on the thread that reads, so it must be quick. `before` are those that this takes the place of: they are told to
+    /// end at once, and nothing is opened until they have, or a moment has gone by.
+    pub fn start<'a>(
         screens: Arc<dyn Touchscreens>,
         port: String,
         mapping: Mapping,
-        before: Option<&Self>,
+        before: impl IntoIterator<Item = &'a Self>,
         hear: impl Fn(Told) + Send + 'static,
     ) -> std::io::Result<Self> {
         let steer = Arc::new(Steer {
@@ -98,13 +98,12 @@ impl Reader {
             changes: Condvar::new(),
         });
         let own = Arc::clone(&steer);
-        let before = before.map(|before| Arc::clone(&before.0));
-        if let Some(before) = &before {
-            before.set(Life::Ends);
-        }
+        let before = before.into_iter().map(|before| Arc::clone(&before.0));
+        let before: Vec<_> = before.collect();
+        before.iter().for_each(|before| before.set(Life::Ends));
         let thread = std::thread::Builder::new().name("touchscreen".into());
         thread.spawn(move || {
-            if let Some(before) = before {
+            for before in before {
                 before.is_within(Life::Gone, MOMENT);
             }
             if !own.ends_within(Duration::ZERO) {
@@ -120,16 +119,21 @@ impl Reader {
         *lock(&self.0.mapping) = mapping;
     }
 
+    /// Tells it to end, and doesn't wait for that.
+    pub fn stop(&self) {
+        self.0.set(Life::Ends);
+    }
+
     /// Ends it, and comes back when the device is free, or after a moment.
     pub fn end(self) {
-        self.0.set(Life::Ends);
+        self.stop();
         self.0.is_within(Life::Gone, MOMENT);
     }
 }
 
 impl Drop for Reader {
     fn drop(&mut self) {
-        self.0.set(Life::Ends);
+        self.stop();
     }
 }
 

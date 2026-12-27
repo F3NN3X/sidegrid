@@ -245,7 +245,7 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
           <Switch {...flip("press", false)} />
         </Field>
       </Group>
-      <More own={own} put={put} />
+      <More own={own} put={put} file={file} pages={pages} />
     </Details>
   );
 }

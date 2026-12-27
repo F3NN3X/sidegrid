@@ -1,9 +1,12 @@
 import { USUAL } from "../../engine/actions/strokes.ts";
-import type { Display, TouchTuning } from "../../formats/types.ts";
+import type { Display, Displays, TouchTuning } from "../../formats/types.ts";
 import { NumberField } from "../../ui/number.tsx";
 import { Switch } from "../../ui/switch.tsx";
+import type { Doc } from "../files/document.ts";
+import type { FormAround } from "../form/around.tsx";
 import { Fold } from "../form/fold.tsx";
 import { Line } from "../form/line.tsx";
+import { GesturesOf } from "./display-gestures.tsx";
 
 type Put = (next: Partial<Display>) => void;
 
@@ -113,11 +116,24 @@ function Fingers({ touch = {}, put }: { touch?: TouchTuning; put: Put }) {
   );
 }
 
+interface MoreProps {
+  own: Display;
+  put: Put;
+  file: Doc<Displays>;
+  /** Of the screen it shows. */
+  pages: FormAround["pages"];
+}
+
 /** What few displays need. */
-export function More({ own, put }: { own: Display; put: Put }) {
-  const { fps, glide, glow, refresh, touch } = own;
+export function More({ own, put, file, pages }: MoreProps) {
+  const { fps, glide, glow, refresh, touch, gestures } = own;
   return (
-    <Fold id="display.more" title="More" help="displays/more" changed={count({ fps, glide, glow, refresh, touch })}>
+    <Fold
+      id="display.more"
+      title="More"
+      help="displays/more"
+      changed={count({ fps, glide, glow, refresh, touch, gestures })}
+    >
       <Amount
         label="Pictures a second, at most"
         hint="Fewer cost less, and movement is less smooth."
@@ -142,6 +158,7 @@ export function More({ own, put }: { own: Display; put: Put }) {
         usual={true}
         onValue={(refresh) => put({ refresh })}
       />
+      <GesturesOf own={own} file={file} pages={pages} />
       <Fingers touch={touch} put={put} />
     </Fold>
   );

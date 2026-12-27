@@ -24,7 +24,7 @@ function placeOf(use: WireUse, themes: (name: string) => string | undefined): { 
     case "alerts":
       return use.id ? { title: own, where: "an alert" } : { title: "How alerts look" };
     case "displays":
-      return { title: "The displays" };
+      return use.id ? { title: own, where: "what several fingers do on this display" } : { title: "The displays" };
     case "settings":
       return { title: "The settings" };
     case "connections":

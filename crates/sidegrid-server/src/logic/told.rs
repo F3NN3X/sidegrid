@@ -1,5 +1,5 @@
 //! What each display is told, as it is now: made by the logic, and read by its connections and by whoever asks for its screen.
-use super::files::Screen;
+use super::files::{Gestures, Screen};
 use crate::displays::may::May;
 use serde_json::{Map, Value, json};
 use sidegrid_formats::installed::Use;
@@ -16,6 +16,7 @@ pub struct Told {
     pub ends: Option<Instant>,
     pub may: Arc<May>,
     pub screen: Option<Arc<Screen>>,
+    pub gestures: Option<Arc<Gestures>>,
     pub version: String,
     /// Its own screen, when that isn't there: the name, its package, and whether that can be used.
     pub gone: Option<(String, String, Use)>,

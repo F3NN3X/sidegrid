@@ -56,7 +56,17 @@ const three = [
 ];
 const many = range(40).map((i) => display(`d${i}`, i % 5 ? `Display ${i + 1}` : `${LONG} ${i}`, `screen-${i}`, i % 3));
 const settingsOf = {
-  desk: { brightness: 80, dots: true, cursor: false, fps: 30, touch: { hold: 800, show: ["dots"] } },
+  desk: {
+    brightness: 80,
+    dots: true,
+    cursor: false,
+    fps: 30,
+    touch: { hold: 800, show: ["dots"] },
+    gestures: {
+      two: { up: { page: "music" } },
+      three: { tap: { do: "screen.mute" }, down: { do: "deck.press", with: { deck: "sidegrid-1", key: "1" } } },
+    },
+  },
   kitchen: { page: "music", idle: { minutes: 15, brightness: 10 }, effects: "calm" },
 };
 const documentOf = (list) => ({
@@ -236,6 +246,24 @@ export const states = [
     act: async (p) => {
       for (const title of ["More", "How fingers are read"]) await p.locator("summary", { hasText: title }).click();
       await p.getByText("Show what a touch did").scrollIntoViewIfNeeded();
+    },
+  },
+  {
+    name: "display-gestures",
+    at: "screens/display/desk",
+    ...usually,
+    act: async (p) => {
+      for (const title of ["More", "What several fingers do"]) await p.locator("summary", { hasText: title }).click();
+      await p.getByText("Two fingers swipe up", { exact: true }).scrollIntoViewIfNeeded();
+    },
+  },
+  {
+    name: "display-gestures-end",
+    at: "screens/display/desk",
+    ...usually,
+    act: async (p) => {
+      for (const title of ["More", "What several fingers do"]) await p.locator("summary", { hasText: title }).click();
+      await p.getByText("may not press Stream Deck keys yet").scrollIntoViewIfNeeded();
     },
   },
   { name: "left", answers: left, until: (p) => p.getByText("to be let in again: open"), open },

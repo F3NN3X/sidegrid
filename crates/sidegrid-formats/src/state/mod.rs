@@ -130,7 +130,7 @@ pub(crate) fn check_one(root: &Path, name: &str, doc: &Value, sink: &mut Sink) {
 fn check_file(name: &str, doc: &Value, ctx: &Ctx<'_>, sink: &mut Sink) {
     match name {
         "alerts" => alerts::check(doc, ctx, &mut Used::default(), sink),
-        "displays" => displays::check(doc, ctx.root, sink),
+        "displays" => displays::check(doc, ctx, sink),
         "connections" => connections::check(doc, ctx.root, sink),
         "library" => {
             let files = items(doc.get("files")).iter().enumerate();

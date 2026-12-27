@@ -961,3 +961,89 @@ fn a_display_isnt_paired_over_what_a_later_version_saved() {
     assert_eq!(told(&refused)["error"]["say"], say);
     assert_eq!(fs::read_to_string(&file).expect("read"), later);
 }
+
+#[test]
+fn what_fingers_do_on_one_display_is_allowed_there_and_on_no_other() {
+    let server = Server::start("gestures");
+    put(&server, "/api/files/screens/open", &screen("clock.day"));
+    let mut other = screen("clock.day");
+    other["title"] = "Other".into();
+    put(&server, "/api/files/screens/other", &other);
+    let pair = |title: &str| {
+        let (typed, secret) = server.wait();
+        let to = json!({ "title": title, "screen": "mine/open" });
+        assert_eq!(server.let_in("displays", &typed, &to).status, 201);
+        let paired = told(&server.fetch(&secret));
+        paired["key"].as_str().expect("a key").to_string()
+    };
+    let (desk, side) = (pair("desk"), pair("side"));
+    let give = |gestures: &Value| {
+        let found = server.as_app("GET", "/api/files/displays", &[], b"");
+        let version = found.header("etag").expect("a version").to_string();
+        let mut doc = told(&found);
+        match gestures {
+            Value::Null => {
+                _ = doc["displays"][0]
+                    .as_object_mut()
+                    .map(|d| d.remove("gestures"))
+            }
+            given => doc["displays"][0]["gestures"] = given.clone(),
+        }
+        let done = server.as_app(
+            "PUT",
+            "/api/files/displays",
+            &[("If-Match", &version)],
+            doc.to_string().as_bytes(),
+        );
+        assert_eq!(done.status, 200, "{}", String::from_utf8_lossy(&done.body));
+    };
+    let dim = json!({ "do": "screen.brightness", "with": { "value": 40 } });
+    let screen_of = |key: &str| {
+        let token = format!("Bearer {key}");
+        told(&server.ask("GET", "/api/screen", &[("Authorization", &token)], b""))
+    };
+    let post = |key: &str, path: &str, body: &Value| ask(&server, key, "POST", path, body);
+    let no = (403, "not-on-it".to_string());
+    assert_eq!(post(&desk, "/api/do", &dim), no);
+    let before = screen_of(&desk)["version"].clone();
+
+    give(&json!({
+        "two": { "up": [dim, { "do": "deck.press", "with": { "deck": "sidegrid-1", "key": "1" } }] },
+        "three": { "tap": { "screen": "mine/other" }, "left": { "keys": [
+            { "title": "{media.title}", "tap": { "do": "screen.lock" } }
+        ] } }
+    }));
+    let own = screen_of(&desk);
+    let _: types::WireOwnScreen =
+        serde_json::from_value(own.clone()).expect("as the schema has it");
+    assert_ne!(own["version"], before);
+    assert_eq!(
+        own["display"]["gestures"]["three"]["tap"]["screen"],
+        "mine/other"
+    );
+    assert_eq!(
+        own["commands"]["screen.brightness"]["title"]
+            .as_str()
+            .map(str::is_empty),
+        Some(false)
+    );
+    let values = own["values"].as_array().expect("values");
+    assert!(values.contains(&json!("media.title")));
+    assert_eq!(post(&desk, "/api/do", &dim).0, 202);
+    // Just as it is written there, and what the display itself may not do it doesn't do like this either.
+    let more = json!({ "do": "screen.brightness", "with": { "value": 41 } });
+    assert_eq!(post(&desk, "/api/do", &more), no);
+    let press = json!({ "do": "deck.press", "with": { "deck": "sidegrid-1", "key": "1" } });
+    assert_eq!(post(&desk, "/api/do", &press), (403, "off".to_string()));
+
+    let other = json!({ "screen": "mine/other" });
+    assert_eq!(post(&side, "/api/do", &dim), no);
+    assert_eq!(post(&side, "/api/touch", &other), no);
+    assert!(screen_of(&side)["display"].get("gestures").is_none());
+    // On whichever screen it shows, until they are taken away.
+    assert_eq!(post(&desk, "/api/touch", &other).0, 204);
+    assert_eq!(screen_of(&desk)["name"], "mine/other");
+    assert_eq!(post(&desk, "/api/do", &dim).0, 202);
+    give(&Value::Null);
+    assert_eq!(post(&desk, "/api/do", &dim), no);
+}

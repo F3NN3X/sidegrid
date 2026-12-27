@@ -47,6 +47,10 @@ pub async fn screen(State(shared): App, Extension(caller): Who, uri: Uri) -> Ans
         own["connections"] = screen.connections.clone();
         own["commands"] = screen.commands.clone();
     }
+    if let Some(gestures) = &told.gestures {
+        add(&mut own["commands"], &gestures.commands);
+        add(&mut own["connections"], &gestures.connections);
+    }
     if let Some((name, package, why)) = &told.gone {
         // It shows another one meanwhile, and says why.
         let gone = own["gone"].as_array_mut();
@@ -56,6 +60,22 @@ pub async fn screen(State(shared): App, Extension(caller): Who, uri: Uri) -> Ans
         }
     }
     Ok(json(StatusCode::OK, &own))
+}
+
+/// Puts what is new in one to the other, both lists or both maps.
+fn add(all: &mut Value, more: &Value) {
+    match (all, more) {
+        (Value::Array(all), Value::Array(more)) => {
+            let new = more.iter().filter(|one| !all.contains(one));
+            let new: Vec<_> = new.cloned().collect();
+            all.extend(new);
+        }
+        (Value::Object(all), Value::Object(more)) => {
+            all.extend(more.iter().map(|(key, one)| (key.clone(), one.clone())));
+        }
+        (all, more) if all.is_null() => *all = more.clone(),
+        _ => {}
+    }
 }
 
 /// Whether it is something a page draws with, and not a document.

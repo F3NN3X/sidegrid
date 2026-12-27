@@ -289,12 +289,14 @@ test("of two touchscreens the one that is touched is taken, and a touch that Win
   plugIn("a");
   plugIn("b");
   await studio.getByRole("button", { name: "Set up touch" }).click();
-  await expect(dialog).toContainText("now number 1");
-  // The first one is never touched, and the other one every few seconds, as the dialog says.
-  await expect(async () => {
-    touchedAt([[0.15, 0.2]], "b");
-    await expect(dialog).toContainText("2 of 2", { timeout: 2000 });
-  }).toPass();
+  await expect(dialog).toContainText("There are 2 touchscreens. Sidegrid reads all of them");
+  await expect(glass.locator(".targets .circle")).toBeVisible();
+  // One touch is enough, whichever of them it is on. From then on a touch on the other one is none.
+  touchedAt([[0.15, 0.2]], "b");
+  await expect(dialog).toContainText("2 of 2");
+  touchedAt([[0.85, 0.2]], "a");
+  await studio.waitForTimeout(1000);
+  await expect(dialog).toContainText("2 of 2");
   await dialog.getByRole("button", { name: "Close", exact: true }).last().click();
   await expect(glass.locator(".targets")).toHaveCount(0);
   pullOut("a");

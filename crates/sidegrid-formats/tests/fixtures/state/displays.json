@@ -27,6 +27,14 @@
       "answer": false,
       "press": false,
       "touch": { "slop": 12, "hold": 500, "swipe": 80, "flick": 600, "together": 40, "predict": 16 },
+      "gestures": {
+        "two": { "up": { "page": "pc" }, "down": { "screen": "mine/desk" } },
+        "three": {
+          "tap": { "do": "timer.start", "with": { "minutes": 5 } },
+          "left": [{ "do": "media.next" }],
+          "up": { "keys": [{ "title": "Stop", "tap": { "do": "timer.stop" } }] }
+        }
+      },
       "panel": {
         "port": "PCIROOT(0)#PCI(1400)#USBROOT(0)-4.2",
         "usb": "222A:0001",

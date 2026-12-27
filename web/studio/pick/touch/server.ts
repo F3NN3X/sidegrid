@@ -72,16 +72,15 @@ const ME = Math.random().toString(36).slice(2) || "me";
 export class Elsewhere extends Error {}
 
 /**
- * The display shows this for some seconds, and the touchscreen of `panel` is read for it, or none. Gives what was touched since. `takes`:
- * also when another page of the studio does it.
+ * The display shows this for some seconds, and the touchscreen of `panel` is read for it, all of those at `ports` until one is
+ * touched, or none. Gives what was touched since. `takes`: also when another page of the studio does it.
  */
 export async function put(
   display: string,
-  show: WireShowsSetup,
-  panel?: WireTouchSetup["panel"],
+  { panel, ports, ...show }: WireShowsSetup & Pick<WireTouchSetup, "panel" | "ports">,
   takes = false,
 ): Promise<WireTouchSetupNow> {
-  const answer = await send("PUT", pathOf(display), { show, by: ME, takes, ...(panel && { panel }) });
+  const answer = await send("PUT", pathOf(display), { show, by: ME, takes, panel, ports });
   if (answer.status === 409) throw new Elsewhere(await whyNot(answer));
   if (!answer.ok) throw new Error(await whyNot(answer));
   return (await answer.json()) as WireTouchSetupNow;

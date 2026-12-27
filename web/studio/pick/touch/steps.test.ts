@@ -128,12 +128,22 @@ test("it goes on where it stopped, and with whatever touchscreens there are", ()
   now = steps.listed(steps.back(now), [TWO]);
   expect(now.step).toBe("which");
   expect(steps.back(now).step).toBe("windows");
-  // Each is read in turn, but not once one was touched.
-  now = steps.next(steps.begin(undefined, [ONE, TWO]));
-  expect(steps.shown(now).panel).toEqual({ port: "two" });
-  now = steps.touched(now, usb([0.15, 0.2]));
-  expect(steps.next(now)).toBe(now);
-  expect(steps.touched(now, usb([0.85, 0.2])).panel?.port).toBe("two");
+  // All are read, also one that comes later, and then only the one that was touched. When the circles don't fit, it can be any again.
+  now = steps.listed(steps.begin(undefined, [ONE]), [ONE, TWO]);
+  expect(steps.shown(now)).toMatchObject({ panel: { port: "one" } });
+  const three = screen("three");
+  now = steps.listed(steps.begin(undefined, [ONE, TWO]), [TWO, three, locked(screen("four"))]);
+  const any = steps.shown(now);
+  expect([any.ports, any.panel]).toEqual([["one", "two", "three"], undefined]);
+  expect(steps.touched(now, usb([0.15, 0.2], { port: "four" }))).toBe(now);
+  now = steps.touched(now, usb([0.15, 0.2], { port: "two" }));
+  expect(steps.shown(now)).toMatchObject({ panel: { port: "two" }, step: "circles 2 1" });
+  expect(steps.shown(now).ports).toBeUndefined();
+  expect(steps.touched(now, usb([0.85, 0.2], { port: "two" })).panel?.port).toBe("two");
+  expect(steps.shown(steps.touched(now, usb([0.5, 0.5], { port: "two" })))).toMatchObject({
+    ports: any.ports,
+    step: any.step,
+  });
 
   const half = { port: "one", turn: 90 } as const;
   expect(steps.begin(half, [ONE])).toMatchObject({ step: "points", panel: half });
@@ -307,7 +317,7 @@ test("what was saved stays until all of it is done again, on every way there", (
     let now: steps.Now = way;
     const stays = () => expect([now.ports[0], steps.kept(now)]).toEqual([port, undefined]);
     stays();
-    for (let i = 0; i < 2; i++) now = steps.touched(now, usb(circle(now)));
+    for (let i = 0; i < 2; i++) now = steps.touched(now, usb(circle(now), { port }));
     expect(now.step).toBe("points");
     stays();
     now = closed(steps.pointsAgain(now));

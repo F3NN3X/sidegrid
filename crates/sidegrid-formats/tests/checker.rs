@@ -2456,6 +2456,31 @@ fn the_state_files_are_clean_and_what_they_get_wrong_is_found() {
             "displays[0].screen",
             "did you mean \"starter\"",
         ),
+        // What names something that isn't there, or is a widget's own.
+        (
+            "displays",
+            vec![("/displays/0/gestures/two/up/page", Some(json!("gam")))],
+            "displays[0].gestures.two.up.page",
+            "did you mean \"game\"",
+        ),
+        (
+            "displays",
+            vec![(
+                "/displays/0/gestures/three/tap/do",
+                Some(json!("timer.star")),
+            )],
+            "displays[0].gestures.three.tap.do",
+            "did you mean \"timer.start\"",
+        ),
+        (
+            "displays",
+            vec![(
+                "/displays/0/gestures/three/tap",
+                Some(json!({ "remember": { "open": 1 } })),
+            )],
+            "displays[0].gestures.three.tap.remember.open",
+            "remembers nothing",
+        ),
         (
             "settings",
             vec![(

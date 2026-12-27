@@ -14,8 +14,6 @@ import { set } from "../changes.ts";
 
 /** Milliseconds between two questions to the server: a touch is heard of this late. */
 const LOOK = 300;
-/** So long a touchscreen has, until the next one is read. */
-const TURN = 8000;
 
 interface Props {
   own: Display;
@@ -52,24 +50,19 @@ function useStep(
     let isElsewhere = false;
     let takes = taken > 0;
     let asked: Promise<unknown> = Promise.resolve();
-    let [read, since] = ["", 0];
     const look = async () => {
-      const { panel, ...show } = steps.shown(last.current.now, last.current.how);
-      const step = steps.shown(last.current.now).step;
-      if (read !== step) [read, since] = [step, performance.now()];
+      const show = steps.shown(last.current.now, last.current.how);
       try {
-        const { touches, pages, far, state, why, off } = await put(id, show, panel, takes);
+        const { touches, pages, far, state, why, off } = await put(id, show, takes);
         takes = false;
         if (isOver) return;
         setHow({ pages, far, state, why, off });
-        const isLate = pages > 0 && !off && (state === "wrong" || performance.now() - since > TURN);
         setNow((now) => {
           const is = (one: steps.Now) => steps.shown(one).step;
-          const after = touches.reduce(
+          return touches.reduce(
             (one, touch) => (is(one) === touch.step ? steps.touched(one, touch, isPage) : one),
             now,
           );
-          return after === now && isLate ? steps.next(now) : after;
         });
       } catch (why) {
         isElsewhere = why instanceof Elsewhere;
@@ -122,7 +115,8 @@ export function SetUp({ own, file, touchscreens, free: others, from, onGiveBack,
   useEffect(() => setNow((now) => steps.listed(isFar ? steps.elsewhere(now) : now, free)), [free, isFar]);
 
   const all = file.state().doc?.displays ?? [];
-  const read = free.find((one) => one.port === now.ports[now.at]);
+  /** The one that is read. None as long as it can be any of several. */
+  const read = steps.isAny(now) ? undefined : free.find((one) => one.port === now.ports[now.at]);
   const its = now.panel?.usb ? { port: now.panel.port, usb: now.panel.usb } : read;
   const had = its && steps.hadPlace(all, id, its);
   const costs = had !== undefined;
@@ -147,7 +141,7 @@ export function SetUp({ own, file, touchscreens, free: others, from, onGiveBack,
     onGiveBack(one);
   };
 
-  const { step, ports, at, isWindows } = now;
+  const { step, ports, isWindows } = now;
   const { say, about, at: circle } = steps.shown(now, how);
   const touchscreen = read;
   const mistaken = steps.mistaken(now, free);
@@ -338,8 +332,8 @@ export function SetUp({ own, file, touchscreens, free: others, from, onGiveBack,
         ))}
       {step === "circles" && circle && (
         <p className={styles.lead}>
-          {ports.length > 1
-            ? `There are ${ports.length} touchscreens. Each is read for some seconds, now number ${at + 1}. Touch the circle every few seconds until it moves on.`
+          {steps.isAny(now)
+            ? `There are ${ports.length} touchscreens. Sidegrid reads all of them until you touch this one.`
             : "From the two circles Sidegrid finds out whether the touchscreen is turned or mirrored."}
         </p>
       )}
