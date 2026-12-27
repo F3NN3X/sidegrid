@@ -12,7 +12,7 @@ const LONGEST_SECRET: usize = 4000;
 const LONGEST_WORD: usize = 60;
 
 /// As `WireTypedConnection` has it. No `Debug`: anything in it can be a key that was typed in the wrong place.
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Typed {
     #[serde(rename = "for")]
@@ -115,6 +115,15 @@ fn is_where(name: &str, value: &Value) -> bool {
 }
 
 impl Typed {
+    /// A secret that was typed, for who makes another one of it before it is kept.
+    pub fn secret(&self, name: &str) -> Option<&Secret> {
+        self.secrets.get(name).filter(|s| !s.expose().is_empty())
+    }
+
+    pub fn put_secret(&mut self, name: &str, secret: Secret) {
+        self.secrets.insert(name.into(), secret);
+    }
+
     pub fn check(self, kind: &Kind) -> Result<Good, String> {
         let title = self.title.map(|t| t.trim().to_string());
         let title = title.filter(|t| !t.is_empty());

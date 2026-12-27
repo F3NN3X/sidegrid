@@ -6,7 +6,7 @@ From nothing to live values on a display, in five steps or by hand.
 
 - Download Sidegrid from [sidegrid.themely.dev/download](https://sidegrid.themely.dev/download). It is for 64-bit Windows.
 - The installer has no certificate that Windows knows, so Windows may warn you before it opens it. Press **More info**, then **Run anyway**.
-- For load, temperatures and fans, run [Rust Panel](https://rustpanel.themely.dev) on this PC, and turn on its Data API in its settings. Time, music and volumes work without one.
+- For load, temperatures and fans, run [Rust Panel](https://rustpanel.themely.dev) on this PC, and turn on its Data API in its settings. Or [connect InfoPanel 2](values.md#from-infopanel-2). Time, music and volumes work without one.
 
 ## In five steps
 

@@ -5,6 +5,7 @@ import type {
   WireConnectionKind,
   WirePlace,
   WirePlaces,
+  WireRemovedConnection,
   WireSignIn,
   WireTried,
   WireTypedConnection,
@@ -209,7 +210,8 @@ export function ConnectionForm(props: {
   saved?: WireConnection;
   /** It is closed, with nothing saved. */
   onDone: () => void;
-  onSaved: () => void;
+  /** `say`: what is left to do at the service. */
+  onSaved: (say: string) => void;
   /** It is another one now, and the form stays. */
   onChange: () => void;
   /** It was removed. `say`: what is left to do at the service. */
@@ -253,10 +255,11 @@ export function ConnectionForm(props: {
   const wasIn = hasTokens && saved?.secrets.includes("access");
 
   /** Does one thing at a time, and says what came of it. An answer that comes when the form is closed does nothing. */
-  const act = async (what: "trying" | "other", asked: Promise<Response>, then?: () => void) => {
+  const act = async (what: "trying" | "other", asked: Promise<Response>, then?: (left: string) => void) => {
     setDoing(what);
     setSaid("");
     let say = "";
+    let left = "";
     let isDone = false;
     try {
       const answer = await asked;
@@ -266,14 +269,14 @@ export function ConnectionForm(props: {
         const came = (await answer.json()) as WireTried;
         say = came.say;
         if (came.certificate && isOpen.current) setTried(came.certificate);
-      }
+      } else if (answer.status === 200) left = ((await answer.json()) as WireRemovedConnection).say;
     } catch {
       say = GONE;
     }
     if (!isOpen.current) return;
     setDoing(undefined);
     setSaid(say);
-    if (isDone) then?.();
+    if (isDone) then?.(left);
   };
 
   const save = (event: FormEvent<HTMLFormElement>) => {

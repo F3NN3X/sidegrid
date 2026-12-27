@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "WireRemovedConnection",
-  "description": "The answer to DELETE /api/connections/{id} when there is something left for the user to do. Without that it has no body. It is gone here either way.",
+  "description": "The answer to DELETE /api/connections/{id} when there is something left for the user to do. Without that it has no body. It is gone here either way. PUT /api/connections/{id} answers with it too, when the key that was replaced is still good at the service.",
   "type": "object",
   "properties": {
     "say": {

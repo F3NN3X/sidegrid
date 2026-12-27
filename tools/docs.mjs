@@ -767,6 +767,8 @@ function valuesText(level, compact = false) {
   const dir = join(root, "builtin/sources");
   for (const name of readdirSync(dir).sort(byName)) {
     const s = JSON.parse(read(`builtin/sources/${name}/source.json`));
+    // One that is only a way in: what it reads is another's values.
+    if (!s.values && !s.commands) continue;
     if (!compact) out.push(`${"#".repeat(level)} ${s.title}`, "", plain(s.about ?? ""), "");
     const every = Object.entries(s.values ?? {});
     const values = every.filter(([k]) => !TWICE.test(k));

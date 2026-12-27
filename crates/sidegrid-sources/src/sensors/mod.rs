@@ -1,10 +1,13 @@
-//! The sensor API of Rust Panel, which the owner's test builds of InfoPanel 1.4 have too (InfoPanel 2 has another): one list of every reading of this PC, asked for once a second.
+//! The sensor API of Rust Panel, which the owner's test builds of InfoPanel 1.4 have too (InfoPanel 2 has another, see below): one list of every reading of this PC, asked for once a second.
+//!
+//! InfoPanel 2 is read in its place when it is connected ([`infopanel`]), and fills the same.
 //!
 //! It fills `pc`, `game` and `batteries`, and every reading, by the source and name it has there, as `sensors.<source>.<id>`.
 mod batteries;
 mod frames;
 mod game;
 mod generic;
+pub mod infopanel;
 mod pc;
 mod programs;
 mod units;
@@ -13,7 +16,9 @@ mod wire;
 use crate::host::{Context, Run, Source};
 use crate::reading::{Described, State, Stop};
 use pc::Picks;
-use programs::{Client, Not, candidates, chosen, client, empty, place, readings, reads};
+use programs::{
+    Client, Miss, Not, candidates, chosen, client, empty, is_usual_there, place, readings, reads,
+};
 pub use programs::{Program, attempt, programs};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -28,7 +33,45 @@ pub struct SensorApi {
     every: Duration,
     within: Duration,
     kept: tokio::sync::Mutex<Kept>,
+    infopanel: infopanel::StandIns,
 }
+
+/// The program that is read.
+enum Found {
+    /// One with the sensor API, by its address.
+    Api(String),
+    InfoPanel(Box<infopanel::Reader>),
+}
+
+impl Found {
+    fn place(&self) -> &str {
+        match self {
+            Self::Api(base) => base,
+            Self::InfoPanel(_) => infopanel::PLACE,
+        }
+    }
+
+    async fn next(&mut self, client: &Client) -> Result<Body, Miss> {
+        Ok(match self {
+            Self::Api(base) => Body::Api(Arc::new(readings(client, base).await?)),
+            Self::InfoPanel(reader) => Body::InfoPanel(reader.next(client).await?),
+        })
+    }
+}
+
+/// What it answered.
+#[derive(Clone, PartialEq)]
+enum Body {
+    Api(Arc<Vec<u8>>),
+    InfoPanel(Arc<infopanel::Told>),
+}
+
+/// While InfoPanel 2 is read and nothing was chosen, the others are looked for each time after this many answers: they come first.
+/// The other way round too, while the one that is read has no readings at all.
+const LOOKS: u32 = 10;
+
+/// What is said of a connection that nobody reads.
+const EXTRA: &str = "Not read now: another sensor program is the main one.";
 
 /// What is remembered from one answer to the next, also when the app that gives them is started again.
 #[derive(Default)]
@@ -50,7 +93,14 @@ impl SensorApi {
             every,
             within,
             kept: tokio::sync::Mutex::default(),
+            infopanel: None,
         }
+    }
+
+    /// For tests: InfoPanel 2 listens on one of these ports, as this process, and they can become others.
+    pub fn with_infopanel(mut self, ports: Arc<std::sync::Mutex<Vec<(u16, u32)>>>) -> Self {
+        self.infopanel = Some(ports);
+        self
     }
 
     pub fn every(every: Duration) -> Self {
@@ -64,7 +114,8 @@ impl Source for SensorApi {
     }
 
     fn declares(&self) -> &'static [&'static str] {
-        &["pc", "game", "batteries", "sensors"]
+        // People know it by the last one.
+        &["infopanel", "pc", "game", "batteries", "sensors"]
     }
 
     fn run<'a>(&'a self, context: &'a Context) -> Run<'a> {
@@ -87,13 +138,23 @@ impl SensorApi {
     /// Reads the program that is found first, until another one is chosen.
     async fn read_one(&self, context: &Context, client: &Client) -> Result<(), Stop> {
         let asked = chosen(context);
-        let is_other = || chosen(context) != asked;
-        let Some((base, mut body)) = self.found(context, client).await else {
+        let Some((mut found, mut body)) = self.found(context, client).await else {
             return Ok(());
         };
-        reads(Some(&base));
+        let own = match &found {
+            Found::Api(_) => None,
+            Found::InfoPanel(reader) => Some(reader.connection.clone()),
+        };
+        // Another program is chosen, or what was saved for InfoPanel 2 is another connection now.
+        let is_other =
+            || chosen(context) != asked || (own.is_some() && infopanel::connection(context) != own);
+        reads(Some(found.place()));
+        // The connection to InfoPanel 2 that is known not to be read, and the one that didn't help while there are no readings.
+        let mut extra = None;
+        let mut tried = infopanel::connection(context);
+        let mut is_empty = false;
         // The last answer that could be read.
-        let mut last: Option<Arc<Vec<u8>>> = None;
+        let mut last: Option<Body> = None;
         // None before the first one, which is always described: what is known by then is of the program that was read before.
         let mut described: Option<Vec<Described>> = None;
         let mut kinds = HashMap::new();
@@ -103,8 +164,22 @@ impl SensorApi {
         let mut said: Option<State> = None;
         let mut waiting = false;
         let mut failed = 0;
+        let mut answers = 0;
+        // Nobody waits for it: where nothing listens, that can take seconds.
+        let mut first: Option<tokio::task::JoinHandle<bool>> = None;
         loop {
             let started = Instant::now();
+            answers += 1;
+            if first.as_ref().is_some_and(|look| look.is_finished())
+                && let Some(look) = first.take()
+                && look.await.unwrap_or(false)
+            {
+                context.state(State::Waiting);
+                return Ok(());
+            }
+            if own.is_some() && asked.is_none() && first.is_none() && answers % LOOKS == 0 {
+                first = Some(tokio::spawn(is_usual_there(client.clone())));
+            }
             if last.as_ref() == Some(&body) {
                 // The same answer twice (the API keeps one for a moment) says nothing new, only that it is still so.
                 context.fresh();
@@ -150,7 +225,8 @@ impl SensorApi {
                         ));
                         readings.push(batteries::readings(&answer.sensors, &unfit));
                         context.publish(readings);
-                        let now = if answer.sensors.is_empty() {
+                        is_empty = answer.sensors.is_empty();
+                        let now = if is_empty {
                             // Displays hear it too, and what the program calls itself isn't for them.
                             State::Stopped {
                                 code: "empty".into(),
@@ -175,6 +251,22 @@ impl SensorApi {
                     }
                 }
             }
+            if own.is_none() {
+                let connected = infopanel::connection(context);
+                if is_empty && asked.is_none() {
+                    let is_time = connected != tried || answers % LOOKS == 0;
+                    if connected.is_some() && is_time {
+                        return Ok(());
+                    }
+                    (tried, extra) = (connected, None);
+                } else {
+                    if let Some(connection) = connected.as_ref().filter(|_| connected != extra) {
+                        let note = Some(EXTRA.into());
+                        infopanel::say(context, connection, State::Ok { note });
+                    }
+                    extra = connected;
+                }
+            }
             if failed >= FAILURES {
                 return Err(Not::Nonsense.stop(place(asked.as_ref())));
             }
@@ -190,14 +282,18 @@ impl SensorApi {
             }
             let mut misses = 0;
             body = loop {
-                match readings(client, &base).await {
-                    Ok(body) => break Arc::new(body),
+                match found.next(client).await {
+                    Ok(body) => break body,
                     Err(why) => {
                         misses += 1;
                         // What it said may be too old by then, so the same answer is published again.
                         last = None;
                         context.state(State::Waiting);
                         waiting = true;
+                        // It is looked for again, and what is wrong is said there: it can have another port by now.
+                        if misses >= FAILURES && own.is_some() {
+                            return Ok(());
+                        }
                         if misses >= FAILURES {
                             return Err(match Not::from(&why) {
                                 Not::Nobody => Stop::new(
@@ -216,12 +312,69 @@ impl SensorApi {
         }
     }
 
+    /// The first that has readings: the one in the settings, or else those that the programs use, and then InfoPanel 2. One that answers
+    /// and has none is taken when nobody has any.
+    async fn find(&self, context: &Context, client: &Client) -> Result<(Found, Body), Stop> {
+        let chosen = chosen(context);
+        let is_infopanel = chosen.as_deref() == Some(infopanel::PLACE);
+        let mut found = Not::Nobody;
+        let mut empty = None;
+        let bases = candidates(chosen.as_ref()).into_iter();
+        for base in bases.filter(|_| !is_infopanel) {
+            let not = match readings(client, &base).await {
+                Ok(body) => {
+                    let body = Body::Api(Arc::new(body));
+                    match parse(&body).await {
+                        Ok(answer) if !answer.sensors.is_empty() => {
+                            return Ok((Found::Api(base), body));
+                        }
+                        Ok(_) => {
+                            empty.get_or_insert((Found::Api(base), body));
+                            continue;
+                        }
+                        Err(_) => Not::Nonsense,
+                    }
+                }
+                Err(miss) => Not::from(&miss),
+            };
+            found = found.max(not);
+        }
+        let connection = infopanel::connection(context);
+        if is_infopanel || (chosen.is_none() && connection.is_some()) {
+            let opened = infopanel::Reader::open(client, connection.clone(), &self.infopanel).await;
+            let state = match &opened {
+                Ok(_) => State::Ok { note: None },
+                Err(Stop { code, say }) => State::Stopped {
+                    code: code.to_string(),
+                    say: say.clone(),
+                },
+            };
+            if let Some(connection) = &connection {
+                infopanel::say(context, connection, state);
+            }
+            return match opened {
+                Ok((reader, told)) => {
+                    Ok((Found::InfoPanel(Box::new(reader)), Body::InfoPanel(told)))
+                }
+                Err(why) => empty.ok_or(why),
+            };
+        }
+        if let Some(empty) = empty {
+            return Ok(empty);
+        }
+        if found == Not::Nobody && chosen.is_none() {
+            let say = "Rust Panel doesn't answer on this PC, and InfoPanel 2 isn't connected. Start Rust Panel, with its Data API on, connect InfoPanel 2, or give the address of another PC.";
+            return Err(Stop::new("not-found", say));
+        }
+        Err(found.stop(place(chosen.as_ref())))
+    }
+
     /// Looks until something answers with readings, so that they are back within seconds of the app that has them.
     /// None when the source is told to stop.
-    async fn found(&self, context: &Context, client: &Client) -> Option<(String, Arc<Vec<u8>>)> {
+    async fn found(&self, context: &Context, client: &Client) -> Option<(Found, Body)> {
         let mut said = None;
         loop {
-            match find(context, client).await {
+            match self.find(context, client).await {
                 Ok(found) => return Some(found),
                 Err(Stop { code, say }) => {
                     if said.as_ref() != Some(&say) {
@@ -242,7 +395,7 @@ impl SensorApi {
 
 /// What is worth saying beside "ok": units that are not known or did not fit, and readings that were left out.
 fn note(unknown: &units::Unknown, unfit: &units::Said, answer: &wire::Answer) -> Option<String> {
-    let mut parts = Vec::new();
+    let mut parts: Vec<String> = answer.notes.iter().map(|note| note.to_string()).collect();
     if !unknown.is_empty() {
         parts.push(format!(
             "Units that are not known: {}.",
@@ -267,14 +420,16 @@ fn note(unknown: &units::Unknown, unfit: &units::Said, answer: &wire::Answer) ->
 }
 
 /// A large answer is read on a thread of its own, so that no other source waits for it.
-async fn parse(body: &Arc<Vec<u8>>) -> Result<wire::Answer, String> {
+async fn parse(body: &Body) -> Result<Arc<wire::Answer>, String> {
+    let body = match body {
+        Body::Api(body) => body.clone(),
+        Body::InfoPanel(told) => return Ok(told.answer.clone()),
+    };
     if body.len() <= wire::PARSED_APART {
-        return wire::parse(body);
+        return wire::parse(&body).map(Arc::new);
     }
-    let body = body.clone();
-    tokio::task::spawn_blocking(move || wire::parse(&body))
-        .await
-        .map_err(|e| e.to_string())?
+    let parsed = tokio::task::spawn_blocking(move || wire::parse(&body)).await;
+    parsed.map_err(|e| e.to_string())?.map(Arc::new)
 }
 
 fn unix_millis() -> i64 {
@@ -287,28 +442,4 @@ fn text_setting(context: &Context, path: &str) -> Option<String> {
         .setting(path)
         .and_then(|v| v.as_str().map(str::to_string))
         .filter(|s| !s.is_empty())
-}
-
-/// The first address that answers with readings: the one in the settings, or else those that the programs use.
-async fn find(context: &Context, client: &Client) -> Result<(String, Arc<Vec<u8>>), Stop> {
-    let chosen = chosen(context);
-    let mut found = Not::Nobody;
-    for base in candidates(chosen.as_ref()) {
-        let not = match readings(client, &base).await {
-            Ok(body) => {
-                let body = Arc::new(body);
-                if parse(&body).await.is_ok() {
-                    return Ok((base, body));
-                }
-                Not::Nonsense
-            }
-            Err(miss) => Not::from(&miss),
-        };
-        found = found.max(not);
-    }
-    if found == Not::Nobody && chosen.is_none() {
-        let say = "Rust Panel doesn't answer on this PC. Start it, with its Data API on, or give the address of another PC.";
-        return Err(Stop::new("not-found", say));
-    }
-    Err(found.stop(place(chosen.as_ref())))
 }

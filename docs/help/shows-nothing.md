@@ -4,7 +4,7 @@ A card that is empty, that shows `–`, or that says what it needs is nearly alw
 
 ## It says what it needs
 
-- **Needs a program that reads the sensors: Rust Panel**: it doesn't answer. Start it, and turn on its Data API. Then look under [Data sources](studio:sources): **Sensors of this PC** says how many readings come in.
+- **Needs a program that reads the sensors: Rust Panel or InfoPanel**: neither answers. Start Rust Panel, and turn on its Data API, or [connect InfoPanel 2](values.md#from-infopanel-2). Then look under [Data sources](studio:sources): **Sensors of this PC** says how many readings come in.
 - **This needs the package …**: the widget is from a package that isn't installed. Choose the card in Edit and press **Install it in the Marketplace**. Its place and its settings are kept.
 - **Scripts are switched off**: some widgets are small programs. Turn them on in [Settings › Safety](settings:safety).
 

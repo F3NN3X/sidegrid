@@ -2,7 +2,7 @@
 
 ## Next
 
-- Sidegrid and its Help name only Rust Panel for the sensors of your PC. They named InfoPanel too, and Sidegrid can't read InfoPanel 2.
+- The sensors of your PC can come from InfoPanel 2 too. Press **Connect InfoPanel 2** under Data sources, and paste the link that InfoPanel prints when you start it from a terminal. Sidegrid makes itself a key from it that can only read. A sensor that Rust Panel has too has the same name, so your screens go on. Rust Panel stays the main one when both run. InfoPanel 1.x can't do this.
 - Codex' limits can be asked for from Codex itself, as Claude's can: Data sources, Coding agents, "Start Codex and ask for its limits". It is off until you press that. Codex signs in by itself, and Sidegrid never sees its login.
 - A card with the limits of a coding agent says how old they are when they are older than a quarter of an hour.
 - The studio, Settings and Help rest while other windows lie over all of them: nothing moves in them, and they go on within about a second when any part of them is seen again. Their last picture stays for the taskbar, Alt+Tab and whoever shares or records the window. The windows on your displays never rest.
