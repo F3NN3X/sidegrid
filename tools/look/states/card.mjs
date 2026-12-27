@@ -40,6 +40,11 @@ const screen = {
       card("clock", [4, 0, 3, 4]),
     ]),
     page("empty", []),
+    page("refused", [
+      card("picture", [0, 0, 5, 7], { id: "refused", settings: { picture: "https://pictures.example/gone.png" } }),
+      card("picture", [5, 0, 1, 1], { id: "small", settings: { picture: "https://pictures.example/gone.png" } }),
+    ]),
+    page("opens", [{ id: "opens", widget: "mine/looked-drives", at: [0, 0, 4, 6], opens: { hot: false } }]),
     page("programs", [
       card("clock", [0, 0, 3, 4], {
         id: "programs",
@@ -64,6 +69,26 @@ const screen = {
       }),
     ]),
   ],
+};
+
+/** Opens more about a drive by itself. */
+const drives = {
+  format: 1,
+  title: "Drives",
+  icon: "disk",
+  size: { min: { width: 200, height: 120 }, usual: { width: 420, height: 240 } },
+  my: { open: "" },
+  view: { repeat: "drives", as: { text: "{item.name}" } },
+  details: {
+    open: "my.open",
+    from: "drives",
+    title: "{item.name}",
+    view: { text: "{item.temp}" },
+    opens: [
+      { id: "hot", title: "When a drive gets too hot", when: { value: "item.temp", above: 60 } },
+      { id: "full", title: "When a drive is almost full", when: { value: "item.load", above: 95 }, seconds: 60 },
+    ],
+  },
 };
 
 /** What the user has in the library: icons, and pictures that can be one. */
@@ -112,12 +137,16 @@ const at = (of, more) => ({
 
 export const states = [
   // The first has the screen that all of them are looked at in.
-  at("strip", { files: { "screens/cards": screen }, before: lay(library) }),
+  at("strip", { files: { "widgets/looked-drives": drives, "screens/cards": screen }, before: lay(library) }),
   ...["value", "values", "mix", "forecast", "glance", "system", "buttons", "gone"].map((of) => at(of)),
   at("mix", { name: "more", act: unfold("More settings"), open: down }),
   at("system", { name: "levels", act: unfold("More settings"), open: down }),
   at("forecast", { name: "arrangement", act: unfold("What is on it", "Arrangement"), open: down }),
   at("full", { act: unfold("Look of the card") }),
+  at("opens"),
+  at("refused", {
+    answers: { "/api/outside-picture": { refuses: { status: 502, code: "picture", say: "It is no picture." } } },
+  }),
   at("system", {
     name: "shape",
     async act(p) {

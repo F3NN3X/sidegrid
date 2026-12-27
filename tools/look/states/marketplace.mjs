@@ -25,7 +25,11 @@ const installed = (id, title, more = {}) => ({
   ...more,
 });
 const packages = [
-  installed("acme.box", "Box", { inside: inside({ plugin: true, widgets: ["Box", "Box, small"], themes: ["Steel"] }) }),
+  installed("acme.box", "Box", {
+    license: "MIT",
+    credits: ["Barlow, OFL-1.1. Copyright 2017 The Barlow Project Authors", "Panel pictures by Somebody, CC-BY-4.0"],
+    inside: inside({ plugin: true, widgets: ["Box", "Box, small"], themes: ["Steel"] }),
+  }),
   installed("acme.tile", "Tile", { may: [] }),
   installed("acme.wall", "Wall", {
     state: "changed",

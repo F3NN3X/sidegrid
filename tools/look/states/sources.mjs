@@ -44,6 +44,32 @@ const uses = [
   { kind: "screens", id: "mine/long", title: LONG, everywhere: true },
   { kind: "alerts", id: "hot", title: "The processor is hot" },
 ];
+/** A PC with two of what most have one of. */
+const parts = doing(
+  { "sensor-api": { state: "ok" }, clock: { state: "ok" } },
+  {
+    cpus: [{ id: "cpu", name: "Ryzen 9 9950X" }],
+    gpus: [
+      { id: "a", name: "GeForce RTX 5090" },
+      { id: "b", name: "Radeon Graphics" },
+    ],
+    "net.adapters": [
+      { id: "wire", name: "Ethernet" },
+      { id: "air", name: "Wi-Fi 7" },
+    ],
+  },
+);
+const calendars = ["Home", "Club"].map((title) => ({
+  ...OFF,
+  ...{ id: title.toLowerCase(), title, for: "calendar", state: "ok" },
+}));
+/** The sources with a name of the user's own, and hidden. */
+const called = (all) => ({
+  ...all,
+  sources: all.sources.map((one) =>
+    one.id === "pc" ? { ...one, given: one.title, title: "The tower", hidden: true } : one,
+  ),
+});
 const unsure = [{ kind: "screens", id: "mine/hall", title: "Hall" }];
 const alone = (p) => p.getByRole("region", { name: "Sensors of this PC" });
 const isThere = text("Clear its history");
@@ -120,6 +146,33 @@ export const states = [
       await button(p.getByRole("form"), "Try").click();
       await text("Rust Panel 1.2 answers, with 312 readings.")(p).waitFor();
     },
+  },
+  {
+    name: "auto",
+    answers: {
+      "/api/live": { events: parts },
+      "/api/sensor-programs": { programs: [main] },
+      "/api/files/settings": { format: 1, pc: { gpu: "Radeon Graphics", adapter: "Old card" } },
+    },
+    until: text("Which one Auto means"),
+  },
+  {
+    name: "near",
+    at: CONNECTIONS,
+    answers: {
+      "/api/connections": { connections: [...connections.slice(0, 1), ...calendars] },
+      "/api/files/settings": { format: 1, calendar: { near: 30 } },
+    },
+    until: text("Club"),
+  },
+  {
+    name: "called",
+    at: "sources/values/pc",
+    answers: {
+      "/api/values": called,
+      "/api/files/settings": { format: 1, sources: { names: { pc: "The tower" }, hidden: ["pc"] } },
+    },
+    until: text("Offer its values"),
   },
   { name: "empty", at: CONNECTIONS, until: text("Not connected") },
   {

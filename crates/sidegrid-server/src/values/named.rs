@@ -17,21 +17,45 @@ pub fn read_with_others(name: &str) -> Option<&'static [&'static str]> {
     }
 }
 
+/// Puts the user's own name in the place of the one something came with, which is kept beside it.
+fn rename(all: &mut [Value], names: &Map<String, Value>, key: &str) {
+    for one in all.iter_mut().filter(|_| !names.is_empty()) {
+        let own = one["id"].as_str().and_then(|id| names.get(id));
+        if let Some(own) = own.cloned() {
+            one["given"] = std::mem::replace(&mut one[key], own);
+        }
+    }
+}
+
 impl Values {
-    fn own_names(&self) -> Map<String, Value> {
-        match self.setting("names") {
+    pub(super) fn names_at(&self, path: &str) -> Map<String, Value> {
+        match self.setting(path) {
             Some(Value::Object(names)) => names,
             _ => Map::new(),
         }
     }
 
+    fn own_names(&self) -> Map<String, Value> {
+        self.names_at("names")
+    }
+
     /// Puts the user's own names in the place of those the sources give.
     pub(super) fn call(&self, values: &mut [Value]) {
-        let names = self.own_names();
-        for value in values.iter_mut().filter(|_| !names.is_empty()) {
-            let own = value["id"].as_str().and_then(|id| names.get(id));
-            if let Some(own) = own.cloned() {
-                value["given"] = std::mem::replace(&mut value["label"], own);
+        rename(values, &self.own_names(), "label");
+    }
+
+    /// The same for the sources, and says which of them the user has hidden.
+    pub(super) fn call_sources(&self, sources: &mut [Value]) {
+        rename(sources, &self.names_at("sources.names"), "title");
+        let hidden = self.setting("sources.hidden");
+        let hidden: Vec<&Value> = hidden
+            .iter()
+            .filter_map(Value::as_array)
+            .flatten()
+            .collect();
+        for source in sources.iter_mut() {
+            if hidden.contains(&&source["id"]) {
+                source["hidden"] = true.into();
             }
         }
     }

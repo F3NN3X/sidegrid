@@ -740,6 +740,11 @@
       "label": "Threads",
       "format": "int"
     },
+    "programs.front": {
+      "label": "Program in front",
+      "type": "text",
+      "private": true
+    },
     "display.hz": {
       "label": "Refresh rate",
       "unit": "Hz",

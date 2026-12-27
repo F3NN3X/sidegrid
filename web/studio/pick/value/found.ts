@@ -78,13 +78,18 @@ interface Asked {
   only: Only;
 }
 
-/** All that can be chosen, first of the sources that answer. Of each source those in its lists come last. */
+/** The sources that the user has hidden. */
+export const hiddenOf = (sources: readonly WireSource[]) => sources.filter(({ hidden }) => hidden);
+
+/** All that can be chosen but of sources that are hidden, first of the sources that answer. Of each source those in its lists come last. */
 export function allOf({ known: every, sources, rows, answers, only }: Asked): Found[] {
   const known = every.filter(({ id }) => !TWICE.test(id));
   const offered = known.filter((value) => isOffered(value.type, only));
   const lists = known.filter(hasNames);
   const by = (all: WireValue[], id: string) => all.filter(({ source }) => source === id);
-  const all = sources.map(({ id, title, reader }) => ({ id, from: title, isAway: answers(reader) === false }));
+  const all = sources
+    .filter(({ hidden }) => !hidden)
+    .map(({ id, title, reader }) => ({ id, from: title, isAway: answers(reader) === false }));
   return inOrder(all).flatMap(({ id, from, isAway }) => [
     ...by(offered, id).map(({ id, label, given, type }) => ({ id, label, given, type, from, isAway })),
     ...by(lists, id)

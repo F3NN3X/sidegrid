@@ -175,13 +175,22 @@ fn needed_now(root: &Path, list: &List, needs: &Value) -> Value {
     needs.map(one).collect()
 }
 
+/// What is in one, and what its file says of it.
+#[derive(Clone)]
+struct About {
+    inside: Value,
+    needs: Value,
+    license: Value,
+    credits: Value,
+}
+
 pub struct Packages {
     store: Arc<Store>,
     offers: Mutex<Vec<Offer>>,
     /// What was put together last for the user to save, until it is fetched.
     given: Mutex<Option<(String, Given)>>,
     /// What each was found to have in it and to need, with the version that was looked at.
-    about: Mutex<BTreeMap<String, (String, Value, Value)>>,
+    about: Mutex<BTreeMap<String, (String, About)>>,
     /// What runs of them, once the server is so far.
     pub plugins: OnceLock<Arc<Plugins>>,
     /// What the user connected.
@@ -594,17 +603,21 @@ impl Packages {
         names.into_iter().filter(is_one).collect()
     }
 
-    /// What is in it and what it needs, read once for each version of it.
-    fn about(&self, folder: &Path, id: &str, own: &Record) -> (Value, Value) {
+    /// What is in it and what its file says of it, read once for each version of it.
+    fn about(&self, folder: &Path, id: &str, own: &Record) -> About {
         let mut about = lock(&self.about);
-        if let Some((_, inside, needs)) = about.get(id).filter(|(of, ..)| *of == own.folder) {
-            return (inside.clone(), needs.clone());
+        if let Some((_, read)) = about.get(id).filter(|(of, _)| *of == own.folder) {
+            return read.clone();
         }
-        let inside = list::inside(&Known::read(folder, id), folder.join("plugin").is_dir());
-        let needs = offer::manifest(folder)["needs"]["packages"].clone();
-        let read = (own.folder.clone(), inside.clone(), needs.clone());
-        about.insert(id.to_string(), read);
-        (inside, needs)
+        let mut manifest = offer::manifest(folder);
+        let read = About {
+            inside: list::inside(&Known::read(folder, id), folder.join("plugin").is_dir()),
+            needs: manifest["needs"]["packages"].take(),
+            license: manifest["license"].take(),
+            credits: manifest["credits"].take(),
+        };
+        about.insert(id.to_string(), (own.folder.clone(), read.clone()));
+        read
     }
 
     /// All of them for the studio, as `WirePackages`.
@@ -632,10 +645,17 @@ impl Packages {
                 let folder = root.join(PACKAGES).join(id);
                 let is_here = own.was_here() && folder.is_dir() && !disk::is_link_itself(&folder);
                 told["shared"] = is_shared(id).into();
-                let (inside, needs) = is_here.then(|| self.about(&folder, id, own)).unzip();
-                told["needs"] = needs.map_or_else(|| json!([]), |needs| needed_now(root, &list, &needs));
-                if let Some(inside) = inside {
-                    told["inside"] = inside;
+                told["needs"] = json!([]);
+                if is_here {
+                    let about = self.about(&folder, id, own);
+                    told["needs"] = needed_now(root, &list, &about.needs);
+                    told["inside"] = about.inside;
+                    if about.license.is_string() {
+                        told["license"] = about.license;
+                    }
+                    if about.credits.as_array().is_some_and(|all| !all.is_empty()) {
+                        told["credits"] = about.credits;
+                    }
                 }
                 if !own.was_here() || !folder.is_dir() || disk::is_link_itself(&folder) {
                     (told["state"], told["say"]) = ("missing".into(), MISSING.into());
