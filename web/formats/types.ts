@@ -11854,7 +11854,7 @@ export interface WireRustPanel {
   paired: boolean;
 }
 /**
- * The body of PUT /api/rust-panel: where Rust Panel is, before that is chosen in the settings. Refused with the code pair when Rust Panel there wants a code, or another one. A key for another address is forgotten.
+ * The body of PUT /api/rust-panel: where Rust Panel is, before that is chosen in the settings. Refused with the code pair when Rust Panel there wants a code, or another one. A key for another address is forgotten once this one is saved in the settings.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireRustPanelAt".

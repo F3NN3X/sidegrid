@@ -115,8 +115,8 @@ fn is_where(name: &str, value: &Value) -> bool {
 }
 
 impl Typed {
-    /// What is at this address, with nothing else typed.
-    pub fn at(belongs: &str, address: &str) -> Self {
+    /// What is at this address, with nothing typed but these fields.
+    pub fn at(belongs: &str, address: &str, fields: Map<String, Value>) -> Self {
         Self {
             belongs: belongs.into(),
             id: None,
@@ -124,7 +124,7 @@ impl Typed {
             title: None,
             address: Some(Secret::new(address)),
             certificate: None,
-            fields: Map::new(),
+            fields,
             secrets: BTreeMap::new(),
         }
     }

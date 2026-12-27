@@ -5,8 +5,12 @@
   "connection": {
     "title": "Rust Panel",
     "address": "yours",
-    "one": true,
     "fields": [
+      {
+        "type": "text",
+        "id": "path",
+        "title": "What comes after the address"
+      },
       {
         "type": "secret",
         "id": "key",

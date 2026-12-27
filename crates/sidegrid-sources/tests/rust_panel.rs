@@ -1,5 +1,6 @@
 //! Rust Panel on another PC, against a stand-in for its gate: what gets its key, and what doesn't.
 use serde_json::json;
+use sidegrid_sources::rust_panel::key_of;
 use sidegrid_sources::{Connection, Recorder, Secret, SensorApi, State, start};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -35,15 +36,20 @@ fn answer(program: &Shared, at: &str, asked: String) -> (String, Vec<u8>) {
         let refused = json!({ "error": "pair", "pairing": 1 });
         return ("401 X".into(), refused.to_string().into());
     }
-    if path == "/api/images/acme/cover" {
+    if path.starts_with("/api/images/acme/cover") {
         return ("200 X".into(), PNG.into());
     }
     // As a path from far, and as an address on that PC from near.
     let base = if program.is_far { "" } else { at };
-    let sensors = json!({
+    let mut sensors = json!({
         "libre.acme_core_8_cpu_total": { "name": "Acme Core 8 CPU Total", "value": 37, "unit": "%" },
         "plugins.cover": { "name": "Cover", "text": format!("{base}/api/images/acme/cover"), "unit": "" },
     });
+    // More than are fetched at once.
+    for n in 0..24 {
+        let text = format!("{base}/api/images/acme/cover{n}");
+        sensors[format!("plugins.cover{n}")] = json!({ "name": "Cover", "text": text, "unit": "" });
+    }
     (
         "200 X".into(),
         json!({ "sensors": sensors }).to_string().into(),
@@ -84,6 +90,23 @@ async fn until(what: &str, done: impl Fn() -> bool) {
 }
 
 #[tokio::test]
+async fn a_code_that_was_not_used_is_no_success() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("a port");
+    let at = format!("http://{}", listener.local_addr().expect("an address"));
+    tokio::spawn(async move {
+        while let Ok((mut socket, _)) = listener.accept().await {
+            let _ = socket.read(&mut [0u8; 4096]).await;
+            let bad = b"HTTP/1.1 502 X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+            let _ = socket.write_all(bad).await;
+        }
+    });
+    let code = Secret::new("ABCXYZ");
+    assert!(key_of(&at, Some(&code), None).await.is_err());
+    // Without one the address is saved, also of a PC that is off.
+    assert!(matches!(key_of(&at, None, None).await, Ok(None)));
+}
+
+#[tokio::test]
 async fn the_key_goes_only_where_it_came_from() {
     let (far, program) = serve(true).await;
     let (near, other) = serve(false).await;
@@ -104,6 +127,11 @@ async fn the_key_goes_only_where_it_came_from() {
     // The picture came with the key, and what is published leads to it here and not there.
     until("ok", is_ok).await;
     until("a picture", has_cover).await;
+    until("all of them", || {
+        let values = host.values();
+        (0..24).all(|n| values[&format!("sensors.plugins.cover{n}")].is_string())
+    })
+    .await;
     assert_eq!(host.values()["cpu.load"], 37);
     let (_, bytes) = host
         .picture_of("sensors.plugins.cover")

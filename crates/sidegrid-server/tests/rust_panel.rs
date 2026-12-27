@@ -48,6 +48,8 @@ fn answer(gate: &mut Gate, asked: &str) -> (u16, Value) {
         words.next().unwrap_or_default(),
         words.next().unwrap_or_default(),
     );
+    // It can be behind a path of another server.
+    let path = path.strip_prefix("/panel").unwrap_or(path);
     let about = json!({ "app": "rust-panel", "version": "2.0", "pairing": 1 });
     if (method, path) == ("POST", "/api/pair") {
         let body = asked.split("\r\n\r\n").nth(1).unwrap_or_default();
@@ -156,7 +158,7 @@ fn a_code_becomes_a_key_for_one_address_that_nobody_sees() {
     assert_eq!((status, code(&said).as_str()), (422, "pair"), "{said}");
     assert_eq!(kept(), json!({ "paired": false }));
     // An address that can't be kept costs no code.
-    assert_eq!(put(&format!("{far}/more"), CODE).0, 422);
+    assert_eq!(put(&format!("{far}/?more"), CODE).0, 422);
     assert_eq!(put(&far, "ABC XYZ").0, 204);
     assert!(held(&gate).names[1].starts_with("Sidegrid on "));
     assert_eq!(kept(), json!({ "address": far, "paired": true }));
@@ -164,6 +166,10 @@ fn a_code_becomes_a_key_for_one_address_that_nobody_sees() {
     assert_eq!(put(&far, CODE).0, 204);
     assert_eq!(held(&gate).names.len(), 2);
 
+    // Its path is part of the choice, and the key is the same.
+    let far = format!("{far}/panel");
+    assert_eq!(put(&far, "").0, 204);
+    assert_eq!(kept(), json!({ "address": far, "paired": true }));
     choose(&far);
     studio.value("cpu.load", &|v| *v == 37);
     let (_, tried) = studio.ask("POST", "/api/sensor-try", &json!({ "address": far }));

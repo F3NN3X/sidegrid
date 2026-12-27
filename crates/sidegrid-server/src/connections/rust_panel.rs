@@ -1,14 +1,29 @@
 //! Where Rust Panel is on another PC, with the key it gave. It is kept like a connection, so its key is sealed for that address and goes
 //! into a backup as the others do. It is none in the lists: which program the sensors come from is in the settings alone.
+//!
+//! There can be two for a moment: a code is traded before the choice is saved, and until then the one before keeps its key.
 use super::kinds::own;
+use super::one::One;
 use super::typed::origin;
 use super::{Not, Saved, Typed, lock};
 use crate::log;
+use crate::store::written;
+use serde_json::{Map, Value};
 use sidegrid_sources::rust_panel::{ID, KEY};
 use sidegrid_sources::{Secret, infopanel};
 use std::sync::Arc;
+use std::time::{Duration, Instant};
+use url::Url;
 
-/// The one that is kept.
+/// What comes after the host and the port. A key is for the whole of those, so it is apart from the address.
+const PATH: &str = "path";
+/// So long the choice may take that a code was typed for. The studio saves it at once.
+const SOON: Duration = Duration::from_secs(60);
+
+/// Where each is, as a key is held to it, and since when it waits to be chosen.
+pub(super) type Fresh = Vec<(String, Instant)>;
+
+/// One that is kept.
 pub struct Panel {
     id: String,
     pub address: String,
@@ -17,54 +32,139 @@ pub struct Panel {
 }
 
 impl Panel {
-    /// Whether this address is where it is. Its key is good for no other.
-    pub fn is_at(&self, address: &str) -> bool {
-        origin(&self.address).is_some_and(|own| origin(address) == Some(own))
+    fn of(one: &One) -> Option<Self> {
+        let address = one.address.as_ref()?;
+        let key = one.own.as_ref().and_then(|own| own.secrets.get(KEY));
+        Some(Self {
+            id: one.id.clone(),
+            address: format!("{address}{}", one.field(PATH)),
+            key: key.cloned(),
+        })
     }
 }
 
+fn typed(address: &str) -> Result<Typed, Not> {
+    let wrong = || Not::Typed("The address has to start with http:// or https://.".into());
+    let url = Url::parse(address.trim()).map_err(|_| wrong())?;
+    let path = url.path().trim_end_matches('/');
+    let fields = Map::from_iter([(PATH.to_string(), Value::from(path))]);
+    Ok(Typed::at(ID, &url.origin().ascii_serialization(), fields))
+}
+
 impl Saved {
-    pub fn panel(&self) -> Option<Panel> {
+    fn panels(&self) -> Vec<Panel> {
         let known = Arc::clone(&lock(&self.known));
-        let one = known.iter().find(|one| one.belongs == ID)?;
-        let ready = one.own.as_ref();
-        Some(Panel {
-            id: one.id.clone(),
-            address: one.address.clone()?,
-            key: ready.and_then(|own| own.secrets.get(KEY).cloned()),
-        })
+        let own = known.iter().filter(|one| one.belongs == ID);
+        own.filter_map(Panel::of).collect()
+    }
+
+    /// The one at this address. Its key is good for whatever has the same host and port, and for nothing else.
+    pub fn panel_at(&self, address: &str) -> Option<Panel> {
+        let at = origin(address)?;
+        let mut all = self.panels().into_iter();
+        all.find(|panel| origin(&panel.address).as_ref() == Some(&at))
+    }
+
+    /// The one that is chosen, or else was the last time: a newer one was never saved as the choice.
+    pub fn panel(&self, chosen: Option<&str>) -> Option<Panel> {
+        let now = chosen.and_then(|chosen| self.panel_at(chosen));
+        now.or_else(|| self.panels().into_iter().next())
     }
 
     /// Whether this can be an address of it, before a code is spent on it.
     pub fn could_be_panel(&self, address: &str) -> Result<(), Not> {
         let kind = own(ID).ok_or(Not::Missing)?;
-        let typed = Typed::at(ID, address).check(&kind);
+        let typed = typed(address)?.check(&kind);
         typed.map(|_| ()).map_err(Not::Typed)
     }
 
-    /// Keeps this address, with this key when there is a new one. A key for another address goes.
+    /// What the settings say now, and not what was read of them before.
+    fn chosen(&self) -> Option<String> {
+        let settings = serde_json::to_value(written(self.store.root())?).ok()?;
+        let address = settings["network"]["data"]["address"].as_str();
+        address.map(str::to_string)
+    }
+
+    /// Keeps this address, with this key when there is a new one. Any other stays until this one is chosen.
     pub fn keep_panel(&self, address: &str, key: Option<Secret>) -> Result<(), Not> {
-        let mut typed = Typed::at(ID, address);
+        let mut fresh = lock(&self.panels);
+        let mut typed = typed(address)?;
         if let Some(key) = key {
             typed.put_secret(KEY, key);
         }
-        match self.panel() {
-            Some(panel) => self.change(&panel.id, typed),
-            None => self.add(typed).map(|_| ()),
+        match self.panel_at(address) {
+            Some(panel) => self.change(&panel.id, typed)?,
+            None => _ = self.add(typed)?,
         }
+        let at = origin(address);
+        fresh.retain(|(own, _)| Some(own) != at.as_ref());
+        // Chosen already, nothing will say that it is.
+        if at != self.chosen().as_deref().and_then(origin) {
+            fresh.extend(at.map(|at| (at, Instant::now())));
+        }
+        Ok(())
     }
 
-    /// Another address was chosen in the settings. When Rust Panel is somewhere else now, what was kept for it goes. It stays while the
-    /// sensors come from InfoPanel 2, or from whatever is found.
-    pub fn moved(&self, chosen: Option<&str>) {
-        let Some(chosen) = chosen.filter(|address| *address != infopanel::PLACE) else {
+    /// Another address was chosen in the settings. What is kept of Rust Panel anywhere else goes, but not one that was let in just now:
+    /// its choice is being saved, maybe in another window. All stays while the sensors come from InfoPanel 2, or from whatever is found.
+    pub fn moved(&self) {
+        let mut fresh = lock(&self.panels);
+        let chosen = self.chosen().filter(|address| address != infopanel::PLACE);
+        let Some(at) = chosen.as_deref().and_then(origin) else {
             return;
         };
-        let Some(panel) = self.panel().filter(|panel| !panel.is_at(chosen)) else {
-            return;
+        fresh.retain(|(own, since)| *own != at && since.elapsed() < SOON);
+        let stays = |panel: &Panel| {
+            let own = origin(&panel.address);
+            own.is_some_and(|own| own == at || fresh.iter().any(|(fresh, _)| *fresh == own))
         };
-        if self.remove(&panel.id).is_err() {
-            log::say("the key of a Rust Panel that isn't chosen any more can't be thrown away");
+        for panel in self.panels().iter().filter(|panel| !stays(panel)) {
+            if self.remove(&panel.id).is_err() {
+                log::say("the key of a Rust Panel that isn't chosen any more can't be thrown away");
+            }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::tests::scratch;
+    use super::*;
+
+    #[test]
+    fn a_key_goes_once_another_address_is_chosen_and_not_before() {
+        let (root, saved) = scratch("panels");
+        let [one, two, three] = [1, 2, 3].map(|n| format!("http://10.0.0.{n}:39210/panel"));
+        let keep = |address: &str| {
+            let key = Some(Secret::new(format!("rpk_{address}")));
+            saved.keep_panel(address, key).expect("kept");
+        };
+        let choose = |address: &str| {
+            let settings =
+                serde_json::json!({ "format": 1, "network": { "data": { "address": address } } });
+            let file = root.0.join("state/settings.json");
+            std::fs::write(file, settings.to_string()).expect("written");
+            saved.moved();
+        };
+        let has = |address: &str| {
+            let panel = saved.panel_at(address);
+            panel.is_some_and(|p| p.address == address && p.key.is_some())
+        };
+        keep(&one);
+        choose(&one);
+        // A code was traded, and its choice isn't saved.
+        keep(&two);
+        assert!(has(&one) && has(&two));
+        // Another window chooses a third, and then this one is saved too.
+        keep(&three);
+        choose(&three);
+        assert!(!has(&one) && has(&two) && has(&three));
+        choose(&two);
+        assert!(has(&two) && !has(&three));
+        // What was heard of late counts as it is now.
+        saved.moved();
+        choose(infopanel::PLACE);
+        assert!(has(&two));
+        assert_eq!(saved.panel(None).map(|p| p.address), Some(two));
     }
 }

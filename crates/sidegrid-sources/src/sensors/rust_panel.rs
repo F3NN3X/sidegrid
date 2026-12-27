@@ -2,7 +2,6 @@
 //! address it came from: never through a proxy or a redirect, and never to a page. On this PC it asks for none.
 use super::programs::{Client, Miss, Not, Refusal, patient, readings, there};
 use crate::connection::{Connection, Secret};
-use crate::host::Context;
 use crate::reading::Stop;
 use reqwest::Url;
 use serde_json::{Value, json};
@@ -30,10 +29,6 @@ pub(super) struct Api {
     pub key: Option<Secret>,
 }
 
-pub(super) fn connection(context: &Context) -> Option<Connection> {
-    context.connections_of(ID).into_iter().next()
-}
-
 /// How, to which host and to which port.
 fn origin(address: &str) -> Option<(String, String, u16)> {
     let url = Url::parse(address).ok()?;
@@ -41,12 +36,14 @@ fn origin(address: &str) -> Option<(String, String, u16)> {
     Some((url.scheme().to_string(), host, url.port_or_known_default()?))
 }
 
-/// The key, when it was given by what is at this address.
-pub(super) fn key_for(address: &str, connection: Option<&Connection>) -> Option<Secret> {
-    let connection = connection?;
-    let own = origin(connection.address.as_ref()?.expose())?;
-    let is_its = origin(address)? == own;
-    connection.secrets.get(KEY).filter(|_| is_its).cloned()
+/// The key that was given by what is at this address.
+pub(super) fn key_for(address: &str, connections: &[Connection]) -> Option<Secret> {
+    let at = origin(address)?;
+    let is_at = |own: &&Connection| {
+        let own = own.address.as_ref();
+        own.and_then(|own| origin(own.expose())).as_ref() == Some(&at)
+    };
+    connections.iter().find(is_at)?.secrets.get(KEY).cloned()
 }
 
 /// It wants a key. `had`: it was given one before, and that is no good any more.
@@ -65,7 +62,8 @@ pub async fn key_of(
         say: say.into(),
         pairs: true,
     };
-    let client = patient()?;
+    // A proxy can't say whether it wants a code.
+    let client = patient()?.straight();
     let (base, place) = there(address)?;
     match (readings(&client, &base, kept).await, code) {
         (Err(Miss::Pair), Some(code)) => {
@@ -77,9 +75,8 @@ pub async fn key_of(
             Ok(Some(key))
         }
         (Err(Miss::Pair), None) => Err(wants(refused(kept.is_some()).say.as_str())),
-        (Err(miss @ Miss::Gone(_)), Some(_)) => {
-            Err(wants(Not::from(&miss).stop(&place).say.as_str()))
-        }
+        // The code wasn't used, and nobody may think that it was.
+        (Err(miss), Some(_)) => Err(wants(Not::from(&miss).stop(&place).say.as_str())),
         _ => Ok(None),
     }
 }
@@ -109,7 +106,7 @@ mod tests {
     fn a_key_is_only_for_the_address_it_came_from() {
         let mut own = Connection::new("rp", "Rust Panel").with_secret(KEY, "rpk_made-up");
         own.address = Some(Secret::new("http://192.168.1.20:39210"));
-        let has = |address: &str| key_for(address, Some(&own)).is_some();
+        let has = |address: &str| key_for(address, std::slice::from_ref(&own)).is_some();
         assert!(has("http://192.168.1.20:39210") && has("http://192.168.1.20:39210/"));
         for other in [
             "http://192.168.1.20:39211",

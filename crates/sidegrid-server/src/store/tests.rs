@@ -880,7 +880,9 @@ fn a_backup_from_a_file_allows_nothing_and_has_no_key() {
     connections["connections"]
         .as_array_mut()
         .expect("a list")
-        .extend(secret);
+        .extend(secret.into_iter().chain([
+        json!({ "id": "rp", "title": "RP", "for": "rust-panel", "address": "http://pc.example" }),
+    ]));
     let top = "sidegrid-backup/state";
     let file = a_zip(&[
         ("sidegrid-backup/backup.json", ABOUT),
@@ -906,6 +908,12 @@ fn a_backup_from_a_file_allows_nothing_and_has_no_key() {
             .all(|name| now.get(name).is_none())
     );
     assert!(!scratch.text("state/connections.json").contains("hunter"));
+    // Where Rust Panel is belongs to the choice in "network", which comes from no file.
+    assert!(
+        !scratch
+            .text("state/connections.json")
+            .contains("rust-panel")
+    );
     let now = read("state/connections.json");
     // The Stream Deck's app deletes what is said to be gone: only what was said here.
     let gone = &now["connections"][1]["fields"]["gone"];

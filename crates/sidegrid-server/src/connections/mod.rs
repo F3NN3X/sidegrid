@@ -91,6 +91,8 @@ pub struct Saved {
     flow: Mutex<Flow>,
     /// Why the connections' file, which is there, can't be used. What was read before goes on.
     unreadable: Mutex<Option<String>>,
+    /// The Rust Panels that were let in for a choice that isn't saved yet. Held by whoever changes what is kept of any.
+    panels: Mutex<rust_panel::Fresh>,
     /// Goes up when a connection is another one, and when the settings are.
     pub changes: watch::Sender<u64>,
 }
@@ -140,6 +142,7 @@ impl Saved {
             signed: Signed::default(),
             flow: Mutex::default(),
             unreadable: Mutex::default(),
+            panels: Mutex::default(),
             changes: watch::Sender::default(),
         };
         saved.look();

@@ -69,7 +69,8 @@ export function saidOf(address: string | undefined, before: string | undefined, 
   const from = address && (isFar(address) ? short(address) : TITLES[whichOf(address)]);
   const now = from ? `The sensors come from ${from} now.` : "Sidegrid finds the sensors by itself now.";
   // The server forgets a key once Rust Panel is somewhere else.
-  const isOver = kept?.paired && address && address !== INFOPANEL && address !== kept.address;
+  const isThere = (at: string) => kept?.address && new URL(at).origin === new URL(kept.address).origin;
+  const isOver = kept?.paired && address && address !== INFOPANEL && !isThere(address);
   if (isOver && kept.address)
     return `${now} The key for ${short(kept.address)} is forgotten. You can take this PC back in Rust Panel there.`;
   return before && before !== address && isFar(before) ? `${now} The address before was ${short(before)}.` : now;

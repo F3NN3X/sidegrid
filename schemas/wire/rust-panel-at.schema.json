@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "WireRustPanelAt",
-  "description": "The body of PUT /api/rust-panel: where Rust Panel is, before that is chosen in the settings. Refused with the code pair when Rust Panel there wants a code, or another one. A key for another address is forgotten.",
+  "description": "The body of PUT /api/rust-panel: where Rust Panel is, before that is chosen in the settings. Refused with the code pair when Rust Panel there wants a code, or another one. A key for another address is forgotten once this one is saved in the settings.",
   "type": "object",
   "properties": {
     "address": {

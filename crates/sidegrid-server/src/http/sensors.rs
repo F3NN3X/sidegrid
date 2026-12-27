@@ -31,8 +31,8 @@ pub async fn programs(State(shared): App) -> Answer {
 pub async fn attempt(State(shared): App, body: Bytes) -> Answer {
     let asked: WireSensorTry = said(&body)?;
     let connected = shared.values.saved.of(infopanel::ID);
-    let panel = shared.values.saved.of(rust_panel::ID);
-    let came = try_sensors(&asked.address, connected.first(), panel.first()).await;
+    let panels = shared.values.saved.of(rust_panel::ID);
+    let came = try_sensors(&asked.address, connected.first(), &panels).await;
     let ok = came.is_ok();
     let (say, pairs) = match came {
         Ok(say) => (say, None),

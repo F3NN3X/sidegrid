@@ -2,7 +2,7 @@
 //! other that answers is extra.
 use super::{infopanel, rust_panel, wire};
 use crate::connection::{Connection, Secret};
-use crate::host::Context;
+use crate::host::{Context, PICTURE_LARGEST};
 use crate::reading::Stop;
 use serde_json::Value;
 use std::fmt;
@@ -186,6 +186,12 @@ pub(super) struct Client {
 }
 
 impl Client {
+    /// One that asks everybody straight, for what no proxy should hear of.
+    pub fn straight(self) -> Self {
+        let far = self.near.clone();
+        Self { far, ..self }
+    }
+
     fn to(&self, address: &str) -> &reqwest::Client {
         let url = reqwest::Url::parse(address).ok();
         let host = url.as_ref().and_then(reqwest::Url::host_str);
@@ -242,21 +248,37 @@ pub(super) fn patient() -> Result<Client, String> {
 }
 
 /// `key`: only for a program that has given one, and never for the others.
+fn asked(client: &Client, address: String, key: Option<&Secret>) -> reqwest::RequestBuilder {
+    match key {
+        // Straight there: a proxy would hear it.
+        Some(key) => client.near.get(address).bearer_auth(key.expose()),
+        None => client.to(&address).get(address),
+    }
+}
+
 pub(super) async fn get(
     client: &Client,
     address: String,
     key: Option<&Secret>,
 ) -> Result<Vec<u8>, Miss> {
-    answer(match key {
-        // Straight there: a proxy would hear it.
-        Some(key) => client.near.get(address).bearer_auth(key.expose()),
-        None => client.to(&address).get(address),
-    })
-    .await
+    answer(asked(client, address, key)).await
 }
 
-/// One answer, never more than `wire::LARGEST` of it: not by what it says it has, and not by what comes.
+/// A picture, and no more of it than one can have.
+pub(super) async fn picture(
+    client: &Client,
+    address: String,
+    key: Option<&Secret>,
+) -> Result<Vec<u8>, Miss> {
+    at_most(PICTURE_LARGEST, asked(client, address, key)).await
+}
+
 async fn answer(asked: reqwest::RequestBuilder) -> Result<Vec<u8>, Miss> {
+    at_most(wire::LARGEST, asked).await
+}
+
+/// One answer, never more than `most` of it: not by what it says it has, and not by what comes.
+async fn at_most(most: usize, asked: reqwest::RequestBuilder) -> Result<Vec<u8>, Miss> {
     let gone = |e: reqwest::Error| Miss::Gone(e.without_url().to_string());
     let mut response = asked.send().await.map_err(gone)?;
     let status = response.status();
@@ -271,15 +293,12 @@ async fn answer(asked: reqwest::RequestBuilder) -> Result<Vec<u8>, Miss> {
     if !status.is_success() {
         return Err(Miss::Says(status));
     }
-    if response
-        .content_length()
-        .is_some_and(|n| n > wire::LARGEST as u64)
-    {
+    if response.content_length().is_some_and(|n| n > most as u64) {
         return Err(Miss::Large);
     }
     let mut body = Vec::new();
     while let Some(part) = response.chunk().await.map_err(gone)? {
-        if body.len() + part.len() > wire::LARGEST {
+        if body.len() + part.len() > most {
             return Err(Miss::Large);
         }
         body.extend_from_slice(&part);
@@ -405,11 +424,11 @@ pub(super) fn there(address: &str) -> Result<(String, String), String> {
 }
 
 /// Asks once at this address. What came of it, in a sentence: `Ok` when there are readings. `infopanel` is what is saved for InfoPanel 2,
-/// and `panel` for Rust Panel on another PC.
+/// and `panels` for Rust Panel on other PCs.
 pub async fn attempt(
     address: &str,
     infopanel: Option<&Connection>,
-    panel: Option<&Connection>,
+    panels: &[Connection],
 ) -> Result<String, Refusal> {
     let client = patient()?;
     if plain(address).as_deref() == Some(infopanel::PLACE) {
@@ -418,7 +437,7 @@ pub async fn attempt(
     }
     let (base, place) = there(address)?;
     let who = title_of(&client, &base).await;
-    let key = rust_panel::key_for(&base, panel);
+    let key = rust_panel::key_for(&base, panels);
     let body = match readings(&client, &base, key.as_ref()).await {
         Ok(body) => Arc::new(body),
         Err(Miss::Pair) => {

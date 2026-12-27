@@ -195,7 +195,7 @@ impl SensorApi {
             if own.is_some() && asked.is_none() && first.is_none() && answers % LOOKS == 0 {
                 first = Some(tokio::spawn(is_usual_there(client.clone())));
             }
-            if pictures.came(context).await {
+            if pictures.came(context).await || pictures.is_due() {
                 last = None;
             }
             if last.as_ref() == Some(&body) {
@@ -425,7 +425,7 @@ impl SensorApi {
 
 /// The key for the address that was chosen. One that is found by itself is on this PC and needs none.
 fn key_at(chosen: Option<&str>, context: &Context) -> Option<Secret> {
-    rust_panel::key_for(chosen?, rust_panel::connection(context).as_ref())
+    rust_panel::key_for(chosen?, &context.connections_of(rust_panel::ID))
 }
 
 /// What is worth saying beside "ok": units that are not known or did not fit, and readings that were left out.
