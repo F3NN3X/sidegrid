@@ -12144,6 +12144,25 @@ export interface WireShowName {
   display?: Id;
 }
 /**
+ * GET /api/shown-twice: the monitors that show Sidegrid twice, as far as Rust Panel's settings say it.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireShownTwice".
+ */
+export interface WireShownTwice {
+  twice: WireTwice[];
+}
+export interface WireTwice {
+  /**
+   * The display that has a window on the monitor.
+   */
+  window: string;
+  /**
+   * The one whose page Rust Panel shows on the same monitor. It is open too.
+   */
+  page: string;
+}
+/**
  * The answer to POST /api/connections/{id}/sign-in, and to GET while that is on: what the user has to do now. GET /api/connections says when it is done.
  *
  * This interface was referenced by `Formats`'s JSON-Schema

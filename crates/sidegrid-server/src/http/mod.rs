@@ -48,6 +48,7 @@ mod rust_panel;
 mod sensors;
 mod setup;
 mod several;
+mod shown_twice;
 mod starts;
 mod status;
 pub mod table;
@@ -65,6 +66,7 @@ use crate::logic::Logic;
 use crate::market::Shop;
 use crate::outside::Outside;
 use crate::packages::Packages;
+use crate::pc::rust_panel::RustPanel;
 use crate::plugins::Plugins;
 use crate::programs::Programs;
 use crate::stop::Stop;
@@ -110,6 +112,7 @@ pub struct Shared {
     pub outside: Outside,
     pub tickets: Tickets,
     pub panels: Arc<Panels>,
+    pub rust_panel: RustPanel,
 }
 
 impl Shared {

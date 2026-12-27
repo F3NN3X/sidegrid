@@ -17701,6 +17701,39 @@
       },
       "additionalProperties": false
     },
+    "WireShownTwice": {
+      "title": "WireShownTwice",
+      "description": "GET /api/shown-twice: the monitors that show Sidegrid twice, as far as Rust Panel's settings say it.",
+      "type": "object",
+      "properties": {
+        "twice": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireTwice",
+            "properties": {
+              "window": {
+                "type": "string",
+                "description": "The display that has a window on the monitor."
+              },
+              "page": {
+                "type": "string",
+                "description": "The one whose page Rust Panel shows on the same monitor. It is open too."
+              }
+            },
+            "required": [
+              "window",
+              "page"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "twice"
+      ],
+      "additionalProperties": false
+    },
     "WireShowsSetup": {
       "title": "WireShowsSetup",
       "description": "What a display shows over its page while its touch is set up in the studio.",

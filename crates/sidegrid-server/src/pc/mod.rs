@@ -9,6 +9,7 @@ pub mod monitors;
 pub mod port;
 pub mod private_file;
 pub mod process;
+pub mod rust_panel;
 pub mod session;
 
 use std::ffi::OsStr;
