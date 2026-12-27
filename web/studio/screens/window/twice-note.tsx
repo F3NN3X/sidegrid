@@ -27,8 +27,8 @@ export function TwiceNote({ twice: { window, page }, onClose, onMeant }: Props) 
     <Note>
       <p>
         “{window.monitor}” shows Sidegrid twice: “{window.title}” in a window of its own, and “{page.title}” in Rust
-        Panel. One is hidden behind the other, and costs power for nothing. A touch that Sidegrid reads over USB gets to
-        only one of them, and that can be the hidden one.
+        Panel. One lies over the other, and what is hidden costs power for nothing. A touch that Sidegrid reads over USB
+        gets to only one of them, and that can be the hidden one.
       </p>
       <p>
         To keep Rust Panel, close the window here. To keep the window, open the settings of Rust Panel, choose the panel
@@ -37,7 +37,8 @@ export function TwiceNote({ twice: { window, page }, onClose, onMeant }: Props) 
       {asks ? (
         <Ask by={by} yes="Close the window" busy={isBusy} onYes={() => void close()} onNo={() => setAsks(false)}>
           “{window.title}” is on no monitor then. Its settings stay.
-          {window.panel && ` So does the touch that was set up for it: set it up for “${page.title}” too.`}
+          {window.panel &&
+            ` Its touchscreen stays with it: to have it for “${page.title}”, set up touch there and take it over.`}
         </Ask>
       ) : (
         <Buttons>

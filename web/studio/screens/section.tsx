@@ -229,8 +229,8 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
     void readRemotes();
     return !why;
   };
-  const sendDisplayAway = ({ id, title }: Pick<WireDisplay, "id" | "title">) =>
-    act(sendAway(`/api/displays/${id}/key`), `${title} is sent away.`);
+  const sendDisplayAway = ({ id, title }: Pick<WireDisplay, "id" | "title">, done = `${title} is sent away.`) =>
+    act(sendAway(`/api/displays/${id}/key`), done);
   const deletion = useScreenDeletion({
     onSaid: setSaid,
     act,
@@ -432,7 +432,7 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
                   <div key={nameOfTwo(one)} className={styles.left}>
                     <TwiceNote
                       twice={one}
-                      onClose={() => sendDisplayAway(one.window)}
+                      onClose={() => sendDisplayAway(one.window, `The window of ${one.window.title} is closed.`)}
                       onMeant={() => twice.dismiss(one)}
                     />
                   </div>

@@ -46,9 +46,9 @@ If you lose the address, press the display, and then **In Rust Panel**. You get 
 
 ### When a monitor shows Sidegrid twice
 
-A monitor can have a window of Sidegrid and a panel of Rust Panel with another of your displays at the same time. You see only the one in front. The other costs power for nothing, and a touch that Sidegrid [reads over USB](touch.md) gets to only one of them, which can be the hidden one. [Screens](studio:screens) says so within some seconds, with the names of both. Keep one:
+A monitor can have a window of Sidegrid and a panel of Rust Panel with another of your displays at the same time. One lies over the other. What is hidden costs power for nothing, and a touch that Sidegrid [reads over USB](touch.md) gets to only one of them, which can be the hidden one. [Screens](studio:screens) says so within some seconds, with the names of both. Keep one:
 
-- **Rust Panel**: press **Close the window of** with the display's name. The display stays in the list with its settings, and with the touch that was set up for it. Set up touch for the one in Rust Panel too.
+- **Rust Panel**: press **Close the window of** with the display's name. The display stays in the list with its settings and its touchscreen. To have that for the one in Rust Panel, set up touch there, and take it over.
 - **The window**: open the settings of Rust Panel, choose the panel on the left, and turn off **Show this panel**.
 
 If you want both, press **It is meant so**. It isn't said again for these two on this monitor.
