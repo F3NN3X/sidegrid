@@ -36,10 +36,10 @@ interface Props {
   onGone: (say: string) => void;
 }
 
-/** What the one button of a connection is for. All of it is done in its form. */
-function verbOf({ state, signIn }: WireConnection): string {
+/** What a connection needs of the user. All of it is done in its form. */
+function needOf({ state, signIn }: WireConnection): string | undefined {
   if (state === "key") return "Enter again";
-  return state === "out" && !signIn ? "Sign in" : "Change";
+  return state === "out" && !signIn ? "Sign in" : undefined;
 }
 
 const kindOf = ({ kinds }: Known, id: string) => kinds.find((kind) => kind.for === id);
@@ -59,25 +59,21 @@ function Connection(props: {
   const button = useRef<HTMLButtonElement>(null);
   const words = connection.say ?? WORDS[connection.state];
   const what = kind?.title ?? connection.for;
-  const verb = verbOf(connection);
   return (
     <Row
       state={DOTS[connection.state]}
       title={title}
       about={what === title ? words : `${what} · ${words}`}
       on={props.on}
+      onOpen={kind && onOpen}
+      hint={kind && needOf(connection)}
       actions={
-        kind ? (
-          <Button aria-label={`${verb} ${title}`} onClick={onOpen}>
-            {verb}
+        // Without its form it can only go.
+        !kind &&
+        !asked && (
+          <Button ref={button} aria-label={`Remove ${title}`} onClick={() => setAsked(true)}>
+            Remove
           </Button>
-        ) : (
-          // Without its form it can only go.
-          !asked && (
-            <Button ref={button} aria-label={`Remove ${title}`} onClick={() => setAsked(true)}>
-              Remove
-            </Button>
-          )
         )
       }
     >
@@ -103,20 +99,7 @@ function Said({ known, said }: Pick<Props, "known" | "said">) {
 function RustPanel({ known, on, onOpen }: { known: Known; on: boolean; onOpen: () => void }) {
   const pick = usePick(known.connections.find((one) => one.for === INFOPANEL));
   const { state, words } = howIs(RUST_PANEL, pick.known);
-  const title = TITLES[RUST_PANEL];
-  return (
-    <Row
-      state={state}
-      title={title}
-      about={words}
-      on={on}
-      actions={
-        <Button aria-label={`Change ${title}`} onClick={onOpen}>
-          Change
-        </Button>
-      }
-    />
-  );
+  return <Row state={state} title={TITLES[RUST_PANEL]} about={words} on={on} onOpen={onOpen} />;
 }
 
 /** What wants something of the user comes first. */
@@ -182,11 +165,8 @@ export function Connections({ known, said, open, onOpen, onGone }: Props) {
               title={kind.title}
               about={known.connections.some((one) => one.for === kind.for) ? "Another one" : "Not connected"}
               on={open !== undefined && !open.id && open.for === kind.for}
-              actions={
-                <Button aria-label={`Add ${kind.title}`} onClick={() => onOpen({ for: kind.for })}>
-                  Add
-                </Button>
-              }
+              hint="Add"
+              onOpen={() => onOpen({ for: kind.for })}
             />,
           ])}
         </Rows>

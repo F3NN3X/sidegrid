@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import { Dot, type State } from "./dot.tsx";
 import styles from "./rows.module.css";
 
@@ -19,19 +19,40 @@ export function Row(props: {
   tip?: string;
   about?: ReactNode;
   actions?: ReactNode;
+  /** A press anywhere on it, but for what else can be pressed in it. Its title is the button. */
+  onOpen?: () => void;
+  /** A word at its end on what a press is for, where that isn't only looking. */
+  hint?: string;
   /** It is what the details are about. */
   on?: boolean;
   children?: ReactNode;
 }) {
+  const id = useId();
+  const classes = [props.on && styles.on, props.onOpen && styles.opens].filter(Boolean).join(" ");
   return (
-    <tr className={props.on ? styles.on : undefined} aria-current={props.on || undefined}>
+    <tr className={classes || undefined} aria-current={props.on || undefined}>
       <td className={styles.what}>
         <b>
           {props.state && <Dot state={props.state} />}
-          <span data-tip={props.tip}>{props.title}</span>
+          {props.onOpen ? (
+            <button type="button" data-tip={props.tip} aria-describedby={`${id}a ${id}h`} onClick={props.onOpen}>
+              {props.title}
+            </button>
+          ) : (
+            <span data-tip={props.tip}>{props.title}</span>
+          )}
         </b>
-        {props.about && <span className={styles.about}>{props.about}</span>}
+        {props.about && (
+          <span id={`${id}a`} className={styles.about}>
+            {props.about}
+          </span>
+        )}
       </td>
+      {props.hint && (
+        <td id={`${id}h`} className={styles.hint}>
+          {props.hint}
+        </td>
+      )}
       {props.actions && <td className={styles.actions}>{props.actions}</td>}
       {props.children && <td className={styles.more}>{props.children}</td>}
     </tr>

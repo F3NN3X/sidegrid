@@ -231,7 +231,7 @@ export const states = [
     answers: { "/api/connections": { connections } },
     until: text("Work"),
     act: async (p) => {
-      await button(p.getByRole("row", { name: "OBS Studio" }), "Change OBS Studio").click();
+      await button(p.getByRole("row", { name: "OBS Studio" }), "OBS Studio").click();
       await p.getByRole("form").waitFor();
     },
   },
@@ -241,7 +241,7 @@ export const states = [
     answers: { "/api/connections": { connections }, "/api/connections/steam/uses": { uses, unsure } },
     until: text("Work"),
     act: async (p) => {
-      await button(p.getByRole("row", { name: "Steam" }), "Change Steam").click();
+      await button(p.getByRole("row", { name: "Steam" }), "Steam").click();
       await button(p.getByRole("form"), "Remove").click();
     },
   },
@@ -264,7 +264,7 @@ export const states = [
     at: CONNECTIONS,
     until: text("Not connected"),
     act: async (p) => {
-      await button(p.getByRole("row", { name: "YouTube" }), "Add YouTube").click();
+      await button(p.getByRole("row", { name: "YouTube" }), "YouTube").click();
       await button(p.getByRole("form"), "Sign in").click();
       await p.getByRole("form").getByRole("alert").waitFor();
     },
@@ -377,7 +377,7 @@ export const states = [
     answers: { "/api/connections": { connections: [deck] }, "/api/live": { events: live } },
     until: (p) => p.getByRole("form", { name: "Sidegrid 1" }),
     act: async (p) => {
-      await button(p, "Change Stream Deck").click();
+      await button(p, "Stream Deck").click();
       await p.getByRole("form", { name: "Stream Deck" }).waitFor();
       await button(p.getByRole("form", { name: "Sidegrid 1" }), "Forget").click();
     },
@@ -387,9 +387,9 @@ export const states = [
     at: CONNECTIONS,
     until: text("Not connected"),
     act: async (p) => {
-      await button(p, "Add OBS Studio").click();
+      await button(p, "OBS Studio").click();
       await p.getByLabel("Address").fill("http://127.0.0.1:4456");
-      await button(p, "Add Steam").click();
+      await button(p, "Steam").click();
       await p.getByRole("dialog").waitFor();
     },
   },

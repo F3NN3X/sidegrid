@@ -107,7 +107,7 @@ test("what a window didn't get saved goes along, and what is typed is asked abou
   // Now something is typed: the page stays until that is saved, or gone.
   await studio.goto(`http://studio.localhost:${port}/studio/#sources/connections`);
   await giveToken(studio, run().token);
-  await studio.getByRole("row", { name: "OBS Studio" }).getByRole("button", { name: "Add" }).click();
+  await studio.getByRole("button", { name: "OBS Studio" }).click();
   const form = studio.getByRole("form", { name: "OBS Studio" });
   await form.getByLabel("Address").fill("obs.example");
   const next = await move();

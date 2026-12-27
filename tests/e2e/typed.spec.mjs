@@ -44,7 +44,7 @@ test("what is typed for a connection goes only when the user says so", async ({ 
   await page.goto(server.studio("sources/agents"));
   await giveToken(page, token);
   await page.getByRole("button", { name: "Connections" }).click();
-  await page.getByRole("button", { name: "Add OBS Studio" }).click();
+  await page.getByRole("button", { name: "OBS Studio" }).click();
   const form = page.getByRole("form", { name: "OBS Studio" });
   const question = page.getByRole("dialog", { name: "Leave without saving?" });
   const stays = async () => {
@@ -55,7 +55,7 @@ test("what is typed for a connection goes only when the user says so", async ({ 
   };
 
   await form.getByLabel("Password").fill("typed-key-3308");
-  await page.getByRole("button", { name: "Add Steam" }).click();
+  await page.getByRole("button", { name: "Steam" }).click();
   await stays();
   await page.getByRole("button", { name: "All values" }).click();
   await stays();
@@ -71,7 +71,7 @@ test("what is typed for a connection goes only when the user says so", async ({ 
 
   // Nothing of it is left, and where nothing is typed nothing is asked.
   await page.getByRole("button", { name: "Connections" }).click();
-  await page.getByRole("button", { name: "Add OBS Studio" }).click();
+  await page.getByRole("button", { name: "OBS Studio" }).click();
   await expect(form.getByLabel("Password")).toHaveValue("");
   // Where one is already isn't leaving, and after a yes the focus is where it began.
   await form.getByLabel("Password").fill("typed-key-3308");
@@ -80,8 +80,8 @@ test("what is typed for a connection goes only when the user says so", async ({ 
   await page.getByRole("button", { name: "Close" }).click();
   await question.getByRole("button", { name: "Leave" }).click();
   await expect(form).toBeHidden();
-  await expect(page.getByRole("button", { name: "Add OBS Studio" })).toBeFocused();
-  await page.getByRole("button", { name: "Add OBS Studio" }).click();
+  await expect(page.getByRole("button", { name: "OBS Studio" })).toBeFocused();
+  await page.getByRole("button", { name: "OBS Studio" }).click();
   await page.getByRole("button", { name: "Marketplace" }).click();
   await expect(page.getByRole("heading", { name: "Marketplace" })).toBeVisible();
 });
