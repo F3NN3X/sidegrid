@@ -15,7 +15,10 @@ const [SEEN, STILL] = [40, 14];
 const AHEAD = 48;
 
 /** How fingers are read on this display. */
-export type Reading = Pick<Tuning, "slop" | "hold" | "predict">;
+export type Reading = Pick<Tuning, "slop" | "hold" | "predict" | "together"> & {
+  /** A tap with three fingers does something of its own here. */
+  isTapTaken?: boolean;
+};
 
 interface Contact {
   pointer: number;
@@ -29,6 +32,8 @@ interface Contact {
   /** Where it was lately, and when. */
   seen: { at: Point; ms: number }[];
   isMoved: boolean;
+  /** One of three that came together, where such a tap does something of its own. */
+  isOfThree: boolean;
   /** It is somewhere else than the page was told. */
   isNew: boolean;
   /** It was told further ahead than it is. */
@@ -69,7 +74,7 @@ function scrolled(target: Element, [x, y]: [number, number]): Element | undefine
 }
 
 export class Glass {
-  reading: Reading = { slop: 12, hold: 500, predict: 0 };
+  reading: Reading = { slop: 12, hold: 500, predict: 0, together: 120 };
   readonly #all = new Map<number, Contact>();
   #next = FIRST;
   #frame: number | undefined;
@@ -154,10 +159,13 @@ export class Glass {
       ms,
       seen: [{ at, ms }],
       isMoved: false,
+      isOfThree: false,
       isNew: false,
       isAhead: false,
     };
     this.#all.set(id, contact);
+    const near = [...this.#all.values()].filter((one) => ms - one.since <= this.reading.together);
+    if (this.reading.isTapTaken && near.length > 2) for (const one of near) one.isOfThree = true;
     this.#send("pointerdown", contact);
   }
 
@@ -186,9 +194,9 @@ export class Glass {
     this.#all.delete(id);
     if (contact.scrolls) return;
     this.#send("pointerup", contact);
-    const { target, isMoved, since, ms, at } = contact;
-    // As a browser: what was held isn't clicked.
-    if (isMoved || ms - since >= this.reading.hold || !target.isConnected) return;
+    const { target, isMoved, isOfThree, since, ms, at } = contact;
+    // As a browser: what was held isn't clicked, and neither is what three are on.
+    if (isMoved || isOfThree || ms - since >= this.reading.hold || !target.isConnected) return;
     const [clientX, clientY] = [at.x, at.y];
     const click = { bubbles: true, cancelable: true, composed: true, detail: 1, clientX, clientY };
     target.dispatchEvent(new MouseEvent("click", click));

@@ -205,7 +205,8 @@ export function Shown({ gone }: { gone: () => void }) {
   const tuning = useMemo(() => tuningOf(display.touch), [display.touch]);
   useSettings(display, own !== undefined);
   const hasPanel = setup ? setup.reads === true : display.panel !== undefined;
-  const panel = usePanel(hasPanel && status === "open", tuning);
+  const isTapTaken = display.gestures?.three?.tap !== undefined;
+  const panel = usePanel(hasPanel && status === "open", { ...tuning, isTapTaken });
   const trouble = useTrouble(panel, own?.units.clock);
   const [holds] = useState<Holds>(() => ({}));
   // A widget says in its own place that it's gone. The rest is the screen this display was given.
@@ -247,7 +248,7 @@ export function Shown({ gone }: { gone: () => void }) {
         show={display.touch?.show ?? []}
         did={did}
         isLinked={status === "open"}
-        isTapTaken={display.gestures?.three?.tap !== undefined}
+        isTapTaken={isTapTaken}
         panel={panel}
       />
       {power && <Veil power={power} isShut={isShut} />}

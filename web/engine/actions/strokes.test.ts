@@ -30,6 +30,16 @@ function gone(by: [number, number][], ms = 200, late = 0) {
   return gesture && `${gesture.fingers} ${gesture.way}`;
 }
 
+test("fingers whose first one went elsewhere are nothing, and the next touch is one again", () => {
+  const [strokes, tuning] = [new Strokes(), tuningOf(undefined)];
+  const up = (ids: number[], isFirst: boolean) => {
+    for (const id of ids) strokes.down(id, { x: 100 * id, y: 200 }, 0, tuning, isFirst && id === ids[0]);
+    return ids.map((id) => strokes.up(id, { x: 100 * id, y: 90 }, 200, tuning, 1000)).at(-1);
+  };
+  expect(up([2, 3], false)).toBeUndefined();
+  expect(up([4, 5], true)?.is).toBe("swipe");
+});
+
 test("several fingers are a gesture when all of them do the same, quickly and at once", () => {
   const [up, down, left, still]: [number, number][] = [
     [10, -90],

@@ -160,8 +160,8 @@ impl Several {
         since.is_some_and(|since| since.elapsed() >= STAYS)
     }
 
-    /// The reader of the one that was touched, for whoever goes on with it. All else ends.
-    pub fn end(self) -> Option<(One, Reader)> {
+    /// The reader of the one that was touched, for whoever goes on with it.
+    pub fn winner(&self) -> Option<(One, Reader)> {
         let mut race = lock(&self.0);
         let first = race.first?;
         let own = &mut race.all[first];

@@ -101,11 +101,6 @@
   border: 2px solid var(--own-danger);
 }
 
-/* With gestures set, the browser leaves the fingers to the page. A list still scrolls: it says so itself. */
-.stage[data-gestures] {
-  touch-action: none;
-}
-
 /* What is dragged follows the finger at once. */
 [data-dragged] {
   --glide: 0s;

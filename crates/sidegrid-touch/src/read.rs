@@ -119,16 +119,21 @@ impl Reader {
         *lock(&self.0.mapping) = mapping;
     }
 
+    /// Tells it to end, and doesn't wait for that.
+    pub fn stop(&self) {
+        self.0.set(Life::Ends);
+    }
+
     /// Ends it, and comes back when the device is free, or after a moment.
     pub fn end(self) {
-        self.0.set(Life::Ends);
+        self.stop();
         self.0.is_within(Life::Gone, MOMENT);
     }
 }
 
 impl Drop for Reader {
     fn drop(&mut self) {
-        self.0.set(Life::Ends);
+        self.stop();
     }
 }
 

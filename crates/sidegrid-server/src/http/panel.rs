@@ -361,6 +361,8 @@ struct Running {
     reader: Option<Reader>,
     /// Instead of that: several are read, until one of them is touched.
     several: Option<Several>,
+    /// Those of several that were told to end: whoever is read next waits for them.
+    ending: Vec<Reader>,
     line: Arc<Line>,
 }
 
@@ -385,7 +387,7 @@ impl Panels {
         &self,
         panel: &Panel,
         line: &Arc<Line>,
-        before: Option<&Reader>,
+        before: &[Reader],
         is_other: bool,
     ) -> std::io::Result<Reader> {
         let turn = {
@@ -434,6 +436,7 @@ impl Panels {
                 panel: panel.clone(),
                 reader: None,
                 several: None,
+                ending: Vec::new(),
                 line,
             }
         });
@@ -496,11 +499,11 @@ impl Panels {
         if !panel.among.is_empty() {
             return self.any(running, display, panel);
         }
-        let mut before = None;
+        let mut before = Vec::new();
         if let Some((id, other)) = running.iter_mut().find(has_it) {
             let is_heard = !lock(&other.line.now).pages.is_empty();
             if !is_heard || (takes && !self.is_set_up(id)) {
-                before = other.lend().pop();
+                before = other.lend();
             } else if let Some(one) = running.get_mut(display) {
                 one.panel = panel.clone();
                 one.lend();
@@ -524,8 +527,8 @@ impl Panels {
             now.usb.clone_from(&panel.usb);
             now.tell();
         } else {
-            let before = before.as_ref().or(one.reader.as_ref());
-            let reader = self.read(panel, &one.line, before, is_other);
+            before.extend(one.release());
+            let reader = self.read(panel, &one.line, &before, is_other);
             one.reader = Some(reader.map_err(|_| Wrong::failed())?);
             lock(&one.line.now).tell();
         }
@@ -605,27 +608,23 @@ impl Panels {
 
     /// Lets every touchscreen go. They are free when this comes back.
     pub(super) fn off(&self) {
-        let readers: Vec<_> = lock(&self.running)
+        let readers = lock(&self.running)
             .values_mut()
             .flat_map(Running::off)
             .collect();
-        for reader in readers {
-            reader.end();
-        }
+        end_all(readers);
     }
 
     /// Lets the touchscreen of this display go. It is free when this comes back.
     pub(super) fn free(&self, display: &str) {
         let one = lock(&self.running).remove(display);
-        for reader in one.into_iter().flat_map(|mut one| one.release()) {
-            reader.end();
-        }
+        end_all(one.map(|mut one| one.release()).unwrap_or_default());
     }
 
     /// Lets those go that were read to find out which one it is.
     pub(super) fn end_several(&self, display: &str) {
         if let Some(one) = lock(&self.running).get_mut(display) {
-            one.several = None;
+            one.end_several();
         }
     }
 
@@ -660,7 +659,7 @@ impl Panels {
         drop(now);
         // None of several stays open for a page that isn't there.
         if is_last && let Some(one) = running.get_mut(display) {
-            one.several = None;
+            one.end_several();
         }
         drop(running);
         if !is_last {
@@ -697,6 +696,12 @@ impl Panels {
     }
 }
 
+/// Ends all of them at once, and comes back when they have.
+fn end_all(readers: Vec<Reader>) {
+    readers.iter().for_each(Reader::stop);
+    readers.into_iter().for_each(Reader::end);
+}
+
 fn tidy(running: &mut HashMap<String, Running>, display: &str) {
     let is_heard = |one: &Running| !lock(&one.line.now).pages.is_empty();
     if running.get(display).is_some_and(|one| !is_heard(one)) {
@@ -726,9 +731,19 @@ impl Running {
         if !panel.among.is_empty() {
             return;
         }
-        if let Some((one, reader)) = self.several.take().and_then(Several::end) {
+        if let Some((one, reader)) = self.several.as_ref().and_then(Several::winner) {
             self.panel = Panel::of(&one);
             self.reader = Some(reader);
+        }
+        self.end_several();
+    }
+
+    /// Lets those go that were read to find out which one it is.
+    fn end_several(&mut self) {
+        let readers = self.several.take().map(Several::readers);
+        for reader in readers.into_iter().flatten() {
+            reader.stop();
+            self.ending.push(reader);
         }
     }
 
@@ -737,6 +752,7 @@ impl Running {
         let several = self.several.take().map(Several::readers);
         let mut all = several.unwrap_or_default();
         all.extend(self.reader.take());
+        all.append(&mut self.ending);
         all
     }
 

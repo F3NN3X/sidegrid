@@ -122,10 +122,10 @@ Two or three fingers can do something of your own on a display, whichever page i
 
 Each can do what a tap on a card can: open a page or another screen, do something, start a program or open more keys. Two fingers to the left or right always turn the page. What you leave empty does nothing.
 
-- Put the fingers down together, and swipe quickly. What lies under them isn't pressed. Over a list that scrolls, two fingers scroll it. Over a slider they move it.
+- Put the fingers down together, and swipe quickly. What lies under them isn't pressed. On a list that scrolls, they scroll it instead. Two on a slider move that.
 - What has to be held or touched twice asks first: a key for it comes up on the display.
 - Nothing happens on a dark display, while touch is set up, while the display shows its name, or while keys or a question are open on it.
-- To **Press Stream Deck keys** has to be [switched on](#what-a-touch-on-it-may-do) for the display here too.
+- To press a key of a Stream Deck this way, [**Press Stream Deck keys**](#what-a-touch-on-it-may-do) has to be on for the display.
 - With a tap of three fingers used for something else, you still see how touches are read with **Show how a touch was read**, under [More](#more).
 - When Windows handles the touch, three fingers can be Windows' own. Turn off **Three- and four-finger touch gestures** in the settings of Windows, under **Bluetooth & devices** › **Touch**. Some small panels hear only two fingers. Then use those with two.
 

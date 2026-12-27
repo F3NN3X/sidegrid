@@ -51,7 +51,9 @@ function Ways({ own, file, pages }: Props) {
   return (
     <FormProvider card={NO_CARD} widget={undefined} drawn={drawn} pages={pages}>
       <Note>
-        <p>These work wherever on the display the fingers come down, and press nothing there.</p>
+        <p>
+          What lies under the fingers isn't pressed. On a list they scroll it instead, and two on a slider move that.
+        </p>
         <p>
           Two fingers to the left or right turn the page, as before. Where Windows handles the touch, it can keep three
           fingers for itself until you turn that off in Windows, under Bluetooth & devices › Touch.

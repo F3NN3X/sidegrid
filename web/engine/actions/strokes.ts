@@ -100,11 +100,11 @@ export class Strokes {
 
   /**
    * Gives how many fingers there are in this touch, when they came together. `isFirst`: no other one is there now, so what wasn't heard to
-   * go is forgotten.
+   * go is forgotten. One that isn't, and comes when none is known, is of a touch that began elsewhere: that is nothing here.
    */
   down(id: number, from: Point, at: number, { together }: Tuning, isFirst: boolean): number {
     if (isFirst) this.#down.clear();
-    if (this.#down.size === 0) [this.#all, this.#isApart, this.#isLost] = [[], false, false];
+    if (this.#down.size === 0) [this.#all, this.#isApart, this.#isLost] = [[], false, !isFirst];
     this.#down.add(id);
     if (at - (this.#all[0]?.at ?? at) > together) this.#isApart = true;
     if (!this.#isApart) this.#all.push({ id, from, to: from, at, ms: 0 });

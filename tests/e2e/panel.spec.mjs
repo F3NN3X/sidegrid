@@ -262,7 +262,10 @@ test("a page that is busy reads a touch as it was, not as it hears of it", async
     },
     widgets: { "mine/plain": widget({ text: "Plain" }) },
     known: {},
-    more: { display: { panel: true, dots: true }, commands: { "made.good": { title: "Good", with: { how: "text" } } } },
+    more: {
+      display: { panel: true, dots: true, gestures: { three: { tap: how("three") } } },
+      commands: { "made.good": { title: "Good", with: { how: "text" } } },
+    },
     serves: (request, answer) => {
       if (request.url !== "/api/panel") return false;
       answer.writeHead(200, { "content-type": "text/event-stream" });
@@ -313,6 +316,20 @@ test("a page that is busy reads a touch as it was, not as it hears of it", async
       display.sent.filter(([path, { page }]) => path === "/api/touch" && page).map(([, { page }]) => page);
     await expect.poll(turns).toEqual(["two"]);
     expect(done()).toEqual(["tap", "hold"]);
+    // Three that tap are for the display, so what they are on isn't clicked. One is.
+    await page.evaluate(() => {
+      window.clicks = 0;
+      addEventListener("click", () => window.clicks++);
+    });
+    const three = (is, ms) => ({
+      ms,
+      fingers: [1, 2, 3].map((id) => ({ id, is, x: id / 5, y: 0.2, ms: ms + id * 10 })),
+    });
+    say(three("down", 7000), three("up", 7100), still(7300));
+    await expect.poll(done).toEqual(["tap", "hold", "three"]);
+    expect(await page.evaluate(() => window.clicks)).toBe(0);
+    say(finger("down", 8000), finger("up", 8080), still(8200));
+    await expect.poll(() => page.evaluate(() => window.clicks)).toBe(1);
   } finally {
     await display.remove();
   }
