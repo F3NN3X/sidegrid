@@ -148,3 +148,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.how {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+.how > :first-child,
+.how > p {
+  color: var(--dim);
+}

@@ -8,6 +8,7 @@
 - In "Set up touch", the touchscreens of other displays are listed too, with whose they are and a button to take one over. The other display keeps it until you are through.
 - How fingers are read, under More at a display, has two more settings: how close in time two fingers have to come to be one touch, and how far ahead the dots are drawn. "Show how a touch was read" also says how late a touch came.
 - "Set up touch" has a button that opens a display that isn't open, names Rust Panel only where it can be what shows the display, and says when a display is on another device, where touch over USB can't work. For a display you just added it is at the top of the details.
+- Changing the size of a screen leaves every widget where it is, unless the new shape is a very different one. You choose under "Its widgets": keep their places, or arrange them anew. Before, one widget with a little too little room had all pages arranged anew.
 
 ## 2026.1227.3-beta.1, 27 December 2026
 

@@ -288,7 +288,7 @@ impl Updates {
     }
 
     /// How each of them stands, as `WireMarketUpdates`. `is_in`: somebody is signed in.
-    fn told(&self, seen: Option<&Seen>, is_in: bool) -> Value {
+    fn told(&self, seen: Option<&Seen>, is_looking: bool, is_in: bool) -> Value {
         let (all, noted) = (self.store.within(all_here), self.noted());
         let (is_by_itself, say) = (self.is_by_itself(), lock(&self.said).clone());
         // One that is off or was changed isn't as it should be, whatever its version is.
@@ -319,7 +319,7 @@ impl Updates {
             packages.push(told);
         }
         let mut told = json!({
-            "looking": self.is_looking.load(Order::Acquire), "current": is_whole, "waits": waits,
+            "looking": is_looking, "current": is_whole, "waits": waits,
             "stopped": all.iter().filter(|here| here.is_off).count(),
             "packages": packages, "done": noted.done,
         });
@@ -403,9 +403,12 @@ impl Shop {
 
     /// How the packages stand, as `WireMarketUpdates`. Themely isn't asked for this.
     pub async fn updates(&self) -> Result<Value, Not> {
+        // First of all: a look that ends while the rest is read isn't over yet for who asks, or what it found would be missing.
+        let is_looking = self.updates.is_looking.load(Order::Acquire);
         let (own, seen) = (Arc::clone(&self.updates), self.kept().await);
         let is_in = matches!(self.account.token().await, Ok(Token::In(_)));
-        let told = tokio::task::spawn_blocking(move || own.told(seen.as_deref(), is_in));
+        let told =
+            tokio::task::spawn_blocking(move || own.told(seen.as_deref(), is_looking, is_in));
         told.await.map_err(|_| Not::Failed)
     }
 
