@@ -69,7 +69,7 @@ For that the touchscreen needs the driver **WinUSB**. Sidegrid installs no drive
 
 The set-up goes on by itself once the touchscreen is ready.
 
-Many touchscreens are several devices in one, and Zadig then lists the same ID more than once. The set-up sees that and says so in its steps. For such a one, turn **off** **Ignore Hubs or Composite Parents** in the menu **Options** too, and choose the one with "(Composite Parent)" behind its name. Choose none with "(Interface 0)" and so on: Sidegrid can't read a single part. If a part got the driver by mistake, do the steps once more with the right one. All else that the device does in Windows, such as its pen or its keys, then stops too.
+Many touchscreens are several devices in one, and Zadig then lists the same ID more than once. The set-up sees that and says so in its steps. For such a one, turn **off** **Ignore Hubs or Composite Parents** in the menu **Options** too, and choose the one with "(Composite Parent)" behind its name. All else that the device does in Windows, such as its pen or its keys, then stops too. Choose none with "(Interface 0)" and so on: Sidegrid can't read a single part. If a part got the driver by mistake, do the steps once more with the right one.
 
 > [!WARNING]
 > Choose no other device. A keyboard or a mouse that gets this driver stops working at once.
@@ -101,7 +101,7 @@ The card of the display under [Screens](studio:screens) says how its touch is: *
 - **Touchscreen not found**, with the time since when: plug its USB cable in again. When it is in another socket now, Sidegrid sees one like it there and asks: press **It is this one**, and all that was set up stays. It knows the touchscreen by its USB ID, which it writes down during the set-up. For one that was set up before Sidegrid did that, it does so when Screens is open while the touchscreen works. With two of the same kind it can't tell which it is. Then use the same socket as before, or set it up anew.
 - **Another touchscreen is plugged in there**: it isn't the one that was set up, so Sidegrid doesn't read it. Press **Set up touch**. What was set up for the old one stays until you are through, also when that belongs to another display.
 - **The touchscreen can't be opened**: another program reads it. Close that one, and unplug the USB cable and plug it in again. Only one can have it at a time.
-- **Only a part of the touchscreen has the driver WinUSB**: give it back to Windows, and do the step with Zadig once more, for the whole device.
+- **Only a part of the touchscreen has the driver WinUSB**: do the steps with Zadig once more, and choose the one with "(Composite Parent)" behind its name.
 - **Windows has the touchscreen**: an update of Windows can put its own driver back. Press **Set it right again**, and do the step with Zadig once more.
 - **Touches land beside the finger**: press **Set it right again**. What was set stays until you are through.
 - **It works on one page and not on the other**: when a display is open twice, only the page that was opened last has the touchscreen.
