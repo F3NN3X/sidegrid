@@ -17,7 +17,7 @@ import { ChoosePages } from "./choose.tsx";
 import { newInGroup, putIn, takeOutOf } from "./grouping.ts";
 import styles from "./groups.module.css";
 import { groupRailOf, isFirst, keysAt } from "./groups.ts";
-import { KeysPlace } from "./keys-note.tsx";
+import { KeysPlace, sharedWords } from "./keys-note.tsx";
 
 const NONE = { value: "", title: "None" };
 
@@ -111,7 +111,7 @@ export function GroupPages({ edit }: { edit: Editing }) {
         </Button>
         <Button onClick={() => choose(true)}>Choose its pages…</Button>
       </Buttons>
-      <Line isTall label="Keys to switch between them">
+      <Line isTall label="Keys to switch between them" hint={sharedWords(screen)}>
         <KeysPlace edit={edit} />
       </Line>
       {rail && !rail.off && (

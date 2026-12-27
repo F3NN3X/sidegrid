@@ -73,6 +73,16 @@ test("a page pulled onto another one is in a group with it, with keys there, and
   await expect(note).toBeHidden();
   await expect.poll(saved).toEqual({ ...screen, ...SAVED });
 
+  // The note is about what is so now: out of the group again, it goes.
+  await pull("Storage", "Homelab");
+  await studio.mouse.up();
+  await expect(note).toContainText("Storage is in the group Homelab now.");
+  await tab("Storage").click({ button: "right" });
+  await studio.getByRole("menuitem", { name: "Take out of the group" }).click();
+  await expect(note).toBeHidden();
+  for (let i = 0; i < 2; i++) await studio.keyboard.press("Control+z");
+  await expect.poll(saved).toEqual({ ...screen, ...SAVED });
+
   // Several at once from the menu, and without keys. Those don't come again with the next page.
   await tab("Homelab").click({ button: "right" });
   await studio.getByRole("menuitem", { name: "Put in a group…" }).click();

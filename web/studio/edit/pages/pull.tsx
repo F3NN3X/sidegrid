@@ -7,7 +7,7 @@ import { learned } from "../../frame/tip.tsx";
 import type { Editing } from "../editing.ts";
 import { drop, withOwn } from "./grouping.ts";
 import styles from "./groups.module.css";
-import { dropPage, isFirst, marksOf, type Spot, spotAt } from "./groups.ts";
+import { dropPage, isFirst, marksOf, type Spot, seenIn, spotAt } from "./groups.ts";
 
 /** So near an end of what is scrolled it goes on, by so many px each time it is drawn. */
 const [NEAR, STEP] = [60, 12];
@@ -56,20 +56,22 @@ export function usePull(edit: Editing, list: RefObject<HTMLElement | null>, { is
   const begin = ({ id }: Page, event: PointerEvent, onDone?: () => void) => {
     // In the row a finger goes through the pages.
     if (event.button !== 0 || (isRow && event.pointerType === "touch")) return;
+    at.current = { x: event.clientX, y: event.clientY };
     let spot: Spot | undefined;
     let frame = 0;
     const look = () => {
       const { pages } = now.current.screen;
-      const { x, y } = at.current;
-      const tiles = [
+      const box = list.current?.getBoundingClientRect();
+      if (!box) return;
+      const all = [
         ...(list.current?.querySelectorAll<HTMLElement>(isRow ? "[data-page]" : "[data-page-tile]") ?? []),
       ].map((node) => {
         const { left, right, top, bottom } = node.getBoundingClientRect();
         return { id: node.dataset.pageTile ?? node.dataset.page ?? "", left, right, top, bottom };
       });
-      const [row] = tiles;
-      const isFar = isRow && (!row || y < row.top - FAR || y > row.bottom + FAR);
-      const next = isFar ? undefined : spotAt(pages, id, tiles, x, isRow && row ? (row.top + row.bottom) / 2 : y);
+      const isFar = isRow && (at.current.y < box.top - FAR || at.current.y > box.bottom + FAR);
+      const { tiles, x, y } = seenIn(all, box, at.current.x, isRow ? (box.top + box.bottom) / 2 : at.current.y);
+      const next = isFar ? undefined : spotAt(pages, id, tiles, x, y);
       const after = next && dropPage(id, next)(now.current.screen);
       spot = after && after !== now.current.screen ? next : undefined;
       setPulled((was) =>

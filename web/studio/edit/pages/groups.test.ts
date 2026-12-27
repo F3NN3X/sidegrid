@@ -4,7 +4,8 @@ import { keysOf } from "../../../engine/grid/together.ts";
 import type { Page, Pinned, Screen } from "../../../formats/types.ts";
 import type { Change } from "../../files/document.ts";
 import { back, diff, put } from "../../files/parts.ts";
-import { addToGroup, dropPage, keysAt, putInGroup, setGroup, setKeysAt, spotAt, takeOut } from "./groups.ts";
+import { removePage } from "./changes.ts";
+import { addToGroup, dropPage, keysAt, putInGroup, seenIn, setGroup, setKeysAt, spotAt, takeOut } from "./groups.ts";
 
 const page = (id: string, more: Partial<Page> = {}): Page => ({ id, title: id, cards: [], ...more });
 const rail: Pinned = { id: "rail", edge: "left", size: 90, rail: [{ pages: true }] };
@@ -51,6 +52,54 @@ it("makes a group with its keys opposite the rail, and only once", () => {
   expect(keysAt(none)).toBe("none");
   expect(keysAt(done(none, putInGroup(["last"], "home")))).toBe("none");
   expect(done(none, setKeysAt("right")).pinned).toEqual(one.pinned);
+});
+
+it("leaves what else is on the rail of the keys alone", () => {
+  const lock = { id: "lock", title: "Lock", icon: "lock", tap: { do: "screen.lock" } } as const;
+  const keys = { pages: true, which: "together", labels: true } as const;
+  const own: Pinned = { id: "own", name: "Mine", edge: "right", size: 70, rail: [keys, { space: true }, lock] };
+  const lab = putInGroup(["nas"], "lab")(screen(five.pages, [rail, own])) as Screen;
+  expect(lab.pinned).toEqual([rail, own]);
+  // The whole rail is moved where it is changed, and not here.
+  expect(setKeysAt("top")(lab)).toBe(lab);
+  const none = done(lab, setKeysAt("none"));
+  expect(none.pinned?.[1]).toEqual({ ...own, rail: [{ space: true }, lock] });
+  expect(none.pinned?.[2]).toEqual({ id: "second-rail", edge: "right", size: 70, rail: [keys], off: true });
+  expect(keysAt(none)).toBe("none");
+  // They don't come again by themselves, and come alone when they are asked for.
+  expect(done(none, putInGroup(["vms"], "lab")).pinned).toEqual(none.pinned);
+  const top = done(none, setKeysAt("top"));
+  expect(top.pinned?.[1]).toEqual(none.pinned?.[1]);
+  expect(top.pinned?.[2]).toMatchObject({ edge: "top", rail: [keys] });
+  expect(top.pinned?.[2]?.off).toBeUndefined();
+  // Hidden by the user, the lock stays hidden.
+  const hidden = { ...lab, pinned: [rail, { ...own, off: true }] } as Screen;
+  const again = done(hidden, setKeysAt("right"));
+  expect(again.pinned?.[1]).toEqual({ ...own, off: true, rail: [{ space: true }, lock] });
+  expect(keysAt(again)).toBe("right");
+  // With two rails for them, both are without.
+  const two = { ...lab, pinned: [rail, own, { ...own, id: "more", rail: [keys] }] } as Screen;
+  expect(keysAt(done(two, setKeysAt("none")))).toBe("none");
+});
+
+it("gives a page its key back however it leaves its group", () => {
+  const lab = putInGroup(["nas", "vms"], "lab")(five) as Screen;
+  const hidden = {
+    ...lab,
+    pages: lab.pages.map((one) => (one.id === "nas" ? { ...one, rail: false } : one)),
+  } as Screen;
+  const ways = [
+    removePage("lab"),
+    takeOut(["nas"]),
+    setGroup("lab", ["vms"]),
+    dropPage("nas", { before: "home" }),
+    dropPage("nas", { into: "last" }),
+  ];
+  for (const way of ways) {
+    const nas = done(hidden, way).pages.find(({ id }) => id === "nas");
+    expect(nas?.under).not.toBe("lab");
+    expect(nas?.rail).toBeUndefined();
+  }
 });
 
 it("lays the keys where nothing is pinned yet", () => {
@@ -122,4 +171,19 @@ it("knows a drop on a page from one between pages", () => {
   expect(dropped("lab", 900)).toBe("home last lab lab/nas lab/vms");
   expect(dropped("lab", 50)).toBe("home home/lab home/nas home/vms last");
   expect(dropped("lab", 250)).toBeUndefined();
+});
+
+it("comes to no page that is out of sight", () => {
+  const tiles = five.pages.map(({ id }, i) => ({ id, left: i * 100, right: i * 100 + 98, top: 0, bottom: 30 }));
+  const box = { left: 150, right: 330, top: 0, bottom: 30 };
+  const over = (x: number) => {
+    const seen = seenIn(tiles, box, x, 15);
+    return spotAt(five.pages, "home", seen.tiles, seen.x, seen.y);
+  };
+  expect(seenIn(tiles, box, 0, 15).tiles.map(({ id }) => id)).toEqual(["lab", "nas", "vms"]);
+  expect(over(20)).toEqual({ before: "lab" });
+  expect(over(900)).toEqual({ before: "last" });
+  // Where all are seen, behind them is the end.
+  const all = seenIn(tiles, { ...box, left: 0, right: 600 }, 700, 15);
+  expect(spotAt(five.pages, "home", all.tiles, all.x, all.y)).toEqual({});
 });

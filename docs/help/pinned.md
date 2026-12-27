@@ -55,7 +55,7 @@ Press its first page, and then beside the widgets. Under **Pages of the group** 
 - There is one step only. When you put the first page of a group into another group, all of its pages come along.
 - When the first page is removed, the others stay, and stand by themselves again.
 
-The keys come once, and are for all groups of the screen. When something is pinned opposite your rail already, they come to an edge that is free, and the note says so. With **No keys** they are hidden and don't come again by themselves, until you choose an edge.
+The keys come once, and are for all groups of the screen. When something is pinned opposite your rail already, they come to an edge that is free, and the note says so. With **No keys** they are hidden and don't come again by themselves, until you choose an edge. When other things are on their rail too, such as a key of your own, **No keys** leaves those there, and you move that rail under **Pinned**.
 
 ## A second rail
 

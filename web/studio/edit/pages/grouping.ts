@@ -32,6 +32,17 @@ const namesOf = (pages: readonly Page[]) =>
   pages.length > FEW ? `${pages.length} pages` : joined.format(pages.map(({ title }) => title));
 const isAre = (pages: readonly Page[]) => (pages.length === 1 ? "is" : "are");
 
+/** The pages that came into a group between these two, of the first such group. */
+function cameInto(before: Screen, after: Screen): { come: Page[]; group: Page | undefined } {
+  const all = after.pages.filter((page) => {
+    const over = pageOver(page, after.pages);
+    const was = before.pages.find(({ id }) => id === page.id);
+    return over && over.id !== (was && pageOver(was, before.pages)?.id);
+  });
+  const group = all[0] && pageOver(all[0], after.pages);
+  return { come: all.filter((page) => page.under === group?.id), group };
+}
+
 /** What came of it for the pages: who is in a group now, who isn't any more, and who has a key again. */
 function toldOf(before: Screen, after: Screen): string {
   const was = (page: Page) => before.pages.find(({ id }) => id === page.id);
@@ -39,18 +50,13 @@ function toldOf(before: Screen, after: Screen): string {
     const own = was(page);
     return own && pageOver(own, before.pages);
   };
-  const come = after.pages.filter((page) => {
-    const over = pageOver(page, after.pages);
-    return over && over.id !== overWas(page)?.id;
-  });
+  const { come, group } = cameInto(before, after);
   const gone = after.pages.filter((page) => overWas(page) && !pageOver(page, after.pages));
-  const [first] = come;
-  const group = first && firstOf(first, after.pages).title;
   const again = after.pages.filter((page) => was(page)?.rail === false && page.rail !== false && !gone.includes(page));
   const rail = railOf(after);
   const isOne = gone.length === 1;
   const parts = [
-    group && `${namesOf(come)} ${isAre(come)} in the group ${group} now.`,
+    group && `${namesOf(come)} ${isAre(come)} in the group ${group.title} now.`,
     group && !groupRailOf(after) && `There is no room for its keys: a screen has ${MOST} pinned things at most.`,
     again.length > 0 && `${namesOf(again)} ${again.length === 1 ? "has its key" : "have their keys"} again.`,
     isOne || gone.length === 0
@@ -83,7 +89,7 @@ function does(edit: Editing, change: Change<Screen>): boolean {
   if (!run(edit, change, hasCome ? "" : `${words} ${BACK}`)) return false;
   if (!hasCome) return true;
   const why = whyThere(edit, at);
-  tellKeys({ words, why, came: at });
+  tellKeys({ words: (now) => (cameInto(before, now).group ? toldOf(before, now) : ""), why, came: at });
   hear(`${words} The keys to switch between its pages are ${ON[at]}.${why} ${BACK}`);
   // They are only seen on a page of the group.
   const now = next?.pages ?? [];

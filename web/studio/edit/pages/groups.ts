@@ -1,7 +1,7 @@
 // Groups of pages: a first page and those `under` it, and the keys that switch between them. Each change finds its pages by id, and is one
 // step to undo. Pure.
 import { pageOver, pagesUnder } from "../../../engine/grid/together.ts";
-import type { Page, Pinned, Screen } from "../../../formats/types.ts";
+import type { Page, Pinned, RailItem, RailPages, Screen } from "../../../formats/types.ts";
 import type { Change } from "../../files/document.ts";
 import { put } from "../../files/fields.ts";
 import { addItems, inTurn, moveTo, OPPOSITE, onItem, railItem, secondRail, showItems } from "../pinned/changes.ts";
@@ -14,9 +14,16 @@ export const isFirst = (page: Page, pages: readonly Page[]): boolean => pagesUnd
 export const isGrouped = (page: Page, pages: readonly Page[]): boolean =>
   isFirst(page, pages) || pageOver(page, pages) !== undefined;
 
-/** The rail with the keys of the groups, whether it is shown or not. There is one for all groups. */
-export const groupRailOf = ({ pinned = [] }: Screen): Pinned | undefined =>
-  pinned.find((item) => hasPages(item, "together"));
+const isKeys = (item: RailItem): item is RailPages => "pages" in item && item.which === "together";
+const railsOf = ({ pinned = [] }: Screen): Pinned[] => pinned.filter((item) => hasPages(item, "together"));
+/** The rail with the keys of the groups: one that is shown, or else one that is hidden. */
+export const groupRailOf = (screen: Screen): Pinned | undefined => {
+  const all = railsOf(screen);
+  return all.find(({ off }) => !off) ?? all[0];
+};
+/** Whether there is something else on it, such as a key of the user's own. That is no matter of the groups. */
+export const isShared = ({ rail }: Pinned): boolean =>
+  (rail ?? []).some((one) => !("pages" in one) && !("space" in one));
 
 /** Where a page has its key, in words. One in a group has none on the page rail, so there it is only about the group's. */
 export const keysWith = (page: Page, pages: readonly Page[]): string =>
@@ -66,15 +73,48 @@ export function keysAt(screen: Screen): KeysAt | undefined {
   const rail = groupRailOf(screen);
   return !rail || rail.off ? "none" : rail.edge;
 }
-/** Has the keys on that edge, or hides them. Hidden they are still in the file, so they don't come by themselves again. */
+/** The keys of the groups on a rail of their own, that looks as the one they are on. */
+const alone = (rail: Pinned): Pinned => ({
+  ...put(put(put(rail, "name", undefined), "locked", undefined), "off", undefined),
+  id: "second-rail",
+  rail: rail.rail?.filter(isKeys) as Pinned["rail"],
+});
+const takeKeysOff = (id: string): Change<Screen> =>
+  onItem(id, (item) => ({ ...item, rail: item.rail?.filter((one) => !isKeys(one)) as Pinned["rail"] }));
+
+/** A rail with nothing else on it is hidden. From another one only the keys go, onto a hidden rail: that they aren't wanted has to be known. */
+const hideKeys =
+  (rail: Pinned): Change<Screen> =>
+  (doc) => {
+    if (!isShared(rail)) return onItem(rail.id, (item) => put(item, "off", true))(doc);
+    const next = takeKeysOff(rail.id)(doc);
+    if (!next || groupRailOf(next)) return next;
+    // A screen with no room for one more thing has none for keys that come by themselves either.
+    return addItems([{ ...alone(rail), off: true }])(next) ?? next;
+  };
+
+/**
+ * Has the keys on that edge, or none. Without any they are still in the file, on a hidden rail, so they don't come by themselves again.
+ * A rail that is shown with other things on it isn't moved: that is for the user, at the rail itself.
+ */
 export const setKeysAt =
   (to: KeysAt): Change<Screen> =>
   (doc) => {
+    if (to === "none")
+      return inTurn(
+        asItIs,
+        ...railsOf(doc)
+          .filter(({ off }) => !off)
+          .map(hideKeys),
+      )(doc);
     const rail = groupRailOf(doc);
-    if (!rail) return to === "none" ? doc : keysOn(to)(doc);
-    if (to === "none") return onItem(rail.id, (item) => put(item, "off", true))(doc);
+    if (!rail) return keysOn(to)(doc);
     const size = acrossOf(doc, to, undefined, rail.size);
-    return inTurn(showItems([rail.id]), moveTo(rail.id, { edge: to, size }))(doc);
+    const place = { edge: to, size };
+    if (!isShared(rail)) return inTurn(showItems([rail.id]), moveTo(rail.id, place))(doc);
+    if (!rail.off) return doc;
+    // What else is on it stays hidden.
+    return inTurn(takeKeysOff(rail.id), addItems([{ ...put(alone(rail), "at", undefined), ...place }]))(doc);
   };
 
 /** One page into the group of `first`, and with it those of its own group. It has its key there, also when it was hidden before. */
@@ -163,6 +203,29 @@ export interface Tile {
   top: number;
   bottom: number;
 }
+/** What is seen of them in that box, and the point moved to where something is seen: beyond an end that goes on out of sight nothing is meant. */
+export function seenIn(tiles: readonly Tile[], box: Omit<Tile, "id">, x: number, y: number) {
+  const cut = (one: Tile): Tile => ({
+    id: one.id,
+    left: Math.max(one.left, box.left),
+    right: Math.min(one.right, box.right),
+    top: Math.max(one.top, box.top),
+    bottom: Math.min(one.bottom, box.bottom),
+  });
+  const isMore = (is: (one: Tile) => boolean) => tiles.some(is);
+  return {
+    tiles: tiles.map(cut).filter((one) => one.right > one.left && one.bottom > one.top),
+    x: Math.min(
+      Math.max(x, isMore(({ left }) => left < box.left - 1) ? box.left : x),
+      isMore(({ right }) => right > box.right + 1) ? box.right - 1 : x,
+    ),
+    y: Math.min(
+      Math.max(y, isMore(({ top }) => top < box.top - 1) ? box.top : y),
+      isMore(({ bottom }) => bottom > box.bottom + 1) ? box.bottom - 1 : y,
+    ),
+  };
+}
+
 /** So much of a page at each side is for what comes beside it, and the rest is the page itself. */
 const SIDE = 0.25;
 
