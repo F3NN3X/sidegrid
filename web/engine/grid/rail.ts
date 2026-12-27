@@ -20,8 +20,10 @@ const GAPS = { close: 2, usual: 6, wide: 14 };
 const SHORT = 0.8;
 /** How long a key with its name on it is, under its icon or beside it, and the shortest a widget gets, against how wide the rail is. */
 const [UNDER, BESIDE, SHORTEST] = [1.15, 2.6, 0.7];
-/** No key is shorter than a finger needs, in px of the display. */
-const FINGER = 40;
+/** How long a widget stays until the keys are shorter too: against how long it would be, and at most this against how wide the rail is. */
+const [FAIR, ENOUGH] = [0.85, 1.25];
+/** No key is shorter than a finger needs, in px of the display, and none is shorter than fingers tell apart while a widget can still give. */
+const [FINGER, APART] = [40, 48];
 
 /** The rail runs along the edge it is on, and in place along its longer side. */
 export const isDown = ({ edge }: Pick<Pinned, "edge">, { width, height }: Pick<Box, "width" | "height">) =>
@@ -33,6 +35,8 @@ interface Part {
   /** How long it would be, and how short it can be. */
   long: number;
   least: number;
+  /** How short it gets while others can still give: a widget while the keys can, and a key while a widget can. */
+  fair?: number;
   /** Its keys are half as wide. */
   isHalf?: boolean;
 }
@@ -55,7 +59,7 @@ function mostKeys(parts: Part[]): number[] {
 
 /**
  * How long each part is, and the parts that are scrolled when not all have room, with how long the window for those is. First the widgets
- * give, then the keys, and then the most keys that stand together are scrolled.
+ * give what they can spare, then the keys, then each of them again, and then the most keys that stand together are scrolled.
  */
 function lengthsOf(
   parts: Part[],
@@ -63,12 +67,16 @@ function lengthsOf(
   gap: number,
 ): { lengths: number[]; scrolled: number[]; window: number } {
   let lengths = parts.map(({ long }) => long);
-  const give = (isMine: (part: Part) => boolean) => {
-    const can = parts.map((part, i) => (isMine(part) ? lengths[i] - part.least : 0));
+  const give = (isMine: (part: Part) => boolean, to = (part: Part) => part.least) => {
+    const can = parts.map((part, i) => (isMine(part) ? lengths[i] - to(part) : 0));
     const share = Math.min(Math.max(sum(lengths) - room, 0) / Math.max(sum(can), 1), 1);
     lengths = lengths.map((long, i) => long - can[i] * share);
   };
-  give((part) => !isKeys(part));
+  const isWidget = (part: Part) => !isKeys(part);
+  const fairly = ({ fair, least }: Part) => fair ?? least;
+  give(isWidget, fairly);
+  give(isKeys, fairly);
+  give(isWidget);
   give(isKeys);
   const over = sum(lengths) - room;
   if (over <= 0.5) return { lengths, scrolled: [], window: 0 };
@@ -110,7 +118,7 @@ function partsOf(
   const key = (hasName: boolean | undefined, wide: number) => {
     const usual = wide * (hasName ? (down ? UNDER : BESIDE) : 1);
     const long = Math.max(usual * own, Math.min(FINGER, usual));
-    return { long, least: Math.min(FINGER, long) };
+    return { long, least: Math.min(FINGER, long), fair: Math.min(APART, long) };
   };
   const over = pageOver(shown, pages);
   const parts: Part[] = [];
@@ -129,10 +137,12 @@ function partsOf(
         });
     } else if ("widget" in item) {
       const short = wide * SHORTEST;
+      const long = Math.max((least(item.widget) ?? 0) * px, short);
       parts.push({
         spots: [{ id: item.id, item }],
-        long: Math.max((least(item.widget) ?? 0) * px, short),
+        long,
         least: short,
+        fair: Math.max(Math.min(long * FAIR, wide * ENOUGH), short),
       });
     } else if (!item.half) parts.push({ spots: [{ id: item.id, item }], ...key(item.labels, wide) });
     else if (half < FINGER) {
@@ -141,7 +151,13 @@ function partsOf(
       parts.push({ spots: [{ id: item.id, item }], long, least: long });
     } else if (before) before.spots.push({ id: item.id, item });
     else {
-      one = { spots: [{ id: item.id, item }], long: half, least: Math.min(FINGER, half), isHalf: true };
+      one = {
+        spots: [{ id: item.id, item }],
+        long: half,
+        least: Math.min(FINGER, half),
+        fair: Math.min(APART, half),
+        isHalf: true,
+      };
       parts.push(one);
     }
   }

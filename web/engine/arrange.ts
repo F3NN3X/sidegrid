@@ -18,10 +18,11 @@ export function arrange(widget: Widget, card: Placed, room: Room, names: Names, 
     return spec ? { name: name as string, spec } : undefined;
   };
   const get: Get = (name) => names.get(names.whole(name)(look), look);
-  const pick = widget.pick?.find(({ below, if: when }) => {
+  const pick = widget.pick?.find(({ below, rail, if: when }) => {
     const isBelow = !below || (room.width < (below.width ?? Infinity) && room.height < (below.height ?? Infinity));
     return (
       isBelow &&
+      (!rail || rail === room.rail) &&
       (!when ||
         holds(
           filled(when, (text) => names.whole(text)(look), get),
@@ -35,6 +36,8 @@ export function arrange(widget: Widget, card: Placed, room: Room, names: Names, 
 interface Room {
   width: number;
   height: number;
+  /** It stands on a rail, and how that runs. */
+  rail?: "across" | "down";
 }
 
 /** The title line of an arrangement, which is where a card's own title and icon go. */

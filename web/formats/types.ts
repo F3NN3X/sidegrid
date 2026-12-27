@@ -8759,6 +8759,10 @@ export interface DecisionWord {
 }
 export interface Pick {
   below?: CardSize;
+  /**
+   * Only on a rail: one that lies, along the top or the bottom (across), or one that stands (down).
+   */
+  rail?: "across" | "down";
   if?: Condition;
   use: Id;
 }
