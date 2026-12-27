@@ -1,4 +1,5 @@
 // One thing on the rail, in a panel of its own: the same as is pressed on the canvas or in the list of the rail.
+import { pageOver } from "../../../../engine/grid/together.ts";
 import type { Card, Page, RailItem, RailKey, RailPages, RailWidget } from "../../../../formats/types.ts";
 import { Button, Buttons } from "../../../../ui/button.tsx";
 import { Details, Group } from "../../../../ui/details.tsx";
@@ -32,7 +33,7 @@ import { WidgetFields } from "./widget.tsx";
 
 const WHICH = [
   { value: "all", title: "All pages" },
-  { value: "together", title: "Those that belong together" },
+  { value: "together", title: "Those of the group" },
 ] as const;
 
 /** The key of a page. Its name and icon are those of the page, wherever that is shown. */
@@ -68,7 +69,7 @@ function PageKey({ edit, rail, page }: { edit: Editing; rail: string; page: Page
             }
           />
         </Line>
-        <Line label="On the rail">
+        <Line label={pageOver(page, edit.screen.pages) ? "In the group's keys" : "On the rail"}>
           <Switch checked={isOn} onChange={({ target }) => file.change(railPage(id, target.checked))} />
         </Line>
         {isOn && (
@@ -110,8 +111,8 @@ function About({ edit, rail, item }: { edit: Editing; rail: string; item: RailIt
     <>
       <small className={styles.about}>
         {item.which === "together"
-          ? "The page that is shown has a key here, and so have those it belongs with. Where there are none, there are no keys."
-          : "Each page that is under no other has a key here, in the order over the page. A new one gets its own by itself."}
+          ? "Each page of the group that is shown has a key here. A page in no group has none."
+          : "Each page has a key here, in the order over the page, and of a group only its first one. A new one gets its own by itself."}
       </small>
       <Line isTall label="Which pages">
         <Segments

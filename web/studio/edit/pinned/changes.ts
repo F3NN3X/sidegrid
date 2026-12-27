@@ -206,7 +206,7 @@ export const railItem: Pinned = {
 
 /** What a second rail can begin with. */
 export type Begins = "together" | "keys" | "empty";
-const OPPOSITE: Record<Edge, Edge> = { left: "right", right: "left", top: "bottom", bottom: "top" };
+export const OPPOSITE: Record<Edge, Edge> = { left: "right", right: "left", top: "bottom", bottom: "top" };
 
 /** A second rail, on the edge opposite the first one and as wide as that. */
 export function secondRail(first: Pinned | undefined, page: string, begins: Begins): Pinned {

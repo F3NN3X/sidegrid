@@ -52,7 +52,8 @@ export const listed = (pages: readonly Page[], under?: string): Page[] =>
   pages.filter((page) => pageOver(page, pages)?.id === under);
 
 /** Each page with those under it right behind it. Without any it is the order they had. */
-const inGroups = (pages: readonly Page[]): Page[] => listed(pages).flatMap((top) => [top, ...pagesUnder(top, pages)]);
+export const inGroups = (pages: readonly Page[]): Page[] =>
+  listed(pages).flatMap((top) => [top, ...pagesUnder(top, pages)]);
 
 /** Among those it stands with: the pages under the same one, or those under none, which take theirs along. */
 export const movePage =
@@ -157,7 +158,7 @@ function pinnedWithout(pinned: readonly Pinned[], page: string): Pinned[] {
   });
 }
 
-/** What leads to it goes with it: the rules that show it, what opens it with a touch, and what is pinned to it alone. The pages under it stand by themselves. */
+/** What leads to it goes with it: the rules that show it, what opens it with a touch, and what is pinned to it alone. The pages under it stand by themselves, each with a key: one that was hidden was only so in the group. */
 export const removePage =
   (id: string): Change<Screen> =>
   (doc) => {
@@ -166,7 +167,7 @@ export const removePage =
     const next = withPages(
       doc,
       pages.map((page) => ({
-        ...(page.under === id ? put(page, "under", undefined) : page),
+        ...(page.under === id ? put(put(page, "under", undefined), "rail", undefined) : page),
         cards: page.cards.map((card) => without(card, id)),
       })),
     );
