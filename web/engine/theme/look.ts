@@ -46,12 +46,19 @@ const isQuiet = (key: string) =>
 /** How wide a line is, in px. */
 const widthOf = (line: Box["line"]) => (line ? Number(styled(line)?.width ?? 1) : 0);
 
-type Chosen = Pick<CardLook, "corners" | "edge" | "glow">;
+type Chosen = Pick<CardLook, "corners" | "edge" | "glow" | "blur">;
 /** What of it counts in this theme. */
 export function chosenOn(whole: Whole, look: CardLook | undefined, surface?: string): Chosen {
-  if (look?.corners === undefined && look?.edge === undefined) return { glow: look?.glow };
+  // Without a surface there is nothing that it could lie behind.
+  const blur = surface === "none" ? undefined : look?.blur;
+  if (look?.corners === undefined && look?.edge === undefined) return { glow: look?.glow, blur };
   const can = takes(whole, surface);
-  return { corners: can.corners ? look.corners : undefined, edge: can.edge ? look.edge : undefined, glow: look.glow };
+  return {
+    corners: can.corners ? look.corners : undefined,
+    edge: can.edge ? look.edge : undefined,
+    glow: look.glow,
+    blur,
+  };
 }
 
 /** The corners it has then, in the way the theme rounds its own. */
@@ -66,16 +73,18 @@ export function rounded(corners: NonNullable<CardLook["corners"]>, box: Box): Bo
  * variant. What a theme shows when something is wrong stays, and its edge is never thinner for it.
  */
 export function shapedBox(box: Box, key: string | undefined, chosen: Chosen): Box {
-  const { corners, edge, glow } = chosen;
+  const { corners, edge, glow, blur } = chosen;
   const next = { ...box };
   if (key === "card") {
     if (corners !== undefined) next.corners = rounded(corners, box);
     if (edge !== undefined) next.line = edge === 0 ? null : { color: "line", ...styled(box.line ?? null), width: edge };
     if (glow !== undefined) next.glow = lit(glow);
+    if (blur !== undefined) next.glass = blur;
     return next;
   }
   const isLoud = key !== undefined && !isQuiet(key);
   if (corners !== undefined) delete next.corners;
+  if (blur !== undefined) delete next.glass;
   if (edge !== undefined && next.line !== undefined) {
     const own = isLoud ? styled(next.line) : null;
     if (own) next.line = { ...own, width: Math.max(widthOf(own), edge) };

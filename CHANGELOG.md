@@ -8,7 +8,10 @@
 - What holds it back can wait with its answer until the same thing has held the game back for some seconds, and show the last 5 minutes as a strip.
 - Lowest and highest has a view with bars: each goes from the lowest to the highest of the day, with a mark for now.
 - A key can open Windows' sound settings on your PC. It is among the keys that are ready for a rail, and any key can do it: under Sound, "Open Windows' sound settings".
+- "Content size" of a card goes up to 200 %. Above 100 % it is larger as far as the card has room. Nothing on it gets smaller for that any more, and no text is cut.
+- A card that is see-through can blur what is behind it: in Edit, under Shape and drawing. It takes the graphics card more work where the background moves.
 - Whoever makes widgets: `tint` on a text takes a colour from the data, `foot` on a `repeat` begins at the foot, and `letters` on a `lamp` makes a badge of a name. `decides` works out one word by conditions, which can have to last, and `state` on `blocks` shows what conditions said. `range` can have a `mark`, and without `within` it lies on the scale of its values.
+- Whoever makes screens: `blur` in the `look` of a card, `scale` up to 2, and the command `audio.settings`.
 
 ## 2026.1226.3-beta.1, 26 December 2026
 

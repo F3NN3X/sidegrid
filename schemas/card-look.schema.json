@@ -36,6 +36,12 @@
       "maximum": 12,
       "description": "How wide the line round it is, in px. 0 for none. It does nothing in a theme that draws a frame."
     },
+    "blur": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 24,
+      "description": "How much what is behind it is blurred, in px. 0 for not at all, also where the theme does it. It is seen on a card that isn't solid, by its `opacity` or in its theme. A card without a surface has none, nor does any card on a display where blur is off."
+    },
     "glow": {
       "$ref": "sound-glow.schema.json",
       "description": "Light round the card, in its accent."

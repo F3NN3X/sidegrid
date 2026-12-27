@@ -45,7 +45,7 @@ function padOf(whole: Whole, { look, surface }: { look: CardLook; surface: Card[
 /** The sheet of each card that has something of its own beside the theme's, by its number, and all of those. */
 export function useDress(
   items: Item[],
-  { screen, shown, tones }: { screen?: Screen; shown?: Page; tones?: Tones },
+  { screen, shown, tones, isSharp }: { screen?: Screen; shown?: Page; tones?: Tones; isSharp: boolean },
   outfit: Outfit | undefined,
 ) {
   return useMemo(() => {
@@ -59,7 +59,9 @@ export function useDress(
     let rail = page;
     for (const { card, box, spots, isOnRail } of items) {
       // A rail has none, but its corners can be others: it is no card, and nothing is drawn on it.
-      const look = spots ? corneredBy(card as Pinned) : isOnRail ? undefined : card.look;
+      const own = spots ? corneredBy(card as Pinned) : isOnRail ? undefined : card.look;
+      // Where nothing is to be blurred, none is by what somebody chose for a card.
+      const look = isSharp && own?.blur ? { ...own, blur: undefined } : own;
       if (look) looks.set(card.id, look);
       const { id, colors, surface, opacity: wanted = screen?.cards?.opacity } = card;
       const opacity = wanted === undefined ? undefined : Math.max(wanted, outfit.whole.least);
@@ -87,7 +89,7 @@ export function useDress(
       }
     }
     return { dresses, sheets, said, palettes, looks, pads, grounds };
-  }, [items, screen, shown, tones, outfit]);
+  }, [items, screen, shown, tones, isSharp, outfit]);
 }
 
 /** Puts the theme on: one sheet that all cards share, and those of the cards that differ. No card is built again for it. */

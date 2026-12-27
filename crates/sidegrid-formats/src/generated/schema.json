@@ -1442,9 +1442,9 @@
         },
         "scale": {
           "type": "number",
-          "description": "A little larger or smaller than the app would make it.",
+          "description": "Larger or smaller than the app would make it. Larger only as far as it has room: nothing on it gets smaller for it, and no text is cut.",
           "minimum": 0.7,
-          "maximum": 1.5
+          "maximum": 2
         },
         "values": {
           "type": "object",
@@ -1571,6 +1571,12 @@
           "minimum": 0,
           "maximum": 12,
           "description": "How wide the line round it is, in px. 0 for none. It does nothing in a theme that draws a frame."
+        },
+        "blur": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24,
+          "description": "How much what is behind it is blurred, in px. 0 for not at all, also where the theme does it. It is seen on a card that isn't solid, by its `opacity` or in its theme. A card without a surface has none, nor does any card on a display where blur is off."
         },
         "glow": {
           "$ref": "#/$defs/SoundGlow",
@@ -6305,9 +6311,9 @@
         },
         "scale": {
           "type": "number",
-          "description": "A little larger or smaller than the app would make it.",
+          "description": "Larger or smaller than the app would make it. Larger only as far as it has room: nothing on it gets smaller for it, and no text is cut.",
           "minimum": 0.7,
-          "maximum": 1.5
+          "maximum": 2
         },
         "values": {
           "type": "object",

@@ -34,7 +34,9 @@ const [SMALLEST, LARGEST] = [0.3, 3.2];
 const TIGHT = 0.6;
 /** It is looked for until it is known to a twelfth: less than that nobody sees. */
 const CLOSE = 1.08;
-/** Text larger than this is a poster. */
+/** What is tried where it has no room for what somebody wants. The same for all, so that who wants more never gets less. */
+const LESS = [1.75, 1.5, 1.25];
+/** Text larger than this is a poster, unless somebody wants it larger. */
 const TEXT = 2;
 
 /** How a card is drawn. It is found once, and then only written. */
@@ -42,6 +44,8 @@ export interface Answer {
   size: number;
   /** The numbers of what has gone. */
   gone: number[];
+  /** How much larger than usual somebody wants it. */
+  by?: number;
   /** How many rows each list shows. */
   rows: number[];
   /** The most each list may show, where what stands on one line needs more room than it says. */
@@ -63,13 +67,15 @@ export interface Answer {
 }
 
 /** Numbers follow the size, text about half of it and headings less. When it's tight, text gives first: the sheets have its least. */
-function scales(size: number): { number: number; text: number; heading: number } {
+function scales(size: number, by = 1): { number: number; text: number; heading: number } {
   const up = size - 1;
-  if (up > 0) return { number: size, text: Math.min(1 + up * 0.6, TEXT), heading: Math.min(1 + up * 0.45, 1.6) };
+  if (up > 0)
+    return { number: size, text: Math.min(1 + up * 0.6, TEXT * by), heading: Math.min(1 + up * 0.45, 1.6 * by) };
   const least = 1 - (1 - TIGHT) * 0.6;
   return { number: size > TIGHT ? 1 + up * 0.6 : (least * size) / TIGHT, text: size, heading: size };
 }
-const textIn = (group: string, size: number) => scales(size)[group.endsWith(HEADING) ? "heading" : "text"];
+const textIn = (group: string, size: number, by?: number) =>
+  scales(size, by)[group.endsWith(HEADING) ? "heading" : "text"];
 /** These texts at one size, and the labels of them at another. */
 const heldAt = (groups: string[], size: number, label = size): Answer["held"] =>
   groups.map((group) => [holderOf(group), textIn(group, isLabel(group) ? label : size)]);
@@ -86,9 +92,9 @@ function staysOf(held: Answer["held"], under: Parts["under"]): Map<string, numbe
 
 /** Draws a card as the answer says. It writes and never reads, so a remembered answer costs the page one layout. */
 export function put(parts: Parts, answer: Answer) {
-  const { size, gone, rows, lines, small, tall, held, isTooSmall, isSought } = answer;
+  const { size, by, gone, rows, lines, small, tall, held, isTooSmall, isSought } = answer;
   const { body, texts, under, headings, drops, holders, lists } = parts;
-  for (const [name, scale] of Object.entries(scales(size))) body.style.setProperty(`--${name}`, scale.toFixed(3));
+  for (const [name, scale] of Object.entries(scales(size, by))) body.style.setProperty(`--${name}`, scale.toFixed(3));
   for (const [order, node] of drops) mark(node, "data-dropped", gone.includes(order) ? "" : undefined);
   for (const box of holders) {
     const isBare = [...box.children].every((one) => one.matches("[data-dropped], [data-bare]"));
@@ -98,7 +104,7 @@ export function put(parts: Parts, answer: Answer) {
   const stay = (node: HTMLElement, holder: string, name = "--text") => {
     const own = stays.get(holder);
     if (own === undefined) node.style.removeProperty(name);
-    else node.style.setProperty(name, Math.min(own, textIn(holder, size)).toFixed(3));
+    else node.style.setProperty(name, Math.min(own, textIn(holder, size, by)).toFixed(3));
   };
   for (const [group, all] of texts) {
     const isOwn = holderOf(group) === group;
@@ -318,6 +324,43 @@ function* mend(
  * what the widget is made for.
  */
 export function* find(body: HTMLElement, scale: number, isSmall: boolean | undefined): Generator<void, Answer> {
+  const usual = yield* findAt(body, Math.min(scale, 1), isSmall);
+  if (scale <= 1 || usual.isTooSmall) return usual;
+  const parts = partsIn(body);
+  put(parts, usual);
+  yield;
+  const had = seenIn(parts);
+  yield;
+  // What was asked for, or as near to it as there is room.
+  for (const wanted of [scale, ...LESS.filter((less) => less < scale)]) {
+    const answer = yield* findAt(body, wanted, isSmall);
+    if (answer.isTooSmall) continue;
+    put(parts, answer);
+    yield;
+    const isLarger = isLargerIn(seenIn(parts), had);
+    yield;
+    if (isLarger) return answer;
+  }
+  // It is as large as it gets.
+  return usual;
+}
+
+/** How large each text and number that can be seen is written, in px, and which of the texts are cut. */
+function seenIn(parts: Parts) {
+  const all = [...parts.body.querySelectorAll<HTMLElement>(".text, .value")].filter((node) => node.checkVisibility());
+  return {
+    sizes: new Map(all.map((node) => [node, Number.parseFloat(getComputedStyle(node).fontSize)])),
+    cut: cutIn(parts),
+  };
+}
+
+/** Whether something is larger than it was, and nothing smaller or cut that wasn't. What is found is only close: see CLOSE. */
+function isLargerIn({ sizes, cut }: ReturnType<typeof seenIn>, had: ReturnType<typeof seenIn>): boolean {
+  const by = [...sizes].map(([node, px]) => px / (had.sizes.get(node) ?? px));
+  return Math.max(0, ...by) > CLOSE && Math.min(1, ...by) > 1 / CLOSE && [...cut].every((group) => had.cut.has(group));
+}
+
+function* findAt(body: HTMLElement, scale: number, isSmall: boolean | undefined): Generator<void, Answer> {
   const parts = partsIn(body);
   const isLeaving = parts.lists.some(isLoose);
   let good = isLeaving ? yield* mend(parts, scale, LARGEST * scale, []) : yield* bestOf(parts, scale);
@@ -395,7 +438,8 @@ function* bestOf(parts: Parts, scale: number): Generator<void, Base | undefined>
 }
 
 /** The largest size between the two at which all has room. */
-function* grow(parts: Parts, { low, high, answer, off, least }: Base, scale: number): Generator<void, Answer> {
+function* grow(parts: Parts, { low, high, answer: found, off, least }: Base, scale: number): Generator<void, Answer> {
+  const answer = scale > 1 ? { ...found, by: scale } : found;
   const held = new Map(answer.held);
   let [good, bad, tall] = [low, high, answer.tall];
   // Those that had their room at the size that is good.
@@ -413,7 +457,7 @@ function* grow(parts: Parts, { low, high, answer, off, least }: Base, scale: num
     tall = isRoomy ? [...new Set([...tall, ...tallIn(parts)])] : tall;
     // A text that has no more room stays at the size it had, and it is looked at once more with that.
     isAgain = isRoomy && !isAgain && more.length > 0;
-    if (isAgain) for (const group of more) held.set(holderOf(group), textIn(group, good));
+    if (isAgain) for (const group of more) held.set(holderOf(group), textIn(group, good, answer.by));
     else if (fits) [good, roomy] = [size, tried];
     else bad = size;
     yield;

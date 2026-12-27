@@ -4,8 +4,8 @@
 /** Goes from writing to reading, and from reading to writing, each time it gives something. It begins with writing. */
 export type Steps = Generator<void, void>;
 
-/** No card needs as many. One that does would go on for ever. */
-const MOST = 80;
+/** No card needs as many, also not one that is looked at a few times: see find in card.ts. One that does would go on for ever. */
+const MOST = 400;
 /** Milliseconds one card may use by itself while the others wait for it, and when it goes on alone. */
 const [LONGEST, ALONE] = [150, 3000];
 

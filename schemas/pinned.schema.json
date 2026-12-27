@@ -122,9 +122,9 @@
     },
     "scale": {
       "type": "number",
-      "description": "A little larger or smaller than the app would make it.",
+      "description": "Larger or smaller than the app would make it. Larger only as far as it has room: nothing on it gets smaller for it, and no text is cut.",
       "minimum": 0.7,
-      "maximum": 1.5
+      "maximum": 2
     },
     "values": {
       "type": "object",
