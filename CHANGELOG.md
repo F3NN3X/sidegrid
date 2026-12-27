@@ -1,5 +1,9 @@
 # What is new in Sidegrid
 
+## Next
+
+- "Set up touch" sees when Windows has a touchscreen as several devices in one, and names the one entry to choose in Zadig. Before, that stood only below the steps, and with another entry chosen the set-up went no further. When that happened, the steps can be done again at once, without giving the touchscreen back first.
+
 ## 2026.1227.5-beta.1, 27 December 2026
 
 - Settings has a group "Touch": every touchscreen on USB in one list, with its driver and the display that has it. From there you set one up, take it off, or give it back to Windows, also when no display has it.
