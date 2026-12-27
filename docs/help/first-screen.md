@@ -37,8 +37,9 @@ Press a screen under [Screens](studio:screens) to rename it, to put it on a disp
 For a new display, or when you chose the wrong size:
 
 1. Press the screen under [Screens](studio:screens), and then **Change the size…**.
-2. Choose the monitor it is for, or type a size. The pictures show each page as it will be. A page without room for all of its widgets becomes more pages, and it says so.
-3. Press **Change the size**. The displays that show the screen have it at once.
+2. Choose the monitor it is for, or type a size. The pictures show each page as it will be.
+3. Under **Its widgets**, choose **Keep their places**, and every widget stays in its cells. For a very different shape, such as an upright display, **Arrange them anew** gives them new places. A page without room for all of its widgets then becomes more pages, and it says so.
+4. Press **Change the size**. The displays that show the screen have it at once.
 
 To go back, open the screen in Edit and press `Ctrl+Z`, as long as the studio window is open.
 

@@ -273,6 +273,20 @@ function hidden(card: Card, was: Cells, on: Cells): Card {
   return { ...card, at: moved(card.at, was, on, own) };
 }
 
+/**
+ * The same screen in another size with every card in the cells it has. `small`: the cards that have too little room there, and had enough
+ * before. One that is a little too small already is so because somebody wants it that way.
+ */
+export function keep(from: Screen, size: Size, widgets: Widgets): Arranged {
+  const { width, height } = size;
+  const screen: Screen = { ...from, size: { width, height } };
+  const small = screen.pages.flatMap((page) => {
+    const had = new Set(smallOn(from, page, from.size, widgets).map(({ id }) => id));
+    return smallOn(screen, page, screen.size, widgets).filter(({ id }) => !had.has(id));
+  });
+  return { screen, split: [], small };
+}
+
 /** The same screen in another size, or why there can't be one. `widgets`: those that are known, by name. */
 export function arrange(from: Screen, size: Size, widgets: Widgets): Arranged | { why: string } {
   const { width, height } = size;

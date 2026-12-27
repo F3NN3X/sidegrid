@@ -6,6 +6,7 @@
 - Now playing on a low, wide card shows the artist, how far the track is and the keys beside each other. Most of that had no room there. A long title is cut now, where the keys went before.
 - A picture behind a card that moves slowly stands still on a display with the effects Calm or None, as the background of a page does.
 - Whoever makes widgets: a backdrop can say how much of it is covered, its blur, the strength of its colours and which part is seen, each by a number or by a setting, or be only a wash of its colours. There can be several, each with its "if". Settings with the same "group" stand under a heading of their own in Edit.
+- Changing the size of a screen leaves every widget where it is, unless the new shape is a very different one. You choose under "Its widgets": keep their places, or arrange them anew. Before, one widget with a little too little room had all pages arranged anew.
 
 ## 2026.1227.3-beta.1, 27 December 2026
 

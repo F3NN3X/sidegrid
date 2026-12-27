@@ -5,7 +5,8 @@ import { numbers } from "../../files/made-up.ts";
 import { type Boxes, boxesOn } from "../boxes.ts";
 import { clash, goesOut, meets, overlapsOf } from "../cards.ts";
 import { hasLeast } from "../room.ts";
-import { arrange } from "./arrange.ts";
+import { arrange, keep } from "./arrange.ts";
+
 import { lying } from "./lying.ts";
 
 const found = import.meta.glob<Widget>("../../../../builtin/widgets/*/widget.json", { eager: true, import: "default" });
@@ -224,4 +225,24 @@ it("doesn't hold up the window with forty cards", () => {
     // It is about 200 ms. It was 5 to 60 s, and a busy PC is some times as slow.
     expect(performance.now() - start, `${width} × ${height}`).toBeLessThan(3000);
   }
+});
+
+it("keeps every card in its cells, and says which of them had room enough before", () => {
+  const { height = 0 } = widgets["sidegrid/agents"]?.size?.min ?? {};
+  const agents = (id: string, y: number, rows: number): Card => ({
+    id,
+    widget: "sidegrid/agents",
+    at: [0, y, 12, rows],
+  });
+  const from = {
+    size: { width: 1920, height: (height + 20) * 2 },
+    grid: { columns: 12, rows: 12 },
+    pages: [{ id: "main", title: "Main", cards: [agents("low", 0, 2), agents("high", 2, 7)] }],
+  } as unknown as Screen;
+  const larger = keep(from, { width: 2560, height: 720 }, widgets);
+  expect(larger.screen).toEqual({ ...from, size: { width: 2560, height: 720 } });
+  expect(larger.small).toEqual([]);
+  const lower = keep(from, { width: 1920, height }, widgets);
+  expect(lower.screen.pages).toEqual(from.pages);
+  expect(lower.small.map(({ id }) => id)).toEqual(["high"]);
 });
