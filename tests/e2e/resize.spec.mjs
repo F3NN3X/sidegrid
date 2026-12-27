@@ -17,7 +17,7 @@ const screen = {
   grid: { columns: 12, rows: 6, gap: 8, pad: 8 },
   theme: "sidegrid/classic",
   pages: [
-    { id: "one", title: "First", cards: [clock("left", [0, 0, 6, 6]), clock("right", [6, 0, 6, 6])] },
+    { id: "one", title: "First", cards: [clock("left", [0, 0, 6, 1]), clock("right", [6, 0, 6, 6])] },
     { id: "two", title: "Second", cards: [clock("all", [0, 0, 12, 6])] },
   ],
 };
@@ -52,7 +52,7 @@ test("a screen gets another size, its display goes on showing it, and it can be 
   await question.getByLabel("Height (px)").fill("720");
   await question.getByRole("button", { name: "Change the size" }).click();
   await expect(question).toBeHidden();
-  // Of nearly the same shape, everything lies as it did.
+  // Of nearly the same shape, everything lies as it did, also with a card that is too low for its widget.
   await expect.poll(async () => (await saved()).size).toEqual({ width: 2560, height: 720 });
   expect((await saved()).pages.map(({ cards }) => cards.map(({ id, at }) => [id, at]))).toEqual(
     screen.pages.map(({ cards }) => cards.map(({ id, at }) => [id, at])),
