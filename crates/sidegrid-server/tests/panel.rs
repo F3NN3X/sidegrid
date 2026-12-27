@@ -268,10 +268,12 @@ fn the_main_switch_lets_every_touchscreen_go_and_back_on_all_goes_on() {
     let list = || told(&server.as_app("GET", "/api/touchscreens", &[], b""));
     // With WinUSB it can be anything, until a display was set up with it.
     assert_eq!(list()["touchscreens"][0]["known"], Value::Null);
-    set(&server, &json!({ "port": PORT, "usb": "0000:0000" }));
-    assert_eq!(list()["touchscreens"][0]["known"], true);
+    // Of one that was set up before the numbers were kept, only that it can be read says it.
+    set(&server, &json!({ "port": PORT }));
+    assert_eq!(list()["touchscreens"][0]["known"], Value::Null);
     let mut glass = Glass::open(&server, &key);
     glass.state("connected");
+    assert_eq!(list()["touchscreens"][0]["known"], true);
 
     turn(false);
     // The answer to the save came once it was let go.

@@ -36,7 +36,7 @@ fn only_the_two_numbers_of_a_touchscreen_that_is_there_get_to_the_script() {
         one("c", "5555:0001", true),
         one("d", "5555:0001", false),
     ]);
-    let never = |usb: &str| give_back(&all, usb, |_| panic!("{usb} was run"));
+    let never = |usb: &str| give_back(&all, usb, None, |_| panic!("{usb} was run"));
     for wrong in [
         "",
         ":",
@@ -59,14 +59,20 @@ fn only_the_two_numbers_of_a_touchscreen_that_is_there_get_to_the_script() {
         ..one("a", "1234:ABCD", false)
     }]);
     let goes_on = |_: &str| Ok(Ended::GoesOn);
-    assert_eq!(give_back(&part, "1234:ABCD", goes_on), Ok("goes-on"));
+    assert_eq!(give_back(&part, "1234:ABCD", None, goes_on), Ok("goes-on"));
 
     let mut given = String::new();
     let run = |text: &str| {
         given = text.to_string();
         Ok(Ended::No)
     };
-    assert_eq!(give_back(&all, "222a:0001", run), Ok("no"));
+    // Settings has it done only for what is known to be a touchscreen.
+    let known = |usb: &str| BTreeSet::from([usb.to_string()]);
+    let other = known("5555:0001");
+    let refused = give_back(&all, "222A:0001", Some(&other), |_| panic!("it was run"));
+    assert!(refused.is_err());
+    let own = known("222A:0001");
+    assert_eq!(give_back(&all, "222a:0001", Some(&own), run), Ok("no"));
     let (front, code) = given.rsplit_once(' ').expect("a command");
     assert_eq!(
         front,
@@ -85,7 +91,7 @@ fn only_the_two_numbers_of_a_touchscreen_that_is_there_get_to_the_script() {
     // cmd has the shortest end of all that such a line could go through.
     assert!(given.len() < 8000, "{}", given.len());
 
-    let ends = |code| give_back(&all, "222A:0001", |_| Ok(Ended::With(code)));
+    let ends = |code| give_back(&all, "222A:0001", None, |_| Ok(Ended::With(code)));
     assert_eq!(ends(0), Ok("done"));
     assert!(ends(3).is_err() && ends(1).is_err() && ends(u32::MAX).is_err());
     // What a debug build has in the place of what starts it.

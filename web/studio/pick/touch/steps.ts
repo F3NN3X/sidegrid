@@ -284,9 +284,9 @@ export const kept = ({ step, panel, before, over }: Now, costs = false) =>
 
 /** What is the same about two of them, however the file has it. */
 const alike = (panel: TouchPanel | undefined) => {
-  const { port, usb, turn, flipX = false, points = [] } = panel ?? {};
+  const { port, usb, turn, flipX = false, flipY, points = [] } = panel ?? {};
   const places = points.map(({ touch, at }) => [...touch, ...at].map((n) => n.toFixed(4)));
-  return JSON.stringify([port, turn, flipX, places, ...(usb ? [usb] : [])]);
+  return JSON.stringify([port, turn, flipX, places, ...(usb ? [usb] : []), ...(flipY ? ["flipY"] : [])]);
 };
 
 /** What this PC remembers of a set-up that isn't through. `saved`: what the display has in its settings. */

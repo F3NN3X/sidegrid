@@ -208,7 +208,7 @@ export function SetUp({ own, file, touchscreens, free: others, from, onGiveBack,
         ) : (
           <>
             {step === "points" && <Button onClick={() => setNow(steps.again)}>From the first circle</Button>}
-            {step === "points" && !from && (
+            {step === "points" && from !== "four" && (
               <Button onClick={() => setNow(steps.withoutFour)}>Without these circles</Button>
             )}
             {step === "try" && <Button onClick={() => setNow(steps.pointsAgain)}>Set the four again</Button>}

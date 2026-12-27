@@ -8,11 +8,16 @@ use std::path::Path;
 const FILE: &str = "cache/touchscreens.json";
 const MOST: usize = 200;
 
-/// These are touchscreens. Gives all that are known to be.
-pub fn touchscreens(root: &Path, now: impl IntoIterator<Item = String>) -> BTreeSet<String> {
+/// All that are known to be touchscreens.
+pub fn read(root: &Path) -> BTreeSet<String> {
     let bytes = disk::read(root, &root.join(FILE)).ok().flatten();
     let known = bytes.and_then(|bytes| serde_json::from_slice(&bytes).ok());
-    let mut known: BTreeSet<String> = known.unwrap_or_default();
+    known.unwrap_or_default()
+}
+
+/// These are touchscreens. Gives all that are known to be.
+pub fn touchscreens(root: &Path, now: impl IntoIterator<Item = String>) -> BTreeSet<String> {
+    let mut known = read(root);
     let count = known.len();
     known.extend(now.into_iter().take(MOST.saturating_sub(count)));
     if known.len() > count {

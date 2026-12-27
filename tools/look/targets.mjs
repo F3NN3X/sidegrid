@@ -85,6 +85,7 @@ export async function lookTargets() {
         await page.locator(".name", { hasText: title }).waitFor();
         await page.screenshot({ path: `${OUT}/${name}-${size.width}x${size.height}.png` });
       }
+      await page.locator(".name").waitFor({ state: "detached" });
       for (const [name, { panel, ...show }] of Object.entries(SHOWN)) {
         display.say("setup", { show });
         await page.locator(".targets h1", { hasText: show.say }).waitFor();

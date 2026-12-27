@@ -563,8 +563,30 @@ test("touch by hand, the switch for all of it, the list in Settings, and a displ
   await studio.getByRole("button", { name: "Show its name on it" }).click();
   await expect(glass.locator(".name")).toHaveText("Bar");
   await expect(glass.locator(".name")).toHaveCount(0);
-  await studio.getByRole("button", { name: "Show their names on them" }).click();
+  // A touch ends it, by the mouse as over USB, and nothing else hears of it: neither what is under it nor the server.
+  await glass.evaluate(() => {
+    window.heard = [];
+    for (const name of ["pointerdown", "pointerup", "click"])
+      document.addEventListener(name, () => window.heard.push(name), { capture: true });
+  });
+  const told = [];
+  glass.on("request", (request) => told.push(new URL(request.url()).pathname));
+  const names = studio.getByRole("button", { name: "Show their names on them" });
+  await names.click();
   await expect(glass.locator(".name")).toHaveText("Bar");
+  await glass.mouse.click(300, 200);
+  await expect(glass.locator(".name")).toHaveCount(0, { timeout: 1000 });
+  await names.click();
+  await expect(glass.locator(".name")).toHaveText("Bar");
+  touchedAt([[0.5, 0.5]]);
+  await expect(glass.locator(".name")).toHaveCount(0, { timeout: 2000 });
+  // Until that finger is up too.
+  await glass.waitForTimeout(500);
+  expect(await glass.evaluate(() => window.heard)).toEqual([]);
+  expect(told).not.toContain("/api/touch");
+  await glass.mouse.click(300, 200);
+  await expect.poll(() => glass.evaluate(() => window.heard)).toEqual(["pointerdown", "pointerup", "click"]);
+  await expect.poll(() => told).toContain("/api/touch");
 
   // One that no display has any more can still go back. Something else with that driver is never offered for it.
   await its.getByRole("button", { name: "Take it off “Bar”" }).click();

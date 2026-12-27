@@ -702,10 +702,16 @@ pub async fn all(State(shared): App) -> Answer {
         let found = own.panels.screens.all()?;
         let displays = own.displays.all();
         let is_set_up = |one: &Found| {
-            let panels = displays.iter().map(|display| &display["panel"]);
-            panels
-                .filter(|panel| panel["port"] == one.port)
-                .any(|panel| panel["usb"] == one.usb)
+            displays.iter().any(|display| {
+                let (id, panel) = (display["id"].as_str(), &display["panel"]);
+                // One that was set up before its numbers were kept has said itself what it is, once it is read.
+                let is_read = || {
+                    let how = id.and_then(|id| own.panels.how(id, &one.port));
+                    how.is_some_and(|how| how["state"] == "connected")
+                };
+                panel["port"] == one.port
+                    && (panel["usb"] == one.usb || (panel["usb"].is_null() && is_read()))
+            })
         };
         let is_touch = |one: &&Found| (!one.is_ready && !one.is_part) || is_set_up(one);
         let now = found.iter().filter(is_touch).map(|one| one.usb.clone());

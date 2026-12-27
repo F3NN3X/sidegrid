@@ -104,7 +104,7 @@ Two things a display may do only when you switch them on for it: **Answer coding
 
 ## Which one is which
 
-Press a display, and then **Show its name on it**: its name is there large for 4 seconds, over everything else, also when the display is dark. **Show their names on them**, beside **Displays**, does it on all that are open. It works on a monitor, in Rust Panel, in a browser and on a tablet. It changes nothing else, and rules don't wait because of it. `Ctrl+K` finds both too.
+Press a display, and then **Show its name on it**: its name is there large for 4 seconds, over everything else, also when the display is dark. A touch ends it sooner, and does nothing else. **Show their names on them**, beside **Displays**, does it on all that are open. It works on a monitor, in Rust Panel, in a browser and on a tablet. It changes nothing else, and rules don't wait because of it. `Ctrl+K` finds both too.
 
 ## Swipe and tap
 

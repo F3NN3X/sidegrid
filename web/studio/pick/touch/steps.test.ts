@@ -367,3 +367,14 @@ test("while the settings let nothing be read, the display says so and no touch c
   const { step, say, at } = steps.shown(now, { off: true });
   expect([step === steps.shown(now).step, say, at]).toEqual([false, "Reading touchscreens over USB is off", undefined]);
 });
+
+test("a set-up that was closed doesn't take back what was swapped by hand since", () => {
+  const saved = { port: "one", usb: ONE.usb, turn: 90 as const };
+  const text = steps.remembered(steps.begin(saved, [ONE]), saved);
+  // As they were written before top and bottom counted.
+  expect(JSON.parse(text).saved).toBe(JSON.stringify(["one", 90, false, [], ONE.usb]));
+  expect(steps.isStopped(text, saved)).toBe(true);
+  const swapped = { ...saved, flipY: true };
+  expect(steps.isStopped(text, swapped)).toBe(false);
+  expect(steps.resume(text, swapped, [ONE], [ONE]).panel).toEqual(swapped);
+});
