@@ -933,7 +933,6 @@ fn a_display_on_this_pc_gets_a_key_without_a_code_and_the_key_is_said_once() {
     }
 }
 
-/// Whoever pairs one hasn't touched that file, so they are told which it is and what helps.
 #[test]
 fn a_display_that_is_let_in_again_keeps_its_dots_as_they_were() {
     let server = Server::start("dots");
@@ -947,6 +946,7 @@ fn a_display_that_is_let_in_again_keeps_its_dots_as_they_were() {
     assert!(file.contains("sha256:") && !file.contains("dots"), "{file}");
 }
 
+/// Whoever pairs one hasn't touched that file, so they are told which it is and what helps.
 #[test]
 fn a_display_isnt_paired_over_what_a_later_version_saved() {
     let server = Server::start("later-displays");

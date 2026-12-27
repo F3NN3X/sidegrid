@@ -13,7 +13,7 @@ const withDots =
   (ids: readonly string[]): Change<Displays> =>
   (doc) => ({ ...doc, displays: doc.displays.map((one) => (ids.includes(one.id) ? { ...one, dots: true } : one)) });
 
-/** Says that nobody at a display gets to the other pages, and switches on what leads there. */
+/** Says that nobody at a display gets to all pages with one finger, and switches on what leads there. */
 export function NoWay({ edit: { id, screen, drawn } }: { edit: Editing }) {
   const shown = useDisplays();
   const { file, doc } = useFile("displays");
@@ -24,7 +24,7 @@ export function NoWay({ edit: { id, screen, drawn } }: { edit: Editing }) {
   return (
     <Note>
       <p>
-        {`Nothing leads to the other pages on ${listed.format(stuck.map(({ title }) => title))}: this screen has no rail and no key for them, and page dots are off there.`}
+        {`Not every page is reached with one finger on ${listed.format(stuck.map(({ title }) => title))}: no rail, key or rule leads there, and page dots are off.`}
       </p>
       <Button onClick={() => file.change(withDots(stuck.map((one) => one.id)))}>Turn on page dots and swiping</Button>
     </Note>

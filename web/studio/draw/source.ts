@@ -2,19 +2,15 @@
 // nothing that is drawn in the studio ever sends a command.
 import type { Source, Values, Went } from "../../engine/source.ts";
 import type { Live } from "../../engine/values/live.ts";
-import { frameOf } from "../../screen/frame.ts";
 import { clock, drawnWith } from "../../screen/source.ts";
 import { files } from "../files/use.ts";
 import { theHearing, theLive } from "../live.ts";
 import { ask } from "../server.ts";
 import { isUntold, wonder } from "./around.ts";
 import { withExamples } from "./examples.ts";
+import { framesOf } from "./frames.ts";
 
 const NOTHING = async (): Promise<Went> => ({ isDone: false, why: "Nothing is sent from the studio." });
-
-/** The addresses on the user's own network that web pages may be from, as the settings have them. */
-const listed = () =>
-  (files.open("settings").state().doc?.network?.pages ?? []).flatMap((page) => URL.parse(page)?.origin ?? []);
 
 /** `screen` is the name of the one that is drawn, such as `mine/desk`: its files lie beside it. `hears`: a microphone too, when a card names it. */
 export function sourceOf(screen: string, hears = false): Source {
@@ -29,11 +25,7 @@ export function sourceOf(screen: string, hears = false): Source {
       return with_.file(name, stop);
     },
     wonder,
-    // A stranger's page has no place in the window that has the key: its address is shown, or why no display shows it.
-    frame(address) {
-      const found = frameOf(address, listed(), location);
-      return "why" in found ? found : undefined;
-    },
+    ...framesOf(() => files.open("settings"), location),
     run: NOTHING,
     touch: NOTHING,
     answer: NOTHING,

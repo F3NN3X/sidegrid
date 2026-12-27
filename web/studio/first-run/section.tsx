@@ -99,16 +99,15 @@ export default function FirstRun() {
   const displays = now === "gone" || now === undefined ? undefined : now;
   const kept = stored.doc?.displays ?? [];
   const sizes = monitorsOf(monitors);
-  /** How large one of these is: as its monitor when it is a window, and else as what it shows now is made for. */
+  /** The monitor of this PC that one of these is on, as far as anybody knows. How large another device is nobody does. */
   const sizeOn = (id: string | undefined): Sized | undefined => {
     const own = id && displays?.find((one) => one.id === id);
     if (!own) return undefined;
     const window = kept.find((one) => one.id === id && one.kind === "window");
     // A page is most likely on the monitor whose name it has.
-    const monitor = sizes.find((one) => (window ? monitorOf(window, sizes) === one : one.title === own.title));
-    if (monitor) return monitor;
-    const size = own.screen && around?.screens.get(own.screen)?.doc?.size;
-    return size ? { id: "display", title: own.title, width: size.width, height: size.height } : undefined;
+    return sizes.find((one) =>
+      window ? monitorOf(window, sizes) === one : picked.where === "here" && one.title === own.title,
+    );
   };
   const only = isFirst && displays?.length === 1 ? displays[0] : undefined;
   const onlyWindow = kept.find(({ id, kind }) => id === only?.id && kind === "window");
@@ -191,7 +190,7 @@ export default function FirstRun() {
     if (at === DISPLAY)
       return (
         <Display
-          {...{ chosen, put, displays, display, isOurs, file, target }}
+          {...{ chosen, put, displays, display, isOurs, file, target, sizeOn }}
           holder={isFree ? undefined : holder}
           monitors={sizes}
           others={settings.doc?.network?.others === true}

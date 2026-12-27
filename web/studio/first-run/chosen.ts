@@ -13,7 +13,7 @@ export interface Chosen {
   own: { width: number; height: number };
   /** The display that shows the new screen. Empty: none. Left out: nobody has said. */
   display?: string;
-  /** How large that one is, when it was there before. */
+  /** The monitor that one is on, when it was there before and somebody knows. */
   on?: Sized;
   /** Those whose page was opened from here. */
   ours: readonly string[];

@@ -37,6 +37,8 @@ interface Props {
   display: WireDisplay | undefined;
   /** Its page can be opened from here: it was before, or it was left behind when the first start was cut off. */
   isOurs: boolean;
+  /** How large a display is, when that is known. */
+  sizeOn: (id: string) => Sized | undefined;
   /** Other devices may connect. */
   others: boolean;
   /** The id of the screen, once it is made. */
@@ -44,7 +46,7 @@ interface Props {
 }
 
 export function Display(props: Props) {
-  const { chosen, put, monitors, target, holder, file, displays, display, isOurs, others, made } = props;
+  const { chosen, put, monitors, target, holder, file, displays, display, isOurs, sizeOn, others, made } = props;
   const [isLetting, setLetting] = useState(false);
   const [isBusy, setBusy] = useState(false);
   const [said, setSaid] = useState<string>();
@@ -200,8 +202,8 @@ export function Display(props: Props) {
               { value: "", title: "A new display" },
               ...displays.map(({ id, title }) => ({ value: id, title })),
             ]}
-            // The size of that one comes first.
-            onChange={({ target }) => put({ display: target.value, size: undefined })}
+            // Its own size comes first where that is known. Otherwise what was chosen stays.
+            onChange={({ target: { value } }) => put({ display: value, ...(sizeOn(value) && { size: undefined }) })}
           />
         </Field>
       )}

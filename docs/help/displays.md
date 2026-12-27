@@ -87,7 +87,7 @@ Two things a display may do only when you switch them on for it: **Answer coding
 
 ## Swipe and tap
 
-- One finger that swipes turns the page when **Page dots, and swipe between pages** is on. It is on for each display you add. For one you had before it is as you left it, and Edit says so when a screen on it has pages that nothing leads to.
+- One finger that swipes turns the page when **Page dots, and swipe between pages** is on. It is on for each display you add. For one you had before it is as you left it, and Edit says so when a screen on it has pages that no rail, key or rule leads to.
 - Two fingers that swipe turn it on every display.
 - A tap with three fingers shows at the bottom how touches are read, and hides it again.
 
