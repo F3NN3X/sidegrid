@@ -43,11 +43,14 @@ export const INKS = ["card", ...Object.keys(SURFACES), "chip"].flatMap((place) =
   ["", "-warning", "-danger"].map((alarm) => `--ink-${place}${alarm}`),
 );
 
+/** The contrast such a text gets: a little more than the 4.5 it needs, as a gradient under it is drawn between the colours that were looked at. */
+const INKED = 4.6;
+
 /** A colour from the data for a text, as it can be read wherever it can stand on this card, also in its alarms. Undefined for no colour. */
 export function inked(whole: Whole, palette: Palette, tint: unknown, grounds: Grounds): Rules | undefined {
   const color = tintOf(palette, tint);
   if (!color) return undefined;
-  const on = (under: string[]) => readOnAll({ text: color }, under, 4.5).text ?? color;
+  const on = (under: string[]) => readOnAll({ text: color }, under, INKED).text ?? color;
   const over = (part: string, under: string[]) => behind(whole.styles.get(part)?.box?.fill, under, palette);
   const inks = Object.entries(grounds).flatMap(([state, card]) => {
     const surfaces = Object.entries(SURFACES).map(([place, parts]) => ({

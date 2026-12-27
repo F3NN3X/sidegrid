@@ -159,7 +159,7 @@ export function nudges(colors: Palette): Nudge[] {
  * The text colours that have to move to be read on `background`, and where to. With a need of 3, shapes in the theme's own colour only
  * have to reach 1.4: the number is always written beside them.
  */
-export function readOn(colors: Palette, background: string, need: 3 | 4.5): Palette {
+export function readOn(colors: Palette, background: string, need: number): Palette {
   const to = luminance(background) > 0.18 ? "#000000" : "#ffffff";
   const moved: Palette = {};
   for (const role of READ) {
@@ -174,7 +174,7 @@ export function readOn(colors: Palette, background: string, need: 3 | 4.5): Pale
 }
 
 /** The same for something that is several colours at once: what can be read on each of them, as far as there is such a colour. */
-export function readOnAll(colors: Palette, backgrounds: string[], need: 3 | 4.5): Palette {
+export function readOnAll(colors: Palette, backgrounds: string[], need: number): Palette {
   const moved: Palette = {};
   for (const background of backgrounds) Object.assign(moved, readOn({ ...colors, ...moved }, background, need));
   return moved;

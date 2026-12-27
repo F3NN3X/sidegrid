@@ -3,6 +3,7 @@
   "title": "Chat",
   "about": "The newest messages of your stream chat, with who is who and those that name you picked out.",
   "icon": "chat",
+  "alarms": false,
   "size": {
     "min": {
       "width": 220,
