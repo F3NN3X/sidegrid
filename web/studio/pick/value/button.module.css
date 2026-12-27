@@ -56,5 +56,6 @@
 /* As high however many are found, so it stays on its button. */
 .box {
   display: flex;
+  flex-direction: column;
   height: min(400px, 60vh);
 }

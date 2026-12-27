@@ -25,6 +25,44 @@ fn read(sensors: &[Sensor], memory: &mut Memory, now: Instant, said: &Said) -> V
 }
 
 #[test]
+fn an_adapter_is_found_by_its_name_in_the_list_and_one_that_is_gone_leaves_it_to_auto() {
+    let card = |key: &str, name: &str, moved: f64| {
+        [
+            sensor(
+                &format!("{key}_download_speed"),
+                &format!("{name} Download Speed"),
+                "B/s",
+                moved,
+            ),
+            sensor(
+                &format!("{key}_data_downloaded"),
+                &format!("{name} Data Downloaded"),
+                "B",
+                moved,
+            ),
+        ]
+    };
+    let sensors = [
+        card("nic_a", "Ethernet", 10.0),
+        card("nic_b", "Ethernet", 20.0),
+        card("nic_c", "Wi-Fi", 30.0),
+    ]
+    .concat();
+    let shown = |pick: &str| {
+        let picks = Picks {
+            adapter: Some(pick.into()),
+            ..Picks::default()
+        };
+        let (mut memory, said) = (Memory::default(), Said::default());
+        let out = readings(&sensors, &picks, None, &mut memory, Instant::now(), &said);
+        value(&out, "net.name")
+    };
+    assert_eq!(shown("Ethernet"), "Ethernet");
+    assert_eq!(shown("ethernet (2)"), "Ethernet (2)");
+    assert_eq!(shown("Gone"), "Wi-Fi");
+}
+
+#[test]
 fn a_unit_of_another_kind_is_empty_and_said() {
     let sensors = [
         sensor("a_cpu_total", "A CPU Total", "%", 10.0),

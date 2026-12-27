@@ -78,6 +78,8 @@ export interface Source {
   wonder(name: string): void;
   /** A file by the name a screen, a theme or a widget has for it. Undefined when it isn't there. With `stop` nobody waits for it. */
   file(name: string, stop?: AbortSignal): Promise<Blob | undefined>;
+  /** For what isn't installed or saved: the server fetches no picture from the internet for that, so nothing is wrong when none comes. */
+  isTried?: boolean;
   /** A video by the name a screen has for it, all of it. Undefined when it isn't there. */
   video(name: string, stop: AbortSignal): Promise<Blob | undefined>;
   /**

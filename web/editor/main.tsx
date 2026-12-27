@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "../ui/base.css";
 import { SHUT, type Shut } from "../studio/editor.ts";
+import { Button } from "../ui/button.tsx";
 import { Note } from "../ui/note.tsx";
 import styles from "./gate.module.css";
 import { as, forget, isKey, keptKey, pair } from "./pair.ts";
@@ -38,16 +39,23 @@ interface Agent {
 }
 const isPhone = (navigator as Agent).userAgentData?.mobile ?? /Mobi|Android|iPhone|iPad/.test(navigator.userAgent);
 
-function Phone() {
+/** A tablet can say that it is a PC. Its page knows that there is no mouse, and how large it is: one with a finger alone is asked first. */
+const isTouched =
+  matchMedia("(hover: none) and (pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches;
+const ALL_THE_SAME = "sidegrid-editor-touched";
+
+function Phone({ onGo }: { onGo?: () => void }) {
   return (
     <>
-      <h1>The studio needs a PC</h1>
+      <h1>The studio is made for a larger screen</h1>
       <p>
-        Screens are made with a mouse and a keyboard, and a phone or a tablet has no room for that. It can be a display.
+        Screens are made with a mouse and a keyboard, on a PC. A phone or a tablet is better as a display: it shows a
+        screen, and you use it with your finger.
       </p>
       <p>
         <a href="/">Show a screen here</a>
       </p>
+      {onGo && <Button onClick={onGo}>Open the studio all the same</Button>}
     </>
   );
 }
@@ -146,14 +154,21 @@ function Gate() {
   );
 }
 
-createRoot(document.getElementById("gate") as HTMLElement).render(
-  isPhone ? (
+/** A phone gets no further than this. Whoever has only a finger can go on, and isn't asked again in this tab. */
+function Way() {
+  const [isAsked, setAsked] = useState(isPhone || (isTouched && !sessionStorage.getItem(ALL_THE_SAME)));
+  if (!isAsked) return <Gate />;
+  const go = () => {
+    sessionStorage.setItem(ALL_THE_SAME, "yes");
+    setAsked(false);
+  };
+  return (
     <main className={styles.gate}>
       <div className={styles.card}>
-        <Phone />
+        <Phone onGo={isPhone ? undefined : go} />
       </div>
     </main>
-  ) : (
-    <Gate />
-  ),
-);
+  );
+}
+
+createRoot(document.getElementById("gate") as HTMLElement).render(<Way />);

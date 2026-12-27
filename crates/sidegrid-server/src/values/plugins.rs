@@ -119,7 +119,7 @@ impl Values {
     }
 
     /// The services as they are now, said together with what came before.
-    fn again(&self, held: &mut Held, told: Told, now: Instant) -> Told {
+    pub(super) fn again(&self, held: &mut Held, told: Told, now: Instant) -> Told {
         let services = self.services(held);
         let mut all = held.publish(APP, services, now);
         all.keep.extend(told.keep);

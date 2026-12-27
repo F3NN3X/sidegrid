@@ -4,6 +4,7 @@ import { Icon } from "../../../ui/icon.tsx";
 import { Pop } from "../../../ui/pop.tsx";
 import styles from "./button.module.css";
 import { find, type Only } from "./found.ts";
+import { Hidden } from "./hidden.tsx";
 import { ValueList } from "./list.tsx";
 import { useNameOf, useValues } from "./now.ts";
 
@@ -41,6 +42,7 @@ function ValuePop({ by, chosen, only, none, onChoose, onClose }: ListProps) {
             onChoose(value?.id ?? "");
           }}
         />
+        <Hidden />
       </div>
     </Pop>
   );

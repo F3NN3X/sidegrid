@@ -11,10 +11,10 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, Url, WebviewWindow};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_PROCESS_FAILED_KIND, COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
-    COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED, ICoreWebView2,
+    COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED, ICoreWebView2, ICoreWebView2_6,
 };
 use webview2_com::{ProcessFailedEventHandler, SourceChangedEventHandler, take_pwstr};
-use windows_core::PWSTR;
+use windows_core::{Interface, PWSTR};
 
 /// So often within this time a window comes back. The next time it stays away.
 const TIMES: usize = 2;
@@ -111,6 +111,28 @@ pub fn watch(window: &WebviewWindow) {
     });
     if let Err(e) = asked {
         log::say(&format!("the web engine can't be watched: {e}"));
+    }
+}
+
+/// Shows the engine's own list of what it runs: each window and page with its memory and processor. It is a window of the engine.
+#[tauri::command]
+pub fn open_tasks(window: WebviewWindow) {
+    let asked = window.with_webview(|webview| {
+        // SAFETY: the engine is alive while Tauri shows it to us.
+        let done = unsafe {
+            let core = webview.controller().CoreWebView2();
+            core.and_then(|core| core.cast::<ICoreWebView2_6>()?.OpenTaskManagerWindow())
+        };
+        if let Err(e) = done {
+            log::say(&format!(
+                "the web engine's task manager can't be opened: {e}"
+            ));
+        }
+    });
+    if let Err(e) = asked {
+        log::say(&format!(
+            "the web engine's task manager can't be opened: {e}"
+        ));
     }
 }
 

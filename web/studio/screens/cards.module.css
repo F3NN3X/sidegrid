@@ -49,9 +49,10 @@
   margin-top: 16px;
 }
 
+/* All are of one size, which stays when the details take some of the room: only how many there are beside each other changes. */
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  grid-template-columns: repeat(auto-fill, min(100%, 260px));
   gap: 20px;
   align-items: start;
 }

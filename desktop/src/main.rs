@@ -132,6 +132,7 @@ fn main() -> ExitCode {
             windows::open_first_start,
             windows::settings_changed,
             windows::open_tools,
+            engine::open_tasks,
             windows::restart_server,
             displays::number_monitors,
             browser::open_folder,
@@ -256,6 +257,7 @@ fn a_page_only_calls_what_its_window_may() {
         "set_terminal",
         "open_first_start",
         "open_tools",
+        "open_tasks",
         "restart_server",
         "open_folder",
     ];
@@ -352,6 +354,7 @@ fn a_page_only_calls_what_its_window_may() {
         "restart_server",
         "settings_changed",
         "open_tools",
+        "open_tasks",
         "closing",
     ] {
         assert!(!may("rescue", HELPS, cmd), "{cmd}");

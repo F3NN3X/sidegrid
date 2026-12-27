@@ -164,6 +164,7 @@ const WORDS: Record<string, string[]> = {
   icon: ["mouse", "keyboard", "headset", "game", "mic", "phone", "battery"],
   ip4: ["192.0.2.14", "192.0.2.131"],
   ip6: ["2001:db8::14", "2001:db8::a3"],
+  front: ["Harbour Editor"],
   text: ["Good evening", "That was close", "What is this song?", "See you tomorrow, and thanks for the stream"],
 };
 /** Lists whose names are nothing like others. */

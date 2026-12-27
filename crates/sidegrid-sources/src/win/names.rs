@@ -128,7 +128,7 @@ fn read_description(path: &str) -> Option<String> {
 }
 
 /// The file's name without `.exe`, as it is.
-fn stem(path: &str) -> String {
+pub(super) fn stem(path: &str) -> String {
     let name = path.rsplit(['\\', '/']).next().unwrap_or(path);
     name.strip_suffix(".exe")
         .or_else(|| name.strip_suffix(".EXE"))

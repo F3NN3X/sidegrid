@@ -65,6 +65,7 @@ export const openFirstStart = () => (inApp ? call("open_first_start") : window.o
 export const settingsChanged = () => call("settings_changed");
 /** The browser's own tools for the studio. The app opens them only while the settings want more written down. */
 export const openTools = () => call("open_tools");
+export const openTasks = () => call("open_tasks");
 export const restartServer = () => call("restart_server");
 /** Whether the `sidegrid` command is in the terminal. Null for a copy that has none to put there. */
 export const readTerminal = async () => ((await call("terminal")) ?? null) as boolean | null;

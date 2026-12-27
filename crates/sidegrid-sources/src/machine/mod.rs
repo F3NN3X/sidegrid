@@ -1,5 +1,6 @@
 //! What only Windows knows about this PC: how long it has been on, its network cards, its main display, and the programs that use
-//! the most. The calls are made on threads that may wait (`win/system.rs`), and what they say is turned into values here.
+//! the most and which of them is in front. The calls are made on threads that may wait (`win/system.rs`), and what they say is turned into values here.
+pub mod front;
 mod programs;
 #[cfg(test)]
 mod tests;
@@ -8,6 +9,7 @@ use crate::blocking::Calls;
 use crate::host::{Context, Run, Source};
 use crate::reading::{Reading, State};
 use crate::ticker::every;
+use front::Front;
 use programs::Sampler;
 use serde_json::{Value, json};
 use std::sync::Arc;
@@ -15,13 +17,14 @@ use std::time::Duration;
 use tokio::time::Instant;
 
 /// Every name this source publishes. No other source publishes one of them.
-pub const NAMES: [&str; 8] = [
+pub const NAMES: [&str; 9] = [
     "pc.uptime",
     "net.cards",
     "net.kind",
     "programs",
     "programs.count",
     "programs.threads",
+    "programs.front",
     "display.size",
     "display.hz",
 ];
@@ -33,6 +36,8 @@ const NETWORK_EVERY: Duration = Duration::from_secs(3);
 /// What was read last is still said for this long when a look fails; then it is empty.
 const LAST_GOOD: Duration = Duration::from_secs(60);
 const PROGRAMS_EVERY: Duration = Duration::from_secs(2);
+/// Another program in front is said at once; the one that is there is said again this often, while somebody wants it.
+const FRONT_EVERY: Duration = Duration::from_secs(3);
 const COUNTS_EVERY: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -92,6 +97,10 @@ pub trait Pc: Send + Sync + 'static {
     fn processes(&self) -> Option<Vec<Process>>;
     /// What a program is called, and where its file is when that is known, by one of its processes.
     fn identify(&self, process: &Process) -> (String, Option<String>);
+    /// Follows which program is in front. None when that can't be.
+    fn front(&self) -> Option<Front> {
+        None
+    }
     /// How many processors the PC has, in all its groups.
     fn cores(&self) -> f64 {
         std::thread::available_parallelism().map_or(1.0, |n| n.get() as f64)
@@ -167,6 +176,8 @@ impl<P: Pc> Source for Machine<P> {
                 every(NETWORK_EVERY),
                 every(PROGRAMS_EVERY),
             );
+            let mut fronts = every(FRONT_EVERY);
+            let mut front: Option<Front> = None;
             let mut sampler = Sampler::default();
             // What was read last, and when.
             let mut cards: Option<(Vec<Card>, Instant)> = None;
@@ -270,6 +281,25 @@ impl<P: Pc> Source for Machine<P> {
                         }
                         context.publish(readings);
                     }
+                    _ = fronts.tick() => {
+                        if !context.wanted("programs.front") {
+                            // Nobody listens to Windows any more either.
+                            if front.take().is_some() {
+                                context.publish(vec![Reading::empty("programs.front")]);
+                            }
+                            continue;
+                        }
+                        // The listening can end by itself, and is begun again then.
+                        if front.as_ref().is_none_or(|front| front.now.has_changed().is_err()) {
+                            front = self.pc.front();
+                        }
+                        say_front(context, &mut front);
+                    }
+                    () = front::moved(&mut front) => {
+                        say_front(context, &mut front);
+                        // When nobody says it any more, the next look begins again.
+                        front.take_if(|front| front.now.has_changed().is_err());
+                    }
                     on = context.pause(Duration::from_secs(3600)) => {
                         if !on {
                             return Ok(());
@@ -279,6 +309,13 @@ impl<P: Pc> Source for Machine<P> {
                 set_waiting(context, &mut waiting, !call_ok);
             }
         })
+    }
+}
+
+fn say_front(context: &Context, front: &mut Option<Front>) {
+    if let Some(front) = front {
+        let name = front.now.borrow_and_update().clone();
+        context.publish(vec![Reading::new("programs.front", name)]);
     }
 }
 

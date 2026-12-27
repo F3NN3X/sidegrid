@@ -1,6 +1,7 @@
+/* All are of one size, which stays when the details take some of the room: only how many there are beside each other changes. */
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  grid-template-columns: repeat(auto-fill, min(100%, 160px));
   gap: 12px;
   margin: 0;
   padding: 0;
@@ -8,7 +9,7 @@
 }
 
 .wide {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  grid-template-columns: repeat(auto-fill, min(100%, 240px));
   align-items: start;
 }
 
