@@ -148,7 +148,7 @@ export function ResizeScreen({ id, widgets, shownOn, first, onClose, onDone }: P
           <p>
             {how === "keep"
               ? "Each has the same cells as now, and those are larger or smaller."
-              : "They get new places and sizes that suit the new shape, and none is left out."}
+              : "They get new places and sizes where the new shape asks for it, and none is left out."}
           </p>
         </div>
         {said && <Note kind="alert">{said}</Note>}
