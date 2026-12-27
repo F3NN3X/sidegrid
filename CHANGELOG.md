@@ -1,6 +1,6 @@
 # What is new in Sidegrid
 
-## Next
+## 2026.1227.3-beta.1, 27 December 2026
 
 - A screen you have can get another size: Screens, press the screen, "Change the size…". It is also in the menu of its card, and in Edit under "Look at it in another size". Choose a monitor or type a size, and see each page as it will be before you change it. The displays that show it go on showing it, and Undo in Edit takes it back.
 
