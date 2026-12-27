@@ -22,29 +22,49 @@ To leave a page without all of this, go to **Page**, press beside the widgets, a
 
 Most screens that are ready to start with have a rail already. Press it in [Edit](studio:edit), also while you change a page: a press on one of its keys opens that key, and a press beside them opens the whole rail. **What is on it** lists its keys in their order, from the top or from the left. The arrows move one, the cross takes it away, and a press opens it. The arrow over what is open goes back to the list.
 
-- **The pages** has a key for each page under it, and a new page gets its own by itself. The eye leaves a page off the rail. The arrows move the page itself, so also in the row over the canvas. Open a page for its name, its icon and its mark, and **The pages** for how all of their keys look. A page without a key is still there: a swipe comes to it, and so do **Next page** and **Previous page** of a key or a remote.
+- **The pages** has a key for each page under it, and a new page gets its own by itself. Of a [group](#groups-of-pages) only the first page has one. The eye leaves a page off the rail. The arrows move the page itself, so also in the row over the canvas. Open a page for its name, its icon and its mark, and **The pages** for how all of their keys look. A page without a key is still there: a swipe comes to it, and so do **Next page** and **Previous page** of a key or a remote.
 - **Add to the rail** has the rest: a key of your own, a small widget, a space, and keys that are ready to use.
 - **A space** pushes what comes after it to the other end.
 
 A key has a name, an icon, and what it does **When tapped** and **When held**. Under **A mark while** you choose when it has a dot, such as while the page is locked. With **Half as wide** two keys that follow each other stand side by side, and one alone is in the middle. On a rail that is narrower than about 100 px a finger couldn't tell them apart, so there they stand under each other.
 
-## Pages that belong together
+## Groups of pages
 
-A page can belong to another one, such as a mixer and the microphones to a page for the sound.
+A group is a page with others under it, such as Homelab with Servers and Storage. On the page rail it has one key, and keys of its own switch between its pages.
 
-1. Go to the page in [Edit](studio:edit), and press beside its widgets.
-2. Under **Belongs to**, choose the page it goes with. **None** takes it back.
+In the row of pages in [Edit](studio:edit), pull a page onto another one. The two are a group now, and the keys to switch between them come by themselves, on the edge opposite your rail.
 
-It then has no key among the pages on the page rail, and the key of the page it belongs to stays marked while it is shown. It stands right behind that page, so a swipe, **Next page** and **Previous page** come to it from there. In the lists of pages it stands a step in. Where one page is moved, those that belong to it go along.
+A note under the row says where the keys are. There you choose another edge, or **No keys**. `Ctrl+Z` takes the group and its keys back in one step.
 
-There is one step only: a page that others belong to can't belong to another one. When the page over it is removed, it stays, and stands by itself again.
+### Put more pages in it
+
+- Pull a page anywhere into the group. Pulled out of it, the page stands by itself again.
+- For several at once, press the right mouse button on a page, choose **Put in a group…**, and tick them.
+- **New page in this group**, in the same menu, makes an empty one there.
+- Without a mouse, `Ctrl+K` finds the same.
+
+While you pull, a line shows that the page comes between two others, and a frame that it comes into a group. A few words at the pointer say the same.
+
+### Change the group
+
+Press its first page, and then beside the widgets. Under **Pages of the group** you move them, take one out, add more, and choose where the keys are. The eye leaves a page off the group's keys. **Change these keys** opens the rail they are on.
+
+- The first page gives the group its name and its key on the page rail. That key stays marked while any page of the group is shown.
+- A page you put in a group has its key there, also when it was hidden before. When you take it out, it has a key on the page rail again.
+- The pages stand behind the first one, so a swipe, **Next page** and **Previous page** come to them from there. Where the first page is moved, they go along.
+- There is one step only. When you put the first page of a group into another group, all of its pages come along.
+- When the first page is removed, the others stay, and stand by themselves again.
+
+The keys come once, and are for all groups of the screen. When something is pinned opposite your rail already, they come to an edge that is free, and the note says so. With **No keys** they are hidden and don't come again by themselves, until you choose an edge.
 
 ## A second rail
+
+The keys of the groups are on a rail like any other, and you can also begin one yourself, such as with keys of your own.
 
 1. Press **Pinned**, then **Add**, and then **Second rail**. It is there once the screen has a rail, and comes to the edge opposite that.
 2. Choose what it begins with.
 
-- **The pages that belong together** has a key for the page that is shown and for each it belongs with. On a page that belongs with none, a rail with nothing else on it isn't there, and the page has its room.
+- **The pages of the group** has a key for each page of the group that is shown. On a page in no group, a rail with nothing else on it isn't there, and the page has its room.
 - **Keys of my own** begins with three keys, which you can change.
 - **Empty** begins with one key.
 

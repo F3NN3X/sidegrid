@@ -51,6 +51,8 @@ A **locked** widget isn't moved by accident. A **hidden** one is on no display, 
 
 At the top are the pages of the screen. The plus beside them adds one, and the button after it shows them all. Press a page to go to it: then `F2` renames it, and `Ctrl+←` and `Ctrl+→` move it among the others. The right mouse button on it has the rest.
 
+Pull a page between two others to move it, or onto one to make a group: a page with others under it, and keys to switch between them. See [Groups of pages](pinned.md#groups-of-pages).
+
 What is there on every page, such as the page rail, is under **Pinned** beside them: see [What stays on every page](pinned.md).
 
 [Rules](sidegrid.md#rules) say which page is shown by itself, and when.

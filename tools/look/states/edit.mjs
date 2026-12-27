@@ -274,6 +274,21 @@ const together = screen(
     ],
   },
 );
+/** Pages that are in no group yet: one screen for each picture that makes one. */
+const homelab = (title, pinned = []) =>
+  screen(
+    title,
+    [
+      main,
+      ...["Homelab", "Servers", "Storage", "Network"].map((title, i) => ({
+        id: title.toLowerCase(),
+        title,
+        icon: ["home", "server", "disk", "network"][i],
+        cards: [{ id: `clock-${i}`, widget: "sidegrid/clock", at: [0, 0, 6, 12] }],
+      })),
+    ],
+    { pinned: [{ id: "rail", edge: "left", size: 80, rail: [{ pages: true, labels: true }] }, ...pinned] },
+  );
 const layers = {
   "screens/rooms": together,
   "screens/rails": railed,
@@ -399,6 +414,23 @@ const pagesDrawn = async (p) => {
     return seen.every((one) => one.querySelector("[aria-hidden=true]")?.firstElementChild);
   });
   await p.waitForTimeout(700);
+};
+const tab = (id) => `nav [data-page="${id}"]`;
+/** Pulls a page in the row over the canvas onto another one, or to that place of it, and holds it there. */
+const pullTab = (from, to, at) => async (p) => {
+  await rest(p);
+  await p.locator(tab(from)).hover();
+  await p.mouse.down();
+  // In a narrow window the row goes on under the pointer first, and what is aimed at comes into sight by that.
+  for (let i = 0; i < 2; i++) await p.mouse.move(...(await middleOf(p, tab(to), at)), { steps: 4 });
+  await p.locator("[data-pull-hint]").waitFor();
+};
+/** The second window finds it made: there the note isn't there any more. */
+const madeGroup = (page, onto) => async (p) => {
+  if ((await p.getByRole("group", { name: /^Group / }).count()) > 0) return;
+  await pullTab(page, onto)(p);
+  await p.mouse.up();
+  await p.getByRole("region", { name: "Keys of the group" }).waitFor();
 };
 const none = { widgets: [], themes: [], screens: [], commands: [], units: {}, scripts: false };
 
@@ -778,6 +810,80 @@ export const states = [
   { name: "rooms", at: "edit/rooms/mixer", until: drawn },
   { name: "rooms-over", at: "edit/rooms/sound", until: drawn },
   { name: "rooms-all", at: "edit/rooms/mixer", until: drawn, open: pagesDrawn },
+  {
+    name: "group-onto",
+    at: "edit/homelab/homelab",
+    files: {
+      "screens/homelab": homelab("Homelab"),
+      "screens/homelab-came": homelab("Homelab two"),
+      "screens/homelab-taken": homelab("Homelab three", [
+        { id: "agents", widget: "sidegrid/agents", edge: "right", size: 260 },
+      ]),
+    },
+    until: drawn,
+    open: pullTab("servers", "homelab"),
+  },
+  { name: "group-between", at: "edit/homelab/homelab", until: drawn, open: pullTab("network", "servers", [0.05, 0.5]) },
+  { name: "group-into", at: "edit/rooms/main", until: drawn, open: pullTab("games", "mixer", [0.8, 0.5]) },
+  { name: "group-out", at: "edit/rooms/mixer", until: drawn, open: pullTab("mixer", "main", [0.1, 0.5]) },
+  { name: "group-came", at: "edit/homelab-came/homelab", until: drawn, act: madeGroup("servers", "homelab") },
+  {
+    name: "group-all-came",
+    at: "edit/homelab-all/homelab",
+    files: { "screens/homelab-all": homelab("Homelab four") },
+    until: drawn,
+    async act(p) {
+      await pagesDrawn(p);
+      if ((await p.locator("[data-grouped]").count()) > 0) return;
+      await p.locator(pageTile("servers")).hover();
+      await p.mouse.down();
+      await p.mouse.move(...(await middleOf(p, pageTile("homelab"))), { steps: 4 });
+      await p.mouse.up();
+      await p.getByRole("region", { name: "Keys of the group" }).waitFor();
+    },
+  },
+  { name: "group-taken", at: "edit/homelab-taken/homelab", until: drawn, act: madeGroup("servers", "homelab") },
+  {
+    name: "group-choose",
+    at: "edit/homelab/homelab",
+    until: drawn,
+    act: async (p) => {
+      await p.locator(tab("homelab")).click({ button: "right" });
+      await item(p, "Put in a group…").click();
+      for (const name of ["Servers", "Storage"]) await p.getByRole("checkbox", { name }).check();
+    },
+  },
+  {
+    name: "group-choose-more",
+    at: "edit/rooms/main",
+    until: drawn,
+    act: async (p) => {
+      await p.locator(tab("games")).click({ button: "right" });
+      await item(p, "Put in a group…").click();
+    },
+  },
+  {
+    name: "group-menu",
+    at: "edit/rooms/mixer",
+    until: drawn,
+    open: async (p) => {
+      await rest(p);
+      await p.locator(tab("mixer")).click({ button: "right" });
+    },
+  },
+  {
+    name: "group-all-into",
+    at: "edit/rooms/mixer",
+    until: drawn,
+    async open(p) {
+      // Else it would be let go there.
+      if (await p.locator("[data-pull-hint]").isVisible()) await p.keyboard.press("Escape");
+      await pagesDrawn(p);
+      await p.locator(pageTile("games")).hover();
+      await p.mouse.down();
+      await p.mouse.move(...(await middleOf(p, pageTile("sound"))), { steps: 4 });
+    },
+  },
   { name: "rooms-list", at: "edit/rooms/mixer/pinned", until: drawn, open: chooseAll("rail") },
   { name: "rooms-look", at: "edit/rooms/mixer/pinned", until: drawn, open: chooseAll("second") },
   {
@@ -791,7 +897,7 @@ export const states = [
       await p.waitForTimeout(800);
     },
   },
-  { name: "rooms-pages", at: "edit/rooms/mixer/pinned", until: drawn, open: onRail("second", "Pages that") },
+  { name: "rooms-pages", at: "edit/rooms/mixer/pinned", until: drawn, open: onRail("second", "Pages of") },
   { name: "rooms-half", at: "edit/rooms/mixer/pinned", until: drawn, open: onRail("second", "Lock") },
   {
     name: "rooms-none",

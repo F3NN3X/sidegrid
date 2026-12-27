@@ -52,7 +52,8 @@ export const listed = (pages: readonly Page[], under?: string): Page[] =>
   pages.filter((page) => pageOver(page, pages)?.id === under);
 
 /** Each page with those under it right behind it. Without any it is the order they had. */
-const inGroups = (pages: readonly Page[]): Page[] => listed(pages).flatMap((top) => [top, ...pagesUnder(top, pages)]);
+export const inGroups = (pages: readonly Page[]): Page[] =>
+  listed(pages).flatMap((top) => [top, ...pagesUnder(top, pages)]);
 
 /** Among those it stands with: the pages under the same one, or those under none, which take theirs along. */
 export const movePage =
