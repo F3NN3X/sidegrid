@@ -37,6 +37,15 @@
   min-width: 0;
 }
 
+/* Only a browser can be so narrow. What has no room is scrolled to, and never lies under what comes after it. */
+@media (max-width: 759px) {
+  .own {
+    align-self: stretch;
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+}
+
 .own > h1 {
   overflow: hidden;
   font-size: 14px;

@@ -8,6 +8,7 @@ import { theHearing, theLive } from "../live.ts";
 import { ask } from "../server.ts";
 import { isUntold, wonder } from "./around.ts";
 import { withExamples } from "./examples.ts";
+import { framesOf } from "./frames.ts";
 
 const NOTHING = async (): Promise<Went> => ({ isDone: false, why: "Nothing is sent from the studio." });
 
@@ -24,8 +25,7 @@ export function sourceOf(screen: string, hears = false): Source {
       return with_.file(name, stop);
     },
     wonder,
-    // A stranger's page has no place in the window that has the key: its address is shown.
-    frame: () => undefined,
+    ...framesOf(() => files.open("settings"), location),
     run: NOTHING,
     touch: NOTHING,
     answer: NOTHING,

@@ -3,14 +3,13 @@ import type { WireMarketPackage } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
 import { Note } from "../../../ui/note.tsx";
+import { useWhen } from "../../draw/when.ts";
 import { priceOf } from "../words.ts";
 import styles from "./account.module.css";
 import type { Account } from "./use-account.ts";
 
 /** Where the user takes a sign-in back on Themely. */
 const APPS = "https://themely.dev/account/settings/security";
-
-const clock = new Intl.DateTimeFormat(undefined, { timeStyle: "short" });
 
 /** The button for it in the corner of the Marketplace. */
 export function AccountButton({ account: { now }, onOpen }: { account: Account; onOpen: () => void }) {
@@ -40,6 +39,7 @@ interface Props {
 
 /** Signing in to Themely with a code, what Sidegrid sees of the account, what it bought, and signing out. */
 export function AccountDialog({ account, wanted, packages, onGet, onShow, onClose }: Props) {
+  const when = useWhen();
   const { now, said, isBusy, signIn, signOut, look, buy } = account;
   const [isLeft, setLeft] = useState(false);
   const [isLeaving, setLeaving] = useState(false);
@@ -81,7 +81,7 @@ export function AccountDialog({ account, wanted, packages, onGet, onShow, onClos
           </strong>
           <p>
             The page is <span data-copy>{waits.page.replace(/^https:\/\//, "")}</span>. The code is good until{" "}
-            {clock.format(waits.until)}. When you have said yes there, it goes on here by itself.
+            {when(waits.until, "time")}. When you have said yes there, it goes on here by itself.
           </p>
           <div>
             <Button disabled={isBusy} onClick={begin}>

@@ -1,4 +1,6 @@
-//! The time as it is written in names and answers, always in UTC.
+//! The time as it is written in names and answers. It is UTC, but for what people read: the names of backups and the lines of the logs have
+//! the time of this PC.
+use crate::pc::local_time;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub fn now() -> u64 {
@@ -32,6 +34,93 @@ fn parts(seconds: u64) -> [u64; 6] {
     let rest = seconds % 86_400;
     let year = year + era * 400 + next;
     [year, month, date, rest / 3600, rest / 60 % 60, rest % 60]
+}
+
+/// The other way round.
+fn seconds([year, month, date, hour, minute, second]: [u64; 6]) -> u64 {
+    let (year, month) = if month > 2 {
+        (year, month - 3)
+    } else {
+        (year.saturating_sub(1), month + 9)
+    };
+    let days = 365 * year + year / 4 - year / 100 + year / 400 + (153 * month + 2) / 5 + date;
+    // Counted as above, where the first day of a month is 1.
+    let days = days.saturating_sub(719_469);
+    days * 86_400 + hour * 3600 + minute * 60 + second
+}
+
+/// So many seconds the clock of this PC is ahead of UTC at that moment.
+fn ahead(at: u64) -> i64 {
+    let own = local_time::here(parts(at)).map_or(at, seconds);
+    own.cast_signed() - at.cast_signed()
+}
+
+/// For the name of a file that the user sees: as [`stamp`], by the clock of this PC.
+pub fn stamp_here(at: u64) -> String {
+    stamp(at.saturating_add_signed(ahead(at)))
+}
+
+/// When a file was made that has such a name, for an answer. Names of versions before 2026.1227 are in UTC. `written` is when the file itself
+/// was: whichever of the two is nearer to it is meant.
+pub fn iso_of_file(stamp: &str, written: u64) -> String {
+    match read(stamp) {
+        Some(named) => iso(meant(named, written, ahead(written))),
+        None => iso(written),
+    }
+}
+
+fn meant(named: u64, written: u64, ahead: i64) -> u64 {
+    let here = named.saturating_add_signed(-ahead);
+    if here.abs_diff(written) < named.abs_diff(written) {
+        here
+    } else {
+        named
+    }
+}
+
+/// The seconds a [`stamp`] stands for, with or without a number after it.
+fn read(stamp: &str) -> Option<u64> {
+    let part = |from: usize, to: usize| stamp.get(from..to)?.parse::<u64>().ok();
+    Some(seconds([
+        part(0, 4)?,
+        part(4, 6)?,
+        part(6, 8)?,
+        part(9, 11)?,
+        part(11, 13)?,
+        part(13, 15)?,
+    ]))
+}
+
+/// For a line of a log, such as 2026-01-31T19:30:00+01:00: by the clock of this PC, and how far that is ahead.
+pub fn iso_here(at: u64) -> String {
+    let ahead = ahead(at);
+    let own = iso(at.saturating_add_signed(ahead));
+    let sign = if ahead < 0 { '-' } else { '+' };
+    let minutes = ahead.unsigned_abs() / 60;
+    let (hours, minutes) = (minutes / 60, minutes % 60);
+    format!("{}{sign}{hours:02}:{minutes:02}", own.trim_end_matches('Z'))
+}
+
+/// The same moment as [`iso`] writes it, also of a line that has it so already. None: it is no time.
+pub fn utc_of(text: &str) -> Option<String> {
+    if is_iso(text) {
+        return Some(text.into());
+    }
+    let (own, zone) = text.split_at_checked(19)?;
+    let own = format!("{own}Z");
+    let (hours, minutes) = zone.get(1..)?.split_once(':')?;
+    let digits = |n: &str| n.len() == 2 && n.bytes().all(|b| b.is_ascii_digit());
+    if !is_iso(&own) || !digits(hours) || !digits(minutes) {
+        return None;
+    }
+    let by = hours.parse::<i64>().ok()? * 3600 + minutes.parse::<i64>().ok()? * 60;
+    let by = match zone.as_bytes()[0] {
+        b'+' => -by,
+        b'-' => by,
+        _ => return None,
+    };
+    let stamp: String = own.chars().filter(|c| !matches!(c, '-' | ':')).collect();
+    Some(iso(read(&stamp)?.saturating_add_signed(by)))
 }
 
 /// For the name of a file or folder, such as 20260131-183000. In the order of time when sorted by name.
@@ -69,20 +158,6 @@ pub fn is_iso(text: &str) -> bool {
     text.len() == shape.len() && text.bytes().zip(shape).all(fits)
 }
 
-/// The same for a [`stamp`], with or without a number after it.
-pub fn iso_of(stamp: &str) -> String {
-    let part = |from: usize, to: usize| stamp.get(from..to).unwrap_or_default();
-    format!(
-        "{}-{}-{}T{}:{}:{}Z",
-        part(0, 4),
-        part(4, 6),
-        part(6, 8),
-        part(9, 11),
-        part(11, 13),
-        part(13, 15)
-    )
-}
-
 #[cfg(test)]
 mod tests {
     #[test]
@@ -91,6 +166,36 @@ mod tests {
         assert_eq!(super::iso(1_709_164_800), "2024-02-29T00:00:00Z");
         assert_eq!(super::stamp(1_709_251_199), "20240229-235959");
         assert_eq!(super::stamp(1_709_251_200), "20240301-000000");
-        assert_eq!(super::iso_of("20240229-235959"), "2024-02-29T23:59:59Z");
+        for at in [0, 951_782_399, 951_868_800, 1_709_251_199, 1_798_329_600] {
+            assert_eq!(super::read(&super::stamp(at)), Some(at));
+        }
+    }
+
+    #[test]
+    fn a_name_in_utc_still_says_when_its_file_was_made() {
+        // Written at 23:42:58 in UTC, and named four seconds after.
+        let written = super::read("20261226-234258").expect("a time");
+        let made = written + 4;
+        for ahead in [3600, -18_000, 20_700, 0] {
+            let here = made.saturating_add_signed(ahead);
+            assert_eq!(super::meant(made, written, ahead), made, "in UTC, {ahead}");
+            assert_eq!(super::meant(here, written, ahead), made, "as here, {ahead}");
+        }
+    }
+
+    #[test]
+    fn a_line_of_a_log_is_the_same_moment_whatever_zone_it_was_written_in() {
+        let utc = "2026-12-26T23:43:02Z";
+        for line in [
+            utc,
+            "2026-12-27T00:43:02+01:00",
+            "2026-12-26T19:13:02-04:30",
+        ] {
+            assert_eq!(super::utc_of(line).as_deref(), Some(utc));
+        }
+        assert_eq!(super::utc_of("2026-12-27T00:43:02 01:00"), None);
+        assert_eq!(super::utc_of("yesterday"), None);
+        let at = super::read("20261226-234302").expect("a time");
+        assert_eq!(super::utc_of(&super::iso_here(at)).as_deref(), Some(utc));
     }
 }

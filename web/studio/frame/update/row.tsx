@@ -2,12 +2,11 @@ import { useState } from "react";
 import { Button } from "../../../ui/button.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { Row, Rows } from "../../../ui/rows.tsx";
+import { useWhen, type When } from "../../draw/when.ts";
 import { UpdateQuestion } from "./question.tsx";
 import { lookForUpdate, type Update, useUpdate } from "./state.ts";
 
-const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-
-function about({ installed, doing, found, looked, silence, channel, percent }: Update): string {
+function about({ installed, doing, found, looked, silence, channel, percent }: Update, when: When): string {
   if (!installed) return "This copy wasn't put here by the installer, so it isn't updated.";
   if (doing === "looking") return "Looking for a newer one…";
   if (found) {
@@ -17,7 +16,7 @@ function about({ installed, doing, found, looked, silence, channel, percent }: U
   }
   if (silence === "no-list")
     return `Nobody names a ${channel === "beta" ? "beta" : "finished version"} now. There may be none yet.`;
-  const at = looked && when.format(new Date(looked));
+  const at = looked && when(looked);
   if (silence) return at ? `It was the newest on ${at}. Nobody has answered since.` : "Nobody has answered yet.";
   return at ? `This is the newest. Looked ${at}.` : "Nobody has looked for a newer one yet.";
 }
@@ -25,6 +24,7 @@ function about({ installed, doing, found, looked, silence, channel, percent }: U
 /** Which version this is and whether there is a newer one, with what leads to it. Nothing in a browser. */
 export function UpdateRow({ label }: { label: string }) {
   const update = useUpdate();
+  const when = useWhen();
   const [isAsking, setAsking] = useState(false);
   if (!update) return null;
   const { installed, version, found, looked, silence, doing, wrong } = update;
@@ -44,7 +44,12 @@ export function UpdateRow({ label }: { label: string }) {
   return (
     <>
       <Rows label={label}>
-        <Row state={isNewest ? "ok" : "none"} title={`Version ${version}`} about={about(update)} actions={actions} />
+        <Row
+          state={isNewest ? "ok" : "none"}
+          title={`Version ${version}`}
+          about={about(update, when)}
+          actions={actions}
+        />
       </Rows>
       {wrong && !isAsking && (
         <Note kind="alert">

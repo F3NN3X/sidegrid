@@ -42,7 +42,7 @@ The icons on the left are the sections of the studio.
 
 ## Rules
 
-A rule for a page shows it by itself for as long as something is so, such as a page for games while a game runs. You find them under [Rules › Pages](studio:rules/pages), and those of one page beside that page in Edit.
+A rule for a page shows it by itself for as long as something is so, such as a page for games while a game runs. You find them under [Rules › Pages](studio:rules/pages), where you choose on the left which screen they are for, and those of one page beside that page in Edit.
 
 1. Press **New rule**.
 2. Under **When**, choose a value and what it has to be.

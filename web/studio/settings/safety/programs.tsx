@@ -1,4 +1,5 @@
 // Safety's part about programs: which ones a key may start, and what was started.
+
 import { useRef, useState } from "react";
 import type { Program, WireStart } from "../../../formats/types.ts";
 import { Ask } from "../../../ui/ask.tsx";
@@ -6,6 +7,7 @@ import { Button } from "../../../ui/button.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { Rows, Row as Thing } from "../../../ui/rows.tsx";
 import { useAround } from "../../draw/around.ts";
+import { useWhen } from "../../draw/when.ts";
 import { useFile } from "../../files/use.ts";
 import { say } from "../../frame/messages.tsx";
 import { Exact } from "../../pick/program/exact.tsx";
@@ -107,8 +109,6 @@ function One({ own, lack }: { own: Program; lack?: string }) {
   );
 }
 
-const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium" });
-
 const CAME: Record<WireStart["came"], string> = {
   started: "Started",
   tried: "Only written down",
@@ -119,6 +119,7 @@ const CAME: Record<WireStart["came"], string> = {
 
 export function Started({ row }: { row: Row }) {
   const starts = useStarts(true)?.starts;
+  const when = useWhen();
   return (
     <Part row={row}>
       {starts?.length === 0 && <p>Nothing yet.</p>}
@@ -129,7 +130,7 @@ export function Started({ row }: { row: Row }) {
             <tbody>
               {starts.map(({ at, program, title, display, came, say: more }) => (
                 <tr key={`${at} ${program} ${came} ${display}`}>
-                  <td>{when.format(at)}</td>
+                  <td>{when(at, "second")}</td>
                   <td>
                     <b>{title ?? calledBy(program)}</b>
                     <span>

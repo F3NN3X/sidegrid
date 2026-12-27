@@ -248,7 +248,7 @@ function NewRule({ name, screen, pages, only, onAdd, onClose }: NewProps) {
       {only === undefined && (
         <Line isTall label="Show">
           <div className={styles.pages}>
-            <Pictures label="Show" name={name} options={pages} value={page} onValue={setPage} />
+            <Pictures isUncut label="Show" name={name} options={pages} value={page} onValue={setPage} />
           </div>
         </Line>
       )}

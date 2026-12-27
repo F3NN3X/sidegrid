@@ -23,7 +23,8 @@ struct Days {
     seen: BTreeMap<String, (u64, u64)>,
 }
 
-fn written(path: &Path) -> u64 {
+/// In seconds since 1970. 0: nobody can say.
+pub fn written(path: &Path) -> u64 {
     let modified = std::fs::metadata(path).and_then(|m| m.modified());
     let since = modified
         .ok()

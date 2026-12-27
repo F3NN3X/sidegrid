@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { Web } from "../../../formats/types";
 import { useRead } from "../../read";
 import type { Scope } from "../../scope";
@@ -88,7 +88,15 @@ export function WebElement({ spec, scope }: { spec: Web; scope: Scope }) {
     return (look: Parameters<typeof read>[0]) => Number(read(look).value) || 0;
   }, [scope, spec]);
   const [address, minutes] = [useRead(scope, readAddress), useRead(scope, readMinutes)];
-  const frame = useMemo(() => scope.source.frame(address), [scope.source, address]);
+  const [times, askAgain] = useReducer((last: number) => last + 1, 0);
+  useEffect(() => {
+    const stop = scope.source.onFrames?.(askAgain);
+    // It can have changed since it was drawn.
+    if (stop) askAgain();
+    return stop;
+  }, [scope.source]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: again each time the source tells.
+  const frame = useMemo(() => scope.source.frame(address), [scope.source, address, times]);
   const [round, setRound] = useState(0);
   const [now, setNow] = useState<{ of: string; is: Is }>();
   const { clock } = scope.source;

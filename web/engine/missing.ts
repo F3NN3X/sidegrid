@@ -3,9 +3,15 @@ import type { WireOwnScreen } from "../formats/types";
 import { own as has } from "./own";
 
 /** Why a widget, a theme or a screen isn't there, by its name. Undefined when it is. */
-export function whyGone(name: string, { gone, lacks }: Pick<WireOwnScreen, "gone" | "lacks">): string | undefined {
+export function whyGone(
+  name: string,
+  { gone, lacks }: Pick<WireOwnScreen, "gone" | "lacks">,
+  kind: "widget" | "theme" | "screen" = "widget",
+): string | undefined {
   if (!gone.includes(name)) return undefined;
   const [from = "", own = ""] = name.split("/");
+  // Its own name is one of a file: nobody in front of a display has ever read it.
+  if (from === "mine") return `This ${kind} of yours isn't there any more.`;
   if (!from.includes(".")) return `${name} is gone.`;
   switch (has(lacks, from)) {
     case "missing":

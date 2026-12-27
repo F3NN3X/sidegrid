@@ -37,6 +37,8 @@ interface Props {
   display: WireDisplay | undefined;
   /** Its page can be opened from here: it was before, or it was left behind when the first start was cut off. */
   isOurs: boolean;
+  /** How large a display is, when that is known. */
+  sizeOn: (id: string) => Sized | undefined;
   /** Other devices may connect. */
   others: boolean;
   /** The id of the screen, once it is made. */
@@ -44,11 +46,11 @@ interface Props {
 }
 
 export function Display(props: Props) {
-  const { chosen, put, monitors, target, holder, file, displays, display, isOurs, others, made } = props;
+  const { chosen, put, monitors, target, holder, file, displays, display, isOurs, sizeOn, others, made } = props;
   const [isLetting, setLetting] = useState(false);
   const [isBusy, setBusy] = useState(false);
   const [said, setSaid] = useState<string>();
-  const { where, own, ours } = chosen;
+  const { where, own, ours, on } = chosen;
   const size = sizeOf(chosen, monitors);
   const isMonitor = where === "here" && monitors.length > 0;
   const isOn = display !== undefined && display.connections > 0;
@@ -170,7 +172,7 @@ export function Display(props: Props) {
       {!made && (
         <Sizes
           legend={isMonitor ? "Which monitor" : "How large it is"}
-          sizes={sizesFor(where, monitors)}
+          sizes={sizesFor(chosen, monitors)}
           value={size.id}
           // A window of somebody's own stays on its monitor, so for another one it is no longer meant.
           onValue={(id) => put({ size: id, ...(inApp && isWindow && !isOurs && { display: "" }) })}
@@ -200,7 +202,8 @@ export function Display(props: Props) {
               { value: "", title: "A new display" },
               ...displays.map(({ id, title }) => ({ value: id, title })),
             ]}
-            onChange={({ target }) => put({ display: target.value })}
+            // Its own size comes first where that is known. Otherwise what was chosen stays.
+            onChange={({ target: { value } }) => put({ display: value, ...(sizeOn(value) && { size: undefined }) })}
           />
         </Field>
       )}
@@ -208,6 +211,11 @@ export function Display(props: Props) {
         <div role="status" aria-label="The display">
           <Rows label="The display">{row()}</Rows>
         </div>
+      )}
+      {!made && on && (on.width !== size.width || on.height !== size.height) && (
+        <Note>
+          {`${display?.title ?? on.title} is ${on.width} × ${on.height}. A screen of another size is drawn there as large as it fits, with room left over.`}
+        </Note>
       )}
       {target?.main && <Note>{ON_MAIN}</Note>}
       {none && <Note>{none}</Note>}

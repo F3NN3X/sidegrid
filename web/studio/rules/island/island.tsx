@@ -16,7 +16,7 @@ import { troubleOf } from "../../files/trouble.ts";
 import { useFile } from "../../files/use.ts";
 import { FormProvider } from "../../form/around.tsx";
 import { go, replace } from "../../frame/address.ts";
-import { useDisplays } from "../../frame/displays.ts";
+import { lookUntil, useDisplays } from "../../frame/displays.ts";
 import { Layout } from "../../frame/layout.tsx";
 import type { SectionProps } from "../../frame/sections.ts";
 import { InTop, Top } from "../../frame/top.tsx";
@@ -150,6 +150,22 @@ function Middle({ id, file, screen, is, drawn, children }: MiddleProps) {
     if (at) onLooked({ at });
   };
   const change = changing();
+  /** It was just switched on: whether a display shows it is only known once that is saved and the display has it. */
+  const [isNew, setNew] = useState(false);
+  const [wasOff, setWasOff] = useState(island.off === true);
+  if (wasOff !== (island.off === true)) {
+    setWasOff(!wasOff);
+    setNew(wasOff);
+  }
+  useEffect(() => {
+    if (!isNew || is !== "saved") return;
+    let isOver = false;
+    const all = lookUntil((all) => all.every((one) => one.screen !== name || one.island));
+    void all.finally(() => isOver || setNew(false));
+    return () => {
+      isOver = true;
+    };
+  }, [isNew, is, name]);
   const bare = screen.pages.filter((one) => one.island === false);
   /** In a low window the picture has gone up with the rest. */
   const show = (rule: string) => {
@@ -162,7 +178,7 @@ function Middle({ id, file, screen, is, drawn, children }: MiddleProps) {
       <header className={styles.head}>
         <div>
           <h2>{`Island of ${screen.title}`}</h2>
-          <Whose {...{ its, without }} isOff={island.off === true} />
+          <Whose {...{ its, without, isNew }} isOff={island.off === true} />
           {bare.length > 0 && <p>{`It isn't on ${bare.map(({ title }) => `“${title}”`).join(", ")}.`}</p>}
         </div>
         <div className={styles.on}>
@@ -232,13 +248,15 @@ interface WhoseProps {
   without: readonly string[];
   /** It is off on the screen itself. */
   isOff: boolean;
+  /** It was just switched on, and the displays haven't said yet whether they show it. */
+  isNew: boolean;
 }
 
 /** On which displays it is, and what is in the way on the others. */
-function Whose({ its, without, isOff }: WhoseProps) {
+function Whose({ its, without, isOff, isNew }: WhoseProps) {
   const off = its?.filter(({ id }) => without.includes(id)) ?? [];
   const on = its?.filter(({ id }) => !without.includes(id));
-  const hidden = isOff ? [] : (on ?? []).filter(({ island }) => !island);
+  const hidden = isOff || isNew ? [] : (on ?? []).filter(({ island }) => !island);
   return (
     <>
       {(off.length === 0 || (on && on.length > 0)) && <p>{whoseIs(on)}</p>}

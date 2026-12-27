@@ -69,6 +69,8 @@ it("says it as people do", () => {
     "cpu.load": ["Processor load", "number"],
     "cpu.max": ["Its limit", "number"],
     "game.running": ["A game", "switch"],
+    "game.on": ["A game is running", "switch"],
+    "ping.state": ["Whether the host answers", "text"],
     "media.title": ["Title", "text"],
     "obs.scenes": ["Scenes", "list"],
   };
@@ -88,6 +90,9 @@ it("says it as people do", () => {
   expect(said({ ...cpu, changes: true })).toBe("Processor load changes");
   expect(said("game.running")).toBe("A game: yes");
   expect(said("!game.running")).toBe("A game: no");
+  expect(said("game.on")).toBe("A game is running");
+  expect(said("!game.on")).toBe("A game isn't running");
+  expect(said({ value: "ping.state", is: ["no", "off"] })).toBe("The host answers: no or off");
   expect(said("obs.scenes")).toBe("Scenes has something in it");
   expect(said({ ...title, is: ["A", "B"] })).toBe("Title is A or B");
   expect(said({ ...title, not: ["A", "B"] })).toBe("Title isn't A nor B");

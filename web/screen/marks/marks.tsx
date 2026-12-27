@@ -27,6 +27,8 @@ const QUIET = 2000;
 const NEAR = 16;
 /** How high it is when it is small, and the least it can be to be read, in px. */
 const [HIGH, LEAST] = [20, 16];
+/** So far it keeps off the edge when the rim has more room than it needs, in px: it stays in the corner. */
+const OFF = 4;
 
 /** Whether nobody has touched the display for a while. */
 function useQuiet(): boolean {
@@ -128,7 +130,7 @@ function Mark({ said, what, words, small, rim, lasts, holds, isSeen, done }: Sai
   const isShort = isSmall && !isHeld;
   // In the rim of the page where that has room for it, or else at the edge, over what is there.
   const high = rim >= LEAST ? Math.min(rim, HIGH) : HIGH;
-  const below = isShort && rim >= LEAST ? (rim - high) / 2 : 2;
+  const below = isShort && rim >= LEAST ? Math.min((rim - high) / 2, OFF) : 2;
   const style = { "--high": `${high}px`, "--below": `${below}px`, "--lasts": `${lasts}ms` } as CSSProperties;
   return (
     // No finger gets to it. It can be pressed with the keyboard, and by a screen reader.

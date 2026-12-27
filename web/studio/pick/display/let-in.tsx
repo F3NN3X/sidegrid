@@ -35,6 +35,8 @@ interface Props {
   displays: WireDisplays["displays"];
   /** The display that is to come back, or REMOTE. Left out: a new display. */
   which?: string;
+  /** What a new display can show. The first one is chosen already. Left out: it isn't asked. */
+  screens?: readonly { value: string; title: string }[];
   /** Other devices may open the page too. */
   others: boolean;
   /** Other PCs may edit, so one can be let in for that. */
@@ -45,8 +47,9 @@ interface Props {
 }
 
 /** Lets a display or a remote in by the code it shows. */
-export function LetIn({ displays, which, others, editors, onClose, onDone }: Props) {
+export function LetIn({ displays, which, screens = [], others, editors, onClose, onDone }: Props) {
   const [kind, setKind] = useState(which ?? NEW);
+  const [screen, setScreen] = useState(screens[0]?.value);
   const [said, setSaid] = useState("");
   const [busy, setBusy] = useState(false);
   const form = useId();
@@ -66,6 +69,7 @@ export function LetIn({ displays, which, others, editors, onClose, onDone }: Pro
       code: typed.get("code"),
       ...(title && { title }),
       ...(!isNew && { display: kind }),
+      ...(kind === NEW && screen && { screen }),
       ...(kind === REMOTE && { reads: typed.has("reads") }),
     };
     setBusy(true);
@@ -154,6 +158,11 @@ export function LetIn({ displays, which, others, editors, onClose, onDone }: Pro
         {isNew && (
           <Field label="Name">
             <Text name="title" maxLength={60} placeholder={way.usual} />
+          </Field>
+        )}
+        {kind === NEW && screens.length > 0 && (
+          <Field label="What it shows">
+            <Choice value={screen} options={[...screens]} onChange={({ target }) => setScreen(target.value)} />
           </Field>
         )}
         {kind === REMOTE && (

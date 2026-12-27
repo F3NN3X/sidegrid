@@ -67,6 +67,9 @@ export const whyNone = ({ path, shared }: Monitor) =>
       ? undefined
       : "Windows doesn't say which monitor this is, so Sidegrid couldn't find it again. Another socket or cable can help.";
 
+/** What a new display begins with: whoever has a second page finds the way to it. As the server has it for one that is let in by its code. */
+const NEW: Partial<Display> = { kind: "page", dots: true };
+
 /** Adds a display, or changes one that is there. Its id once it is saved. Or why it isn't, and the id it gets when it can be. */
 export async function save(
   file: Doc<Displays>,
@@ -77,7 +80,7 @@ export async function save(
   const title = more.title || "Display";
   const own = id ?? idFor(title, new Set(all.map((one) => one.id)), "display");
   file.change((doc) => {
-    if (!id) return { ...doc, displays: [...doc.displays, { kind: "page", ...more, id: own, title }] };
+    if (!id) return { ...doc, displays: [...doc.displays, { ...NEW, ...more, id: own, title } as Display] };
     if (!doc.displays.some((one) => one.id === id)) return undefined;
     return { ...doc, displays: doc.displays.map((one) => (one.id === id ? { ...one, ...more } : one)) };
   });

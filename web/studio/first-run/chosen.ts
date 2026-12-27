@@ -13,6 +13,8 @@ export interface Chosen {
   own: { width: number; height: number };
   /** The display that shows the new screen. Empty: none. Left out: nobody has said. */
   display?: string;
+  /** The monitor that one is on, when it was there before and somebody knows. */
+  on?: Sized;
   /** Those whose page was opened from here. */
   ours: readonly string[];
   /** What the screen begins as. Empty: with nothing. */
@@ -22,12 +24,15 @@ export interface Chosen {
 
 export const NOTHING: Chosen = { where: "here", own: { width: 1280, height: 720 }, ours: [] };
 
-/** The sizes there are for that. Without a known monitor they are the usual ones. */
-export const sizesFor = (where: Where, monitors: Size[]): Sized[] =>
-  where === "here" && monitors.length > 0 ? monitorsOf(monitors) : usualOf();
+/** The sizes there are for that: first that of the display it goes on. Without a known monitor they are the usual ones. */
+export function sizesFor({ where, on }: Pick<Chosen, "where" | "on">, monitors: Size[]): Sized[] {
+  const all = where === "here" && monitors.length > 0 ? monitorsOf(monitors) : usualOf();
+  return on && !all.some(({ id }) => id === on.id) ? [on, ...all] : all;
+}
 
-export function sizeOf({ where, size, own }: Chosen, monitors: Size[]): Sized {
-  const sizes = sizesFor(where, monitors);
+export function sizeOf(chosen: Chosen, monitors: Size[]): Sized {
+  const { size, own, on } = chosen;
+  const sizes = sizesFor(chosen, monitors);
   const typed = { ...own, id: OTHER, title: "Another size" };
-  return size === OTHER ? typed : (sizes.find(({ id }) => id === size) ?? sizes[0] ?? typed);
+  return size === OTHER ? typed : (sizes.find(({ id }) => id === (size ?? on?.id)) ?? sizes[0] ?? typed);
 }

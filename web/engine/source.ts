@@ -89,6 +89,8 @@ export interface Source {
   stream(name: string, stop: AbortSignal): Promise<Playable | undefined>;
   /** What a frame loads for a web page at this address, or why it may not be shown. Undefined where no page is ever loaded. */
   frame(address: string): { src: string } | { why: string } | undefined;
+  /** Tells when that can be another answer. Left out: it stays for as long as there is this source. */
+  onFrames?(listener: () => void): () => void;
   /** A theme whole, or why nobody can wear it. Undefined when it isn't there. It fails when it can be tried again. */
   theme(asked: ThemeAsked): Promise<WireTheme | { why: string } | undefined>;
   /** A file of a theme by its name in the theme's folder. Undefined when it isn't there. It fails when it can be tried again. */

@@ -23,7 +23,7 @@ import type { OnAlert } from "./changes.ts";
 import { LookFields } from "./look.tsx";
 import { NoticeFields, type Waiting } from "./notice.tsx";
 import { LONGEST, MoreFields, Readers, setIn } from "./reach.tsx";
-import { NOTICE_WORDS, OWN_WORDS } from "./said.ts";
+import { NOTICE_WORDS, OWN_WORDS, useExample, useWords } from "./said.ts";
 import { Warned } from "./warned.tsx";
 import { SEVERITIES } from "./word.ts";
 
@@ -193,6 +193,8 @@ function TextField({ alert, onChange }: Part) {
       typed,
       (name) => OWN_WORDS.includes(name) || (notice && NOTICE_WORDS.includes(name)) || names.about(name) !== undefined,
     );
+  const value = useWords()(useExample({ ...alert, text: "{alert.value}" }));
+  const isValue = !notice && text.includes("{alert.value");
   const set = (next: string, how?: How) => onChange((now) => put(now, "text", next || undefined), how);
   const add = (name: string) => {
     const next = `${text}${text && !text.endsWith(" ") ? " " : ""}{${name}}`;
@@ -200,7 +202,13 @@ function TextField({ alert, onChange }: Part) {
   };
   return (
     <div className={styles.fields}>
-      <Line isTall label="What it says under its name" hint="Left empty: only its name.">
+      <Line
+        isTall
+        label="What it says under its name"
+        hint={
+          isValue ? `{alert.value} is what it watches${value ? `, now ${value}` : ""}.` : "Left empty: only its name."
+        }
+      >
         <Draft
           value={text}
           wrong={wrong}

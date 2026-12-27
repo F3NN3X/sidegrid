@@ -136,6 +136,7 @@ export function RuleCard(props: Props) {
             <Line isTall label="Show">
               <div className={styles.pages}>
                 <Pictures
+                  isUncut
                   label="Show"
                   name={name}
                   options={pages}

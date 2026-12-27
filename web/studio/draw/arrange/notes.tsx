@@ -10,7 +10,10 @@ interface Props {
 
 /** What a card is called: by its own title, or by its widget's. */
 export const titleIn = (widgets: Props["widgets"], card: Card): string =>
-  card.title || (widgets[card.widget] as Partial<Widget> | undefined)?.title || card.widget;
+  card.title ||
+  (widgets[card.widget] as Partial<Widget> | undefined)?.title ||
+  // The rest is the name of its file, which nobody has read.
+  (card.widget.startsWith("mine/") ? "A widget of yours" : card.widget);
 
 /** What somebody should know of a screen in another size before it is made. */
 export const ArrangeNotes = ({ found: { split, small }, widgets }: Props) => (
