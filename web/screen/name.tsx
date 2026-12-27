@@ -21,6 +21,8 @@ function take(event: Event) {
 function pointer(event: PointerEvent) {
   const { type, pointerId } = event;
   if (type === "pointerdown") {
+    // The first finger: none is down before it. The up of an earlier one can have gone to a web page that the name lay over.
+    if (event.isPrimary) held.clear();
     isTaken = end !== undefined || held.size > 0;
     if (isTaken) held.add(pointerId);
     end?.();
