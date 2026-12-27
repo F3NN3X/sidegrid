@@ -11,7 +11,7 @@ use crate::logic::{Logic, Parts};
 use crate::market::{self, Shop};
 use crate::outside::Outside;
 use crate::packages::Packages;
-use crate::pc::{process::Process, session};
+use crate::pc::{process::Process, rust_panel::RustPanel, session};
 use crate::plugins::Plugins;
 use crate::programs::Programs;
 use crate::run_file::{self, Run};
@@ -172,6 +172,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         outside,
         tickets: Tickets::default(),
         panels: Panels::new(sidegrid_touch::chosen()),
+        rust_panel: RustPanel::find(),
     });
     say_ready(&run, written.is_ok());
     let served = runtime.block_on(until_stopped(listeners, shared));

@@ -70,6 +70,7 @@ impl Studio {
             .env("SIDEGRID_PORT", "0")
             .env("SIDEGRID_SOURCES", sources)
             .env_remove("SIDEGRID_TOUCH")
+            .env_remove("SIDEGRID_RUST_PANEL_FILE")
             .env("SIDEGRID_SCRIPT_HELPER", helper())
             .envs(more.iter().copied())
             .stdin(Stdio::null())

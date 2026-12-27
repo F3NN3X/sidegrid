@@ -3916,6 +3916,7 @@ dependencies = [
  "sidegrid-touch",
  "tokio",
  "tokio-tungstenite",
+ "toml",
  "url",
  "windows-sys 0.61.2",
  "zip",
