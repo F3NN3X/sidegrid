@@ -76,9 +76,12 @@ test("a display is let in by its code, and shows what the rules, a finger and th
   const client = await context.newCDPSession(page);
   const points = [200, 300, 400].map((x, id) => ({ x, y: 300, id }));
   const touch = (type, touchPoints) => client.send("Input.dispatchTouchEvent", { type, touchPoints });
-  await touch("touchStart", points);
-  await touch("touchEnd", []);
-  await expect(shown("two")).toBeVisible();
+  // It goes to the first page until the display has heard of the second one, and nothing on it says which it has.
+  await expect(async () => {
+    await touch("touchStart", points);
+    await touch("touchEnd", []);
+    await expect(shown("two")).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 25_000 });
   await expect(page.locator(".fault .strip")).toHaveCount(0);
 
   await put("/api/files/screens/desk", { ...screen, rules });
