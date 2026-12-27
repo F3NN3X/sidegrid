@@ -10,7 +10,7 @@ import { useFile } from "../files/use.ts";
 import { MINE } from "../files/whole.ts";
 import { go } from "../frame/address.ts";
 import { inApp } from "../frame/app.ts";
-import { useDisplays } from "../frame/displays.ts";
+import { lookUntil, useDisplays } from "../frame/displays.ts";
 import { type FirstStart, firstStartIsOver, readFirstStart } from "../frame/first-start.ts";
 import { say } from "../frame/messages.tsx";
 import { Top } from "../frame/top.tsx";
@@ -18,7 +18,7 @@ import { leave } from "../frame/unsaved.tsx";
 import { Waiting } from "../frame/waiting.tsx";
 import { theLive } from "../live.ts";
 import { holderOf, monitorOf, whyNone } from "../pick/display/window.ts";
-import { monitorsOf, useMonitors } from "../pick/screen/sizes.tsx";
+import { monitorsOf, type Sized, useMonitors } from "../pick/screen/sizes.tsx";
 import { startsOf, widgetsOf } from "../pick/screen/starts.tsx";
 import { SENSORS, useStates } from "../pick/sensors/states.ts";
 import { onServer } from "../server.ts";
@@ -97,15 +97,28 @@ export default function FirstRun() {
 
   const put = (more: Partial<Chosen>) => setChosen((before) => ({ ...before, ...more }));
   const displays = now === "gone" || now === undefined ? undefined : now;
-  const only = isFirst && displays?.length === 1 ? displays[0] : undefined;
   const kept = stored.doc?.displays ?? [];
   const sizes = monitorsOf(monitors);
+  /** How large one of these is: as its monitor when it is a window, and else as what it shows now is made for. */
+  const sizeOn = (id: string | undefined): Sized | undefined => {
+    const own = id && displays?.find((one) => one.id === id);
+    if (!own) return undefined;
+    const window = kept.find((one) => one.id === id && one.kind === "window");
+    // A page is most likely on the monitor whose name it has.
+    const monitor = sizes.find((one) => (window ? monitorOf(window, sizes) === one : one.title === own.title));
+    if (monitor) return monitor;
+    const size = own.screen && around?.screens.get(own.screen)?.doc?.size;
+    return size ? { id: "display", title: own.title, width: size.width, height: size.height } : undefined;
+  };
+  const only = isFirst && displays?.length === 1 ? displays[0] : undefined;
   const onlyWindow = kept.find(({ id, kind }) => id === only?.id && kind === "window");
   /** Its window says where it is. A page is most likely on the monitor whose name it has. */
   const its = sizes.find((one) => (onlyWindow ? monitorOf(onlyWindow, sizes) === one : one.title === only?.title));
   /** After a first start that was cut off, the display it opened is there. Another device has a name of its own. */
   const left = its || onlyWindow || only?.title === THIS_PC ? only?.id : undefined;
-  const chosen: Chosen = { ...picked, size: picked.size ?? (picked.where === "here" ? its?.id : undefined) };
+  const on = sizeOn(picked.display && !picked.ours.includes(picked.display) ? picked.display : undefined);
+  const usualSize = picked.where === "here" && !on ? its?.id : undefined;
+  const chosen: Chosen = { ...picked, size: picked.size ?? usualSize, on };
   const size = sizeOf(chosen, sizes);
   /** The monitor that is chosen, and in the app the one that Sidegrid can open a window on. */
   const monitor = chosen.where === "here" ? sizes.find(({ id }) => id === size.id) : undefined;
@@ -129,7 +142,9 @@ export default function FirstRun() {
   const show = async (screen: string) => {
     if (!display || display.screen === MINE + screen) return;
     file.change(showOn(display.id, screen));
-    await file.flush();
+    // The next step says what the display shows.
+    if (await file.flush())
+      await lookUntil((all) => all.some((one) => one.id === display.id && one.screen === MINE + screen));
   };
   const makeIt = async () => {
     if (!around) return;
