@@ -186,7 +186,7 @@ export function SetUp({ own, file, touchscreens, free: others, onGiveBack, onOpe
               <Button onClick={() => setNow(steps.another)}>Another touchscreen</Button>
             )}
             {(step === "which" || step === "driver" || step === "circles") && (
-              <Button onClick={() => setNow(steps.back)}>Back</Button>
+              <Button onClick={() => setNow((now) => steps.back(now, touchscreens))}>Back</Button>
             )}
             <Button onClick={onClose}>Close</Button>
             {step === "windows" && (

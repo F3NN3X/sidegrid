@@ -326,9 +326,9 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
     }),
   ];
   const windows = new Set(doc.displays.filter((one) => one.kind === "window").map((one) => one.id));
-  const touchOf = (id: string) => {
+  const touchOf = ({ id, connections }: WireDisplay) => {
     const its = doc.displays.find((one) => one.id === id);
-    return its && howOf(its, touchscreens.now, when);
+    return its && howOf(its, touchscreens.now, when, connections > 0);
   };
   const live = displays.filter((display) => display.connections > 0).length;
   const found = all.filter(({ title }) => title.toLowerCase().includes(search));
@@ -387,7 +387,7 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
                       screen={display.screen ? around.screens.get(display.screen)?.doc : undefined}
                       on={kind === "display" && id === display.id}
                       isOver={isOver("display", display.id)}
-                      touch={touchOf(display.id)}
+                      touch={touchOf(display)}
                       onChoose={() => go("screens", "display", display.id)}
                       onTouch={() => go("screens", "display", display.id, "touch")}
                     />

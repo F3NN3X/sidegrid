@@ -177,6 +177,7 @@ test("a touchscreen is set up from the first touch to the last, and what goes wr
 
   // The studio's part is closed too, and it goes on there.
   await close();
+  await expect(studio.getByRole("button", { name: "Touch isn't set up to the end" })).toBeVisible();
   await goOn.click();
   await says("1 of 4");
   await touch(0.92, 0.88);

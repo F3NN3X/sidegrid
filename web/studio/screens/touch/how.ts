@@ -3,7 +3,8 @@ import { howIs } from "../../../engine/actions/touchscreen.ts";
 import type { Display, WireTouchscreens } from "../../../formats/types.ts";
 import type { State } from "../../../ui/dot.tsx";
 import type { When } from "../../draw/when.ts";
-import { isWhole } from "./steps.ts";
+import { kept } from "../../frame/kept.ts";
+import { isStopped } from "./steps.ts";
 
 export interface How {
   state: State;
@@ -12,10 +13,15 @@ export interface How {
   words: string;
 }
 
-/** Undefined: the display has no touchscreen that Sidegrid reads, or nobody knows yet. */
-export function howOf({ id, panel }: Display, now: WireTouchscreens | undefined, when: When): How | undefined {
+/** Undefined: the display has no touchscreen that Sidegrid reads, or nobody knows yet. `isOpen`: a page of it is there, wherever that is. */
+export function howOf(
+  { id, panel }: Display,
+  now: WireTouchscreens | undefined,
+  when: When,
+  isOpen: boolean,
+): How | undefined {
   if (!panel || !now) return undefined;
-  if (!isWhole(panel))
+  if (isStopped(kept(`touch.${id}`), panel))
     return { state: "warn", short: "Touch isn't set up to the end", words: "The set-up isn't finished." };
   const its = now.touchscreens.find((one) => one.port === panel.port);
   const read = now.displays.find((one) => one.id === id);
@@ -29,7 +35,13 @@ export function howOf({ id, panel }: Display, now: WireTouchscreens | undefined,
       words: "Only a part of the touchscreen has the driver WinUSB, so Sidegrid can't read it.",
     };
   if (!its.ready) return { ...driver, words: "Windows has the touchscreen, so Sidegrid can't read it." };
-  if (!read) return { state: "none", words: "The display isn't open." };
+  if (!read)
+    return {
+      state: "none",
+      words: isOpen
+        ? "No page of the display can be seen on the PC that runs Sidegrid, so the touchscreen isn't read."
+        : "The display isn't open.",
+    };
   if (!read.state) return { state: "none", words: "It isn't read now." };
   if (read.state === "connected") return { state: "ok", short: "Touch works", words: said("connected") };
   const short = read.state === "missing" ? "Touchscreen not found" : "Touchscreen can't be read";

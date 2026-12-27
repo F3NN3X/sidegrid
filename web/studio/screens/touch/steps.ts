@@ -98,11 +98,9 @@ export const again = (now: Now) => circles([now.ports[now.at]], now);
 export const pointsAgain = (now: Now) =>
   start("points", now, { ports: now.ports, panel: now.panel && { ...now.panel, points: undefined } });
 export const another = (now: Now) => start("which", now, { isAsked: true });
-/** The question before this one. */
-export const back = (now: Now) =>
-  now.step !== "which" && now.ports.length === 1 && (now.seen.length > 1 || now.over !== undefined)
-    ? another(now)
-    : start("windows", now);
+/** The question before this one. Which one it is, is one when there are several. `all` are also those that other displays have. */
+export const back = (now: Now, all: readonly Touchscreen[] = []) =>
+  now.step !== "which" && now.seen.length + without(all, now.seen).length > 1 ? another(now) : start("windows", now);
 
 /** This one of several was chosen. */
 export function choose(now: Now, port: string, free: readonly Touchscreen[]): Now {
@@ -228,6 +226,15 @@ const alike = (panel: TouchPanel | undefined) => {
 /** What this PC remembers of a set-up that isn't through. `saved`: what the display has in its settings. */
 export const remembered = (now: Now, saved: TouchPanel | undefined) =>
   now.step === "done" ? "" : JSON.stringify({ now, saved: alike(kept(now) ?? saved) });
+
+/** Whether that is of a set-up that was stopped with this saved. The file alone can't say it: a panel without points is right as it is. */
+export function isStopped(text: string | null, panel: TouchPanel): boolean {
+  try {
+    return !isWhole(panel) && JSON.parse(text || "{}").saved === alike(panel);
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Goes on where it was closed. It begins anew when the display was changed since, when another display has the touchscreen now, and when

@@ -221,6 +221,28 @@ test("one that another display has is taken over only at the last step, and noth
   expect(steps.notWindows(steps.elsewhere(steps.begin(undefined, all)), []).step).toBe("which");
 });
 
+test("back from the only free one leads to the list when another display has one too", () => {
+  const [free, taken] = [[ONE], TWO];
+  for (const one of [ONE, locked(ONE)]) {
+    const now = steps.notWindows(steps.begin(undefined, [locked(ONE)]), [one]);
+    const back = steps.listed(steps.back(now, [one, taken]), [one]);
+    expect(back).toMatchObject({ step: "which", isAsked: true });
+    expect(steps.takeOver(back, "two", [one, taken])).toMatchObject({ step: "circles", ports: ["two"], over: "two" });
+    expect(steps.back(now, [one]).step).toBe("windows");
+  }
+  const both = steps.begin(undefined, [...free, taken]);
+  expect(steps.back(both, [ONE, TWO]).step).toBe("which");
+});
+
+test("a panel without points is a set-up that was stopped only where one was", () => {
+  const half = { port: "one", turn: 90 } as const;
+  const now = steps.begin(half, [ONE]);
+  expect(steps.isStopped(steps.remembered(now, half), half)).toBe(true);
+  expect(steps.isStopped(steps.remembered(now, half), { ...half, turn: 180 })).toBe(false);
+  expect(steps.isStopped(null, half)).toBe(false);
+  expect(steps.isStopped(steps.remembered(steps.begin(SAVED, [ONE]), SAVED), SAVED)).toBe(false);
+});
+
 test("what was saved stays until all of it is done again, on every way there", () => {
   const all = [ONE, TWO];
   const begun = steps.begin(SAVED, all);

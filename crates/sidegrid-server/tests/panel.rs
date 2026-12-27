@@ -275,7 +275,27 @@ fn a_touchscreen_is_lent_to_the_display_that_is_set_up_with_it_and_comes_back() 
     let first = other.until(|said| said["state"].is_string());
     assert_eq!(first.expect("a state")["state"], "connected");
     its.state("elsewhere");
-    put();
+    // Another one is set up with it too: the first keeps it, for longer than it takes to look again.
+    for _ in 0..12 {
+        put();
+        let desk = "/api/displays/desk/setup";
+        assert_eq!(
+            server.as_app("PUT", desk, &[], asked.as_bytes()).status,
+            200
+        );
+        let all = told(&server.as_app("GET", "/api/touchscreens", &[], b""));
+        let mut all = all["displays"].as_array().expect("displays").clone();
+        all.sort_by_key(|one| one["id"].to_string());
+        assert_eq!(
+            all,
+            [
+                json!({ "id": "desk" }),
+                json!({ "id": "wall", "state": "connected" })
+            ]
+        );
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
+    server.as_app("DELETE", "/api/displays/desk/setup?by=me", &[], b"");
     let end = server.as_app("DELETE", "/api/displays/wall/setup?by=me", &[], b"");
     assert_eq!(end.status, 204);
     drop(other);

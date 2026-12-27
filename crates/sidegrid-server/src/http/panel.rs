@@ -300,33 +300,33 @@ impl Panels {
 
     /// Has this display's touchscreen read as its panel says now, for one more page. None when it has too many.
     fn enter(&self, display: &str, panel: Panel) -> Result<Arc<Page>, Wrong> {
-        lock(&self.running)
-            .entry(display.to_string())
-            .or_insert_with(|| {
-                let now = Now {
-                    turn: 0,
-                    state: None,
-                    is_lent: false,
-                    was: None,
-                    at: Duration::ZERO,
-                    size: panel.size,
-                    pages: Vec::new(),
-                };
-                let line = Arc::new(Line {
-                    display: display.to_string(),
-                    now: Mutex::new(now),
-                });
-                Running {
-                    panel: panel.clone(),
-                    reader: None,
-                    line,
-                }
+        let takes = self.is_set_up(display);
+        // Held until the page is in it: whoever tidies up in between would take it away.
+        let mut running = lock(&self.running);
+        running.entry(display.to_string()).or_insert_with(|| {
+            let now = Now {
+                turn: 0,
+                state: None,
+                is_lent: false,
+                was: None,
+                at: Duration::ZERO,
+                size: panel.size,
+                pages: Vec::new(),
+            };
+            let line = Arc::new(Line {
+                display: display.to_string(),
+                now: Mutex::new(now),
             });
-        if let Err(why) = self.set(display, &panel) {
-            self.tidy(display);
+            Running {
+                panel: panel.clone(),
+                reader: None,
+                line,
+            }
+        });
+        if let Err(why) = self.put(&mut running, display, &panel, takes) {
+            tidy(&mut running, display);
             return Err(why);
         }
-        let running = lock(&self.running);
         let own = running.get(display).ok_or_else(Wrong::failed)?;
         let mut now = lock(&own.line.now);
         if now.pages.len() >= MOST_PAGES {
@@ -341,11 +341,26 @@ impl Panels {
         Ok(page)
     }
 
-    /// The panel of a display that is read is like this now. A touchscreen has one reader: the display whose touch is set up with it gets
-    /// it, and any other waits until it is free.
+    /// Whether a touchscreen is read for it because its touch is set up now.
+    fn is_set_up(&self, display: &str) -> bool {
+        matches!(self.setups.panel(display), Some(Some(_)))
+    }
+
+    /// The panel of a display that is read is like this now.
     fn set(&self, display: &str, panel: &Panel) -> Result<(), Wrong> {
-        let takes = matches!(self.setups.panel(display), Some(Some(_)));
-        let mut running = lock(&self.running);
+        let takes = self.is_set_up(display);
+        self.put(&mut lock(&self.running), display, panel, takes)
+    }
+
+    /// A touchscreen has one reader: the display whose touch is set up with it gets it (`takes`), and any other waits until it is free. Of
+    /// two that are set up with the same one, the first keeps it.
+    fn put(
+        &self,
+        running: &mut HashMap<String, Running>,
+        display: &str,
+        panel: &Panel,
+        takes: bool,
+    ) -> Result<(), Wrong> {
         let has_it = |(id, one): &(&String, &mut Running)| {
             *id != display && one.reader.is_some() && one.panel.port == panel.port
         };
@@ -354,9 +369,9 @@ impl Panels {
             return Ok(());
         }
         let mut before = None;
-        if let Some((_, other)) = running.iter_mut().find(has_it) {
+        if let Some((id, other)) = running.iter_mut().find(has_it) {
             let is_heard = !lock(&other.line.now).pages.is_empty();
-            if takes || !is_heard {
+            if !is_heard || (takes && !self.is_set_up(id)) {
                 before = other.lend();
             } else if let Some(one) = running.get_mut(display) {
                 one.panel = panel.clone();
@@ -408,11 +423,7 @@ impl Panels {
 
     /// Lets a touchscreen go that nobody hears.
     fn tidy(&self, display: &str) {
-        let mut running = lock(&self.running);
-        let is_heard = |one: &Running| !lock(&one.line.now).pages.is_empty();
-        if running.get(display).is_some_and(|one| !is_heard(one)) {
-            running.remove(display);
-        }
+        tidy(&mut lock(&self.running), display);
     }
 
     fn leave(self: &Arc<Self>, display: &str, page: &Arc<Page>) {
@@ -460,6 +471,13 @@ impl Panels {
             told
         };
         running.iter().map(one).collect()
+    }
+}
+
+fn tidy(running: &mut HashMap<String, Running>, display: &str) {
+    let is_heard = |one: &Running| !lock(&one.line.now).pages.is_empty();
+    if running.get(display).is_some_and(|one| !is_heard(one)) {
+        running.remove(display);
     }
 }
 

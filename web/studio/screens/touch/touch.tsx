@@ -25,13 +25,15 @@ interface Props {
   file: Doc<Displays>;
   /** Its page has a key. */
   isPaired: boolean;
+  /** A page of it is there, wherever that is. */
+  isOpen: boolean;
   touchscreens: Touchscreens;
   /** What the address asks for: "touch" shows this, and "set-up" begins it too. */
   asked?: string;
 }
 
 /** How fingers on a display get to Sidegrid: how that is now, and the way to set it up. */
-export function Touch({ own, file, isPaired, touchscreens: { now, why }, asked }: Props) {
+export function Touch({ own, file, isPaired, isOpen, touchscreens: { now, why }, asked }: Props) {
   const [opens, setOpens] = useState<"set-up" | "monitor" | "program" | Touchscreen>();
   const [takesOff, setTakesOff] = useState(false);
   const by = useRef<HTMLButtonElement>(null);
@@ -52,7 +54,7 @@ export function Touch({ own, file, isPaired, touchscreens: { now, why }, asked }
   }, [asked, own.id]);
   const { panel } = own;
   const its = panel && all?.find((one) => one.port === panel.port);
-  const how = howOf(own, now, when);
+  const how = howOf(own, now, when, isOpen);
   const close = () => setOpens(undefined);
   /** The display was opened from the set-up, which goes on. */
   const goOn = () => setOpens("set-up");

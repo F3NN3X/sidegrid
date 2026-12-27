@@ -118,7 +118,14 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
         )}
       </Group>
       <Where own={own} isPaired={isPaired} file={file} />
-      <Touch own={own} file={file} isPaired={isPaired} touchscreens={more.touchscreens} asked={asked} />
+      <Touch
+        own={own}
+        file={file}
+        isPaired={isPaired}
+        isOpen={display.connections > 0}
+        touchscreens={more.touchscreens}
+        asked={asked}
+      />
       <Group title="What it shows">
         <Field label="Screen">
           <Choice
