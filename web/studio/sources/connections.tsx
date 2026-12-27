@@ -5,6 +5,7 @@ import { Empty, Note } from "../../ui/note.tsx";
 import { Parts } from "../../ui/parts.tsx";
 import { Row, Rows } from "../../ui/rows.tsx";
 import type { Known } from "./known.ts";
+import { Near } from "./near.tsx";
 import { DOTS, WORDS } from "./needs.ts";
 import part from "./part.module.css";
 import { RemoveQuestion } from "./remove-question.tsx";
@@ -44,6 +45,8 @@ function Connection(props: {
   on: boolean;
   onOpen: () => void;
   onGone: (say: string) => void;
+  /** What is set for all of its kind, under the last of them. */
+  children?: ReactNode;
 }) {
   const { connection, kind, onOpen, onGone } = props;
   const { title } = connection;
@@ -73,7 +76,11 @@ function Connection(props: {
         )
       }
     >
-      {asked && <RemoveQuestion connection={connection} by={button} onKeep={() => setAsked(false)} onGone={onGone} />}
+      {asked ? (
+        <RemoveQuestion connection={connection} by={button} onKeep={() => setAsked(false)} onGone={onGone} />
+      ) : (
+        props.children
+      )}
     </Row>
   );
 }
@@ -97,6 +104,7 @@ export function Connections({ known, said, open, onOpen, onGone }: Props) {
   const own = known.connections
     .filter((one) => isFound(one.title, kindOf(known, one.for)?.title))
     .sort((a, b) => rankOf(a) - rankOf(b));
+  const lastCalendar = own.findLast((one) => one.for === "calendar");
   const free = known.kinds
     .filter((kind) => !kind.one || !known.connections.some((one) => one.for === kind.for))
     .filter((kind) => isFound(kind.title));
@@ -125,7 +133,9 @@ export function Connections({ known, said, open, onOpen, onGone }: Props) {
               on={open?.id === connection.id}
               onOpen={() => onOpen({ id: connection.id, for: connection.for })}
               onGone={onGone}
-            />
+            >
+              {connection === lastCalendar && <Near />}
+            </Connection>
           ))}
           {free.map((kind) => (
             <Row

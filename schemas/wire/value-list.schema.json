@@ -16,7 +16,15 @@
           },
           "title": {
             "type": "string",
-            "description": "The name people see."
+            "description": "The name people see: the user's own, when there is one."
+          },
+          "given": {
+            "type": "string",
+            "description": "The name it came with, when title is the user's own."
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "The user doesn't want its values offered where one is chosen. Left out: false."
           },
           "about": {
             "type": "string",

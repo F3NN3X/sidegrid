@@ -77,6 +77,34 @@ const oddAnswers = {
 };
 const right = display("right", LONG, { page: "music", rule: undefined, waits: now + 200_000 });
 
+/** What runs, and what was in front before the studio. */
+const running = {
+  "programs.front": "Video Editor",
+  programs: ["Mail", "Video Editor", "Browser", "Music", "Chat", "Files (2)"].map((name) => ({
+    name,
+    memory: 1e8,
+    count: 1,
+  })),
+};
+const inFront = {
+  "/api/files/screens/rules": screen("Desk", [
+    { id: "front", when: { value: "programs.front", is: "Video Editor" }, page: "gaming" },
+  ]),
+  "/api/rules": said([{ id: "front" }], ["front"], [left]),
+  "/api/live": {
+    events: [
+      ["open", { connection: "made-up", version: 1, every: 10_000 }],
+      ["values", { at: 0, full: true, set: running }],
+    ]
+      .map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
+      .join(""),
+  },
+};
+const hidden = (all) => ({
+  ...all,
+  sources: all.sources.map((one) => (["steam", "twitch"].includes(one.id) ? { ...one, hidden: true } : one)),
+});
+
 const at = (name, more) => ({
   name,
   at: "rules/pages/rules",
@@ -107,6 +135,19 @@ export const states = [
       "/api/rules": soon(said(usual, HOLDS, [display("left", "Desk panel", { rule: undefined, waits: now + 9e6 })])),
     },
     until: (p) => p.getByText("somebody touched").first(),
+  }),
+  at("front", { ...seen, answers: inFront, act: open(0), open: (p) => button(p, "Running now").click() }),
+  at("typed", {
+    ...{ ...seen, answers: inFront, act: open(0), isInApp: true },
+    open: async (p) => {
+      await p.getByLabel("Word").first().fill("video editor");
+      await p.keyboard.press("Tab");
+    },
+  }),
+  at("hidden", {
+    answers: { ...answers(left), "/api/values": hidden },
+    act: open(1),
+    open: (p) => p.locator('[data-rule] [aria-haspopup="listbox"]').first().click(),
   }),
   at("page", { at: "rules/pages/rules/gaming" }),
   at("none", { at: "rules/pages/rules-none", answers: {}, until: (p) => button(p, "New rule") }),

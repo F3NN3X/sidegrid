@@ -1,6 +1,6 @@
 // What each row is changed with, or drawn by.
 import type { ComponentType } from "react";
-import { addressOf, NO_ADDRESS, short } from "../files/sensor-address.ts";
+import { addressOf, NO_ADDRESS, typedFor } from "../files/sensor-address.ts";
 import { Licences, News, Version, Website } from "./about.tsx";
 import { Backups, BringBackup, MakeBackup } from "./backups/backups.tsx";
 import { type Control, fromList, line, lines, oneOf, onOff } from "./controls.tsx";
@@ -12,7 +12,7 @@ import { Reset } from "./reset.tsx";
 import type { Row, RowId } from "./rows.ts";
 import { Allowed, Started } from "./safety/programs.tsx";
 import { Terminal } from "./terminal.tsx";
-import { DataFolder, Fault, Log, Tools } from "./trouble.tsx";
+import { DataFolder, Fault, Log, Tasks, Tools } from "./trouble.tsx";
 import { Channel, Updates } from "./updates.tsx";
 
 type Way =
@@ -107,7 +107,7 @@ export const WAYS: Record<RowId, Way> = {
   sensors: {
     control: line({
       placeholder: "Found by itself",
-      show: short,
+      show: typedFor,
       read: (typed) => {
         const value = addressOf(typed);
         return value ? { value } : { why: NO_ADDRESS };
@@ -132,6 +132,7 @@ export const WAYS: Record<RowId, Way> = {
   log: { Whole: Log },
   debug: { control: onOff(false) },
   tools: { Whole: Tools },
+  tasks: { Whole: Tasks },
   report: { Whole: Report },
   folder: { Whole: DataFolder },
   fault: { Whole: Fault },

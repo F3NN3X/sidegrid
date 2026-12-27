@@ -11,8 +11,8 @@ use serde_json::{Value, json as value};
 use sidegrid_formats::types::{
     WireAddedConnection, WireConnectionOff, WirePlace, WirePlaces, WireRemovedConnection,
 };
-use sidegrid_sources::Connection;
 use sidegrid_sources::accounts::not_revoked;
+use sidegrid_sources::{Connection, Secret, infopanel};
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
@@ -23,6 +23,8 @@ type App = State<Arc<Shared>>;
 /// How long whoever tries something or searches waits at most.
 const PATIENCE: Duration = Duration::from_secs(25);
 const LATE: &str = "It didn't answer in time.";
+/// When InfoPanel 2 gets another key. The old one can't revoke itself, and who it was made by is forgotten.
+const REPLACED: &str = "Saved. The key that Sidegrid had before stays in InfoPanel until it is removed there, in its editor.";
 const DONE: &str = "You can close this page and go back to Sidegrid.";
 
 impl From<Not> for Wrong {
@@ -74,16 +76,72 @@ pub async fn kinds(State(shared): App) -> Answer {
     Ok(json(StatusCode::OK, &value!({ "kinds": kinds })))
 }
 
+/// What was pasted for InfoPanel 2, without the line breaks that a terminal puts in a long link. None: this is of something else, or
+/// nothing was pasted.
+fn pasted(typed: &mut Typed) -> Option<Secret> {
+    let pasted = typed.secret(infopanel::KEY);
+    let pasted = pasted.filter(|_| typed.belongs == infopanel::ID)?;
+    let whole: String = pasted.expose().split_whitespace().collect();
+    typed.put_secret(infopanel::KEY, Secret::new(&whole));
+    Some(Secret::new(whole))
+}
+
+/// Saves a new one, or another one in the place of the one with this id, and gives its id and whether another key for InfoPanel was kept
+/// before. What is pasted for InfoPanel 2 can do everything there: it is used here for a key that only reads, and only that one is kept.
+async fn save(shared: Arc<Shared>, id: Option<String>, mut typed: Typed) -> Saving {
+    let mut made = None;
+    let mut is_other_key = false;
+    if let Some(pasted) = pasted(&mut typed) {
+        let (own, to) = (typed.clone(), id.clone());
+        files(Arc::clone(&shared), move |saved| {
+            saved.could_save(to.as_deref(), own)
+        })
+        .await?;
+        let new = infopanel::key_of(&pasted).await.map_err(Not::Typed)?;
+        let kept = (id.as_deref()).and_then(|id| shared.values.saved.kept(id, infopanel::KEY));
+        is_other_key = kept.is_some_and(|kept| kept != new.key);
+        typed.put_secret(infopanel::KEY, new.key.clone());
+        made = Some(new);
+    }
+    let saved = files(shared, move |saved| match id {
+        Some(id) => saved.change(&id, typed).map(|()| id),
+        None => saved.add(typed),
+    });
+    let why = match saved.await {
+        Ok(id) => return Ok((id, is_other_key)),
+        Err(why) => why,
+    };
+    let is_none_left = match made {
+        Some(made) => made.take_back().await,
+        None => true,
+    };
+    if is_none_left {
+        return Err(why);
+    }
+    let say = format!("{} {}", why.into_say(), infopanel::LEFT);
+    Err(Wrong::new(StatusCode::CONFLICT, "key-left", say))
+}
+
+type Saving = Result<(String, bool), Wrong>;
+
+/// Goes on when whoever asked is gone: a key that was made has to be saved or taken back.
+async fn saving(shared: Arc<Shared>, id: Option<String>, typed: Typed) -> Saving {
+    let done = tokio::spawn(save(shared, id, typed)).await;
+    done.map_err(|_| Wrong::failed())?
+}
+
 pub async fn add(State(shared): App, body: Bytes) -> Answer {
-    let typed = typed(&body)?;
-    let id = files(shared, move |saved| saved.add(typed)).await?;
+    let (id, _) = saving(shared, None, typed(&body)?).await?;
     Ok(json(StatusCode::CREATED, &WireAddedConnection { id }))
 }
 
 pub async fn change(State(shared): App, Path(id): Path<String>, body: Bytes) -> Answer {
-    let typed = typed(&body)?;
-    files(shared, move |saved| saved.change(&id, typed)).await?;
-    Ok(StatusCode::NO_CONTENT.into_response())
+    let (_, is_other_key) = saving(shared, Some(id), typed(&body)?).await?;
+    if !is_other_key {
+        return Ok(StatusCode::NO_CONTENT.into_response());
+    }
+    let say = REPLACED.to_string();
+    Ok(json(StatusCode::OK, &WireRemovedConnection { say }))
 }
 
 pub async fn remove(State(shared): App, Path(id): Path<String>) -> Answer {
@@ -104,7 +162,8 @@ pub async fn remove(State(shared): App, Path(id): Path<String>) -> Answer {
         Some(leaving) => leaving.await.unwrap_or(false),
         None => true,
     };
-    if is_over {
+    // Only the session of InfoPanel 2 revokes a key, and that is forgotten.
+    if is_over && source != infopanel::ID {
         return Ok(StatusCode::NO_CONTENT.into_response());
     }
     let say = not_revoked(&source).to_string();
@@ -168,7 +227,8 @@ pub async fn done(State(shared): App, ConnectInfo(from): ConnectInfo<SocketAddr>
 
 /// Asks once with what was typed, and saves nothing.
 pub async fn attempt(State(shared): App, body: Bytes) -> Answer {
-    let typed = typed(&body)?;
+    let mut typed = typed(&body)?;
+    pasted(&mut typed);
     let saved = typed.id.clone();
     let own = Arc::clone(&shared);
     let (source, connection) = files(own, move |saved| saved.typed(typed)).await?;

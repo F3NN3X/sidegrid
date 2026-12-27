@@ -39,7 +39,7 @@ A setting is saved and used at once, and `Ctrl+Z` takes it back. Two wait for a 
 - **Port.** Another one is only needed when a program on this PC has this one.
 - **Other names of this PC.** Sidegrid answers only to names it knows. Add one that your router or your own name server gives this PC.
 - **Pages in your own network.** Where the Web page widget may show pages from, beside the internet. A display knows a new one once its page is loaded again. While other devices may connect, every device in your network can see these addresses.
-- **Address of the sensor program.** Rust Panel. Left empty, Sidegrid finds it on this PC by itself. Data sources shows how it is doing.
+- **Address of the sensor program.** Rust Panel. Left empty, Sidegrid finds it on this PC by itself, or reads InfoPanel 2 when that is connected. Data sources shows how it is doing.
 
 ## Updates
 
@@ -70,6 +70,7 @@ A setting is saved and used at once, and `Ctrl+Z` takes it back. Two wait for a 
 - **The log.** What Sidegrid wrote down, the newest at the end. There can be names and addresses of yours in it: look before you give it to anybody.
 - **Write more in the log.** For finding a fault. Turn it on, do what goes wrong once more, and read the log.
 - **The browser's tools.** For whoever makes widgets or looks for a fault in the studio. They open only while more is written in the log.
+- **What each window uses.** The task manager of WebView2, which draws Sidegrid's windows: the processor and the memory of each window and page. Ending one there makes that window go blank or load again.
 - **A report for whoever helps you.** Versions, numbers and how everything is doing, with the lines of the log that name nothing of yours: no names, addresses or keys. You see all of it first, and Sidegrid sends it to nobody.
 - **Everything of yours.** Your screens, themes, pictures and settings are in one folder.
 - **Something is wrong with Sidegrid.** Say what you did and what you saw, with the report from above. Everybody can read it there.

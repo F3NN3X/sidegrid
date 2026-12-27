@@ -17,6 +17,7 @@ import { Decks } from "./decks.tsx";
 import { useConnected, useList } from "./known.ts";
 import { Overview } from "./overview.tsx";
 import styles from "./section.module.css";
+import { SourceDetails } from "./source-details.tsx";
 import { ValueDetails } from "./value-details.tsx";
 import { Values } from "./values.tsx";
 
@@ -68,6 +69,7 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
     if (next.id === open?.id && next.for === open?.for) return;
     leave(() => setOpen(next), { whose: FORM });
   };
+  /** It is gone or another one. `say`: what is left to do at the service. */
   const gone = async (say: string) => {
     setSaid(say);
     await look();
@@ -91,12 +93,18 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
       {part === "values" && list && list.values.length > 0 && (
         <>
           <h2 className={styles.head}>Values of</h2>
-          {list.sources.map(({ id, title }) => {
+          {list.sources.map(({ id, title, hidden }) => {
             const count = list.values.filter(({ source }) => source === id).length;
             if (count === 0) return null;
             const isOn = which === id;
             return (
-              <Entry key={id} title={title} count={count} on={isOn} onChoose={() => go("sources", "values", id)} />
+              <Entry
+                key={id}
+                title={title}
+                count={hidden ? "Hidden" : count}
+                on={isOn}
+                onChoose={() => go("sources", "values", id)}
+              />
             );
           })}
         </>
@@ -113,9 +121,9 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
         setOpen(undefined);
         void look();
       }}
-      onSaved={() => {
+      onSaved={(say) => {
         setOpen(undefined);
-        void look();
+        void gone(say);
         // What a new one is for comes next.
         if (kind.decks && !open.id) replace("sources", "decks");
       }}
@@ -135,6 +143,7 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
     />
   );
   const value = list?.values.find(({ id }) => id === chosen);
+  const source = part === "values" ? list?.sources.find(({ id }) => id === which) : undefined;
   const details =
     form ||
     (isSensorForm && <SensorForm onDone={() => setSensorForm(false)} />) ||
@@ -145,6 +154,13 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
         from={list?.sources.find(({ id }) => id === value.source)?.title ?? value.source}
         onClose={() => setChosen(undefined)}
         onCleared={() => setCleared(cleared + 1)}
+      />
+    )) ||
+    (source && (
+      <SourceDetails
+        key={source.id}
+        source={source}
+        count={list?.values.filter((one) => one.source === source.id).length ?? 0}
       />
     ));
 
@@ -181,7 +197,7 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
       <Layout
         list={left}
         details={details || undefined}
-        detailsOf={open ? `${open.id ?? "new"} ${open.for}` : isSensorForm ? "sensors" : chosen}
+        detailsOf={open ? `${open.id ?? "new"} ${open.for}` : isSensorForm ? "sensors" : (chosen ?? source?.id)}
       >
         {body()}
       </Layout>

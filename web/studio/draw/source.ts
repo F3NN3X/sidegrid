@@ -41,6 +41,7 @@ export function triedSourceOf(screen: string, at: string, isTried: (theme: strin
   const below = drawnWith((path, options) => ask(path.replace(/^\/api(?=\/)/, at), options), at);
   return {
     ...base,
+    isTried: true,
     theme: (asked) => (isTried(asked.use) ? below : base).theme(asked),
     themeFile: (asked, file) => (isTried(asked.use) ? below : base).themeFile(asked, file),
   };

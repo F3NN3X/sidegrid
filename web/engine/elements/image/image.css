@@ -104,6 +104,31 @@
 .picture[data-there] .letters {
   display: none;
 }
+.picture .refused {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-content: center;
+  padding: 4px;
+  text-align: center;
+  font-size: clamp(12px, 5cqmin, 18px);
+  line-height: 1.1;
+  color: var(--text-label);
+}
+/* Only where the words have room. Letters that stand there keep the middle, and the words are under them. */
+@container (min-width: 72px) and (min-height: 44px) {
+  .picture[data-refused] .refused {
+    display: grid;
+  }
+}
+.picture[data-refused] .letters:not(:empty) + .refused {
+  place-content: end center;
+}
+@container (max-height: 95px) {
+  .picture[data-refused] .letters:not(:empty) + .refused {
+    display: none;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .picture[data-spins] .view {
     animation: round var(--round, 2s) linear infinite var(--play, running);

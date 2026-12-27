@@ -4,6 +4,7 @@
 pub mod audio;
 mod capture;
 mod endpoints;
+pub mod front;
 pub mod icons;
 pub mod locale;
 pub mod media;
@@ -11,6 +12,7 @@ pub mod names;
 pub mod notices;
 mod notify;
 mod policy;
+pub mod ports;
 pub mod registry;
 pub mod system;
 

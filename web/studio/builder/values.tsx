@@ -7,6 +7,7 @@ import { say } from "../frame/messages.tsx";
 import { nameOf, type Part, partAt } from "../pick/part/parts.ts";
 import { type InfoOf, putInto, typesFor, writtenAs } from "../pick/part/put.ts";
 import { type Found, find } from "../pick/value/found.ts";
+import { Hidden } from "../pick/value/hidden.tsx";
 import { ValueList } from "../pick/value/list.tsx";
 import { useValues } from "../pick/value/now.ts";
 import { partUnder } from "./canvas.tsx";
@@ -93,6 +94,7 @@ export function Values({ work, chosen, source, connection, onTarget, onChoose }:
         }}
         onDrag={drag}
       />
+      <Hidden />
       {carried !== undefined && (
         <p ref={tag} className={styles.carried}>
           {carried}

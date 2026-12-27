@@ -212,7 +212,7 @@ const ALL = [
     id: "sensors",
     group: "network",
     title: "Address of the sensor program",
-    hint: "Rust Panel. Left empty, Sidegrid finds it on this PC by itself. Data sources shows how it is doing.",
+    hint: "Rust Panel. Left empty, Sidegrid finds it on this PC by itself, or reads InfoPanel 2 when that is connected. Data sources shows how it is doing.",
     words: "data api rust panel infopanel readings",
     path: "network.data.address",
   },
@@ -356,6 +356,14 @@ const ALL = [
     title: "The browser's tools",
     hint: "For whoever makes widgets or looks for a fault in the studio. They open only while more is written in the log.",
     words: "devtools inspector console developer",
+    isOfApp: true,
+  },
+  {
+    id: "tasks",
+    group: "trouble",
+    title: "What each window uses",
+    hint: "The task manager of WebView2, which draws Sidegrid's windows: the processor and the memory of each window and page. Ending one there makes that window go blank or load again.",
+    words: "webview2 task manager memory ram cpu process slow performance",
     isOfApp: true,
   },
   {

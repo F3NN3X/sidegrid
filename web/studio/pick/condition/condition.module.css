@@ -87,6 +87,11 @@
   color: var(--dim);
 }
 
+.hint {
+  flex-basis: 100%;
+  color: var(--dim);
+}
+
 .foot {
   display: flex;
   align-items: center;

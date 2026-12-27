@@ -8,6 +8,7 @@ import { go } from "../frame/address.ts";
 import { Sensors } from "../pick/sensors/sensors.tsx";
 import { SENSORS, useStates } from "../pick/sensors/states.ts";
 import { ask } from "../server.ts";
+import { WhichAuto } from "./auto.tsx";
 import type { Known } from "./known.ts";
 import { overviewOf } from "./needs.ts";
 import part from "./part.module.css";
@@ -51,8 +52,15 @@ export function Overview({ list, known, isFormOpen, onForm }: Props) {
     <Parts>
       {known.note && <Note kind="alert">{known.note}</Note>}
       {list.sources.some(({ reader }) => reader === SENSORS) && (
-        <Sensors state={states[SENSORS]} count={counts.get("sensors") ?? 0} isOpen={isFormOpen} onOpen={onForm} />
+        <Sensors
+          state={states[SENSORS]}
+          infopanel={known.connections.find((one) => one.for === "infopanel")}
+          count={counts.get("sensors") ?? 0}
+          isOpen={isFormOpen}
+          onOpen={onForm}
+        />
       )}
+      {states[SENSORS]?.state === "ok" && <WhichAuto />}
       {needs.length > 0 && (
         <section>
           <h2>Gives nothing now</h2>
@@ -82,12 +90,13 @@ export function Overview({ list, known, isFormOpen, onForm }: Props) {
         <section>
           <h2>Gives values</h2>
           <Rows label="Gives values" small>
-            {gives.map(({ id, title, about }) => (
+            {gives.map(({ id, title, about, hidden }) => (
               <Row
                 key={id}
                 state="ok"
                 title={title}
                 tip={about}
+                about={hidden && "Hidden where a value is chosen"}
                 actions={
                   <Button aria-label={`Show the values: ${title}`} onClick={() => go("sources", "values", id)}>
                     {counts.get(id) ?? 0} values
