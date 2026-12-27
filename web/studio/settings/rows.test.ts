@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import schema from "../../../schemas/settings.schema.json";
+import { AT_SOURCES } from "../files/at-sources.ts";
 import { ROWS, search } from "./rows.ts";
 import { valueAt, withValue } from "./values.ts";
 
@@ -10,10 +11,6 @@ const LEFT_OUT: Record<string, string> = {
   names: "a value has its name changed where the value is, in Data sources",
   "notices.apps": "it is about one source, and belongs where that is",
   "notices.every": "it is about one source, and belongs where that is",
-  "pc.cpu": "the same",
-  "pc.gpu": "the same",
-  "pc.adapter": "the same",
-  "calendar.near": "the same",
   screen: "which screen a display shows is chosen in Screens",
 };
 
@@ -27,9 +24,9 @@ const placesOf = ({ properties }: Schema, at = ""): string[] =>
     inside.properties ? placesOf(inside, `${at}${name}.`) : [`${at}${name}`],
   );
 
-test("every setting is either shown, or left out for a reason that is written here", () => {
+test("every setting is shown here or in Data sources, or left out for a reason that is written here", () => {
   const all = placesOf(schema as Schema);
-  const known = [...ROWS.flatMap(({ path }) => path ?? []), ...Object.keys(LEFT_OUT)];
+  const known = [...ROWS.flatMap(({ path }) => path ?? []), ...AT_SOURCES, ...Object.keys(LEFT_OUT)];
   expect(known.toSorted()).toEqual(all.toSorted());
 });
 

@@ -14,6 +14,7 @@ import { Paid } from "../account/paid.tsx";
 import { canGet } from "../account/standing.ts";
 import type { Account } from "../account/use-account.ts";
 import { GET, isPaid, toGet } from "../market.ts";
+import { Rights } from "../rights.tsx";
 import { downloadsOf, iconOf, KINDS, priceOf } from "../words.ts";
 import styles from "./details.module.css";
 import type { Mine } from "./find.ts";
@@ -228,6 +229,7 @@ export function PackageDetails({ one, market, mine, account, onGet, onTry, onSig
         <p className={styles.dim}>
           Its name is <code>{id}</code>
         </p>
+        {own && <Rights own={own} />}
         {shown?.url && <Out to={shown.url}>Its page on Themely</Out>}
         {shown?.authorUrl && <Out to={shown.authorUrl}>Its author on Themely</Out>}
       </Group>

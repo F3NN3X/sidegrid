@@ -98,6 +98,8 @@ Search looks through names, publishers and what is in a package. Beside **All** 
 
 **Look at these first** has those that wait for you or aren't used: an update that asks first, one that Themely took back, one whose files were changed, or one that lacks another package. Under **Shared files** are those that somebody exported, or that were a file by themselves.
 
+Under what is in a package stands its licence, and whose fonts and pictures are in it when its maker names them.
+
 ## A newer one
 
 Packages from Themely update by themselves. While one is installed, Sidegrid looks two minutes after it starts, and then every six hours. Without one it asks Themely only when you use the Marketplace or open a package's file. A newer version goes in when it does nothing more than the one you have, and your displays show the old one until the new one is there. **What was updated** under [Installed](studio:marketplace/installed) lists them.

@@ -96,13 +96,14 @@ const [LATER, SOON] = [3_600_000, 60_000];
 /** The picture there is now in one place. The one before stays until another has come. */
 export class Shown {
   readonly #source: Source;
-  readonly #changed: (now: Held | undefined) => void;
+  readonly #changed: (now: Held | undefined, isRefused: boolean) => void;
   #asked: string | undefined;
   #now: Held | undefined;
   #stop: AbortController | undefined;
   #again: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(source: Source, changed: (now: Held | undefined) => void) {
+  /** `changed`: with none there, whether that is because the one that was asked for didn't come or is no picture. */
+  constructor(source: Source, changed: (now: Held | undefined, isRefused: boolean) => void) {
     [this.#source, this.#changed] = [source, changed];
   }
 
@@ -125,7 +126,7 @@ export class Shown {
       .catch(() => undefined);
     if (stop.aborted) return next?.leave();
     // One that is there stays when the internet is gone.
-    if (next || isFirst) this.#put(next);
+    if (next || isFirst) this.#put(next, next === undefined);
     // It can be another one at the same address by now. All others get another name then.
     if (name.startsWith("https://"))
       this.#again = setTimeout(() => void this.#ask(name, stop, false), next ? LATER : SOON);
@@ -147,10 +148,10 @@ export class Shown {
     this.show(undefined);
   }
 
-  #put(next: Held | undefined) {
+  #put(next: Held | undefined, isRefused = false) {
     const before = this.#now;
     this.#now = next;
-    this.#changed(next);
+    this.#changed(next, isRefused);
     before?.leave();
   }
 }

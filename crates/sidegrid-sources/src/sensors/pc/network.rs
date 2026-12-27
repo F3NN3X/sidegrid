@@ -47,10 +47,14 @@ impl Pc<'_> {
             .filter(moved)
             .copied()
             .collect();
-        let among: Vec<&Sensor> = match self.picks.adapter.as_deref() {
-            Some(_) => Self::chosen(&found, "_download_speed", self.picks.adapter.as_deref())
-                .into_iter()
-                .collect(),
+        // By the name the list has, where the second of two alike has a number. One that is gone leaves it to Auto.
+        let pick = self.picks.adapter.as_deref();
+        let listed = names
+            .iter()
+            .position(|name| pick.is_some_and(|pick| name.eq_ignore_ascii_case(pick)));
+        let named = listed.map(|at| found[at]);
+        let among: Vec<&Sensor> = match named.or(Self::named(&found, "_download_speed", pick)) {
+            Some(named) => vec![named],
             None if !real.is_empty() => real,
             None => {
                 let virtuals: Vec<&Sensor> = found.iter().filter(moved).copied().collect();

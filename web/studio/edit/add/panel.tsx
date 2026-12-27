@@ -12,6 +12,7 @@ import { follow } from "../../frame/follow.ts";
 import { keysOf } from "../../frame/keys/list.ts";
 import { say } from "../../frame/messages.tsx";
 import { type Found, find } from "../../pick/value/found.ts";
+import { Hidden } from "../../pick/value/hidden.tsx";
 import { ValueList } from "../../pick/value/list.tsx";
 import { useNameOf, useValues } from "../../pick/value/now.ts";
 import { search, widgetsOf } from "../../pick/widget/kinds.ts";
@@ -334,13 +335,16 @@ export function PickerPanel({ edit, desk, picker, isBeside, hasMoved, onLeave, o
               onDrag={(one, event) => drag(ofWidget(around, one), event)}
             />
           ) : (
-            <ValueList
-              {...{ found, asked }}
-              onAsk={ask}
-              empty={elsewhere("widgets", "widget", count ?? 0)}
-              onChoose={(value) => value && (goesInto ? putIn(goesInto, value, true) : add(ofValue(edit, value)))}
-              onDrag={(value, event) => drag(ofValue(now.current.edit, value), event)}
-            />
+            <>
+              <ValueList
+                {...{ found, asked }}
+                onAsk={ask}
+                empty={elsewhere("widgets", "widget", count ?? 0)}
+                onChoose={(value) => value && (goesInto ? putIn(goesInto, value, true) : add(ofValue(edit, value)))}
+                onDrag={(value, event) => drag(ofValue(now.current.edit, value), event)}
+              />
+              <Hidden />
+            </>
           )}
         </div>
         <Edge

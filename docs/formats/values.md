@@ -506,6 +506,7 @@ What the sensors of this PC say: processor, graphics card, memory, drives, netwo
 | `programs` | Programs | list of items with name, cpu, memory, count |
 | `programs.count` | Processes | number |
 | `programs.threads` | Threads | number |
+| `programs.front` | Program in front | text |
 | `display.hz` | Refresh rate | number, Hz |
 | `display.size` | Resolution | text |
 

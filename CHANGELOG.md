@@ -3,6 +3,14 @@
 ## Next
 
 - Sidegrid and its Help name only Rust Panel for the sensors of your PC. They named InfoPanel too, and Sidegrid can't read InfoPanel 2.
+- A page can come by itself for the program you work in: a rule can ask for "Program in front". Choose it among the programs that run, or type its name. A touch on a display changes nothing about it, and what a window is called is never read.
+- What a widget opens by itself can be switched off on each card, in Edit under "Opens by itself".
+- A data source can have a name of your own, and its values can be left out of the list where you choose one: Data sources, All values, choose the source. Cards that use a hidden one go on.
+- Data sources has two settings that were only in the file: which processor, graphics card and network adapter Auto means, and from how many minutes before it an appointment is near.
+- Settings, Troubleshoot: the task manager of WebView2 shows the processor and memory of each of Sidegrid's windows.
+- A picture from the internet that doesn't come says on its card that it can't be shown. It was an empty place before.
+- Marketplace shows the licence of an installed package, and whose fonts and pictures are in it.
+- A tablet that opens the page for another PC that edits is told that the studio is made for a larger screen, as a phone was already, and gets to a display from there.
 - Library and Screens: the cards keep their size when details open beside them. Only how many stand in a row changes.
 - Whoever makes widgets: `sidegrid check` on your own things no longer says that Sidegrid has no source for a widget you copied from a package with a plugin.
 - A display you add has page dots and turns its pages with a swipe from the start. The displays you have stay as they are. When a screen in Edit has pages that nothing leads to on one of them, Edit says so, with a button that turns it on.

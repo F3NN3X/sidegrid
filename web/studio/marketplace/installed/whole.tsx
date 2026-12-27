@@ -9,6 +9,7 @@ import { Uses } from "../../draw/uses.tsx";
 import { Inside } from "../../frame/open/inside.tsx";
 import { MayList } from "../../frame/open/package-question.tsx";
 import { ask as askServer } from "../../server.ts";
+import { Rights } from "../rights.tsx";
 import { Looks } from "./looks.tsx";
 import styles from "./package.module.css";
 
@@ -202,6 +203,7 @@ export function useWhole({
           </ul>
         </details>
       )}
+      <Rights own={own} />
       {own.may.length > 0 && (
         <details className={styles.does}>
           <summary>What it may do</summary>

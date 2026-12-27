@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import type { WireLog, WireStatus } from "../../formats/types.ts";
 import { Button, Buttons } from "../../ui/button.tsx";
 import { Segments } from "../../ui/segments.tsx";
-import { inApp, openFolder, openTools } from "../frame/app.ts";
+import { inApp, openFolder, openTasks, openTools } from "../frame/app.ts";
 import { ask, onServer } from "../server.ts";
 import { Link, Part, Plain } from "./part.tsx";
 import type { Row } from "./rows.ts";
@@ -61,6 +61,12 @@ export function Tools({ row, isDebug }: Shown) {
     </Part>
   );
 }
+
+export const Tasks = ({ row }: Shown) => (
+  <Part row={row}>
+    <Button onClick={openTasks}>Open it</Button>
+  </Part>
+);
 
 export function DataFolder({ row }: Shown) {
   const [folder, setFolder] = useState<string>();

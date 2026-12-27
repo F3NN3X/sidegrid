@@ -26,6 +26,7 @@ import { onCard, orNone, put } from "./changes.ts";
 import { Connection, connectionsFor } from "./connection.tsx";
 import { Dress } from "./dress.tsx";
 import { useLooks } from "./looks.ts";
+import { Opens } from "./opens.tsx";
 import styles from "./panel.module.css";
 import { Shape } from "./shape.tsx";
 import { Parts, Values } from "./shown.tsx";
@@ -157,6 +158,7 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
             </Button>
           )}
         </Group>
+        <Opens {...common} />
         <Touch {...common} />
         <Dress {...common} />
         <Shape {...common} box={box} />
