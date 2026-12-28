@@ -2610,6 +2610,7 @@ export interface Col {
    * A surface of its own. plain shows it only while it has a state, such as today in a month. A value that holds another word than these is no surface.
    */
   box?: ("tile" | "plain") | ValueName;
+  tile?: TileLook;
   tint?: ValueName;
   backdrop?: Backdrop;
   tap?: Actions;
@@ -2621,6 +2622,30 @@ export interface Col {
    */
   col: [Element, ...Element[]];
   swipe?: Swipe;
+}
+/**
+ * How a tile differs from the theme's. What is left out, or a value that holds another word, is as the theme has it.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "TileLook".
+ */
+export interface TileLook {
+  /**
+   * The line round it, and the room inside that. With none a picture reaches to its edge.
+   */
+  frame?: ("none" | "thin" | "thick") | ValueName;
+  /**
+   * In px, or pill for as round as they can be. A picture on it has them too.
+   */
+  corners?: number | "pill" | ValueName;
+  /**
+   * A shine over it and what is on it.
+   */
+  gloss?: ("soft" | "strong") | ValueName;
+  /**
+   * What a touch looks like: it gets smaller (dip), lights up in the accent (glow), or nothing.
+   */
+  press?: ("dip" | "glow" | "none") | ValueName;
 }
 /**
  * Elements side by side.
@@ -2668,6 +2693,7 @@ export interface Row {
    * A surface of its own. plain shows it only while it has a state, such as today in a month. A value that holds another word than these is no surface.
    */
   box?: ("tile" | "plain") | ValueName;
+  tile?: TileLook;
   tint?: ValueName;
   backdrop?: Backdrop;
   tap?: Actions;
@@ -3575,7 +3601,7 @@ export interface Repeat {
   /**
    * The space between them.
    */
-  gap?: number;
+  gap?: number | ValueName;
   foot?: SwitchOrName;
   /**
    * With auto or all: how wide each is at least, in px.
@@ -4910,6 +4936,7 @@ export interface ElementBox {
    * A surface of its own. plain shows it only while it has a state, such as today in a month. A value that holds another word than these is no surface.
    */
   box?: ("tile" | "plain") | ValueName;
+  tile?: TileLook;
   tint?: ValueName;
   backdrop?: Backdrop;
 }
@@ -8650,6 +8677,10 @@ export interface Widget {
    * With false, what its values mean never colours the whole card. true when left out.
    */
   alarms?: boolean;
+  /**
+   * How its card is shaped, or a choice setting that says so. capsule: with round ends, in every theme. flush: it reaches the edge of the screen beside it, with square corners there. Another word: as the theme has it.
+   */
+  shape?: ("capsule" | "flush") | string;
   /**
    * What the user can choose.
    *

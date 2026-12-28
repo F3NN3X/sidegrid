@@ -1,5 +1,6 @@
 //! What the logic is made of, from the files: the displays, the alerts, and the screens that are shown, each with what it takes to
 //! draw it and what a display that shows it may see. It is read when it was saved, and looked at now and then for a change by hand.
+use super::countdowns::{self, Countdown};
 use crate::displays::Displays;
 use crate::displays::may::May;
 use crate::store::{Doc, Kind, Refused, Store, disk};
@@ -49,6 +50,7 @@ pub struct Screen {
     pub pages: Vec<Page>,
     pub rules: Vec<Rule>,
     pub island: Option<Island>,
+    pub countdowns: Vec<Countdown>,
     /// The rules of its pages and its island that ask for what only a page knows. They are off.
     undecided: Vec<String>,
     stamps: Stamps,
@@ -224,6 +226,7 @@ fn read(store: &Store, name: &str, values: &Values) -> Result<Option<Screen>, Re
         pages: pages.map(one).collect(),
         rules,
         island,
+        countdowns: countdowns::of(&shown),
         undecided,
         stamps: stamps(store.root(), name, &shown),
         scripts,
@@ -501,7 +504,12 @@ impl Files {
         if let Ok(mut alerts) = serde_json::from_slice::<Alerts>(&found.json) {
             self.undecided.clear();
             for alert in &mut alerts.alerts {
-                if alert.when.iter().chain(&alert.until).any(is_undecided) {
+                // What a screen counts to is another on each display, and an alert is of none.
+                let is_of_one = |when: &Condition| {
+                    let names = names_in(when);
+                    is_undecided(when) || names.iter().any(|n| n.starts_with(countdowns::FRONT))
+                };
+                if alert.when.iter().chain(&alert.until).any(is_of_one) {
                     alert.off = Some(true);
                     self.undecided.push(alert.id.to_string());
                 }

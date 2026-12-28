@@ -1,6 +1,7 @@
 // What somebody chose for one card: its corners, its edge, the room inside, light round it, and how its graphs and bars are drawn. It goes
 // over what the theme says, and what the theme draws itself stays whole: see hasCorners.
 import type { Box, CardLook, Ornament, Shadow, Style, TextStyle } from "../../formats/types";
+import type { Shape } from "../grid/shaped";
 import { type Rules, styled } from "./box";
 import { contrast, mix } from "./colors";
 import { cornersOf, type Size } from "./shape";
@@ -46,18 +47,29 @@ const isQuiet = (key: string) =>
 /** How wide a line is, in px. */
 const widthOf = (line: Box["line"]) => (line ? Number(styled(line)?.width ?? 1) : 0);
 
-type Chosen = Pick<CardLook, "corners" | "edge" | "glow" | "blur">;
+/** The look of a card whose widget says how it is shaped: see grid/shaped.ts. A capsule is one in every theme. */
+export type ShapedLook = CardLook & Shape;
+/** Undefined: it has none of its own. */
+export function shapedLook(look: CardLook | undefined, shape: Shape | undefined): ShapedLook | undefined {
+  if (!shape) return look;
+  return { ...look, ...shape, ...(shape.isCapsule && { corners: "pill" }) };
+}
+
+type Chosen = Pick<ShapedLook, "corners" | "edge" | "glow" | "blur" | "isCapsule" | "square">;
 /** What of it counts in this theme. */
-export function chosenOn(whole: Whole, look: CardLook | undefined, surface?: string): Chosen {
+export function chosenOn(whole: Whole, look: ShapedLook | undefined, surface?: string): Chosen {
   // Without a surface there is nothing that it could lie behind.
   const blur = surface === "none" ? undefined : look?.blur;
-  if (look?.corners === undefined && look?.edge === undefined) return { glow: look?.glow, blur };
+  const { isCapsule, square } = look ?? {};
+  if (look?.corners === undefined && look?.edge === undefined) return { glow: look?.glow, blur, square };
   const can = takes(whole, surface);
   return {
-    corners: can.corners ? look.corners : undefined,
-    edge: can.edge ? look.edge : undefined,
+    corners: can.corners || isCapsule ? look.corners : undefined,
+    edge: can.edge || isCapsule ? look.edge : undefined,
     glow: look.glow,
     blur,
+    isCapsule,
+    square,
   };
 }
 
@@ -68,22 +80,30 @@ export function rounded(corners: NonNullable<CardLook["corners"]>, box: Box): Bo
   return isSquircle ? `squircle ${corners}` : corners;
 }
 
+/** The same corners, but for those that are square. */
+function squared(corners: Box["corners"] = 0, square: NonNullable<Shape["square"]>): Box["corners"] {
+  const all = [corners].flat();
+  return square.map((isSquare, i) => (isSquare ? 0 : all[all.length === 4 ? i : 0])) as Box["corners"];
+}
+
 /**
  * One of the boxes a card has in the theme, with what was chosen for it. `key`: the card itself, one of its states, or undefined for a
  * variant. What a theme shows when something is wrong stays, and its edge is never thinner for it.
  */
 export function shapedBox(box: Box, key: string | undefined, chosen: Chosen): Box {
-  const { corners, edge, glow, blur } = chosen;
+  const { corners, edge, glow, blur, isCapsule, square } = chosen;
   const next = { ...box };
+  if (isCapsule && box.decor) next.decor = box.decor.filter((one) => !isCornerPiece(one));
   if (key === "card") {
     if (corners !== undefined) next.corners = rounded(corners, box);
+    if (square) next.corners = squared(next.corners, square);
     if (edge !== undefined) next.line = edge === 0 ? null : { color: "line", ...styled(box.line ?? null), width: edge };
     if (glow !== undefined) next.glow = lit(glow);
     if (blur !== undefined) next.glass = blur;
     return next;
   }
   const isLoud = key !== undefined && !isQuiet(key);
-  if (corners !== undefined) delete next.corners;
+  if (corners !== undefined || square) delete next.corners;
   if (blur !== undefined) delete next.glass;
   if (edge !== undefined && next.line !== undefined) {
     const own = isLoud ? styled(next.line) : null;

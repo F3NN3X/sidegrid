@@ -3,6 +3,7 @@
   "title": "Status bar",
   "icon": "sliders",
   "about": "A thin bar, lying or standing, with what you choose at its start, in its middle and at its end.",
+  "shape": "set.shape",
   "size": { "min": { "width": 300, "height": 48 }, "usual": { "width": 1200, "height": 84 } },
   "settings": [
     {
@@ -178,9 +179,11 @@
         { "value": "spread", "title": "Values over the whole width" },
         { "value": "islands", "title": "Each part on a tile of its own" },
         { "value": "below", "title": "Keys with a graph below" },
-        { "value": "standing", "title": "Standing" }
+        { "value": "standing", "title": "Standing" },
+        { "value": "capsule", "title": "Capsule" },
+        { "value": "flush", "title": "Flush with the edge of the screen" }
       ],
-      "hint": "Auto stands on a narrow card and lies on others. Graphs in the bar need the whole width."
+      "hint": "Auto, Capsule and Flush stand on a narrow card and lie on others. Graphs in the bar need the whole width. Flush only reaches an edge that the card is next to."
     },
     {
       "type": "value",
@@ -195,6 +198,8 @@
   ],
   "presets": [
     { "id": "islands", "title": "Islands", "settings": { "shape": "islands", "dividers": false } },
+    { "id": "capsule", "title": "Capsule", "settings": { "shape": "capsule" } },
+    { "id": "flush", "title": "Flush with the edge", "settings": { "shape": "flush" } },
     {
       "id": "meters",
       "title": "Meters",

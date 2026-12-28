@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TileLook",
+  "description": "How a tile differs from the theme's. What is left out, or a value that holds another word, is as the theme has it.",
+  "type": "object",
+  "properties": {
+    "frame": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "none",
+            "thin",
+            "thick"
+          ]
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "The line round it, and the room inside that. With none a picture reaches to its edge."
+    },
+    "corners": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        {
+          "const": "pill"
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "In px, or pill for as round as they can be. A picture on it has them too."
+    },
+    "gloss": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "soft",
+            "strong"
+          ]
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "A shine over it and what is on it."
+    },
+    "press": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "dip",
+            "glow",
+            "none"
+          ]
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "What a touch looks like: it gets smaller (dip), lights up in the accent (glow), or nothing."
+    }
+  },
+  "additionalProperties": false,
+  "minProperties": 1
+}

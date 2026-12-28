@@ -18,6 +18,11 @@ A package can bring widgets that aren't in this list. Choose one under [Widgets]
 - **A mixer without faders:** turn off **Faders** in Wave Link mixer or Volumes. The sound level takes their room.
 - **How loud it is now, as a number:** set **The number shows** to **How loud it is now**, in Wave Link mixer, Volumes or One sound. It is in dB: 0 is as loud as sound gets. It says Quiet when nothing is heard, and Muted when it is muted. Windows doesn't say how loud an app is, so an app shows its volume.
 
+## Status bar and Stream Deck
+
+- **A bar with round ends, or against the edge of the screen:** set **Shape** of Status bar to **Capsule** or **Flush with the edge of the screen**. For the second, put the card at that edge.
+- **Other Stream Deck keys:** under **Keys** of the widget Stream Deck you choose the frame, the space between them, the corners, the gloss and what a press looks like. **As the theme** leaves that to the theme.
+
 <!-- made: widgets -->
 
 ## Any value
@@ -349,7 +354,7 @@ You choose: Program, Your scenes, Microphone, Microphone level, Save the replay.
 
 The keys of your Stream Deck, to press from the screen, page by page.
 
-You choose: Deck, Titles, Pages, Swipe to change page.
+You choose: Deck, Titles, Pages, Swipe to change page, Frame, Space between keys, Corners, Gloss, When pressed.
 
 ### Stream stats
 

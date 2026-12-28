@@ -5,6 +5,7 @@ use super::brain::{Brain, names_of};
 use super::files::Files;
 use super::time::{Clock, Time};
 use super::*;
+use crate::clock;
 use crate::values::known::Known;
 use serde_json::json;
 use sidegrid_sources::{Host, Reading, Source};
@@ -279,6 +280,58 @@ fn a_rule_that_asks_what_only_a_page_knows_never_holds() {
     let told = Desk::new(&world).at(Duration::ZERO, 720);
     assert_eq!(page(&told), "one");
     assert!(event(&told, "alert").get("show").is_none());
+}
+
+/// The next of a screen is said until it is over, and that it is over once, whatever the screen that is shown meanwhile. Not those that
+/// are off or that were over long before.
+#[test]
+fn an_island_says_what_a_countdown_on_its_screen_says() {
+    let world = World::new("countdown", &timer());
+    world.display(&json!({ "screen": "mine/desk" }));
+    let at = |seconds: u64| clock::iso_here(WALL / 1000 + seconds)[..16].to_string();
+    // The first full minute after it began.
+    let ends = 60 - WALL / 1000 % 60;
+    let card = |id: &str, name: &str, at: &str| {
+        let settings = json!({ "name": name, "at": at });
+        json!({ "id": id, "widget": "sidegrid/countdown", "at": [0, 0, 1, 1], "settings": settings })
+    };
+    let mut off = card("off", "Off", &at(ends));
+    off["off"] = true.into();
+    let cards = json!([
+        card("later", "Later", &at(ends + 3600)),
+        card("soon", "Soon", &at(ends)),
+        card("past", "Past", "2020-01-01T00:00"),
+        card("none", "None", ""),
+        off,
+    ]);
+    let rules = json!([
+        { "id": "over", "title": "Over", "when": "countdown.over", "show": "{countdown.over}" },
+        { "id": "next", "title": "Next", "when": "countdown.next", "show": "{countdown.next}" }
+    ]);
+    world.put(
+        "mine/screens/desk/screen.json",
+        &json!({
+            "format": 1, "title": "Desk", "size": { "width": 800, "height": 480 },
+            "grid": { "columns": 4, "rows": 2 }, "theme": "sidegrid/classic",
+            "pages": [{ "id": "one", "title": "One", "cards": cards }], "island": { "rules": rules }
+        }),
+    );
+    let mut desk = Desk::new(&world);
+    let mut says = |seconds: u64| {
+        let told = desk.at(Duration::from_secs(seconds), 720);
+        let show = event(&told, "island")["show"].clone();
+        let value = show["text"]["values"][0]["value"].as_str();
+        format!(
+            "{} {}",
+            show["id"].as_str().unwrap_or("-"),
+            value.unwrap_or("-")
+        )
+    };
+    assert_eq!(says(0), "next Soon");
+    assert_eq!(says(ends - 1), "next Soon");
+    assert_eq!(says(ends), "over Soon");
+    assert_eq!(says(ends + 29), "over Soon");
+    assert_eq!(says(ends + 30), "next Later");
 }
 
 /// Runs it all as the server does, and gives what the display is told once this is so.

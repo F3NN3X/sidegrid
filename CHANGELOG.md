@@ -1,5 +1,12 @@
 # What is new in Sidegrid
 
+## Next
+
+- The island can show a countdown of its screen: its name and the time left. Switch on "Countdown" under Rules › Island. When it is over, the island says so once, for half a minute.
+- The widget Stream Deck has settings for its keys: frame, space between keys, corners, gloss and what a press looks like. As they start, the keys look as before.
+- Status bar has two more shapes: "Capsule", with round ends, and "Flush with the edge of the screen". Both are presets too.
+- Whoever makes widgets: a widget can have a `shape`, a `row` or `col` a `tile` with its frame, corners, gloss and press, and the `gap` of a `repeat` can be a value.
+
 ## 2026.1228.3-beta.1, 28 December 2026
 
 - "Width of a channel" in the upright mixers, Wave Link mixer and Volumes, makes the sound level wider or narrower at every step, as far as its channel has room. Before, it did nothing on a card with room to spare. At 58, where it starts, all is as it was. The preset "Mixer desk" has 104, so its sound level is wider now on a wide card.

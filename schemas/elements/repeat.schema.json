@@ -52,10 +52,17 @@
       "description": "With fill: the first part of each item, such as a ring, is as high as that of those beside it, and what follows begins on the same line. as is a column of two parts then, or of such a column for each kind of item. A column with one part has the room of both."
     },
     "gap": {
-      "type": "number",
-      "description": "The space between them.",
-      "minimum": 0,
-      "maximum": 40
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 40
+        },
+        {
+          "$ref": "../value-name.schema.json"
+        }
+      ],
+      "description": "The space between them."
     },
     "foot": {
       "$ref": "../switch-or-name.schema.json",

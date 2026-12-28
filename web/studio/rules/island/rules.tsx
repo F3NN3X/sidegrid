@@ -13,7 +13,7 @@ import { first, inWords } from "../../pick/condition/sentence.ts";
 import { ValueButton } from "../../pick/value/button.tsx";
 import { useWritten } from "../../pick/value/written.ts";
 import { NotOfDisplay } from "./asked.tsx";
-import { addReady, addRule, MOST_RULES, onRule, removeRule, settled, stepRule } from "./changes.ts";
+import { addRule, addWithOther, MOST_RULES, onRule, removeRule, settled, stepRule } from "./changes.ts";
 import styles from "./island.module.css";
 import type { Fields } from "./island.tsx";
 import type { Looked } from "./preview.tsx";
@@ -122,7 +122,7 @@ export function RulesPart(props: Props) {
         <>
           <h4 className={styles.sub}>Ready to switch on</h4>
           <ul className={styles.ready} aria-label="Rules that are ready">
-            {others.map(({ rule, about }) => (
+            {others.map(({ rule, about, also }) => (
               <li key={rule.id}>
                 <span>
                   <b>{rule.title}</b>
@@ -134,7 +134,7 @@ export function RulesPart(props: Props) {
                   disabled={isFull}
                   onChange={() => {
                     next.current = { rule: rule.id, part: "use" };
-                    onIsland(addReady(rule));
+                    onIsland(addWithOther({ rule, about, also }));
                     onLooked({ at: "rule", rule: rule.id, isOpen: rule.open !== undefined });
                     say(`${rule.title} is on the island now.`);
                   }}
