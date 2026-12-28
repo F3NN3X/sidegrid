@@ -227,6 +227,17 @@ test("only what makes room is dropped, and never a graph for a long name", async
   expect(narrow).toEqual([]);
 });
 
+test("where a little is still missing for a text, the next one to go goes too", async ({ page }) => {
+  // Without the light "Recording" nearly has its room, and without the time all of it.
+  const light = encodeURIComponent(JSON.stringify({ light: true }));
+  const said = await drawn(
+    page,
+    "on-air-light",
+    `widget=sidegrid/on-air&theme=sidegrid/like-android&sizes=120x56&samples=long&settings=${light}`,
+  );
+  expect(said.filter(({ what }) => what === "cut")).toEqual([]);
+});
+
 test("a bar leaves out whole items for want of room, and a wider one never shows fewer", async ({ page }) => {
   const { presets } = JSON.parse(readFileSync("builtin/widgets/strip/widget.json", "utf8"));
   const widths = Array.from({ length: 24 }, (_, i) => 300 + i * 40);

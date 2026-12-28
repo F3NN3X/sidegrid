@@ -180,10 +180,7 @@
         "at": "start",
         "to": "end",
         "where": "!item.allday",
-        "span": [
-          -1,
-          "set.hours"
-        ],
+        "span": [-1, "set.hours"],
         "empty": "No appointments in this period",
         "grow": 1,
         "if": {
@@ -293,10 +290,7 @@
           "at": "start",
           "to": "end",
           "where": "!item.allday",
-          "span": [
-            -1,
-            "set.hours"
-          ],
+          "span": [-1, "set.hours"],
           "empty": "No appointments in this period",
           "grow": 1,
           "if": {
@@ -363,7 +357,7 @@
           "align": "center",
           "id": "heading",
           "optional": "Heading",
-          "drop": 3
+          "drop": 5
         },
         {
           "col": [
@@ -394,7 +388,7 @@
           "if": { "value": "calendar.events", "not": "" },
           "id": "allday",
           "optional": "All day",
-          "drop": 2
+          "drop": 4
         },
         {
           "table": "calendar.events",
@@ -443,22 +437,29 @@
             },
             {
               "cell": {
-                "col": [
+                "row": [
+                  { "text": " ", "size": "XS" },
                   {
                     "text": "Now",
                     "style": "chip",
                     "state": "on",
                     "if": { "value": "item.state", "is": "on" },
-                    "size": "XS"
+                    "size": "XS",
+                    "drop": 1
                   },
                   {
-                    "text": "in {item.start:until}",
-                    "style": "label",
+                    "row": [
+                      { "text": "in\u00a0", "style": "label", "size": "XS", "drop": 3 },
+                      { "text": "{item.start:until}", "style": "label", "size": "XS" }
+                    ],
+                    "gap": 0,
                     "if": { "all": ["!item.allday", { "value": "item.state", "not": "on" }] },
-                    "size": "XS"
+                    "drop": 2
                   },
-                  { "text": "All day", "style": "label", "if": "item.allday", "size": "XS" }
-                ]
+                  { "text": "All day", "style": "label", "if": "item.allday", "size": "XS", "drop": 2 }
+                ],
+                "gap": 0,
+                "justify": "end"
               },
               "align": "end"
             }
@@ -531,7 +532,13 @@
             {
               "cell": {
                 "col": [
-                  { "text": "{item.start}", "style": "title", "size": "M", "state": "item.state", "if": "!item.allday" },
+                  {
+                    "text": "{item.start}",
+                    "style": "title",
+                    "size": "M",
+                    "state": "item.state",
+                    "if": "!item.allday"
+                  },
                   {
                     "text": "{item.start:day} {item.start:daynumber}",
                     "style": "title",
