@@ -78,6 +78,17 @@ When you remove the connection, or paste another link, InfoPanel still lists the
 
 How full a mouse, a keyboard or a headset is comes only from Rust Panel, with its Battery plugin.
 
+### From your own scripts
+
+A script or program on this PC can send values to Rust Panel, and Sidegrid reads them from there. Turn on the Data API in Rust Panel's settings, and choose Rust Panel or **Auto-detect** as [sensor source](#sensor-source). For example, in PowerShell:
+
+`Invoke-RestMethod http://127.0.0.1:39210/api/push -Method Post -ContentType "application/json" -Body '{"source": "My script", "sensors": {"myscript.pump": {"name": "Pump", "value": 21.5, "unit": "W"}}}'`
+
+- **Find it** by its name in [All values](studio:sources/values). `myscript.pump` becomes `sensors.myscript.pump` here.
+- **A number or a text** is enough instead of name, value and unit: `"myscript.state": "Open"`.
+- **The last value stays** when your script stops, until Rust Panel closes. To remove values that a script no longer sends, send all the others with `"replace": true`.
+- **Only from the same PC.** Rust Panel refuses values from another one.
+
 ## When an appointment is near
 
 Open a calendar in [Data sources](studio:sources) and set the upcoming appointment window. The default is 15 minutes and applies to all calendars.

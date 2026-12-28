@@ -2841,6 +2841,7 @@ export interface Number {
    * For how loud something is now, in dB, such as the peak of a channel: it is written three times a second, as the loudest since the last time and in whole dB, and says Quiet when nothing was heard for a second. With the state off it says Muted.
    */
   live?: boolean;
+  dragged?: ValueName;
   /**
    * Where it stands.
    */
@@ -9271,6 +9272,10 @@ export interface WireBackupCounts {
   connections: number;
   alerts: number;
   settings: boolean;
+  /**
+   * By its settings other devices can connect.
+   */
+  others?: boolean;
 }
 /**
  * GET /api/backups: the backups there are, the newest first.

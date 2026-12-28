@@ -7,5 +7,5 @@
   "license": "MIT",
   "credits": ["Stand-in font and picture, public domain"],
   "tags": ["test", "everything"],
-  "needs": { "sidegrid": "2.0.0", "packages": { "f3nn3x.other": "1.2.3" } }
+  "needs": { "sidegrid": "2026.1228.1", "packages": { "f3nn3x.other": "1.2.3" } }
 }

@@ -11,6 +11,8 @@ import { ask } from "../../server.ts";
 export interface Instead {
   own: Display;
   monitor: Monitor;
+  /** It wasn't so any more when the user said yes. They are told until they close it, or can be asked again. */
+  isOver?: true;
 }
 
 const EVERY = 3000;
@@ -77,6 +79,12 @@ export const isLong = (seen: Seen, pair: string) => {
   return last - since >= LONG;
 };
 
+/** What the user is told goes only when the same display can be asked about again. */
+export const withOver = (found: readonly Instead[], over: readonly Instead[]): Instead[] => [
+  ...over.filter((one) => !found.some(({ own }) => own.id === one.own.id)),
+  ...found,
+];
+
 const NOT = "monitors.not";
 const add = (pairs: readonly string[]) => addKept(NOT, pairs);
 
@@ -86,6 +94,7 @@ let seen: Seen = new Map();
 /** Those that can be asked about now, and what sends one away for good. Undefined displays: nobody is asked. */
 export function useInstead(displays: readonly Display[] | undefined) {
   const [found, setFound] = useState<readonly Instead[]>([]);
+  const [over, setOver] = useState<readonly Instead[]>([]);
   const last = useRef(displays);
   useEffect(() => {
     last.current = displays;
@@ -106,18 +115,27 @@ export function useInstead(displays: readonly Display[] | undefined) {
         : insteadOf(all, monitors, [...keptList(NOT), ...were.flatMap(([a, b]) => [`${a}|${b}`, `${b}|${a}`])]);
       seen = seenAt(seen, pairs.map(pairOf), now);
       const next = pairs.filter((one) => isLong(seen, pairOf(one)));
+      setOver((over) => (over.length > 0 ? withOver(next, over).filter((one) => one.isOver) : over));
       setFound((before) => (JSON.stringify(before) === JSON.stringify(next) ? before : next));
     } catch {
       // It is asked for again soon.
     }
   }, [isAsked]);
   useEvery(EVERY, read);
+  const without = (one: Instead) => (all: readonly Instead[]) => all.filter((other) => pairOf(other) !== pairOf(one));
   const dismiss = (one: Instead) => {
+    if (one.isOver) return setOver(without(one));
     add([pairOf(one)]);
-    setFound((all) => all.filter((other) => pairOf(other) !== pairOf(one)));
+    setFound(without(one));
+  };
+  const end = (one: Instead) => {
+    // It has to be so for as long as the first time before it is asked again.
+    seen = new Map([...seen].filter(([pair]) => pair !== pairOf(one)));
+    setFound(without(one));
+    setOver((all) => [...without(one)(all), { ...one, isOver: true }]);
   };
   // What was found is some seconds old, and the display can have gone elsewhere since.
   const isThere = ({ own }: Instead) =>
     displays?.some((one) => one.id === own.id && one.kind === "window" && nameOf(one) === nameOf(own));
-  return { all: found.filter(isThere), dismiss };
+  return { all: withOver(found, over).filter(isThere), dismiss, end };
 }

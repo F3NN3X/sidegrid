@@ -11,6 +11,10 @@
       "type": "bool",
       "label": "Page lock"
     },
+    "screen.muted": {
+      "type": "bool",
+      "label": "Alerts muted"
+    },
     "screen.paused": {
       "type": "bool",
       "label": "Rules paused after touch"

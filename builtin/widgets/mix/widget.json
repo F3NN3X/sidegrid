@@ -615,6 +615,7 @@
                     {
                       "number": "wavelink.channels.{item.channel}.peak",
                       "live": true,
+                      "dragged": "wavelink.channels.{item.channel}.level",
                       "size": "S",
                       "align": "center",
                       "state": { "off": "wavelink.channels.{item.channel}.muted" },
@@ -678,6 +679,7 @@
                 {
                   "number": "wavelink.channels.{item.channel}.peak",
                   "live": true,
+                  "dragged": "wavelink.channels.{item.channel}.level",
                   "size": "XS",
                   "align": "center",
                   "state": { "off": "wavelink.channels.{item.channel}.muted" },
@@ -945,6 +947,7 @@
                     {
                       "number": "item.peak",
                       "live": true,
+                      "dragged": "item.level",
                       "size": "S",
                       "align": "center",
                       "state": { "off": "item.muted" },
@@ -1008,6 +1011,7 @@
                 {
                   "number": "item.peak",
                   "live": true,
+                  "dragged": "item.level",
                   "size": "XS",
                   "align": "center",
                   "state": { "off": "item.muted" },
@@ -1281,6 +1285,7 @@
                     {
                       "number": "wavelink.mixes.{item.channel}.peak",
                       "live": true,
+                      "dragged": "wavelink.mixes.{item.channel}.level",
                       "size": "S",
                       "align": "center",
                       "state": { "off": "wavelink.mixes.{item.channel}.muted" },
@@ -1344,6 +1349,7 @@
                 {
                   "number": "wavelink.mixes.{item.channel}.peak",
                   "live": true,
+                  "dragged": "wavelink.mixes.{item.channel}.level",
                   "size": "XS",
                   "align": "center",
                   "state": { "off": "wavelink.mixes.{item.channel}.muted" },
@@ -1598,6 +1604,7 @@
                     {
                       "number": "item.peak",
                       "live": true,
+                      "dragged": "item.level",
                       "size": "S",
                       "align": "center",
                       "state": { "off": "item.muted" },
@@ -1661,6 +1668,7 @@
                 {
                   "number": "item.peak",
                   "live": true,
+                  "dragged": "item.level",
                   "size": "XS",
                   "align": "center",
                   "state": { "off": "item.muted" },
@@ -1869,6 +1877,7 @@
                     {
                       "number": "item.peak",
                       "live": true,
+                      "dragged": "item.gain",
                       "size": "S",
                       "align": "center",
                       "state": { "off": "item.muted" },
@@ -1932,6 +1941,7 @@
                 {
                   "number": "item.peak",
                   "live": true,
+                  "dragged": "item.gain",
                   "size": "XS",
                   "align": "center",
                   "state": { "off": "item.muted" },
@@ -2180,6 +2190,7 @@
                       {
                         "number": "wavelink.channels.{item.channel}.peak",
                         "live": true,
+                        "dragged": "wavelink.channels.{item.channel}.level",
                         "size": "S",
                         "align": "end",
                         "state": { "off": "wavelink.channels.{item.channel}.muted" },
@@ -2409,6 +2420,7 @@
                       {
                         "number": "item.peak",
                         "live": true,
+                        "dragged": "item.level",
                         "size": "S",
                         "align": "end",
                         "state": { "off": "item.muted" },
@@ -2667,6 +2679,7 @@
                       {
                         "number": "wavelink.mixes.{item.channel}.peak",
                         "live": true,
+                        "dragged": "wavelink.mixes.{item.channel}.level",
                         "size": "S",
                         "align": "end",
                         "state": { "off": "wavelink.mixes.{item.channel}.muted" },
@@ -2888,6 +2901,7 @@
                       {
                         "number": "item.peak",
                         "live": true,
+                        "dragged": "item.level",
                         "size": "S",
                         "align": "end",
                         "state": { "off": "item.muted" },
@@ -3061,6 +3075,7 @@
                       {
                         "number": "item.peak",
                         "live": true,
+                        "dragged": "item.gain",
                         "size": "S",
                         "align": "end",
                         "state": { "off": "item.muted" },
@@ -3274,6 +3289,7 @@
                       {
                         "number": "wavelink.channels.{item.channel}.peak",
                         "live": true,
+                        "dragged": "wavelink.channels.{item.channel}.level",
                         "size": "XS",
                         "align": "end",
                         "state": { "off": "wavelink.channels.{item.channel}.muted" },
@@ -3484,6 +3500,7 @@
                       {
                         "number": "item.peak",
                         "live": true,
+                        "dragged": "item.level",
                         "size": "XS",
                         "align": "end",
                         "state": { "off": "item.muted" },
@@ -3757,6 +3774,7 @@
                       {
                         "number": "wavelink.channels.{item.channel}.peak",
                         "live": true,
+                        "dragged": "wavelink.channels.{item.channel}.level",
                         "size": "S",
                         "align": "end",
                         "state": { "off": "wavelink.channels.{item.channel}.muted" },
@@ -3986,6 +4004,7 @@
                       {
                         "number": "item.peak",
                         "live": true,
+                        "dragged": "item.level",
                         "size": "S",
                         "align": "end",
                         "state": { "off": "item.muted" },
@@ -4258,6 +4277,7 @@
                       {
                         "number": "wavelink.mixes.{item.channel}.peak",
                         "live": true,
+                        "dragged": "wavelink.mixes.{item.channel}.level",
                         "size": "M",
                         "align": "end",
                         "state": { "off": "wavelink.mixes.{item.channel}.muted" },
@@ -4481,6 +4501,7 @@
                       {
                         "number": "item.peak",
                         "live": true,
+                        "dragged": "item.level",
                         "size": "M",
                         "align": "end",
                         "state": { "off": "item.muted" },
@@ -4665,6 +4686,7 @@
                       {
                         "number": "item.peak",
                         "live": true,
+                        "dragged": "item.gain",
                         "size": "M",
                         "align": "end",
                         "state": { "off": "item.muted" },

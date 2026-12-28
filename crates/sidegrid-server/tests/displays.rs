@@ -304,7 +304,12 @@ fn the_rules_say_which_one_decides_and_a_page_is_tried_on_one_display() {
         rule("soon", json!({ "for": 3600, "page": "one" })),
         always,
         rule("late", json!({ "page": "one" })),
+        rule("counts", json!({ "when": "countdown.next", "off": true })),
+        rule("over", json!({ "when": "countdown.over" })),
     ]);
+    let count = json!({ "id": "count", "widget": "sidegrid/countdown", "at": [2, 0, 2, 2], "settings": { "at": "2999-12-31T20:00" } });
+    let cards = desk["pages"][0]["cards"].as_array_mut().expect("cards");
+    cards.push(count);
     desk["rules"] = rules.clone();
     let day = json!({ "id": "day", "title": "Day", "when": { "value": "clock.day", "above": -1 }, "show": "A day" });
     desk["island"] = json!({ "rules": [day] });
@@ -330,7 +335,9 @@ fn the_rules_say_which_one_decides_and_a_page_is_tried_on_one_display() {
     let as_written: Vec<_> = each.iter().map(|one| one["rule"].clone()).collect();
     assert_eq!(json!(as_written), rules, "as the file has them");
     let holds: Vec<_> = each.iter().map(|one| one["holds"] == true).collect();
-    assert_eq!(holds, [true, false, true, true, true]);
+    assert_eq!(holds, [true, false, true, true, true, true, false]);
+    let lacks = |i: usize| each[i]["lacks"].clone();
+    assert_eq!((lacks(5), lacks(6)), (json!([]), json!([])));
     let left = &said["displays"][0];
     assert_eq!(
         (&left["rule"], &left["page"]),

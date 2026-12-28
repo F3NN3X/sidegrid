@@ -1,13 +1,14 @@
 import { expect, it } from "vitest";
 import pc from "../../../builtin/sources/pc/source.json";
 import cases from "../../../tests/cases/names.json";
-import type { Widget, WireShownConnection } from "../../formats/types";
+import type { Widget, WireHistory, WireShownConnection } from "../../formats/types";
 import { Known } from "./known";
 import { Names } from "./names";
 import type { Info } from "./reading";
 import { named } from "./rows";
 import { shownOn } from "./several";
 import { Stats } from "./stats";
+import { withSums } from "./sums";
 
 it("asks the server only for what the screen may have, and never for what is no name", () => {
   const infos = new Map<string, Info>([
@@ -180,6 +181,49 @@ it("gives a row of several connections, and the first of those written alike, th
   );
   const [home, away] = ["home", "away"].map((id) => `pkg.a.b.${id}.disks.disk-1.load`);
   expect(past.filter((one) => one !== undefined)).toEqual([home, away]);
+});
+
+it("has the past of a sum over several connections, a gap only where none of them is known, and none without a way", async () => {
+  const infos = new Map<string, Info>();
+  for (const id of ["home", "away"]) {
+    infos.set(`pkg.a.b.${id}.speed`, { together: "sum" } as Info);
+    infos.set(`pkg.a.b.${id}.mood`, {} as Info);
+  }
+  const several = ["home", "away"].map((id) => ({ id, name: id, source: `pkg.a.b.${id}` }));
+  const card = { id: "a", widget: "a.b/w", connections: "all" } as const;
+  const names = Names.of(card, {} as Widget, new Known(infos, [...infos.keys()]), new Map(), { several });
+  expect(names.kept("this.mood")).toBeUndefined();
+  const kept: Record<string, WireHistory["points"]> = {
+    "pkg.a.b.home.speed": [
+      [0, 1, 2, 3],
+      [1000, 4, 5, 6],
+      [2000, null, null, null],
+    ],
+    "pkg.a.b.away.speed": [
+      [1000, 10, 20, 30],
+      [3000, null, null, null],
+    ],
+  };
+  const ask = withSums(async (name) => ({
+    name,
+    from: 0,
+    to: 4000,
+    step: 1000,
+    points: kept[name],
+    min: 0,
+    mean: 0,
+    max: 0,
+  }));
+  const past = await ask(names.kept("this.speed") as string, 5);
+  expect(past).toMatchObject({
+    points: [
+      [0, 1, 2, 3],
+      [1000, 14, 25, 36],
+      [2000, 10, 20, 30],
+      [3000, null, null, null],
+    ],
+    ...{ min: 1, max: 36 },
+  });
 });
 
 it("shows the connections of what a copied widget reads, and not of the folder it is in", () => {

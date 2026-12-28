@@ -236,6 +236,27 @@ fn a_page_that_is_tried_out_changes_nothing_for_after_it() {
     assert_eq!(page(&desk.at(second * 30, 720)), "three");
 }
 
+/// A button for it has its mark by this, and the mark goes by itself when the time is up.
+#[test]
+fn a_display_knows_whether_the_alerts_are_muted() {
+    let world = World::new("muted", &timer());
+    world.display(&json!({}));
+    let mut desk = Desk::new(&world);
+    let mut muted = |act: Option<Act>, second| {
+        if let Some(act) = act {
+            assert_eq!(desk.act(act), Ok(()));
+        }
+        let told = desk.at(Duration::from_secs(second), 720);
+        let own = told.own.iter().find(|(name, _)| *name == "screen.muted");
+        own.map(|(_, value)| value.clone())
+    };
+    assert_eq!(muted(None, 1), Some(json!(false)));
+    assert_eq!(muted(Some(Act::TurnMute(None)), 2), Some(json!(true)));
+    assert_eq!(muted(Some(Act::TurnMute(None)), 2), Some(json!(false)));
+    assert_eq!(muted(Some(Act::Mute(Some(1.0))), 2), Some(json!(true)));
+    assert_eq!(muted(None, 62), Some(json!(false)));
+}
+
 /// Nobody could get it back from the display otherwise.
 #[test]
 fn a_touch_lights_a_display_that_is_all_dark() {

@@ -7,6 +7,7 @@ import { MISSING } from "../../values/reading";
 import { zoneOf } from "../../values/zone";
 import { mark, say, states } from "../../write";
 import { common } from "../common";
+import { draggedTo } from "../dragged";
 import { firstOf } from "./first";
 import { Live } from "./live";
 
@@ -99,6 +100,19 @@ function changeOf({ number, change, ...differs }: NumberSpec, key: string, scope
   };
 }
 
+/** What a fader or a bar is dragged to now. Undefined while nobody does. */
+function draggedOf(raw: string, scope: Scope): (look: Look) => Shown | undefined {
+  const { names, fingers } = scope;
+  let value: number | undefined;
+  const [whole, read] = [names.whole(raw), scope.value(raw, {}, () => value)];
+  return (look) => {
+    const place = names.placeOf(whole(look));
+    look.own(draggedTo(place));
+    value = fingers.dragged.get(place);
+    return value === undefined ? undefined : read(look);
+  };
+}
+
 interface Props {
   spec: NumberSpec;
   /** Where a time is told, for an element that has one. */
@@ -122,6 +136,8 @@ export function NumberElement({ spec, zone, isInside, scope }: Props) {
     ];
     if (!spec.live) return (look: Look) => update(read(look), readState(look));
     const live = new Live();
+    const readDragged = spec.dragged === undefined ? undefined : draggedOf(spec.dragged, scope);
+    let isDragged = false;
     let states: string[] = [];
     const write = () => {
       clearTimeout(timer);
@@ -134,7 +150,18 @@ export function NumberElement({ spec, zone, isInside, scope }: Props) {
     };
     return (look: Look) => {
       states = readState(look);
-      live.tell(read(look), performance.now(), states.includes("off"));
+      const now = read(look);
+      live.tell(now, performance.now(), states.includes("off"));
+      const set = readDragged?.(look);
+      if (set) {
+        clearTimeout(timer);
+        isDragged = true;
+        mark(node, "data-word", undefined);
+        // Under its own name, so nothing is measured again.
+        return update({ ...set, name: now.name });
+      }
+      if (isDragged) live.again();
+      isDragged = false;
       write();
     };
   };

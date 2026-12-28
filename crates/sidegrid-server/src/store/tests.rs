@@ -732,6 +732,63 @@ fn a_save_goes_on_while_a_backup_is_made() {
     assert_eq!(title_of(&store, &desk), "Before");
 }
 
+/// The question before one is put back says when that lets others in.
+#[test]
+fn a_backup_says_that_it_lets_other_devices_connect() {
+    let scratch = Scratch::new("lets-in");
+    let (lets, not) = (
+        r#"{ "format": 1, "network": { "others": true } }"#,
+        r#"{ "format": 1 }"#,
+    );
+    scratch.put("state/settings.json", lets);
+    let store = scratch.open();
+    store.back_up().expect("a backup");
+    scratch.put("state/settings.json", not);
+    let (all, now) = store.backups().expect("listed");
+    let others = |inside: &super::inside::Inside| inside.counts.others;
+    assert!(all[0].inside.as_ref().is_ok_and(others));
+    assert!(now.is_some_and(|now| now.settings && !now.others));
+}
+
+/// Nothing of what was there is touched, and nothing half is left, whichever document it is.
+#[test]
+fn a_full_disk_leaves_what_was_there_and_is_said() {
+    let scratch = Scratch::new("full");
+    let store = scratch.open();
+    let desk = screen("desk");
+    let first = store.write(&desk, &a_screen("Before"), &MadeFrom::Nothing);
+    let first = first.expect("written").version;
+    let files = || {
+        let mut all = Vec::new();
+        let mut folders = vec![scratch.0.clone()];
+        while let Some(folder) = folders.pop() {
+            for entry in fs::read_dir(folder).expect("read").flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    folders.push(path);
+                } else {
+                    all.push((path.clone(), fs::read(path).ok()));
+                }
+            }
+        }
+        all.sort();
+        all
+    };
+    let before = files();
+    let from = MadeFrom::Version(first);
+    disk::full::now(true);
+    let old = store.write(&desk, &a_screen("After"), &from).map(drop);
+    let new = store.write(&screen("new"), &a_screen("New"), &MadeFrom::Nothing);
+    let own = store.write(&settings(), br#"{ "format": 1 }"#, &MadeFrom::Nothing);
+    disk::full::now(false);
+    for done in [old, new.map(drop), own.map(drop)] {
+        assert!(matches!(done, Err(Refused::Full)), "{done:?}");
+    }
+    assert!(files() == before);
+    store.write(&desk, &a_screen("After"), &from).expect("room");
+    assert_eq!(title_of(&store, &desk), "After");
+}
+
 #[test]
 fn what_is_aside_is_listed_with_or_without_a_reason() {
     let scratch = Scratch::new("reasons");

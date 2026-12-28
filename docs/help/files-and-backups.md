@@ -30,6 +30,8 @@ In [Settings › Backups](settings:backups), select **Back up now**. This saves 
 
 Sidegrid first makes a backup of how it is now, so you can go back.
 
+An older backup from this PC can turn on **Let other devices connect** again. The review says so before you restore it.
+
 ## Not in a backup
 
 - Passwords and keys. A connection asks for its key again on another PC.

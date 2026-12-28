@@ -10,7 +10,7 @@ export const WHY: Record<WireBackupFile["why"], string> = {
 };
 
 /** What is counted, in the order it is shown. */
-export const PARTS: { key: Exclude<keyof WireBackupCounts, "settings">; one: string; title: string }[] = [
+export const PARTS: { key: Exclude<keyof WireBackupCounts, "settings" | "others">; one: string; title: string }[] = [
   { key: "screens", one: "screen", title: "Screens" },
   { key: "widgets", one: "widget", title: "Custom widgets" },
   { key: "themes", one: "theme", title: "Custom themes" },

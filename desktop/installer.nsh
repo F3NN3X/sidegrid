@@ -54,16 +54,54 @@ AllowSkipFiles off
 
 ; An update that was cut off goes on at the next start, or when the user signs in. Not once somebody has installed or taken away one by
 ; hand: it would come back, or in the place of the newer one.
+!define SIDEGRID_UPDATES "$LOCALAPPDATA\${BUNDLEID}\v2\cache\updates"
 !macro SIDEGRID_NO_UPDATE
   ${If} $UpdateMode <> 1
-    Delete "$LOCALAPPDATA\${BUNDLEID}\v2\cache\updates\update.json"
+    Delete "${SIDEGRID_UPDATES}\update.json"
+    Delete "${SIDEGRID_UPDATES}\update.by-hand.json"
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\RunOnce" "${PRODUCTNAME}"
   ${EndIf}
 !macroend
 
+; The note of the update that is still open while this one is at work. The file is open for as long, so nobody goes on with it. When this
+; one is closed halfway, it is there for the next start (desktop/src/install.rs).
+Var SidegridAside
+
 !macro NSIS_HOOK_PREINSTALL
   !insertmacro SIDEGRID_QUIT
+  StrCpy $SidegridAside ""
+  ${If} $UpdateMode <> 1
+  ${AndIf} ${FileExists} "${SIDEGRID_UPDATES}\update.json"
+    Delete "${SIDEGRID_UPDATES}\update.by-hand.json"
+    Rename "${SIDEGRID_UPDATES}\update.json" "${SIDEGRID_UPDATES}\update.by-hand.json"
+    ClearErrors
+    FileOpen $SidegridAside "${SIDEGRID_UPDATES}\update.by-hand.json" a
+    ${If} ${Errors}
+      StrCpy $SidegridAside ""
+    ${EndIf}
+  ${EndIf}
+!macroend
+
+!macro NSIS_HOOK_POSTINSTALL
+  ${If} $SidegridAside != ""
+    FileClose $SidegridAside
+  ${EndIf}
   !insertmacro SIDEGRID_NO_UPDATE
+!macroend
+
+; A driver isn't Sidegrid's: it stays, and only the app can take it back. So the user hears it while the app is still there.
+!define SIDEGRID_DISPLAYS "$LOCALAPPDATA\${BUNDLEID}\v2\state\displays.json"
+!define SIDEGRID_DRIVER_STAYS "A touchscreen that Sidegrid reads keeps its WinUSB driver after uninstalling, so Windows won't receive its touches.$\r$\n$\r$\nTo use it in Windows, choose Cancel. In Sidegrid, open Settings, Touch and select Restore Windows driver. Then uninstall Sidegrid.$\r$\n$\r$\nOK uninstalls Sidegrid now."
+!macro SIDEGRID_TOUCH
+  ${If} $UpdateMode <> 1
+  ${AndIf} ${FileExists} "${SIDEGRID_DISPLAYS}"
+    nsExec::Exec '"$SYSDIR\findstr.exe" /m /c:"\"panel\":" "${SIDEGRID_DISPLAYS}"'
+    Pop $0
+    ${If} $0 == 0
+      MessageBox MB_OKCANCEL|MB_ICONINFORMATION "${SIDEGRID_DRIVER_STAYS}" /SD IDOK IDOK +2
+      Quit
+    ${EndIf}
+  ${EndIf}
 !macroend
 
 ; Whether the user ticked that box.
@@ -74,6 +112,7 @@ Var SidegridDeletes
   ; InfoPanel Studio 1.4 has is in those. So it never hears of it, whatever comes below.
   StrCpy $SidegridDeletes $DeleteAppDataCheckboxState
   StrCpy $DeleteAppDataCheckboxState 0
+  !insertmacro SIDEGRID_TOUCH
   !insertmacro SIDEGRID_QUIT
   !insertmacro SIDEGRID_NO_UPDATE
   ; What Sidegrid wrote into the settings of the coding agents goes with it. An update keeps it: the program they start is only replaced.

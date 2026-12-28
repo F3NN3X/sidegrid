@@ -25,6 +25,7 @@ const slides = widget({
     { fader: "made.level", do: "made.set", with: { of: "one" }, grow: 1 },
     { toggle: "made.on", do: "made.turn" },
     { bar: "made.level", do: "made.set", with: { of: "{made.word}" }, grow: 3 },
+    { number: "made.loud", live: true, dragged: "made.level", size: "S" },
   ],
 });
 const rows = widget(
@@ -87,7 +88,7 @@ const commands = {
 
 /** Nothing here is anybody's: the server is made up too, and only writes down what it is sent. */
 async function opened(page, { scripts = {}, ...of } = {}) {
-  let wait = 0;
+  let wait;
   const display = await madeUpDisplay({
     screen: of.screen ?? screen,
     widgets: of.widgets ?? { "mine/keys": keys, "mine/slides": slides, "mine/rows": rows, "mine/many": many },
@@ -95,6 +96,7 @@ async function opened(page, { scripts = {}, ...of } = {}) {
     known: {
       "made.word": { type: "text" },
       "made.level": { unit: "%", min: 0, max: 100, format: "int" },
+      "made.loud": { unit: "dB", min: -60, max: 0 },
       "made.on": { type: "bool" },
       "made.rows": LIST,
       "made.many": LIST,
@@ -102,13 +104,14 @@ async function opened(page, { scripts = {}, ...of } = {}) {
     values: {
       "made.word": "word",
       "made.level": 20,
+      "made.loud": -18,
       "made.on": false,
       "made.rows": [row("Cold", 20), row("Hot", 90)],
       "made.many": Array.from({ length: 40 }, (_, i) => row(`Row ${i}`, i)),
     },
     more: { commands, display: { dots: true, ...of.display } },
     said: async (_, { do: command }) => {
-      if (command === "made.set") await pause(wait);
+      await wait;
       return command === "made.bad" ? [502, { error: { code: "failed", say: "The box said no." } }] : [202];
     },
   });
@@ -131,9 +134,11 @@ async function opened(page, { scripts = {}, ...of } = {}) {
       await touch("touchStart", await at(locator));
       await touch("touchEnd");
     },
-    /** The server takes so long for what is dragged. */
-    slow: (ms) => {
-      wait = ms;
+    /** The server doesn't answer to what is dragged until then. Gives what has it answer. */
+    waits: () => {
+      const { promise, resolve } = Promise.withResolvers();
+      wait = promise;
+      return resolve;
     },
     /** The pages a finger turned to. */
     turned: () => display.sent.flatMap(([, { page }]) => page ?? []),
@@ -235,6 +240,37 @@ test("a key is down at once, does what its command asks for, and says how it wen
     await touch("touchCancel");
     await expect(down).toHaveCount(0);
     expect(done()).toHaveLength(8);
+  } finally {
+    await display.remove();
+  }
+});
+
+test("a double tap counts twice, also while the first command is on its way, and a third one later doesn't", async ({
+  page,
+}) => {
+  const { display, tap, button, done, waits, words } = await opened(page);
+  try {
+    const answers = waits();
+    await tap(button("Good"));
+    await tap(button("Good"));
+    await expect.poll(() => done().length).toBe(1);
+    await pause(700);
+    // It has been running for a while by now, and says so.
+    await tap(button("Good"));
+    answers();
+    await expect.poll(() => done().length).toBe(2);
+    await pause(300);
+    const good = { do: "made.good", with: { how: "word" } };
+    expect(done()).toEqual([good, good]);
+
+    // What came to nothing takes the second one with it.
+    const says = waits();
+    await tap(button("Bad"));
+    await tap(button("Bad"));
+    says();
+    await expect(words).toHaveText("The box said no. Remaining actions skipped.");
+    await pause(300);
+    expect(done()).toHaveLength(3);
   } finally {
     await display.remove();
   }
@@ -460,25 +496,32 @@ test("nothing stays down without a link, and what was pressed then never happens
 });
 
 test("a fader follows the finger, not the server, and its last value arrives", async ({ page }) => {
-  const { display, touch, at, done, slow, turned } = await opened(page);
+  const { display, touch, at, done, waits, turned } = await opened(page);
   try {
     const [fader, input] = [page.locator(".fader"), page.locator(".fader input")];
+    const loud = page.locator('[data-card="slides"] .number [data-part="number"]');
+    await expect(loud).toHaveText("-18");
     const [low, high] = [await at(fader, 0.7), await at(fader, 0.2)];
+    const began = performance.now();
     await touch("touchStart", low);
     for (let i = 1; i <= 30; i++) await touch("touchMove", { ...low, y: low.y + ((high.y - low.y) * i) / 30 });
     // The browser hands a page its moves once a frame.
     await pause(100);
     const shown = Number(await input.inputValue());
     expect(shown).toBeGreaterThan(60);
+    // A number that says how loud it is says meanwhile what is set.
+    await expect(loud).toHaveText(String(shown));
     display.set({ "made.level": 5 });
     await pause(200);
     await expect(input).toHaveValue(String(shown));
     await touch("touchEnd");
     await expect.poll(() => done().at(-1)).toEqual({ do: "made.set", with: { of: "one", value: shown } });
-    expect(done().length).toBeLessThan(15);
+    // Ten a second at the most, however long the moves took, with the first and the last.
+    expect(done().length).toBeLessThan((performance.now() - began) / 100 + 3);
     await expect(input).toHaveValue(String(shown));
     // Once it is over, the server says what it is.
     await expect(input).toHaveValue("5");
+    await expect(loud).toHaveText("-18");
 
     const toggle = page.getByRole("switch");
     await toggle.click();
@@ -502,17 +545,18 @@ test("a fader follows the finger, not the server, and its last value arrives", a
     expect(turned()).toEqual([]);
 
     // The page goes while an answer is waited for: where the finger let go is sent, and where it only was is not.
-    slow(400);
     for (const isLetGo of [true, false]) {
+      const answers = waits();
       await drag(0.2, 0.8);
       if (isLetGo) await touch("touchEnd");
       // What waits is still for whom it was when it was dragged there.
       display.set({ "made.word": "other" });
       display.show("two");
       await expect(others).toHaveCount(1);
+      answers();
       if (isLetGo) await expect.poll(() => done().at(-1).with).toEqual({ of: "word", value: 80 });
       else {
-        await pause(600);
+        await pause(300);
         expect(last()).not.toBe(80);
         await touch("touchEnd");
       }

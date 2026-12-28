@@ -56,6 +56,14 @@ export function PutBack({ backup, inside, now, onClose }: Props) {
         <b>Restoring replaces all current items in these categories</b>, including items missing from this backup.
         Sidegrid backs up your current data first.
       </p>
+      {backup.why !== "file" && inside.others && now && !now.others && (
+        <Note kind="alert">
+          <p>
+            This backup turns on <b>Let other devices connect</b>. Devices on your network or VPN can then reach
+            Sidegrid, but still need to be paired. You can turn it off again in Settings, under Network.
+          </p>
+        </Note>
+      )}
       <table className={styles.counts}>
         <thead>
           <tr>
