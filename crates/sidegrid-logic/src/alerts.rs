@@ -1,8 +1,9 @@
 //! Alerts: one machine for all of them. A level alert (`when`) starts after it has held for its `for` seconds, ends when `until` holds
 //! (or `when` stops), and may come again `again` seconds after. A one-off (`when` with `changes`, a notification, a test) shows once.
-//! One that was seen stays quiet until its `when` was over once. The machine ends an alert when it is over or seen: how long a sign is
-//! shown is the stage's (`stage.rs`), so after its `seconds` an alert stays in the list of what is wrong now, with its highlight, until
-//! it is over. A one-off, which is never over, leaves the list 60 seconds after its `seconds`.
+//! One that was seen stays quiet until its `when` was over once, or until something else is wrong of the several values it is about. The
+//! machine ends an alert when it is over or seen: how long a sign is shown is the stage's (`stage.rs`), so after its `seconds` an alert
+//! stays in the list of what is wrong now, with its highlight, until it is over. A one-off, which is never over, leaves the list 60 seconds
+//! after its `seconds`.
 use crate::cause::{self, Cause, Said, plain};
 use crate::condition::{holds, names_in, reads_changes};
 use crate::text::{self, Text};
@@ -215,6 +216,11 @@ struct Run {
     ready: Option<u64>,
     /// What is wrong, as long as it is open: the last that was, while only its `until` keeps it open.
     causes: Vec<Cause>,
+    /// What was wrong when somebody had seen it, each time since it was over: none of these brings it again.
+    met: BTreeSet<String>,
+    seen_at: u64,
+    /// What else is wrong since, and since when.
+    fresh: BTreeMap<String, u64>,
     /// When what it says was made last, and when it is made again because something is another one by now.
     said: u64,
     says: Option<u64>,
@@ -665,6 +671,10 @@ impl Machine {
         {
             if run.level {
                 run.spent = true;
+                run.seen_at = now;
+                run.met
+                    .extend(cause::names_of(&run.causes).map(str::to_string));
+                run.fresh.clear();
             } else {
                 run.instance = None;
                 run.last_end = Some(now);
@@ -848,8 +858,9 @@ impl Machine {
             }
             return;
         };
+        let causes = self.causes(alert, values);
         if on {
-            run.causes = self.causes(alert, values);
+            run.causes = causes.clone();
         }
         let over = until.unwrap_or(!on);
         let unknown = over
@@ -879,7 +890,38 @@ impl Machine {
             run.since = None;
             run.unknown_since = None;
             run.last_end = Some(now);
+            (run.met, run.fresh) = Default::default();
+        } else if run.spent && cause::is_of_several(when) {
+            self.anew(alert, run, clock, values, &causes, events);
         }
+    }
+
+    /// Somebody has seen it and it still holds. When something else goes wrong that wasn't when it was seen, and stays so for its `for`
+    /// seconds, it comes again, `again` seconds after it was seen at the soonest. What was wrong already doesn't bring it by coming back.
+    fn anew(
+        &mut self,
+        alert: &Alert,
+        run: &mut Run,
+        clock: Clock,
+        values: &dyn Values,
+        causes: &[Cause],
+        events: &mut Vec<Event>,
+    ) {
+        let new = |name: &&str| !run.met.contains(*name);
+        let since = |name: &str| (name.to_string(), *run.fresh.get(name).unwrap_or(&clock.now));
+        run.fresh = cause::names_of(causes).filter(new).map(since).collect();
+        let Some(first) = run.fresh.values().min() else {
+            return;
+        };
+        let ready = (first + seconds_ms(alert.for_)).max(run.seen_at + seconds_ms(alert.again));
+        if clock.now < ready {
+            run.ready = Some(run.ready.map_or(ready, |at| at.min(ready)));
+            return;
+        }
+        run.fresh.clear();
+        run.spent = false;
+        let begun = self.begin(alert, clock, values, (None, causes), false, events);
+        (run.instance, run.said) = (Some(begun.id), clock.now);
     }
 
     /// A one-off comes: it replaces the same alert that still shows, unless it has to wait to come again.

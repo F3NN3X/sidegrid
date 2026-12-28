@@ -5,6 +5,7 @@
 - An alert says what is wrong. One that watches several values names those that are over their limit, such as "Memory 82 % · GPU 78 °C", where it said only its own name before. On the island an alert about one value says its name and the number.
 - While an alert is there, what it says follows: when memory falls and the processor goes over, it says so. It is still the same alert, and the history keeps what it said when it came.
 - Alerts have the icon of what they are about, such as a processor, memory or a drive, on the island, on its small mark and on a card. A small triangle or a square on its corner beside it says how serious it is, also without its colour.
+- An alert over several values that you have seen comes again when another of them goes over its limit, once that has lasted as long as the alert asks for. One that goes back and forth over its limit doesn't bring it again.
 - An alert for a notification of Windows that has no text of its own says the program and the title of the notification.
 - In the text of an alert "What is wrong" puts in the value with its name, and under the text stands what it says now.
 - The widget Alerts, and the list of those that are over, name what is wrong for an alert about several values.

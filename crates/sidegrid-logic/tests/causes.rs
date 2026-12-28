@@ -148,6 +148,49 @@ fn an_open_alert_says_what_is_wrong_now_and_is_still_the_same_one() {
     );
 }
 
+/// `for` is 10 s and `again` 60 s.
+#[test]
+fn one_that_was_seen_comes_again_for_something_else_and_only_once() {
+    let (mut m, mut world) = system();
+    let mut look = |world: &World, second: u64, sees: bool| {
+        let out = m.look(Clock::new(second * S, 720), world);
+        let began = out.events.iter().any(|e| matches!(e, Event::Began(_)));
+        let id = m.showing().first().map(|shown| shown.id.clone());
+        if let Some(id) = id.filter(|_| sees) {
+            m.seen(second * S, &id);
+        }
+        (began, out.next)
+    };
+    world.set("mem.load", 82);
+    look(&world, 0, false);
+    assert!(look(&world, 10, true).0);
+    // The graphics card too, but too soon after it was seen: at 70 s, and not at 30 s.
+    world.set("gpu.temp", 78);
+    assert_eq!(look(&world, 20, false), (false, Some(70 * S)));
+    assert_eq!(look(&world, 69, false), (false, Some(70 * S)));
+    // It has to stay so for 10 s.
+    world.set("gpu.temp", 74);
+    assert!(!look(&world, 70, false).0);
+    world.set("gpu.temp", 78);
+    assert_eq!(look(&world, 80, false), (false, Some(90 * S)));
+    assert!(look(&world, 90, true).0);
+    // Neither brings it again, however often it goes over its limit, until all of it was over once.
+    for second in (200..400).step_by(20) {
+        let is_over = second % 40 == 0;
+        world.set("gpu.temp", if is_over { 78 } else { 74 });
+        world.set("mem.load", if is_over { 74 } else { 82 });
+        assert!(!look(&world, second, false).0, "at {second} s");
+        assert!(!look(&world, second + 15, false).0, "at {second} s");
+    }
+    world.set("mem.load", 40);
+    world.set("gpu.temp", 40);
+    look(&world, 500, false);
+    world.set("mem.load", 82);
+    look(&world, 600, false);
+    assert!(look(&world, 610, false).0);
+    assert_eq!(m.history().len(), 3, "each time is a line of its own");
+}
+
 #[test]
 fn a_notification_without_a_text_says_who_it_is_from_and_its_title() {
     let file = json!({ "format": 1, "alerts": [

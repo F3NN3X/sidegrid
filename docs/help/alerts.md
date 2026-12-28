@@ -50,7 +50,7 @@ Under the text stands which displays it comes on now. Whoever sees one of them c
 
 Under **More** you also choose a page that the display goes to and the cards that light up, and for how long an alert doesn't come again.
 
-A display shows one alert at a time, the most serious first. A touch on **Seen** there, or **Seen** in the list under **Wrong now**, takes it away. It comes again only after it was over once.
+A display shows one alert at a time, the most serious first. A touch on **Seen** there, or **Seen** in the list under **Wrong now**, takes it away. It comes again only after it was over once, or, when it watches several values, when another of them goes over its limit.
 
 ## Warn me, from where you are
 
