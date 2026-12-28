@@ -86,6 +86,7 @@ pub fn check(doc: &Value, known: &dyn Fn(&str) -> bool, sink: &mut Sink) {
         .map(Vec::as_slice)
         .unwrap_or_default();
     let kinds = Kinds::of(connections, sink);
+    short_fits(doc, sink);
     if !connections.is_empty() {
         joined_fit(doc, sink);
     }
@@ -177,21 +178,11 @@ pub fn check(doc: &Value, known: &dyn Fn(&str) -> bool, sink: &mut Sink) {
     }
 }
 
-/// A card can show several connections, and then each row of a list says which one it is from.
-fn joined_fit(doc: &Value, sink: &mut Sink) {
+/// An alert names a row of a list by the row, so a field has no use for a short name.
+fn short_fits(doc: &Value, sink: &mut Sink) {
     let values = doc.get("values").and_then(Value::as_object);
     for (name, value) in values.into_iter().flatten() {
         let fields = value.get("fields").and_then(Value::as_object);
-        for field in ["key", "from"] {
-            if fields.is_some_and(|fields| fields.contains_key(field)) {
-                sink.error(
-                    Rule::Meaning,
-                    &join(&join(&join("values", name), "fields"), field),
-                    format!("on a card with several connections Sidegrid writes its own \"{field}\" in every row, over this one"),
-                    "call the field something else",
-                );
-            }
-        }
         for (field, _) in fields
             .into_iter()
             .flatten()
@@ -206,6 +197,24 @@ fn joined_fit(doc: &Value, sink: &mut Sink) {
                 "the short name of a field in a list isn't shown: alerts use the name of the row",
                 "leave it out",
             );
+        }
+    }
+}
+
+/// A card can show several connections, and then each row of a list says which one it is from.
+fn joined_fit(doc: &Value, sink: &mut Sink) {
+    let values = doc.get("values").and_then(Value::as_object);
+    for (name, value) in values.into_iter().flatten() {
+        let fields = value.get("fields").and_then(Value::as_object);
+        for field in ["key", "from"] {
+            if fields.is_some_and(|fields| fields.contains_key(field)) {
+                sink.error(
+                    Rule::Meaning,
+                    &join(&join(&join("values", name), "fields"), field),
+                    format!("on a card with several connections Sidegrid writes its own \"{field}\" in every row, over this one"),
+                    "call the field something else",
+                );
+            }
         }
     }
 }

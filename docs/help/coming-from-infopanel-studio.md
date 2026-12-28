@@ -1,15 +1,15 @@
 # Coming from InfoPanel Studio
 
-Sidegrid replaces InfoPanel Studio, also named Sidegrid in version 1.4. It can't open InfoPanel Studio files. Before installing, read [what happens to your screens](#your-screens-from-infopanel-studio).
+Sidegrid replaces InfoPanel Studio, whose last version was already named Sidegrid. It can't open InfoPanel Studio files. Before installing, read [what happens to your screens](#your-screens-from-infopanel-studio).
 
 InfoPanel, without Studio, is another program, by somebody else. Sidegrid can read the sensors of its version 2, and nothing of 1.x.
 
-## If you have InfoPanel Studio 1.3 or earlier
+## If Windows calls it InfoPanel Studio
 
-Installing Sidegrid replaces only version 1.4. Version 1.3.0 and earlier stay installed beside Sidegrid. Both apps use port 3922, so they can't run at the same time.
+Look in Windows Settings under **Apps › Installed apps**. Installing Sidegrid replaces only the last version, 1.4.0-beta.9, which Windows calls Sidegrid. Every earlier version, such as 1.3.0, is called InfoPanel Studio there and stays installed beside Sidegrid. Both apps use port 3922, so they can't run at the same time.
 
-1. Right-click the InfoPanel Studio icon in the system tray and select **Quit**.
-2. Stop it from starting with Windows: in Windows Settings, open **Apps › Startup** and turn off **InfoPanel Studio**. If you no longer need it, uninstall it under **Apps › Installed apps** instead.
+1. In InfoPanel Studio, open its settings and turn off **Start at login**. Older versions also need **Save**.
+2. Right-click its icon in the system tray and select **Quit**.
 3. Install and open Sidegrid.
 
 If Sidegrid says **Port in use by another app**, InfoPanel Studio is still running. Quit it, then try again.
@@ -48,10 +48,10 @@ The sensors come from Rust Panel or [InfoPanel 2](values.md#from-infopanel-2), o
 
 ## Your screens from InfoPanel Studio
 
-Windows treats both apps as Sidegrid, so installation replaces version 1.4. Your old files stay in `%LOCALAPPDATA%\dev.themely.sidegrid`. The new app uses its own `v2` subfolder and doesn't import those files.
+Windows treats the last version and Sidegrid as the same app, so installation replaces it. Your old files stay in `%LOCALAPPDATA%\dev.themely.sidegrid`. The new app uses its own `v2` subfolder and doesn't import those files.
 
 > [!WARNING]
-> Don't uninstall InfoPanel Studio 1.4 before you install Sidegrid. If you do, leave the box for the application data empty: with it, everything you made is deleted.
+> Don't uninstall InfoPanel Studio 1.4.0-beta.9, which Windows calls Sidegrid, before you install Sidegrid. If you do, leave the box for the application data empty: with it, everything you made is deleted.
 
 If you used coding agents in InfoPanel Studio, its lines stay in their settings until you [take them over](coding-agents.md#replace-infopanel-studio-entries).
 

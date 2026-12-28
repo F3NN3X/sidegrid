@@ -12,7 +12,7 @@
 - If Sidegrid is already running as administrator, starting it again without administrator rights now explains what to do instead of starting a second copy. The installer explains it too.
 - Updates no longer fail because a new program file is in use right after installation.
 - If a failed update can't restore every program file, Sidegrid restores the others and tries the remaining ones at each start.
-- Help now explains what to do if InfoPanel Studio 1.3 or earlier is installed. It stays beside Sidegrid and uses the same port, so quit it and stop it from starting with Windows.
+- Help now explains what to do if an InfoPanel Studio before 1.4.0-beta.9 is installed. It stays beside Sidegrid and uses the same port, so turn off its start at login and quit it.
 - Help lists more InfoPanel Studio features that Sidegrid doesn't have, and what unpaired devices can see on your network.
 - Widget authors can read `heart.rate`, `heart.lowest`, `heart.average`, `heart.highest` and `heart.connected`, and use the unit `bpm`.
 - Widget authors can set a widget's `shape`, give a `row` or `col` a `tile` with its own frame, corners, gloss and press effect, and use a value for the `gap` of a `repeat`.
