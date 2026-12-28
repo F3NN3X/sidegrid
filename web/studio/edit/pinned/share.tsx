@@ -82,7 +82,7 @@ const sentence = (words: string) => `${words.replace(/\.$/, "")}.`;
 /** What goes there for it, also what is locked. */
 function goes(pinned: readonly Pinned[], nameOf: (item: Pinned) => string): string {
   if (pinned.length === 0) return "Nothing is pinned there";
-  const words = pinned.length === 1 ? "1 pinned thing goes for it" : `${pinned.length} pinned things go for it`;
+  const words = pinned.length === 1 ? "Replaces 1 pinned item" : `Replaces ${pinned.length} pinned items`;
   const locked = pinned.filter((item) => item.locked).map(nameOf);
   return locked.length === 0 ? words : `${words}, though locked: ${locked.join(", ")}`;
 }
@@ -142,8 +142,8 @@ export function Share({ edit, onClose }: { edit: Editing; onClose: () => void })
       </fieldset>
       <Note>
         <p>
-          What is pinned only to pages that a screen hasn't got is left out there, and so is a tap or a key that opens
-          such a page.
+          Items pinned only to pages that a screen doesn't have are left out there, as are tap and button actions that
+          open those pages.
         </p>
       </Note>
     </Dialog>

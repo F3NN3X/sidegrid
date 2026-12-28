@@ -48,7 +48,7 @@ export function Ways({ title, handling: { file, busy, choose } }: { title: strin
         >
           <Text name="folder" aria-label="Package folder" placeholder="Package folder" required autoFocus />
           <Button type="submit" disabled={busy !== ""}>
-            Look
+            Review
           </Button>
         </form>
       )}

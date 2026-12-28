@@ -61,7 +61,7 @@ function pin(edit: Editing, cards: Cards, to: Edge | undefined) {
   const where = new Map(cards.map((card) => [card.id, to ? onThe(edit, to, card.widget) : { at: card.at }] as const));
   const change = pinCards(page.id, where);
   const next = change(screen);
-  if (!next) return say(`There is no room for that. A screen has ${MOST} pinned things at most.`);
+  if (!next) return say(`There is no room for that. A screen has ${MOST} pinned items at most.`);
   const isOver = next.pinned?.some((item) => ids.includes(item.id) && item.at && floats(item));
   const how = to ? ON[to] : "in place";
   const over = isOver ? " Overlaps widgets on other pages." : "";
@@ -136,7 +136,7 @@ function choose(edit: Editing, change: Change<Screen>, words: string): string | 
   const { file, screen } = edit;
   const before = new Set(screen.pinned?.map(({ id }) => id));
   if (!change(screen)) {
-    say(`There is no room for it among what is pinned. A screen has ${MOST} pinned things at most.`);
+    say(`There is no room for it among what is pinned. A screen has ${MOST} pinned items at most.`);
     return undefined;
   }
   if (!run(edit, change, words)) return undefined;

@@ -385,6 +385,6 @@ export function shown(
         button: true,
       };
     case "done":
-      return { ...base, say: "Touch works", about: "Press Done in the studio." };
+      return { ...base, say: "Touch works", about: "Select Done in Studio." };
   }
 }

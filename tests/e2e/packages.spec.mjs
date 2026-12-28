@@ -38,7 +38,7 @@ async function lookAt(section, folder) {
   const field = section.getByLabel("Package folder");
   if (!(await field.isVisible())) await section.getByRole("button", { name: "Install from folder…" }).click();
   await field.fill(folder);
-  await section.getByRole("button", { name: "Look", exact: true }).click();
+  await section.getByRole("button", { name: "Review", exact: true }).click();
 }
 
 test("a package is asked about, held when it has code, and goes", async ({ page }) => {

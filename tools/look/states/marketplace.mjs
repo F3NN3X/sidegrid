@@ -358,7 +358,7 @@ const asDetails = shownAs("Details");
 const inFolder = async (p, folder) => {
   await button(p, "Install from folder…").click();
   await p.getByLabel("Package folder").fill(folder);
-  await button(p, "Look").click();
+  await button(p, "Review").click();
 };
 
 /** Forty of them, as somebody has who tries much: each has something to be drawn, and some wait for the user. */
