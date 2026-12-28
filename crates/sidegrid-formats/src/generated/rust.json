@@ -14682,6 +14682,10 @@
               "type": "string",
               "description": "The icon of what it is about. Left out: only the sign of how serious it is."
             },
+            "most": {
+              "$ref": "#/$defs/WireText",
+              "description": "The program that uses the most of what is wrong. Left out: it isn't about that, nobody knows, or the screen has no list of the programs."
+            },
             "look": {
               "type": "object",
               "title": "WireAlertLook",

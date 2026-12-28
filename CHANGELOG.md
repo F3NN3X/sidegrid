@@ -6,6 +6,7 @@
 - While an alert is there, what it says follows: when memory falls and the processor goes over, it says so. It is still the same alert, and the history keeps what it said when it came.
 - Alerts have the icon of what they are about, such as a processor, memory or a drive, on the island, on its small mark and on a card. A small triangle or a square on its corner beside it says how serious it is, also without its colour.
 - An alert over several values that you have seen comes again when another of them goes over its limit, once that has lasted as long as the alert asks for. One that goes back and forth over its limit doesn't bring it again.
+- An alert about the load of the processor or about memory names the program that uses the most, such as "Most: Example 6.2 GB". That is on a card, a banner and the full screen, on a screen that has the list of the programs too.
 - An alert for a notification of Windows that has no text of its own says the program and the title of the notification.
 - In the text of an alert "What is wrong" puts in the value with its name, and under the text stands what it says now.
 - The widget Alerts, and the list of those that are over, name what is wrong for an alert about several values.

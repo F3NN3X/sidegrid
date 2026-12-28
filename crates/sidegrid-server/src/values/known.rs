@@ -50,10 +50,10 @@ impl Known {
         self.called = values.called(&self.names);
     }
 
-    /// Reads these from now on, and has the sources read them all the time.
-    pub fn read(&mut self, names: Vec<String>, values: &Values) {
+    /// Reads these from now on, and has the sources read them all the time. Whether they are others than before.
+    pub fn read(&mut self, names: Vec<String>, values: &Values) -> bool {
         if names == self.names {
-            return;
+            return false;
         }
         let lists = names
             .iter()
@@ -66,6 +66,7 @@ impl Known {
         self.names = names;
         self.look(values);
         self.call(values);
+        true
     }
 
     /// What these are at this moment. The sources read nothing more for it than they do already.

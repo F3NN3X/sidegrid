@@ -10422,6 +10422,7 @@ export interface WireAlert {
    * The icon of what it is about. Left out: only the sign of how serious it is.
    */
   icon?: string;
+  most?: WireText;
   look: WireAlertLook;
   /**
    * When it began, in milliseconds since 1970.

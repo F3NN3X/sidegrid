@@ -67,6 +67,12 @@
   overflow: hidden;
   white-space: pre-line;
 }
+.alert .most {
+  overflow: hidden;
+  font-size: 0.8em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .alert small {
   display: flex;
   flex-wrap: wrap;

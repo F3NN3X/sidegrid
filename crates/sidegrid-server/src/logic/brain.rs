@@ -4,6 +4,7 @@ use super::carried::{Carried, Was};
 use super::desk::Desk;
 use super::files::Found;
 use super::locks::Locks;
+use super::most::Most;
 use super::time::Time;
 use super::told::{self, Told};
 use crate::values::known::Known;
@@ -123,6 +124,7 @@ pub struct Brain {
     pub carried: Carried,
     /// Of displays that aren't there: the file with them may be one that can't be read now.
     locks: Locks,
+    most: Most,
 }
 
 /// Every name that a rule, an alert or an island in these files reads or says. Also of the screens that no display shows now: one that
@@ -172,6 +174,7 @@ impl Brain {
             decides: true,
             carried: Carried::default(),
             locks,
+            most: Most::default(),
         };
         brain.found.alerts = Arc::clone(&found.alerts);
         brain.set(found, &Known::default(), time);
@@ -420,9 +423,11 @@ impl Brain {
         let mut next = out.next.into_iter().chain(again).chain(muted).min();
         self.happened(out, time);
         let (showing, open) = (self.alerts.showing(), self.alerts.open());
+        self.most.look(showing, known, time.now);
+        let most = &self.most;
         let mut told = Vec::new();
         for desk in &mut self.desks {
-            let look = desk.look(known, (showing, &open), self.decides, time);
+            let look = desk.look(known, (showing, &open, most), self.decides, time);
             next = next.into_iter().chain(look.next).min();
             told.push((desk.id.clone(), look.told));
         }
@@ -445,6 +450,11 @@ impl Brain {
         for id in seen {
             out.next = self.alerts.seen(now, &id).next;
         }
+    }
+
+    /// Whether a display shows an alert that the programs are read for.
+    pub fn asks_programs(&self) -> bool {
+        self.desks.iter().any(|desk| desk.asks_programs)
     }
 
     pub fn history(&self) -> &[sidegrid_logic::alerts::Row] {

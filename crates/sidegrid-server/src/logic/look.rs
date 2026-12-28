@@ -1,5 +1,6 @@
 //! One look at a display: what its machines are given, and what the display is told of what they say.
 use super::desk::Desk;
+use super::most::{Most, PROGRAMS, field_of};
 use super::time::Time;
 use super::told::{self, Told};
 use crate::store::disk;
@@ -85,12 +86,13 @@ impl Desk {
         ])
     }
 
-    /// One look at everything. `showing` and `open` are what the machine for the alerts has. Unless it `decides`, the page stays and the
+    /// One look at everything. `showing` and `open` are what the machine for the alerts has, and `most` the
+    /// programs that are named for them. Unless it `decides`, the page stays and the
     /// island says nothing.
     pub fn look(
         &mut self,
         known: &Known,
-        (showing, open): (&[Shown], &[String]),
+        (showing, open, most): (&[Shown], &[String], &Most),
         decides: bool,
         time: Time,
     ) -> Look {
@@ -166,12 +168,18 @@ impl Desk {
             })
             .collect();
         let mut alert = json!({ "lit": lit });
+        let named = card.filter(|staged| field_of(&staged.alert).is_some());
+        let named = named.filter(|_| self.may.value(PROGRAMS));
+        self.asks_programs = named.is_some();
         if let Some(staged) = card {
             alert["show"] = told::shown(
                 &staged.alert,
                 time.wall(staged.alert.started),
                 staged.waiting,
             );
+        }
+        if let Some(line) = named.and_then(|staged| most.line(&staged.alert.id)) {
+            alert["show"]["most"] = line;
         }
         if let Some((note, _)) = &note {
             alert["show"] = told::shown(note, time.wall(note.started), 0);
