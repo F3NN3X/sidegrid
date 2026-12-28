@@ -401,13 +401,13 @@ impl Check<'_> {
                 "{notice.…} is for an alert with \"notice\"; this one has \"when\"".into(),
             ));
         }
-        if first == "alert" && rest == "value" && notice {
-            return Err(Miss::Say(
-                "{alert.value} is for an alert about a value: a notification has {notice.title} and {notice.text}".into(),
-            ));
+        if first == "alert" && matches!(rest, "value" | "cause") && notice {
+            return Err(Miss::Say(format!(
+                "{{alert.{rest}}} is for an alert about a value: a notification has {{notice.title}} and {{notice.text}}"
+            )));
         }
         let fields: &[&str] = if first == "alert" {
-            &["value", "title"]
+            &["value", "cause", "title"]
         } else {
             &["app", "title", "text"]
         };

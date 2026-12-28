@@ -36,6 +36,7 @@ use serde_json::{Value, json};
 use sidegrid_agent::Agent;
 use sidegrid_formats::embedded_sources;
 use sidegrid_formats::names::is_microphone;
+use sidegrid_logic::Called;
 use sidegrid_sources::{
     Connection, Described, Host, Notice, Reading, Secret, Source, State, Token, Unread,
 };
@@ -314,6 +315,49 @@ impl Values {
             made.find(|d| d.name == name)?.unit.map(str::to_string)
         };
         own.or_else(field).or_else(made)
+    }
+
+    /// What people call these, by their names. One of a row is called as its row is, and then what it is of that, as `calledIn` in names.ts
+    /// has it.
+    pub fn called(&self, names: &[String]) -> HashMap<String, Called> {
+        let own = self.names_at("names");
+        let one = |name: &String| {
+            let text = |text: &str| Some(text.to_string());
+            let words = self.about.traits(name).words;
+            let mut called = Called {
+                label: words.label.clone(),
+                short: words.short.clone(),
+                icon: words.icon.clone(),
+            };
+            if let Some(own) = own.get(name).and_then(Value::as_str) {
+                (called.label, called.short) = (text(own), None);
+            } else if called.label.is_none() {
+                let described = lock(&self.described);
+                let mut made = described.values().flat_map(|all| all.iter());
+                called.label = made.find(|d| d.name == *name).map(|d| d.label.clone());
+                called.label = called.label.or_else(|| text(about::named(name)?.path));
+            }
+            if let Some((list, key, field)) =
+                known::row_of(name).filter(|_| !self.about.declares(name))
+            {
+                let list = self.about.traits(list).words;
+                if let Some(words) = list.fields.get(field) {
+                    let row = self.look(|held, _, _| known::row_name(held, name));
+                    let spoken = |name: &str| name.replace(['-', '.'], " ");
+                    let of = words.label.clone().unwrap_or_else(|| match field {
+                        "temp" => "temperature".into(),
+                        "ip4" => "address".into(),
+                        field => spoken(field),
+                    });
+                    let front = row.clone().unwrap_or_else(|| spoken(key));
+                    called.label = Some(format!("{front}, {of}"));
+                    called.short = row;
+                    called.icon = words.icon.clone().or_else(|| list.icon.clone());
+                }
+            }
+            (name.clone(), called)
+        };
+        names.iter().map(one).collect()
     }
 
     /// All of now for these names, as `WireLiveValues`. `may` is what a display may see.

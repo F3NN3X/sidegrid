@@ -1,4 +1,5 @@
 //! What is known of the values: a lookup by name, and what it was at the last look.
+use crate::cause::Called;
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap};
 
@@ -9,6 +10,11 @@ pub trait Values {
     /// The base unit of a number, as the value list says. Left empty when nobody knows it.
     fn unit(&self, _name: &str) -> Option<&str> {
         None
+    }
+
+    /// What people call it, as the value list says.
+    fn called(&self, _name: &str) -> Called {
+        Called::default()
     }
 }
 

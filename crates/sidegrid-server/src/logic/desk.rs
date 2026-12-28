@@ -64,6 +64,8 @@ pub struct Desk {
     pub(super) touched: u64,
     /// The alerts it shows now.
     pub(super) shown: Vec<String>,
+    /// It shows one, not on its island, that a program can be named for.
+    pub(super) asks_programs: bool,
 }
 
 /// What a display shows, as far as what is asked of it has got.
@@ -110,6 +112,7 @@ impl Desk {
             brightness: None,
             touched: now,
             shown: Vec::new(),
+            asks_programs: false,
         }
     }
 

@@ -72,7 +72,7 @@
     },
     "text": {
       "$ref": "template.schema.json",
-      "description": "What it says. {alert.value}, {alert.title}, and for a notification {notice.app}, {notice.title} and {notice.text}. Left out: the title."
+      "description": "What it says. {alert.value} is the value that is wrong, {alert.cause} that with its name, and {alert.title} the title. A notification has {notice.app}, {notice.title} and {notice.text}. Left out: what is wrong with its number, or the title when it has none, and of a notification the program and its title."
     },
     "look": {
       "$ref": "alert-look.schema.json",

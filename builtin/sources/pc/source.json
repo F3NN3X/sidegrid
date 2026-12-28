@@ -22,6 +22,8 @@
     },
     "cpu.load": {
       "label": "Processor load",
+      "short": "CPU",
+      "icon": "cpu",
       "unit": "%",
       "min": 0,
       "max": 100,
@@ -30,6 +32,8 @@
     },
     "cpu.temp": {
       "label": "Processor temperature",
+      "short": "CPU",
+      "icon": "cpu",
       "unit": "°C",
       "min": 20,
       "max": 100,
@@ -38,6 +42,8 @@
     },
     "cpu.power": {
       "label": "Processor power",
+      "short": "CPU",
+      "icon": "cpu",
       "unit": "W",
       "min": 0,
       "max": "auto",
@@ -45,6 +51,8 @@
     },
     "cpu.clock": {
       "label": "Processor speed",
+      "short": "CPU",
+      "icon": "cpu",
       "unit": "Hz",
       "min": 0,
       "max": "auto",
@@ -52,6 +60,7 @@
     },
     "cpu.peak": {
       "label": "Busiest core",
+      "icon": "cpu",
       "unit": "%",
       "min": 0,
       "max": 100,
@@ -60,6 +69,7 @@
     },
     "cpu.cores": {
       "label": "Processor cores",
+      "icon": "cpu",
       "type": "list",
       "key": "id",
       "fields": {
@@ -93,6 +103,7 @@
     },
     "cpu.*.cores": {
       "label": "Cores of one processor",
+      "icon": "cpu",
       "type": "list",
       "key": "id",
       "fields": {
@@ -126,6 +137,7 @@
     },
     "cpus": {
       "label": "Processors",
+      "icon": "cpu",
       "type": "list",
       "key": "id",
       "fields": {
@@ -177,6 +189,8 @@
     },
     "gpu.load": {
       "label": "Graphics card load",
+      "short": "GPU",
+      "icon": "gpu",
       "unit": "%",
       "min": 0,
       "max": 100,
@@ -185,6 +199,8 @@
     },
     "gpu.temp": {
       "label": "Graphics card temperature",
+      "short": "GPU",
+      "icon": "gpu",
       "unit": "°C",
       "min": 20,
       "max": 100,
@@ -193,6 +209,8 @@
     },
     "gpu.hotspot": {
       "label": "Graphics card hot spot",
+      "short": "GPU hot spot",
+      "icon": "gpu",
       "unit": "°C",
       "min": 20,
       "max": 110,
@@ -201,12 +219,16 @@
     },
     "gpu.memtemp": {
       "label": "Graphics memory temperature",
+      "short": "GPU memory",
+      "icon": "gpu",
       "unit": "°C",
       "min": 20,
       "max": 110
     },
     "gpu.power": {
       "label": "Graphics card power",
+      "short": "GPU",
+      "icon": "gpu",
       "unit": "W",
       "min": 0,
       "max": "auto",
@@ -218,36 +240,48 @@
     },
     "gpu.power.share": {
       "label": "Share of the graphics card's power limit",
+      "short": "GPU power",
+      "icon": "gpu",
       "unit": "%",
       "min": 0,
       "max": 100
     },
     "gpu.clock": {
       "label": "Graphics card speed",
+      "short": "GPU",
+      "icon": "gpu",
       "unit": "Hz",
       "min": 0,
       "max": "auto"
     },
     "gpu.memclock": {
       "label": "Graphics memory speed",
+      "short": "GPU memory",
+      "icon": "gpu",
       "unit": "Hz",
       "min": 0,
       "max": "auto"
     },
     "gpu.fan": {
       "label": "Graphics card fan",
+      "short": "GPU fan",
+      "icon": "fan",
       "unit": "rpm",
       "min": 0,
       "max": "auto"
     },
     "gpu.fan.duty": {
       "label": "Graphics fans, how hard they run",
+      "short": "GPU fan",
+      "icon": "fan",
       "unit": "%",
       "min": 0,
       "max": 100
     },
     "gpu.vram": {
       "label": "Graphics memory used",
+      "short": "GPU memory",
+      "icon": "gpu",
       "unit": "iB",
       "min": 0,
       "max": "gpu.vram.total",
@@ -260,6 +294,8 @@
     },
     "gpu.vram.load": {
       "label": "Graphics memory load",
+      "short": "GPU memory",
+      "icon": "gpu",
       "unit": "%",
       "min": 0,
       "max": 100,
@@ -268,10 +304,13 @@
     },
     "gpu.vram.free": {
       "label": "Graphics memory free",
+      "short": "Free GPU memory",
+      "icon": "gpu",
       "unit": "iB"
     },
     "gpus": {
       "label": "Graphics cards",
+      "icon": "gpu",
       "type": "list",
       "key": "id",
       "fields": {
@@ -363,6 +402,8 @@
     },
     "mem.load": {
       "label": "Memory load",
+      "short": "Memory",
+      "icon": "memory",
       "unit": "%",
       "min": 0,
       "max": 100,
@@ -371,6 +412,8 @@
     },
     "mem.used": {
       "label": "Memory used",
+      "short": "Memory",
+      "icon": "memory",
       "unit": "iB",
       "min": 0,
       "max": "mem.total",
@@ -378,6 +421,8 @@
     },
     "mem.free": {
       "label": "Memory free",
+      "short": "Free memory",
+      "icon": "memory",
       "unit": "iB"
     },
     "mem.total": {
@@ -386,12 +431,16 @@
     },
     "page.load": {
       "label": "Page file load",
+      "short": "Page file",
+      "icon": "memory",
       "unit": "%",
       "min": 0,
       "max": 100
     },
     "page.used": {
       "label": "Page file used",
+      "short": "Page file",
+      "icon": "memory",
       "unit": "iB",
       "min": 0,
       "max": "page.total"
@@ -410,6 +459,8 @@
     },
     "net.down": {
       "label": "Download speed",
+      "short": "Download",
+      "icon": "download",
       "unit": "B/s",
       "min": 0,
       "max": "auto",
@@ -418,6 +469,8 @@
     },
     "net.up": {
       "label": "Upload speed",
+      "short": "Upload",
+      "icon": "upload",
       "unit": "B/s",
       "min": 0,
       "max": "auto",
@@ -434,6 +487,8 @@
     },
     "net.use": {
       "label": "Adapter use",
+      "short": "Network",
+      "icon": "network",
       "unit": "%",
       "min": 0,
       "max": 100,
@@ -441,6 +496,7 @@
     },
     "net.adapters": {
       "label": "Network adapters",
+      "icon": "network",
       "type": "list",
       "key": "id",
       "fields": {
@@ -478,6 +534,8 @@
     },
     "net.kind": {
       "label": "How this PC is connected",
+      "short": "Network",
+      "icon": "network",
       "type": "word",
       "states": {
         "wifi": "ok",
@@ -525,6 +583,7 @@
     },
     "drives": {
       "label": "Drives",
+      "icon": "disk",
       "type": "list",
       "key": "name",
       "fields": {
@@ -617,6 +676,7 @@
     },
     "drives.read": {
       "label": "All drives, reading",
+      "icon": "disk",
       "unit": "B/s",
       "min": 0,
       "max": "auto",
@@ -624,6 +684,7 @@
     },
     "drives.write": {
       "label": "All drives, writing",
+      "icon": "disk",
       "unit": "B/s",
       "min": 0,
       "max": "auto",
@@ -631,11 +692,14 @@
     },
     "drives.hottest": {
       "label": "Hottest drive",
+      "short": "Drive",
+      "icon": "disk",
       "unit": "°C",
       "levels": "drive-temp"
     },
     "temps": {
       "label": "Temperatures",
+      "icon": "heat",
       "type": "list",
       "key": "name",
       "fields": {
@@ -664,6 +728,8 @@
     },
     "power.total": {
       "label": "Processor and graphics power",
+      "short": "CPU and GPU",
+      "icon": "bolt",
       "unit": "W",
       "min": 0,
       "max": "auto",
@@ -671,6 +737,7 @@
     },
     "power.parts": {
       "label": "Power by part",
+      "icon": "bolt",
       "type": "list",
       "key": "name",
       "fields": {
@@ -689,6 +756,7 @@
     },
     "fans": {
       "label": "Fans",
+      "icon": "fan",
       "type": "list",
       "key": "name",
       "fields": {

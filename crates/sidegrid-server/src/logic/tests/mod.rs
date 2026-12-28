@@ -7,7 +7,7 @@ use super::time::{Clock, Time};
 use super::*;
 use crate::values::known::Known;
 use serde_json::json;
-use sidegrid_sources::Source;
+use sidegrid_sources::{Host, Reading, Source};
 use std::collections::BTreeSet;
 use std::time::Instant;
 use world::{Late, World, timer};
@@ -547,4 +547,69 @@ fn trying_out_pushes_no_alert_out_of_the_history() {
     let real: Vec<_> = rows.iter().filter(|row| row["test"] == false).collect();
     assert_eq!((rows.len(), real.len()), (11, 1));
     assert!(real[0]["seen"].is_number());
+}
+
+/// The one that is named changes only for one that uses clearly more. Every display with the card is told that one, and may still not read
+/// the list; what is on the island names none, and has nothing read.
+#[test]
+fn a_card_names_the_program_that_uses_the_most() {
+    let world = World::new("most", &timer());
+    world.display(&json!({ "screen": "mine/bare" }));
+    world.screen("bare", "Bare", &json!([]));
+    world.screen("island", "Island", &json!([]));
+    let file = "mine/screens/island/screen.json";
+    let text = std::fs::read_to_string(world.root.join(file)).expect("there");
+    let mut screen: Value = serde_json::from_str(&text).expect("JSON");
+    screen["island"] = json!({});
+    world.put(file, &screen);
+    let mut full = alert("full", &json!({ "value": "mem.load", "above": 80 }));
+    full["text"] = "My own words".into();
+    world.alerts(&Value::Null, &json!([full]));
+    let programs = |alpha: f64, beta: f64| {
+        let row = |name: &str, memory: f64| json!({ "name": name, "cpu": 1, "memory": memory });
+        let rows = vec![row("Alpha", alpha), row("Beta", beta)];
+        let load = Reading::new("mem.load", 90);
+        let values = &world.parts.values;
+        values.publish("timer", vec![load, Reading::new("programs", rows)]);
+    };
+    programs(5e9, 4e9);
+    let mut desk = Desk::new(&world);
+    let named = |told: &Told| event(told, "alert")["show"]["most"]["values"][0]["value"].clone();
+    let at = |desk: &mut Desk, second| desk.at(Duration::from_secs(second), 720);
+    assert_eq!(
+        named(&at(&mut desk, 1)),
+        Value::Null,
+        "nobody reads them yet"
+    );
+    assert!(desk.brain.asks_programs());
+    let names = vec!["mem.load".into(), "programs".into()];
+    desk.known.read(names, &world.parts.values);
+    assert_eq!(named(&at(&mut desk, 2)), "Alpha");
+    programs(5e9, 5.2e9);
+    assert_eq!(named(&at(&mut desk, 4)), "Alpha", "about the same");
+    programs(5e9, 9e9);
+    let told = at(&mut desk, 6);
+    assert_eq!(named(&told), "Beta");
+    assert_eq!(
+        event(&told, "alert")["show"]["text"]["template"],
+        "My own words"
+    );
+    assert!(
+        !json!(desk.brain.open(desk.clock.time()))
+            .to_string()
+            .contains("Beta")
+    );
+
+    let sent = event(&told, "alert").to_string();
+    assert!(!sent.contains("Alpha"), "only the one name: {sent}");
+    assert!(!told.may.value("programs"));
+    let list = crate::values::pattern::Pattern::Name("programs".into());
+    assert!(!told.may.ask(&list), "the list itself is not for it");
+
+    world.display(&json!({ "screen": "mine/island" }));
+    let told = desk.saved(Duration::from_secs(8));
+    assert_eq!(shows(&told), "mine/island");
+    assert_eq!(event(&told, "island")["show"]["from"], "alert");
+    assert!(!json!(told.events).to_string().contains("Beta"));
+    assert!(!desk.brain.asks_programs());
 }

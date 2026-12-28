@@ -30,14 +30,16 @@ import { type Motion, Moving } from "./move";
 import { Guard, Open } from "./open";
 import { useIsMark, useOpen } from "./opens";
 import { Said } from "./said";
-import { Sign } from "./sign";
+import { Sign, wordOf } from "./sign";
 
 /** Milliseconds it takes to go, as island.css has it. */
 const GOES = 200;
 
-/** What is said, whatever the numbers in it are now. */
+/** What is said, whatever the numbers in it are now. An alert is the same one whatever it says by now. */
 const about = ({ from, id, text: { template, values } }: WireIslandShow) =>
-  JSON.stringify([from, id, template, values.filter(({ value }) => typeof value !== "number")]);
+  JSON.stringify(
+    from === "alert" ? [from, id] : [from, id, template, values.filter(({ value }) => typeof value !== "number")],
+  );
 
 interface Around {
   node: RefObject<HTMLDivElement | null>;
@@ -198,7 +200,7 @@ export function Island({ spec, show: told, size, isCalm, isAway, ...reads }: Giv
   const what = show && about(show);
   const inMark = isAlert && isMark && (
     <>
-      <Sign of={show.severity} scope={scope} />
+      <Sign of={show.severity} icon={show.icon} scope={scope} />
       {all > 1 && <span>{all}</span>}
     </>
   );
@@ -208,11 +210,12 @@ export function Island({ spec, show: told, size, isCalm, isAway, ...reads }: Giv
     if (isAlert && !isMark)
       return (
         <Pill {...around} mode="alert" state={show.severity} what={`${what} ${ask !== undefined}`}>
-          <Sign key={`sign ${show.id}`} of={show.severity} scope={scope} />
+          <Sign key={`sign ${show.id}`} of={show.severity} icon={show.icon} scope={scope} />
           {/* A touch says that somebody has seen it. The same key for the next one: a finger can be on it. */}
           <button type="button" className="says" dir="auto" {...seen}>
             <span className="words-in" key={show.id}>
-              {words}
+              {/* It was said when it came: another number isn't read out again. */}
+              <span aria-live="off">{words}</span>
             </span>
           </button>
           {spec.group && show.count !== undefined && <span className="count">×{show.count}</span>}
@@ -237,7 +240,13 @@ export function Island({ spec, show: told, size, isCalm, isAway, ...reads }: Giv
             {ask.says}
           </button>
           {inMark && (
-            <button type="button" className="mark" key="mark" aria-label={words} ref={ofMark}>
+            <button
+              type="button"
+              className="mark"
+              key="mark"
+              aria-label={`${wordOf(show.severity)}: ${words}`}
+              ref={ofMark}
+            >
               {inMark}
             </button>
           )}

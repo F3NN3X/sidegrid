@@ -1,4 +1,4 @@
-// What an alert waits for: which of its values is drawn, where its limits are, and what `{alert.value}` stands for. Pure.
+// What an alert waits for: which of its values is drawn and where its limits are. Pure.
 import { namesIn } from "../../../engine/logic/condition.ts";
 import type { Alert, Comparison, Condition } from "../../../formats/types.ts";
 import { asked, groupOf } from "../../pick/condition/sentence.ts";
@@ -37,16 +37,6 @@ export function drawnOf({ when, until }: Pick<Alert, "when" | "until">) {
   const names = namesOf(when);
   const value = names.find((name) => limitsIn(name, when).length > 0) ?? names[0];
   return value === undefined ? undefined : { value, begins: limitsIn(value, when), ends: limitsIn(value, until) };
-}
-
-/** What `{alert.value}` stands for, as the server has it: the first that is a number now, else the first that is known, else the first. */
-export function meantOf({ when }: Pick<Alert, "when">, get: (name: string) => unknown): string | undefined {
-  const names = when === undefined ? [] : namesOf(when);
-  return (
-    names.find((name) => isNumber(get(name))) ??
-    names.find((name) => get(name) !== undefined && get(name) !== null) ??
-    names[0]
-  );
 }
 
 /** Whether it is about something that is only true for a moment. */

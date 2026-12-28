@@ -332,6 +332,14 @@
             "text": {
               "$ref": "text.schema.json"
             },
+            "icon": {
+              "type": "string",
+              "description": "The icon of what it is about. Left out: only the sign of how serious it is."
+            },
+            "most": {
+              "$ref": "text.schema.json",
+              "description": "The program that uses the most of what is wrong. Left out: it isn't about that, or nobody knows."
+            },
             "look": {
               "type": "object",
               "title": "WireAlertLook",
@@ -464,6 +472,10 @@
             },
             "text": {
               "$ref": "text.schema.json"
+            },
+            "icon": {
+              "type": "string",
+              "description": "With alert: the icon of what it is about. Left out: only the sign of how serious it is."
             },
             "since": {
               "type": "integer",

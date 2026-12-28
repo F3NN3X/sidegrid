@@ -65,6 +65,13 @@
             "type": "string",
             "description": "The name its source gives it, when label is the user's own."
           },
+          "short": {
+            "type": "string",
+            "description": "A shorter name for tight places. It isn't used when label is the user's own."
+          },
+          "icon": {
+            "$ref": "../icon-name.schema.json"
+          },
           "type": {
             "type": "string",
             "enum": [

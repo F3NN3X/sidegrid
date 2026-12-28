@@ -543,7 +543,7 @@ Something that calls for attention when it happens.
 - `for` (number (0 to 86400)): Seconds it has to hold first. Left out: 0, it comes at once.
 - `until` (Condition): Over when this holds. Left out: as soon as when no longer does. Keeps an alert from going on and off round a limit.
 - `again` (number (0 to 86400)): Seconds after it's over before it may come back. Left out: 0, it may come back at once.
-- `text` (Template): What it says. {alert.value}, {alert.title}, and for a notification {notice.app}, {notice.title} and {notice.text}. Left out: the title.
+- `text` (Template): What it says. {alert.value} is the value that is wrong, {alert.cause} that with its name, and {alert.title} the title. A notification has {notice.app}, {notice.title} and {notice.text}. Left out: what is wrong with its number, or the title when it has none, and of a notification the program and its title.
 - `look` (AlertLook): Where it differs from the usual. Left out: the usual one of all alerts.
 - `highlight` (`auto` or list of Id): Cards that light up: those that show the value (auto), or these. Left out: nothing lights up.
 - `go` (AlertPage): The page the displays go to when it comes. Left out: the displays stay where they are.

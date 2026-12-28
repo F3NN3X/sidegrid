@@ -271,7 +271,7 @@
         },
         "text": {
           "$ref": "#/$defs/Template",
-          "description": "What it says. {alert.value}, {alert.title}, and for a notification {notice.app}, {notice.title} and {notice.text}. Left out: the title."
+          "description": "What it says. {alert.value} is the value that is wrong, {alert.cause} that with its name, and {alert.title} the title. A notification has {notice.app}, {notice.title} and {notice.text}. Left out: what is wrong with its number, or the title when it has none, and of a notification the program and its title."
         },
         "look": {
           "$ref": "#/$defs/AlertLook",
@@ -11635,6 +11635,16 @@
           "minLength": 1,
           "maxLength": 60
         },
+        "short": {
+          "type": "string",
+          "description": "A shorter name for tight places, such as CPU for the processor's load: the island and an alert say it. Left out: the label.",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "icon": {
+          "$ref": "#/$defs/IconName",
+          "description": "The icon of what it is about, for an alert that says it. Left out: none, or the one of its unit."
+        },
         "type": {
           "type": "string",
           "enum": [
@@ -12934,6 +12944,10 @@
         },
         "text": {
           "$ref": "#/$defs/WireText"
+        },
+        "names": {
+          "type": "string",
+          "description": "What was wrong, without a number, when it is about several values."
         },
         "started": {
           "type": "integer",
@@ -14664,6 +14678,14 @@
             "text": {
               "$ref": "#/$defs/WireText"
             },
+            "icon": {
+              "type": "string",
+              "description": "The icon of what it is about. Left out: only the sign of how serious it is."
+            },
+            "most": {
+              "$ref": "#/$defs/WireText",
+              "description": "The program that uses the most of what is wrong. Left out: it isn't about that, or nobody knows."
+            },
             "look": {
               "type": "object",
               "title": "WireAlertLook",
@@ -14913,6 +14935,10 @@
             },
             "text": {
               "$ref": "#/$defs/WireText"
+            },
+            "icon": {
+              "type": "string",
+              "description": "With alert: the icon of what it is about. Left out: only the sign of how serious it is."
             },
             "since": {
               "type": "integer",
@@ -18838,6 +18864,13 @@
               "given": {
                 "type": "string",
                 "description": "The name its source gives it, when label is the user's own."
+              },
+              "short": {
+                "type": "string",
+                "description": "A shorter name for tight places. It isn't used when label is the user's own."
+              },
+              "icon": {
+                "$ref": "#/$defs/IconName"
               },
               "type": {
                 "type": "string",

@@ -156,6 +156,25 @@ button.mark::before {
 .island .serious {
   color: var(--shape-level);
 }
+/* Beside the icon of what it is about: a triangle for a warning, a square on its corner for a danger, and nothing for the rest. */
+.serious[data-about]:is([data-role="warning"], [data-role="danger"]) {
+  position: relative;
+  padding-inline-end: 0.36em;
+}
+.serious[data-about]:is([data-role="warning"], [data-role="danger"])::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  width: 0.4em;
+  height: 0.36em;
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.serious[data-about][data-role="danger"]::after {
+  height: 0.4em;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
 .value-of:not([data-role]) > .serious {
   display: none;
 }

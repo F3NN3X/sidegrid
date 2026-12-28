@@ -5,6 +5,7 @@
   "values": {
     "batteries": {
       "label": "Batteries",
+      "icon": "battery",
       "type": "list",
       "key": "name",
       "fields": {
