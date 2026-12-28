@@ -29,8 +29,7 @@ const PICTURES: usize = 3;
 const MOVED: &str = "Connection settings changed. Try again.";
 
 /// Said of a connection whose server answers with a key of it.
-pub const REPEATS: &str =
-    "Response blocked because it contained the access key. Check server settings.";
+pub const REPEATS: &str = "Response blocked because it contained the access key. Check server settings. An ordinary word as password can cause this: choose another.";
 
 const NOT_TAKEN: &str = "It doesn't take the name and the password. Correct them here. With the same ones Sidegrid tries again in half an hour, and later each time, so that the server doesn't lock you out.";
 const UNANSWERED: &str = "Sign-in timed out. Retrying automatically.";

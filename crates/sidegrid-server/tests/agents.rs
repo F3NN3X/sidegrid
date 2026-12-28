@@ -589,7 +589,7 @@ fn what_is_set_beside_the_line_of_1x_stays_and_so_does_the_newest_copy() {
     let off = pc.turn(&json!({ "on": false })).1;
     let say = off["files"][0]["say"].as_str().expect("a sentence");
     assert!(
-        say.contains("settings.json") && say.contains("take the lines"),
+        say.contains("settings.json") && say.contains("manually remove entries"),
         "{say}"
     );
     assert_eq!(pc.text(Agent::Claude), anew);

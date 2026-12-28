@@ -217,7 +217,7 @@ impl Files<'_> {
                     sink.error(
                         Rule::Inside,
                         "",
-                        format!("the folder cannot be read, so nothing in it was checked: {why}"),
+                        format!("Couldn't check folder. Check read access. Details: {why}"),
                         "check that it can be opened",
                     );
                     self.sinks.push(sink);

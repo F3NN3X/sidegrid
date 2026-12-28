@@ -304,7 +304,7 @@ pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body:
             let say = if command.starts_with("deck.") {
                 "Enable Press Stream Deck keys for this display in Screens."
             } else {
-                "This is switched off, in the settings or for this display."
+                "Disabled. Check Settings and this display's permissions."
             };
             return Err(Wrong::new(StatusCode::FORBIDDEN, "off", say));
         }
@@ -380,9 +380,13 @@ impl From<NotDone> for Wrong {
             NotDone::Wrong(say) => return Self::new(Is::UNPROCESSABLE_ENTITY, "with", say),
             NotDone::Failed(say) => return Self::new(Is::BAD_GATEWAY, "failed", say),
             NotDone::Confirm(how) if how == "twice" => {
-                (Is::PRECONDITION_REQUIRED, "twice", "Double-tap to confirm.")
+                (Is::PRECONDITION_REQUIRED, "twice", "Tap again to confirm.")
             }
-            NotDone::Confirm(_) => (Is::PRECONDITION_REQUIRED, "hold", "This has to be held."),
+            NotDone::Confirm(_) => (
+                Is::PRECONDITION_REQUIRED,
+                "hold",
+                "Press and hold to confirm.",
+            ),
             NotDone::Stopped => (
                 Is::SERVICE_UNAVAILABLE,
                 "stopped",

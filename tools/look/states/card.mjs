@@ -150,26 +150,26 @@ export const states = [
   at("system", {
     name: "shape",
     async act(p) {
-      await unfold("Shape and drawing")(p);
+      await unfold("Shape and style")(p);
       await label(p).getByLabel("Corners", { exact: true }).selectOption("own");
-      await label(p).getByLabel("Glow round the card", { exact: true }).selectOption("soft");
+      await label(p).getByLabel("Card glow", { exact: true }).selectOption("soft");
     },
     open: down,
   }),
   at("full", {
     name: "limits",
     async act(p) {
-      await unfold("Units, limits")(p);
+      await unfold("Value units, limits")(p);
       await label(p).getByRole("list", { name: "Values on the card" }).getByRole("button").first().click();
     },
     open: down,
   }),
-  at("system", { name: "names", act: unfold("Units, limits"), open: down }),
+  at("system", { name: "names", act: unfold("Value units, limits"), open: down }),
   // Its highest is lower than its lowest, so the checker refuses it.
   at("full", {
     name: "wrong",
     async act(p) {
-      await unfold("Units, limits")(p);
+      await unfold("Value units, limits")(p);
       await label(p).getByRole("list", { name: "Values on the card" }).getByRole("button").first().click();
       await label(p).getByLabel("Highest").fill("5");
       await p.keyboard.press("Enter");
@@ -236,7 +236,7 @@ export const states = [
     answers: programs,
     async act(p) {
       await unfold("Tap, hold and swipe")(p);
-      await button(label(p), "And then").first().click();
+      await button(label(p), "Next action").first().click();
       await p.getByRole("menuitem", { name: "Start a program" }).click();
       await p.getByRole("list", { name: "Known on this PC" }).waitFor();
     },
@@ -244,7 +244,7 @@ export const states = [
   at("touch", {
     name: "touch-kinds",
     act: unfold("Tap, hold and swipe"),
-    open: (p) => button(label(p), "And then").first().click(),
+    open: (p) => button(label(p), "Next action").first().click(),
   }),
   at("touch", {
     name: "touch-keys",
@@ -258,7 +258,7 @@ export const states = [
         .getByRole("button", { name: /^Louder/ })
         .first()
         .click();
-      await steps(p, "When touched").getByRole("button").first().click();
+      await steps(p, "On tap").getByRole("button").first().click();
     },
     open: down,
   }),
@@ -274,7 +274,7 @@ export const states = [
         .getByRole("button", { name: /^Opens 1 more key/ })
         .first()
         .click();
-      await steps(p, "When touched")
+      await steps(p, "On tap")
         .getByRole("button", { name: /^Opens 1 more key/ })
         .first()
         .click();
@@ -285,7 +285,7 @@ export const states = [
     name: "touch-swipe",
     async act(p) {
       await unfold("Tap, hold and swipe")(p);
-      await steps(p, "When swiped to the left").scrollIntoViewIfNeeded();
+      await steps(p, "Swipe left").scrollIntoViewIfNeeded();
     },
   }),
   at("clock", { name: "touch-none", at: "edit/cards/system", act: unfold("Tap, hold and swipe") }),

@@ -40,7 +40,7 @@ pub(super) fn is_later(bytes: &[u8], format: &str) -> bool {
 fn broken(rule: &str) -> &'static str {
     match rule {
         "type" => "this is another kind of value than it has to be",
-        "required" => "something that is needed isn't there",
+        "required" => "missing required item",
         "additionalProperties" | "unevaluatedProperties" => {
             "there is a field this version of Sidegrid doesn't know"
         }

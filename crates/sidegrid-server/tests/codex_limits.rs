@@ -147,7 +147,7 @@ fn the_last_session_stays_when_codex_has_no_answer() {
         let now = studio.get("/api/agents");
         now["codex"]["say"].as_str().map(str::to_string)
     });
-    assert!(say.contains("isn't signed in"), "{say}");
+    assert!(say.contains("Sign in to Codex"), "{say}");
     studio.value("agents.limits", &is_from_records);
     studio.wait("it is told to end", || {
         home.asked().ends_with("the end\n").then_some(())

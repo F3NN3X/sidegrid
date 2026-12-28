@@ -75,7 +75,7 @@ pub fn check(
                 Rule::Stop,
                 "",
                 format!("the effect does not load: {why}"),
-                "fix it where it says; it is an ES module with no imports",
+                "fix the reported line. Use an ES module without imports",
             );
             return;
         }

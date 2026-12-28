@@ -58,7 +58,7 @@ const LONGEST_LINE: usize = 300;
 const NOT_THERE: [&str; 2] = ["not-found", "not-running"];
 
 const FULL_OF_ROWS: &str = "History row limit reached. Some rows have no history.";
-const FULL: &str = "There are more values than Sidegrid can hold, so the newest are left out.";
+const FULL: &str = "Value limit reached. Newest values omitted.";
 
 /// Whose limits are asked for directly.
 #[derive(Default, Clone)]

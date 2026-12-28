@@ -212,7 +212,7 @@ fn read_script(root: &Path, doc: &Value, helper: &Helper, sink: &mut Sink) -> Op
                 Rule::Format,
                 "",
                 format!("plugin.js does not load: {why}"),
-                "fix it where it says; it is an ES module with no imports",
+                "fix the reported line. Use an ES module without imports",
             );
             return None;
         }

@@ -90,7 +90,7 @@ export const states = [
       await details.getByRole("list", { name: "When tapped" }).getByRole("button").first().click();
     },
     open: async (p) => {
-      await button(p, "Install it in the Marketplace").scrollIntoViewIfNeeded();
+      await button(p, "Install in Marketplace").scrollIntoViewIfNeeded();
     },
   },
   { name: "menu", at: "edit/workshop/main", files: { "screens/workshop": given }, until: drawn, open: file() },

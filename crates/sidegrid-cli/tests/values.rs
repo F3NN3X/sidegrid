@@ -13,10 +13,7 @@ fn what_a_plugin_gives_is_shown_as_text_and_as_json() {
         command.output().expect("it runs")
     };
     let text = String::from_utf8(check(&["--values"]).stdout).expect("text");
-    assert!(
-        text.starts_with("What the plugin gives for dev/answer"),
-        "{text}"
-    );
+    assert!(text.starts_with("Plugin results for dev/answer"), "{text}");
     let json: Value = serde_json::from_slice(&check(&["--values", "--json"]).stdout).expect("JSON");
     let examples = json["examples"].as_array().expect("a list");
     let values = |one: &Value| one["values"].as_object().map_or(0, |all| all.len());

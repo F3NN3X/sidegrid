@@ -71,9 +71,9 @@ impl Fail {
     /// The same of a service, whose address nobody typed, for who pressed a button. Nothing is asked again by itself then.
     pub fn once(&self, service: &str) -> String {
         match self.code() {
-            Some("429" | "503") => format!("{service} asks to wait. Try again later."),
-            Some(code) => format!("{service} answers with an error ({code}). Try again later."),
-            None => format!("{service} can't be reached. Try again."),
+            Some("429" | "503") => format!("{service} requested a delay. Try again later."),
+            Some(code) => format!("{service} returned error {code}. Try again later."),
+            None => format!("Can't reach {service}. Try again."),
         }
     }
 

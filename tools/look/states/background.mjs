@@ -54,7 +54,7 @@ const from = (p, name) => dialog(p).getByRole("radio", { name, exact: true }).cl
 const state = (name, on, act, more) => ({
   name,
   at: `edit/${on}/main`,
-  until: (p) => group(p).getByText("Cards see-through"),
+  until: (p) => group(p).getByText("Card transparency"),
   act,
   ...more,
 });
@@ -110,13 +110,13 @@ export const states = [
   {
     ...state("card", "back-card", async (p) => {
       await p.locator('button[data-card="clock"]').click();
-      await p.getByText("Picture behind it").click();
+      await p.getByText("Background picture").click();
       await p.getByText("Covered").waitFor();
     }),
   },
   state("card-choose", "back-card", async (p) => {
     await p.locator('button[data-card="clock"]').click();
-    await p.getByText("Picture behind it").click();
+    await p.getByText("Background picture").click();
     await p.getByRole("button", { name: /evening/ }).click();
     await seen(p);
   }),
@@ -126,7 +126,7 @@ export const states = [
   }),
   state("player-own", "back-player", async (p) => {
     await p.locator('button[data-card="own"]').click();
-    await p.getByText("Picture behind it").click();
+    await p.getByText("Background picture").click();
     await button(p, "Use only Background").scrollIntoViewIfNeeded();
   }),
   state(
@@ -134,7 +134,7 @@ export const states = [
     "back-card",
     async (p) => {
       await p.locator('button[data-card="clock"]').click();
-      await p.getByText("Picture behind it").click();
+      await p.getByText("Background picture").click();
       await p.getByRole("button", { name: /evening/ }).click();
       await from(p, "Programs");
       await text("Voice chat")(p).waitFor();

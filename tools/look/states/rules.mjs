@@ -158,7 +158,7 @@ export const states = [
     async act(p) {
       await button(p, "New rule").click();
       await button(p, "Choose a value").click();
-      await p.getByRole("combobox", { name: "Search the values" }).fill("processor load");
+      await p.getByRole("combobox", { name: "Search values" }).fill("processor load");
       await p.keyboard.press("Enter");
       await p.getByRole("radio", { name: "Gaming" }).click();
     },
@@ -170,7 +170,7 @@ export const states = [
     async act(p) {
       await button(p, "New rule").click();
       await button(p, "Choose a value").click();
-      await p.getByRole("combobox", { name: "Search the values" }).fill("processor temperature");
+      await p.getByRole("combobox", { name: "Search values" }).fill("processor temperature");
       await p.getByRole("option").first().click();
     },
   }),
@@ -194,7 +194,7 @@ export const states = [
     at: "edit/rules/gaming",
     async act(p) {
       await p.locator('[data-part="open"]').first().click();
-      await p.getByText("Shown by itself").scrollIntoViewIfNeeded();
+      await p.getByText("Automatic display").scrollIntoViewIfNeeded();
     },
   }),
 ];

@@ -70,9 +70,7 @@ async fn get(token: Secret, path: &str, query: Option<(&str, &str)>) -> Result<V
     match said.status {
         200 => Ok(said.json()),
         401 => Err(Not::Token),
-        status => Err(Not::Said(format!(
-            "Twitch answers with an error ({status})."
-        ))),
+        status => Err(Not::Said(format!("Twitch returned error {status}."))),
     }
 }
 

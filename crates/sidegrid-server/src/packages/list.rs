@@ -9,7 +9,7 @@ use sidegrid_formats::{Access, Known};
 use std::collections::BTreeMap;
 use std::path::Path;
 
-pub const BROKEN: &str = "Can't read the installed package list. Packages are disabled. Review before resetting the list.";
+pub const BROKEN: &str = "Can't read the installed package list. Packages are disabled. Review before you start with an empty list.";
 const PUT_ASIDE: &str =
     "Can't read the installed package list. Reinstall packages from their files.";
 const LONGEST_TITLE: usize = 60;

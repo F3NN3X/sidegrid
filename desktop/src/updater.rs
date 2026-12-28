@@ -260,7 +260,7 @@ async fn fetch(app: &AppHandle, by_user: bool) {
         if let Some(found) = &now.found {
             let own = mark(found);
             let why = missed.iter().find(|(of, _)| *of == own);
-            let why = why.map_or("nobody has it", |(_, why)| why.trim_end_matches('.'));
+            let why = why.map_or("no source has it", |(_, why)| why.trim_end_matches('.'));
             let say = format!(
                 "Couldn't download version {}. Retry. Details: {why}.",
                 found.version

@@ -113,7 +113,7 @@ const size = (name) => (p) => p.getByRole("radio", { name, exact: true }).click(
 const torn = async (p) => {
   mkdirSync(join(own, "mine/widgets/torn"), { recursive: true });
   writeFileSync(join(own, "mine/widgets/torn/widget.json"), "{ half");
-  await text("These of yours can't be used now:")(p).waitFor();
+  await text("Unavailable custom widgets")(p).waitFor();
 };
 
 export const states = [
@@ -156,11 +156,11 @@ export const states = [
   },
   { name: "one-away", ...usual, act: choose("sidegrid/steam-profile") },
   { name: "packages", ...usual, answers: packages, act: choose("acme.rack/rack") },
-  { name: "put", ...usual, act: then(choose("sidegrid/clock"), press("Put it on a page")) },
+  { name: "put", ...usual, act: then(choose("sidegrid/clock"), press("Add to page")) },
   {
     name: "put-no-room",
     ...usual,
-    act: then(choose("sidegrid/system"), press("Put it on a page"), (p) =>
+    act: then(choose("sidegrid/system"), press("Add to page"), (p) =>
       p
         .getByRole("dialog")
         .getByRole("combobox")
@@ -178,7 +178,7 @@ export const states = [
       );
       await choose("mine/look-long")(p);
       await press("Delete")(p);
-      await button(p, `Take it back: ${LONG.slice(0, 60)}`).waitFor();
+      await button(p, `Undo delete · ${LONG.slice(0, 60)}`).waitFor();
     },
   },
   { name: "broken", ...usual, act: torn },
@@ -192,7 +192,7 @@ export const states = [
         widgets: own.widgets.filter(({ name }) => !name.startsWith("mine/")),
       }),
     },
-    act: then(choose("sidegrid/clock"), press("Put it on a page")),
+    act: then(choose("sidegrid/clock"), press("Add to page")),
   },
   { name: "waiting", answers: { "/api/parts": "gone" }, until: (p) => p.getByRole("heading", { name: "Widgets" }) },
 ];

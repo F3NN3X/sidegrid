@@ -53,7 +53,7 @@ async fn a_key_follows_no_redirect_and_a_command_is_sent_once() {
             })
             .await;
         let why = done.err().expect("it isn't followed").plain();
-        assert!(why.contains("another address"), "{why}");
+        assert!(why.contains("Redirect blocked"), "{why}");
         assert!(own.lock().unwrap()[0].contains(KEY));
     }
     assert!(seen.lock().unwrap().is_empty(), "nothing went there");
@@ -124,7 +124,7 @@ async fn a_certificate_is_accepted_only_on_the_own_network() {
     let own = service::not_trusted("sha256:00".into(), true);
     assert_eq!(own, Fail::Certificate("sha256:00".into()));
     let other = service::not_trusted("sha256:00".into(), false).plain();
-    assert!(other.contains("isn't valid"), "{other}");
+    assert!(other.contains("Invalid certificate"), "{other}");
 }
 
 /// The rules as they are for everybody, with names that lead where the test says.

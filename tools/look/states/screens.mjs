@@ -120,7 +120,7 @@ const editors = (edit) => {
     "/api/remotes": { remotes },
   };
 };
-const seeEditors = (p) => p.getByRole("button", { name: "Send away" }).last().scrollIntoViewIfNeeded();
+const seeEditors = (p) => p.getByRole("button", { name: "Revoke access" }).last().scrollIntoViewIfNeeded();
 const monitors = [
   { title: "Example 32", path: "a", main: true, shared: false, width: 3840, height: 2160 },
   { title: "Example 27", path: "b", main: false, shared: false, width: 2560, height: 1440 },
@@ -206,9 +206,9 @@ const named = answers(
 /** Deletes them one after the other. */
 const deletes = (titles) => async (p) => {
   for (const title of titles) {
-    await p.getByRole("button", { name: `More for ${title}`, exact: true }).click();
+    await p.getByRole("button", { name: `More options for ${title}`, exact: true }).click();
     await p.getByRole("menuitem", { name: "Delete" }).click();
-    await button(p, `Take it back: ${title}`).waitFor();
+    await button(p, `Undo delete · ${title}`).waitFor();
   }
 };
 const until = (p) => p.locator("article .stage").first();
@@ -222,7 +222,7 @@ const open = (p) =>
   );
 /** The note about them is above everything else. */
 const openNote = async (p) => {
-  await p.getByRole("button", { name: "Take it back" }).first().scrollIntoViewIfNeeded();
+  await p.getByRole("button", { name: "Undo" }).first().scrollIntoViewIfNeeded();
   await open(p);
 };
 const usually = { answers: usual, until, open };
@@ -239,7 +239,7 @@ export const states = [
   {
     name: "remotes",
     ...usually,
-    open: (p) => p.getByRole("button", { name: "Send away" }).last().scrollIntoViewIfNeeded(),
+    open: (p) => p.getByRole("button", { name: "Unpair" }).last().scrollIntoViewIfNeeded(),
   },
   { name: "editors", answers: editors(true), until, open: seeEditors },
   { name: "editors-off", answers: editors(false), until, open: seeEditors },
@@ -261,7 +261,7 @@ export const states = [
     ...usually,
     act: async (p) => {
       for (const title of ["More", "How fingers are read"]) await p.locator("summary", { hasText: title }).click();
-      await p.getByText("Show what a touch did").scrollIntoViewIfNeeded();
+      await p.getByText("Show touch action").scrollIntoViewIfNeeded();
     },
   },
   {
@@ -270,7 +270,7 @@ export const states = [
     ...usually,
     act: async (p) => {
       for (const title of ["More", "What several fingers do"]) await p.locator("summary", { hasText: title }).click();
-      await p.getByText("Two fingers swipe up", { exact: true }).scrollIntoViewIfNeeded();
+      await p.getByText("Two-finger swipe up", { exact: true }).scrollIntoViewIfNeeded();
     },
   },
   {
@@ -279,10 +279,10 @@ export const states = [
     ...usually,
     act: async (p) => {
       for (const title of ["More", "What several fingers do"]) await p.locator("summary", { hasText: title }).click();
-      await p.getByText("may not press Stream Deck keys yet").scrollIntoViewIfNeeded();
+      await p.getByText("Enable Press Stream Deck keys").scrollIntoViewIfNeeded();
     },
   },
-  { name: "left", answers: left, until: (p) => p.getByText("to be let in again: open"), open },
+  { name: "left", answers: left, until: (p) => p.getByText("to be paired again: open"), open },
   { name: "nobody", at: "screens/display/nobody", ...usually },
   { name: "screen", at: "screens/screen/desk", ...usually },
   { name: "much", answers: answers(many, forty), until, open },
@@ -347,7 +347,7 @@ export const states = [
     until,
     act: async (p) => {
       await button(p, "Add a display").click();
-      await p.getByRole("menuitem", { name: "On a monitor of this PC" }).click();
+      await p.getByRole("menuitem", { name: "Monitor on this PC" }).click();
       const at = { one: 2, used: 1, main: 0, forty: 2, shared: 2, nameless: 0 }[which];
       if (at !== undefined) await p.getByRole("dialog").getByRole("radio").nth(at).check();
     },
@@ -405,7 +405,7 @@ export const states = [
     answers: onMonitor,
     until,
     open,
-    act: (p) => button(p, "Send away").click(),
+    act: (p) => button(p, "Close window").click(),
   },
   {
     name: "window-brought",
@@ -425,7 +425,7 @@ export const states = [
     until,
     act: async (p) => {
       await button(p, "In Rust Panel").click();
-      await button(p, "Make the address").click();
+      await button(p, "Generate address").click();
       await p.getByLabel("Address").waitFor();
     },
   },
@@ -444,7 +444,7 @@ export const states = [
       await button(p, "Add a display").click();
       await p.getByRole("menuitem", { name: "A browser or another device" }).click();
       await p.getByLabel("Code").fill("bcdfgh");
-      await button(p, "Let in").click();
+      await button(p, "Pair").click();
       await p.getByRole("alert").waitFor();
     },
   },
@@ -454,13 +454,13 @@ export const states = [
     until: text("No display yet"),
     act: async (p) => {
       await button(p, "Connect a Stream Deck or another remote").click();
-      await p.getByLabel("May read values").check();
-      await p.getByLabel("May read values").scrollIntoViewIfNeeded();
+      await p.getByLabel("Allow reading values").check();
+      await p.getByLabel("Allow reading values").scrollIntoViewIfNeeded();
     },
   },
   {
     name: "gone",
     answers: { "/api/displays": "gone" },
-    until: text("Waiting for Sidegrid. The studio opens in its app."),
+    until: text("Waiting for Sidegrid. Studio opens in the desktop app."),
   },
 ];

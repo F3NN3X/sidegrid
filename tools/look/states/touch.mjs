@@ -75,7 +75,7 @@ const back = (name, went, more = {}) => ({
   ...{ name: `back-${name}`, at, until, isInApp: true, ...more },
   answers: answers([one], {}, { panel: whole }),
   act: async (p) => {
-    await press("Give it back to Windows")(p);
+    await press("Restore Windows driver")(p);
     if (went === undefined) return;
     await p.evaluate((went) => {
       window.__TAURI_INTERNALS__.invoke = (command) =>
@@ -85,7 +85,7 @@ const back = (name, went, more = {}) => ({
           else done(went);
         });
     }, went);
-    await press("Give it back")(p);
+    await press("Restore driver")(p);
     await p.waitForTimeout(500);
   },
 });
@@ -110,12 +110,12 @@ export const states = [
     act: async (p) => {
       await byHand(p);
       await p.getByRole("radio", { name: "90°" }).click();
-      await p.getByText("The four circles are forgotten.").scrollIntoViewIfNeeded();
+      await p.getByText("Calibration cleared.").scrollIntoViewIfNeeded();
     },
   },
   { ...details("off", [one], { panel: whole }), answers: off },
   {
-    ...step("off-set-up", [one], { off: true }, "lets every touchscreen go"),
+    ...step("off-set-up", [one], { off: true }, "to reconnect touchscreens"),
   },
   details("half", [one], { panel: { port: "a", turn: 90 } }),
   details("unplugged", [], { panel: whole, state: { state: "missing", since: 1_798_400_000_000 } }),
@@ -124,9 +124,9 @@ export const states = [
   {
     ...details("wrong-off", [one], {
       panel: whole,
-      state: { state: "wrong", why: "The touchscreen can't be opened." },
+      state: { state: "wrong", why: "Close other apps using the touchscreen" },
     }),
-    act: press("Take it off this display"),
+    act: press("Remove touch setup"),
   },
   { ...details("new", [locked]), at: `${at}/new` },
   details("windows-has", [locked], { panel: whole }),
@@ -181,7 +181,7 @@ export const states = [
   },
   step("circles", [one], { state: "connected" }, "1 of 2"),
   step("circles-two", [one, two], {}, "There are 2 touchscreens"),
-  step("circles-fingers", [one], { touches: [{ ...circles[0], fingers: 2 }] }, "More than one finger"),
+  step("circles-fingers", [one], { touches: [{ ...circles[0], fingers: 2 }] }, "Use one finger at a time"),
   step("missing", [], { state: "missing" }, "Touchscreen not found", { panel: { port: "a", turn: 0 } }),
   step(
     "wrong",
@@ -197,7 +197,7 @@ export const states = [
     },
   },
   step("points", [one], { touches: [...circles, four[0]] }, "2 of 4"),
-  step("points-again", [one], { touches: [...circles, four[0], usb("points 1 1", [0.1, 0.1])] }, "touched before"),
+  step("points-again", [one], { touches: [...circles, four[0], usb("points 1 1", [0.1, 0.1])] }, "not the previous position"),
   step("try", [one], { touches: [...circles, ...four] }, "Press the button"),
   step("try-missed", [one], { touches: [...circles, ...four, usb("try 1 0", [0.9, 0.9])] }, "beside the button"),
   step(

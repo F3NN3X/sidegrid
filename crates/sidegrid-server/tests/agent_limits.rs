@@ -164,8 +164,8 @@ fn what_goes_wrong_is_said_and_never_a_number() {
     let has = |i: usize, times: usize, part: &str| {
         assert!(all[i].0 == times && all[i].1.contains(part), "{:?}", all[i]);
     };
-    has(0, 0, "Use Claude Code once");
+    has(0, 0, "Open Claude Code");
     has(1, 1, "redirects");
-    has(2, 1, "another form");
+    has(2, 1, "Unsupported Anthropic response");
     has(3, 1, "429");
 }

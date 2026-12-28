@@ -160,10 +160,7 @@ async fn the_key_goes_only_where_it_came_from() {
         Some(State::Stopped { say, .. }) => say,
         _ => String::new(),
     };
-    assert_eq!(
-        say,
-        "Rust Panel doesn't let this PC in any more. Get a new code there."
-    );
+    assert_eq!(say, "Access revoked. Get a new code in Rust Panel.");
 
     // Another address gets no key, and an address on this PC works as it always did, with its picture.
     host.set_setting("network.data.address", json!(near));

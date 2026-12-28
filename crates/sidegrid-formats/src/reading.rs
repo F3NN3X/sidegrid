@@ -169,7 +169,7 @@ impl Reading {
         let scripts = if self.not_run.is_empty() {
             "It has no scripts.".to_string()
         } else {
-            format!("Scripts did not run. {}", self.not_run.join(", "))
+            format!("Scripts did not run: {}", self.not_run.join(", "))
         };
         format!("{}{scripts}\n", report.to_text())
     }

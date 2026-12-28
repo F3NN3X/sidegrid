@@ -47,7 +47,7 @@ impl Store {
         let text = text.ok_or_else(|| Refused::Unusable("there is no text in it".into()))?;
         if text.len() as u64 > LARGEST_SCRIPT {
             let most = LARGEST_SCRIPT / 1024;
-            let why = format!("view.js is over {most} KB, so no display reads it");
+            let why = format!("view.js exceeds the {most} KB limit and won't load");
             return Err(Refused::Unusable(why));
         }
         let own = self.own(widget);

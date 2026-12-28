@@ -117,8 +117,8 @@ fn the_report_has_nothing_of_the_user_in_it() {
     let mut numbers = report.split(|c: char| !c.is_ascii_digit());
     assert!(!numbers.any(|number| number == "4455"), "4455:\n{report}");
     for ours in [
-        "  1920 x 550, 24 x 8 cells, pages: 1, not let in, connected: 0",
-        "Own screens: 1",
+        "  1920 x 550, 24 x 8 cells, pages: 1, not paired, connected: 0",
+        "Custom screens: 1",
         "  clock: ok",
         "  of packages: 1 ",
         "T18:30:00Z obs: stopped, network: …",

@@ -21,7 +21,8 @@ const NOT_TEXT: &str = "Save this settings file as UTF-8 and try again. No chang
 const TOO_LARGE: &str = "Settings file exceeds 8 MB. Reduce its size before retrying.";
 const OUTSIDE: &str = "This link points outside your user folder. Use a file in that folder.";
 const HELD: &str = "Close apps using the file, check write access and retry.";
-pub const CHANGED: &str = "File changed in another app. Review the changes and retry.";
+pub const CHANGED: &str =
+    "File changed in another app. Nothing written. Review the changes and retry.";
 
 /// What is said of a file with a second name (a hard link), and what somebody can do about it.
 fn two_names(file: &Path, bytes: &[u8]) -> String {

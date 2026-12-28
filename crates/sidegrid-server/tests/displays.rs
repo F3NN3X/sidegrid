@@ -656,7 +656,7 @@ fn no_display_hears_the_address_of_the_sensors() {
     put(&server, "/api/files/screens/desk", &desk);
     let token = format!("Bearer {}", server.pair("displays"));
     let mut page = Page::with(&server, &token, "names=cpu.load,services");
-    let mut heard = page.heard("answer on this PC").expect("it says so");
+    let mut heard = page.heard("No sensor source").expect("it says so");
 
     // The other settings are as they were written.
     let list = told(&server.as_app("GET", "/api/values", &[], b""));
@@ -666,7 +666,7 @@ fn no_display_hears_the_address_of_the_sensors() {
     let programs = server.as_app("GET", "/api/sensor-programs", &[], b"");
     assert_eq!(told(&programs), json!({ "programs": [] }));
 
-    for (address, says) in [(&at, "let Sidegrid in"), (&gone, "Nothing answers")] {
+    for (address, says) in [(&at, "Access denied"), (&gone, "No response")] {
         by_hand(&format!("http://{address}"));
         server.as_app("GET", "/api/values", &[], b"");
         // In the list of the services, and as how the source is doing.

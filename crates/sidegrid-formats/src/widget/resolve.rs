@@ -347,9 +347,8 @@ impl Check<'_> {
             ));
         };
         let names_one = scene.around.in_package && connection != "*";
-        let names_one = names_one.then(|| {
-            Miss::Say("a ready-made screen names no connection: write * where it would be".into())
-        });
+        let names_one = names_one
+            .then(|| Miss::Say("replace the connection name with * in a screen template".into()));
         let package = format!("{publisher}.{short}");
         let Some(known) = scene.uses(&package) else {
             return match names_one {

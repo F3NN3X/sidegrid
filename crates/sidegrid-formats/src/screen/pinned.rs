@@ -165,7 +165,7 @@ impl Run<'_> {
             self.sink.error(
                 Rule::Meaning,
                 &at,
-                format!("found {pages} page groups on this rail. Only one is allowed"),
+                format!("found {pages} page items on this rail. Only one is allowed"),
                 "keep one {\"pages\": true}",
             );
         }

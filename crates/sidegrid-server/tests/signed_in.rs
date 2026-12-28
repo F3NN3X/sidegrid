@@ -96,7 +96,7 @@ fn the_chat_is_asked_while_shown_and_one_service_is_nothing_to_the_other() {
     let path = format!("/api/connections/{twitch}");
     assert_eq!(studio.ask("PUT", &path, &nobody).0, 204);
     let say = studio.until(&twitch, "wrong");
-    assert_eq!(say, "There is no Twitch channel with this name.");
+    assert_eq!(say, "Twitch channel not found. Check the name.");
     studio.value("chat", &|v| !has(v, "hi"));
     studio.value("chat", &|v| has(v, "hello"));
     assert_eq!(first(), 1);
@@ -107,14 +107,14 @@ fn the_chat_is_asked_while_shown_and_one_service_is_nothing_to_the_other() {
     let again = || {
         let same = json!({ "for": "youtube", "fields": { "client": "cid" } });
         assert_eq!(studio.ask("PUT", &path, &same).0, 204);
-        assert!(studio.until(&youtube, "wrong").contains("quota"));
+        assert!(studio.until(&youtube, "wrong").contains("daily limit"));
     };
     again();
     studio.value("services", &|v| {
         let mut rows = v.as_array().into_iter().flatten();
         let chat = rows.find(|row| row["id"] == "chat");
         let note = chat.and_then(|row| row["note"].as_str());
-        note.is_some_and(|note| note.contains("quota is used up") && note.contains(':'))
+        note.is_some_and(|note| note.contains("daily limit reached") && note.contains(':'))
     });
     let asked = accounts.state().count("/youtube");
     again();
@@ -145,7 +145,7 @@ fn a_code_outlives_an_outage_and_a_sign_in_ends_at_twitch_too() {
     begin(&studio, &youtube);
     let say = studio.until(&id, "ok");
     assert!(
-        say.contains("stopped") && say.contains("still signed in"),
+        say.contains("cancelled this attempt") && say.contains("still signed in"),
         "{say}"
     );
     // Not every error is a no.
@@ -188,7 +188,7 @@ fn a_code_outlives_an_outage_and_a_sign_in_ends_at_twitch_too() {
     let (status, said) = studio.ask("DELETE", &format!("/api/connections/{id}"), &Value::Null);
     let say = said["say"].as_str().unwrap_or_default();
     assert!(
-        status == 200 && say.contains("under Connections"),
+        status == 200 && say.contains("Twitch Connections"),
         "{status} {say}"
     );
     let left = studio.get("/api/connections");

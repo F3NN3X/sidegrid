@@ -94,7 +94,7 @@ const display = (id, title, more) => ({
 });
 const one = { "/api/displays": { displays: [display("left", "Desk panel")] } };
 const answers = { ...said(rules, [desk("left", "Desk panel", { island: shown })]), ...one };
-const none = { answers: { ...one }, until: (p) => p.getByText("Ready to switch on") };
+const none = { answers: { ...one }, until: (p) => p.getByText("Ready to enable") };
 const alert = (id, title, more) => ({
   ...{ id, title, severity: "warning", when: { value: "gpu.temp", above: 85 }, text: "{alert.value}" },
   ...more,
@@ -105,7 +105,7 @@ const alerts = {
     alerts: [
       alert("hot", "Graphics card is hot"),
       alert("low", LONG.slice(0, 60), { severity: "danger", look: { style: "island" }, off: true }),
-      alert("banner", "Not here", { look: { style: "banner" } }),
+      alert("banner", "Unavailable", { look: { style: "banner" } }),
     ],
   },
 };
@@ -175,13 +175,13 @@ export const states = [
     until: (p) => p.getByRole("button", { name: "Go to Data sources" }),
     act: to("What it shows by itself"),
   }),
-  at("place", { act: unfold("More about its place") }),
+  at("place", { act: unfold("Position options") }),
   at("rule", { act: open("hot") }),
   at("rule-moment", { act: open("game") }),
   at("rule-touch", {
     async act(p) {
       await open("hot")(p);
-      await unfold("What a touch does, and waiting")(p);
+      await unfold("Touch actions and timing")(p);
     },
   }),
   at("opened", {
@@ -204,16 +204,16 @@ export const states = [
     },
   }),
   at("look", { act: to("How it looks") }),
-  at("look-each", { act: unfold("Each part of the look") }),
+  at("look-each", { act: unfold("Appearance settings") }),
   of("values", "values", {
     answers: one,
-    until: (p) => p.getByRole("group", { name: "What there is to read" }),
-    act: to("When nothing happens"),
+    until: (p) => p.getByRole("group", { name: "Text to display" }),
+    act: to("When idle"),
   }),
   of("clock", "values", {
     answers: one,
-    until: (p) => p.getByText("Taking turns, and the clock"),
-    act: unfold("Taking turns, and the clock"),
+    until: (p) => p.getByText("Rotate values beside clock"),
+    act: unfold("Rotate values beside clock"),
   }),
   of("left", "left"),
   of("tall", "tall"),

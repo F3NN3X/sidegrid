@@ -107,9 +107,8 @@ impl Made {
                     self.findings.extend(report::findings(job, &told));
                 }
                 Drawn::Hung(at) => {
-                    let problem =
-                        format!("Preview timed out at {at}. Simplify the drawing and retry.");
-                    let fix = "Drawing limit exceeded. Simplify the design.";
+                    let problem = format!("Preview timed out at {at}.");
+                    let fix = "simplify the drawing and retry";
                     self.findings.push(report::without(job, &problem, fix));
                 }
                 Drawn::Failed(why) => {

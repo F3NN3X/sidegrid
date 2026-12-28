@@ -78,7 +78,7 @@ export const states = [
     say: "cannot use the folder D:\\Sidegrid: The system cannot find the path specified. (os error 3)",
     folder: "D:\\Sidegrid",
   }),
-  page("window", { kind: "window", say: "the web engine that shows Sidegrid's windows stopped again and again." }),
+  page("window", { kind: "window", say: "WebView2 stopped repeatedly." }),
   page("reset", ends, {
     act: async (p) => {
       await more(p);
@@ -94,7 +94,7 @@ export const states = [
       await more(p);
       await button(p, "Reset everything…").click();
       await button(p, "Reset everything").click();
-      await button(p, "Reset all the same").waitFor();
+      await button(p, "Reset anyway").waitFor();
     },
   }),
   page("reset-halfway", ends, {

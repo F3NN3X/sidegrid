@@ -106,7 +106,11 @@ fn a_session_is_got_renewed_once_and_told_to_nobody() {
     runs(3);
     assert_eq!(logins(&server), before + 1);
     studio.value(&of("seen"), &|v| *v == "nothing");
-    assert!(studio.until(&home, "ok").contains("repeats the key"));
+    assert!(
+        studio
+            .until(&home, "ok")
+            .contains("contained the access key")
+    );
 
     // The server forgets it: one more sign-in, and what was asked is asked again. Nothing is missed.
     given.store(1, Ordering::SeqCst);
@@ -204,7 +208,7 @@ fn a_wrong_password_is_not_sent_again_and_again() {
     for (status, id, server) in &all {
         // One that isn't ready says nothing of the password.
         let says = match status.starts_with("503") {
-            true => "isn't ready",
+            true => "not ready",
             false => "lock you out",
         };
         assert!(studio.until(id, "wrong").contains(says), "{status}");
@@ -337,7 +341,7 @@ fn a_pattern_a_question_that_is_sent_a_form_and_what_pages_show() {
     let offer = install(&studio, &made, &file);
     let asks = offer.to_string();
     assert!(
-        asks.contains("Asks with POST api/report with data"),
+        asks.contains("Sends POST requests to api/report with data"),
         "{asks}"
     );
     let home = studio.add(&at_box(&server, PASSWORD));
@@ -377,7 +381,7 @@ fn a_pattern_a_question_that_is_sent_a_form_and_what_pages_show() {
     );
     let (status, said) = pause(json!({ "item": "echo", "why": "x" }));
     assert!(
-        status == 502 && said.to_string().contains("wasn't done"),
+        status == 502 && said.to_string().contains("Server rejected the request"),
         "{said}"
     );
 

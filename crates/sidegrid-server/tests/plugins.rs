@@ -91,7 +91,7 @@ fn a_key_goes_nowhere_but_to_the_server_it_is_for() {
     );
     assert_eq!(
         studio.attempt(&at_box(&bad.url())),
-        (true, "It works.".into())
+        (true, "Connection successful.".into())
     );
     let home = studio.add(&at_box(&bad.url()));
     let cloud =
@@ -176,7 +176,7 @@ fn one_that_hangs_holds_nobody() {
     let mut hangs = at_box(&good.url());
     hangs["for"] = "acme.hangs/box".into();
     let hangs = studio.add(&hangs);
-    assert!(studio.until(&hangs, "wrong").contains("made a mistake"));
+    assert!(studio.until(&hangs, "wrong").contains("Plugin error"));
     studio.wait("the silent one is asked", || {
         (silent.count("/") > 0).then_some(())
     });

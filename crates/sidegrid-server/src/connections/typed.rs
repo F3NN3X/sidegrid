@@ -147,7 +147,7 @@ impl Typed {
         let mut secrets = self.secrets;
         let is_known = |name: &String| name != LINK && kind.is_secret(name);
         if !secrets.keys().all(is_known) {
-            return Err("This connection doesn't use a key. Remove it.".into());
+            return Err("This connection doesn't use a key. Remove the key.".into());
         }
         let typed = self.address.filter(|a| !a.expose().trim().is_empty());
         let address = match (&kind.address, typed) {

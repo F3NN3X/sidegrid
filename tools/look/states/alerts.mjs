@@ -154,9 +154,9 @@ export const states = [
     async act(p) {
       await begin(p);
       await button(p, "Choose a value").click();
-      await p.getByRole("combobox", { name: "Search the values" }).fill("graphics card temp");
+      await p.getByRole("combobox", { name: "Search values" }).fill("graphics card temp");
       await p.keyboard.press("Enter");
-      await button(p, "Until it is under another number").click();
+      await button(p, "Clear below").click();
     },
   }),
   at("new-notice", {

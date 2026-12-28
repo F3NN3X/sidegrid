@@ -17,7 +17,7 @@ const ARGS: [&str; 3] = ["-c", "features.plugins=false", "app-server"];
 const LONGEST: Duration = Duration::from_secs(30);
 
 const NO_PROGRAM: &str =
-    "Codex process unavailable. Stop checking limits and start the check again.";
+    "Codex isn't available. Select Stop checking Codex limits, then Start Codex to check limits.";
 const NO_LOGIN: &str = "Sign in to Codex with a ChatGPT account to see limits.";
 const TOO_OLD: &str = "Update Codex to view usage limits.";
 const OTHER_FORM: &str = "Unsupported Codex response. Check Sidegrid for updates.";

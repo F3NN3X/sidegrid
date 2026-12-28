@@ -83,7 +83,7 @@ fn alerts_go_without_what_is_only_the_users() {
     );
     let left = told["left"].to_string();
     for part in [
-        "Alerts that need something",
+        "Alerts with excluded dependencies",
         "Here",
         "Until here",
         "From Anna",

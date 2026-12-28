@@ -32,7 +32,7 @@ pub(super) fn check(address: &str, at: &str, sink: &mut Sink) {
             Rule::Meaning,
             at,
             format!("address includes credentials before @. The destination is {host}"),
-            "remove everything up to and including @ and verify the host",
+            "remove the name and the @ before the host, then verify the host",
         );
     }
     for (name, _) in url.query_pairs() {

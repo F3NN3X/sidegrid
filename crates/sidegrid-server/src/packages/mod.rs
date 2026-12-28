@@ -496,7 +496,7 @@ impl Packages {
             return Err((Some(offer.into()), why));
         }
         if !offer.parts.iter().all(|part| part.package.is_unchanged()) {
-            let say = "The package was changed after it was checked. Choose it again.";
+            let say = "The package changed after it was checked. Select it again.";
             return Err((None, Not::Say(say.into())));
         }
         while let Some(part) = offer.parts.first() {

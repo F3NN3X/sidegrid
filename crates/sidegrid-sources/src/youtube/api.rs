@@ -40,7 +40,7 @@ fn classify(status: u16, answer: Value) -> Result<Value, Not> {
         (_, "liveStreamingNotEnabled") => {
             Not::Said("Live streaming isn't turned on for this channel.".into())
         }
-        _ => Not::Said(format!("YouTube answers with an error ({status}).")),
+        _ => Not::Said(format!("YouTube returned error {status}.")),
     })
 }
 

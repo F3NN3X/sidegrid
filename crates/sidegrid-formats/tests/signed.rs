@@ -148,5 +148,5 @@ fn a_stolen_key_does_no_harm_once_it_is_taken_back() {
     let version = text(&all["package"]["version"]);
     let own = off(&about(&version), text(&own["body"]).as_bytes(), &now, None).expect("off");
     assert_eq!(own.state, State::Unvouched);
-    assert!(own.why.contains("took back"), "{}", own.why);
+    assert!(own.why.contains("revoked"), "{}", own.why);
 }

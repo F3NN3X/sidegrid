@@ -77,7 +77,7 @@ fn is_for_this(update: &Update) -> bool {
     cfg!(feature = "trial") || is_signed_as_its(&update.signature, &update.version)
 }
 
-const OF_ANOTHER: &str = "Incorrect installer for Sidegrid. Download the update again.";
+const OF_ANOTHER: &str = "incorrect installer for Sidegrid";
 
 /// A stand-in on this PC, in a build that only tries updates.
 #[cfg(feature = "trial")]
@@ -235,7 +235,7 @@ impl From<Error> for Missed {
                 | Error::MissingSignedVersion
         );
         let why = match e {
-            _ if is_false => "Can't verify this update version. Download it again.".to_string(),
+            _ if is_false => "can't verify this update version".to_string(),
             Error::Reqwest(e) if e.is_redirect() => "its address sends somewhere else".to_string(),
             Error::Reqwest(e) if e.is_connect() => "connection failed".to_string(),
             Error::Reqwest(e) if e.is_timeout() => "download stalled".to_string(),

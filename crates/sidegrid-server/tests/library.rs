@@ -258,7 +258,7 @@ fn a_file_from_anywhere_is_known_by_its_bytes_and_made_anew() {
     let one_inside = claims(webp(0, (30, 20), &[own, (b"ANMF", &inside)]), b"EXIF");
     refused("camera.webp", &camera_says, "damaged");
     refused("colours.webp", &colours_say, "damaged");
-    refused("inside.webp", &one_inside, "moves");
+    refused("inside.webp", &one_inside, "Animated pictures");
     fs::write(server.root.join("mine/files/by-hand.webp"), &camera_says).expect("written");
     let reply = server.as_app("GET", "/api/library/by-hand.webp/small", &[], b"");
     assert_eq!(reply.status, 422);
@@ -270,9 +270,9 @@ fn a_file_from_anywhere_is_known_by_its_bytes_and_made_anew() {
     refused(
         "page.png",
         b"<html><script>alert(1)</script></html>",
-        "nothing the library",
+        "Choose PNG",
     );
-    refused("run.webp", b"MZ\x90\0", "nothing the library");
+    refused("run.webp", b"MZ\x90\0", "Choose PNG");
     refused("a.mp4", b"\0\0\0\x18ftypheic\0\0\0\0", "HEIC");
     refused(
         "cut.mp4",

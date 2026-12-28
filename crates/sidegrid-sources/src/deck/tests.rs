@@ -140,7 +140,8 @@ async fn it_asks_once_and_after_a_no_only_when_pair_is_pressed() {
         .await;
     let asks = || desk.app.heard().iter().filter(|l| *l == "asks").count();
     desk.app.answer(Some(false));
-    desk.until("the no", || desk.is_stopped("Press Pair")).await;
+    desk.until("the no", || desk.is_stopped("Select Pair"))
+        .await;
     sleep(Duration::from_millis(200)).await;
     assert_eq!(asks(), 1, "it didn't ask by itself");
 
@@ -176,7 +177,7 @@ async fn it_asks_once_and_after_a_no_only_when_pair_is_pressed() {
     desk.app.answer(None);
     let before = asks();
     desk.app.distrust();
-    desk.until("taken back", || desk.is_stopped("Press Pair"))
+    desk.until("taken back", || desk.is_stopped("Select Pair"))
         .await;
     sleep(Duration::from_millis(200)).await;
     assert_eq!(asks(), before, "it didn't ask by itself");
@@ -360,7 +361,7 @@ async fn only_a_deck_that_the_user_forgot_or_renamed_goes_from_the_app() {
 
     // The user made one with this name. Neither that one nor the old one is touched.
     desk.save_without(&["Sidegrid 1"], json!([first("phone"), second]));
-    let say = "There is a deck called phone in the Stream Deck app already. Choose another name.";
+    let say = "Deck phone already exists in the Stream Deck app. Choose another name.";
     desk.until(
         "it is refused",
         || matches!(desk.says(), Some(State::Ok { note: Some(note) }) if note.contains(say)),

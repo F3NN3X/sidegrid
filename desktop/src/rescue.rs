@@ -301,7 +301,7 @@ async fn apart<T: Send + 'static>(
         // It stopped somewhere in the middle.
         Err(No {
             halfway: true,
-            ..No::from("Can't start Sidegrid. Check the log for details.".to_string())
+            ..No::from("Something failed. Check the log for details.".to_string())
         })
     })
 }

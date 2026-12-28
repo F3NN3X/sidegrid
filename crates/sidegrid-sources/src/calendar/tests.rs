@@ -141,7 +141,7 @@ END:VCALENDAR";
         panic!("ok, with a note")
     };
     assert!(
-        note.contains("time zone") && note.contains("first time"),
+        note.contains("time zone") && note.contains("first event"),
         "{note}"
     );
     assert!(matches!(

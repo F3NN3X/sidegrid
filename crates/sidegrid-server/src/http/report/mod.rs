@@ -166,9 +166,9 @@ fn displays(shared: &Shared) -> Vec<String> {
         let screen = told.as_ref().and_then(|told| told.screen.as_ref());
         let shows = screen.map_or_else(|| "no screen".into(), |s| shape(&s.shown.screen));
         let paired = if display["key"].is_string() {
-            "let in"
+            "paired"
         } else {
-            "not let in"
+            "not paired"
         };
         let on = shared.values.connections.of(id);
         format!("  {shows}, {paired}, connected: {on}")

@@ -204,7 +204,7 @@ async fn away(
         Err(NotAway::Missing) => Err(Wrong::missing()),
         Err(NotAway::NotWritten(why)) => {
             crate::log::say(&format!("who was sent away is still in the file: {why:?}"));
-            let say = "Remote disconnected. Its key couldn't be removed, so it may reconnect after restart. Check file access and unpair again.";
+            let say = "Disconnected. The key couldn't be removed, so it may reconnect after restart. Check file access and unpair again.";
             let status = StatusCode::INTERNAL_SERVER_ERROR;
             Err(Wrong::new(status, "not-written", say))
         }

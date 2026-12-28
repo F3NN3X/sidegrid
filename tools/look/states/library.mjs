@@ -163,7 +163,7 @@ const things = {
 const things_ = { answers: usual, until: (p) => p.locator("main .stage") };
 
 export const states = [
-  { name: "none", answers: answers([]), until: text("Nothing is here yet") },
+  { name: "none", answers: answers([]), until: text("Your library is empty") },
   { name: "usual", ...usually },
   { name: "chosen", ...usually, act: choose("evening.png") },
   { name: "several", ...usually, act: choose("evening.png", "mountains.png", "home.svg") },
@@ -198,7 +198,7 @@ export const states = [
       );
       await choose("mountains.png")(p);
       await button(p, "Delete").click();
-      await button(p, "Take it back").waitFor();
+      await button(p, "Undo").waitFor();
     },
   },
   {

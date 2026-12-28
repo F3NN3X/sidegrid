@@ -135,7 +135,7 @@ pub fn all_saved(app: &AppHandle, by: &str) -> Result<(), String> {
     }
     let name = match window.label() {
         _ if is_here => "this window",
-        "studio" => "the studio",
+        "studio" => "Studio",
         "settings" => "Settings",
         _ => "Help",
     };

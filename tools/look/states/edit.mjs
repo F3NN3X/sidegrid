@@ -459,7 +459,7 @@ const madeGroup = (page, onto) => async (p) => {
   if ((await p.getByRole("group", { name: /^Group / }).count()) > 0) return;
   await pullTab(page, onto)(p);
   await p.mouse.up();
-  await p.getByRole("region", { name: "Keys of the group" }).waitFor();
+  await p.getByRole("region", { name: "Group buttons" }).waitFor();
 };
 const none = { widgets: [], themes: [], screens: [], commands: [], units: {}, scripts: false };
 
@@ -510,7 +510,7 @@ export const states = [
     files: { "screens/refused": refused },
     until: drawn,
     async act(p) {
-      await button(p.getByRole("navigation", { name: "Pages of the screen" }), "Game").click({ button: "right" });
+      await button(p.getByRole("navigation", { name: "Screen pages" }), "Game").click({ button: "right" });
       await p.getByRole("menuitem", { name: "Remove" }).click();
     },
     open: (p) => text("Not on the displays yet")(p).click(),
@@ -585,7 +585,7 @@ export const states = [
     async open(p) {
       await openPicker("Widgets", "weather")(p);
       await p.keyboard.press("Enter");
-      await text("Put it on a new page")(p).waitFor();
+      await text("Add to new page")(p).waitFor();
     },
   },
   {
@@ -603,7 +603,7 @@ export const states = [
     until: drawn,
     async act(p) {
       await openPicker()(p);
-      await button(p, "Keep it beside the screen").click();
+      await button(p, "Dock beside screen").click();
     },
     open: tilesDrawn,
   },
@@ -771,7 +771,7 @@ export const states = [
     until: drawn,
     async open(p) {
       await rest(p);
-      await button(p.getByRole("navigation", { name: "Pages of the screen" }), "Music").click({ button: "right" });
+      await button(p.getByRole("navigation", { name: "Screen pages" }), "Music").click({ button: "right" });
     },
   },
   {
@@ -798,7 +798,7 @@ export const states = [
     async open(p) {
       await p.keyboard.press("Escape");
       await menuOf("value-0-0")(p);
-      await item(p, /^Copy its settings/).click();
+      await item(p, /^Copy settings/).click();
     },
   },
   { name: "all-pages", at: "edit/much/page-3", until: drawn, open: pagesDrawn },
@@ -869,7 +869,7 @@ export const states = [
       await p.mouse.down();
       await p.mouse.move(...(await middleOf(p, pageTile("homelab"))), { steps: 4 });
       await p.mouse.up();
-      await p.getByRole("region", { name: "Keys of the group" }).waitFor();
+      await p.getByRole("region", { name: "Group buttons" }).waitFor();
     },
   },
   { name: "group-taken", at: "edit/homelab-taken/homelab", until: drawn, act: madeGroup("servers", "homelab") },
@@ -879,7 +879,7 @@ export const states = [
     until: drawn,
     act: async (p) => {
       await p.locator(tab("homelab")).click({ button: "right" });
-      await item(p, "Put in a group…").click();
+      await item(p, "Add to group…").click();
       for (const name of ["Servers", "Storage"]) await p.getByRole("checkbox", { name }).check();
     },
   },
@@ -889,7 +889,7 @@ export const states = [
     until: drawn,
     act: async (p) => {
       await p.locator(tab("games")).click({ button: "right" });
-      await item(p, "Put in a group…").click();
+      await item(p, "Add to group…").click();
     },
   },
   {
@@ -922,7 +922,7 @@ export const states = [
     until: drawn,
     open: async (p) => {
       await chooseAll("second")(p);
-      await p.getByLabel("Corners of the keys", { exact: true }).scrollIntoViewIfNeeded();
+      await p.getByLabel("Button corners", { exact: true }).scrollIntoViewIfNeeded();
       await p.getByRole("radiogroup", { name: "Ready looks" }).scrollIntoViewIfNeeded();
       await p.waitForTimeout(800);
     },
@@ -1059,7 +1059,7 @@ export const states = [
   {
     name: "layer-empty",
     at: "edit/nothing/main/pinned",
-    until: text("Nothing is pinned here yet. Press Add."),
+    until: text("No pinned items yet. Select Add."),
   },
   { name: "none", answers: { "/api/parts": none }, until: text("You have no screen yet") },
 ];

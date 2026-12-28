@@ -86,7 +86,7 @@ const backups = {
         inside: undefined,
         program: undefined,
         packages: [],
-        problem: "This file is damaged or no backup, so it can't be put back.",
+        problem: "Invalid or damaged backup. Choose another backup.",
       }),
       backup("000002-20261201-114200", "2026-12-01T11:42:00Z", "unknown", { inside: none }),
     ],
@@ -94,7 +94,7 @@ const backups = {
 };
 const putBack = (at) => (p) =>
   p
-    .getByRole("button", { name: /^Put back the backup/ })
+    .getByRole("button", { name: /^Restore backup from/ })
     .nth(at)
     .click();
 const status = (own) => ({ ...own, data: { ...own.data, folder: "C:\\Users\\you\\AppData\\Local\\Sidegrid" } });
@@ -149,7 +149,7 @@ export const states = [
       await p.getByRole("switch", { name: "Let other devices connect" }).click();
       await p.getByRole("textbox", { name: "Port" }).fill("4000");
       await p.keyboard.press("Enter");
-      await button(p, "Leave it as it is").scrollIntoViewIfNeeded();
+      await button(p, "Cancel").scrollIntoViewIfNeeded();
     },
   }),
   group("network", "Network", {
@@ -177,7 +177,7 @@ export const states = [
   group("safety", "Safety", {
     name: "programs",
     answers: { ...answers, ...programs },
-    act: (p) => has("On no key")(p).waitFor(),
+    act: (p) => has("No assigned buttons")(p).waitFor(),
   }),
   group("safety", "Safety", {
     name: "programs-started",
@@ -189,7 +189,7 @@ export const states = [
     name: "programs-remove",
     answers: { ...answers, ...programs },
     act: async (p) => {
-      await has("On no key")(p).waitFor();
+      await has("No assigned buttons")(p).waitFor();
       await button(p, "Remove Editor").click();
     },
     open: (p) => button(p, "Keep").scrollIntoViewIfNeeded(),
@@ -199,7 +199,7 @@ export const states = [
     answers: { ...answers, ...programs },
     act: async (p) => {
       await button(p, "Change Editor").click();
-      await p.getByLabel("Started with").fill('--open\nD:\\Work & notes\\to do.txt\n\nsay "100%" ');
+      await p.getByLabel("Arguments").fill('--open\nD:\\Work & notes\\to do.txt\n\nsay "100%" ');
     },
   }),
   group("safety", "Safety", {
@@ -208,7 +208,7 @@ export const states = [
     act: async (p) => {
       await p.route("**/api/starts/look", (route) => route.fulfill({ status: 204 }));
       await button(p, "Change Editor").click();
-      await p.getByLabel("Started with").fill('--open\nD:\\Work & notes\\to do.txt\n\nsay "100%" ');
+      await p.getByLabel("Arguments").fill('--open\nD:\\Work & notes\\to do.txt\n\nsay "100%" ');
       await button(p, "Go on").click();
       await button(p, "Allow it").waitFor();
     },
@@ -231,31 +231,31 @@ export const states = [
     name: "report",
     answers,
     act: async (p) => {
-      await button(p, "Make the report").click();
+      await button(p, "Create report").click();
       await has("System: ")(p).waitFor();
-      await button(p, "Make it again").scrollIntoViewIfNeeded();
+      await button(p, "Refresh report").scrollIntoViewIfNeeded();
     },
   }),
   group("trouble", "Troubleshoot", {
     name: "report-gone",
     answers: { ...answers, "/api/report": "gone" },
     act: async (p) => {
-      await button(p, "Make the report").click();
-      await has("nothing more is known")(p).waitFor();
-      await button(p, "Make it again").scrollIntoViewIfNeeded();
+      await button(p, "Create report").click();
+      await has("No additional details")(p).waitFor();
+      await button(p, "Refresh report").scrollIntoViewIfNeeded();
     },
   }),
-  group("backups", "Backups", { answers: { ...answers, ...backups }, act: (p) => has("You made it")(p).waitFor() }),
+  group("backups", "Backups", { answers: { ...answers, ...backups }, act: (p) => has("Manual backup")(p).waitFor() }),
   group("backups", "Backups", {
     name: "backups-none",
     answers: { ...answers, "/api/backups": { backups: [], now: counts(1) } },
-    act: (p) => has("There is none yet.")(p).waitFor(),
+    act: (p) => has("No backups yet.")(p).waitFor(),
   }),
   group("backups", "Backups", {
     name: "backups-gone",
     answers: { ...answers, "/api/backups": "gone" },
     act: async (p) => {
-      await button(p, "Make one now").click();
+      await button(p, "Back up now").click();
       await p.getByRole("alert").nth(1).waitFor();
     },
   }),
@@ -264,7 +264,7 @@ export const states = [
     answers: { ...answers, ...backups },
     act: async (p) => {
       await p.route("**/api/backup-file", (route) =>
-        route.fulfill({ status: 422, json: { error: { code: "unusable", say: "This is not a backup of Sidegrid." } } }),
+        route.fulfill({ status: 422, json: { error: { code: "unusable", say: "Choose a Sidegrid backup file." } } }),
       );
       await p
         .getByLabel("The file of a backup")
@@ -294,10 +294,10 @@ export const states = [
     name: "backups-stuck",
     answers: { ...answers, ...backups },
     act: async (p) => {
-      const say = "Another program holds the file, or it cannot be written to. Try again in a moment.";
+      const say = "Can't write to file. Close other apps using it and retry.";
       await p.route("**/restore", (route) => route.fulfill({ status: 503, json: { error: { code: "busy", say } } }));
       await putBack(0)(p);
-      await button(p, "Put it back").click();
+      await button(p, "Restore").click();
       await p.getByRole("dialog").getByRole("alert").waitFor();
     },
   }),
@@ -320,7 +320,7 @@ export const states = [
     name: "news",
     answers,
     act: async (p) => {
-      await button(p, "Read what is new").click();
+      await button(p, "What's new").click();
       await has("Sidegrid is written anew")(p).waitFor();
     },
   }),
@@ -340,10 +340,10 @@ export const states = [
     answers,
     act: async (p) => {
       await p.route("**/api/**", (route) => route.abort());
-      await p.getByRole("textbox", { name: "Address of the sensor program" }).fill("192.168.1.21");
+      await p.getByRole("textbox", { name: "Sensor app address" }).fill("192.168.1.21");
       await p.keyboard.press("Enter");
-      await has("The server doesn't answer. What you change")(p).waitFor();
-      await has("It is asked again and again.")(p).waitFor();
+      await has("Server not responding. Changes will save")(p).waitFor();
+      await has("Retrying automatically.")(p).waitFor();
     },
   }),
   group("network", "Network", {
@@ -351,7 +351,7 @@ export const states = [
     answers,
     act: async (p) => {
       await p.route("**/api/**", (route) => route.abort());
-      await p.getByRole("textbox", { name: "Address of the sensor program" }).fill("192.168.1.21");
+      await p.getByRole("textbox", { name: "Sensor app address" }).fill("192.168.1.21");
       await p.keyboard.press("Enter");
       await p.evaluate(() => {
         const detail =
@@ -371,7 +371,7 @@ export const states = [
         await p.route("**/api/status", (route) => route.fulfill({ status, json: {} }));
         await p.getByRole("textbox", { name: "Port" }).fill("4000");
         await p.keyboard.press("Enter");
-        await button(p, "Leave it as it is").waitFor();
+        await button(p, "Cancel").waitFor();
         await p.evaluate(() => dispatchEvent(new CustomEvent("sidegrid-moved", { cancelable: true, detail: 4000 })));
         await p.getByRole("dialog").waitFor();
       },

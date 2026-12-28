@@ -861,7 +861,7 @@ pub async fn fingers(
         return no(StatusCode::FORBIDDEN, "not-yours", say);
     };
     if !table::is_this_pc(from.ip()) {
-        let say = "Set up touch on the PC connected to this display.";
+        let say = "Touchscreens work only on a display on the PC running Sidegrid.";
         return no(StatusCode::FORBIDDEN, "this-pc", say);
     }
     let Some(panel) = panel_of(&shared, id) else {

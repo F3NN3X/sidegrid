@@ -345,7 +345,7 @@ export const states = [
     async act(p) {
       await unfold(p, "Its settings", "Lines");
       await button(p, "Remove Name").click();
-      await button(p, "Take it out").click();
+      await button(p, "Remove option").click();
       await question(p).getByRole("alert").waitFor();
     },
   },
@@ -356,7 +356,7 @@ export const states = [
     async act(p) {
       await toDelete(p);
       await p.route("**/api/files/**", (route) => route.abort());
-      await button(p, "Delete it").click();
+      await button(p, "Delete setting").click();
       await question(p).getByRole("alert").waitFor();
     },
   },
@@ -370,7 +370,7 @@ export const states = [
       await p.route("**/api/files/screens/look-shelf", (route) =>
         route.request().method() === "PUT" ? route.fulfill({ status: 503, json: { error } }) : route.continue(),
       );
-      await button(p, "Delete it").click();
+      await button(p, "Delete setting").click();
       await question(p).getByRole("alert").waitFor();
     },
   },
@@ -398,7 +398,7 @@ export const states = [
   },
   { name: "full-arrangements", at: "builder/mine/look-full", ...usual, open: end("Add an arrangement") },
   { name: "full-settings", at: "builder/mine/look-full", ...usual, open: end("Add a setting") },
-  { name: "full-presets", at: "builder/mine/look-full", ...usual, open: end("Make a preset") },
+  { name: "full-presets", at: "builder/mine/look-full", ...usual, open: end("Create preset") },
   { name: "idle", at: "builder/sidegrid/now-playing", ...usual },
   {
     name: "one-size",
@@ -461,8 +461,8 @@ export const states = [
       // The parts are beside it: what is changed there is changed under what is typed.
       await pick(/^Text/)(p);
       await p.keyboard.press("Delete");
-      await button(p, "Save the text").click();
-      await button(p, "Save mine over it").waitFor();
+      await button(p, "Save text").click();
+      await button(p, "Overwrite").waitFor();
       await button(p, "Undo (Ctrl+Z)").hover();
     },
   },
@@ -489,7 +489,7 @@ export const states = [
     name: "file-script-wrong",
     at: "builder/mine/drawn",
     ...usual,
-    act: typed("The widget's script", (text) => text.replace("});", "}")),
+    act: typed("Widget script", (text) => text.replace("});", "}")),
     open: (p) => p.getByRole("list", { name: "Mistakes" }).waitFor(),
   },
   {
@@ -521,11 +521,11 @@ export const states = [
         .getByRole("button", { name: /Weather picture/ })
         .scrollIntoViewIfNeeded(),
   },
-  { name: "gone", at: "builder/acme.rack/rack", until: (p) => p.getByText("This widget isn't there") },
+  { name: "gone", at: "builder/acme.rack/rack", until: (p) => p.getByText("Widget unavailable") },
   {
     name: "waiting",
     at: from,
     answers: { "/api/parts": "gone" },
-    until: (p) => p.getByRole("heading", { name: "Change a widget" }),
+    until: (p) => p.getByRole("heading", { name: "Edit widget" }),
   },
 ];

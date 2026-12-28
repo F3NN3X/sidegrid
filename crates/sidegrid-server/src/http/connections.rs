@@ -262,7 +262,7 @@ async fn attempt_plugin(
     let done = tokio::task::spawn_blocking(move || {
         plugins.attempt(&belongs, connection, saved.as_deref())
     });
-    let mut told = value!({ "ok": true, "say": "It works." });
+    let mut told = value!({ "ok": true, "say": "Connection successful." });
     if let Err((say, shows)) = done.await.map_err(|_| Wrong::failed())? {
         told = value!({ "ok": false, "say": say });
         if let Some(shows) = shows {

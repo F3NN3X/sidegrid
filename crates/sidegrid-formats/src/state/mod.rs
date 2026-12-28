@@ -163,7 +163,7 @@ fn repeats(noun: &str, list: &[(String, String)], sink: &mut Sink) {
                 Rule::Meaning,
                 at,
                 format!("\"{word}\" is in the {noun} twice, first at {first}"),
-                "take one of them out",
+                "remove the duplicate",
             );
         }
     }

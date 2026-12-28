@@ -106,7 +106,7 @@ impl Steam {
             // Whether a game has achievements is said this way.
             400 if answer.is_object() => Ok(answer),
             status => {
-                let say = format!("Steam answers with an error ({status}).");
+                let say = format!("Steam returned error {status}.");
                 Err(No::Not(Not::Said(say)))
             }
         }

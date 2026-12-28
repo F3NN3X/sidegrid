@@ -64,7 +64,7 @@ const NEW: &str = "{\n}\n";
 
 pub const NO_HOME: &str =
     "Sidegrid runs with a data folder of its own here, so it leaves the agents of this PC alone.";
-const OLDER: &str = "What Sidegrid wrote in this file is from another version, or was changed. Switch it on again to write it anew.";
+const OLDER: &str = "What Sidegrid wrote in this file is from another version, or was changed. Enable it again to rewrite it.";
 const STILL: &str = "Sidegrid entries remain in this file but are inactive.";
 
 const OF_PREVIEW: &str = "Applying these entries replaces Sidegrid Preview entries.";

@@ -152,7 +152,7 @@ export const states = [
       );
       await askToDelete(p);
       await p.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
-      await p.getByRole("button", { name: /^Take it back/ }).waitFor();
+      await p.getByRole("button", { name: /^Undo/ }).waitFor();
     },
   },
   { name: "trying", at: at("desk"), until: drawn, act: pick(/^Anime/i) },
@@ -199,8 +199,8 @@ export const states = [
     at: at("long"),
     until: drawn,
     async act(p) {
-      await ask("Go on with an agent")(p);
-      await button(p, "Get its folder ready").click();
+      await ask("Continue with an agent")(p);
+      await button(p, "Prepare folder").click();
       await p.getByLabel("The text").waitFor();
     },
   },

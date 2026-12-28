@@ -114,7 +114,9 @@ impl fmt::Display for Not {
                 "You have downloaded {title} as often as Themely allows for one purchase, and waiting doesn't change that. What is installed stays and works. Ask Themely when you need it again."
             ),
             Self::Wrong(why) => write!(f, "{why} Nothing was installed or changed."),
-            Self::Old => f.write_str("Catalogue expired. Refresh Marketplace before installing."),
+            Self::Old => {
+                f.write_str("Catalogue expired. Select Check now in Marketplace before installing.")
+            }
             Self::Missing => f.write_str("Package unavailable on Themely. Choose another."),
             Self::SignIn(title) => write!(
                 f,

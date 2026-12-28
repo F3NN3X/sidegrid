@@ -360,7 +360,10 @@ struct Broken(Arc<AtomicUsize>);
 
 impl Machine for Broken {
     fn open(&self) -> Result<Link, Stop> {
-        Err(Stop::new("unavailable", "There is no sound system here."))
+        Err(Stop::new(
+            "unavailable",
+            "No audio system available. Check Windows sound settings.",
+        ))
     }
 
     fn settings(&self) {

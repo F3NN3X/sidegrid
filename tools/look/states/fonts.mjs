@@ -117,7 +117,7 @@ export const states = [
     until: drawn,
     async act(p) {
       await wanted(p);
-      await button(p, "Get it from Google").click();
+      await button(p, "Download from Google").click();
       await p.getByText(/could not be reached/).waitFor();
     },
   },

@@ -78,11 +78,7 @@ fn from_sign_in_to_values_and_no_token_is_seen_anywhere() {
         state.chat = vec!["m1 hello", "m2 <b>https://x.example</b>"];
         state.is_typed = true;
     }
-    assert!(
-        studio
-            .until(&twitch, "ok")
-            .contains("while a page shows it")
-    );
+    assert!(studio.until(&twitch, "ok").contains("when a page uses it"));
     assert_eq!(accounts.state().count("/helix"), 0, "nobody shows it");
     let _page = Page::open(
         &studio.server,
@@ -119,10 +115,7 @@ fn from_sign_in_to_values_and_no_token_is_seen_anywhere() {
         format!("/sign-in/back?state={state}&state={state}&code={code}"),
     ] {
         let (status, page) = browse(&studio, &wrong);
-        assert!(
-            status == 400 && page.contains("didn't ask for this"),
-            "{page}"
-        );
+        assert!(status == 400 && page.contains("wasn't requested"), "{page}");
     }
     assert_eq!(accounts.state().count("google-code"), 0, "no code goes on");
     let good = format!("/sign-in/back?state={state}&code={code}");
@@ -142,7 +135,7 @@ fn from_sign_in_to_values_and_no_token_is_seen_anywhere() {
     let same = json!({ "for": "youtube", "fields": { "client": "cid" } });
     assert_eq!(studio.ask("PUT", &path, &same).0, 204);
     let say = studio.until(&youtube_id, "wrong");
-    assert!(say.contains("quota") && say.contains(':'), "{say}");
+    assert!(say.contains("daily limit") && say.contains(':'), "{say}");
     studio.value("youtube.live", &Value::is_null);
 
     // Steam says who the user is. Their profile is closed, so nearly everything is empty, and nothing is 0.

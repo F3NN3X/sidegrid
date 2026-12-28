@@ -50,7 +50,7 @@ export const states = [
   settings("no-list", { silence: "no-list", channel: "stable", looked: null }),
   settings("nobody", {
     silence: "nobody",
-    wrong: { during: "looking", say: "Nobody says which versions there are now. Look again later." },
+    wrong: { during: "looking", say: "Update list unavailable. Check again later." },
   }),
   settings("found", { found: { ...found, ready: false } }),
   settings("fetching", { found: { ...found, ready: false }, doing: "fetching", percent: 43 }),
@@ -102,7 +102,7 @@ export const states = [
   {
     ...settings("terminal", {}),
     at: "start",
-    until: (p) => p.getByRole("switch", { name: "The sidegrid command in the terminal" }),
+    until: (p) => p.getByRole("switch", { name: "Enable the sidegrid command" }),
   },
   studio("card", { found }),
   studio("card-question", { found }, asks),
