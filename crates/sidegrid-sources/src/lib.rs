@@ -60,6 +60,7 @@ pub use net::Net;
 pub mod asking {
     pub use crate::host::{PICTURE_LARGEST, media_type};
     pub use crate::net::certificate::is_fingerprint;
+    pub use crate::net::live::{Event, Events, Heard, Live, Lost};
     pub use crate::net::service::{Ask, KNOWN, Said, Sent, Stream, basic};
     pub use crate::net::{
         Answer, Fail, Got, Pace, Reach, Validators, is_no_host, is_past, is_stand_in,
