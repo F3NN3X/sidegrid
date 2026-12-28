@@ -1,6 +1,7 @@
 //! All that decides, in one place: the alerts of this PC and a desk for every display. It is given what is known and what somebody
 //! did, and says what each display is told and when it wants to look again. It waits for nothing and reads no file.
 use super::carried::{Carried, Was};
+use super::countdowns;
 use super::desk::Desk;
 use super::files::Found;
 use super::locks::Locks;
@@ -160,7 +161,7 @@ pub fn decided_by(found: &Found) -> BTreeSet<String> {
 
 /// Without those that no source gives.
 fn ours_apart(names: impl Iterator<Item = String>) -> impl Iterator<Item = String> {
-    let ours = ["screen.", "alert.", "notice."];
+    let ours = ["screen.", "alert.", "notice.", countdowns::FRONT];
     names.filter(move |name| !ours.iter().any(|front| name.starts_with(front)))
 }
 
@@ -330,7 +331,7 @@ impl Brain {
                 return Ok(());
             }
             act => {
-                self.on_desks(display, act, known, now);
+                self.on_desks(display, act, known, time);
                 return Ok(());
             }
         };
@@ -344,7 +345,8 @@ impl Brain {
         self.alerts.mute(now, self.muted)
     }
 
-    fn on_desks(&mut self, display: Option<&str>, act: &Act, known: &Known, now: u64) {
+    fn on_desks(&mut self, display: Option<&str>, act: &Act, known: &Known, time: Time) {
+        let now = time.now;
         let is_it = |desk: &&mut Desk| display.is_none_or(|id| desk.id == id);
         for desk in self.desks.iter_mut().filter(is_it) {
             if desk.can(act, &mut desk.at(), &self.found).is_err() {
@@ -357,7 +359,7 @@ impl Brain {
                     desk.choose(page, by, now);
                 }
                 Act::Screen(screen) => desk.show(screen.as_deref(), &self.found, now),
-                Act::EndWait if self.decides => desk.end_wait(known, now),
+                Act::EndWait if self.decides => desk.end_wait(known, time),
                 Act::Try { page, .. } => desk.try_out(page, now),
                 Act::EndTry => desk.end_try(),
                 Act::Setup(show) => desk.set_up(show.clone(), now),

@@ -1,4 +1,5 @@
 //! One look at a display: what its machines are given, and what the display is told of what they say.
+use super::countdowns;
 use super::desk::Desk;
 use super::most::{Most, field_of};
 use super::time::Time;
@@ -72,18 +73,24 @@ impl Desk {
         }
     }
 
-    pub(super) fn own_values(&self) -> BTreeMap<&'static str, Value> {
+    /// What only this display knows, and when, on the steady clock, the time alone makes something of it another.
+    pub(super) fn own_values(&self, time: Time) -> (BTreeMap<&'static str, Value>, Option<u64>) {
         let state = self.pages.state();
         let brightness = self.brightness.or(self.display["brightness"].as_f64());
         let page = Some(&state.page).filter(|page| !page.is_empty());
         let saved = self.screen.as_ref().and_then(|screen| screen.saved_at());
-        BTreeMap::from([
+        let wall = time.wall(time.now);
+        let countdowns = self.screen.as_ref().map(|screen| &screen.countdowns[..]);
+        let (counted, other) = countdowns::now(countdowns.unwrap_or_default(), wall);
+        let mut own = BTreeMap::from([
             ("screen.page", json!(page)),
             ("screen.saved", json!(saved)),
             ("screen.locked", state.locked.into()),
             ("screen.paused", state.wait_until.is_some().into()),
             ("screen.brightness", brightness.unwrap_or(100.0).into()),
-        ])
+        ]);
+        own.extend(counted);
+        (own, other.map(|at| time.now + (at - wall)))
     }
 
     /// One look at everything. `showing` and `open` are what the machine for the alerts has, and `most` the
@@ -97,7 +104,7 @@ impl Desk {
         time: Time,
     ) -> Look {
         let now = time.now;
-        let own = self.own_values();
+        let (own, counts) = self.own_values(time);
         let view = View { known, own };
         let pages = if decides {
             self.pages.look(now, &view)
@@ -126,11 +133,19 @@ impl Desk {
         let (brightness, idle, dims) = self.power(now);
         let tried = self.tried.as_ref().map(|tried| tried.until);
         let ends = self.setup.as_ref().map(|(_, until)| *until);
-        let mut next = [pages.next, stage.next, island.next, dims, tried, ends]
-            .into_iter()
-            .flatten()
-            .min();
-        let own = self.own_values();
+        let mut next = [
+            pages.next,
+            stage.next,
+            island.next,
+            dims,
+            tried,
+            ends,
+            counts,
+        ]
+        .into_iter()
+        .flatten()
+        .min();
+        let (own, _) = self.own_values(time);
         if own != view.own {
             // A rule can read what the display itself just did. Not at once, or two of them could take turns without an end.
             next = Some(next.map_or(now + AGAIN, |next| next.min(now + AGAIN)));

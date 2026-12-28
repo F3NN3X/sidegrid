@@ -1,6 +1,6 @@
 //! When an alert would have come in the last minutes, by what the values were.
-use super::files::is_undecided;
-use super::judged::{Waits, judged};
+use super::files::{counts_down, is_undecided};
+use super::judged::{Waits, judged_alerts};
 use crate::clock;
 use crate::history::History;
 use crate::values::Values;
@@ -20,9 +20,10 @@ pub fn past(alert: Alert, usual: &Value, values: &Values, history: &History) -> 
     let to = clock::millis();
     let asks: Vec<Condition> = alert.clone().asks();
     let as_asked = |_: &Value| Some(asks.clone());
-    let mut told = judged(&[Value::Null], values, as_asked).remove(0);
+    let mut told = judged_alerts(&[Value::Null], values, as_asked).remove(0);
     let names: BTreeSet<String> = asks.iter().flat_map(names_in).collect();
-    let can = !asks.is_empty() && !asks.iter().any(is_undecided);
+    let is_never = |when: &Condition| is_undecided(when) || counts_down(when);
+    let can = !asks.is_empty() && !asks.iter().any(is_never);
     let without = names.iter().filter(|name| !values.has_history(name));
     let without: Vec<&String> = without.filter(|_| can).collect();
     let mut from = to - SPAN;

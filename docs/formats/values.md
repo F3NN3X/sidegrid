@@ -196,6 +196,9 @@ Display status and available controls.
 | `screen.locked` | Page lock | bool |
 | `screen.paused` | Rules paused after touch | bool |
 | `screen.saved` | Screen last saved | time |
+| `countdown.next` | Next countdown on the screen | text |
+| `countdown.next.at` | Next countdown finishes at | time |
+| `countdown.over` | Countdown just finished | text |
 | `source.back` | Last reconnected source | text |
 | `source.returns` | Source reconnections | number |
 | `screen.brightness` | Display brightness | number, % |

@@ -1,7 +1,7 @@
 //! Codex' limits, asked for from Codex itself, once the user has switched that on. OpenAI documents the way for other programs
 //! (developers.openai.com/codex/app-server): `codex app-server` is started, asked `account/rateLimits/read` over its own input and output,
 //! and told to end. Codex signs in with what it keeps itself. That never comes here: not its file, and nothing of it in an answer.
-use super::direct::Not;
+use super::asking::Not;
 use super::helper::Helper;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -164,7 +164,7 @@ async fn talk(helper: &mut Helper) -> Result<Vec<Limit>, Not> {
 pub async fn ask(program: PathBuf) -> Result<Vec<Limit>, Not> {
     let start = move || {
         if !program.is_file() {
-            return Err(Not::Login(NO_PROGRAM));
+            return Err(Not::Unasked(NO_PROGRAM));
         }
         Helper::start(&program, &ARGS).map_err(|e| {
             Not::Now(format!(

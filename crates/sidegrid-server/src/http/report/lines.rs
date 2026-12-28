@@ -33,6 +33,7 @@ const SENTENCES: &[&str] = &[
     "the displays and their screens could not be read",
     "the logic of the displays *, and begins again: waits after a touch, locks and what a remote set are forgotten",
     "* asks for something that only a page knows, so it never holds",
+    "* asks for a countdown, which each screen has its own of, so it never holds",
     "Value limit reached. Newest values omitted.",
     "keys that were left are still in the file: *",
     "the remotes can't be read: *",

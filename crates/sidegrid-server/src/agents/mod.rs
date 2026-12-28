@@ -12,7 +12,7 @@ pub use requests::{End, Over, Requests, Waiting};
 
 use crate::came::Came;
 use crate::store::{Store, disk};
-use crate::values::{AskedFor, Values};
+use crate::values::Values;
 use lines::Start;
 use log::Answers;
 use serde_json::{Value, json};
@@ -20,7 +20,7 @@ use sha2::{Digest, Sha256};
 use sidegrid_agent::ask::Answered;
 use sidegrid_agent::signed::{For, Key, proven, sign};
 use sidegrid_agent::{Agent, Said, home, key, shell};
-use sidegrid_sources::agents::{SAID, codex_program, login_file};
+use sidegrid_sources::agents::{SAID, codex_program};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use std::time::{Duration, Instant};
@@ -97,14 +97,14 @@ impl Agents {
             answers: Answers::default(),
             found: Mutex::default(),
         };
-        if kept.on && agents.begin(kept.asked()).is_err() {
+        if kept.on && agents.begin(kept.codex.clone()).is_err() {
             crate::log::say("the coding agents are switched on, but there is no key for them");
         }
         agents
     }
 
     /// Has a key for the program, and the source read.
-    fn begin(&self, limits: AskedFor) -> Result<(), String> {
+    fn begin(&self, codex: Option<PathBuf>) -> Result<(), String> {
         let Some(home) = self.switch.home.clone() else {
             return Ok(());
         };
@@ -119,13 +119,13 @@ impl Agents {
             }
         };
         *self.key.write().unwrap_or_else(PoisonError::into_inner) = Some(key);
-        self.values.set_agents(Some(home), limits);
+        self.values.set_agents(Some(home), codex);
         Ok(())
     }
 
     fn end(&self) {
         *self.key.write().unwrap_or_else(PoisonError::into_inner) = None;
-        self.values.set_agents(None, AskedFor::default());
+        self.values.set_agents(None, None);
         let _ = self.store.remove_own_file(key::NAME);
     }
 
@@ -208,7 +208,7 @@ impl Agents {
         }
         let answers = self.answers.all(&self.store);
         let mut view = json!({ "on": false, "answers": answers });
-        self.with_limits(&mut view, &kept, None);
+        self.with_codex(&mut view, &kept, None);
         self.with_copies(view)
     }
 
@@ -220,54 +220,37 @@ impl Agents {
         view
     }
 
-    /// Whether the limits of each are asked for directly, how that goes, and which file is read or which program is started for it. Neither
-    /// is touched here. `codex` is the one that was found, as long as none is asked.
-    fn with_limits(&self, view: &mut Value, kept: &Kept, codex: Option<PathBuf>) {
-        let asked = kept.asked();
-        let claude = self.switch.home.as_deref().map(login_file);
-        let codex = asked.codex.clone().or(codex);
-        for (agent, name, file) in [
-            (Agent::Claude, "limits", claude),
-            (Agent::Codex, "codex", codex),
-        ] {
-            let on = asked.has(agent);
-            let mut limits = json!({ "on": on });
-            if let Some(file) = file {
-                limits["file"] = file.to_string_lossy().into();
-            }
-            if let Some(say) = self.values.agent_said(agent).filter(|_| on) {
-                limits["say"] = say.into();
-            }
-            view[name] = limits;
+    /// Whether Codex is asked for its limits, how that goes, and which program is started for it. It isn't started here. `found` is the one
+    /// that would be, as long as none is asked.
+    fn with_codex(&self, view: &mut Value, kept: &Kept, found: Option<PathBuf>) {
+        let on = kept.codex.is_some();
+        let mut codex = json!({ "on": on });
+        if let Some(file) = kept.codex.clone().or(found) {
+            codex["file"] = file.to_string_lossy().into();
         }
+        if let Some(say) = self.values.codex_said().filter(|_| on) {
+            codex["say"] = say.into();
+        }
+        view["codex"] = codex;
     }
 
-    /// Switches that for one of them. It goes with the rest when the agents are switched off, and doesn't come back by itself. `shown` is the
-    /// program that somebody was told would be started: no other one is.
-    pub fn turn_limits(
-        &self,
-        agent: Agent,
-        on: bool,
-        shown: Option<&str>,
-    ) -> Result<Value, NotSwitched> {
-        let codex = self.codex();
+    /// Switches that. It goes with the rest when the agents are switched off, and doesn't come back by itself. `shown` is the program that
+    /// somebody was told would be started: no other one is.
+    pub fn turn_limits(&self, on: bool, shown: Option<&str>) -> Result<Value, NotSwitched> {
+        let found = self.codex();
         let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
         let why = |why: &str| NotSwitched::Why(why.to_string());
         if on && !kept.on {
             return Err(why("Enable coding agents first."));
         }
-        let was = kept.asked();
-        let mut next = was.clone();
-        match agent {
-            Agent::Claude => next.claude = on,
-            Agent::Codex if !on => next.codex = None,
-            Agent::Codex => {
-                let program = was.codex.clone().or(codex);
-                let is_shown = |program: &PathBuf| shown == Some(&*program.to_string_lossy());
-                next.codex = Some(program.filter(is_shown).ok_or(NotSwitched::Changed)?);
-            }
-        }
-        kept.ask(next);
+        let was = kept.codex.clone();
+        kept.codex = if on {
+            let is_shown = |program: &PathBuf| shown == Some(&*program.to_string_lossy());
+            let program = was.clone().or(found).filter(is_shown);
+            Some(program.ok_or(NotSwitched::Changed)?)
+        } else {
+            None
+        };
         if !on {
             // Whatever comes of saving it, nothing is asked from here on.
             self.set_limits(&kept);
@@ -275,7 +258,7 @@ impl Agents {
         let done = self.store.write_own_file(switch::NAME, &written(&kept));
         if done.is_err() {
             if on {
-                kept.ask(was);
+                kept.codex = was;
             }
             return Err(why(
                 "Couldn't save this change. Disabled until restart. Check file permissions.",
@@ -288,7 +271,7 @@ impl Agents {
 
     fn set_limits(&self, kept: &Kept) {
         let home = self.switch.home.clone().filter(|_| kept.on);
-        self.values.set_agents(home, kept.asked());
+        self.values.set_agents(home, kept.codex.clone());
     }
 
     fn told(&self, kept: &Kept, why: &[(Agent, String)], codex: Option<PathBuf>) -> Value {
@@ -304,7 +287,7 @@ impl Agents {
         let mut view = json!({
             "on": kept.on, "seen": seen, "files": files, "answers": self.answers.all(&self.store),
         });
-        self.with_limits(&mut view, kept, codex);
+        self.with_codex(&mut view, kept, codex);
         self.with_copies(view)
     }
 
@@ -329,18 +312,18 @@ impl Agents {
             }
         }
         let was = std::mem::replace(&mut kept.on, on);
-        let limits = kept.asked();
-        // Each is switched on by its own button, and only after this.
+        let codex = kept.codex.clone();
+        // It is switched on by its own button, and only after this.
         if !on || !was {
-            kept.ask(AskedFor::default());
+            kept.codex = None;
         }
         if let Err(say) = save(&kept) {
             kept.on = was;
-            kept.ask(limits);
+            kept.codex = codex;
             return Err(NotSwitched::Why(say));
         }
         if on {
-            if let Err(say) = self.begin(kept.asked()) {
+            if let Err(say) = self.begin(kept.codex.clone()) {
                 kept.on = was;
                 let _ = save(&kept);
                 return Err(NotSwitched::Why(say));
@@ -418,7 +401,7 @@ pub fn forget(root: &Path) -> Vec<String> {
     let file = root.join("state").join(switch::NAME);
     let mut kept = read(disk::read(root, &file).ok().flatten());
     kept.on = false;
-    kept.ask(AskedFor::default());
+    kept.codex = None;
     let save = |kept: &Kept| {
         let done = disk::write(root, &file, &written(kept));
         done.map_err(|e| format!("{} can't be written: {e}", file.display()))

@@ -2,6 +2,7 @@
 import type { Card, Island, Page, Pinned, Screen, Widget } from "../../formats/types";
 import { own } from "../own";
 import { isDown, type Spot, spotsOf } from "./rail";
+import { flush, type Shape, shapeOf } from "./shaped";
 import { isBare } from "./together";
 
 export interface Box {
@@ -20,6 +21,8 @@ export interface Item {
   isPinned: boolean;
   /** Stands on a rail, whose surface it has. */
   isOnRail?: "down" | "across";
+  /** How its widget has its card shaped. */
+  shape?: Shape;
   /** Of a rail: what is on it, and where. Its widgets are items of their own, after it. */
   spots?: Spot[];
 }
@@ -183,8 +186,15 @@ export function place(
   const isShared = shown.some(({ edge }) => edge === room?.edge);
   if (room && isShared) all = besideIsland(room, all);
   let free = all;
-  const put = (card: Pinned, box: Box): Item[] => {
-    const item = { card, box: whole(box), floats: card.mode === "float", isPinned: true };
+  const shaped = (card: Card | Pinned, box: Box, room: Box, space: number): Pick<Item, "box" | "shape"> => {
+    const word = shapeOf(card, own(widgets as Record<string, Widget>, card.widget ?? ""));
+    if (word === undefined) return { box: whole(box) };
+    if (word === "capsule") return { box: whole(box), shape: { isCapsule: true } };
+    const { box: wider, square } = flush(box, room, whole(area(screen, size)), space);
+    return { box: whole(wider), shape: { square } };
+  };
+  const put = (card: Pinned, box: Box, room: Box, space: number): Item[] => {
+    const item = { card, ...shaped(card, box, room, space), floats: card.mode === "float", isPinned: true };
     if (!card.rail) return [item];
     const least = (name: string) => own(widgets as Record<string, Widget>, name)?.size?.min?.height;
     const { edge, style } = card;
@@ -209,17 +219,19 @@ export function place(
     const { edge } = card;
     if (!edge) return [];
     const floats = card.mode === "float";
-    const [box, left] = onEdge(card, floats ? (over.get(edge) ?? beside(edge)) : free, px);
+    const room = floats ? (over.get(edge) ?? beside(edge)) : free;
+    const [box, left] = onEdge(card, room, px);
     if (floats) over.set(edge, left);
     else free = left;
-    return put(card, box);
+    return put(card, box, room, (card.inset ?? 0) * px);
   });
   if (room && !isShared) free = besideIsland(room, free);
   const cells = grid(screen, free, px);
-  const placed = shown.flatMap((card) => (card.at ? put(card, cells(card.at)) : []));
+  const space = (screen.grid.pad ?? GAP) * px;
+  const placed = shown.flatMap((card) => (card.at ? put(card, cells(card.at), free, space) : []));
   const cards = page.cards
     .filter((card) => !card.off)
-    .map((card) => ({ card, box: cells(card.at), floats: false, isPinned: false }));
+    .map((card) => ({ card, ...shaped(card, cells(card.at), free, space), floats: false, isPinned: false }));
   return [...cards, ...placed, ...edges];
 }
 

@@ -9,7 +9,14 @@ The picture at the top is your page with the island on it. It shows each change 
 1. Choose the screen on the left.
 2. Under **Ready to enable**, turn on **Music**. If it isn't there, it is already among the rules above.
 
-The island shows the current track. Tap for cover art, progress and playback controls. Enable timers, Steam friends, OBS, Meld Studio, appointments, coding agents, restored connections or Wave Link in the same way. Check the preview before sharing a display. It can reveal appointment titles, friend names and project names.
+The island shows the current track. Tap for cover art, progress and playback controls. Enable timers, countdowns, Steam friends, OBS, Meld Studio, appointments, coding agents, restored connections or Wave Link in the same way. Check the preview before sharing a display. It can reveal appointment titles, friend names and project names.
+
+## Put a countdown on it
+
+1. Add the widget **Countdown** to the screen, and choose its date and time.
+2. Under **Ready to enable**, turn on **Countdown**. **Countdown finished** is turned on with it.
+
+The island shows the name and the time left. With several countdowns on the screen, it shows the one that ends first. When it ends, the island shows that once for 30 seconds. A date and time set in any other widget on the screen also counts. The island uses the clock of the PC, not of the display. Music, timers and other rules higher in the list are shown first. Move the rule up to change that.
 
 ## Where it is
 

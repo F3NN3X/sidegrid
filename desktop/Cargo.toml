@@ -40,6 +40,8 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphic
 [dev-dependencies]
 # Asks as a page does, without a window.
 tauri = { version = "2", features = ["test"] }
+# Makes an event that others may only wait for, as one of an app that runs as administrator is.
+windows-sys = { version = "0.61", features = ["Win32_Security_Authorization"] }
 
 [lints]
 workspace = true

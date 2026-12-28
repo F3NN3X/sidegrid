@@ -106,6 +106,16 @@ pub fn check(
     }
     check.picks(doc);
     check.details(doc);
+    if let Some(whole) = doc.as_object() {
+        let words = ["capsule", "flush"];
+        check.word_or_name(
+            whole,
+            "shape",
+            &words,
+            "is a word for the shape of a card",
+            "",
+        );
+    }
     uses::kept(&mut check, doc);
     if !check.script {
         check.unused(doc);

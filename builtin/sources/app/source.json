@@ -19,6 +19,19 @@
       "type": "time",
       "label": "Screen last saved"
     },
+    "countdown.next": {
+      "type": "text",
+      "label": "Next countdown on the screen"
+    },
+    "countdown.next.at": {
+      "type": "time",
+      "format": "until",
+      "label": "Next countdown finishes at"
+    },
+    "countdown.over": {
+      "type": "text",
+      "label": "Countdown just finished"
+    },
     "source.back": {
       "type": "text",
       "label": "Last reconnected source"

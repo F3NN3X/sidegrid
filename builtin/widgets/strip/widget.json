@@ -3,6 +3,7 @@
   "title": "Status bar",
   "icon": "sliders",
   "about": "A horizontal or vertical bar with custom content at the start, centre and end.",
+  "shape": "set.shape",
   "size": { "min": { "width": 300, "height": 48 }, "usual": { "width": 1200, "height": 84 } },
   "settings": [
     {
@@ -178,9 +179,11 @@
         { "value": "spread", "title": "Full-width values" },
         { "value": "islands", "title": "Separate tiles" },
         { "value": "below", "title": "Buttons above graph" },
-        { "value": "standing", "title": "Standing" }
+        { "value": "standing", "title": "Standing" },
+        { "value": "capsule", "title": "Capsule" },
+        { "value": "flush", "title": "Flush with screen edge" }
       ],
-      "hint": "Auto uses a vertical layout on narrow cards. Graphs require full width."
+      "hint": "Auto, Capsule and Flush use a vertical layout on narrow cards. Graphs require full width. Flush needs a card beside a screen edge."
     },
     {
       "type": "value",
@@ -195,6 +198,8 @@
   ],
   "presets": [
     { "id": "islands", "title": "Islands", "settings": { "shape": "islands", "dividers": false } },
+    { "id": "capsule", "title": "Capsule", "settings": { "shape": "capsule" } },
+    { "id": "flush", "title": "Flush with edge", "settings": { "shape": "flush" } },
     {
       "id": "meters",
       "title": "Meters",

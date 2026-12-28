@@ -41,7 +41,7 @@ Sidegrid saves a private copy before editing agent settings. Copies can contain 
 
 ## Claude's limits
 
-Claude Code only reports your limits while you use it on this PC. To check them otherwise, select **Use Claude Code credentials to check limits**. Read the note there first: it uses the sign-in that Claude Code keeps.
+Claude Code only reports your limits while you use it on this PC. Sidegrid doesn't ask Anthropic for them. When the readings are more than 15 minutes old, the card shows how old they are.
 
 ## Codex' limits
 

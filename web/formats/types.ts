@@ -2610,6 +2610,7 @@ export interface Col {
    * A surface of its own. plain shows it only while it has a state, such as today in a month. A value that holds another word than these is no surface.
    */
   box?: ("tile" | "plain") | ValueName;
+  tile?: TileLook;
   tint?: ValueName;
   backdrop?: Backdrop;
   tap?: Actions;
@@ -2621,6 +2622,30 @@ export interface Col {
    */
   col: [Element, ...Element[]];
   swipe?: Swipe;
+}
+/**
+ * How a tile differs from the theme's. What is left out, or a value that holds another word, is as the theme has it.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "TileLook".
+ */
+export interface TileLook {
+  /**
+   * The line round it, and the room inside that. With none a picture reaches to its edge.
+   */
+  frame?: ("none" | "thin" | "thick") | ValueName;
+  /**
+   * In px, or pill for as round as they can be. A picture on it has them too.
+   */
+  corners?: number | "pill" | ValueName;
+  /**
+   * A shine over it and what is on it.
+   */
+  gloss?: ("soft" | "strong") | ValueName;
+  /**
+   * What a touch looks like: it gets smaller (dip), lights up in the accent (glow), or nothing.
+   */
+  press?: ("dip" | "glow" | "none") | ValueName;
 }
 /**
  * Elements side by side.
@@ -2668,6 +2693,7 @@ export interface Row {
    * A surface of its own. plain shows it only while it has a state, such as today in a month. A value that holds another word than these is no surface.
    */
   box?: ("tile" | "plain") | ValueName;
+  tile?: TileLook;
   tint?: ValueName;
   backdrop?: Backdrop;
   tap?: Actions;
@@ -3575,7 +3601,7 @@ export interface Repeat {
   /**
    * The space between them.
    */
-  gap?: number;
+  gap?: number | ValueName;
   foot?: SwitchOrName;
   /**
    * With auto or all: how wide each is at least, in px.
@@ -4910,6 +4936,7 @@ export interface ElementBox {
    * A surface of its own. plain shows it only while it has a state, such as today in a month. A value that holds another word than these is no surface.
    */
   box?: ("tile" | "plain") | ValueName;
+  tile?: TileLook;
   tint?: ValueName;
   backdrop?: Backdrop;
 }
@@ -8651,6 +8678,10 @@ export interface Widget {
    */
   alarms?: boolean;
   /**
+   * How its card is shaped, or a choice setting that says so. capsule: with round ends, in every theme. flush: it reaches the edge of the screen beside it, with square corners there. Another word: as the theme has it.
+   */
+  shape?: ("capsule" | "flush") | string;
+  /**
    * What the user can choose.
    *
    * @maxItems 60
@@ -8890,7 +8921,6 @@ export interface WireAddedFile {
  */
 export interface WireAgents {
   on: boolean;
-  limits: WireAgentsLimits;
   codex: WireAgentsLimits;
   /**
    * Stands for all files and lines in this answer. Switching on takes it back, so nothing is written that nobody was shown.
@@ -8907,7 +8937,7 @@ export interface WireAgents {
   answers: WireAgentAnswer[];
 }
 /**
- * Whether the limits of an agent are asked for directly.
+ * Whether Codex is asked for its limits.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireAgentsLimits".
@@ -8915,7 +8945,7 @@ export interface WireAgents {
 export interface WireAgentsLimits {
   on: boolean;
   /**
-   * Claude: the file with Claude Code's login, which is read for it. Codex: the program that is started for it. Left out: Sidegrid has no folder to look in, or Codex isn't found.
+   * The program that is started for it. Left out: it isn't found.
    */
   file?: string;
   /**
@@ -9022,9 +9052,9 @@ export interface WireAlertPast {
    */
   holds: boolean;
   /**
-   * Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true.
+   * Why it is never true. page: it asks for what only a display knows. countdown: it asks for a countdown, and each screen has its own. unread: it can't be read. Left out: it can be true.
    */
-  never?: "page" | "unread";
+  never?: "page" | "countdown" | "unread";
   /**
    * The values it asks for that nobody knows now. Left out: it is never true, or asks for none.
    */
@@ -9147,9 +9177,9 @@ export interface WireAlertStands {
    */
   holds: boolean;
   /**
-   * Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true.
+   * Why it is never true. page: it asks for what only a display knows. countdown: it asks for a countdown, and each screen has its own. unread: it can't be read. Left out: it can be true.
    */
-  never?: "page" | "unread";
+  never?: "page" | "countdown" | "unread";
   /**
    * The values it asks for that nobody knows now. Left out: it is never true, or asks for none.
    */
@@ -12441,7 +12471,7 @@ export interface WireStreamAddress {
   address: string;
 }
 /**
- * The body of PUT /api/agents/limits: whether the limits of an agent are asked for directly. Only while the coding agents are switched on.
+ * The body of PUT /api/agents/limits: whether Codex is asked for its limits. Only while the coding agents are switched on.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireSwitchAgentLimits".
@@ -12449,11 +12479,7 @@ export interface WireStreamAddress {
 export interface WireSwitchAgentLimits {
   on: boolean;
   /**
-   * Left out: Claude.
-   */
-  agent?: "claude" | "codex";
-  /**
-   * Of Codex, to switch it on: the program that was shown. No other one is started.
+   * To switch it on: the program that was shown. No other one is started.
    */
   file?: string;
 }

@@ -10,6 +10,7 @@ import { mark, states } from "../../write";
 import { BackdropLayer } from "../backdrop/backdrop";
 import { common } from "../common";
 import { wordOf } from "../sound/given";
+import { tiling } from "./tile";
 
 /** The surfaces there are. A widget can name a value that says which. */
 const BOXES = ["tile", "plain"] as const;
@@ -35,10 +36,11 @@ function tinting(node: HTMLElement, tint: string, scope: Scope) {
 
 /** Elements in a line, across or down. A tile has a surface of its own, and can be touched. */
 function Line({ spec, of, scope, name }: { spec: RowSpec | ColSpec; of: RowSpec["row"]; scope: Scope; name: string }) {
-  const { gap, align, justify, box, state, tint, backdrop } = spec;
+  const { gap, align, justify, box, state, tile, tint, backdrop } = spec;
   const start = (node: HTMLDivElement) => {
     const read = scope.states(state);
     const wear = tint === undefined ? undefined : tinting(node, tint, scope);
+    const shape = tile && tiling(node, tile, scope);
     const readBox = wordOf(scope, box, BOXES);
     let had: string | undefined;
     return (look: Look) => {
@@ -48,8 +50,9 @@ function Line({ spec, of, scope, name }: { spec: RowSpec | ColSpec; of: RowSpec[
       scope.means(node, ...now);
       // A plain one has its surface only while it has a state.
       mark(node, "data-part", box === "tile" || (box === "plain" && now.length > 0) ? "tile" : undefined);
+      const isMoved = shape?.(look, box !== undefined, now);
       // With another surface all has other places.
-      if (had !== undefined && had !== String(box)) scope.reshaped();
+      if (isMoved || (had !== undefined && had !== String(box))) scope.reshaped();
       had = String(box);
     };
   };

@@ -55,6 +55,25 @@ fn ahead(at: u64) -> i64 {
     own.cast_signed() - at.cast_signed()
 }
 
+/// The seconds that a date and a time such as 2027-01-01T00:00 stand for, by the clock of this PC, as a page reads them: of an hour that
+/// comes twice the first is meant, and one that is left out is as long after midnight as it says. None: it is no time.
+pub fn of_here(text: &str) -> Option<u64> {
+    if !is_iso(&format!("{text}:00Z")) {
+        return None;
+    }
+    let digits: String = text.chars().filter(|c| !matches!(c, '-' | ':')).collect();
+    let own = read(&format!("{digits}00"))?;
+    let day = 86_400;
+    let before = ahead(own.checked_sub(day)?);
+    let at = own.saturating_add_signed(-before);
+    if ahead(at) == before {
+        return Some(at);
+    }
+    let after = own.saturating_add_signed(-ahead(own + day));
+    let is_there = after.saturating_add_signed(ahead(after)) == own;
+    Some(if is_there { after } else { at })
+}
+
 /// For the name of a file that the user sees: as [`stamp`], by the clock of this PC.
 pub fn stamp_here(at: u64) -> String {
     stamp(at.saturating_add_signed(ahead(at)))
@@ -197,5 +216,15 @@ mod tests {
         assert_eq!(super::utc_of("yesterday"), None);
         let at = super::read("20261226-234302").expect("a time");
         assert_eq!(super::utc_of(&super::iso_here(at)).as_deref(), Some(utc));
+    }
+    #[test]
+    fn a_date_in_a_setting_is_that_moment_here() {
+        for at in ["2027-01-01T00:00", "2027-07-01T23:59"] {
+            let found = super::of_here(at).expect("a time");
+            assert!(super::iso_here(found).starts_with(at), "{at}");
+        }
+        for none in ["", "2027-01-01", "tomorrow", "2027-01-01T00:00:00Z"] {
+            assert_eq!(super::of_here(none), None, "{none}");
+        }
     }
 }

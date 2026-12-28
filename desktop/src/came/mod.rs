@@ -78,7 +78,7 @@ fn bring(from: &Path, root: &Path) -> Result<(), String> {
             return Err(STILL_OPEN.to_string());
         }
         // Nobody starts it meanwhile, neither the app nor its server.
-        let _app = Only::claim(from, false).ok_or(STILL_OPEN)?;
+        let _app = Only::claim(from, false).map_err(|_| STILL_OPEN)?;
         let _server = folder::hold(from).map_err(|taken| match taken {
             Taken::Running => STILL_OPEN.to_string(),
             Taken::Cannot(why) => format!("{why}."),
@@ -210,7 +210,7 @@ pub fn about_port(root: &Path, fault: Fault) -> Fault {
 fn is_the_previews(port: u16) -> Fault {
     let name = PREVIEW.name;
     let say = format!(
-        "{name} is open and has port {port}. Close it from its icon by the clock, and Sidegrid goes on by itself. What you had there was copied at the first start, so you can also uninstall it: leave its box for the application data empty."
+        "{name} is running and uses port {port}. Quit it from its icon in the system tray, and Sidegrid continues automatically. Your data was copied at the first start, so you can also uninstall it. Leave the option to delete application data unselected."
     );
     Fault::new(Kind::Port, say)
 }

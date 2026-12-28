@@ -5,7 +5,7 @@ import { own } from "../own";
 import { boxRules, isDressed, type Painting, type Rules } from "./box";
 import { contrast, mix, type Palette, READ, readOnAll, resolve } from "./colors";
 import { firstOf, isGradient } from "./gradient";
-import { chosenOn, lookedAt, shaped, shining, type Written } from "./look";
+import { chosenOn, lookedAt, type ShapedLook, shaped, shining, type Written } from "./look";
 import { backgroundRules, behind, filling, isRole, type Pictures, paint, uprighted, within } from "./paint";
 import { digitOf, type Families, familyOf, textRules } from "./text";
 import { behindCards, plainWeight, QUIET, recolored, STATES, type Whole, WIDENS } from "./whole";
@@ -59,7 +59,7 @@ function places(part: string, states: string[], host: string | undefined): strin
   if (isBare && part !== "button") return undefined;
   const isSaid = (state: string) => !QUIET.has(state) || state === "normal" || (isBare && state === "icon");
   const loud = said(states.filter(isSaid).filter((s) => s !== "pressed"));
-  const me = `${states.includes("odd") ? ":nth-child(even of .item)" : ""}${states.includes("pressed") ? "[data-pressed]" : ""}`;
+  const me = `${states.includes("odd") ? ":nth-child(even of .item)" : ""}${states.includes("pressed") ? "[data-pressed]:where(:not([data-press]))" : ""}`;
   if (part === "screen") return host || states.length > 0 ? undefined : [partIs(part)];
   if (part === "card") return [partIs(part) + (host ?? "") + loud];
   const inside = (node: string) => (host ? `${partIs("card")}${host} ${node}` : node);
@@ -149,7 +149,7 @@ function bolder(weight: unknown, plain: number, { outline }: NonNullable<Style["
 }
 
 /** What a card has that differs from the theme's. */
-export type Own = Pick<Card, "colors" | "opacity" | "surface" | "look">;
+export type Own = Pick<Card, "colors" | "opacity" | "surface"> & { look?: ShapedLook };
 
 interface Sheet {
   whole: Whole;

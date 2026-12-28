@@ -43,6 +43,69 @@
       "title": "Swipe to change page",
       "default": true,
       "hint": "When off, swipes change the display page."
+    },
+    {
+      "type": "choice",
+      "id": "frame",
+      "title": "Frame",
+      "group": "Keys",
+      "default": "theme",
+      "options": [
+        { "value": "theme", "title": "Use theme" },
+        { "value": "none", "title": "None" },
+        { "value": "thin", "title": "Thin" },
+        { "value": "thick", "title": "Thick" }
+      ]
+    },
+    {
+      "type": "number",
+      "id": "space",
+      "title": "Key spacing",
+      "group": "Keys",
+      "default": 8,
+      "min": 0,
+      "max": 24,
+      "step": 1
+    },
+    {
+      "type": "choice",
+      "id": "corners",
+      "title": "Corners",
+      "group": "Keys",
+      "default": "theme",
+      "options": [
+        { "value": "theme", "title": "Use theme" },
+        { "value": 0, "title": "Square" },
+        { "value": 8, "title": "Slightly rounded" },
+        { "value": 16, "title": "Rounded" },
+        { "value": "pill", "title": "Fully rounded" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "gloss",
+      "title": "Gloss",
+      "group": "Keys",
+      "default": "theme",
+      "options": [
+        { "value": "theme", "title": "Use theme" },
+        { "value": "soft", "title": "Soft" },
+        { "value": "strong", "title": "Strong" }
+      ],
+      "hint": "Adds a shine over each key and its image."
+    },
+    {
+      "type": "choice",
+      "id": "press",
+      "title": "When pressed",
+      "group": "Keys",
+      "default": "theme",
+      "options": [
+        { "value": "theme", "title": "Use theme" },
+        { "value": "dip", "title": "The key shrinks" },
+        { "value": "glow", "title": "The key lights up" },
+        { "value": "none", "title": "Nothing" }
+      ]
     }
   ],
   "view": {
@@ -50,7 +113,7 @@
       {
         "repeat": "deck.{set.deck}.keys",
         "fill": true,
-        "gap": 8,
+        "gap": "set.space",
         "grow": 1,
         "across": "deck.{set.deck}.columns",
         "if": "deck.{set.deck}.keys",
@@ -83,6 +146,12 @@
             }
           ],
           "box": "tile",
+          "tile": {
+            "frame": "set.frame",
+            "corners": "set.corners",
+            "gloss": "set.gloss",
+            "press": "set.press"
+          },
           "justify": "center",
           "gap": 2,
           "tap": {

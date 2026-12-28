@@ -161,7 +161,7 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/countdown` | Countdown: Count down to a date or show time since it passed. | 220 x 120 | `name`, `at`, `view`, `after`, `show-seconds` |
 | `sidegrid/cpu` | CPU: CPU load, temperature, power and speed with per-core readings. | 220 x 130 | `device`, `cores`, `metric`, `ramp`, `warm`, `hot` |
 | `sidegrid/day` | Day planner: Appointments on a timeline with a current-time marker or a departure board. | 240 x 200 | `view`, `hours`, `way` |
-| `sidegrid/deck` | Stream Deck: Use your Stream Deck keys and switch deck pages from this screen. | 340 x 230 | `deck`, `titles`, `pages`, `swipe` |
+| `sidegrid/deck` | Stream Deck: Use your Stream Deck keys and switch deck pages from this screen. | 340 x 230 | `deck`, `titles`, `pages`, `swipe`, `frame`, `space`, `corners`, `gloss`, `press` |
 | `sidegrid/drive-health` | Drive health: Remaining drive life, temperature, power-on hours and data written. | 220 x 130 | `view`, `drive`, `more` |
 | `sidegrid/drive-speed` | Drive speed: Current read and write speeds for all drives combined, each drive or a single drive. | 180 x 100 | `drive` |
 | `sidegrid/drives` | Drives: Used and free space by drive, as a list, bars, blocks or a single drive. | 200 x 120 | `view`, `drive`, `drives`, `order`, `format`, `used`, `icons` |

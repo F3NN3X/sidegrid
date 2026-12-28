@@ -624,7 +624,7 @@ A widget reads these by name.
 
 - **Coding agents**: `agents.sessions`, `agents.limits`, `agents.claude.limits`, `agents.claude.today`, `agents.claude.today-in`, `agents.claude.today-out`, `agents.claude.today-cache`, `agents.claude.week`, `agents.claude.days`, `agents.claude.models`, `agents.claude.projects`, `agents.codex.limits`, `agents.codex.today`, `agents.codex.today-in`, `agents.codex.today-out`, `agents.codex.today-cache`, `agents.codex.week`, `agents.codex.days`, `agents.codex.models`, `agents.codex.projects`, `agents.waiting`, `agents.done`.
 - **Alerts**: `alerts`, `alerts.history`.
-- **This display**: `screen.page`, `screen.locked`, `screen.paused`, `screen.saved`, `source.back`, `source.returns`, `screen.brightness`. Commands: `screen.lock`, `screen.next`, `screen.back`, `screen.brightness`, `screen.island`, `screen.mute`.
+- **This display**: `screen.page`, `screen.locked`, `screen.paused`, `screen.saved`, `countdown.next`, `countdown.next.at`, `countdown.over`, `source.back`, `source.returns`, `screen.brightness`. Commands: `screen.lock`, `screen.next`, `screen.back`, `screen.brightness`, `screen.island`, `screen.mute`.
 - **Sound**: `audio.spectrum`, `audio.pitch.*`, `audio.microphone.*`, `audio.soloed`, `audio.silenced`, `audio.id`, `audio.device`, `audio.outputs`, `audio.inputs`, `audio.apps`, `audio.channels`, `audio.devices`. Commands: `audio.level`, `audio.mute`, `audio.solo`, `audio.solo-all`, `audio.use`, `audio.settings`.
 - **Batteries**: `batteries`.
 - **Appointments**: `calendar.events`, `calendar.next`, `calendar.next.at`, `calendar.next.near`, `calendar.month.*.days`, `calendar.month.*.at`, `calendar.month.*.before`, `calendar.month.*.after`.
@@ -666,7 +666,7 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/countdown` | Countdown: Count down to a date or show time since it passed. | 220 x 120 | `name`, `at`, `view`, `after`, `show-seconds` |
 | `sidegrid/cpu` | CPU: CPU load, temperature, power and speed with per-core readings. | 220 x 130 | `device`, `cores`, `metric`, `ramp`, `warm`, `hot` |
 | `sidegrid/day` | Day planner: Appointments on a timeline with a current-time marker or a departure board. | 240 x 200 | `view`, `hours`, `way` |
-| `sidegrid/deck` | Stream Deck: Use your Stream Deck keys and switch deck pages from this screen. | 340 x 230 | `deck`, `titles`, `pages`, `swipe` |
+| `sidegrid/deck` | Stream Deck: Use your Stream Deck keys and switch deck pages from this screen. | 340 x 230 | `deck`, `titles`, `pages`, `swipe`, `frame`, `space`, `corners`, `gloss`, `press` |
 | `sidegrid/drive-health` | Drive health: Remaining drive life, temperature, power-on hours and data written. | 220 x 130 | `view`, `drive`, `more` |
 | `sidegrid/drive-speed` | Drive speed: Current read and write speeds for all drives combined, each drive or a single drive. | 180 x 100 | `drive` |
 | `sidegrid/drives` | Drives: Used and free space by drive, as a list, bars, blocks or a single drive. | 200 x 120 | `view`, `drive`, `drives`, `order`, `format`, `used`, `icons` |

@@ -205,31 +205,7 @@ function File({ file, on }: { file: WireAgentFile; on: boolean }) {
   );
 }
 
-/** Asking for Claude's limits directly: what is read for that is said before it is switched on. */
-function Limits(props: { limits: WireAgentsLimits; busy: boolean; turn: (on: boolean) => void }) {
-  const { on, file, say } = props.limits;
-  if (!file) return null;
-  return (
-    <article className={part.card}>
-      <h3>Check Claude usage limits when idle</h3>
-      <p>
-        Claude Code only tells your limits while you use it on this PC. Sidegrid can ask Anthropic for them itself. For
-        that it reads <code>{file}</code>, where Claude Code keeps its login, and uses that login to ask
-        api.anthropic.com for your limits: at most every 5 minutes, and only while a screen or an alert uses them. The
-        login is never copied, saved or logged, and goes nowhere else. Sidegrid doesn't renew it either: when it has run
-        out, use Claude Code once.
-      </p>
-      <div>
-        <Button disabled={props.busy} onClick={() => props.turn(!on)}>
-          {on ? "Stop checking Claude limits" : "Use Claude Code credentials to check limits"}
-        </Button>
-      </div>
-      {on && say && <p>{say}</p>}
-    </article>
-  );
-}
-
-/** The same for Codex, which is started for it and keeps its login to itself. */
+/** Asking Codex for its limits. It is started for that, which is said before it is switched on, and keeps its login to itself. */
 function CodexLimits(props: { limits: WireAgentsLimits; busy: boolean; turn: (on: boolean) => void }) {
   const { on, file, say } = props.limits;
   if (!file && !on) return null;
@@ -362,13 +338,10 @@ export function Agents() {
           <File key={file.agent} file={file} on={on} />
         ))}
         {on && (
-          <Limits limits={known.limits} busy={busy} turn={(limits) => put("/api/agents/limits", { on: limits })} />
-        )}
-        {on && (
           <CodexLimits
             limits={known.codex}
             busy={busy}
-            turn={(limits) => put("/api/agents/limits", { on: limits, agent: "codex", file: known.codex.file })}
+            turn={(limits) => put("/api/agents/limits", { on: limits, file: known.codex.file })}
           />
         )}
         <Answers answers={known.answers} />

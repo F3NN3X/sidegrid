@@ -746,6 +746,9 @@ fn a_lock_outlives_the_server_and_each_alert_says_how_it_stands() {
     assert_eq!(past(one("new", json!({})))["holds"], true);
     let locked = one("page", json!({ "when": "screen.locked" }));
     assert_eq!(past(locked)["never"], "page");
+    let counted = past(one("counted", json!({ "when": "countdown.over" })));
+    assert_eq!(counted["never"], "countdown");
+    assert!(counted["times"].is_null() && counted["without"].is_null());
     let note = json!({ "id": "note", "title": "Note", "severity": "info", "notice": {} });
     assert!(past(note)["times"].is_null());
 

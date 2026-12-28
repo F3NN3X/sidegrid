@@ -391,6 +391,8 @@ struct After {
     from: String,
     to: String,
     done: bool,
+    /// Not all programs from before could be put back yet.
+    open: bool,
     why: Option<String>,
 }
 
@@ -411,6 +413,7 @@ pub fn update_state(app: AppHandle) -> Told {
         from: note.from.clone(),
         to: note.to.clone(),
         done: note.end == Some(End::Finished),
+        open: note.end.is_none(),
         why: note.why.clone(),
     });
     Told {
@@ -448,7 +451,11 @@ pub fn update_later(app: AppHandle) {
 /// How the last one went was said.
 #[tauri::command]
 pub fn update_seen(app: AppHandle) {
-    install::forget_note(app.state::<Keeper>().root());
+    let root = app.state::<Keeper>().root().to_path_buf();
+    // One without an end is still needed, to put back the programs from before.
+    if install::note(&root).is_some_and(|note| note.end.is_some()) {
+        install::forget_note(&root);
+    }
     change(&app, |now| now.note = None);
 }
 

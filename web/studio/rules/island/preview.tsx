@@ -44,6 +44,10 @@ const SAMPLE: Alert = {
   text: "Sample alert",
 };
 
+/** Whether it reads a countdown: only the display that shows the screen has those. */
+const countsDown = ({ when, show, open }: IslandRule) =>
+  /\bcountdown\.(next|over)\b/.test(JSON.stringify([when, show, open]));
+
 /** Made-up values, for what isn't there now. Undefined until they are loaded, and when they can't be. */
 function useMadeUp(base: Source, isWanted: boolean): Source | undefined {
   const known = useAround()?.known;
@@ -122,7 +126,8 @@ export function Preview(props: Props) {
   const { rules = [] } = island;
   const rule = looked.at === "rule" ? (rules.find(({ id }) => id === looked.rule) ?? rules[0]) : undefined;
   const at = looked.at === "rule" && !rule ? "idle" : looked.at;
-  const isMadeUp = rule !== undefined && !isTrue(rule.id);
+  const isCounted = rule !== undefined && countsDown(rule);
+  const isMadeUp = rule !== undefined && (isCounted || !isTrue(rule.id));
   const isOpen = rule?.open !== undefined && looked.isOpen === true;
   // One that is off is seen as it would be, also on a page that has none.
   const shown = useMemo(
@@ -197,7 +202,13 @@ export function Preview(props: Props) {
       </div>
       {isCut && <small className={styles.dim}>Preview shows only the area around the island.</small>}
       {island.off && <small className={styles.dim}>Island disabled. Preview only.</small>}
-      {isMadeUp && <small className={styles.dim}>Condition inactive. Preview uses sample data.</small>}
+      {isMadeUp && (
+        <small className={styles.dim}>
+          {isCounted
+            ? "Preview uses sample data. Countdowns on this screen can't be read here."
+            : "Condition inactive. Preview uses sample data."}
+        </small>
+      )}
     </section>
   );
 }

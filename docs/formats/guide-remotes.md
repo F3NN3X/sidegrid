@@ -55,7 +55,7 @@ The status is 202 until somebody has typed the code, and 404 when the code is to
 { "as": "remote", "id": "phone", "key": "9a41…" }
 ```
 
-Keep the key: nobody can show it again. It is good until you press **Send away** beside the remote, under Screens, and as long as the remote comes along when Sidegrid moves to another port: some seconds after that, the key of a remote that hasn't shown it at the new port is no good any more, and you let it in again. When `as` is `display`, it was let in as a display, and its key doesn't open what follows.
+Keep the key: nobody can show it again. It is good until you press **Unpair** beside the remote, under Screens, and as long as the remote comes along when Sidegrid moves to another port: some seconds after that, the key of a remote that hasn't shown it at the new port is no good any more, and you let it in again. When `as` is `display`, it was let in as a display, and its key doesn't open what follows.
 
 ## GET /api/control: how it is now
 

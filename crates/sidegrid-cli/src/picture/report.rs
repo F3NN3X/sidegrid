@@ -102,7 +102,7 @@ fn judged(said: &Said, kind: Kind, usual: bool) -> Option<(Level, Rule, String, 
             let fix = "have the value give the name of an icon";
             (Level::Warning, Rule::Visible, problem, fix)
         }
-        "effect" if said.of.contains("take too much time") => {
+        "effect" if said.of.contains("used the most time") => {
             let fix = "have it draw less: fewer shapes, less glow";
             (Level::Warning, Rule::Fast, said.of.clone(), fix)
         }

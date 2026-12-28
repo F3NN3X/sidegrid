@@ -21,6 +21,8 @@ const QUIET = {
   muted: "Muted · recorded in history only",
 };
 
+const COUNTDOWN = "This alert can't use a countdown. Use an island rule instead.";
+
 interface Around {
   stand: Stand | undefined;
   /** All alerts are switched off. */
@@ -40,6 +42,7 @@ export function wordOf(alert: Alert, { stand, isAllOff, nameOf, timeOf, momentOf
   const { never, lacks = [], since, waits, on, seen, quiet, holds, last } = stand;
   if (never === "page")
     return { color: "warn", words: "This alert needs display-only data. Choose a different value." };
+  if (never === "countdown") return { color: "warn", words: COUNTDOWN };
   if (never) return { color: "warn", words: "Unsupported alert condition. Check for updates." };
   if (on) {
     const from = since === undefined ? "Active" : `Active since ${timeOf(since)}`;
@@ -65,6 +68,7 @@ export function pastOf(
   { times, without = [], never, lacks = [], from, to, holds }: WireAlertPast,
   nameOf: (value: string) => string,
 ): string {
+  if (never === "countdown") return `${COUNTDOWN}.`;
   if (never) return "It would never warn you: it asks for something Sidegrid can't know here.";
   if (alert.notice) return "How often it would have warned you can't be said: past notifications aren't kept.";
   if (without.length > 0) {

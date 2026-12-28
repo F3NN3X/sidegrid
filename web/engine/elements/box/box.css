@@ -56,8 +56,51 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-[role="button"][data-pressed] {
+/* One that says itself what a finger on it looks like has nothing of this. */
+[role="button"][data-pressed]:where(:not([data-press])) {
   filter: brightness(1.25);
+}
+[data-press="dip"][data-pressed] {
+  transform: scale(0.92);
+}
+:is([data-press="glow"], [data-gloss]) {
+  position: relative;
+}
+[data-press="glow"][data-pressed] {
+  filter: brightness(1.15);
+}
+/* Over the picture on it, in the shape of the tile: painter.ts says it for those that aren't only round. */
+[data-press="glow"][data-pressed]::before,
+[data-gloss]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  clip-path: var(--tile, none);
+  pointer-events: none;
+}
+[data-press="glow"][data-pressed]::before {
+  z-index: 1;
+  box-shadow:
+    inset 0 0 0 2px var(--own-accent),
+    inset 0 0 16px var(--own-accent);
+}
+[data-gloss]::after {
+  background: linear-gradient(#ffffff47, #ffffff0f 42%, transparent 55%);
+  box-shadow:
+    inset 0 1px #ffffff66,
+    inset 0 0 0 1px #ffffff1f;
+}
+[data-gloss="soft"]::after {
+  opacity: 0.5;
+}
+/* A picture on a tile with corners of its own has them too, less what is between the two. It is square then, or they would be beside it. */
+[data-inner] > .picture:not([data-shaped]) > .shown {
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+}
+[data-inner] > .picture .view {
+  border-radius: var(--inner);
 }
 /*
  * Who comes with the keyboard sees where it is; a touch shows nothing. In the colour of the text, which can be read on whatever fill the theme

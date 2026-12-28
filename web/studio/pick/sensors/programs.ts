@@ -153,7 +153,7 @@ export function howIs(which: Which, known: Known): How {
   if (isRead && !isGone) return { state: "none", words: "Searching…" };
   if (!isRead && program?.answers) return { state: "none", words: `${title} is running but isn't the active source.` };
   if (which === "rust-panel" && !isRead && kept?.address)
-    return { state: "none", words: `Is at ${short(kept.address)}, and isn't read.` };
+    return { state: "none", words: `Found at ${short(kept.address)}, but isn't the active source.` };
   if (!programs) return { state: "none", words: "Searching…" };
   if (which === "infopanel" && infopanel?.state === "wrong" && infopanel.say)
     return { state: "bad", words: infopanel.say };

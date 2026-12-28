@@ -60,8 +60,6 @@ Signing in to Steam, Twitch or YouTube opens their own page in your browser. Rem
 
 **Data source packages** contact the servers listed before installation and the address you enter, using the key you provide. Disable or remove the connection or uninstall the package to stop requests. Widget and theme scripts have no network access.
 
-**Use Claude Code credentials to check limits** lets Sidegrid read saved Claude Code credentials and send them to `api.anthropic.com` at most once every five minutes. Select **Stop checking Claude limits** to end access.
-
 **Start Codex to check limits** lets Codex use its own sign-in to contact OpenAI at most once every five minutes. Codex identifies Sidegrid as the requesting app. Select **Stop checking Codex limits** to stop.
 
 The other things about [coding agents](coding-agents.md) stay on this PC.

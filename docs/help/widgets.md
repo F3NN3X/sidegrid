@@ -18,6 +18,11 @@ A package can bring widgets that aren't in this list. Choose one under [Widgets]
 - Turn off **Faders** in Wave Link mixer or Volumes to expand the meters.
 - Set **Number display** to **Live level** in Wave Link mixer, Volumes or One sound. The maximum is 0 dB. Quiet and Muted replace the number when appropriate. Apps show set volume because Windows doesn't report their live levels.
 
+## Status bar and Stream Deck
+
+- **Rounded bar or bar at the screen edge:** set **Shape** of Status bar to **Capsule** or **Flush with screen edge**. For the second, place the card at that edge.
+- **Stream Deck key style:** under **Keys** in the Stream Deck widget, choose the frame, key spacing, corners, gloss and press effect. **Use theme** follows the theme.
+
 <!-- made: widgets -->
 
 ## Any value
@@ -349,7 +354,7 @@ You choose: Program, Your scenes, Microphone, Microphone level, Save the replay.
 
 Use your Stream Deck keys and switch deck pages from this screen.
 
-You choose: Deck, Titles, Pages, Swipe to change page.
+You choose: Deck, Titles, Pages, Swipe to change page, Frame, Key spacing, Corners, Gloss, When pressed.
 
 ### Stream stats
 

@@ -57,7 +57,10 @@ export function UpdateCard({ isAfterOnly }: { isAfterOnly?: boolean }) {
         ) : (
           <p>
             <b>Update to {after.to} failed.</b> The installer {after.why ? "didn't start" : "stopped"}
-            {after.why && ` · ${after.why}`}. Sidegrid is still on {version}. Retry in Settings › Updates.
+            {after.why && ` · ${after.why}`}.{" "}
+            {after.open
+              ? "Some program files couldn't be restored yet. Quit and restart Sidegrid to finish."
+              : `Sidegrid is still on ${version}. Retry in Settings › Updates.`}
           </p>
         )}
         <Buttons>

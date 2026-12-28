@@ -241,6 +241,7 @@ widget.json: which values to show and how they belong together. No colours, no s
 - `backdrop` (Backdrop or list of Backdrop): A picture from the data, behind the whole widget. Of a list, the first whose if holds counts.
 - `sky` (Sky): A sky that follows the weather, behind it all.
 - `alarms` (`true` or `false`): With false, what its values mean never colours the whole card. true when left out.
+- `shape` (`capsule` or `flush` or text): How its card is shaped, or a choice setting that says so. capsule: with round ends, in every theme. flush: it reaches the edge of the screen beside it, with square corners there. Another word: as the theme has it.
 - `settings` (list of Setting): What the user can choose.
 - `presets` (list of Preset): Ready-made choices of settings.
 - `my` (object of text, number or `true` or `false`, by name): The widget's own memory, with what it starts as. Read it as my. and its name.
@@ -577,8 +578,18 @@ What an element that holds others may have.
 - `align` (`start`, `center` or `end`): Across the direction they lie in.
 - `justify` (`start`, `center`, `end` or `between`): Along the direction they lie in.
 - `box` (`tile` or `plain` or ValueName): A surface of its own. plain shows it only while it has a state, such as today in a month. A value that holds another word than these is no surface.
+- `tile` (TileLook): How its tile differs from those of the theme. It needs a box.
 - `tint` (ValueName): A colour from the data for the tile, such as a team's, or, from a setting, a number from 1 to 6 for one of the theme's six. Without a box what is in it takes the colour, and nothing is behind it.
 - `backdrop` (Backdrop): A picture from the data, behind what is in it.
+
+## TileLook
+
+How a tile differs from the theme's. What is left out, or a value that holds another word, is as the theme has it.
+
+- `frame` (`none`, `thin` or `thick` or ValueName): The line round it, and the room inside that. With none a picture reaches to its edge.
+- `corners` (number (0 to 60), `pill` or ValueName): In px, or pill for as round as they can be. A picture on it has them too.
+- `gloss` (`soft` or `strong` or ValueName): A shine over it and what is on it.
+- `press` (`dip`, `glow` or `none` or ValueName): What a touch looks like: it gets smaller (dip), lights up in the accent (glow), or nothing.
 
 ## ElementTouch
 
@@ -1014,7 +1025,7 @@ It starts with the word `repeat`.
 - `across` (whole number (1 to 24), `auto` or `all` or ValueName): How many side by side. auto fits as many as wide allows, all puts them on one line. Left out, they lie below each other.
 - `fill` (`true` or `false`): Shares all the height there is.
 - `aligned` (`true` or `false`): With fill: the first part of each item, such as a ring, is as high as that of those beside it, and what follows begins on the same line. as is a column of two parts then, or of such a column for each kind of item. A column with one part has the room of both.
-- `gap` (number (0 to 40)): The space between them.
+- `gap` (number (0 to 40) or ValueName): The space between them.
 - `foot` (SwitchOrName): The first item lies at the foot and the others above it, as in a chat whose newest message is sorted first. Only for items below each other.
 - `wide` (number (8 to 1000) or ValueName): With auto or all: how wide each is at least, in px.
 - `along` (Id): With lines: the field with a number that goes up from item to item, such as where each bar begins.
@@ -1323,7 +1334,7 @@ A widget reads these by name.
 
 - **Coding agents**: `agents.sessions`, `agents.limits`, `agents.claude.limits`, `agents.claude.today`, `agents.claude.today-in`, `agents.claude.today-out`, `agents.claude.today-cache`, `agents.claude.week`, `agents.claude.days`, `agents.claude.models`, `agents.claude.projects`, `agents.codex.limits`, `agents.codex.today`, `agents.codex.today-in`, `agents.codex.today-out`, `agents.codex.today-cache`, `agents.codex.week`, `agents.codex.days`, `agents.codex.models`, `agents.codex.projects`, `agents.waiting`, `agents.done`.
 - **Alerts**: `alerts`, `alerts.history`.
-- **This display**: `screen.page`, `screen.locked`, `screen.paused`, `screen.saved`, `source.back`, `source.returns`, `screen.brightness`. Commands: `screen.lock`, `screen.next`, `screen.back`, `screen.brightness`, `screen.island`, `screen.mute`.
+- **This display**: `screen.page`, `screen.locked`, `screen.paused`, `screen.saved`, `countdown.next`, `countdown.next.at`, `countdown.over`, `source.back`, `source.returns`, `screen.brightness`. Commands: `screen.lock`, `screen.next`, `screen.back`, `screen.brightness`, `screen.island`, `screen.mute`.
 - **Sound**: `audio.spectrum`, `audio.pitch.*`, `audio.microphone.*`, `audio.soloed`, `audio.silenced`, `audio.id`, `audio.device`, `audio.outputs`, `audio.inputs`, `audio.apps`, `audio.channels`, `audio.devices`. Commands: `audio.level`, `audio.mute`, `audio.solo`, `audio.solo-all`, `audio.use`, `audio.settings`.
 - **Batteries**: `batteries`.
 - **Appointments**: `calendar.events`, `calendar.next`, `calendar.next.at`, `calendar.next.near`, `calendar.month.*.days`, `calendar.month.*.at`, `calendar.month.*.before`, `calendar.month.*.after`.

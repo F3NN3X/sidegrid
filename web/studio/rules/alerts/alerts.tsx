@@ -19,6 +19,7 @@ import { Top } from "../../frame/top.tsx";
 import { Waiting } from "../../frame/waiting.tsx";
 import { useNameOf } from "../../pick/value/now.ts";
 import { useWritten } from "../../pick/value/written.ts";
+import { NotOfScreen } from "../island/asked.tsx";
 import { Tabs } from "../tabs.tsx";
 import { UndoButtons, useUndo } from "../undo.tsx";
 import styles from "./alerts.module.css";
@@ -73,7 +74,9 @@ export function AlertsTab({ rest: [id, about] }: { rest: string[] }) {
           <FormProvider card={NO_CARD} widget={NO_WIDGET} drawn={drawn}>
             <div ref={box} className={styles.middle}>
               {trouble && <Note kind="alert">{trouble}</Note>}
-              <Middle key={`${id ?? ""} ${about ?? ""}`} {...{ id, about, doc, file, now }} />
+              <NotOfScreen>
+                <Middle key={`${id ?? ""} ${about ?? ""}`} {...{ id, about, doc, file, now }} />
+              </NotOfScreen>
             </div>
           </FormProvider>
         )}

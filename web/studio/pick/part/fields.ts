@@ -248,7 +248,7 @@ const OF: Readonly<Record<string, Kind>> = {
   swatch: { shows: [need("swatch", "Value", value("color"))], looks: [size] },
   repeat: {
     shows: [need("repeat", "List", value(...LIST)), ...list],
-    looks: [gap, f("fill", "Fill available height", SWITCH), colour],
+    looks: [byCard(gap), f("fill", "Fill available height", SWITCH), colour],
   },
   table: { shows: [need("table", "List", value(...LIST)), ...list], looks: [colour], touch: true },
   timeline: {

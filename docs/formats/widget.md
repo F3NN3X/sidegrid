@@ -185,6 +185,7 @@ widget.json: which values to show and how they belong together. No colours, no s
 | `backdrop` | [Backdrop](#backdrop) or list of [Backdrop](#backdrop) | A picture from the data, behind the whole widget. Of a list, the first whose if holds counts. | no |
 | `sky` | [Sky](#sky) | A sky that follows the weather, behind it all. | no |
 | `alarms` | `true` or `false` | With false, what its values mean never colours the whole card. true when left out. | no |
+| `shape` | `capsule` or `flush` or text | How its card is shaped, or a choice setting that says so. capsule: with round ends, in every theme. flush: it reaches the edge of the screen beside it, with square corners there. Another word: as the theme has it. | no |
 | `settings` | list of [Setting](#setting) | What the user can choose. | no |
 | `presets` | list of [Preset](#preset) | Ready-made choices of settings. | no |
 | `my` | object of text, number or `true` or `false`, by name | The widget's own memory, with what it starts as. Read it as my. and its name. | no |
@@ -455,6 +456,17 @@ A word, and when it is the one.
 | --- | --- | --- | --- |
 | `if` | [Condition](conditions-and-actions.md#condition) | Left out: always. | no |
 | `say` | [Id](README.md#id) | The word. | yes |
+
+## TileLook
+
+How a tile differs from the theme's. What is left out, or a value that holds another word, is as the theme has it.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `frame` | `none`, `thin` or `thick` or [ValueName](README.md#valuename) | The line round it, and the room inside that. With none a picture reaches to its edge. | no |
+| `corners` | number (0 to 60), `pill` or [ValueName](README.md#valuename) | In px, or pill for as round as they can be. A picture on it has them too. | no |
+| `gloss` | `soft` or `strong` or [ValueName](README.md#valuename) | A shine over it and what is on it. | no |
+| `press` | `dip`, `glow` or `none` or [ValueName](README.md#valuename) | What a touch looks like: it gets smaller (dip), lights up in the accent (glow), or nothing. | no |
 
 ## Swipe
 
