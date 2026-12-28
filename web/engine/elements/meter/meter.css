@@ -83,8 +83,10 @@
   height: 100%;
 }
 .meter[data-upright] {
+  /* --times: how much wider than usual the widget wants it. */
+  --bars: clamp(16px, clamp(16px, 45%, 44px) * var(--times, 1), 100%);
   flex-direction: row;
-  width: clamp(16px, 45%, 44px);
+  width: var(--bars);
   height: auto;
   min-height: 28px;
   align-self: center;
@@ -217,7 +219,7 @@
   transform: translateX(calc(var(--at) * -100%));
 }
 .meter[data-scaled][data-upright] {
-  width: calc(clamp(16px, 45%, 44px) + var(--letters) * 2);
+  width: calc(var(--bars) + var(--letters) * 2);
   height: auto;
   min-height: 28px;
 }
@@ -269,4 +271,12 @@
   .meter[data-upright] .numbers > span:not(:first-child) {
     display: none;
   }
+}
+/* With another width than usual it still ends where its place does. */
+.meter[data-upright][data-times] {
+  max-width: 100%;
+}
+/* A fader with its numbers beside one keeps the room for them and for its handle, or what it usually has. */
+.fader[data-scaled]:has(+ .meter[data-times]) {
+  min-width: max(44px, min(calc(var(--letters) * 2.7 + 34px), 61%));
 }

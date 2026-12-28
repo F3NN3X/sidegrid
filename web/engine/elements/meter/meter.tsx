@@ -26,6 +26,8 @@ const LEAST = 26;
 const READABLE = 200;
 /** As loud as sound gets, as near as it is read, and how many ms its light stays on. */
 const [CLIPS, LIGHTS] = [0.998, 10_000];
+/** What `wide` says for the width an upright one has by itself. */
+const USUAL = 58;
 
 /** Its colours, from the quiet end up, and in which it is there. */
 const ROLES = ["lit", "warning", "danger"] as const;
@@ -56,7 +58,21 @@ function begin(node: HTMLElement, spec: Meter, scope: Scope, hasLevels: boolean,
   const [lights, readings] = [[...node.querySelectorAll(".light")], [...node.querySelectorAll(".reading")]];
   const [read, scaled, looked] = [scope.raw(spec.meter), scaling(spec, scope), lookOf(spec.look, scope)];
   const [response, hold] = [wordOf(scope, spec.response, WORDS), numberOf(scope, spec.linger, 0, 10)];
-  const isScaled = switchOf(scope, spec.axis);
+  const [isScaled, wide] = [switchOf(scope, spec.axis), numberOf(scope, spec.wide, 8, 1000)];
+  // In a row its share of the room is its width, and in a column its height.
+  const share = node.parentElement?.classList.contains("row") ? spec.grow : undefined;
+  let [timesHad, shareHad]: (number | undefined)[] = [];
+  /** How much wider than usual it is: its own width, or its share of the row, which with numbers is never less than usual. */
+  const widen = (look: Look) => {
+    const times = (wide(look) ?? USUAL) / USUAL;
+    const own = share && share * (isScaled(look) ? Math.max(times, 1) : times);
+    if (times === timesHad && own === shareHad) return;
+    mark(node, "data-times", times === 1 ? undefined : "");
+    node.style.setProperty("--times", String(times));
+    if (own) node.style.setProperty("flex-grow", String(own));
+    if (timesHad !== undefined) scope.reshaped();
+    [timesHad, shareHad] = [times, own];
+  };
   const face = canvas ? new Drawn(canvas) : undefined;
   const segments = new Segments(node, first, upright, () => {
     lay();
@@ -233,6 +249,7 @@ function begin(node: HTMLElement, spec: Meter, scope: Scope, hasLevels: boolean,
   const stop = scope.add((look: Look) => {
     look.own(CALM);
     const { value, isOld } = read(look);
+    if (upright && spec.wide !== undefined) widen(look);
     const isOther = dress(look);
     lay();
     const calm = isCalm();

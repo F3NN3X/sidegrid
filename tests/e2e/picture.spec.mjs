@@ -56,6 +56,47 @@ test("every widget has room for what it shows, from its least size on", async ({
   expect(failed).toEqual([]);
 });
 
+test("the width of a channel is that of its meter, and never more than there is", async ({ page }) => {
+  /** The meters, each with the room it has, at this width of a channel. */
+  const metersAt = async (widget, wide, size, more) => {
+    const settings = encodeURIComponent(JSON.stringify({ view: "strips", wide, ...more }));
+    await drawn(
+      page,
+      `${widget}-${wide}`,
+      `widget=sidegrid/${widget}&samples=usual&sizes=${size}&settings=${settings}`,
+    );
+    return page.locator(".meter[data-upright]").evaluateAll((all) =>
+      all.map((meter) => {
+        const [own, row] = [meter, meter.parentElement].map((node) => node.getBoundingClientRect());
+        return { width: own.width, isInside: own.left >= row.left - 0.5 && own.right <= row.right + 0.5 };
+      }),
+    );
+  };
+  for (const widget of ["mix", "volumes"])
+    for (const more of [{ faders: false }, {}]) {
+      const widths = [];
+      for (const wide of [48, 58, 80, 140]) {
+        const all = await metersAt(widget, wide, "900x300", more);
+        expect(all.length).toBeGreaterThan(0);
+        expect(all.every(({ isInside }) => isInside)).toBe(true);
+        widths.push(all[0].width);
+        const narrow = await metersAt(widget, wide, "240x300", more);
+        expect(narrow.every(({ isInside }) => isInside)).toBe(true);
+      }
+      for (const [i, width] of widths.slice(1).entries()) expect(width).toBeGreaterThan(widths[i] + 3);
+    }
+  // With numbers on both, there is little to share.
+  for (const [wide, numbers, size] of [
+    [48, false, "480x300"],
+    [60, true, "360x400"],
+    [70, true, "360x400"],
+  ]) {
+    const settings = encodeURIComponent(JSON.stringify({ view: "strips", axis: true, numbers, wide }));
+    const query = `widget=sidegrid/mix&samples=usual&sizes=${size}&settings=${settings}`;
+    expect(await wrong(page, `mix-numbers-${wide}`, query)).toEqual([]);
+  }
+});
+
 /** The themes the checker is tried on, as their packages have them. */
 const THEMES = ["f3nn3x.cyberspec/cyberspec", "f3nn3x.anime/anime"];
 /** The screens that a new one can be made from. */

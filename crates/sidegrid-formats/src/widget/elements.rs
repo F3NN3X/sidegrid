@@ -327,7 +327,9 @@ impl Check<'_> {
 
     /// How a meter or a spectrum follows the sound: numbers, a switch and a word, each of which can be a setting too.
     fn sound(&mut self, kind: &str, object: &Object, at: &str) {
-        for key in ["min", "max", "bands", "tilt", "rise", "fall", "gain"] {
+        for key in [
+            "min", "max", "bands", "tilt", "rise", "fall", "gain", "wide",
+        ] {
             if let Some(name) = object.get(key).and_then(Value::as_str) {
                 self.number_name(name, &join(at, key));
             }

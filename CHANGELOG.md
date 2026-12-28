@@ -1,5 +1,10 @@
 # What is new in Sidegrid
 
+## Next
+
+- "Width of a channel" in the upright mixers, Wave Link mixer and Volumes, makes the sound level wider or narrower at every step, as far as its channel has room. Before, it did nothing on a card with room to spare. At 58, where it starts, all is as it was. The preset "Mixer desk" has 104, so its sound level is wider now on a wide card.
+- Whoever makes widgets: an upright `meter` can have a `wide`. 58 is its usual width.
+
 ## 2026.1228.2-beta.1, 28 December 2026
 
 - Now playing has a switch "Track bar", in every preset. Off, the bar and the times are gone and the rest has their room. The moving sound stays.
