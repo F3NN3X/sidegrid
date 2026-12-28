@@ -24,12 +24,12 @@ export function wordsOf({ kind, say, port, program, folder }: Told): Words {
       return say.startsWith("Windows")
         ? {
             title: "Windows reserved Sidegrid's port",
-            what: `Your displays and Sidegrid's windows reach it by port ${port}, and Windows doesn't give that one out now.`,
+            what: `Your displays and Sidegrid's windows reach it by port ${port}, and Windows isn't making that port available now.`,
             helps: "Select a different port or restart this PC and try again.",
           }
         : {
             title: "Port in use by another app",
-            what: `Your displays and Sidegrid's windows reach it by port ${port}, and ${program ?? "another program"} has that one now.`,
+            what: `Your displays and Sidegrid's windows reach it by port ${port}, and ${program ?? "another program"} is using that port now.`,
             helps: `Close ${program ?? "that program"} and try again. Or take another port, if you need both.`,
           };
     case "missing":
@@ -47,7 +47,7 @@ export function wordsOf({ kind, say, port, program, folder }: Told): Words {
     case "window":
       return {
         title: "Sidegrid's windows can't be shown",
-        what: `${sentence(say)} Your displays go on: this is only about the windows on this PC.`,
+        what: `${sentence(say)} Your displays keep working: this only affects windows on this PC.`,
         helps: "Try again. If that doesn't help, restart the PC: Windows may be updating that engine right now.",
       };
     case "ends":

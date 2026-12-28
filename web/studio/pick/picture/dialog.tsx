@@ -135,7 +135,7 @@ export function PictureDialog({ title, value, takes, size, onUse, onClose, child
           {from === "pc" && (
             <div className={styles.drop}>
               <Icon name="upload" />
-              <p>{`Drop a picture${hasVideo ? " or a video" : ""} here. It goes into your library, as large as the display needs it.`}</p>
+              <p>{`Drop a picture${hasVideo ? " or a video" : ""} here. It is added to your library at the size your display needs.`}</p>
               <Button disabled={isBusy} onClick={() => input.current?.click()}>
                 Choose a file
               </Button>
@@ -171,7 +171,7 @@ export function PictureDialog({ title, value, takes, size, onUse, onClose, child
           {from === "address" && !isEditor && (
             <Field
               label="Picture URL"
-              hint="It starts with https://. Sidegrid fetches it and keeps it, so a display never goes there. It is seen once it is used."
+              hint="It starts with https://. Sidegrid fetches it and keeps it, so displays never contact that site. It appears once it is used."
             >
               <Text
                 type="url"

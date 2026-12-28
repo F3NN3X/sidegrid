@@ -144,8 +144,8 @@ export function OnMonitor({ file, own, onClose, onDone }: Props) {
       )}
       {isUnknown && !isTaken && !none && (
         <Note kind="status">
-          Rust Panel doesn't answer, so it isn't known whether it shows something on this monitor. A window here and its
-          panel would lie over each other. If this stays, close Rust Panel and start it again.
+          Rust Panel isn't responding, so Sidegrid can't tell whether it shows something on this monitor. A window here
+          and its panel would lie over each other. If this stays, close Rust Panel and start it again.
         </Note>
       )}
       {theirs && !isTaken && !none && (

@@ -44,7 +44,7 @@ export function MineList({ files, why, chosen, onChoose }: Props) {
     next?.click();
   };
   if (why) return <p role="alert">{why}</p>;
-  if (!files) return <p>One moment.</p>;
+  if (!files) return <p>Loading…</p>;
   if (files.length === 0) return <p>Add a picture from this PC to get started.</p>;
   return (
     <>

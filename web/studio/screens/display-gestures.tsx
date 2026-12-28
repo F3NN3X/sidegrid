@@ -52,7 +52,8 @@ function Ways({ own, file, pages }: Props) {
     <FormProvider card={NO_CARD} widget={undefined} drawn={drawn} pages={pages}>
       <Note>
         <p>
-          What lies under the fingers isn't pressed. On a list they scroll it instead, and two on a slider move that.
+          Gestures don't press what is under your fingers. On a list they scroll it, and on a slider two fingers move
+          it.
         </p>
         <p>
           Two fingers to the left or right turn the page, as before. Where Windows handles the touch, it can keep three

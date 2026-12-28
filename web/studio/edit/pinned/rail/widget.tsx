@@ -65,7 +65,9 @@ export function ChooseWidget(props: { edit: Editing; onChoose: (item: RailWidget
   const worn = useMemo(() => wornOn({ screen, page }), [screen, page]);
   return (
     <Dialog title="A widget for the rail" onClose={onClose}>
-      <p className={styles.about}>It is as wide as the rail, so take one that says little, such as one value.</p>
+      <p className={styles.about}>
+        It is as wide as the rail, so choose one that shows little, such as a single value.
+      </p>
       <div className={styles.shelf}>
         <Shelf
           {...{ around, worn, widgets, asked }}

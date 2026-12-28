@@ -111,8 +111,8 @@ export function GiveBack({ display, touchscreen, file, onClose }: Props) {
         {went === "done" && <p role="status">Windows has {name} again.</p>}
         {went === "goes-on" && (
           <p role="status">
-            Windows is still at it, after three minutes. It goes on by itself, also when you close this, and can't be
-            started a second time meanwhile. How it went, you see{" "}
+            Windows is still working after three minutes. It will continue by itself, even if you close this, and you
+            can't start it again meanwhile. The result appears{" "}
             {display === undefined ? "in the list" : "at the display"} under Touch.
           </p>
         )}

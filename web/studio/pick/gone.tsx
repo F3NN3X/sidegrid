@@ -31,8 +31,8 @@ export function GoneValue({ name }: { name: string }) {
     <Note>
       <p>
         {gone.isMissing
-          ? `This value is from the package ${gone.id}, which isn't installed. What is asked of it is kept.`
-          : `This value is from the package ${gone.id}, which can't be used now. What is asked of it is kept.`}
+          ? `This value is from the package ${gone.id}, which isn't installed. Its settings are kept.`
+          : `This value is from the package ${gone.id}, which can't be used now. Its settings are kept.`}
       </p>
       <ToPackage name={name} />
     </Note>

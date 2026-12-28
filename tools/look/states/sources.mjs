@@ -516,7 +516,7 @@ export const states = [
     until: text("Not connected yet"),
     act: async (p) => {
       await button(p, "OBS Studio").click();
-      await p.getByLabel("Address").fill("http://127.0.0.1:4456");
+      await p.getByRole("textbox", { name: "Address" }).fill("http://127.0.0.1:4456");
       await button(p, "Steam").click();
       await p.getByRole("dialog").waitFor();
     },

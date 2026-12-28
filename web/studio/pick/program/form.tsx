@@ -108,7 +108,7 @@ export function ProgramForm({ own, from, onAllowed, onClose }: Props) {
         <Exact run={run} with={given} />
         <small className={styles.none}>
           No display can change any of it.
-          {own && " What you allowed before doesn't count for this any more, and the keys that have it start this."}
+          {own && " Your earlier permission no longer applies, and the keys that use it will start this program."}
         </small>
         {why && <Note kind="alert">{why}</Note>}
       </Dialog>

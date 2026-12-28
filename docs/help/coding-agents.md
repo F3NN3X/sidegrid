@@ -33,7 +33,7 @@ Each file is copied before InfoPanel Studio's lines are removed. **Going back to
 
 1. Close the agent.
 2. Copy the file, and name the copy `settings.json` for Claude Code or `hooks.json` for Codex.
-3. Put it in the place of the agent's own file. What was changed there since then is lost.
+3. Put it in the place of the agent's own file. Later changes to that file will be lost.
 
 ## Copies of the settings
 

@@ -234,7 +234,7 @@ const WRONG = {
   points: "Calibration failed. Repeat all four taps.",
   held: "Tap the button briefly, then lift your finger.",
   heldOnPage:
-    "It came down on the button and didn't press it. Tap it shortly. In Rust Panel, Interactive has to be on.",
+    "The touch reached the button but didn't select it. Tap briefly, and check that Interactive is on in Rust Panel.",
   missed: "Touch missed the button. If this continues, recalibrate using four circles.",
 };
 
@@ -359,7 +359,7 @@ export function shown(
     // Another name: nothing is there to touch, so a touch right after it is back counts for nothing.
     return { ...base, step: `${name} ${state}`, say: howIs({ state, why }) as string, about };
   }
-  const nth = (count: number) => `${took.length + 1} of ${count}. ${said ?? "One finger, and lift it again."}`;
+  const nth = (count: number) => `${took.length + 1} of ${count}. ${said ?? "Tap with one finger, then lift it."}`;
   switch (step) {
     case "windows":
       return {

@@ -148,7 +148,7 @@ export function ResizeScreen({ id, widgets, shownOn, first, onClose, onDone }: P
           <p>
             {how === "keep"
               ? "Keeps widgets in the same cells and scales the cells to fit."
-              : "They get new places and sizes where the new shape asks for it, and none is left out."}
+              : "They are moved and resized as the new shape needs, and none are removed."}
           </p>
         </div>
         {said && <Note kind="alert">{said}</Note>}
@@ -166,7 +166,7 @@ export function ResizeScreen({ id, widgets, shownOn, first, onClose, onDone }: P
             )}
             {isSplit && shownOn.length > 0 && (
               <Note>
-                A display that is kept on one page, or can't turn pages, doesn't come to the new ones by itself.
+                A display that is locked to one page, or can't change pages, won't show the new ones automatically.
               </Note>
             )}
             <ul className={high > wide ? `${styles.after} ${styles.upright}` : styles.after}>

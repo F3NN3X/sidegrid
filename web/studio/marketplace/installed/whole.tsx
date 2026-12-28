@@ -187,7 +187,7 @@ export function useWhole({
       {own.inside && <Inside inside={own.inside} />}
       {lacks.map(({ id, title, version, state }) => (
         <Note key={id}>
-          <p>{`It needs ${title} ${version} or newer, ${LACKS[state as keyof typeof LACKS]}. Until then what it uses of it is empty.`}</p>
+          <p>{`It needs ${title} ${version} or newer, ${LACKS[state as keyof typeof LACKS]}. Until then, the parts that use it stay empty.`}</p>
           {title !== id && <small>{id}</small>}
         </Note>
       ))}

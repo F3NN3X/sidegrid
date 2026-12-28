@@ -67,8 +67,8 @@ export function Facts({ font: { id, title, about } }: { font: OwnFont }) {
 function Licence({ about: { licence, by, free, faces } }: Pick<OwnFont, "about">) {
   const stays =
     faces.length > 1
-      ? "A weight stays here when you export what uses it, if its own licence doesn't say that others may have it."
-      : "So it stays here when you export what uses it, as nobody knows if others may have it.";
+      ? "A weight isn't included when you export what uses it, unless its licence says that others may have it."
+      : "So it isn't included when you export what uses it, as it isn't known whether others may have it.";
   return (
     <p>
       <small>

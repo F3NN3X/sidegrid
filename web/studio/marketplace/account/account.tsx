@@ -97,15 +97,15 @@ export function AccountDialog({ account, wanted, packages, onGet, onShow, onClos
           <p role="status">You are signed in on this PC.</p>
           {!wanted && now.library && (
             <p>
-              Sidegrid sees what you bought, your favourites and your downloads. What you install while you are signed
-              in is added to your downloads on Themely.
+              Sidegrid can see your purchases, favourites and downloads. What you install while you are signed in is
+              added to your downloads on Themely.
             </p>
           )}
           {!wanted && now.noLibrary && (
             <>
               <p>
-                Sidegrid sees what you bought. You signed in before it could ask for your favourites and downloads too:
-                sign in again to have them here.
+                Sidegrid can see your purchases. You signed in before it could also ask for your favourites and
+                downloads: sign in again to have them here.
               </p>
               <div>
                 <Button disabled={isBusy} onClick={begin}>
@@ -130,7 +130,7 @@ export function AccountDialog({ account, wanted, packages, onGet, onShow, onClos
         <>
           <p role="status">Signed out on this PC. Installed packages still work.</p>
           <p>
-            On Themely, Sidegrid is still among your connected apps. You can take it away there, under Account settings,
+            On Themely, Sidegrid is still among your connected apps. You can remove it there, under Account settings,
             Security, Connected apps.
           </p>
           <a href={APPS} target="_blank" rel="noreferrer">

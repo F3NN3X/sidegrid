@@ -301,7 +301,7 @@ export const states = [
     name: "icons-own",
     async open(p) {
       await iconOf(p).click();
-      await p.getByRole("radio", { name: "My widgets" }).click();
+      await p.getByRole("radio", { name: "Yours" }).click();
       await p.waitForFunction(() => document.querySelectorAll("[role=option] img").length > 5);
     },
   }),

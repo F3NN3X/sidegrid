@@ -383,7 +383,7 @@ export const states = [
       "/api/parts": (parts) => ({
         ...parts,
         screens: parts.screens.map((one) =>
-          one.name === "mine/look-hall" ? { ...one, doc: hall({ "text-text": "Good morning" }) } : one,
+          one.name === "mine/look-hall" ? { ...one, doc: hall({ text: "Good morning" }) } : one,
         ),
       }),
     },

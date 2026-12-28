@@ -160,7 +160,7 @@ const seesInstead = async (p) => {
     const [now, since] = [Date.now, Date.now()];
     Date.now = () => since + (now() - since) * 4;
   });
-  await p.getByRole("button", { name: /^Use it for/ }).waitFor({ timeout: 40_000 });
+  await p.getByRole("button", { name: /^(Use it for|Use this monitor)/ }).waitFor({ timeout: 40_000 });
 };
 /** Another display has the monitor of the first one, and stands before it. */
 const twoOnOne = (() => {
@@ -366,7 +366,7 @@ export const states = [
     ...{ name: `instead-${step}`, at: "screens", answers: isInstead, until, open },
     act: async (p) => {
       await seesInstead(p);
-      await p.getByRole("button", { name: /^Use it for/ }).click();
+      await p.getByRole("button", { name: /^(Use it for|Use this monitor)/ }).click();
       if (step === "touch") await p.getByRole("dialog").getByRole("button", { name: "Not now" }).click();
       await p
         .getByRole("dialog")

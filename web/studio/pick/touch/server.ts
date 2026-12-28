@@ -108,7 +108,7 @@ export function give(file: Doc<Displays>, id: string, panel: TouchPanel, takes: 
 
 /** What it costs another display that this one gets a place. */
 export const goes = (title: string) =>
-  `“${title}” had another touchscreen in that socket. What was set up for it there goes with this.`;
+  `“${title}” used another touchscreen on that port. Its setup for that touchscreen will be removed.`;
 
 /** No display has this touchscreen any more. Whether that is saved. */
 export async function takeOff(file: Doc<Displays>, touchscreen: Touchscreen): Promise<boolean> {

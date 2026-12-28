@@ -634,7 +634,7 @@ function Whole(props: Props & { box: RefObject<HTMLDivElement | null> }) {
       {isOne && (
         <div className={styles.add}>
           <ValueButton
-            label="And another one"
+            label="Add another condition"
             chosen=""
             onChoose={(next) => {
               focusAdded(0);

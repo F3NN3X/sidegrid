@@ -309,7 +309,7 @@ test("a gauge is made from nothing, put on a page, and its card chooses what it 
     { "if-match": headers.get("etag") },
   );
   await studio.getByRole("button", { name: "View file" }).click();
-  await expect(studio.getByText("The file was changed meanwhile")).toBeVisible();
+  await expect(studio.getByText("The file changed here or in another window")).toBeVisible();
   expect(await file.inputValue()).toContain('"title": "Boiler"');
   expect(await own()).toEqual({ ...before, about: "Theirs" });
   // Put right, it goes in beside that, and is one step to undo.
@@ -328,7 +328,7 @@ test("a gauge is made from nothing, put on a page, and its card chooses what it 
     { ...before, about: "Others", icon: "gpu" },
     { "if-match": answer.headers.get("etag") },
   );
-  await expect(studio.getByText("The file was changed meanwhile")).toBeVisible();
+  await expect(studio.getByText("The file changed here or in another window")).toBeVisible();
   await studio.keyboard.press("Control+s");
   await studio.getByRole("button", { name: "Overwrite" }).click();
   // Only that place: what else they changed stays.

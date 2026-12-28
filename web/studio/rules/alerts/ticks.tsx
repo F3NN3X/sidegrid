@@ -13,7 +13,7 @@ interface Props {
 /** Several of many. What is chosen and isn't among them any more is there too, so it can be taken away. */
 export function Ticks({ label, items, chosen, keepsOne, onChange }: Props) {
   const gone = chosen.filter((id) => !items.some((one) => one.id === id));
-  const all = [...gone.map((id) => ({ id, title: id, about: "isn't there now" })), ...items];
+  const all = [...gone.map((id) => ({ id, title: id, about: "isn't available now" })), ...items];
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset has its name in itself.
     <div role="group" aria-label={label} className={styles.ticks}>

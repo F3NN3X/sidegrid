@@ -203,7 +203,7 @@ export const states = [
       await button(p, "Add a part").click();
     },
   }),
-  at("look", { act: to("Appearance") }),
+  at("look", { act: to("How it looks") }),
   at("look-each", { act: unfold("Appearance settings") }),
   of("values", "values", {
     answers: one,

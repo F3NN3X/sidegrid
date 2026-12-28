@@ -147,7 +147,7 @@ function Question({ work, around, asked, onClose }: QuestionProps) {
       ))}
       {lost.length > 0 && (
         <Note>
-          <p>{`Cards on ${losersInWords(lost)} have chosen something that goes with this. They show it as it comes then, and ${other} here doesn't bring back what they chose.`}</p>
+          <p>{`Cards on ${losersInWords(lost)} use a choice that depends on this. They will show the default, and ${other} here won't restore their choice.`}</p>
         </Note>
       )}
       {isAway && <Note kind="alert">{IS_AWAY}</Note>}

@@ -74,9 +74,7 @@ export function KeyFields({ item, setOne }: { item: RailKey; setOne: SetOne<Rail
       </Line>
       <Line
         label="Half width"
-        hint={
-          half && "Two of them stand side by side. On a rail narrower than about 100 px they stand under each other."
-        }
+        hint={half && "Two fit side by side. On a rail narrower than about 100 px, they are stacked."}
       >
         <Switch
           checked={half}

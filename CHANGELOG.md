@@ -12,9 +12,12 @@
 - If Sidegrid is already running as administrator, starting it again without administrator rights now explains what to do instead of starting a second copy. The installer explains it too.
 - Updates no longer fail because a new program file is in use right after installation.
 - If a failed update can't restore every program file, Sidegrid restores the others and tries the remaining ones at each start.
+- Help now explains what to do if an InfoPanel Studio before 1.4.0-beta.9 is installed. It stays beside Sidegrid and uses the same port, so turn off its start at login and quit it.
+- Help lists more InfoPanel Studio features that Sidegrid doesn't have, and what unpaired devices can see on your network.
 - Widget authors can read `heart.rate`, `heart.lowest`, `heart.average`, `heart.highest` and `heart.connected`, and use the unit `bpm`.
 - Widget authors can set a widget's `shape`, give a `row` or `col` a `tile` with its own frame, corners, gloss and press effect, and use a value for the `gap` of a `repeat`.
 - Small cards show their text in full in themes with wide letters: **On air** with its status light, **Game news**, **Agenda** and the departure board of **Day planner**. The least important part makes room.
+- `sidegrid check` warns when a field in a list has a `short` name. Alerts use the row name instead.
 
 ## 2026.1228.3-beta.1, 28 December 2026
 

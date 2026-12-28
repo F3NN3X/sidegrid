@@ -67,7 +67,7 @@ const typed = async (p, width, height) => {
   await p.getByRole("menuitemradio", { name: "Custom size…" }).click();
   await p.getByLabel("Width (px)").fill(String(width));
   await p.getByLabel("Height (px)").fill(String(height));
-  await button(p, "Show it").click();
+  await p.getByRole("dialog").getByRole("button", { name: "Preview", exact: true }).click();
   await settle(p);
 };
 const preview = async (p) => {
@@ -145,7 +145,7 @@ export const states = [
   }),
   state("preview-upright", {
     async act(p) {
-      await pick(p, SIZE, /^Upright/);
+      await pick(p, SIZE, /^Portrait/);
       await preview(p);
     },
   }),

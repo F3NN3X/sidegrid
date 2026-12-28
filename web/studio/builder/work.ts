@@ -36,7 +36,7 @@ export interface Work {
   canRedo: boolean;
 }
 
-export const IS_GONE = "What you changed was taken away or changed somewhere else, so your change to it is gone.";
+export const IS_GONE = "The item was removed or changed somewhere else, so your change to it was lost.";
 
 /** Does that, or says that it can't be done. Whether it was. What waits and finds no place later the document says itself. */
 export function changePart(work: Work, at: string, to: (spec: Spec) => Spec | undefined, how?: How) {

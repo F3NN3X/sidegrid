@@ -195,7 +195,7 @@ function Filled({ kept, onDone }: { kept: WireRustPanel; onDone: () => void }) {
           {where === "far" && pairs && settings.doc && (
             <Field
               label="Code"
-              hint="Six letters that Rust Panel shows on the other PC: in its settings, Data API, press “Let a PC in”. It is good for five minutes and once."
+              hint="The six-letter code from Rust Panel on the other PC: in its settings, open Data API and select “Let a PC in”. It works once, for five minutes."
             >
               <Text name="code" maxLength={20} />
             </Field>

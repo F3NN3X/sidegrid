@@ -72,7 +72,7 @@ export function WordLine({ id, needs, start, isFixed = false, lists = [], value,
   const label = inWords(id);
   const isOther = needs && value !== undefined && typeOf(value) !== needs.type;
   if (!needs || (isKept && !isRow(value, lists)) || isOther) {
-    const why = needs || isFixed ? "" : ", which nothing asks for any more";
+    const why = needs || isFixed ? "" : ", which is no longer used";
     return (
       <Line label={label} isTall hint={needs?.about}>
         <Kept

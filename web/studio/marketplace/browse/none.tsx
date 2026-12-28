@@ -10,7 +10,7 @@ const WORDS: Record<Own, { icon: IconName; are: string; none: string; how: strin
     icon: "heart",
     are: "your favourites",
     none: "No favourites yet",
-    how: "Press the heart of a package on its page on Themely, and it is here the next time you look.",
+    how: "Select the heart on a package's page on Themely. It will appear here the next time you open this.",
     gone: "None of your favourites is on Themely now",
   },
   downloads: {
