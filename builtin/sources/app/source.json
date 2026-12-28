@@ -19,6 +19,19 @@
       "type": "time",
       "label": "When the screen was saved last"
     },
+    "countdown.next": {
+      "type": "text",
+      "label": "Next countdown on the screen"
+    },
+    "countdown.next.at": {
+      "type": "time",
+      "format": "until",
+      "label": "When the next countdown is over"
+    },
+    "countdown.over": {
+      "type": "text",
+      "label": "Countdown that is just over"
+    },
     "source.back": {
       "type": "text",
       "label": "The source that answers again"

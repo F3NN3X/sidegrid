@@ -1,5 +1,6 @@
 //! What the logic is made of, from the files: the displays, the alerts, and the screens that are shown, each with what it takes to
 //! draw it and what a display that shows it may see. It is read when it was saved, and looked at now and then for a change by hand.
+use super::countdowns::{self, Countdown};
 use crate::displays::Displays;
 use crate::displays::may::May;
 use crate::store::{Doc, Kind, Refused, Store, disk};
@@ -49,6 +50,7 @@ pub struct Screen {
     pub pages: Vec<Page>,
     pub rules: Vec<Rule>,
     pub island: Option<Island>,
+    pub countdowns: Vec<Countdown>,
     /// The rules of its pages and its island that ask for what only a page knows. They are off.
     undecided: Vec<String>,
     stamps: Stamps,
@@ -123,10 +125,20 @@ fn text(value: &Value, key: &str) -> String {
     value[key].as_str().unwrap_or_default().to_string()
 }
 
+/// What a rule or an alert asks for that nothing can be decided by, as the log says it.
+const ONLY_A_PAGE: &str = "something that only a page knows";
+const ONLY_A_SCREEN: &str = "a countdown, which each screen has its own of";
+
 /// Whether a condition asks for what only a page knows: the readings that are kept, or what its display does. Those are not looked up
 /// here, so nothing can be decided by them.
 pub(super) fn is_undecided(condition: &Condition) -> bool {
     names_in(condition).iter().any(|name| only_on_a_page(name))
+}
+
+/// Whether it asks for what a screen counts to: that is another on each display, and an alert is of none.
+pub(super) fn counts_down(condition: &Condition) -> bool {
+    let names = names_in(condition);
+    names.iter().any(|name| name.starts_with(countdowns::FRONT))
 }
 
 /// Why these packages can't be used, as `WireOwnScreen` has it.
@@ -224,6 +236,7 @@ fn read(store: &Store, name: &str, values: &Values) -> Result<Option<Screen>, Re
         pages: pages.map(one).collect(),
         rules,
         island,
+        countdowns: countdowns::of(&shown),
         undecided,
         stamps: stamps(store.root(), name, &shown),
         scripts,
@@ -335,7 +348,7 @@ pub struct Files {
     displays: Arc<Displays>,
     alerts_version: Option<Option<String>>,
     /// The alerts that ask for what only a page knows. They are off.
-    undecided: Vec<String>,
+    undecided: Vec<(String, &'static str)>,
     /// The alerts and rules it has said that of.
     said: BTreeSet<String>,
     /// The user's screens that can be shown, and those that come with Sidegrid and its packages.
@@ -454,17 +467,16 @@ impl Files {
         let screens = self.found.screens.values();
         let of_one = |s: &Arc<Screen>| {
             let rules = s.undecided.iter();
-            let rules = rules.map(|id| format!("the rule \"{id}\" of {}", s.name));
+            let rules = rules.map(|id| (format!("the rule \"{id}\" of {}", s.name), ONLY_A_PAGE));
             rules.collect::<Vec<_>>()
         };
         let mut all: Vec<_> = screens.flat_map(of_one).collect();
         let alerts = self.undecided.iter();
-        all.extend(alerts.map(|id| format!("the alert \"{id}\"")));
-        for of in all {
-            if self.said.insert(of.clone()) {
-                crate::log::say(&format!(
-                    "{of} asks for something that only a page knows, so it never holds"
-                ));
+        all.extend(alerts.map(|(id, why)| (format!("the alert \"{id}\""), *why)));
+        for (of, why) in all {
+            let line = format!("{of} asks for {why}, so it never holds");
+            if self.said.insert(line.clone()) {
+                crate::log::say(&line);
             }
         }
     }
@@ -501,10 +513,16 @@ impl Files {
         if let Ok(mut alerts) = serde_json::from_slice::<Alerts>(&found.json) {
             self.undecided.clear();
             for alert in &mut alerts.alerts {
-                if alert.when.iter().chain(&alert.until).any(is_undecided) {
-                    alert.off = Some(true);
-                    self.undecided.push(alert.id.to_string());
-                }
+                let mut asks = alert.when.iter().chain(&alert.until);
+                let why = if asks.clone().any(is_undecided) {
+                    ONLY_A_PAGE
+                } else if asks.any(counts_down) {
+                    ONLY_A_SCREEN
+                } else {
+                    continue;
+                };
+                alert.off = Some(true);
+                self.undecided.push((alert.id.to_string(), why));
             }
             self.found.alerts = Arc::new(alerts);
             self.alerts_version = Some(found.version);

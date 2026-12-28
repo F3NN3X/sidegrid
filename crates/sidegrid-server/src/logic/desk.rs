@@ -5,6 +5,7 @@ use super::brain::{Act, No};
 use super::files::{Found, Gestures, Screen};
 use super::locks::Pages as Locked;
 use super::look::View;
+use super::time::Time;
 use super::tried::Tried;
 use crate::displays::may::May;
 use crate::values::known::Known;
@@ -429,10 +430,10 @@ impl Desk {
     }
 
     /// `known`: its rules count from now on, whatever they waited for.
-    pub fn end_wait(&mut self, known: &Known, now: u64) {
-        self.touched = now;
-        let own = self.own_values();
-        self.pages.end_wait(now, &View { known, own });
+    pub fn end_wait(&mut self, known: &Known, time: Time) {
+        self.touched = time.now;
+        let (own, _) = self.own_values(time);
+        self.pages.end_wait(time.now, &View { known, own });
     }
 
     pub fn lock(&mut self, now: u64) {

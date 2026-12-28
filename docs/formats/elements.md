@@ -121,6 +121,7 @@ What an element that holds others may have.
 | `align` | `start`, `center` or `end` | Across the direction they lie in. | no |
 | `justify` | `start`, `center`, `end` or `between` | Along the direction they lie in. | no |
 | `box` | `tile` or `plain` or [ValueName](README.md#valuename) | A surface of its own. plain shows it only while it has a state, such as today in a month. A value that holds another word than these is no surface. | no |
+| `tile` | [TileLook](widget.md#tilelook) | How its tile differs from those of the theme. It needs a box. | no |
 | `tint` | [ValueName](README.md#valuename) | A colour from the data for the tile, such as a team's, or, from a setting, a number from 1 to 6 for one of the theme's six. Without a box what is in it takes the colour, and nothing is behind it. | no |
 | `backdrop` | [Backdrop](widget.md#backdrop) | A picture from the data, behind what is in it. | no |
 
@@ -486,7 +487,7 @@ It starts with the word `repeat`.
 | `across` | whole number (1 to 24), `auto` or `all` or [ValueName](README.md#valuename) | How many side by side. auto fits as many as wide allows, all puts them on one line. Left out, they lie below each other. | no |
 | `fill` | `true` or `false` | Shares all the height there is. | no |
 | `aligned` | `true` or `false` | With fill: the first part of each item, such as a ring, is as high as that of those beside it, and what follows begins on the same line. as is a column of two parts then, or of such a column for each kind of item. A column with one part has the room of both. | no |
-| `gap` | number (0 to 40) | The space between them. | no |
+| `gap` | number (0 to 40) or [ValueName](README.md#valuename) | The space between them. | no |
 | `foot` | [SwitchOrName](README.md#switchorname) | The first item lies at the foot and the others above it, as in a chat whose newest message is sorted first. Only for items below each other. | no |
 | `wide` | number (8 to 1000) or [ValueName](README.md#valuename) | With auto or all: how wide each is at least, in px. | no |
 | `along` | [Id](README.md#id) | With lines: the field with a number that goes up from item to item, such as where each bar begins. | no |

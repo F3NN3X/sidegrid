@@ -2,6 +2,7 @@
 //! It looks when a value changes that something reads, when one of the machines asked for it, and when somebody did something.
 mod brain;
 mod carried;
+mod countdowns;
 mod desk;
 mod files;
 mod history;
@@ -21,7 +22,7 @@ mod tried;
 
 pub use brain::{Act, MOST_MUTED, No};
 pub use files::{SCRIPT, script, script_in, words};
-pub use judged::{judged, when_of};
+pub use judged::{judged, judged_alerts, when_of};
 pub use past::past;
 
 use crate::displays::Displays;

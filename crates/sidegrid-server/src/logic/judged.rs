@@ -1,6 +1,6 @@
 //! Rules and alerts as their file has them: whether each is true now. Also those of a screen that no display shows, and those that are
 //! off.
-use super::files::is_undecided;
+use super::files::{counts_down, is_undecided};
 use super::look::View;
 use crate::values::Values;
 use crate::values::known::Known;
@@ -68,4 +68,20 @@ pub fn judged(
         json!({ "holds": holds(when, &view, None), "lacks": lacks })
     };
     read.iter().map(one).collect()
+}
+
+/// The same of alerts, which also never hold when they ask for a countdown: `never` is `countdown` then.
+pub fn judged_alerts(
+    all: &[Value],
+    values: &Values,
+    when_of: impl Fn(&Value) -> Option<Vec<Condition>>,
+) -> Vec<Value> {
+    let mut told = judged(all, values, &when_of);
+    for (one, told) in all.iter().zip(&mut told) {
+        let counts = when_of(one).is_some_and(|asks| asks.iter().any(counts_down));
+        if counts && told["never"].is_null() {
+            *told = json!({ "holds": false, "never": "countdown" });
+        }
+    }
+    told
 }

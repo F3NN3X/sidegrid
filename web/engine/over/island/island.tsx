@@ -20,6 +20,7 @@ import { Mark } from "../../icons/mark";
 import { useRead } from "../../read";
 import type { Scope } from "../../scope";
 import { Dark } from "../../seen";
+import type { Look } from "../../values/readers";
 import { useAsk } from "../panels";
 import { type Reads, useOwnScope } from "../scope";
 import { useSeen } from "../seen";
@@ -194,7 +195,13 @@ export function Island({ spec, show: told, size, isCalm, isAway, ...reads }: Giv
   const motion = isDark || isCalm ? "none" : (spec.motion ?? "lively");
   const around = { node, spec, size, style, box: worn.box, on: worn.on, motion };
 
-  const words = show ? wordsOf(show.text, reads.known, reads.units, scope.source.clock.now()) : "";
+  const { known, units } = reads;
+  const readWords = useMemo(
+    // It asks for the time each second: how long until something goes on while nobody says anything new.
+    () => (look: Look) => (show ? wordsOf(show.text, known, units, look.now()) : ""),
+    [show, known, units],
+  );
+  const words = useRead(scope, readWords);
   const time = hasTime(spec) && <Time key="time" spec={spec} scope={scope} />;
   const all = (show?.waiting ?? 0) + 1;
   const what = show && about(show);

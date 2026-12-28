@@ -4,6 +4,7 @@ import { Element } from "../../element";
 import { roomOf } from "../../fit/rows";
 import type { Scope } from "../../scope";
 import { within } from "../../theme/paint";
+import type { Look } from "../../values/readers";
 import { mark } from "../../write";
 import { switchOf } from "../sound/given";
 import { Line } from "../text/text";
@@ -91,21 +92,32 @@ export function RepeatElement({ spec, scope }: { spec: Repeat; scope: Scope }) {
       const { gap, wide, across, foot } = spec;
       const put = (name: string, size: number | undefined) =>
         size === undefined ? node.style.removeProperty(name) : node.style.setProperty(name, `${size}px`);
-      put("--gap", gap);
+      const readGap = typeof gap === "string" ? scope.raw(gap) : undefined;
+      if (typeof gap !== "string") put("--gap", gap);
+      let gapHad: number | undefined;
+      const readsGap = (look: Look) => {
+        if (!readGap) return;
+        const now = within(readGap(look).value, 0, 40);
+        put("--gap", now);
+        if (gapHad !== undefined && gapHad !== now) scope.reshaped();
+        gapHad = now;
+      };
       const isNamed = typeof wide === "string";
       if (!isNamed) put("--wide", wide);
       if (foot !== undefined && across === undefined) {
         const isTurned = switchOf(scope, foot);
         return scope.add((look) => {
+          readsGap(look);
           if (mark(node, "data-foot", isTurned(look) ? "" : undefined)) scope.reshaped();
         });
       }
-      if (wayOf(across) !== "count" && !isNamed) return () => {};
+      if (wayOf(across) !== "count" && !isNamed && !readGap) return () => {};
       const readWide = isNamed ? scope.raw(wide) : undefined;
       let wideHad: number | undefined;
       const read = typeof across === "string" ? scope.value(across) : undefined;
       let had: number | undefined;
       return scope.add((look) => {
+        readsGap(look);
         if (readWide) {
           const now = within(readWide(look).value, 8, 1000);
           put("--wide", now);
