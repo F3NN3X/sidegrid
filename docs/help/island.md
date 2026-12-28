@@ -16,7 +16,7 @@ While something plays, the island shows the title. A tap opens it, with the cove
 1. Put the widget **Countdown** on the screen, and choose its date and time.
 2. Under **Ready to switch on**, switch on **Countdown**. **Countdown is over** is switched on with it.
 
-The island shows the name and the time left. Of several countdowns on the screen it shows the one that ends first. When it is over, the island says so once, for half a minute. Music, a timer and other rules above it are shown first: move it up to change that.
+The island shows the name and the time left. Of several countdowns on the screen it shows the one that ends first. When it is over, the island says so once, for half a minute. The date and time of any other widget on the screen counts too. The island goes by the clock of the PC, not that of the display. Music, a timer and other rules above it are shown first: move it up to change that.
 
 ## Where it is
 

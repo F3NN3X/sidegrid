@@ -2,7 +2,7 @@
 use super::answer::{Answer, Wrong, json};
 use super::{Shared, said};
 use crate::displays::Caller;
-use crate::logic::{self, Act, judged, when_of};
+use crate::logic::{self, Act, judged_alerts, when_of};
 use crate::store::{Doc, Kind};
 use axum::body::Bytes;
 use axum::extract::{Extension, Path, State};
@@ -22,7 +22,7 @@ pub async fn all(State(shared): App) -> Answer {
     let mut told = Vec::new();
     for (alert, mut one) in each
         .iter()
-        .zip(judged(each, &shared.values, when_of::<Alert>))
+        .zip(judged_alerts(each, &shared.values, when_of::<Alert>))
     {
         let Some(id) = alert["id"].as_str() else {
             continue;

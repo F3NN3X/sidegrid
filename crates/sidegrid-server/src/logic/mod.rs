@@ -22,7 +22,7 @@ mod tried;
 
 pub use brain::{Act, MOST_MUTED, No};
 pub use files::{SCRIPT, script, script_in, words};
-pub use judged::{judged, when_of};
+pub use judged::{judged, judged_alerts, when_of};
 pub use past::past;
 
 use crate::displays::Displays;

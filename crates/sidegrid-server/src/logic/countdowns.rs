@@ -21,11 +21,13 @@ pub fn of(shown: &Shown) -> Vec<Countdown> {
     let list = |value: &Value| value.as_array().cloned().unwrap_or_default();
     let doc = &shown.screen;
     let pages = list(&doc["pages"]).into_iter();
-    let pinned = list(&doc["pinned"]);
+    let is_on = |item: &&Value| item["off"] != true;
+    // What stands on a rail that is off isn't on the screen either.
+    let pinned: Vec<Value> = list(&doc["pinned"]).iter().filter(is_on).cloned().collect();
     let rails = pinned.iter().flat_map(|item| list(&item["rail"]));
     let cards = pages.flat_map(|page| list(&page["cards"])).chain(rails);
     let cards: Vec<Value> = cards.chain(pinned.iter().cloned()).collect();
-    let on = cards.iter().filter(|card| card["off"] != true);
+    let on = cards.iter().filter(is_on);
     on.flat_map(|card| {
         let widget = card["widget"].as_str().and_then(|n| shown.widgets.get(n));
         let settings = widget.map(|widget| list(&widget["settings"]));

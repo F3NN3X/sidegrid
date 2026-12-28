@@ -94,7 +94,11 @@
 [data-gloss="soft"]::after {
   opacity: 0.5;
 }
-/* A picture on a tile with corners of its own has them too, less what is between the two. */
+/* A picture on a tile with corners of its own has them too, less what is between the two. It is square then, or they would be beside it. */
+[data-inner] > .picture:not([data-shaped]) > .shown {
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+}
 [data-inner] > .picture .view {
   border-radius: var(--inner);
 }

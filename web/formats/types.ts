@@ -9053,9 +9053,9 @@ export interface WireAlertPast {
    */
   holds: boolean;
   /**
-   * Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true.
+   * Why it is never true. page: it asks for what only a display knows. countdown: it asks for a countdown, and each screen has its own. unread: it can't be read. Left out: it can be true.
    */
-  never?: "page" | "unread";
+  never?: "page" | "countdown" | "unread";
   /**
    * The values it asks for that nobody knows now. Left out: it is never true, or asks for none.
    */
@@ -9178,9 +9178,9 @@ export interface WireAlertStands {
    */
   holds: boolean;
   /**
-   * Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true.
+   * Why it is never true. page: it asks for what only a display knows. countdown: it asks for a countdown, and each screen has its own. unread: it can't be read. Left out: it can be true.
    */
-  never?: "page" | "unread";
+  never?: "page" | "countdown" | "unread";
   /**
    * The values it asks for that nobody knows now. Left out: it is never true, or asks for none.
    */

@@ -304,6 +304,11 @@ fn an_island_says_what_a_countdown_on_its_screen_says() {
         card("none", "None", ""),
         off,
     ]);
+    let rail_off = |id: &str| {
+        let mut on_it = card(id, id, &at(ends + 1800));
+        on_it.as_object_mut().expect("an object").remove("at");
+        json!({ "id": format!("rail-{id}"), "edge": "left", "size": 200, "rail": [on_it], "off": true })
+    };
     let rules = json!([
         { "id": "over", "title": "Over", "when": "countdown.over", "show": "{countdown.over}" },
         { "id": "next", "title": "Next", "when": "countdown.next", "show": "{countdown.next}" }
@@ -313,7 +318,8 @@ fn an_island_says_what_a_countdown_on_its_screen_says() {
         &json!({
             "format": 1, "title": "Desk", "size": { "width": 800, "height": 480 },
             "grid": { "columns": 4, "rows": 2 }, "theme": "sidegrid/classic",
-            "pages": [{ "id": "one", "title": "One", "cards": cards }], "island": { "rules": rules }
+            "pages": [{ "id": "one", "title": "One", "cards": cards }], "island": { "rules": rules },
+            "pinned": [rail_off("hidden")]
         }),
     );
     let mut desk = Desk::new(&world);
