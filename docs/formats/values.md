@@ -337,6 +337,18 @@ The game being played: frame rate, frame times and what holds it back.
 | `game.spread.1m` | Frame times of the last minute, sorted | list of items with from, share, state |
 | `game.spread.5m` | Frame times of the last 5 minutes, sorted | list of items with from, share, state |
 
+### Heart rate
+
+The heart rate from a Bluetooth strap or watch, from Rust Panel's Heart rate plugin. Sidegrid keeps no history of it.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `heart.rate` | Heart rate | number, bpm |
+| `heart.lowest` | Heart rate since it connected, lowest | number, bpm |
+| `heart.average` | Heart rate since it connected, average | number, bpm |
+| `heart.highest` | Heart rate since it connected, highest | number, bpm |
+| `heart.connected` | The strap or watch is connected | bool |
+
 ### Music
 
 What is playing, in whatever app plays it.

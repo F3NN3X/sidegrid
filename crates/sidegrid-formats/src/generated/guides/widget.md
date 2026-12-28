@@ -1316,7 +1316,7 @@ Text with values in braces: "{this.name}", "{item.at:ago}", "{this.used of this.
 
 The base unit of a number. Always this one, never a multiple: B/s and not KB/s, m and not km, Wh and not kWh. What is large or small is written in a unit that fits: 1500 m as 1.5 km, 0.4 m as 40 cm. B counts in thousands, iB in 1024. mm stays mm, as for rain.
 
-The words: `%`, `°C`, `W`, `V`, `A`, `Hz`, `rpm`, `fps`, `B`, `iB`, `B/s`, `bit/s`, `s`, `ms`, `m/s`, `m`, `mm`, `g`, `l`, `Wh`, `ppm`, `lx`, `hPa`, `usd`, `dB`.
+The words: `%`, `°C`, `W`, `V`, `A`, `Hz`, `rpm`, `bpm`, `fps`, `B`, `iB`, `B/s`, `bit/s`, `s`, `ms`, `m/s`, `m`, `mm`, `g`, `l`, `Wh`, `ppm`, `lx`, `hPa`, `usd`, `dB`.
 
 ### ValueFormat
 
@@ -1342,6 +1342,7 @@ A widget reads these by name.
 - **Clock**: `now`, `clock.minute`, `clock.day`, `clock.week`, `clock.year`, `calendar.days`, `calendar.weekdays`, `calendar.date`, `calendar.month`, `calendar.week`.
 - **Stream Deck**: `deck.connected`, `deck.decks`, `deck.*.name`, `deck.*.columns`, `deck.*.page`, `deck.*.pages`, `deck.*.keys`. Commands: `deck.press`, `deck.page`.
 - **Game**: `game.running`, `game.name`, `game.since`, `game.fps`, `game.fps.mean`, `game.fps.min`, `game.fps.max`, `game.low`, `game.worst`, `game.frametime`, `game.latency`, `game.api`, `game.resolution`, `game.limit`, `game.why`, `game.every`, `game.frames`, `game.spread`, `game.spread.10s`, `game.spread.1m`, `game.spread.5m`.
+- **Heart rate**: `heart.rate`, `heart.lowest`, `heart.average`, `heart.highest`, `heart.connected`.
 - **Music**: `media.title`, `media.artist`, `media.album`, `media.app`, `media.cover`, `media.tint`, `media.playing`, `media.length`, `media.position`. Commands: `media.play`, `media.next`, `media.back`, `media.seek`.
 - **Meld Studio**: `meld.connected`, `meld.streaming`, `meld.recording`, `meld.state`, `meld.since`, `meld.recording-since`, `meld.muted`, `meld.level`, `meld.scenes`. Commands: `meld.scene`, `meld.mic`, `meld.replay`, `meld.screenshot`, `meld.record`, `meld.stream`.
 - **OBS**: `obs.connected`, `obs.streaming`, `obs.recording`, `obs.state`, `obs.since`, `obs.recording-since`, `obs.bitrate`, `obs.fps`, `obs.dropped`, `obs.muted`, `obs.paused`, `obs.buffer`, `obs.level`, `obs.scenes`. Commands: `obs.scene`, `obs.mic`, `obs.replay`, `obs.record`, `obs.pause`, `obs.stream`.

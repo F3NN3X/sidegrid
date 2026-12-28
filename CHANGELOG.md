@@ -2,6 +2,8 @@
 
 ## Next
 
+- A new widget, Heart rate: your heart rate from a Bluetooth strap or watch, as a large number with a gauge, a graph and the lowest, average and highest. It needs Rust Panel and its Heart rate plugin. Sidegrid keeps no history of your heart rate: the graph starts when the card is first shown.
+- Whoever makes widgets: the same readings are `heart.rate`, `heart.lowest`, `heart.average`, `heart.highest` and `heart.connected`, and there is the unit `bpm`.
 - The island can show a countdown of its screen: its name and the time left. Switch on "Countdown" under Rules › Island. When it is over, the island says so once, for half a minute.
 - The widget Stream Deck has settings for its keys: frame, space between keys, corners, gloss and what a press looks like. As they start, the keys look as before.
 - Status bar has two more shapes: "Capsule", with round ends, and "Flush with the edge of the screen". Both are presets too.

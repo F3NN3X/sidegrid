@@ -7,6 +7,7 @@ mod batteries;
 mod frames;
 mod game;
 mod generic;
+mod heart;
 pub mod infopanel;
 mod pc;
 mod pictures;
@@ -121,7 +122,7 @@ impl Source for SensorApi {
 
     fn declares(&self) -> &'static [&'static str] {
         // People know it by the last one.
-        &["infopanel", "pc", "game", "batteries", "sensors"]
+        &["infopanel", "pc", "game", "batteries", "heart", "sensors"]
     }
 
     fn run<'a>(&'a self, context: &'a Context) -> Run<'a> {
@@ -245,6 +246,7 @@ impl SensorApi {
                             &unfit,
                         ));
                         readings.push(batteries::readings(&answer.sensors, &unfit));
+                        readings.extend(heart::readings(&answer.sensors));
                         context.publish(readings);
                         is_empty = answer.sensors.is_empty();
                         let now = if is_empty {
