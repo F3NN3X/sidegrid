@@ -176,7 +176,7 @@ function WholeRail({ edit, card }: { edit: Editing; card: Card }) {
         <Group>
           <Note>
             <p>
-              {`No page belongs with ${page.title}, so this rail isn't there now. To put one under it, go to that page and choose ${page.title} under Belongs to.`}
+              {`${page.title} is in no group, so this rail isn't there now. To make a group, pull a page onto another one in the row of pages, or choose Put in a group in its menu.`}
             </p>
           </Note>
         </Group>

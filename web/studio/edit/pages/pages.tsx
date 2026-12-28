@@ -1,6 +1,6 @@
 import { type KeyboardEvent, type MouseEvent, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { pageOver } from "../../../engine/grid/together.ts";
+import { pageOver, pagesUnder } from "../../../engine/grid/together.ts";
 import { drawIcon } from "../../../engine/icons/icon.tsx";
 import type { AnyIcon, Page, Screen } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
@@ -19,8 +19,13 @@ import { pagePart } from "../pinned/rail/changes.ts";
 import { Rename } from "../rename.tsx";
 import { placeOf } from "../several/menu.tsx";
 import { AllPages } from "./all.tsx";
-import { addPage, LONGEST_TITLE, MOST_PAGES, movePage, railPage, removePage, renamePage } from "./changes.ts";
+import { addPage, LONGEST_TITLE, listed, MOST_PAGES, movePage, railPage, removePage, renamePage } from "./changes.ts";
+import { ChoosePages } from "./choose.tsx";
+import { newInGroup, takeOutOf } from "./grouping.ts";
+import { isFirst, isGrouped, keysWith } from "./groups.ts";
+import { useKeysNote } from "./keys-note.tsx";
 import styles from "./pages.module.css";
+import { usePull } from "./pull.tsx";
 
 /** One by its name. A picture of the user's own isn't fetched for this. */
 function PageIcon({ icon }: { icon?: AnyIcon }) {
@@ -37,9 +42,13 @@ function PageIcon({ icon }: { icon?: AnyIcon }) {
 }
 
 /** What went with it, in words. */
-function wentWith(id: string, { rules = [] }: Screen): string {
-  const count = rules.filter((rule) => rule.page === id).length;
-  return count === 0 ? "" : count === 1 ? " with the rule that shows it" : ` with the ${count} rules that show it`;
+function wentWith(page: Page, { rules = [], pages }: Screen): string {
+  const count = rules.filter((rule) => rule.page === page.id).length;
+  const rule =
+    count === 0 ? "" : count === 1 ? " with the rule that shows it" : ` with the ${count} rules that show it`;
+  const under = pagesUnder(page, pages).length;
+  const left = under === 1 ? " The other page of its group stands" : ` The other ${under} pages of its group stand`;
+  return `${rule}.${under === 0 ? "" : `${left} by ${under === 1 ? "itself" : "themselves"} now.`}`;
 }
 
 /** What the canvas is about: one page, or what is there on all of them. */
@@ -63,9 +72,40 @@ export function Pages({ edit }: { edit: Editing }) {
     opener.current?.focus();
   }, []);
   useUncover(useCallback(() => setAll(false), []));
+  const pull = usePull(edit, tabs, { isRow: true });
+  const note = useKeysNote(edit, isAll);
+  /** The page whose group is being chosen. */
+  const [grouped, setGrouped] = useState<string>();
+  const asking = pages.find(({ id }) => id === grouped);
+  // One that comes into a group or out of it is drawn anew, so it loses the focus.
+  const outOf = (id: string) => {
+    if (takeOutOf(edit, [id])) next.current = id;
+  };
+  const over = pageOver(page, pages);
+  const canGroup = pages.length > 1;
+  const isFull = pages.length >= MOST_PAGES;
   const pageRail = railOf(screen);
   const hasRail = pageRail !== undefined && !pageRail.off;
   useOffers([
+    ...(canGroup
+      ? [
+          {
+            title: isGrouped(page, pages)
+              ? `Choose the pages of the group ${(over ?? page).title}`
+              : "Put this page in a group",
+            run: () => setGrouped(page.id),
+          },
+        ]
+      : []),
+    ...(isFull
+      ? []
+      : [
+          {
+            title: isGrouped(page, pages) ? "New page in this group" : `New page in a group with ${page.title}`,
+            run: () => newInGroup(edit, page),
+          },
+        ]),
+    ...(over ? [{ title: `Take ${page.title} out of the group ${over.title}`, run: () => outOf(page.id) }] : []),
     ...(hasRail ? [{ title: "Change the page rail", run: () => toPart(pageRail.id) }] : []),
     ...otherRailsOf(screen)
       .filter(({ off }) => !off)
@@ -127,12 +167,13 @@ export function Pages({ edit }: { edit: Editing }) {
     const made = file.state().doc?.pages.at(-1);
     if (made) show(made.id);
   };
-  const remove = ({ id, title }: Page) => {
+  const remove = (gone: Page) => {
+    const { id, title } = gone;
     const at = pages.findIndex((one) => one.id === id);
     const next = pages[at + 1] ?? pages[at - 1];
     if (id === page.id && next) show(next.id);
     file.change(removePage(id));
-    say(`${title} removed${wentWith(id, screen)}. Ctrl+Z brings it back.`);
+    say(`${title} removed${wentWith(gone, screen)} Ctrl+Z brings it back.`);
   };
   const move = (id: string, by: 1 | -1) => {
     if (!movePage(id, by)(screen)) return;
@@ -188,7 +229,7 @@ export function Pages({ edit }: { edit: Editing }) {
     const isInRail = one.rail !== false;
     const rail: MenuItem = {
       id: "rail",
-      title: isInRail ? "Hide from the rail" : "Show in the rail",
+      title: `${isInRail ? "Hide from" : "Show in"} ${keysWith(one, pages)}`,
       onChoose: () => file.change(railPage(one.id, !isInRail)),
     };
     return [
@@ -205,8 +246,53 @@ export function Pages({ edit }: { edit: Editing }) {
         ? [rail, ...(isInRail ? [{ id: "key", title: "Change its key…", onChoose: () => openKey(own.id, one) }] : [])]
         : []),
       "line",
+      {
+        id: "group",
+        title: isGrouped(one, pages) ? "Choose the pages of the group…" : "Put in a group…",
+        off: !canGroup,
+        onChoose: () => setGrouped(one.id),
+      },
+      {
+        id: "new",
+        title: isGrouped(one, pages) ? "New page in this group" : "New page in a group with this one",
+        off: isFull,
+        onChoose: () => newInGroup(edit, one),
+      },
+      ...(pageOver(one, pages) ? [{ id: "out", title: "Take out of the group", onChoose: () => outOf(one.id) }] : []),
+      "line",
       { id: "remove", title: "Remove", icon: "trash", bad: true, off: pages.length < 2, onChoose: () => remove(one) },
     ];
+  };
+
+  const tab = (one: Page) => {
+    const { line, side, into } = pull.marks;
+    if (one.id === named && !isAll) return field(one);
+    const isAlone = !isFirst(one, pages);
+    return (
+      <button
+        key={one.id}
+        type="button"
+        data-page={one.id}
+        aria-current={one.id === page.id ? "page" : undefined}
+        // It would lie over the note, which comes under a pointer that has just let go.
+        data-tip={note ? undefined : "Twice: rename. Right button: more. Pull it onto another one: a group"}
+        // Of a group these are at the whole of it.
+        data-mark={isAlone && line === one.id ? side : undefined}
+        data-into={(isAlone && into === one.id) || undefined}
+        data-carried={(isAlone && pull.id === one.id) || undefined}
+        onPointerDown={(event) =>
+          pull.begin(one, event, () => {
+            next.current = one.id;
+          })
+        }
+        onClick={() => (one.id === page.id ? choose(undefined) : show(one.id))}
+        onDoubleClick={() => setNamed(one.id)}
+        onKeyDown={(event) => typed(one, event)}
+        onContextMenu={(event) => ask(one, event)}
+      >
+        {inside(one)}
+      </button>
+    );
   };
 
   return (
@@ -220,24 +306,20 @@ export function Pages({ edit }: { edit: Editing }) {
             target.matches(":focus-visible") && target.scrollIntoView({ block: "nearest", inline: "center" })
           }
         >
-          {pages.map((one) =>
-            one.id === named && !isAll ? (
-              field(one)
-            ) : (
-              <button
-                key={one.id}
-                type="button"
-                data-page={one.id}
-                data-under={pageOver(one, pages) && ""}
-                aria-current={one.id === page.id ? "page" : undefined}
-                data-tip="Twice: rename. Right button: more"
-                onClick={() => (one.id === page.id ? choose(undefined) : show(one.id))}
-                onDoubleClick={() => setNamed(one.id)}
-                onKeyDown={(event) => typed(one, event)}
-                onContextMenu={(event) => ask(one, event)}
+          {listed(pages).map((one) =>
+            isFirst(one, pages) ? (
+              <fieldset
+                key={`group ${one.id}`}
+                className={styles.group}
+                aria-label={`Group ${one.title}, ${pagesUnder(one, pages).length + 1} pages`}
+                data-mark={pull.marks.line === one.id ? pull.marks.side : undefined}
+                data-into={pull.marks.into === one.id || undefined}
+                data-carried={pull.id === one.id || undefined}
               >
-                {inside(one)}
-              </button>
+                {[one, ...pagesUnder(one, pages)].map(tab)}
+              </fieldset>
+            ) : (
+              tab(one)
             ),
           )}
         </fieldset>
@@ -274,6 +356,18 @@ export function Pages({ edit }: { edit: Editing }) {
           onMore={ask}
           onKeyDown={typed}
           nameOf={(one) => (one.id === named ? field(one) : <span>{inside(one)}</span>)}
+        />
+      )}
+      {note}
+      {!isAll && pull.hint}
+      {asking && (
+        <ChoosePages
+          edit={edit}
+          page={asking}
+          onClose={(isDone) => {
+            if (isDone) next.current = asking.id;
+            setGrouped(undefined);
+          }}
         />
       )}
       {asked && (

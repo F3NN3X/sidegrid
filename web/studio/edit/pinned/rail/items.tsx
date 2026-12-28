@@ -14,6 +14,7 @@ import { actionInWords } from "../../../form/words.ts";
 import { IconSign } from "../../../pick/icon/icon.tsx";
 import { type Editing, titleOf } from "../../editing.ts";
 import { listed, railPage } from "../../pages/changes.ts";
+import { keysWith } from "../../pages/groups.ts";
 import { othersOf } from "../share.tsx";
 import { addTo, inOrder, isKey, isPages, isWidget, knownBy, MOST, onRail, pagePart, pagesTitle } from "./changes.ts";
 import styles from "./rail.module.css";
@@ -44,7 +45,7 @@ function Add({ edit, rail, onAdd }: { edit: Editing; rail: readonly RailItem[]; 
           { id: "pages", title: "The pages", onChoose: () => onAdd({ pages: true }) },
           {
             id: "together",
-            title: "The pages that belong together",
+            title: "The pages of the group",
             onChoose: () => onAdd({ pages: true, which: "together" }),
           },
         ]),
@@ -77,8 +78,8 @@ function Add({ edit, rail, onAdd }: { edit: Editing; rail: readonly RailItem[]; 
   );
 }
 
-const hasMark = ({ rail, badge }: Page) =>
-  rail === false ? "Not on the rail" : badge === undefined ? undefined : "Has a mark";
+const hasMark = ({ rail, badge }: Page, isIn: boolean) =>
+  rail === false ? (isIn ? "No key in the group" : "Not on the rail") : badge === undefined ? undefined : "Has a mark";
 
 /** The key of each page, under what all of them have in common. Those `under` a page stand a step in below it. */
 function PageKeys({ edit, id, under }: { edit: Editing; id: string; under?: Page }) {
@@ -86,7 +87,7 @@ function PageKeys({ edit, id, under }: { edit: Editing; id: string; under?: Page
   return (
     <div className={styles.keys}>
       <Ordered
-        label={under ? `Pages under ${under.title}` : "Pages"}
+        label={under ? `Pages of the group ${under.title}` : "Pages"}
         items={listed(screen.pages, under?.id)}
         nameOf={(page) => (page as Page).id}
         say={(one) => {
@@ -94,7 +95,7 @@ function PageKeys({ edit, id, under }: { edit: Editing; id: string; under?: Page
           return {
             id: pagePart(page.id),
             title: page.title,
-            about: hasMark(page),
+            about: hasMark(page, under !== undefined),
             sign: <IconSign icon={page.icon ?? { letters: page.title.slice(0, 1) }} />,
           };
         }}
@@ -102,13 +103,14 @@ function PageKeys({ edit, id, under }: { edit: Editing; id: string; under?: Page
         more={(one) => {
           const { id, title, rail } = one as Page;
           const isOn = rail !== false;
+          const where = keysWith(one as Page, screen.pages);
           return (
             <Button
               kind="bare"
               className={styles.eye}
               icon={isOn ? "eye" : "eye-off"}
-              tip={isOn ? "Hide from the rail" : "Show in the rail"}
-              aria-label={`${title} on the rail`}
+              tip={isOn ? `Hide from ${where}` : `Show in ${where}`}
+              aria-label={under ? `${title} in the group's keys` : `${title} on the rail`}
               aria-pressed={isOn}
               onClick={() => file.change(railPage(id, !isOn))}
             />

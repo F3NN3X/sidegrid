@@ -1,0 +1,124 @@
+/* What a page that is pulled comes to, at the pointer. */
+.hint {
+  position: fixed;
+  z-index: 40;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: 1px;
+  max-width: min(320px, calc(100vw - 16px));
+  margin: 0;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--pop);
+  box-shadow: var(--lift);
+  pointer-events: none;
+}
+
+.hint > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hint > span {
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.hint > b {
+  font-weight: 600;
+}
+
+.hint[data-into] {
+  border-color: var(--pick);
+}
+
+/* Under the row of pages, and as far from what is beside it. */
+.note {
+  position: absolute;
+  z-index: 4;
+  top: 64px;
+  left: calc(50% + (var(--dock) + var(--rim) + var(--beside, 0px)) / 2);
+  display: flex;
+  gap: 10px;
+  width: max-content;
+  max-width: min(460px, calc(100% - var(--dock) - var(--beside, 0px) - var(--rim) * 3));
+  padding: 12px 10px 12px 14px;
+  translate: -50% 0;
+  border: 1px solid var(--line-up);
+  border-radius: 12px;
+  background: var(--pop);
+  box-shadow: var(--lift);
+}
+
+/* Over all pages it stands below their pictures. */
+.note[data-over] {
+  z-index: 7;
+  top: auto;
+  bottom: calc(var(--rim) + 16px);
+}
+
+.note > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--pick);
+}
+
+.note > div {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  min-width: 0;
+}
+
+.note p {
+  margin: 0;
+}
+
+.note p:first-child {
+  font-weight: 500;
+}
+
+.note > button {
+  flex: none;
+  align-self: start;
+}
+
+/* The question of which pages are in a group. */
+.pages {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  max-height: 40vh;
+  margin: 0;
+  padding: 0 0 4px;
+  overflow: auto;
+  border: 0;
+}
+
+.pages > legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--dim);
+}
+
+.name {
+  display: grid;
+}
+
+.name > small,
+.about {
+  margin: 0;
+  color: var(--dim);
+}
+
+/* As at the keys of a rail. */
+.about ~ div .eye {
+  width: 26px;
+  min-height: 28px;
+  border-color: transparent;
+  background: none;
+  --icon: 14px;
+}

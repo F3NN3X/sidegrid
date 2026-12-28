@@ -26,6 +26,8 @@ interface Props {
   more?: (item: unknown) => ReactNode;
   /** They can be moved, and none can be taken away. */
   areKept?: boolean;
+  /** What taking one away is called, when that isn't removing it. */
+  away?: string;
   /** Left out: their order isn't the user's, and none can be taken away. */
   onChange?: (change: ListChange) => void;
   /** What adds another one. `open` opens it once it is there. */
@@ -57,6 +59,7 @@ export function Ordered(props: Props) {
     under,
     more,
     areKept,
+    away = "Remove",
     onChange,
     children,
     ...known
@@ -145,7 +148,7 @@ export function Ordered(props: Props) {
                   <>
                     {button(-1, `${title} up`, "Up", at === 0, () => move(item, at, -1))}
                     {button(1, `${title} down`, "Down", at === items.length - 1, () => move(item, at, 1))}
-                    {!areKept && button(0, `Remove ${title}`, "Remove", items.length <= least, () => remove(item, at))}
+                    {!areKept && button(0, `${away} ${title}`, away, items.length <= least, () => remove(item, at))}
                   </>
                 )}
               </div>

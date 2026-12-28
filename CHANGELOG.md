@@ -2,6 +2,11 @@
 
 ## Next
 
+- Groups of pages: in Edit, pull a page onto another one in the row of pages, and the two are a group. The keys to switch between its pages come by themselves on the edge opposite your page rail, and a note asks whether you want them on another edge, or none. One undo takes both back.
+- A page also comes into a group with "Put in a group…" in its menu, which takes several at once, with "New page in this group", and with `Ctrl+K`. A page that was hidden from the rail has its key in the group.
+- A group is drawn as one in the row of pages and in "All pages". The panel of its first page lists its pages: there you add, move and take them out, and choose where the keys are.
+- "Belongs to" on the panel of a page is called "Group" now. The groups and rails you have stay as they are, and a second rail is still under Pinned.
+- Pages can be pulled into another order in the row over the canvas too, and not only in "All pages".
 - Several fingers can do what you choose, for each display: two that swipe up or down, three that tap, and three that swipe any way. They open a page or a screen, do something or start a program, as a tap on a card does. It is at a display, under More, "What several fingers do". They work with every touchscreen that hears that many fingers, in Rust Panel, in a browser and on a tablet.
 - What has to be held first asks for that on the display. What a display may not do, such as pressing Stream Deck keys, it doesn't do with several fingers either.
 - Until you choose something, all is as before: two fingers to the left or right turn the page, and a tap with three shows how touches are read.

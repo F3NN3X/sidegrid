@@ -74,7 +74,7 @@
   flex: 1;
   grid-template-columns: repeat(auto-fill, minmax(max(120px, min(190px, 200px * var(--shape))), 1fr));
   align-content: start;
-  gap: 18px 16px;
+  gap: 22px 16px;
   margin: 0;
   padding: 8px 18px 18px;
   overflow: auto;
@@ -83,6 +83,7 @@
 
 .all li {
   position: relative;
+  isolation: isolate;
   min-width: 0;
 }
 
@@ -133,18 +134,37 @@
   padding: 0 16px 8px;
 }
 
-/* A step in: it belongs to the page before it. */
-.all li[data-under] {
-  padding-left: 18px;
+.all li[data-carried] .face {
+  outline: none;
 }
 
-.all li[data-under]::after {
+/* A group lies on one ground, from its first page to its last one, also where it goes on in the next row. */
+.all li[data-grouped]::after {
   position: absolute;
-  top: 0;
-  bottom: 40px;
-  left: 6px;
-  width: 2px;
-  border-radius: 1px;
-  background: var(--line-up);
+  z-index: -1;
+  inset: -7px -8px;
+  border: solid var(--line-up);
+  border-width: 1px 0;
+  background: var(--on);
   content: "";
+}
+
+.all li[data-grouped="first"]::after {
+  border-left-width: 1px;
+  border-radius: 12px 0 0 12px;
+}
+
+.all li[data-grouped="last"]::after {
+  border-right-width: 1px;
+  border-radius: 0 12px 12px 0;
+}
+
+/* Where it goes when it is let go: into this group, or into one with this page. */
+.all li[data-into]::after {
+  border-color: var(--pick);
+}
+
+.all li[data-into]:not([data-grouped]) .face {
+  outline: 3px solid var(--pick);
+  outline-offset: 2px;
 }
