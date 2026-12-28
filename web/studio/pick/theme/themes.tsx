@@ -26,7 +26,7 @@ const GROUPS = [
 
 function Broken({ name }: { name: string }) {
   const mistake = useMistake(name);
-  const more = mistake ? `File error. ${mistake}.` : "Another program has its file.";
+  const more = mistake ? `File error. ${mistake}.` : "File in use. Close it in the other app and try again.";
   return <p>{`${name.slice(name.indexOf("/") + 1)} can't be used now. ${more}`}</p>;
 }
 

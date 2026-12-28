@@ -69,7 +69,7 @@ export function Programs({ onChoose }: { onChoose: (picture: string) => void }) 
       )}
       {why && <p role="alert">{why}</p>}
       {all?.length === 0 && <p>Programs appear after playing audio while Sidegrid is running.</p>}
-      {all && all.length > 0 && found?.length === 0 && <p>Nothing is called this.</p>}
+      {all && all.length > 0 && found?.length === 0 && <p>No matching programs.</p>}
       <ul aria-label="Programs">
         {found?.map(({ id, title }) => (
           <li key={id}>

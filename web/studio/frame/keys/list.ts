@@ -79,7 +79,7 @@ export const SHORTCUTS = {
 
   allFiles: { keys: ["Ctrl+A"], does: "Select all", in: ["library"] },
   deleteFiles: { keys: ["Delete"], does: "Delete selection", in: ["library"], any: true },
-  noFiles: { keys: ["Escape"], does: "Choose nothing", in: ["library"], any: true },
+  noFiles: { keys: ["Escape"], does: "Deselect all", in: ["library"], any: true },
 } as const satisfies Record<string, Shortcut>;
 
 export type ShortcutId = keyof typeof SHORTCUTS;

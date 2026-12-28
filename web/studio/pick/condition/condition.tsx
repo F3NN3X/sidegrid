@@ -233,14 +233,14 @@ function Against(props: {
   const words = [...new Set([...Object.keys(map), ...Object.keys(states)])];
   if (words.length === 0) {
     const field = (onBlur?: () => void) => (
-      <Template {...{ value, onBlur }} aria-label="Word" maxLength={LONGEST} onValue={(next) => onValue(next, TYPED)} />
+      <Template {...{ value, onBlur }} aria-label="Text" maxLength={LONGEST} onValue={(next) => onValue(next, TYPED)} />
     );
     return of === IN_FRONT ? <Running field={field} value={value} onValue={onValue} /> : field();
   }
   const all = [...(words.includes(value) ? [] : [value]), ...words];
   return (
     <Choice
-      aria-label="Word"
+      aria-label="Text"
       options={all.map((word) => ({ value: word, title: word === "" ? "Choose one" : tell.word(of, word) }))}
       value={value}
       onChange={({ target }) => onValue(target.value)}
@@ -414,7 +414,7 @@ function Sentence({ condition, tell, isMoment, onChange }: PartProps) {
             <Against of={value} value={has} tell={tell} onValue={put("has")} />
           ) : (
             <Template
-              aria-label="Word"
+              aria-label="Text"
               value={String(has)}
               maxLength={LONGEST}
               onValue={(next) => put("has")(next, TYPED)}
@@ -626,7 +626,7 @@ function Whole(props: Props & { box: RefObject<HTMLDivElement | null> }) {
                 onChange(() => undefined);
               }}
             >
-              Take it away
+              Remove
             </Button>
           )}
         </p>

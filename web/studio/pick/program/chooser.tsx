@@ -101,7 +101,7 @@ export function ProgramChooser({ chosen, onChoose, onClose }: Props) {
       )}
       {met && mine.length + others.length === 0 && (
         <p className={styles.none}>
-          {typed.trim() ? "Nothing is called this." : "No programs found. Browse for a program file."}
+          {typed.trim() ? "No matching programs." : "No programs found. Browse for a program file."}
         </p>
       )}
     </Dialog>

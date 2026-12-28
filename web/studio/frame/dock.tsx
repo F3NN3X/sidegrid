@@ -22,7 +22,7 @@ export function Dock({ here, joined }: { here: string; joined: boolean }) {
       {SECTIONS.filter(({ id, of }) => !of && !isShut(id)).map(({ id, title, icon }) => {
         const isMarket = id === "marketplace";
         const count = id === "rules" ? wrong : isMarket ? stopped + waits : 0;
-        const name = count ? `${title}, ${isMarket ? market : `${count} wrong now`}` : title;
+        const name = count ? `${title}, ${isMarket ? market : `${count} active alerts`}` : title;
         return (
           <button
             key={id}

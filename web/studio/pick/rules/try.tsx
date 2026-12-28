@@ -12,7 +12,7 @@ export async function tryOut(display: string, show?: { screen: string; page: str
     if (answer.status === 404) return "Page unavailable. Check which screen this display shows.";
     return await whyNot(answer);
   } catch {
-    return "The server doesn't answer.";
+    return "Server not responding. Check that Sidegrid is running.";
   }
 }
 
@@ -43,7 +43,7 @@ export function TryButton(props: {
   const items = all.map((one): MenuItem => ({ id: one.id, title: one.title, onChoose: () => onTry(one) }));
   return (
     <MenuButton label="Display" items={items} aria-label={label} tip="Preview page">
-      Try it
+      Test
     </MenuButton>
   );
 }

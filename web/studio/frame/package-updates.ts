@@ -35,7 +35,7 @@ export async function lookNow() {
     if (answer.ok) put((await answer.json()) as WireMarketUpdates);
     else say(await whyNot(answer));
   } catch {
-    say("The server doesn't answer.");
+    say("Server not responding. Check that Sidegrid is running.");
   }
 }
 

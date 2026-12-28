@@ -152,7 +152,7 @@ function ofSource(source: WireSource, { counts, states, away }: Asked): Shown {
     return { ...one, group: "connected", state: "ok", word: "Available", about, help: state.note };
   }
   if (reader) return { ...one, group: "connected", state: "none", word: "Waiting" };
-  return { ...one, group: "quiet", state: "none", word: "Unavailable", about: "Nothing reads it on this PC" };
+  return { ...one, group: "quiet", state: "none", word: "Unavailable", about: "No local reader available" };
 }
 
 const ofKind = ({ for: of, title }: WireConnectionKind): Shown => ({

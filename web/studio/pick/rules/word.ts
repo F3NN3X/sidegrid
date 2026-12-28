@@ -42,7 +42,7 @@ function onDisplay(
   if (display.starts) return but("Sidegrid has just started and waits for its data sources");
   if (display.locked) return but("the page is locked there");
   // Before what the rule itself waits for: until then nothing comes of that.
-  if (isTouched) return but(`somebody touched the display. Rules go on at ${timeOf(waits)}`);
+  if (isTouched) return but(`the display was touched. Rules resume at ${timeOf(waits)}`);
   const held = holding.find(({ id }) => id === rule.id);
   if (!held || held.at > Date.now()) return but(`not for ${rule.for ?? HELD} seconds yet`);
   const { rules = [], pages } = screen;
@@ -74,7 +74,7 @@ export function wordOf(
   if (!stands) return undefined;
   const said = stands.rules.find((one) => one.rule.id === rule.id);
   if (!said || !same(said.rule, rule))
-    return is === "saved" || is === "saving" ? undefined : one("warn", "Not on the displays yet");
+    return is === "saved" || is === "saving" ? undefined : one("warn", "Waiting for displays");
   if (said.never === "page") return one("warn", "This condition requires display data. Choose another value.");
   if (said.never) return one("warn", "Unsupported condition. Check for updates.");
   const [lacking] = said.lacks ?? [];

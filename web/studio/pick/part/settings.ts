@@ -42,7 +42,7 @@ export const KINDS: readonly { type: Kind; title: string; start: object }[] = [
     start: { default: [], fields: [{ type: "text", id: "name", title: "Name", default: "" }] },
   },
 ];
-export const titleOfKind = (type: Kind) => KINDS.find((one) => one.type === type)?.title ?? "Of another version";
+export const titleOfKind = (type: Kind) => KINDS.find((one) => one.type === type)?.title ?? "Unsupported version";
 
 const idsOf = (all: readonly { id: string }[]) => new Set(all.map(({ id }) => id));
 /** One of this kind, with a name that no other has. */

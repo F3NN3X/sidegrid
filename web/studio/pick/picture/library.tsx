@@ -55,7 +55,7 @@ export function MineList({ files, why, chosen, onChoose }: Props) {
         value={asked}
         onChange={({ target }) => ask(target.value)}
       />
-      {found.length === 0 && <p>Nothing is called this.</p>}
+      {found.length === 0 && <p>No matching pictures.</p>}
       <div ref={list} className={styles.tiles} role="radiogroup" aria-label="Your library" onKeyDown={onKeyDown}>
         {found.map((file) => (
           // biome-ignore lint/a11y/useSemanticElements: a radio button of the browser can't have a picture in it.

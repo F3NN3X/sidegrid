@@ -226,7 +226,7 @@ function KeysStep(props: { keys: readonly unknown[]; depth: number; onValue: Say
             </Line>
             <Line isTall label="On tap">
               <ActionChooser
-                label="When touched"
+                label="On tap"
                 value={one.tap}
                 depth={depth + 1}
                 isNeeded

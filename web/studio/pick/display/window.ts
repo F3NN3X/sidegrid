@@ -124,6 +124,6 @@ export async function newAddress(id: string): Promise<{ address: string } | { wh
     if (!answer.ok) return { why: await whyNot(answer) };
     return { address: `${PAGE}#${((await answer.json()) as WireNewKey).key}` };
   } catch {
-    return { why: "The server doesn't answer. Try it again." };
+    return { why: "Server not responding. Try again." };
   }
 }

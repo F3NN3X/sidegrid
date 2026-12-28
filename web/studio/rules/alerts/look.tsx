@@ -126,7 +126,7 @@ export function LookFields({ alert, look: own = {}, usual, onChange }: Props) {
           <Pictures
             isWhole
             isUncut
-            label="Looks like"
+            label="Style"
             name={name}
             options={options}
             value={look.style}

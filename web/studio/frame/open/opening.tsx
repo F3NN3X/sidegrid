@@ -98,7 +98,7 @@ function OfLibrary({ file, about, word, onClose }: OneProps) {
       }
       setSaid(await whyNot(answer));
     } catch {
-      setSaid({ code: "gone", say: "The server doesn't answer.", problems: [], more: 0 });
+      setSaid({ code: "gone", say: "Server not responding. Check that Sidegrid is running.", problems: [], more: 0 });
     }
     setBusy(false);
   };

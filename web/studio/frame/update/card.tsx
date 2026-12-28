@@ -71,7 +71,7 @@ export function UpdateCard({ isAfterOnly }: { isAfterOnly?: boolean }) {
                 void seen();
               }}
             >
-              What is new
+              What's new
             </Button>
           )}
         </Buttons>
@@ -87,7 +87,7 @@ export function UpdateCard({ isAfterOnly }: { isAfterOnly?: boolean }) {
         <Button kind="bare" onClick={later}>
           Later
         </Button>
-        <Button onClick={() => setAsking(true)}>What is new</Button>
+        <Button onClick={() => setAsking(true)}>What's new</Button>
       </Buttons>
     </Corner>
   );

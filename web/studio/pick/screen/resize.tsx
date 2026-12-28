@@ -144,7 +144,7 @@ export function ResizeScreen({ id, widgets, shownOn, first, onClose, onDone }: P
         />
         <div className={styles.how}>
           <span>Widget layout</span>
-          <Segments label="Its widgets" options={HOW} value={how} onValue={setHow} />
+          <Segments label="Widget layout" options={HOW} value={how} onValue={setHow} />
           <p>
             {how === "keep"
               ? "Keeps widgets in the same cells and scales the cells to fit."

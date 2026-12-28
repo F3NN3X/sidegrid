@@ -40,7 +40,7 @@ export function ByHand({ own, panel, its, file, onFour }: Props) {
     <Fold id="display.panel" title="Manual adjustment" help="touch/by-hand">
       <Line label="Rotation">
         <Segments
-          label="Turned"
+          label="Rotation"
           options={TURNS}
           value={String(panel.turn ?? 0)}
           onValue={(turn) => put({ turn: Number(turn) as TouchPanel["turn"] })}

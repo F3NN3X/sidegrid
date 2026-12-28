@@ -61,14 +61,14 @@ function OwnName({ value }: { value: WireValue }) {
   return (
     <>
       <Line
-        label="Your name for it"
+        label="Display name"
         isTall
         hint="Changes the display name everywhere. Screens and rules still work."
         onReset={now === undefined ? undefined : () => change(undefined)}
       >
         <Text
           value={now ?? ""}
-          placeholder={now === undefined ? given : `It came as ${given}`}
+          placeholder={now === undefined ? given : `Original name · ${given}`}
           maxLength={60}
           disabled={!settings.doc}
           onChange={({ target }) => change(target.value.trim() === "" ? undefined : target.value)}

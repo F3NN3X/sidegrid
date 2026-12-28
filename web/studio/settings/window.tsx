@@ -269,12 +269,12 @@ function Why({ state }: { state: State<Settings> }) {
       setWhy(answer.ok ? undefined : await whyNot(answer));
       if (answer.ok) say("Previous working settings restored.");
     } catch {
-      setWhy("The server doesn't answer.");
+      setWhy("Server not responding. Check that Sidegrid is running.");
     }
     files.again();
   };
   const again = <Button onClick={back}>Restore last working settings</Button>;
-  const folder = inApp && <Button onClick={() => openFolder("data")}>Show the folder</Button>;
+  const folder = inApp && <Button onClick={() => openFolder("data")}>Open folder</Button>;
   if (state.is === "broken" && isLater)
     return (
       <Note kind="alert">
@@ -310,7 +310,7 @@ function Why({ state }: { state: State<Settings> }) {
       <Note kind="alert">
         <p>{trouble}</p>
         {state.is === "gone" && wrong && <p>{wrong}</p>}
-        {state.is === "gone" && inApp && <Button onClick={restartServer}>Start the server again</Button>}
+        {state.is === "gone" && inApp && <Button onClick={restartServer}>Restart server</Button>}
       </Note>
     );
   // Whatever is chosen since says that the user goes on without it.

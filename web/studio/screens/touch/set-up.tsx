@@ -315,7 +315,7 @@ export function SetUp({ own, file, touchscreens, free: others, from, onGiveBack,
             once more as it says here, and choose the one with <b>(Composite Parent)</b> behind its name. Or give it
             back, if Windows is to have it.
           </span>
-          <Button onClick={() => giveBack(touchscreen)}>Give it back to Windows</Button>
+          <Button onClick={() => giveBack(touchscreen)}>Restore Windows driver</Button>
         </Note>
       )}
       {step === "driver" &&
@@ -340,7 +340,7 @@ export function SetUp({ own, file, touchscreens, free: others, from, onGiveBack,
             “{nameOf(touchscreen)}” (USB ID {idOf(touchscreen)}) has the driver for Sidegrid. Windows hears no touch on
             it.
           </span>
-          <Button onClick={() => giveBack(touchscreen)}>Give it back to Windows</Button>
+          <Button onClick={() => giveBack(touchscreen)}>Restore Windows driver</Button>
         </Note>
       )}
       {step === "done" && (
@@ -436,7 +436,7 @@ function Which({ free, taken, gone, onChoose, onTake }: WhichProps) {
       {loses}
       <div>
         <Button kind="main" disabled={!free.some((one) => one.port === port)} onClick={() => port && onChoose(port)}>
-          It is this one
+          Use this device
         </Button>
       </div>
     </>

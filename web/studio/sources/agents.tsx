@@ -158,14 +158,15 @@ function TakeOver(props: { files: WireAgentFile[]; on: boolean; busy: boolean; t
       )}
       <Buttons>
         <Button kind="main" disabled={busy} onClick={() => turn(true)}>
-          Take over from InfoPanel Studio
+          Replace InfoPanel Studio entries
         </Button>
       </Buttons>
       {!on && !isGone && (
         <details className={styles.file}>
           <summary>Keep InfoPanel Studio entries</summary>
           <p>
-            Then both hear your agents. What is under “These lines come” is written beside the lines of InfoPanel Studio
+            Then both hear your agents. What is under “Add these entries” is written beside the lines of InfoPanel
+            Studio
             {hasLine ? (
               <>
                 , but not <code>statusLine.command</code>: the line below Claude Code's prompt stays with InfoPanel
@@ -307,7 +308,7 @@ export function Agents() {
       if (answer.ok) setKnown((await answer.json()) as WireAgents);
       else await look(true);
     } catch {
-      setSaid("The server doesn't answer.");
+      setSaid("Server not responding. Check that Sidegrid is running.");
     }
     setBusy(false);
   };
@@ -344,7 +345,7 @@ export function Agents() {
             )}
             {(on || is("other")) && (
               <Button disabled={busy} onClick={() => turn({ on: false })}>
-                {on ? "Switch off and take the lines out" : "Remove entries"}
+                {on ? "Disable and remove entries" : "Remove entries"}
               </Button>
             )}
           </Buttons>

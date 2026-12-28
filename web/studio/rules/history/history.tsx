@@ -69,7 +69,7 @@ export function HistoryTab() {
       </Top>
       <Layout list={<Tabs on="history" />}>
         {said === "gone" ? (
-          <Empty icon="alert" title="The server doesn't answer">
+          <Empty icon="alert" title="Server not responding">
             <p>Retrying automatically.</p>
           </Empty>
         ) : !all ? (
@@ -86,7 +86,7 @@ export function HistoryTab() {
               <p>Last 200 alerts, newest first.</p>
             </header>
             <div className={styles.filters}>
-              <Segments label="How serious" options={HOW} value={how} onValue={setHow} />
+              <Segments label="Severity" options={HOW} value={how} onValue={setHow} />
               <Field label="Include tests" across>
                 <Switch checked={tries} onChange={({ target }) => setTries(target.checked)} />
               </Field>

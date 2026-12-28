@@ -221,7 +221,7 @@ export default function FirstRun() {
   if (known?.came && !isFirst) return <Came came={known.came} earlier={known.earlier} />;
   return (
     <>
-      <Top title="First start">
+      <Top title="Initial setup">
         <Button kind="bare" disabled={isHeld} onClick={() => go("screens")}>
           Close setup
         </Button>

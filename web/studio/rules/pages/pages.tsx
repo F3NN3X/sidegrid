@@ -36,7 +36,7 @@ export function PagesTab({ rest: [id, page] }: SectionProps) {
   if (screens && id) return <Opened key={id} id={id} asked={page} screens={screens} />;
   if (screens?.length !== 0) return <Instead />;
   return (
-    <Instead title="You have no screen yet">
+    <Instead title="No screens yet">
       <p>Create a screen first. Rules can then switch pages automatically.</p>
       <Button onClick={() => go("screens")}>Go to Screens</Button>
     </Instead>
@@ -66,7 +66,7 @@ function Opened({ id, asked, screens }: { id: string; asked: string | undefined;
   const { doc: screen, is, why } = state;
   const drawn = useDrawn(screen, USUAL);
   useUndo(file, state);
-  if (is === "missing") return <Instead title="This screen isn't there any more" />;
+  if (is === "missing") return <Instead title="Screen unavailable" />;
   if (is === "broken") return <Instead title="This screen can't be opened">{why && <p>{why}</p>}</Instead>;
   if (!screen || !drawn) return <Instead />;
   const page = screen.pages.find((one) => one.id === asked);
@@ -80,7 +80,7 @@ function Opened({ id, asked, screens }: { id: string; asked: string | undefined;
         list={
           <>
             <Tabs on="pages" />
-            <h2 className={styles.pages}>On which screen</h2>
+            <h2 className={styles.pages}>Screen</h2>
             {screens.map((one) => (
               <Entry
                 key={one.id}

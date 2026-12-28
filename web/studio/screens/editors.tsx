@@ -15,7 +15,7 @@ interface Props {
 export function Editors({ editors, isOn, letIn, onSendAway }: Props) {
   const aboutOf = ({ left, connected, since }: (typeof editors)[number]) =>
     left !== undefined
-      ? `Pair again. The key for port ${left} expired. Open Studio on port ${location.port}`
+      ? `Pair again. Its key no longer works since Sidegrid left port ${left}. Open Studio on port ${location.port}`
       : `${!isOn ? "Editing disabled" : connected ? "Connected" : "Disconnected"}, paired on ${letIn(since)}`;
   return (
     <section data-help="displays/edit-from-another-pc">
@@ -27,7 +27,7 @@ export function Editors({ editors, isOn, letIn, onSendAway }: Props) {
           ? "Each paired PC can edit screens, widgets, themes and library items in a browser. It cannot access settings, passwords, programs, packages or alerts."
           : "Editing is disabled. Turn on Allow editing from other PCs in Settings › Network."}
       </p>
-      <Rows label="PCs that may edit">
+      <Rows label="Paired PCs with editing access">
         {editors.map((one) => (
           <Row
             key={one.id}

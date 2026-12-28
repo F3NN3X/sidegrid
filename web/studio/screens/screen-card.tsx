@@ -59,7 +59,7 @@ export function ScreenCard({ own, shownOn, on, isOver, items, onChoose, onOpen, 
         kind="bare"
         icon="down"
         tip={`More options for ${title}`}
-        label={`More for ${title}`}
+        label={`More options for ${title}`}
         items={items}
         className={styles.more}
       />

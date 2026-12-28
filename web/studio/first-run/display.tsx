@@ -134,7 +134,7 @@ export function Display(props: Props) {
         />
       );
     }
-    if (isOn) return <Row state="ok" title={display.title} about="It is on." />;
+    if (isOn) return <Row state="ok" title={display.title} about="Display active." />;
     if (display)
       return (
         <Row

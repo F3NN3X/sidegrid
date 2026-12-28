@@ -19,7 +19,7 @@ function useClear(name: string | undefined, onCleared: () => void) {
       const answer = await ask(`/api/history${of}`, { method: "DELETE" });
       why = answer.ok ? undefined : await whyNot(answer);
     } catch {
-      why = "The server doesn't answer.";
+      why = "Server not responding. Check that Sidegrid is running.";
     }
     setBusy(false);
     setWrong(why);

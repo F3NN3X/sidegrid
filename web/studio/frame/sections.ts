@@ -52,7 +52,7 @@ export const SECTIONS: readonly [Section, ...Section[]] = [
   { id: "widgets", title: "Widgets", icon: "widgets", load: () => import("../widgets/section.tsx") },
   {
     id: "builder",
-    title: "Change a widget",
+    title: "Edit widget",
     icon: "widgets",
     of: "widgets",
     parts: ["new"],

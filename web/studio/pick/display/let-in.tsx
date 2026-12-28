@@ -82,7 +82,7 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
       }
       setSaid(await whyNot(answer));
     } catch {
-      setSaid("The server doesn't answer.");
+      setSaid("Server not responding. Check that Sidegrid is running.");
     }
     setBusy(false);
   };
@@ -133,9 +133,9 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
           </p>
           <small className={styles.lead}>
             {others
-              ? "Another device gets nothing but that code until you let it in. What goes over the network isn't encrypted."
+              ? "Another device gets nothing but that code until you pair it. What goes over the network isn't encrypted."
               : "Only this PC can open the page of a display."}{" "}
-            This address includes an access key. Keep it private.
+            After pairing, its address includes an access key. Keep it private.
           </small>
         </>
       )}

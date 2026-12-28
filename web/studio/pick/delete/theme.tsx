@@ -51,12 +51,12 @@ export function useThemeDeletion(onDeleted?: (name: string) => void): {
     if ("why" in back) return;
     if (back.isBeside)
       say(`${one.title} is back beside another of that name. Screens that wore it wear the other one.`);
-    else say(`${one.title} is back.`);
+    else say(`Restored ${one.title}.`);
   };
   return {
     remove: async (name, title, around) => {
       const [seen, changed] = await Promise.all([withScreensNow(around), isChanged(name)]);
-      if (!seen) return setFailed(`${title} isn't deleted. The server doesn't answer.`);
+      if (!seen) return setFailed(`Couldn't delete ${title}. Check the server and try again.`);
       const one = { name, title, seen, isChanged: changed };
       if (changed || placesOfTheme(seen, name).length > 0 || unsureOf(seen).length > 0) setAsked(one);
       else await run(one);

@@ -6,7 +6,7 @@ import { ask, whyNot } from "../../server.ts";
 
 /** A few at a time, so the window has a connection left for the rest. */
 const { file: fetched } = drawnWith(ask, "");
-export const GONE = "The server doesn't answer.";
+export const GONE = "Server not responding. Check that Sidegrid is running.";
 /** The most the server takes. Of one that is larger it only says so when all of it was sent. */
 const LARGEST = 70 * 1024 * 1024;
 

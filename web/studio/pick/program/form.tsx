@@ -117,7 +117,7 @@ export function ProgramForm({ own, from, onAllowed, onClose }: Props) {
     <Dialog
       help="programs/starting-a-program"
       key="what"
-      title={own ? `Change ${own.title}` : "Allow a program"}
+      title={own ? `Edit ${own.title}` : "Allow a program"}
       onClose={onClose}
       foot={
         <>

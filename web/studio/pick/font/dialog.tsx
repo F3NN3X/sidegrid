@@ -181,7 +181,7 @@ export function FontDialog({ title, value, ofTheme, onUse, onClose, children }: 
   };
   const scripts = [...new Set(google?.flatMap((one) => one.scripts))].sort();
   const none = asked ? (
-    <p>Nothing is called this.</p>
+    <p>No matching fonts.</p>
   ) : from === "mine" ? (
     <p>{whyNone ?? (fonts ? "No fonts yet. Add a local font or download one from Google Fonts." : "One moment.")}</p>
   ) : (

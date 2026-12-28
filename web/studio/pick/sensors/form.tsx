@@ -26,7 +26,7 @@ import { SENSORS, useStates } from "./states.ts";
 
 /** What is typed for Rust Panel, among what isn't saved. */
 const FORM = "sensors";
-const GONE = "The server doesn't answer.";
+const GONE = "Server not responding. Check that Sidegrid is running.";
 const NOT_SAVED = "Server not responding. Changes weren't saved. Try again.";
 const no = (say: string) => ({ ok: false, say });
 
@@ -171,7 +171,7 @@ function Filled({ kept, onDone }: { kept: WireRustPanel; onDone: () => void }) {
     const state = file.state();
     made.takeBack();
     setDoing(undefined);
-    setSaid(no(state.is === "gone" ? NOT_SAVED : (troubleOf(state) ?? "It can't be saved now.")));
+    setSaid(no(state.is === "gone" ? NOT_SAVED : (troubleOf(state) ?? "Can't save right now. Try again.")));
   };
   return (
     <form ref={form} onSubmit={onSubmit} aria-label="Rust Panel">

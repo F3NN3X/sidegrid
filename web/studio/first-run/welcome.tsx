@@ -32,7 +32,7 @@ export function Welcome({ earlier }: Pick<FirstStart, "earlier">) {
       {earlier && <Before earlier={earlier} />}
       <section className={styles.backup} aria-label="Restore backup…">
         <p>Moving from another PC with a Sidegrid backup?</p>
-        <FromFile onBrought={() => setBrought(true)}>Use a backup</FromFile>
+        <FromFile onBrought={() => setBrought(true)}>Restore backup…</FromFile>
         {backup?.problem && <Note kind="alert">{backup.problem}</Note>}
       </section>
       {backup?.inside && (

@@ -60,7 +60,10 @@ export function Log({ row }: Shown) {
   useLayoutEffect(() => {
     box.current?.scrollTo(0, box.current.scrollHeight);
   }, [lines]);
-  const text = lines === "gone" ? "The server doesn't answer." : lines?.join("\n") || "No log entries yet.";
+  const text =
+    lines === "gone"
+      ? "Server not responding. Check that Sidegrid is running."
+      : lines?.join("\n") || "No log entries yet.";
   return (
     <Part row={row}>
       <Buttons>
@@ -97,7 +100,7 @@ export function DataFolder({ row }: Shown) {
   return (
     <Part row={row}>
       {folder && <code data-copy>{folder}</code>}
-      {inApp && <Button onClick={() => openFolder("data")}>Show the folder</Button>}
+      {inApp && <Button onClick={() => openFolder("data")}>Open folder</Button>}
     </Part>
   );
 }

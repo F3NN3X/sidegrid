@@ -187,7 +187,7 @@ function OneDeck({ deck, keys, live, onAct }: { deck: Deck; keys: Key[]; live: L
               {WORDS[deck.state]}
             </p>
             <Button ref={forget} kind="bare" onClick={() => setAsked("forget")}>
-              Forget
+              Delete deck
             </Button>
           </div>
         )}
@@ -233,7 +233,7 @@ export function Decks({ connection, onChange }: { connection: WireConnection; on
       const answer = await asked();
       if (!answer.ok) setSaid(await whyNot(answer));
     } catch {
-      setSaid("The server doesn't answer.");
+      setSaid("Server not responding. Check that Sidegrid is running.");
     }
     onChange();
   };

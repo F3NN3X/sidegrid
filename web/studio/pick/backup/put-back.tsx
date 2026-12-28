@@ -75,7 +75,7 @@ export function PutBack({ backup, inside, now, onClose }: Props) {
           <tr>
             <th scope="row">Settings, except Safety</th>
             <td>{inside.settings ? "From backup" : "Defaults"}</td>
-            <td>{now && !now.settings ? "The usual ones" : "Unchanged"}</td>
+            <td>{now && !now.settings ? "Defaults" : "Current settings"}</td>
           </tr>
         </tbody>
       </table>
@@ -98,7 +98,7 @@ function NotInIt({ backup: { why, packages, left, more } }: { backup: WireBackup
   const missing = packages.filter(({ here }) => !here).map(({ title }) => title);
   return (
     <section className={styles.not} aria-label="Excluded from restore">
-      <h3>What isn't in it</h3>
+      <h3>Excluded from restore</h3>
       <ul>
         <li>
           Connections keep credentials saved on this PC only if the address matches. Re-enter other passwords and keys.

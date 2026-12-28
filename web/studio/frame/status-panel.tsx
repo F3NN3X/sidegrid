@@ -86,7 +86,7 @@ function OnDisplay({ display, own, file, onNow }: Props) {
     <section className={styles.part} aria-label={title}>
       <h3>{title}</h3>
       {pages.length > 1 && (
-        <Field label="Page" hint={own?.page && "Fixed screen selected in Screens."} across>
+        <Field label="Page" hint={own?.page && "Fixed page selected in Screens."} across>
           <Choice
             value={page}
             disabled={own?.page !== undefined || display.locked}
@@ -123,7 +123,7 @@ function OnDisplay({ display, own, file, onNow }: Props) {
         <Button
           icon="redo"
           onClick={async () => {
-            if (await onNow({ display: id, reload: true })) say(`${title} loads again.`);
+            if (await onNow({ display: id, reload: true })) say(`Reloading ${title}.`);
           }}
         >
           Reload

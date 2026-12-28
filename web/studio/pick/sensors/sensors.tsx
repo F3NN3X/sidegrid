@@ -117,7 +117,7 @@ export function Sensors({ infopanel, isUnknown = false, count, said, open, onOpe
         const path = `/api/connections/${infopanel.id}/off`;
         const why = await send("PUT", path, { off: false }).then(
           (answer) => (answer.ok ? undefined : whyNot(answer)),
-          () => "The server doesn't answer.",
+          () => "Server not responding. Check that Sidegrid is running.",
         );
         if (why) return say(`InfoPanel 2 isn't turned on: ${why}`);
       }
@@ -149,7 +149,7 @@ export function Sensors({ infopanel, isUnknown = false, count, said, open, onOpe
   const isRustPanel = main?.title?.startsWith("Rust Panel") ?? false;
   return (
     <section aria-label="Local PC sensors" className={styles.sensors}>
-      <h2>Sensors of this PC</h2>
+      <h2>Local PC sensors</h2>
       <p className={styles.lead}>
         Processor, graphics card, memory, drives, fans, games and batteries. Choose which program they come from.
       </p>

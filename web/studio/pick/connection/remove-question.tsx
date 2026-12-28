@@ -31,7 +31,7 @@ export function RemoveQuestion({ connection, kind, by, onKeep, onGone }: Props) 
       if (answer.ok) return onGone(answer.status === 200 ? ((await answer.json()) as WireRemovedConnection).say : "");
       setSaid(await whyNot(answer));
     } catch {
-      setSaid("The server doesn't answer.");
+      setSaid("Server not responding. Check that Sidegrid is running.");
     }
     setRemoving(false);
   };

@@ -79,7 +79,7 @@ export function Where({ own, isPaired, isOpen, file, seen, takeover, instead, on
       {going?.said && <Note kind="alert">{going.said}</Note>}
       <Buttons>
         <Button disabled={isGoing} onClick={() => setChanges("monitor")}>
-          {isWindow ? "Another monitor" : "On a monitor of this PC"}
+          {isWindow ? "Another monitor" : "Monitor on this PC"}
         </Button>
         <Button disabled={isGoing} onClick={() => setChanges("program")}>
           In Rust Panel

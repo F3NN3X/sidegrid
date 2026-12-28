@@ -87,7 +87,7 @@ function Every({ every, setEvery, isThere }: Pick<ReturnType<typeof useAllowed>,
   return (
     <div className={styles.every}>
       <span>
-        <b>Every program</b>
+        <b>All programs</b>
         <small>Anyone who sees a display could read private messages and sign-in codes.</small>
       </span>
       <Hold onHeld={() => setEvery(true)} disabled={!isThere} again="Press again to allow all programs">

@@ -64,7 +64,7 @@ export function WhichAuto() {
   const trouble = troubleOf(settings);
   return (
     <section aria-label="Automatic device selection" className={part.auto}>
-      <Fold id="which-auto" title="Which one Auto means">
+      <Fold id="which-auto" title="Automatic device selection">
         <p className={part.lead}>Widgets and values set to Auto use these devices.</p>
         {PARTS.map((one) => (
           <One key={one.part} {...one} />

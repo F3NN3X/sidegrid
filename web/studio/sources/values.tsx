@@ -311,7 +311,7 @@ export function Values({ list, source, onSource, onAbout, chosen, onChoose, clea
         )}
       </div>
       {lines.length === 0 ? (
-        <Empty icon="search" title="Nothing is called that">
+        <Empty icon="search" title="No matches">
           <Button onClick={() => search("")}>Show all</Button>
         </Empty>
       ) : (

@@ -33,7 +33,7 @@ function Port() {
           )}
         </p>
         {off.length > 0 && (
-          <Note>Off now: {names(off)}. If one stays off, open that address on it and let it in by its code.</Note>
+          <Note>Off now: {names(off)}. If one stays off, open that address on it and pair it with its code.</Note>
         )}
       </section>
     );
@@ -49,8 +49,8 @@ function Port() {
         addresses, replace {port} with {usual}.
       </p>
       <p className={styles.dim}>
-        So does a remote, such as a Stream Deck or a script. One that doesn't come along at once has to be let in again
-        by its code: its key is no good any more, as another program can have port {port} then.
+        So does a remote, such as a Stream Deck or a script. One that doesn't come along at once has to be paired again
+        with its code: its key no longer works, as another program can have port {port} then.
       </p>
       {off.length > 0 && <Note kind="status">Off now: {names(off)}.</Note>}
       {why && <Note kind="alert">{why}</Note>}

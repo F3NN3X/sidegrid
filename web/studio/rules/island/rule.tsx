@@ -143,7 +143,7 @@ function When({ rule, onRule }: Part) {
           onChange={set}
         />
       </NotOfDisplay>
-      {isAway && <Button onClick={() => setAway(false)}>Keep it as it is</Button>}
+      {isAway && <Button onClick={() => setAway(false)}>Keep current value</Button>}
     </Line>
   );
 }

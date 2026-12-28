@@ -117,7 +117,7 @@ export function Edge({ side, at, label }: { side: Side; at: "left" | "right"; la
         ref={button}
         type="button"
         aria-label={open ? "Collapse pane" : "Show pane"}
-        data-tip={open ? "Fold it away" : "Show it again"}
+        data-tip={open ? "Collapse pane" : "Show pane"}
         onClick={() => setOpen(!open)}
       >
         <Icon name={isOut ? "left" : "right"} />

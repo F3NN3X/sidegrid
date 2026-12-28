@@ -107,7 +107,12 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
           onName={(title) => file.change(set(id, { title }), { as: `${id} title`, isTyped: true })}
         />
         {asks ? (
-          <Ask by={by} yes={asks === "away" ? "Unpair" : "Remove"} onYes={done} onNo={() => setAsks(undefined)}>
+          <Ask
+            by={by}
+            yes={asks === "away" ? (isWindow ? "Close window" : "Unpair") : "Remove"}
+            onYes={done}
+            onNo={() => setAsks(undefined)}
+          >
             {asks === "remove"
               ? "Removing this display also deletes its settings."
               : isWindow
@@ -124,7 +129,7 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
             {display.connections > 0 && <Button onClick={() => void showName(id)}>Identify display</Button>}
             {!goesAway && <Button onClick={more.onLetIn}>Pair again</Button>}
             <Button ref={by} onClick={() => setAsks(goesAway ? "away" : "remove")}>
-              {goesAway ? "Send away" : "Remove"}
+              {isWindow ? "Close window" : goesAway ? "Unpair" : "Remove"}
             </Button>
           </Buttons>
         )}

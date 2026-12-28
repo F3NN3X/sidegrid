@@ -147,7 +147,7 @@ function Middle({ id, about, doc, file, now }: Props) {
         onAdd={(alert) => {
           file.change(addAlert(alert));
           close();
-          say(`${alert.title} is added.`);
+          say(`Added ${alert.title}.`);
         }}
       />
     );

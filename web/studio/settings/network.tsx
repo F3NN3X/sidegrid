@@ -117,8 +117,8 @@ function Move({ state }: { state: ReturnType<typeof useNetwork> }) {
         {to.others && !now.others && (
           <>
             <p>
-              Every device in your network can then open a page of Sidegrid. It sees nothing of yours until you let it
-              in by its code. What goes over the network can be read by others in it, so only do this in one that you
+              Every device in your network can then open a page of Sidegrid. It sees nothing of yours until you pair it
+              with its code. What goes over the network can be read by others in it, so only do this in one that you
               trust.
             </p>
             <p>Windows asks once whether Sidegrid may be reached. Allow it for private networks.</p>
@@ -129,12 +129,12 @@ function Move({ state }: { state: ReturnType<typeof useNetwork> }) {
           <>
             <p>
               The displays that are on, and this window, go to port {to.port} by themselves. A display that is off now
-              needs the new address, and has to be let in again by its code. Bookmarks and other programs need the new
+              needs the new address, and has to be paired again with its code. Bookmarks and other programs need the new
               address too.
             </p>
             <p>
-              So does a remote, such as a Stream Deck or a script. One that doesn't come along at once has to be let in
-              again by its code: its key is no good any more, as another program can have port {now.port} then.
+              So does a remote, such as a Stream Deck or a script. One that doesn't come along at once has to be paired
+              again with its code: its key no longer works, as another program can have port {now.port} then.
             </p>
           </>
         )}

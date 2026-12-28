@@ -17,7 +17,7 @@ interface State {
   last?: string;
 }
 
-export const GONE = "The server doesn't answer.";
+export const GONE = "Server not responding. Check that Sidegrid is running.";
 /** More than that no backup is (LIMITS in store/backup.rs). */
 const LARGEST = 4_000_000_000;
 

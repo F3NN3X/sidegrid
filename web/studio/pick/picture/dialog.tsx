@@ -124,7 +124,7 @@ export function PictureDialog({ title, value, takes, size, onUse, onClose, child
     >
       <div className={children ? styles.both : undefined} data-over={isOver || undefined}>
         <div className={styles.from}>
-          <Segments label="Where it is from" options={sources} value={from} onValue={setFrom} />
+          <Segments label="Source" options={sources} value={from} onValue={setFrom} />
           {from === "library" && (
             <MineList
               {...mine}

@@ -19,7 +19,7 @@ export type What = Pick<WireMakeExport, "kind" | "name" | "page">;
 
 /** As long as a name can be. */
 const LONGEST = 60;
-const GONE = "The server doesn't answer. Try again.";
+const GONE = "Server not responding. Try again.";
 const UNSAVED = "Recent changes aren't saved. Check the status at the top before exporting.";
 
 /** What it says of itself, but for what it is called: the user has just written that. */

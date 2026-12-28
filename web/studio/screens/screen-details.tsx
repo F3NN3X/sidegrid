@@ -64,7 +64,7 @@ export function ScreenDetails({ id, shownOn, displays, onSize, onCopy, onDelete,
       </Group>
       <Group title="On displays with a different aspect ratio">
         <Segments
-          label="On a display of another shape"
+          label="On displays with a different aspect ratio"
           options={FIT}
           value={doc.fit ?? "fill"}
           onValue={(fit) => file.change(put({ fit: fit === "fill" ? undefined : fit }))}

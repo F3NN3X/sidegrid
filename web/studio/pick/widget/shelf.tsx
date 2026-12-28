@@ -48,7 +48,7 @@ export function useLacks(around: Around): (widget: Shown) => string | undefined 
       return own.some(({ id }) => answers(`${from}.${id}`) !== false) ? undefined : "Unavailable";
     }
     const source = around.sources.find(({ id }) => id === from);
-    return source && answers(source.reader) === false ? "Not there now" : undefined;
+    return source && answers(source.reader) === false ? "Unavailable" : undefined;
   };
 }
 

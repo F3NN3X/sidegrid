@@ -30,7 +30,7 @@ export function Open({ now, timeOf, onFail }: Pick<Props, "now" | "timeOf" | "on
   if (!now?.open.length) return null;
   return (
     <section className={styles.open} aria-label="Active alerts">
-      <h3>Wrong now</h3>
+      <h3>Active alerts</h3>
       <ul>
         {now.open.map(({ id, title, severity, text, since, test }) => {
           const said = words(text);
@@ -118,7 +118,7 @@ export function List({ doc, file, wordOf }: Pick<Props, "doc" | "file" | "wordOf
               <span>{sentence(alert)}</span>
               <small>
                 <Dot state={word?.color ?? "none"} />
-                <span>{word?.words ?? "Asking the server"}</span>
+                <span>{word?.words ?? "Contacting server…"}</span>
               </small>
             </button>
             <Switch

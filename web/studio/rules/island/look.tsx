@@ -27,7 +27,7 @@ const LINES = [
   { value: "glow", title: "Glows" },
 ];
 const WEIGHTS = [
-  { value: "", title: "As the theme" },
+  { value: "", title: "Theme default" },
   { value: "400", title: "Regular" },
   { value: "500", title: "Medium" },
   { value: "600", title: "Semibold" },
@@ -142,7 +142,7 @@ function Each({ name, screen, page, drawn, island, onIsland }: Props) {
       <Line isTall label="Colours" onReset={reset("colors")}>
         <Segments
           options={[
-            { value: "theme", title: "As the theme" },
+            { value: "theme", title: "Theme default" },
             { value: "black", title: "Black" },
             { value: "own", title: "Custom" },
           ]}
@@ -188,7 +188,7 @@ function FontLine({ name, screen, page, island, onIsland }: Omit<Props, "drawn">
     <Line isWide label="Font" onReset={font === undefined ? undefined : () => set(undefined)}>
       <FontButton
         value={font === undefined ? undefined : `${MINE}${font}`}
-        none="As the theme"
+        none="Theme default"
         opens={(close) => (
           <FontDialog
             title="Island font"

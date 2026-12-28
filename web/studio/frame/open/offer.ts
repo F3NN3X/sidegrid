@@ -4,7 +4,7 @@ import type { WireError, WireOffer } from "../../../formats/types.ts";
 import { ask, send } from "../../server.ts";
 import { say } from "../messages.tsx";
 
-const GONE = "The server doesn't answer.";
+const GONE = "Server not responding. Check that Sidegrid is running.";
 /** With these the server still has what was chosen, so the user can say yes again. */
 const AGAIN = ["busy", "full", "read-only", "halfway", "failed", "gone"];
 

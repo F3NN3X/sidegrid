@@ -10,7 +10,7 @@ interface Props {
   others: boolean;
 }
 
-/** Why displays have to be let in again though nobody sent them away, and how. */
+/** Why displays have to be paired again though nobody unpaired them, and how. */
 export function LeftNote({ displays, windows, others }: Props) {
   const left = displays.filter(({ id, paired, left }) => !paired && left !== undefined && !windows.has(id));
   if (left.length === 0) return null;
@@ -22,9 +22,9 @@ export function LeftNote({ displays, windows, others }: Props) {
     <div className={styles.left}>
       <Note>
         <p>
-          {why}. For your safety {who} to be let in again: open <code>{PAGE}</code> there
-          {others && ", or with this PC's name on another device"}, choose the display here, press “Let in again”, and
-          type in the code that it shows.
+          {why}. For your safety {who} to be paired again: open <code>{PAGE}</code> there
+          {others && ", or with this PC's name on another device"}, choose the display here, press “Pair again”, and
+          enter the code that it shows.
         </p>
       </Note>
     </div>

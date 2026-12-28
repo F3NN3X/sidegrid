@@ -53,7 +53,7 @@ export function wordOf(alert: Alert, { stand, isAllOff, nameOf, timeOf, momentOf
   if (holds) return { color: "warn", words: all("True now") };
   if (alert.notice) return none(all("Waiting for a notification"));
   const [lacking] = lacks;
-  if (lacking) return none(all(`Alert paused. No data for “${nameOf(lacking)}”.`));
+  if (lacking) return none(all(`Alert paused. No data for “${nameOf(lacking)}”`));
   return none(all("Condition not met"));
 }
 

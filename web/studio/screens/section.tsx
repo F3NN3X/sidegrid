@@ -201,7 +201,7 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
   /** Says how it went, also when nobody looks at the screens any more. */
   const onMade = async (id: string, title: string, display?: string): Promise<boolean> => {
     const how = display && (await giveTo(display, `${MINE}${id}`));
-    if (!display || !how) say(`“${title}” is made.`);
+    if (!display || !how) say(`Created “${title}”.`);
     else if (how === "shown") say(`Created “${title}” on ${titleOf(display)}.`);
     else if (how === "gone") say(`Created “${title}”. ${titleOf(display)} is no longer available.`);
     else say(`Created “${title}”. Select it for ${titleOf(display)} in Screens.`);
@@ -232,7 +232,7 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
     void readRemotes();
     return !why;
   };
-  const sendDisplayAway = ({ id, title }: Pick<WireDisplay, "id" | "title">, done = `Disconnected ${title}.`) =>
+  const sendDisplayAway = ({ id, title }: Pick<WireDisplay, "id" | "title">, done = `Unpaired ${title}.`) =>
     act(sendAway(`/api/displays/${id}/key`), done);
   const deletion = useScreenDeletion({
     onSaid: setSaid,
@@ -285,7 +285,7 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
     return [
       { id: "edit", title: "Edit", icon: "edit", onChoose: () => go("edit", one.id) },
       { id: "copy", title: "Duplicate", icon: "copy", onChoose: () => void duplicate(one) },
-      { id: "size", title: "Change the size…", icon: "monitor", off: !one.doc, onChoose: () => setSizing(one.id) },
+      { id: "size", title: "Resize…", icon: "monitor", off: !one.doc, onChoose: () => setSizing(one.id) },
       ...(displays.length > 0 ? (["line"] as const) : []),
       ...onDisplays(one.id).map((item) => (item === "line" ? item : { ...item, title: `Show on ${item.title}` })),
       ...(canOrder ? (["line"] as const) : []),
@@ -363,7 +363,9 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
         onMoved={onMoved}
         onShow={onShow}
         onEdit={onEdit}
-        onSendAway={() => void sendDisplayAway(display)}
+        onSendAway={() =>
+          void sendDisplayAway(display, its.kind === "window" ? `Closed the window for ${display.title}.` : undefined)
+        }
         onLetIn={() => setLetting(display.id)}
         onClose={close}
       />

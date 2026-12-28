@@ -33,7 +33,7 @@ function WithWindows() {
     <>
       <Line
         label="Start with Windows"
-        hint="It starts in the tray when you sign in, so your displays come on by themselves."
+        hint="Sidegrid starts in the system tray when you sign in and reconnects your displays."
       >
         <Switch
           checked={state.doc?.start?.login === true}
@@ -60,7 +60,7 @@ function wordsOf({ made, display, isWindow }: Omit<Props, "around">): string {
   if (!display) return `Created “${made.title}”. Add a display in Screens to show it.`;
   if (display.screen !== MINE + made.id) return `Created “${made.title}”. Select it for ${display.title} in Screens.`;
   if (display.connections === 0)
-    return `Created “${made.title}”. Open the ${isWindow ? "window" : "page"} on ${display.title} to show it.`;
+    return `Created “${made.title}”. ${display.title} shows it once its ${isWindow ? "window" : "page"} is open.`;
   return `“${made.title}” is live on ${display.title}. Edits appear immediately.`;
 }
 

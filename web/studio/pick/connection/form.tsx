@@ -24,7 +24,7 @@ import { type Begun, signIn, ToDo, useToDo } from "./sign-in.tsx";
 
 /** What sealing does, and what it doesn't. */
 const KEPT = "Encrypted for your Windows account. Other apps running as you may still read it.";
-const GONE = "The server doesn't answer.";
+const GONE = "Server not responding. Check that Sidegrid is running.";
 /** What is typed in it, among what isn't saved. */
 export const FORM = "connection";
 

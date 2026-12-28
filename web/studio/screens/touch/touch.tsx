@@ -81,7 +81,7 @@ export function Touch({ own, file, isPaired, isOpen, touchscreens: { now, why },
       )}
       {now?.off && (
         <Buttons>
-          <Button onClick={() => openSettings("touch")}>Open the settings</Button>
+          <Button onClick={() => openSettings("touch")}>Open Settings</Button>
         </Buttons>
       )}
       {moved && panel && (
@@ -120,7 +120,7 @@ export function Touch({ own, file, isPaired, isOpen, touchscreens: { now, why },
                 ? "Resume setup"
                 : "Recalibrate"}
           </Button>
-          {(its?.ready || its?.part) && <Button onClick={() => setOpens(its)}>Give it back to Windows</Button>}
+          {(its?.ready || its?.part) && <Button onClick={() => setOpens(its)}>Restore Windows driver</Button>}
           {panel && (
             <Button ref={by} onClick={() => setTakesOff(true)}>
               Remove touch setup

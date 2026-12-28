@@ -154,7 +154,7 @@ export function Overview({ list, known, said, chosen, onChoose, onSensors }: Pro
           onValue={setFilter}
           options={[
             { value: "all", title: "All", count: cards.length + Number(ofSensors !== undefined) },
-            { value: "needs", title: "Needs you", count: countOf("needs") },
+            { value: "needs", title: "Needs attention", count: countOf("needs") },
             { value: "connected", title: "Connected", count: countOf("connected") },
             { value: "free", title: "Not connected", count: countOf("free") },
           ]}

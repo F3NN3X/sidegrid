@@ -55,7 +55,7 @@ export function IslandTab({ rest: [id] }: SectionProps) {
   if (screens && id) return <Opened key={id} id={id} screens={screens} />;
   if (screens?.length !== 0) return <Instead />;
   return (
-    <Instead title="You have no screen yet">
+    <Instead title="No screens yet">
       <p>The island is a compact status area for live data and alerts. Create a screen to use it.</p>
       <Button onClick={() => go("screens")}>Go to Screens</Button>
     </Instead>
@@ -85,7 +85,7 @@ function Opened({ id, screens }: { id: string; screens: OwnScreen[] }) {
   const { doc: screen, is, why } = state;
   const drawn = useDrawn(screen, USUAL);
   useUndo(file, state);
-  if (is === "missing") return <Instead title="This screen isn't there any more" />;
+  if (is === "missing") return <Instead title="Screen unavailable" />;
   if (is === "broken") return <Instead title="This screen can't be opened">{why && <p>{why}</p>}</Instead>;
   if (!screen || !drawn) return <Instead />;
   const trouble = troubleOf(state);

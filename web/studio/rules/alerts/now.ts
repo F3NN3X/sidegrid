@@ -53,7 +53,7 @@ async function tell(path: string, body: unknown): Promise<string | undefined> {
     void look();
     return answer.ok ? undefined : await whyNot(answer);
   } catch {
-    return "The server doesn't answer.";
+    return "Server not responding. Check that Sidegrid is running.";
   }
 }
 

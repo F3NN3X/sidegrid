@@ -91,7 +91,7 @@ export function OnMonitor({ file, own, onClose, onDone }: Props) {
   };
   return (
     <Dialog
-      title="On a monitor of this PC"
+      title="Monitor on this PC"
       help="displays/on-a-monitor-of-this-pc"
       onClose={onClose}
       foot={

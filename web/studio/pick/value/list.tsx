@@ -78,11 +78,11 @@ export function ValueList({ found, asked, onAsk, chosen, none, empty, onChoose, 
       <Text
         type="search"
         role="combobox"
-        aria-label="Search the values"
+        aria-label="Search values"
         aria-expanded="true"
         aria-controls={id}
         aria-activedescendant={lines[on] && `${id}-${on}`}
-        placeholder="Search the values"
+        placeholder="Search values"
         value={asked}
         onChange={({ target }) => {
           onAsk(target.value);

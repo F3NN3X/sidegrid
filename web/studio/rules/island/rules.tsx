@@ -69,7 +69,7 @@ export function RulesPart(props: Props) {
     next.current = { rule: (rules[at + 1] ?? rules[at - 1])?.id, part: "open" };
     onOpen(undefined);
     onIsland(removeRule(rule.id));
-    say("The rule is deleted. Ctrl+Z takes it back.");
+    say("Rule deleted. Press Ctrl+Z to undo.");
   };
   const make = (value: string) => {
     const title = tell.name(value).slice(0, 60);
@@ -201,7 +201,7 @@ function Row(props: RowProps) {
           <small>
             <Dot state={word?.color ?? "none"} />
             <span>
-              {(word?.words ?? ["Asking the server"]).map((line) => (
+              {(word?.words ?? ["Contacting server…"]).map((line) => (
                 <span key={line}>{line}</span>
               ))}
             </span>

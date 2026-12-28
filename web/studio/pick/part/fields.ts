@@ -129,11 +129,7 @@ const line: Kind = {
   looks: [
     gap,
     f("align", "Across", ALIGN),
-    f(
-      "justify",
-      "Along",
-      choice({ start: "At the start", center: "In the middle", end: "At the end", between: "Spread" }),
-    ),
+    f("justify", "Along", choice({ start: "Start", center: "Centre", end: "End", between: "Spread" })),
     f("box", "Surface", choice({ tile: "A tile", plain: "A tile while it has a colour" })),
     colour,
   ],
@@ -221,7 +217,7 @@ const OF: Readonly<Record<string, Kind>> = {
       ...reading,
     ],
   },
-  chart: { shows: [need("chart", "List", value(...LIST))], looks: [f("axis", "Shows the scale", SWITCH), ...reading] },
+  chart: { shows: [need("chart", "List", value(...LIST))], looks: [f("axis", "Show scale", SWITCH), ...reading] },
   heat: {
     shows: [need("heat", "List", value(...LIST))],
     looks: [

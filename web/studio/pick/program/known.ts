@@ -4,7 +4,7 @@ import type { WireProgram, WirePrograms, WireStarts } from "../../../formats/typ
 import { whileSeen } from "../../frame/every.ts";
 import { ask, onServer, send, whyNot } from "../../server.ts";
 
-export const AWAY = "The server doesn't answer.";
+export const AWAY = "Server not responding. Check that Sidegrid is running.";
 
 /** Why this file can't be started from a key. Undefined: it can. */
 export async function lookAt(run: string): Promise<string | undefined> {

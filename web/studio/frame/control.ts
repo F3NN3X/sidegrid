@@ -12,7 +12,7 @@ export async function control(what: WireControl): Promise<string | undefined> {
     await look();
     return why;
   } catch {
-    return "The server doesn't answer.";
+    return "Server not responding. Check that Sidegrid is running.";
   }
 }
 
@@ -22,6 +22,6 @@ export async function showName(display?: string) {
     const answer = await send("POST", "/api/displays/name", { display });
     if (!answer.ok) say(await whyNot(answer));
   } catch {
-    say("The server doesn't answer.");
+    say("Server not responding. Check that Sidegrid is running.");
   }
 }
