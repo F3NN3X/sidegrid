@@ -303,6 +303,17 @@ test("what a tap on a card does is chosen, and only a display does it", async ({
   await expect.poll(cardNow).toEqual({ ...card, tap: { page: "two" }, hold });
   expect(sent.filter((path) => !/^\/api\/(files|live)\//.test(path))).toEqual([]);
 
+  // A card that is changed under a finger lets go of it, and nothing on the display says that it has the hold. It hears of all in turn, so
+  // once it shows a name that came after that, it has both.
+  const file = await api("GET", "/api/files/screens/touch");
+  const doc = await file.json();
+  doc.pages[0].cards[0].title = "Press here";
+  const named = await api("PUT", "/api/files/screens/touch", {
+    data: doc,
+    headers: { "If-Match": file.headers().etag },
+  });
+  expect(named.ok(), await named.text()).toBe(true);
+  await expect(display.getByText("Press here")).toBeVisible();
   await expect(onPage("one")).toBeVisible();
   await display.locator(".card").first().click();
   await expect(onPage("two")).toBeVisible();

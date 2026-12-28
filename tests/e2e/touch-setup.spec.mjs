@@ -280,14 +280,15 @@ test("of two touchscreens the one that is touched is taken, and a touch that Win
   const { origin } = new URL(server.display());
   const given = await glass.request.post(`${origin}/api/displays/bar/address`, { headers });
   await glass.goto(`${server.display()}#${(await given.json()).key}`);
+  // Before the studio looks: what the set-up begins with is what was there then.
+  pullOut();
+  plugIn("a");
+  plugIn("b");
   const studio = await context.newPage();
   await studio.setViewportSize({ width: 1280, height: 800 });
   await studio.goto(server.studio("screens/display/bar"));
   await giveToken(studio, token);
   const dialog = studio.getByRole("dialog");
-  pullOut();
-  plugIn("a");
-  plugIn("b");
   await studio.getByRole("button", { name: "Set up touch" }).click();
   await expect(dialog).toContainText("There are 2 touchscreens. Sidegrid reads all of them");
   await expect(glass.locator(".targets .circle")).toBeVisible();
@@ -375,6 +376,8 @@ test("a touchscreen goes from one display to another once that one is through, a
   await touch([0.35, 0.62], "Touch works");
   await expect.poll(panels).toMatchObject([undefined, { port: "one", turn: 0 }]);
   await dialog.getByRole("button", { name: "Done" }).click();
+  // The server hears of the end a moment later. A window that is closed before that leaves the set-up to run out by itself.
+  await expect(side.locator(".targets")).toHaveCount(0);
   await studio.getByRole("button", { name: "Take it off this display" }).click();
   await studio.getByRole("button", { name: "Take it off", exact: true }).click();
   await expect.poll(panels).toEqual([undefined, undefined]);
@@ -661,10 +664,14 @@ test("a display goes to the monitor that is there in place of its own, and then 
 
   let monitors = { monitors: [main, other], remote: true };
   await studio.route("**/api/monitors", (route) => route.fulfill({ json: monitors }));
-  await studio.clock.install();
+  const began = Date.now();
+  await studio.clock.install({ time: began });
   await studio.goto(server.studio("screens"));
   await giveToken(studio, token);
   await expect(studio.getByText("Desk screen").first()).toBeVisible();
+  // From here on it looks only when the test says so: not between a change and the press that is to meet it.
+  // Later than this test may last, so that moment can't have passed yet.
+  await studio.clock.pauseAt(began + 120_000);
   const use = studio.getByRole("button", { name: "Use it for “Desk”" });
   const minute = async () => {
     // One look after the other, as the real ones are.
@@ -690,6 +697,7 @@ test("a display goes to the monitor that is there in place of its own, and then 
   monitors = { monitors: [main, { ...other, shared: true }] };
   await use.click();
   await expect(studio.getByText("Something changed just now")).toBeVisible();
+  await studio.clock.resume();
   monitors = { monitors: [main, other] };
   await minute();
   await expect(use).toBeVisible();
