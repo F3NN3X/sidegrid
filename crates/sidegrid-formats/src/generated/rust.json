@@ -2681,6 +2681,29 @@
           "minLength": 1,
           "maxLength": 400
         },
+        "taken": {
+          "type": "object",
+          "title": "TakenFrom",
+          "description": "With page: Rust Panel took it over from Sidegrid's own window on this monitor. Sidegrid writes it, to offer the way back.",
+          "properties": {
+            "monitor": {
+              "type": "string",
+              "description": "The name Windows gives it.",
+              "maxLength": 200
+            },
+            "path": {
+              "type": "string",
+              "description": "Windows' own path of it.",
+              "minLength": 1,
+              "maxLength": 400
+            }
+          },
+          "required": [
+            "monitor",
+            "path"
+          ],
+          "additionalProperties": false
+        },
         "screen": {
           "$ref": "#/$defs/PartName",
           "description": "What it shows. Left out: the one the settings say."
@@ -17697,6 +17720,25 @@
       ],
       "additionalProperties": false
     },
+    "WireShowHere": {
+      "title": "WireShowHere",
+      "description": "POST /api/shown-by/sidegrid: a window of Sidegrid's takes the place of a panel of Rust Panel, or of nothing when Rust Panel took the display over and is gone.",
+      "type": "object",
+      "properties": {
+        "panel": {
+          "type": "string",
+          "description": "The panel that shows it now. Left out: the display goes back to the monitor it was taken from, whatever Rust Panel has. It is asked first."
+        },
+        "display": {
+          "type": "string",
+          "description": "The display."
+        }
+      },
+      "required": [
+        "display"
+      ],
+      "additionalProperties": false
+    },
     "WireShowName": {
       "title": "WireShowName",
       "description": "The body of POST /api/displays/name: a display shows its name for some seconds.",
@@ -17707,6 +17749,59 @@
           "description": "Which one. Left out: each shows its own."
         }
       },
+      "additionalProperties": false
+    },
+    "WireShownBy": {
+      "title": "WireShownBy",
+      "description": "GET /api/shown-by: the displays that Rust Panel shows on this PC. None when it doesn't run or can't say it.",
+      "type": "object",
+      "properties": {
+        "panels": {
+          "type": "array",
+          "items": {
+            "title": "WireShownPanel",
+            "type": "object",
+            "properties": {
+              "panel": {
+                "type": "string",
+                "description": "What Rust Panel calls it by."
+              },
+              "name": {
+                "type": "string",
+                "description": "The name it has there."
+              },
+              "display": {
+                "type": "string",
+                "description": "The display it shows."
+              },
+              "monitor": {
+                "type": "string",
+                "description": "The name of the monitor it is on. Empty: Windows knows none."
+              },
+              "path": {
+                "type": "string",
+                "description": "Windows' own path of that monitor. Empty: Windows doesn't say."
+              },
+              "fills": {
+                "type": "boolean",
+                "description": "It covers the whole monitor. Only then a window of Sidegrid's can take its place."
+              }
+            },
+            "required": [
+              "panel",
+              "name",
+              "display",
+              "monitor",
+              "path",
+              "fills"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "panels"
+      ],
       "additionalProperties": false
     },
     "WireShownTwice": {
@@ -18807,6 +18902,70 @@
       "required": [
         "sources",
         "values"
+      ],
+      "additionalProperties": false
+    },
+    "WireWindows": {
+      "title": "WireWindows",
+      "description": "PUT /api/windows: the windows for displays that the app has now, which it says again and again.",
+      "type": "object",
+      "properties": {
+        "app": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The app's process."
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Counts up each time this app says it. One that comes after a later one says nothing any more."
+        },
+        "windows": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "title": "WireOpenWindow",
+            "type": "object",
+            "properties": {
+              "display": {
+                "type": "string",
+                "description": "The display it shows."
+              },
+              "seen": {
+                "type": "boolean",
+                "description": "It is on its monitor. false: it is hidden until it is known where it belongs."
+              }
+            },
+            "required": [
+              "display",
+              "seen"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "app",
+        "number",
+        "windows"
+      ],
+      "additionalProperties": false
+    },
+    "WireWindowsAway": {
+      "title": "WireWindowsAway",
+      "description": "The answer to PUT /api/windows.",
+      "type": "object",
+      "properties": {
+        "away": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The displays that may have no window now, as Rust Panel is taking them over. The app closes theirs, and says so when it has."
+        }
+      },
+      "required": [
+        "away"
       ],
       "additionalProperties": false
     },

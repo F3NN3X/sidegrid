@@ -53,6 +53,7 @@ export const windowOn = ({ title, path }: Monitor): Partial<Display> => ({
   monitor: title || "Monitor",
   path,
   key: undefined,
+  taken: undefined,
 });
 
 /** What is said when the main monitor is chosen. */
@@ -84,7 +85,14 @@ export async function changed(file: Doc<Displays>, change: Change<Displays>): Pr
 const NEW: Partial<Display> = { kind: "page", dots: true };
 
 /** Makes a display one that is on no monitor. Its other settings stay. */
-const OFF: Partial<Display> = { kind: "page", monitor: undefined, path: undefined, key: undefined, panel: undefined };
+const OFF: Partial<Display> = {
+  kind: "page",
+  monitor: undefined,
+  path: undefined,
+  key: undefined,
+  panel: undefined,
+  taken: undefined,
+};
 
 /** Adds a display, or changes one that is there. Those that `leaves` names leave their monitor to it. Its id once it is saved. Or why it isn't, and the id it gets when it can be. */
 export async function save(

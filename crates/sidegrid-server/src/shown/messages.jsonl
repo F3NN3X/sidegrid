@@ -1,0 +1,20 @@
+{"hello":{"protocol":1,"app":"rust-panel","version":"1.2.3"}}
+{"hello":{"protocol":1,"app":"sidegrid","version":"2027.101.1"}}
+{"to-sidegrid":{"ask":"shown"},"from-sidegrid":{"shown":[{"display":"desk","title":"Desk","monitor":{"title":"Example 27","path":"\\\\?\\DISPLAY#ABC1234#made-up"}}]}}
+{"to-sidegrid":{"ask":"whose","display":"desk"},"from-sidegrid":{"whose":"window"}}
+{"to-sidegrid":{"ask":"whose","display":"tablet"},"from-sidegrid":{"whose":"page"}}
+{"to-sidegrid":{"ask":"whose","display":"gone"},"from-sidegrid":{"whose":"nobody"}}
+{"to-sidegrid":{"ask":"which","keys":["sha256:0123","sha256:4567"]},"from-sidegrid":{"which":["desk",null]}}
+{"to-sidegrid":{"ask":"let-go","display":"desk","monitor":"\\\\?\\DISPLAY#ABC1234#made-up"},"from-sidegrid":{"let-go":{"port":3922,"key":"made-up"}}}
+{"to-sidegrid":{"ask":"taken","display":"desk"},"from-sidegrid":{"done":{}}}
+{"to-sidegrid":{"ask":"back","display":"desk"},"from-sidegrid":{"done":{}}}
+{"from-sidegrid":{"no":"busy"}}
+{"from-sidegrid":{"no":"not-there"}}
+{"from-sidegrid":{"no":"not-closed"}}
+{"from-sidegrid":{"no":"changed"}}
+{"from-sidegrid":{"no":"unknown"}}
+{"from-sidegrid":{"no":"failed"}}
+{"to-rust-panel":{"ask":"shown"},"from-rust-panel":{"shown":[{"panel":"00000000-0000-4000-8000-000000000001","name":"Desk","display":"desk","monitor":{"title":"Example 27","path":"\\\\?\\DISPLAY#ABC1234#made-up"},"fills":true}]}}
+{"to-rust-panel":{"ask":"let-go","panel":"00000000-0000-4000-8000-000000000001","display":"desk","monitor":"\\\\?\\DISPLAY#ABC1234#made-up"},"from-rust-panel":{"done":{}}}
+{"to-rust-panel":{"ask":"taken","panel":"00000000-0000-4000-8000-000000000001"},"from-rust-panel":{"done":{}}}
+{"from-rust-panel":{"no":"not-there"}}

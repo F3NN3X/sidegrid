@@ -4,8 +4,8 @@ use super::{
     Shared, agents, alerts, backups, connections, control, control_values, copies, copy, decks,
     display, displays, drafts, export, files, first_start, fonts, history, library, live, logs,
     market, monitors, network, outside_picture, own, packages, pages, pair, panel, parts,
-    plugin_picture, programs, report, reset, rules, rust_panel, sensors, setup, shown_twice,
-    starts, status, ticket, uses, values,
+    plugin_picture, programs, report, reset, rules, rust_panel, sensors, setup, shown_by,
+    shown_twice, starts, status, ticket, uses, values,
 };
 use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
@@ -122,6 +122,7 @@ const HISTORY: &str = "/api/history";
 const DISPLAY_KEY: &str = "/api/displays/{id}/key";
 const DISPLAY_WINDOW: &str = "/api/displays/{id}/window";
 const DISPLAY_ADDRESS: &str = "/api/displays/{id}/address";
+const SHOW_HERE: &str = "/api/shown-by/sidegrid";
 const DISPLAY_SETUP: &str = "/api/displays/{id}/setup";
 const DISPLAY_SCREEN: &str = "/api/displays/{id}/screen";
 const REMOTE: &str = "/api/remotes/{id}";
@@ -226,6 +227,9 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, "/api/monitors", ThisPc, monitors::all),
         route(Method::GET, "/api/touchscreens", ThisPc, panel::all),
         route(Method::GET, "/api/shown-twice", ThisPc, shown_twice::all),
+        route(Method::GET, "/api/shown-by", ThisPc, shown_by::all),
+        route(Method::POST, SHOW_HERE, ThisPc, shown_by::here),
+        route(Method::PUT, "/api/windows", ThisPc, shown_by::windows),
         route(Method::GET, FIRST_START, ThisPc, first_start::read),
         route(Method::DELETE, FIRST_START, ThisPc, first_start::over),
         route(Method::GET, "/api/rules", ThisPc, rules::all),

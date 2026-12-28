@@ -860,12 +860,12 @@ fn a_backup_from_a_file_allows_nothing_and_has_no_key() {
         json!({ "format": 1, "connections": [nas, deck] })
     };
     scratch.put("state/connections.json", &decks("Mine", 'a').to_string());
-    let here = json!({ "format": 1, "displays": [{ "id": "desk", "title": "Desk", "kind": "page", "answer": true, "panel": { "port": "here" } }] });
+    let here = json!({ "format": 1, "displays": [{ "id": "desk", "title": "Desk", "kind": "page", "answer": true, "panel": { "port": "here" }, "taken": { "monitor": "Example", "path": "here" } }] });
     scratch.put("state/displays.json", &here.to_string());
     let store = scratch.open();
     let settings = br#"{ "format": 1, "units": { "wind": "kn" }, "safety": { "agents": true, "stream": true },
         "network": { "others": true, "port": 4002, "pages": ["http://192.168.1.20"] }, "notices": { "apps": ["Mail"], "every": true }, "start": { "login": true }, "updates": { "packages": true } }"#;
-    let theirs = |id: &str| json!({ "id": id, "title": id, "kind": "page", "press": true, "answer": true, "panel": { "port": "there" }, "key": format!("sha256:{}", "0".repeat(64)) });
+    let theirs = |id: &str| json!({ "id": id, "title": id, "kind": "page", "press": true, "answer": true, "panel": { "port": "there" }, "taken": { "monitor": "Example", "path": "there" }, "key": format!("sha256:{}", "0".repeat(64)) });
     let window = |id: &str, path: Option<&str>| {
         let mut one = json!({ "id": id, "title": id, "kind": "window", "monitor": "Example 27" });
         if let Some(path) = path {
@@ -925,7 +925,7 @@ fn a_backup_from_a_file_allows_nothing_and_has_no_key() {
         Some(format!("sha256:{}", "a".repeat(64)).as_str())
     );
     let own = json!([
-        { "id": "desk", "title": "desk", "kind": "page", "answer": true, "panel": { "port": "here" } },
+        { "id": "desk", "title": "desk", "kind": "page", "answer": true, "panel": { "port": "here" }, "taken": { "monitor": "Example", "path": "here" } },
         { "id": "wall", "title": "wall", "kind": "page" },
         // By its name alone it could open here.
         { "id": "named", "title": "named", "kind": "page" },

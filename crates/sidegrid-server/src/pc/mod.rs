@@ -11,6 +11,7 @@ pub mod private_file;
 pub mod process;
 pub mod rust_panel;
 pub mod session;
+pub mod shown_pipe;
 
 use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;

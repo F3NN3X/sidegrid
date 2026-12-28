@@ -48,6 +48,7 @@ mod rust_panel;
 mod sensors;
 mod setup;
 mod several;
+mod shown_by;
 mod shown_twice;
 mod starts;
 mod status;
@@ -69,6 +70,7 @@ use crate::packages::Packages;
 use crate::pc::rust_panel::RustPanel;
 use crate::plugins::Plugins;
 use crate::programs::Programs;
+use crate::shown::Shown;
 use crate::stop::Stop;
 use crate::store::{Refused, Store};
 use crate::themes::Themes;
@@ -113,6 +115,7 @@ pub struct Shared {
     pub tickets: Tickets,
     pub panels: Arc<Panels>,
     pub rust_panel: RustPanel,
+    pub shown: Arc<Shown>,
 }
 
 impl Shared {

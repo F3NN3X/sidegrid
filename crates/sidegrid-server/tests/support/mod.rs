@@ -24,6 +24,7 @@ pub fn command(root: &PathBuf) -> Command {
         .env("SIDEGRID_SOURCES", "clock")
         .env_remove("SIDEGRID_TOUCH")
         .env_remove("SIDEGRID_RUST_PANEL_FILE")
+        .env_remove("SIDEGRID_SHOWN_PIPES")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());

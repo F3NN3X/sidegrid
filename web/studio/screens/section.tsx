@@ -454,6 +454,7 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
                       key={display.id}
                       display={display}
                       isWindow={windows.has(display.id)}
+                      isTaken={doc.displays.some((one) => one.id === display.id && one.taken)}
                       screen={display.screen ? around.screens.get(display.screen)?.doc : undefined}
                       on={kind === "display" && id === display.id}
                       isOver={isOver("display", display.id)}

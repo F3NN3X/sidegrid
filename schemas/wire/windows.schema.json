@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireWindows",
+  "description": "PUT /api/windows: the windows for displays that the app has now, which it says again and again.",
+  "type": "object",
+  "properties": {
+    "app": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The app's process."
+    },
+    "number": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Counts up each time this app says it. One that comes after a later one says nothing any more."
+    },
+    "windows": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "title": "WireOpenWindow",
+        "type": "object",
+        "properties": {
+          "display": {
+            "type": "string",
+            "description": "The display it shows."
+          },
+          "seen": {
+            "type": "boolean",
+            "description": "It is on its monitor. false: it is hidden until it is known where it belongs."
+          }
+        },
+        "required": [
+          "display",
+          "seen"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "app",
+    "number",
+    "windows"
+  ],
+  "additionalProperties": false
+}

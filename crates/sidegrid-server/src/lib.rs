@@ -22,6 +22,7 @@ pub mod plugins;
 pub mod programs;
 pub mod run_file;
 pub mod serve;
+pub mod shown;
 pub mod stop;
 pub mod store;
 pub mod themes;

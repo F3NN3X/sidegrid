@@ -85,7 +85,7 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
   return (
     <Details
       title={own.title}
-      about={wordsOf(display, isWindow)[1]}
+      about={wordsOf(display, isWindow, own.taken !== undefined)[1]}
       help="displays/what-it-shows"
       onClose={more.onClose}
     >
@@ -128,6 +128,7 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
       <Where
         own={own}
         isPaired={isPaired}
+        isOpen={display.connections > 0}
         file={file}
         instead={more.instead}
         onNotInstead={more.onNotInstead}
