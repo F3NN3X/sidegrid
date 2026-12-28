@@ -250,11 +250,11 @@ export const states = [
     name: "touch-keys",
     async act(p) {
       await unfold("Tap, hold and swipe")(p);
-      await steps(p, "When held")
+      await steps(p, "On hold")
         .getByRole("button", { name: /Opens 3 more/ })
         .first()
         .click();
-      await steps(p, "Keys")
+      await steps(p, "Buttons")
         .getByRole("button", { name: /^Louder/ })
         .first()
         .click();
@@ -266,16 +266,16 @@ export const states = [
     name: "touch-deep",
     async act(p) {
       await unfold("Tap, hold and swipe")(p);
-      await steps(p, "When held")
+      await steps(p, "On hold")
         .getByRole("button", { name: /Opens 3 more/ })
         .first()
         .click();
-      await steps(p, "Keys")
-        .getByRole("button", { name: /^Opens 1 more key/ })
+      await steps(p, "Buttons")
+        .getByRole("button", { name: /^Opens 1 more button/ })
         .first()
         .click();
       await steps(p, "On tap")
-        .getByRole("button", { name: /^Opens 1 more key/ })
+        .getByRole("button", { name: /^Opens 1 more button/ })
         .first()
         .click();
     },
