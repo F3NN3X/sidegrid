@@ -388,6 +388,11 @@ fn what_is_shown_is_written_and_comes_out_again() {
 
     // The way it goes when Sidegrid is taken off the PC, with the server gone or not.
     pc.switch_on();
+    // What a beta before kept there of Claude's limits is in nobody's way.
+    let kept = pc.server.root.join("state/agents.json");
+    let limits = fs::read_to_string(&kept).expect("there");
+    let limits = limits.replacen('{', "{ \"limits\": true,", 1);
+    fs::write(&kept, limits).expect("written");
     let gone = Command::new(env!("CARGO_BIN_EXE_sidegrid-server"))
         .arg("--forget-agents")
         .env("SIDEGRID_DATA_DIR", &pc.server.root)
