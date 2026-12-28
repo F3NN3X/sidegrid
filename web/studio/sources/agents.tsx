@@ -119,7 +119,7 @@ function Back({ file, on }: { file: WireAgentFile; on: boolean }) {
         <code>{file.copy.file}</code>
       </p>
       <p>
-        To use that, close {file.title}, name a copy of it <b>{file.file?.split("\\").pop()}</b>, and replace
+        To use that, close {file.title}, name a copy of it <b>{file.file?.split("\\").pop()}</b>, and replace{" "}
         <code>{file.file}</code> with it. Later changes to that file will be lost.
       </p>
     </details>

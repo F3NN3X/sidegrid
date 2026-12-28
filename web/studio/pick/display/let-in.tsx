@@ -107,7 +107,7 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
             Open <code>{pc}studio</code> in the browser of the other PC. It shows a code of six letters.
           </p>
           <small className={styles.lead}>
-            It can then change your screens, widgets, themes and library, until you send it away. Your settings,
+            It can then change your screens, widgets, themes and library, until you revoke its access. Your settings,
             passwords, programs, packages and alerts are not told to it.{" "}
             {others
               ? "Network traffic is unencrypted."
@@ -121,8 +121,8 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
             <b>Get a code</b> in the settings of that key. Its plugin comes with the first non-beta version.
           </p>
           <small className={styles.lead}>
-            It can then change what your displays show, until you send it away. For a Stream Deck you do this once, for
-            all its keys.
+            It can then change what your displays show, until you unpair it. For a Stream Deck you do this once, for all
+            its keys.
           </small>
         </>
       ) : (

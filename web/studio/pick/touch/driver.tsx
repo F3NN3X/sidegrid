@@ -31,7 +31,7 @@ export function Driver({ touchscreen }: { touchscreen: Touchscreen }) {
         {!touchscreen.part &&
           `“${nameOf(touchscreen)}” has Windows' own driver (${touchscreen.driver ?? "its name isn't known"}), and with that only Windows can read it. `}
         The free program Zadig gives it the driver WinUSB. Windows itself then no longer receives its touches. You can
-        give it back to Windows here at any time.
+        restore the Windows driver here at any time.
       </p>
       <ol className={styles.steps}>
         <li>
