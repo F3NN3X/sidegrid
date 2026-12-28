@@ -12,7 +12,7 @@
       "type": "series"
     },
     "audio.microphone.*": {
-      "label": "Microphone spectrum in 32 frequency bands, updated up to 20 times per second",
+      "label": "Microphone spectrum in 32 bands, up to 20 times per second",
       "type": "series",
       "private": true
     },

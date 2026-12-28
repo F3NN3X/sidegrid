@@ -217,7 +217,7 @@ Volume and sound levels for outputs, microphones and apps.
 | --- | --- | --- |
 | `audio.spectrum` | Active output spectrum | series |
 | `audio.pitch.*` | Output spectrum by ID | series |
-| `audio.microphone.*` | Microphone spectrum in 32 frequency bands, updated up to 20 times per second | series |
+| `audio.microphone.*` | Microphone spectrum in 32 bands, up to 20 times per second | series |
 | `audio.soloed` | Solo audio source ID | id |
 | `audio.silenced` | Sources muted by solo | number |
 | `audio.id` | Active output list entry | id |
