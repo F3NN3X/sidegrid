@@ -57,7 +57,10 @@ export function UpdateCard({ isAfterOnly }: { isAfterOnly?: boolean }) {
         ) : (
           <p>
             <b>Sidegrid wasn't updated</b> to version {after.to}. The installer {after.why ? "didn't start" : "stopped"}
-            {after.why && `: ${after.why}`}. This is version {version}, as it was.
+            {after.why && `: ${after.why}`}.{" "}
+            {after.open
+              ? "Some of its programs couldn't be put back yet. Quit Sidegrid and start it again to finish that."
+              : `This is version ${version}, as it was.`}
           </p>
         )}
         <Buttons>

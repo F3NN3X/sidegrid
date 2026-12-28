@@ -23,7 +23,7 @@ export interface Update {
   /** `without`: there can be no backup, and the user can go on without one. */
   wrong?: { during: Update["doing"]; say: string; without: boolean } | null;
   /** How the last update went, until somebody read it. */
-  after?: { from: string; to: string; done: boolean; why?: string | null } | null;
+  after?: { from: string; to: string; done: boolean; open?: boolean; why?: string | null } | null;
 }
 
 let state: Update | undefined;

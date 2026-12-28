@@ -388,6 +388,8 @@ struct After {
     from: String,
     to: String,
     done: bool,
+    /// Not all programs from before could be put back yet.
+    open: bool,
     why: Option<String>,
 }
 
@@ -408,6 +410,7 @@ pub fn update_state(app: AppHandle) -> Told {
         from: note.from.clone(),
         to: note.to.clone(),
         done: note.end == Some(End::Finished),
+        open: note.end.is_none(),
         why: note.why.clone(),
     });
     Told {

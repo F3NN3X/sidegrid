@@ -110,7 +110,8 @@ pub fn begin(
     let app = std::env::current_exe()?;
     copy(&app, &folder(root).join(COPY))?;
     // What is here now can be half of each version, when the programs from before couldn't all be put back.
-    let kept = note(root).is_some_and(|had| had.end.is_none() && had.kept);
+    let earlier = note(root).filter(|had| had.end.is_none());
+    let kept = earlier.as_ref().is_some_and(|had| had.kept);
     let note = Note {
         from: from.to_string(),
         to: to.to_string(),
@@ -124,7 +125,13 @@ pub fn begin(
         kept,
     };
     write_note(root, &note)?;
-    start_copy(root).inspect_err(|_| forget_note(root))
+    start_copy(root).inspect_err(|_| {
+        // The putting back is still to be done.
+        let is_back = earlier.is_some_and(|earlier| write_note(root, &earlier).is_ok());
+        if !is_back {
+            forget_note(root);
+        }
+    })
 }
 
 fn start_copy(root: &Path) -> io::Result<()> {
@@ -171,6 +178,10 @@ pub fn is_halfway(root: &Path, shows: bool) -> bool {
         return true;
     };
     log::say(&format!("the update can't go on: {e}"));
+    // What is left to put back is tried at the next start.
+    if note.times >= TIMES {
+        return false;
+    }
     note.end = Some(End::Failed);
     note.why = Some(format!("it was cut off, and can't go on: {e}"));
     let _ = write_note(root, &note);
@@ -200,7 +211,9 @@ pub fn run(root: &Path, name: &str, app: Option<u32>) -> ExitCode {
         next_time(root, name, true);
         // Open until the installer has ended, so what was looked at is what is run.
         let signed = |note: &Note| releases::open_later(&note.installer, note.said.clone());
-        update(root, &mut note, signed);
+        if !update(root, &mut note, signed) {
+            return ExitCode::SUCCESS;
+        }
         if note.end.is_some() {
             next_time(root, name, false);
         }
@@ -222,20 +235,25 @@ pub fn run(root: &Path, name: &str, app: Option<u32>) -> ExitCode {
 }
 
 /// Runs the installer once, or puts back what was there, and writes down how it went. `open` looks at the installer first. When not all
-/// can be put back, there is no end yet, and each start tries that once more.
-fn update(root: &Path, note: &mut Note, open: impl Fn(&Note) -> Result<File, String>) {
+/// can be put back, there is no end yet, and each start tries that once more. False when somebody installed one by hand meanwhile: then
+/// all of this is over.
+fn update(root: &Path, note: &mut Note, open: impl Fn(&Note) -> Result<File, String>) -> bool {
     let before = folder(root).join(BEFORE);
     let done = install(root, &before, note, open);
     let mut is_back = true;
     if let Err(why) = &done {
         log::say(why.as_deref().unwrap_or("the installer didn't finish"));
         if note.kept
-            && let Err(e) = put_back(note, &before)
+            && let Err(e) = put_back(root, note, &before)
         {
             log::say(&format!("the programs from before aren't all back: {e}"));
             // Without the folder there is nothing to try again with.
             is_back = !before.is_dir();
         }
+    }
+    if is_taken_away(root) {
+        log::say("another version was installed meanwhile");
+        return false;
     }
     (note.end, note.why) = match done {
         Ok(()) => (Some(End::Finished), None),
@@ -252,6 +270,12 @@ fn update(root: &Path, note: &mut Note, open: impl Fn(&Note) -> Result<File, Str
             forget_note(root);
         }
     }
+    true
+}
+
+/// An installer that is run by hand takes the note away (installer.nsh).
+fn is_taken_away(root: &Path) -> bool {
+    matches!(folder(root).join(NOTE).try_exists(), Ok(false))
 }
 
 /// The installer empties the app's own file before it writes it. When the PC goes off then, nobody can start the app, so Windows starts the
@@ -342,10 +366,20 @@ fn flush(file: &Path) -> io::Result<()> {
 }
 
 fn copy(from: &Path, to: &Path) -> io::Result<()> {
+    copy_unless(from, to, || false)
+}
+
+/// `is_over` is asked before each try.
+fn copy_unless(from: &Path, to: &Path, is_over: impl Fn() -> bool) -> io::Result<()> {
     if let Some(folder) = to.parent() {
         fs::create_dir_all(folder)?;
     }
-    patiently(|| fs::copy(from, to).and_then(|_| flush(to)))
+    patiently(|| {
+        if is_over() {
+            return Ok(());
+        }
+        fs::copy(from, to).and_then(|_| flush(to))
+    })
 }
 
 /// Tries it again while a file is held.
@@ -371,7 +405,7 @@ fn keep(note: &Note, before: &Path) -> io::Result<()> {
     Ok(())
 }
 
-fn put_back(note: &Note, before: &Path) -> io::Result<()> {
+fn put_back(root: &Path, note: &Note, before: &Path) -> io::Result<()> {
     let mut result = Ok(());
     for program in programs(before)? {
         let (old, own) = (before.join(&program), home(note).join(&program));
@@ -379,7 +413,7 @@ fn put_back(note: &Note, before: &Path) -> io::Result<()> {
         let is_same = fs::read(&old).is_ok_and(|old| fs::read(&own).is_ok_and(|own| own == old));
         if !is_same {
             // Each of them, also when one can't be.
-            result = result.and(copy(&old, &own));
+            result = result.and(copy_unless(&old, &own, || is_taken_away(root)));
         }
     }
     result
@@ -527,6 +561,8 @@ mod tests {
         for _ in 0..2 {
             assert!(pc.updates(&["@exit /b 1"]).end.is_none());
             clean(&pc.0, true);
+            // Without the copy it can't be done now, and stays to be done.
+            assert!(!is_halfway(&pc.0, false) && pc.note().end.is_none());
         }
         drop(held);
         // The installer isn't run any more.
@@ -537,6 +573,22 @@ mod tests {
     }
 
     #[test]
+    fn a_version_that_is_installed_by_hand_meanwhile_stays() {
+        let pc = Pc::new("by-hand");
+        pc.goes_off();
+        let by_hand = |_: &Note| {
+            forget_note(&pc.0);
+            for program in PROGRAMS {
+                fs::write(pc.at(program), "newer").expect("written");
+            }
+            Err("cut off".to_string())
+        };
+        assert!(!update(&pc.0, &mut pc.note(), by_hand));
+        assert_eq!(pc.has(), ["newer"; 3]);
+        assert!(note(&pc.0).is_none());
+    }
+
+    #[test]
     fn one_that_cannot_be_put_back_keeps_no_other_from_it() {
         let pc = Pc::new("back");
         pc.goes_off();
@@ -544,15 +596,15 @@ mod tests {
         // Its copy can't even be read.
         let mut nobody = File::options();
         let nobody = nobody.read(true).share_mode(0).open(before.join("app.exe"));
-        assert!(put_back(&pc.note(), &before).is_err());
+        assert!(put_back(&pc.0, &pc.note(), &before).is_err());
         assert_eq!(pc.has(), ["", "old", "old"]);
         drop(nobody.expect("held"));
         fs::write(pc.at("server.exe"), "new").expect("written");
         let held = hold(&pc.at("app.exe"));
-        assert!(put_back(&pc.note(), &before).is_err());
+        assert!(put_back(&pc.0, &pc.note(), &before).is_err());
         assert_eq!(pc.has(), ["", "old", "old"]);
         drop(held);
-        put_back(&pc.note(), &before).expect("all of them");
+        put_back(&pc.0, &pc.note(), &before).expect("all of them");
         assert_eq!(pc.has(), ["old"; 3]);
     }
 }
