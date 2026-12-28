@@ -1,13 +1,15 @@
 // Installs InfoPanel Studio 1.4, puts the real Sidegrid over it, uninstalls that with its data, and installs 1.4 again
-// (.github/workflows/over-1x.yml).
+// (.github/workflows/over-1x.yml). Beside that, on a machine of its own: the first start where nothing of either ever was.
 //   node tools/release/over-1x.mjs real    makes this checkout the real one
 //   node tools/release/over-1x.mjs try     does it, with the installer that was built
-//   node tools/release/over-1x.mjs logs    what Sidegrid wrote down, when that failed
+//   node tools/release/over-1x.mjs empty   the same installer on an empty Windows: the first start shows, and the program goes again
+//   node tools/release/over-1x.mjs logs    what Sidegrid wrote down, when one of them failed
 // It installs over whatever is there and deletes data, so it only runs on a machine of GitHub's that is thrown away.
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, globSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { chromium } from "@playwright/test";
 import { BUILDS, builtOf, IS_REAL, REPO } from "./names.mjs";
 
 if (process.env.GITHUB_ACTIONS !== "true" || process.env.RUNNER_ENVIRONMENT !== "github-hosted") {
@@ -52,7 +54,12 @@ function run(file, args) {
   const { status, error } = spawnSync(file, args, options);
   must(status === 0, `${file} ${args.join(" ")} ends well (${error ?? status})`);
 }
-const open = () => spawn(join(program, "sidegrid.exe"), { detached: true, stdio: "ignore" }).unref();
+const open = (more = {}) => {
+  const env = { ...process.env, ...more };
+  spawn(join(program, "sidegrid.exe"), { detached: true, stdio: "ignore", env }).unref();
+};
+const nothingIsInstalled = () =>
+  must(!existsSync(program) && !existsSync(data) && !existsSync(itsRoaming), "nothing is installed");
 async function answers(port, path = "/") {
   for (let i = 0; i < 90; i++) {
     const answer = await fetch(`http://127.0.0.1:${port}${path}`).catch(() => undefined);
@@ -92,7 +99,7 @@ function makeOld() {
 
 async function tryIt() {
   must(IS_REAL, "this is the real one");
-  must(!existsSync(program) && !existsSync(data) && !existsSync(itsRoaming), "nothing is installed");
+  nothingIsInstalled();
   execFileSync("gh", ["release", "download", LAST.tag, "-R", REPO, "-p", LAST.file, "-D", "target"]);
   const old = resolve("target", LAST.file);
   must(sum(old) === LAST.sum, "it is the 1.4 that was published");
@@ -136,11 +143,60 @@ async function tryIt() {
   await end();
 }
 
+/** Where the pages of the app's own window can be read, only on this machine. */
+const WINDOW = 9333;
+
+/** Waits until the first start is what the app's window shows. */
+async function showsFirstStart() {
+  let browser;
+  for (let i = 0; !browser && i < 60; i++) {
+    browser = await chromium.connectOverCDP(`http://127.0.0.1:${WINDOW}`).catch(() => wait(1000));
+  }
+  must(browser, "the app has a window");
+  const isFirst = (page) =>
+    page
+      .getByRole("heading", { name: /1 of 5: / })
+      .isVisible()
+      .catch(() => false);
+  let shows = false;
+  for (let i = 0; !shows && i < 60; i++) {
+    const pages = browser.contexts().flatMap((context) => context.pages());
+    shows = (await Promise.all(pages.map(isFirst))).includes(true);
+    if (!shows) await wait(1000);
+  }
+  // Only the connection to it.
+  await browser.close();
+  must(shows, "the window shows the first start");
+}
+
+async function tryEmpty() {
+  must(IS_REAL, "this is the real one");
+  nothingIsInstalled();
+  must(!existsSync(join(local, preview.folder)), "the preview never was here");
+  const { version } = JSON.parse(readFileSync("package.json", "utf8"));
+
+  run(resolve("target/release/bundle/nsis", builtOf(version)), ["/S"]);
+  must(existsSync(join(program, "sidegrid-server.exe")), "Sidegrid is installed");
+  must(!existsSync(ours), "it made nothing before its first start");
+  open({ WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${WINDOW}` });
+  must((await answers(real.port)).length > 0, "/ answers");
+  await showsFirstStart();
+  run(join(program, "sidegrid.exe"), ["--quit"]);
+  must(!(await fetch(`http://127.0.0.1:${real.port}/`).catch(() => undefined)), "nothing answers any more");
+
+  // With the box for the data left empty.
+  run(join(program, "uninstall.exe"), ["/S", `_?=${program}`]);
+  const left = globSync("**/*.exe", { cwd: program }).filter((name) => name !== "uninstall.exe");
+  must(left.length === 0, `Sidegrid's programs are gone (left: ${left.join(", ") || "none"})`);
+  must(existsSync(join(ours, "state")), "what the user made stays");
+}
+
 const [what] = process.argv.slice(2);
 if (what === "real") {
   const file = "crates/sidegrid-build/app.json";
   writeFileSync(file, readFileSync(file, "utf8").replace('"is": "preview"', '"is": "real"'));
 } else if (what === "try") await tryIt();
+else if (what === "empty") await tryEmpty();
 else if (what === "logs")
   for (const file of globSync("logs/**/*.log", { cwd: ours })) console.log(readFileSync(join(ours, file), "utf8"));
 else process.exitCode = 1;

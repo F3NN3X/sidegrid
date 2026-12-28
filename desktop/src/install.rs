@@ -31,7 +31,7 @@ const TIMES: u32 = 3;
 const GOES: Duration = Duration::from_secs(60);
 /// A virus scanner can hold a file for a moment.
 const TRIES: u32 = 20;
-const AGAIN: Duration = Duration::from_millis(500);
+const AGAIN: Duration = Duration::from_millis(if cfg!(test) { 5 } else { 500 });
 /// How often another copy is waited for. One that is at it takes longer than that.
 const TURNS: u32 = 4;
 
@@ -187,27 +187,9 @@ pub fn run(root: &Path, name: &str, app: Option<u32>) -> ExitCode {
     }
     if note.end.is_none() {
         next_time(root, name, true);
-        let before = folder(root).join(BEFORE);
-        let done = install(root, &before, &mut note);
-        if let Err(why) = &done {
-            log::say(why.as_deref().unwrap_or("the installer didn't finish"));
-            if note.kept
-                && let Err(e) = put_back(&note, &before)
-            {
-                log::say(&format!("the programs from before aren't all back: {e}"));
-            }
-        }
-        note.end = Some(if done.is_ok() {
-            End::Finished
-        } else {
-            End::Failed
-        });
-        note.why = done.err().flatten();
-        if let Err(e) = write_note(root, &note) {
-            log::say(&format!("how the update went can't be written down: {e}"));
-            // Without an end it would be gone on with at each start.
-            forget_note(root);
-        }
+        // Open until the installer has ended, so what was looked at is what is run.
+        let signed = |note: &Note| releases::open_later(&note.installer, note.said.clone());
+        update(root, &mut note, signed);
         next_time(root, name, false);
     }
     drop(turn);
@@ -223,6 +205,31 @@ pub fn run(root: &Path, name: &str, app: Option<u32>) -> ExitCode {
             log::say(&format!("Sidegrid can't be started: {e}"));
             ExitCode::FAILURE
         }
+    }
+}
+
+/// Runs the installer once, or puts back what was there, and writes down how it went. `open` looks at the installer first.
+fn update(root: &Path, note: &mut Note, open: impl Fn(&Note) -> Result<File, String>) {
+    let before = folder(root).join(BEFORE);
+    let done = install(root, &before, note, open);
+    if let Err(why) = &done {
+        log::say(why.as_deref().unwrap_or("the installer didn't finish"));
+        if note.kept
+            && let Err(e) = put_back(note, &before)
+        {
+            log::say(&format!("the programs from before aren't all back: {e}"));
+        }
+    }
+    note.end = Some(if done.is_ok() {
+        End::Finished
+    } else {
+        End::Failed
+    });
+    note.why = done.err().flatten();
+    if let Err(e) = write_note(root, note) {
+        log::say(&format!("how the update went can't be written down: {e}"));
+        // Without an end it would be gone on with at each start.
+        forget_note(root);
     }
 }
 
@@ -248,7 +255,12 @@ fn next_time(root: &Path, name: &str, on: bool) {
 }
 
 /// An error without words is one of the installer itself: it was closed, or it failed and said so.
-fn install(root: &Path, before: &Path, note: &mut Note) -> Result<(), Option<String>> {
+fn install(
+    root: &Path,
+    before: &Path,
+    note: &mut Note,
+    open: impl Fn(&Note) -> Result<File, String>,
+) -> Result<(), Option<String>> {
     let words = |e: io::Error| Some(e.to_string());
     if note.times >= TIMES {
         log::say("it was cut off too often");
@@ -262,9 +274,8 @@ fn install(root: &Path, before: &Path, note: &mut Note) -> Result<(), Option<Str
         note.kept = true;
         write_note(root, note).map_err(words)?;
     }
-    // Open until it has ended, so what was looked at is what is run.
-    let _open = releases::open_later(&note.installer, note.said.clone())
-        .map_err(|why| Some(format!("What was fetched isn't what was signed: {why}")))?;
+    let _open =
+        open(note).map_err(|why| Some(format!("What was fetched isn't what was signed: {why}")))?;
     let mut installer = Command::new(&note.installer);
     installer.args(["/P", "/UPDATE"]).stdin(Stdio::null());
     let ended = installer.status().map_err(words)?;
@@ -273,8 +284,11 @@ fn install(root: &Path, before: &Path, note: &mut Note) -> Result<(), Option<Str
         return Err(None);
     }
     let home = home(note);
-    for program in programs(home).map_err(words)? {
-        flush(&home.join(program)).map_err(words)?;
+    // They are there. One that runs already, or that a virus scanner holds, is no reason to undo it.
+    for program in programs(home).unwrap_or_default() {
+        if let Err(e) = patiently(|| flush(&home.join(&program))) {
+            log::say(&format!("{} is held: {e}", program.display()));
+        }
     }
     Ok(())
 }
@@ -310,9 +324,14 @@ fn copy(from: &Path, to: &Path) -> io::Result<()> {
     if let Some(folder) = to.parent() {
         fs::create_dir_all(folder)?;
     }
+    patiently(|| fs::copy(from, to).and_then(|_| flush(to)))
+}
+
+/// Tries it again while a file is held.
+fn patiently(work: impl Fn() -> io::Result<()>) -> io::Result<()> {
     let mut tries = 0;
     loop {
-        match fs::copy(from, to).and_then(|_| flush(to)) {
+        match work() {
             Err(e) if tries == TRIES => return Err(e),
             Err(_) => std::thread::sleep(AGAIN),
             Ok(()) => return Ok(()),
@@ -335,11 +354,166 @@ fn put_back(note: &Note, before: &Path) -> io::Result<()> {
     let mut result = Ok(());
     for program in programs(before)? {
         let (old, own) = (before.join(&program), home(note).join(&program));
-        let is_same = fs::read(&own).ok() == Some(fs::read(&old)?);
+        // One that can't be read now is copied, which waits for it.
+        let is_same = fs::read(&old).is_ok_and(|old| fs::read(&own).is_ok_and(|own| own == old));
         if !is_same {
             // Each of them, also when one can't be.
             result = result.and(copy(&old, &own));
         }
     }
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+
+    const PROGRAMS: [&str; 3] = ["app.exe", "server.exe", "cli/tool.exe"];
+
+    /// A data folder, and a program folder with the old version in it. An installer is some lines of the command line, run in that folder.
+    struct Pc(PathBuf);
+
+    impl Pc {
+        fn new(name: &str) -> Self {
+            let root = std::env::temp_dir()
+                .join(format!("sidegrid-install-{name}-{}", std::process::id()));
+            let _ = fs::remove_dir_all(&root);
+            fs::create_dir_all(root.join("app/cli")).expect("made");
+            fs::create_dir_all(folder(&root)).expect("made");
+            let pc = Self(root);
+            for program in PROGRAMS {
+                fs::write(pc.at(program), "old").expect("written");
+            }
+            let note = Note {
+                from: "1".into(),
+                to: "2".into(),
+                windows: Vec::new(),
+                end: None,
+                why: None,
+                app: pc.at("app.exe"),
+                installer: pc.0.join("installer.cmd"),
+                said: serde_json::Value::Null,
+                times: 0,
+                kept: false,
+            };
+            write_note(&pc.0, &note).expect("written");
+            pc
+        }
+
+        fn at(&self, program: &str) -> PathBuf {
+            self.0.join("app").join(program)
+        }
+
+        /// What each program is now.
+        fn has(&self) -> [String; 3] {
+            PROGRAMS.map(|program| {
+                let text = fs::read_to_string(self.at(program)).unwrap_or_default();
+                text.trim().to_string()
+            })
+        }
+
+        fn note(&self) -> Note {
+            note(&self.0).expect("a note")
+        }
+
+        /// As the copy does it when it starts, from what is written down. Each line of the installer ends well or not by itself.
+        fn updates(&self, installer: &[&str]) -> Note {
+            let folder = format!("@cd /d \"{}\"", self.0.join("app").display());
+            let lines = [&[folder.as_str()], installer].concat().join("\r\n");
+            let mut note = self.note();
+            fs::write(&note.installer, lines).expect("written");
+            update(&self.0, &mut note, |note| {
+                File::open(&note.installer).map_err(|e| e.to_string())
+            });
+            self.note()
+        }
+
+        /// The PC goes off while the installer writes: nothing after that is done, and half of each version is there.
+        fn goes_off(&self) {
+            let mut note = self.note();
+            let off = catch_unwind(AssertUnwindSafe(|| {
+                update(&self.0, &mut note, |_| {
+                    fs::write(self.at("app.exe"), "").expect("written");
+                    fs::write(self.at("server.exe"), "new").expect("written");
+                    panic!("off")
+                });
+            }));
+            assert!(off.is_err() && self.note().end.is_none());
+        }
+    }
+
+    impl Drop for Pc {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    /// Open as a virus scanner has it, or Windows a program that runs: others may read it and not write.
+    fn hold(file: &Path) -> File {
+        const READ: u32 = 1;
+        let mut open = File::options();
+        open.read(true).share_mode(READ);
+        open.open(file).expect("held")
+    }
+
+    const ALL: [&str; 3] = [
+        "@echo new>app.exe",
+        "@echo new>server.exe",
+        "@echo new>cli\\tool.exe",
+    ];
+
+    #[test]
+    fn an_installer_that_is_closed_halfway_leaves_the_version_from_before() {
+        let pc = Pc::new("closed");
+        let note = pc.updates(&[ALL[0], "@del server.exe", "@rmdir /s /q cli", "@exit /b 1"]);
+        assert!(note.end == Some(End::Failed) && note.why.is_none());
+        assert_eq!(pc.has(), ["old"; 3]);
+    }
+
+    #[test]
+    fn an_update_that_was_cut_off_goes_on_and_not_for_ever() {
+        let pc = Pc::new("off");
+        pc.goes_off();
+        assert!(pc.updates(&ALL).end == Some(End::Finished));
+        assert_eq!(pc.has(), ["new"; 3]);
+
+        let pc = Pc::new("off-again");
+        (0..TIMES).for_each(|_| pc.goes_off());
+        assert!(pc.updates(&ALL).end == Some(End::Failed));
+        // What was kept is from before the first time.
+        assert_eq!(pc.has(), ["old"; 3]);
+    }
+
+    #[test]
+    fn a_program_that_is_held_after_the_installer_undoes_nothing() {
+        let pc = Pc::new("held");
+        let tool = pc.at("cli/tool.exe");
+        fs::write(&tool, "new").expect("written");
+        let held = hold(&tool);
+        let note = pc.updates(&ALL[..2]);
+        drop(held);
+        assert!(note.end == Some(End::Finished), "{:?}", note.why);
+        assert_eq!(pc.has(), ["new"; 3]);
+    }
+
+    #[test]
+    fn one_that_cannot_be_put_back_keeps_no_other_from_it() {
+        let pc = Pc::new("back");
+        pc.goes_off();
+        let before = folder(&pc.0).join(BEFORE);
+        // Its copy can't even be read.
+        let mut nobody = File::options();
+        let nobody = nobody.read(true).share_mode(0).open(before.join("app.exe"));
+        assert!(put_back(&pc.note(), &before).is_err());
+        assert_eq!(pc.has(), ["", "old", "old"]);
+        drop(nobody.expect("held"));
+        fs::write(pc.at("server.exe"), "new").expect("written");
+        let held = hold(&pc.at("app.exe"));
+        assert!(put_back(&pc.note(), &before).is_err());
+        assert_eq!(pc.has(), ["", "old", "old"]);
+        drop(held);
+        put_back(&pc.note(), &before).expect("all of them");
+        assert_eq!(pc.has(), ["old"; 3]);
+    }
 }

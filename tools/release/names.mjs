@@ -77,6 +77,16 @@ export const listsOf = (version) => (isBeta(version) ? ["beta.json"] : ["stable.
 export const hiddenBy = (version, others) =>
   others.filter((other) => isBeta(version) || !isBeta(other)).find((other) => compare(version, other) < 0);
 
+/** The newest of these betas, when this finished version is older: whoever has it would never be offered this one. That is so with a wrong
+ * year, and when an old finished one is put right. */
+export const newerBeta = (version, others) =>
+  isBeta(version)
+    ? undefined
+    : others
+        .filter(isBeta)
+        .toSorted(compare)
+        .findLast((beta) => compare(version, beta) < 0);
+
 /**
  * Whether a list gets this version. `now` is what is in it: its text, or undefined when GitHub said that there is no such file. What can't
  * be read is an error and not a list that is missing: a list never goes backwards.

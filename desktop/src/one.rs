@@ -4,12 +4,14 @@
 use sidegrid_server::store::disk;
 use std::path::Path;
 use windows_sys::Win32::Foundation::{
-    CloseHandle, ERROR_ALREADY_EXISTS, GetLastError, HANDLE, WAIT_OBJECT_0,
+    CloseHandle, ERROR_ACCESS_DENIED, ERROR_ALREADY_EXISTS, GetLastError, HANDLE, WAIT_OBJECT_0,
 };
 use windows_sys::Win32::System::Threading::{
     CreateEventW, EVENT_MODIFY_STATE, INFINITE, OpenEventW, SetEvent, WaitForMultipleObjects,
 };
-use windows_sys::Win32::UI::WindowsAndMessaging::{ASFW_ANY, AllowSetForegroundWindow};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    ASFW_ANY, AllowSetForegroundWindow, MB_ICONINFORMATION, MessageBoxW,
+};
 
 /// Things with a name that all programs of this user can see, as long as one of them holds them: one to show the running app, and
 /// one to have it quit.
@@ -20,6 +22,15 @@ pub struct Only {
 
 // SAFETY: the handles can be used from any thread.
 unsafe impl Send for Only {}
+
+/// Whether another app runs on a folder.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Other {
+    None,
+    There,
+    /// It runs as administrator and this one doesn't, so Windows lets nothing be asked of it.
+    OutOfReach,
+}
 
 fn name(root: &Path, what: &str) -> Vec<u16> {
     let folder = root.to_string_lossy().to_lowercase();
@@ -32,24 +43,27 @@ const SHOW: &str = "show";
 const QUIT: &str = "quit";
 
 impl Only {
-    /// None when an app already runs on this folder. With `show` that one comes to the front.
-    pub fn claim(root: &Path, show: bool) -> Option<Self> {
+    /// An error when an app already runs on this folder. With `show` that one comes to the front, if it can be reached.
+    pub fn claim(root: &Path, show: bool) -> Result<Self, Other> {
         let make = |what: &str| {
             let name = name(root, what);
             // SAFETY: the name outlives the call, and the error is read before anything else can change it.
             unsafe {
                 let event = CreateEventW(std::ptr::null(), 0, 0, name.as_ptr());
-                (event, GetLastError() == ERROR_ALREADY_EXISTS)
+                (event, GetLastError())
             }
         };
-        let (shows, there) = make(SHOW);
+        let (shows, error) = make(SHOW);
+        if shows.is_null() && error == ERROR_ACCESS_DENIED {
+            return Err(Other::OutOfReach);
+        }
         let (quits, _) = make(QUIT);
         let only = Self {
             show: shows,
             quit: quits,
         };
-        if !there {
-            return Some(only);
+        if error != ERROR_ALREADY_EXISTS {
+            return Ok(only);
         }
         if show {
             // SAFETY: the handle is open. The first app may only come to the front when this one, which the user started, lets it.
@@ -58,7 +72,7 @@ impl Only {
                 SetEvent(only.show);
             }
         }
-        None
+        Err(Other::There)
     }
 
     /// Calls `show` each time another start asks for it, and `quit` when it is asked to quit.
@@ -79,11 +93,11 @@ impl Only {
 
     /// Whether an app runs on this folder.
     pub fn is_there(root: &Path) -> bool {
-        with(root, SHOW, |_| ())
+        with(root, SHOW, |_| ()) != Other::None
     }
 
-    /// Asks the one that runs to quit. False when there is none.
-    pub fn ask_to_quit(root: &Path) -> bool {
+    /// Asks the one that runs to quit.
+    pub fn ask_to_quit(root: &Path) -> Other {
         with(root, QUIT, |event| {
             // SAFETY: the handle is open.
             unsafe { SetEvent(event) };
@@ -91,19 +105,40 @@ impl Only {
     }
 }
 
-/// Does something with an event that another app holds. False when there is none.
-fn with(root: &Path, what: &str, work: impl Fn(HANDLE)) -> bool {
+/// Says why this start does nothing. `app` is what the program is called.
+pub fn say_out_of_reach(app: &str) {
+    let wide = |text: &str| text.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    let say = format!(
+        "{app} already runs as administrator: open it from its icon by the clock, or choose Quit there and start it again."
+    );
+    let (say, app) = (wide(&say), wide(app));
+    // SAFETY: the texts end with a zero and outlive the call.
+    unsafe {
+        MessageBoxW(
+            std::ptr::null_mut(),
+            say.as_ptr(),
+            app.as_ptr(),
+            MB_ICONINFORMATION,
+        )
+    };
+}
+
+/// Does something with an event that another app holds.
+fn with(root: &Path, what: &str, work: impl Fn(HANDLE)) -> Other {
     let name = name(root, what);
     // SAFETY: the name outlives the call, and the handle is checked, and closed once.
     unsafe {
         let event = OpenEventW(EVENT_MODIFY_STATE, 0, name.as_ptr());
         if event.is_null() {
-            return false;
+            return match GetLastError() {
+                ERROR_ACCESS_DENIED => Other::OutOfReach,
+                _ => Other::None,
+            };
         }
         work(event);
         CloseHandle(event);
     }
-    true
+    Other::There
 }
 
 impl Drop for Only {
@@ -113,4 +148,44 @@ impl Drop for Only {
             unsafe { CloseHandle(event) };
         }
     }
+}
+
+#[test]
+fn an_app_that_runs_as_administrator_is_there_too() {
+    use windows_sys::Win32::Security::Authorization::{
+        ConvertStringSecurityDescriptorToSecurityDescriptorW as from_text, SDDL_REVISION_1,
+    };
+    use windows_sys::Win32::Security::SECURITY_ATTRIBUTES;
+    let root = std::env::temp_dir().join(format!("sidegrid-one-{}", std::process::id()));
+    // Such an app's events can be waited for by others, and nothing else. Everybody may do that with these, this user too.
+    let only_wait: Vec<u16> = "D:(A;;0x100000;;;WD)\0".encode_utf16().collect();
+    let mut rights = std::ptr::null_mut();
+    let events = [SHOW, QUIT].map(|what| {
+        let name = name(&root, what);
+        // SAFETY: the texts end with a zero, and all of it outlives the calls. The rights are some bytes that go with the test.
+        unsafe {
+            let text = only_wait.as_ptr();
+            let made = from_text(text, SDDL_REVISION_1, &raw mut rights, std::ptr::null_mut());
+            assert_ne!(made, 0);
+            let with = SECURITY_ATTRIBUTES {
+                nLength: size_of::<SECURITY_ATTRIBUTES>() as u32,
+                lpSecurityDescriptor: rights,
+                bInheritHandle: 0,
+            };
+            CreateEventW(&raw const with, 0, 0, name.as_ptr())
+        }
+    });
+    assert!(events.iter().all(|event| !event.is_null()));
+    assert_eq!(Only::claim(&root, true).err(), Some(Other::OutOfReach));
+    assert!(Only::is_there(&root));
+    assert_eq!(Only::ask_to_quit(&root), Other::OutOfReach);
+    for event in events {
+        // SAFETY: it is this test's own, closed once.
+        unsafe { CloseHandle(event) };
+    }
+    let first = Only::claim(&root, true).expect("nobody has it now");
+    assert_eq!(Only::claim(&root, true).err(), Some(Other::There));
+    assert_eq!(Only::ask_to_quit(&root), Other::There);
+    drop(first);
+    assert_eq!(Only::ask_to_quit(&root), Other::None);
 }
