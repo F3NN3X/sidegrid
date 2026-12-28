@@ -27,6 +27,12 @@ const FILES = {
   }),
   // It has no room for all its rows, and scrolls to them.
   "widgets/scrolls/widget.json": widget({ repeat: "batteries", overflow: "scroll", as: { text: "{item.name}" } }),
+  "widgets/squeezed/widget.json": widget({
+    col: [
+      { number: "cpu.load", size: "XL" },
+      { repeat: "batteries", overflow: "scroll", as: { text: "{item.name}" } },
+    ],
+  }),
   "widgets/web/widget.json": widget({ col: [{ web: "https://example.com", grow: 1 }] }),
   // Its file is no picture, so it never comes, and the others are drawn all the same.
   "widgets/shown/widget.json": {
@@ -141,9 +147,12 @@ test("the command draws a package in Edge, and names the mistakes that are seen 
       expect(stdout).toContain(line);
     expect(stdout).not.toMatch(/widgets\/good.*Classic/);
     expect(stdout).not.toContain("widgets/scrolls");
+    expect(stdout).toMatch(/widgets\/squeezed.*\n.*is hidden/);
     expect(status).toBe(1);
     const pictures = join(scratch, "pictures");
-    const drawn = ["good", "scrolls", "shown", "web", "wide", "written"].map((name) => `widget-${name}.png`);
+    const drawn = ["good", "scrolls", "shown", "squeezed", "web", "wide", "written"].map(
+      (name) => `widget-${name}.png`,
+    );
     const all = ["screen-wall.one.png", "theme-bad.png", ...drawn];
     expect(readdirSync(pictures).sort()).toEqual(all);
     for (const name of all) expect(readFileSync(join(pictures, name)).subarray(1, 4).toString()).toBe("PNG");
