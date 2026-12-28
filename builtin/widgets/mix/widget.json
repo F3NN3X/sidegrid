@@ -213,7 +213,7 @@
       "title": "Loudest in dB",
       "hint": "How loud it was at most, beside the volume.",
       "default": false,
-      "if": { "value": "set.says", "is": "set" }
+      "if": { "any": [{ "value": "set.says", "is": "set" }, { "value": "set.value", "is": "off" }] }
     },
     {
       "type": "switch",
@@ -641,7 +641,11 @@
                   "size": "XS",
                   "align": "center",
                   "if": {
-                    "all": ["set.loud", "wavelink.channels.{item.channel}.peak", { "value": "set.says", "is": "set" }]
+                    "all": [
+                      "set.loud",
+                      "wavelink.channels.{item.channel}.peak",
+                      { "any": [{ "value": "set.says", "is": "set" }, { "value": "set.value", "is": "off" }] }
+                    ]
                   },
                   "drop": 7
                 },
@@ -964,7 +968,13 @@
                   "number": "item.peak",
                   "size": "XS",
                   "align": "center",
-                  "if": { "all": ["set.loud", "item.peak", { "value": "set.says", "is": "set" }] },
+                  "if": {
+                    "all": [
+                      "set.loud",
+                      "item.peak",
+                      { "any": [{ "value": "set.says", "is": "set" }, { "value": "set.value", "is": "off" }] }
+                    ]
+                  },
                   "drop": 7
                 },
                 {
@@ -1293,7 +1303,11 @@
                   "size": "XS",
                   "align": "center",
                   "if": {
-                    "all": ["set.loud", "wavelink.mixes.{item.channel}.peak", { "value": "set.says", "is": "set" }]
+                    "all": [
+                      "set.loud",
+                      "wavelink.mixes.{item.channel}.peak",
+                      { "any": [{ "value": "set.says", "is": "set" }, { "value": "set.value", "is": "off" }] }
+                    ]
                   },
                   "drop": 7
                 },
@@ -1603,7 +1617,13 @@
                   "number": "item.peak",
                   "size": "XS",
                   "align": "center",
-                  "if": { "all": ["set.loud", "item.peak", { "value": "set.says", "is": "set" }] },
+                  "if": {
+                    "all": [
+                      "set.loud",
+                      "item.peak",
+                      { "any": [{ "value": "set.says", "is": "set" }, { "value": "set.value", "is": "off" }] }
+                    ]
+                  },
                   "drop": 7
                 },
                 {
@@ -1866,7 +1886,13 @@
                   "number": "item.peak",
                   "size": "XS",
                   "align": "center",
-                  "if": { "all": ["set.loud", "item.peak", { "value": "set.says", "is": "set" }] },
+                  "if": {
+                    "all": [
+                      "set.loud",
+                      "item.peak",
+                      { "any": [{ "value": "set.says", "is": "set" }, { "value": "set.value", "is": "off" }] }
+                    ]
+                  },
                   "drop": 7
                 },
                 {
@@ -2122,7 +2148,7 @@
                           "all": [
                             "set.loud",
                             "wavelink.channels.{item.channel}.peak",
-                            { "value": "set.says", "is": "set" }
+                            { "any": [{ "value": "set.says", "is": "set" }, { "value": "set.value", "is": "off" }] }
                           ]
                         },
                         "drop": 7
@@ -2347,7 +2373,13 @@
                         "number": "item.peak",
                         "size": "XS",
                         "align": "end",
-                        "if": { "all": ["set.loud", "item.peak", { "value": "set.says", "is": "set" }] },
+                        "if": {
+                          "all": [
+                            "set.loud",
+                            "item.peak",
+                            { "any": [{ "value": "set.says", "is": "set" }, { "value": "set.value", "is": "off" }] }
+                          ]
+                        },
                         "drop": 7
                       },
                       {
@@ -2603,7 +2635,7 @@
                           "all": [
                             "set.loud",
                             "wavelink.mixes.{item.channel}.peak",
-                            { "value": "set.says", "is": "set" }
+                            { "any": [{ "value": "set.says", "is": "set" }, { "value": "set.value", "is": "off" }] }
                           ]
                         },
                         "drop": 7
@@ -2820,7 +2852,13 @@
                         "number": "item.peak",
                         "size": "XS",
                         "align": "end",
-                        "if": { "all": ["set.loud", "item.peak", { "value": "set.says", "is": "set" }] },
+                        "if": {
+                          "all": [
+                            "set.loud",
+                            "item.peak",
+                            { "any": [{ "value": "set.says", "is": "set" }, { "value": "set.value", "is": "off" }] }
+                          ]
+                        },
                         "drop": 7
                       },
                       {
@@ -2987,7 +3025,13 @@
                         "number": "item.peak",
                         "size": "XS",
                         "align": "end",
-                        "if": { "all": ["set.loud", "item.peak", { "value": "set.says", "is": "set" }] },
+                        "if": {
+                          "all": [
+                            "set.loud",
+                            "item.peak",
+                            { "any": [{ "value": "set.says", "is": "set" }, { "value": "set.value", "is": "off" }] }
+                          ]
+                        },
                         "drop": 7
                       },
                       {
@@ -3198,7 +3242,7 @@
                           "all": [
                             "set.loud",
                             "wavelink.channels.{item.channel}.peak",
-                            { "value": "set.says", "is": "set" }
+                            { "any": [{ "value": "set.says", "is": "set" }, { "value": "set.value", "is": "off" }] }
                           ]
                         },
                         "drop": 7
@@ -3404,7 +3448,13 @@
                         "number": "item.peak",
                         "size": "XS",
                         "align": "end",
-                        "if": { "all": ["set.loud", "item.peak", { "value": "set.says", "is": "set" }] },
+                        "if": {
+                          "all": [
+                            "set.loud",
+                            "item.peak",
+                            { "any": [{ "value": "set.says", "is": "set" }, { "value": "set.value", "is": "off" }] }
+                          ]
+                        },
                         "drop": 7
                       },
                       {
@@ -3675,7 +3725,7 @@
                           "all": [
                             "set.loud",
                             "wavelink.channels.{item.channel}.peak",
-                            { "value": "set.says", "is": "set" }
+                            { "any": [{ "value": "set.says", "is": "set" }, { "value": "set.value", "is": "off" }] }
                           ]
                         },
                         "drop": 7
@@ -3900,7 +3950,13 @@
                         "number": "item.peak",
                         "size": "XS",
                         "align": "end",
-                        "if": { "all": ["set.loud", "item.peak", { "value": "set.says", "is": "set" }] },
+                        "if": {
+                          "all": [
+                            "set.loud",
+                            "item.peak",
+                            { "any": [{ "value": "set.says", "is": "set" }, { "value": "set.value", "is": "off" }] }
+                          ]
+                        },
                         "drop": 7
                       },
                       {
@@ -4170,7 +4226,7 @@
                           "all": [
                             "set.loud",
                             "wavelink.mixes.{item.channel}.peak",
-                            { "value": "set.says", "is": "set" }
+                            { "any": [{ "value": "set.says", "is": "set" }, { "value": "set.value", "is": "off" }] }
                           ]
                         },
                         "drop": 7
@@ -4389,7 +4445,13 @@
                         "number": "item.peak",
                         "size": "XS",
                         "align": "end",
-                        "if": { "all": ["set.loud", "item.peak", { "value": "set.says", "is": "set" }] },
+                        "if": {
+                          "all": [
+                            "set.loud",
+                            "item.peak",
+                            { "any": [{ "value": "set.says", "is": "set" }, { "value": "set.value", "is": "off" }] }
+                          ]
+                        },
                         "drop": 7
                       },
                       {
@@ -4567,7 +4629,13 @@
                         "number": "item.peak",
                         "size": "XS",
                         "align": "end",
-                        "if": { "all": ["set.loud", "item.peak", { "value": "set.says", "is": "set" }] },
+                        "if": {
+                          "all": [
+                            "set.loud",
+                            "item.peak",
+                            { "any": [{ "value": "set.says", "is": "set" }, { "value": "set.value", "is": "off" }] }
+                          ]
+                        },
                         "drop": 7
                       },
                       {

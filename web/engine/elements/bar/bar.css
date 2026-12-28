@@ -46,9 +46,10 @@
 .row > .bar {
   flex: 1;
 }
-/* A finger has to find it: what is beside it gives way before that. */
-.row > .bar[data-dragging]:not([data-upright]) {
-  min-width: 64px;
+/* A fader that lies, with its sound level after it: a finger has to find it, so the level gives way before
+ * that. Where both have little, neither goes for it. */
+.row > .bar[data-dragging]:first-child:not(:last-child, [data-upright]) {
+  min-width: min(64px, 40%);
 }
 .bar > [data-part="bar-fill"] {
   height: 100%;

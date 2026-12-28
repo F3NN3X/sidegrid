@@ -56,7 +56,9 @@ pub(super) fn look(before: Option<Seen>, track: &Track, now: f64) -> Option<Seen
     if grown < 0.0 || grown > now - seen.at + LUMP {
         return Some(new(false));
     }
-    let goes_on = track.playing && place >= seen.place && length - place <= NEAR;
+    // Of clips in a row each begins at 0, however near that is to the end of a short one.
+    let has_moved = place - seen.place >= (now - seen.at) * AS_FAST;
+    let goes_on = track.playing && has_moved && length - place <= NEAR;
     (seen.length, seen.at, seen.place) = (length, now, place);
     // Once it is known, somebody may go back in it.
     if seen.is_live {
@@ -147,6 +149,18 @@ mod tests {
             (41.0, 30.0, 0.0),
         ];
         assert_eq!(said(&adverts, true), Some(30.0));
+        let clips = [
+            (0.0, 6.0, 0.0),
+            (6.0, 15.0, 0.0),
+            (21.0, 20.0, 0.0),
+            (41.0, 30.0, 0.0),
+            (71.0, 40.0, 0.0),
+            (151.0, 50.0, 0.0),
+        ];
+        for until in 1..=clips.len() {
+            let length = clips[until - 1].1;
+            assert_eq!(said(&clips[..until], true), Some(length));
+        }
         // A file whose length is guessed better and better while it begins.
         let guessed = [
             (0.0, 31.0, 1.0),

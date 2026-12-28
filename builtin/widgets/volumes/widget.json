@@ -182,7 +182,7 @@
           {
             "any": [{ "all": ["set.channels", "!set.others"] }, { "value": "set.show", "not": "apps" }]
           },
-          { "value": "set.says", "is": "set" }
+          { "any": [{ "value": "set.says", "is": "set" }, "!set.value"] }
         ]
       }
     },
@@ -764,7 +764,11 @@
                       "size": "XS",
                       "align": "end",
                       "if": {
-                        "all": ["set.loud", "audio.devices.{item.channel}.peak", { "value": "set.says", "is": "set" }]
+                        "all": [
+                          "set.loud",
+                          "audio.devices.{item.channel}.peak",
+                          { "any": [{ "value": "set.says", "is": "set" }, "!set.value"] }
+                        ]
                       },
                       "drop": 7
                     },
@@ -1129,7 +1133,11 @@
                       "size": "XS",
                       "align": "end",
                       "if": {
-                        "all": ["set.loud", "audio.devices.{item.id}.peak", { "value": "set.says", "is": "set" }]
+                        "all": [
+                          "set.loud",
+                          "audio.devices.{item.id}.peak",
+                          { "any": [{ "value": "set.says", "is": "set" }, "!set.value"] }
+                        ]
                       },
                       "drop": 7
                     },
@@ -1484,7 +1492,11 @@
                 "size": "XS",
                 "align": "center",
                 "if": {
-                  "all": ["set.loud", "audio.devices.{item.channel}.peak", { "value": "set.says", "is": "set" }]
+                  "all": [
+                    "set.loud",
+                    "audio.devices.{item.channel}.peak",
+                    { "any": [{ "value": "set.says", "is": "set" }, "!set.value"] }
+                  ]
                 },
                 "drop": 7
               },
@@ -1923,7 +1935,13 @@
                 "number": "audio.devices.{item.id}.peak",
                 "size": "XS",
                 "align": "center",
-                "if": { "all": ["set.loud", "audio.devices.{item.id}.peak", { "value": "set.says", "is": "set" }] },
+                "if": {
+                  "all": [
+                    "set.loud",
+                    "audio.devices.{item.id}.peak",
+                    { "any": [{ "value": "set.says", "is": "set" }, "!set.value"] }
+                  ]
+                },
                 "drop": 7
               },
               {
