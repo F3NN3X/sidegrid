@@ -53,14 +53,18 @@ function textsIn(card: Element): { node: HTMLElement; text: string; box: DOMRect
   return found;
 }
 
-/** The first box round it that hides what sticks out of it. */
-function clips(box: DOMRect, node: Element, card: Element): boolean {
+/** Whether a box round it hides a part of it for good. What a finger scrolls to isn't hidden. */
+function clips({ left, right, top, bottom }: DOMRect, node: Element, card: Element): boolean {
+  // The line of a text is taller than its letters.
+  const line = Number.parseFloat(getComputedStyle(node).fontSize) * 0.25;
   for (let at = node.parentElement; at && at !== card; at = at.parentElement) {
-    if (getComputedStyle(at).overflow === "visible") continue;
-    const { left, right, top, bottom } = at.getBoundingClientRect();
-    // The line of a text is taller than its letters.
-    const line = Number.parseFloat(getComputedStyle(node).fontSize) * 0.25;
-    if (box.left < left - 2 || box.right > right + 2 || box.top < top - line || box.bottom > bottom + line) return true;
+    const { overflow, overflowY } = getComputedStyle(at);
+    if (overflow === "visible") continue;
+    const room = at.getBoundingClientRect();
+    if (left < room.left - 2 || right > room.right + 2) return true;
+    // Scrolled to, it is somewhere in this box. The ones round that have to show all of the box.
+    if (overflowY === "auto" || overflowY === "scroll") [top, bottom] = [room.top, room.bottom];
+    else if (top < room.top - line || bottom > room.bottom + line) return true;
   }
   return false;
 }

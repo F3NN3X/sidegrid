@@ -19,6 +19,7 @@
 - Icons in the widgets of a rail at the side are at least 16 px large.
 - Press the batteries on a rail, and a window shows more about each device: its name, whether it is charging or not connected, and how full it is. Those that had no room on the rail are there too. A touch that you chose yourself for the widget still does what you chose.
 - Whoever makes widgets: a touch on a widget that has `details` opens them when it stands on a rail. An arrangement in `pick` can be for a rail only: `"rail": "across"` for one that lies, `"down"` for one that stands.
+- Whoever makes widgets: `sidegrid picture` no longer says that a part is hidden when a list scrolls to it.
 
 ## 2026.1227.5-beta.1, 27 December 2026
 
