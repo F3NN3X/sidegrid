@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 use support::{PATIENCE, Server, code, command, told};
-use tokio::net::windows::named_pipe::{ClientOptions, NamedPipeClient};
+use tokio::net::windows::named_pipe::{ClientOptions, NamedPipeClient, NamedPipeServer};
 
 const MONITOR: &str = r"\\?\DISPLAY#ABC1234#made-up";
 const LOOK: Duration = Duration::from_millis(20);
@@ -129,6 +129,19 @@ fn wait(what: &str, is_so: impl Fn() -> bool) {
 }
 
 impl Rig {
+    /// Rust Panel's pipe. The one before can be there for a moment after it was dropped, until Sidegrid has closed its end too.
+    fn their_pipe(&self) -> NamedPipeServer {
+        let _in = self.runtime.enter();
+        let began = Instant::now();
+        loop {
+            match shown_pipe::create(&self.theirs) {
+                Ok(pipe) => return pipe,
+                Err(e) => assert!(began.elapsed() < PATIENCE, "no pipe: {e}"),
+            }
+            std::thread::sleep(LOOK);
+        }
+    }
+
     /// With a display that is a window. `program` is the one that counts as Rust Panel.
     fn start(name: &str, program: &Path) -> Self {
         let rig = Self::on(name, program);
@@ -450,15 +463,14 @@ fn nobody_else_is_told_anything_or_can_stand_in_for_it() {
     let _in = rig.runtime.enter();
     assert!(shown_pipe::create(&rig.ours).is_err(), "it has the name");
     // And one that stands in for Rust Panel is asked nothing.
-    let _theirs = shown_pipe::create(&rig.theirs).expect("a pipe");
+    let _theirs = rig.their_pipe();
     let shown = rig.server.as_app("GET", "/api/shown-by", &[], b"");
     assert_eq!(told(&shown), json!({ "panels": [], "silent": true }));
 }
 
 /// Is Rust Panel for one question of the studio: it shows the display, lets go of it, and gives back whether it was told that it is taken.
 fn be_rust_panel(rig: &Rig) -> tokio::task::JoinHandle<bool> {
-    let _in = rig.runtime.enter();
-    let mut pipe = shown_pipe::create(&rig.theirs).expect("a pipe");
+    let mut pipe = rig.their_pipe();
     let seen = Arc::clone(&rig.seen);
     seen.panel(true);
     rig.runtime.spawn(async move {
@@ -574,10 +586,7 @@ fn a_display_that_is_put_on_another_monitor_leaves_rust_panel_first() {
         let on = json!({ "monitor": "Other", "path": OTHER, "leaves": leaves });
         show(&rig, &json!({ "display": "desk", "on": on }))
     };
-    let silent = {
-        let _in = rig.runtime.enter();
-        shown_pipe::create(&rig.theirs).expect("a pipe")
-    };
+    let silent = rig.their_pipe();
     assert_eq!(code(&on(&["left"])), "silent");
     assert_eq!(code(&show_here(&rig, "one")), "silent");
     let shown = told(&rig.server.as_app("GET", "/api/shown-by", &[], b""));
@@ -627,10 +636,7 @@ fn it_goes_back_only_when_rust_panel_says_that_it_has_no_panel_or_is_gone() {
     drop(them);
     assert_eq!(rig.whose(), Whose::Page);
     // It is there and says nothing.
-    let silent = {
-        let _in = rig.runtime.enter();
-        shown_pipe::create(&rig.theirs).expect("a pipe")
-    };
+    let silent = rig.their_pipe();
     assert_eq!(code(&show_back(&rig)), "silent");
     drop(silent);
     assert_eq!(rig.display()["kind"], "page");
