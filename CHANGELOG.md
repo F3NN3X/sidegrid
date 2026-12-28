@@ -1,6 +1,6 @@
 # What's new in Sidegrid
 
-## Next
+## 2026.1228.4-beta.1, 28 December 2026
 
 - Clearer wording throughout Sidegrid: Studio, Settings, Help, widgets, messages and the installer. Updates now say **Check now** and **Download and install**.
 - Some widgets have new names: What holds it back is now **Game bottleneck**, One sound is **Single volume control**, and Page keys is **Page buttons**. Your screens stay as they are.
