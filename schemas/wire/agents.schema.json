@@ -7,13 +7,8 @@
     "on": {
       "type": "boolean"
     },
-    "limits": {
-      "$ref": "#/$defs/limits",
-      "description": "Claude's: with Claude Code's own login."
-    },
     "codex": {
-      "$ref": "#/$defs/limits",
-      "description": "Codex': by Codex itself."
+      "$ref": "#/$defs/limits"
     },
     "seen": {
       "type": "string",
@@ -181,7 +176,6 @@
   },
   "required": [
     "on",
-    "limits",
     "codex",
     "answers"
   ],
@@ -208,14 +202,14 @@
     },
     "limits": {
       "type": "object",
-      "description": "Whether the limits of an agent are asked for directly.",
+      "description": "Whether Codex is asked for its limits.",
       "properties": {
         "on": {
           "type": "boolean"
         },
         "file": {
           "type": "string",
-          "description": "Claude: the file with Claude Code's login, which is read for it. Codex: the program that is started for it. Left out: Sidegrid has no folder to look in, or Codex isn't found."
+          "description": "The program that is started for it. Left out: it isn't found."
         },
         "say": {
           "type": "string",

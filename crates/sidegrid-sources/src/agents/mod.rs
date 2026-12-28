@@ -1,10 +1,10 @@
 //! The coding agents: what each session does, the limits of the plans, and the tokens of each day. What happens is told by the program
 //! that the agents start. The tokens are counted from the agents' own files, of which only numbers, names of models and names of
-//! projects are read. Nothing is read before the user has switched it on, and the limits of either are only asked for directly when
-//! that is switched on for it too.
+//! projects are read. Nothing is read before the user has switched it on, and Codex is only asked for its limits when
+//! that is switched on too.
 mod app_server;
+mod asking;
 mod codex;
-mod direct;
 mod files;
 mod helper;
 mod limits;
@@ -15,8 +15,8 @@ mod usage;
 
 use crate::blocking::Calls;
 use crate::host::{Context, Run, Source};
-use crate::net::Net;
 use crate::reading::{Reading, State, Stop};
+use asking::Turn;
 use limits::{By, Limits};
 use serde_json::{Value, json};
 use sessions::Sessions;
@@ -32,7 +32,6 @@ use tokio::time::{Instant, interval, sleep_until};
 use usage::Usage;
 
 pub use app_server::program as codex_program;
-pub use direct::file as login_file;
 
 /// The command that hands over what the program said. No source.json has it, so no button can send it.
 pub const SAID: &str = "said";
@@ -64,7 +63,10 @@ fn now() -> u64 {
 
 /// The name of a value of one agent.
 fn name(agent: Agent, value: &str) -> String {
-    format!("agents.{}.{value}", agent.id())
+    match agent {
+        Agent::Claude => format!("agents.claude.{value}"),
+        Agent::Codex => format!("agents.codex.{value}"),
+    }
 }
 
 /// What is counted of each agent.
@@ -98,7 +100,7 @@ fn nothing() -> Vec<Reading> {
 }
 
 async fn serve(context: &Context) -> Result<(), Stop> {
-    let mut turns = [direct::Turn::default(), direct::Turn::default()];
+    let mut turn = Turn::default();
     loop {
         let home = context.agents();
         context.publish(nothing());
@@ -110,7 +112,7 @@ async fn serve(context: &Context) -> Result<(), Stop> {
         };
         let work = async {
             match &home {
-                Some(home) => read(context, home, &mut turns).await,
+                Some(home) => read(context, home, &mut turn).await,
                 None => std::future::pending().await,
             }
         };
@@ -229,28 +231,24 @@ impl Drop for Counting {
     }
 }
 
-type Asked = Result<Vec<Limit>, direct::Not>;
+type Asked = Result<Vec<Limit>, asking::Not>;
 
-/// Asking for the limits of one of them directly.
-struct Direct<'a> {
-    agent: Agent,
+/// Asking Codex itself for its limits.
+struct Codex<'a> {
     context: &'a Context,
-    home: &'a Path,
-    turn: &'a mut direct::Turn,
+    turn: &'a mut Turn,
     /// What there is to say of the last one.
     note: Option<String>,
     /// The request that is out. Codex is told to end when this goes.
     out: Option<Pin<Box<dyn Future<Output = Asked> + Send>>>,
 }
 
-impl<'a> Direct<'a> {
-    fn new(agent: Agent, context: &'a Context, home: &'a Path, turn: &'a mut direct::Turn) -> Self {
+impl<'a> Codex<'a> {
+    fn new(context: &'a Context, turn: &'a mut Turn) -> Self {
         // What was said before this is over.
-        context.agent_says(agent, None);
+        context.codex_says(None);
         Self {
-            agent,
             context,
-            home,
             turn,
             out: None,
             note: None,
@@ -259,7 +257,7 @@ impl<'a> Direct<'a> {
 
     /// Whether a page or an alert has its limits.
     fn is_used(&self) -> bool {
-        let own = name(self.agent, "limits");
+        let own = name(Agent::Codex, "limits");
         let names = ["agents.limits", &own];
         let has =
             |name: &str| self.context.wanted(name) || self.context.wanted(&format!("{name}.*"));
@@ -268,34 +266,20 @@ impl<'a> Direct<'a> {
 
     /// Tells it each time: whoever switched it off and on has nothing of what was said before.
     fn say(&mut self, note: Option<String>) {
-        self.context.agent_says(self.agent, note.as_deref());
+        self.context.codex_says(note.as_deref());
         self.note = note;
-    }
-
-    fn ask(&self) -> Pin<Box<dyn Future<Output = Asked> + Send>> {
-        let home = self.home.to_path_buf();
-        match self.agent {
-            Agent::Claude => Box::pin(async move {
-                let net = Net::shared().map_err(direct::Not::Now)?;
-                direct::ask(&net, home, now()).await
-            }),
-            Agent::Codex => {
-                let program = self.context.codex().unwrap_or_default();
-                Box::pin(app_server::ask(program))
-            }
-        }
     }
 
     /// Asks when it is time, and leaves nothing of it once it is switched off. Whether there was something.
     fn look(&mut self, limits: &mut Limits) -> bool {
-        if !self.context.agent_limits(self.agent) {
+        let Some(program) = self.context.codex() else {
             self.out = None;
             self.say(None);
-            return limits.forget(self.agent, By::Service);
-        }
+            return limits.forget(Agent::Codex, By::Service);
+        };
         if self.out.is_none() && self.turn.is_now() && self.is_used() {
             self.turn.begin();
-            self.out = Some(self.ask());
+            self.out = Some(Box::pin(app_server::ask(program)));
         }
         false
     }
@@ -314,8 +298,8 @@ impl<'a> Direct<'a> {
         self.turn.end(&said);
         self.say(said.as_ref().err().map(|not| not.say().to_string()));
         match said {
-            Ok(all) => limits.set(self.agent, By::Service, now(), all),
-            Err(not) if not.is_over() => _ = limits.forget(self.agent, By::Service),
+            Ok(all) => limits.set(Agent::Codex, By::Service, now(), all),
+            Err(not) if not.is_over() => _ = limits.forget(Agent::Codex, By::Service),
             Err(_) => {}
         }
     }
@@ -339,10 +323,8 @@ async fn until(at: Option<Instant>) {
     }
 }
 
-async fn read(context: &Context, home: &Path, turns: &mut [direct::Turn; 2]) {
-    let [of_claude, of_codex] = turns;
-    let mut claude = Direct::new(Agent::Claude, context, home, of_claude);
-    let mut codex = Direct::new(Agent::Codex, context, home, of_codex);
+async fn read(context: &Context, home: &Path, turn: &mut Turn) {
+    let mut codex = Codex::new(context, turn);
     let mut changes = context.changes();
     let (mut known, counting) = (Known::default(), Counting::begin(home));
     let (mut looks, mut counts) = (interval(LIVE), interval(COUNT));
@@ -350,12 +332,11 @@ async fn read(context: &Context, home: &Path, turns: &mut [direct::Turn; 2]) {
     let mut show = Some(Instant::now());
     let mut noted = None;
     loop {
-        let notes = [&claude, &codex].map(|one| one.note.as_deref());
-        let note = notes.into_iter().flatten().collect::<Vec<_>>().join(" ");
-        let note = Some(note).filter(|note| !note.is_empty());
-        if note != noted {
-            noted.clone_from(&note);
-            context.state(State::Ok { note });
+        if codex.note != noted {
+            noted.clone_from(&codex.note);
+            context.state(State::Ok {
+                note: noted.clone(),
+            });
         }
         tokio::select! {
             said = context.command() => match said {
@@ -370,24 +351,16 @@ async fn read(context: &Context, home: &Path, turns: &mut [direct::Turn; 2]) {
                 if let Some(live) = calls.ask(&folder, |home| live::sessions(home)).await {
                     known.sessions.live(live, now());
                 }
-                claude.look(&mut known.limits);
                 if codex.look(&mut known.limits) {
                     from_records(&counting, &mut known.limits);
                 }
                 show = show.or(Some(Instant::now()));
             }
             Ok(()) = changes.changed() => {
-                let was_asked = codex.look(&mut known.limits);
-                if was_asked {
+                if codex.look(&mut known.limits) {
                     from_records(&counting, &mut known.limits);
-                }
-                if claude.look(&mut known.limits) || was_asked {
                     show = show.or(Some(Instant::now()));
                 }
-            }
-            said = claude.answer() => {
-                claude.hear(said, &mut known.limits);
-                show = show.or(Some(Instant::now()));
             }
             said = codex.answer() => {
                 codex.hear(said, &mut known.limits);

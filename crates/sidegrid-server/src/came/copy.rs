@@ -194,7 +194,6 @@ fn agents_off(before: Option<&[u8]>) -> Option<Value> {
     let mut agents: Value = serde_json::from_slice(before?).ok()?;
     let all = agents.as_object_mut()?;
     all.insert("on".into(), false.into());
-    all.insert("limits".into(), false.into());
     all.remove("codex");
     Some(agents)
 }

@@ -89,7 +89,7 @@ impl Drop for Home {
 
 fn switch(studio: &Studio, on: bool) {
     let shown = studio.get("/api/agents")["codex"]["file"].clone();
-    let body = json!({ "on": on, "agent": "codex", "file": shown });
+    let body = json!({ "on": on, "file": shown });
     assert_eq!(studio.ask("PUT", "/api/agents/limits", &body).0, 200);
 }
 
@@ -110,7 +110,7 @@ fn codex_is_asked_only_when_that_is_on_and_ends_for_sure() {
     assert_eq!(home.asked(), "", "nothing was started");
 
     // Only the one that was shown is ever started.
-    let other = json!({ "on": true, "agent": "codex", "file": r"C:\Windows\notepad.exe" });
+    let other = json!({ "on": true, "file": r"C:\Windows\notepad.exe" });
     assert_eq!(studio.ask("PUT", "/api/agents/limits", &other).0, 409);
     switch(&studio, true);
     studio.value("agents.limits", &|all: &Value| {

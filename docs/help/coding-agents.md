@@ -41,7 +41,7 @@ Before Sidegrid changes a settings file of an agent, it keeps a copy that only y
 
 ## Claude's limits
 
-Claude Code only tells your limits while you use it on this PC. To have them otherwise, press **Read the login and ask for Claude's limits**. Read what it says there first: it uses the login that Claude Code keeps.
+Claude Code only tells your limits while you use it on this PC. Sidegrid doesn't ask Anthropic for them. When they are older than a quarter of an hour, the card says how old they are.
 
 ## Codex' limits
 

@@ -12635,13 +12635,8 @@
         "on": {
           "type": "boolean"
         },
-        "limits": {
-          "$ref": "#/$defs/WireAgentsLimits",
-          "description": "Claude's: with Claude Code's own login."
-        },
         "codex": {
-          "$ref": "#/$defs/WireAgentsLimits",
-          "description": "Codex': by Codex itself."
+          "$ref": "#/$defs/WireAgentsLimits"
         },
         "seen": {
           "type": "string",
@@ -12809,7 +12804,6 @@
       },
       "required": [
         "on",
-        "limits",
         "codex",
         "answers"
       ],
@@ -12817,14 +12811,14 @@
     },
     "WireAgentsLimits": {
       "type": "object",
-      "description": "Whether the limits of an agent are asked for directly.",
+      "description": "Whether Codex is asked for its limits.",
       "properties": {
         "on": {
           "type": "boolean"
         },
         "file": {
           "type": "string",
-          "description": "Claude: the file with Claude Code's login, which is read for it. Codex: the program that is started for it. Left out: Sidegrid has no folder to look in, or Codex isn't found."
+          "description": "The program that is started for it. Left out: it isn't found."
         },
         "say": {
           "type": "string",
@@ -18316,23 +18310,15 @@
     },
     "WireSwitchAgentLimits": {
       "title": "WireSwitchAgentLimits",
-      "description": "The body of PUT /api/agents/limits: whether the limits of an agent are asked for directly. Only while the coding agents are switched on.",
+      "description": "The body of PUT /api/agents/limits: whether Codex is asked for its limits. Only while the coding agents are switched on.",
       "type": "object",
       "properties": {
         "on": {
           "type": "boolean"
         },
-        "agent": {
-          "type": "string",
-          "enum": [
-            "claude",
-            "codex"
-          ],
-          "description": "Left out: Claude."
-        },
         "file": {
           "type": "string",
-          "description": "Of Codex, to switch it on: the program that was shown. No other one is started."
+          "description": "To switch it on: the program that was shown. No other one is started."
         }
       },
       "required": [
