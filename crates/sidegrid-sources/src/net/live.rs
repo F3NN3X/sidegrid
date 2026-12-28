@@ -130,10 +130,6 @@ impl Live {
             }
         }
     }
-
-    pub async fn close(mut self) {
-        let _ = timeout(Duration::from_secs(1), self.0.close(None)).await;
-    }
 }
 
 /// One event of a server.

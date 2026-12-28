@@ -108,6 +108,36 @@ fn only_what_is_new_is_told_and_an_old_value_is_empty() {
     assert_eq!(new["set"], json!({ "gpu.load": 3 }));
 }
 
+/// Those of a live connection are only told when they change, and its source goes on when it is lost.
+#[test]
+fn what_nobody_said_anything_new_of_is_still_so_until_it_is_lost() {
+    let (mut held, now) = held();
+    let second = Duration::from_secs(1);
+    let value = |held: &Held| {
+        let slot = held.find("sensor-api.temp").expect("a name");
+        (slot.value(), slot.late(now).is_some())
+    };
+    let names = ["temp".to_string()].into_iter().collect();
+    let readings = vec![Reading::new("sensor-api.temp", 21)];
+    held.state("sensor-api", ok(), now);
+    held.publish_for("sensor-api", readings, Some(second * 60), now);
+    held.publish_for("sensor-api", Vec::new(), None, now + second);
+    held.still("sensor-api", &names, now + second * 50);
+    held.age(now + second * 70);
+    assert_eq!(value(&held), (json!(21), false));
+    held.lose("sensor-api", &names, second * 10, now + second * 71);
+    held.age(now + second * 72);
+    assert_eq!(
+        value(&held),
+        (json!(21), false),
+        "it may be back in a moment"
+    );
+    held.age(now + second * 73);
+    assert_eq!(value(&held), (json!(21), true));
+    held.age(now + second * 81);
+    assert_eq!(value(&held), (Value::Null, false));
+}
+
 /// As `live.ts` puts them together.
 fn put_rows(have: &mut Vec<Value>, change: &Value) {
     let key = change["key"].as_str().expect("a key");

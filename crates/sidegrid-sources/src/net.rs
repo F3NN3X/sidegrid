@@ -104,7 +104,7 @@ pub enum Answer {
 /// What is left of a wait.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Left {
-    time: Duration,
+    pub time: Duration,
     /// The host asked for it (429, 503).
     pub asked: bool,
 }

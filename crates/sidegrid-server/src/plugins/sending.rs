@@ -68,7 +68,7 @@ fn fill(text: &str, from: &Map<String, Value>) -> Value {
 }
 
 /// The body to send. A part whose name wasn't given is left out.
-fn body(part: &Value, from: &Map<String, Value>) -> Value {
+pub fn body(part: &Value, from: &Map<String, Value>) -> Value {
     match part {
         Value::String(text) if text.contains('{') => fill(text, from),
         Value::Array(all) => all.iter().map(|part| body(part, from)).collect(),
