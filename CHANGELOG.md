@@ -1,6 +1,6 @@
 # What is new in Sidegrid
 
-## Next
+## 2026.1228.2-beta.1, 28 December 2026
 
 - Now playing has a switch "Track bar", in every preset. Off, the bar and the times are gone and the rest has their room. The moving sound stays.
 - A live stream has no length, so its bar and "How long is left" go by themselves. Where a player gives the time since the stream began as its length, that takes about 20 to 30 seconds.
