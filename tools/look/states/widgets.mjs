@@ -152,7 +152,7 @@ export const states = [
   {
     name: "one-theme",
     ...usual,
-    act: then((p) => p.getByLabel("In the theme of").selectOption({ label: "Kitchen" }), choose("sidegrid/value")),
+    act: then((p) => p.getByLabel("Preview theme").selectOption({ label: "Kitchen" }), choose("sidegrid/value")),
   },
   { name: "one-away", ...usual, act: choose("sidegrid/steam-profile") },
   { name: "packages", ...usual, answers: packages, act: choose("acme.rack/rack") },
@@ -167,7 +167,7 @@ export const states = [
         .selectOption({ label: LONG.slice(0, 60) }),
     ),
   },
-  { name: "copy", ...usual, act: then(choose("sidegrid/cpu"), press("Make your own")) },
+  { name: "copy", ...usual, act: then(choose("sidegrid/cpu"), press("Customise a copy")) },
   { name: "delete", ...usual, act: then(choose("mine/look-gauge"), press("Delete")) },
   {
     name: "deleted",

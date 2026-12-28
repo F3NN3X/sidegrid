@@ -87,7 +87,7 @@ function PageKeys({ edit, id, under }: { edit: Editing; id: string; under?: Page
   return (
     <div className={styles.keys}>
       <Ordered
-        label={under ? `Pages of the group ${under.title}` : "Pages"}
+        label={under ? `Pages in group ${under.title}` : "Pages"}
         items={listed(screen.pages, under?.id)}
         nameOf={(page) => (page as Page).id}
         say={(one) => {

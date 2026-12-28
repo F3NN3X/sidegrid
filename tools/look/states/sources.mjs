@@ -93,7 +93,7 @@ const RUST_PANEL = "http://127.0.0.1:39210";
 const FAR = "http://192.0.2.20:39210";
 const NO_DRIVER = "Enable “Read all sensors” in InfoPanel 2 for CPU temperature, speed, power and motherboard fans.";
 const says = (words) => (p) => p.getByText(words);
-const alone = (p) => p.getByRole("region", { name: "Sensors of this PC" });
+const alone = (p) => p.getByRole("region", { name: "Local PC sensors" });
 const isThere = text("Clear history");
 
 const HOOK = "C:/Users/you/AppData/Local/Programs/Sidegrid/sidegrid-hook.exe";
@@ -173,7 +173,7 @@ export const states = [
     until: says("Rust Panel 1.2 gives"),
     act: async (p) => {
       await button(alone(p), "Change Rust Panel address").click();
-      await button(p.getByRole("form"), "Try").click();
+      await button(p.getByRole("form"), "Test").click();
       await text("Rust Panel 1.2 answers, with 312 readings.")(p).waitFor();
     },
   },
@@ -490,7 +490,7 @@ export const states = [
     at: "sources/values",
     until: (p) => p.getByRole("table"),
     act: async (p) => {
-      await button(p, "Clear the history").click();
+      await button(p, "Clear all history").click();
       await p.getByRole("dialog").waitFor();
     },
   },

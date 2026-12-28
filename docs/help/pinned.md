@@ -47,7 +47,7 @@ While you drag, a line shows that the page goes between two others, and a frame 
 
 ### Change the group
 
-Select its first page, then the empty area beside the widgets. Under **Pages of the group** you move or remove pages, add more and choose where the buttons are. The eye icon hides a page's group button. **Edit buttons** opens their rail.
+Select its first page, then the empty area beside the widgets. Under **Pages in group** you move or remove pages, add more and choose where the buttons are. The eye icon hides a page's group button. **Edit buttons** opens their rail.
 
 - The first page names the group and has its button on the page rail. That button stays marked while any page of the group is shown.
 - A page in a group has its button there, also if it was hidden before. Removed from the group, it has a button on the page rail again.
@@ -64,7 +64,7 @@ Group buttons are on a rail like any other, and you can add one yourself, such a
 1. Select **Pinned**, then **Add**, then **Second rail**. It is available once the screen has a rail, and goes to the opposite edge.
 2. Choose the **Second rail contents**.
 
-- **Pages of the group** has a button for each page of the current group. On a page in no group, a rail with nothing else on it is hidden.
+- **Pages in group** has a button for each page of the current group. On a page in no group, a rail with nothing else on it is hidden.
 - **Custom buttons** starts with three buttons, which you can change.
 - **Empty** starts with one button.
 

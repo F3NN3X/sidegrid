@@ -356,7 +356,7 @@ const settle = (p) => p.waitForTimeout(1200);
 const shownAs = (name) => (p) => p.getByRole("radio", { name, exact: true }).click();
 const asDetails = shownAs("Details");
 const inFolder = async (p, folder) => {
-  await button(p, "From a folder").click();
+  await button(p, "Install from folder…").click();
   await p.getByLabel("Package folder").fill(folder);
   await button(p, "Look").click();
 };
@@ -441,8 +441,8 @@ export const states = [
   { name: "taken-back", ...one("wall") },
   { name: "bare", ...one("bare") },
   { name: "can-try", ...one("steel") },
-  trying("try-coming", "waits", text("Getting Steel"), { files: { "screens/desk": page } }),
-  trying("try-not", { refuses: { status: 503, code: "away", say: away } }, text("Steel can't be tried now")),
+  trying("try-coming", "waits", text("Downloading Steel"), { files: { "screens/desk": page } }),
+  trying("try-not", { refuses: { status: 503, code: "away", say: away } }, text("Preview unavailable for Steel")),
   trying("try-theme", tried(), drawn, { act: settle }),
   trying("try-theme-back", tried(), drawn, {
     act: async (p) => {
@@ -452,14 +452,14 @@ export const states = [
   }),
   trying("try-keep-newer", tried(), drawn, {
     act: async (p) => {
-      await button(p, "Keep it").click();
+      await button(p, "Apply theme").click();
       await p.getByText("You tried 1.3.0. This is 1.3.1.").waitFor();
     },
   }),
   trying("try-widget", tried({ themes: [] }), drawn, { act: settle }),
   trying("try-widget-now", tried(), drawn, {
     act: async (p) => {
-      await p.getByLabel("What of it").selectOption({ label: "Widget Plate" });
+      await p.getByLabel("Item to preview").selectOption({ label: "Widget Plate" });
       await p.getByRole("radio", { name: "Live data" }).click();
       await settle(p);
     },
@@ -511,8 +511,8 @@ export const states = [
   },
   { name: "downloads", ...list("My downloads", {}) },
   { name: "downloads-none", ...list("My downloads", lists([], [])) },
-  { name: "bought", ...list("Bought", { packages: ["acme.holo", "acme.long"] }) },
-  { name: "bought-none", ...list("Bought", {}) },
+  { name: "bought", ...list("Purchases", { packages: ["acme.holo", "acme.long"] }) },
+  { name: "bought-none", ...list("Purchases", {}) },
   { name: "unfit", ...one("later") },
   { name: "long", ...one("long") },
   {
@@ -655,8 +655,8 @@ export const states = [
     until: text("Wall"),
     act: async (p) => {
       await asDetails(p);
-      await p.getByText("What it may do").first().click();
-      await p.getByText("What uses it").first().click();
+      await p.getByText("Permissions").first().click();
+      await p.getByText("Used in").first().click();
       await button(p.getByRole("row", { name: "Tile" }), "Remove Tile").click();
     },
   },
@@ -692,7 +692,7 @@ export const states = [
   }),
   forTheForty("installed-much-kind", async (p) => {
     await p.getByRole("radio", { name: "Themes 10" }).click();
-    await p.getByLabel("In which order").selectOption("kind");
+    await p.getByLabel("Sort by").selectOption("kind");
   }),
   {
     name: "installed-single",
@@ -705,7 +705,7 @@ export const states = [
     at: INSTALLED,
     answers: { "/api/packages": { packages } },
     until: text("Wall"),
-    act: (p) => p.getByLabel("Search what is installed").fill("nothing like that"),
+    act: (p) => p.getByLabel("Search installed packages").fill("nothing like that"),
   },
   {
     name: "question",

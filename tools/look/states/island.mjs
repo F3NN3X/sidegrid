@@ -167,13 +167,13 @@ export const states = [
       ...one,
       "/api/files/displays": { format: 1, displays: [{ id: "left", title: "Desk panel", island: false }] },
     },
-    until: (p) => p.getByRole("button", { name: "Settings of Desk panel" }),
+    until: (p) => p.getByRole("button", { name: "Settings for Desk panel" }),
   }),
   // Nothing plays music on the server that is looked at.
   of("lacks", "left", {
     answers: one,
     until: (p) => p.getByRole("button", { name: "Go to Data sources" }),
-    act: to("What it shows by itself"),
+    act: to("Automatic content"),
   }),
   at("place", { act: unfold("Position options") }),
   at("rule", { act: open("hot") }),
@@ -187,23 +187,23 @@ export const states = [
   at("opened", {
     async act(p) {
       await open("ready-music")(p);
-      await unfold("What it looks like when it is open")(p);
+      await unfold("Expanded view")(p);
     },
   }),
   at("opened-none", {
     async act(p) {
       await open("hot")(p);
-      await unfold("What it looks like when it is open")(p);
+      await unfold("Expanded view")(p);
     },
   }),
   at("opened-add", {
     async act(p) {
       await open("ready-music")(p);
-      await unfold("What it looks like when it is open")(p);
+      await unfold("Expanded view")(p);
       await button(p, "Add a part").click();
     },
   }),
-  at("look", { act: to("How it looks") }),
+  at("look", { act: to("Appearance") }),
   at("look-each", { act: unfold("Appearance settings") }),
   of("values", "values", {
     answers: one,

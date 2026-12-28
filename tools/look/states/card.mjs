@@ -141,8 +141,8 @@ export const states = [
   ...["value", "values", "mix", "forecast", "glance", "system", "buttons", "gone"].map((of) => at(of)),
   at("mix", { name: "more", act: unfold("More settings"), open: down }),
   at("system", { name: "levels", act: unfold("More settings"), open: down }),
-  at("forecast", { name: "arrangement", act: unfold("What is on it", "Arrangement"), open: down }),
-  at("full", { act: unfold("Look of the card") }),
+  at("forecast", { name: "arrangement", act: unfold("Content", "Arrangement"), open: down }),
+  at("full", { act: unfold("Card appearance") }),
   at("opens"),
   at("refused", {
     answers: { "/api/outside-picture": { refuses: { status: 502, code: "picture", say: "It is no picture." } } },
@@ -171,7 +171,7 @@ export const states = [
     async act(p) {
       await unfold("Value units, limits")(p);
       await label(p).getByRole("list", { name: "Values on the card" }).getByRole("button").first().click();
-      await label(p).getByLabel("Highest").fill("5");
+      await label(p).getByLabel("Maximum").fill("5");
       await p.keyboard.press("Enter");
       await label(p).getByRole("alert").waitFor();
     },
@@ -301,11 +301,11 @@ export const states = [
     name: "icons-own",
     async open(p) {
       await iconOf(p).click();
-      await p.getByRole("radio", { name: "Yours" }).click();
+      await p.getByRole("radio", { name: "My widgets" }).click();
       await p.waitForFunction(() => document.querySelectorAll("[role=option] img").length > 5);
     },
   }),
-  at("empty", { until: text("Nothing is on this page yet."), act: undefined }),
+  at("empty", { until: text("This page is empty. Add a widget."), act: undefined }),
   at("clock", {
     at: "edit/cards/gone",
     async act(p) {

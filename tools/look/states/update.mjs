@@ -31,7 +31,7 @@ const settings = (name, more, act) => ({
   act,
 });
 const asks = async (p) => {
-  await button(p, "What is new").click();
+  await button(p, "What's new").click();
   await p.getByRole("dialog").waitFor();
 };
 const studio = (name, more, act) => ({

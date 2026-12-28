@@ -123,7 +123,7 @@ export const states = [
     0,
     async (p) => {
       const file = { name: "a.zip", mimeType: "", buffer: Buffer.from("a") };
-      await p.getByLabel("The file of a backup").setInputFiles(file);
+      await p.getByLabel("Backup file").setInputFiles(file);
       await p.getByRole("dialog").waitFor();
     },
     {
@@ -149,7 +149,7 @@ export const states = [
     "/api/displays": display(1),
     "/api/monitors": unnamed,
   }),
-  state("display-refused", 2, (p) => button(p, "Open it").click(), {
+  state("display-refused", 2, (p) => button(p, "Open in browser").click(), {
     "/api/monitors": unnamed,
     "/api/pair": { refuses: { code: "full", say: "Too many pairing requests. Try again in a few minutes." } },
   }),
@@ -172,14 +172,14 @@ export const states = [
   }),
   state("display-later", 2, async (p) => {
     await p.getByRole("radio", { name: "Not now" }).click();
-    await p.getByRole("radio", { name: "Another size" }).check();
+    await p.getByRole("radio", { name: "Custom size" }).check();
   }),
   { ...state("start", 3), open: drawn },
   state("start-none", 3, (p) => p.getByRole("radio", { name: "Quiet clock" }).focus(), noSensors),
   state("start-gone", 3, async (p) => {
     await drawn(p);
     await p.route("**/api/files/screens/**", (route) => route.abort());
-    await button(p, "Make it").click();
+    await button(p, "Create screen").click();
     await p.getByRole("alert").waitFor();
   }),
   state(
@@ -192,7 +192,7 @@ export const states = [
         made = /screens\/([^/]+)\/copy$/.exec(request.url())?.[1] ?? made;
       });
       await p.route("**/api/displays", (route) => route.fulfill({ json: display(1, { screen: `mine/${made}` }) }));
-      await button(p, "Make it").click();
+      await button(p, "Create screen").click();
       await p.getByText("“This PC” is live on Example bar.").waitFor();
       await p.locator(".host").first().waitFor();
     },

@@ -122,7 +122,7 @@ export const states = [
   }),
   state("player", "back-player", async (p) => {
     await p.locator('button[data-card="covered"]').click();
-    await group(p).getByText("Moves slowly").scrollIntoViewIfNeeded();
+    await group(p).getByText("Slow movement").scrollIntoViewIfNeeded();
   }),
   state("player-own", "back-player", async (p) => {
     await p.locator('button[data-card="own"]').click();

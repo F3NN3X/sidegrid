@@ -181,17 +181,17 @@ const atTop = (group) => (p) =>
     .evaluate((line) => line.scrollIntoView({ block: "start" }));
 /** The button that adds one more, and what is under it. */
 const end = (name) => (p) => button(p, name).evaluate((node) => node.scrollIntoView({ block: "center" }));
-const setting = (title) => ({ act: (p) => unfold(p, "Its settings", title), open: atTop("Its settings") });
+const setting = (title) => ({ act: (p) => unfold(p, "Widget settings", title), open: atTop("Widget settings") });
 
 /** Its file, with something typed in it. */
-const openFile = (p) => button(p, "As text").click();
+const openFile = (p) => button(p, "Text view").click();
 const typed = (label, change) => async (p) => {
   await openFile(p);
-  const field = p.getByLabel(label);
+  const field = p.getByRole("textbox", { name: label });
   await field.waitFor();
   await field.fill(change(await field.inputValue()));
 };
-const FILE = "The widget's file";
+const FILE = "Widget file";
 const saidToBeSaved = (p, id) =>
   p.route(`**/api/files/widgets/${id}`, (route) =>
     route.request().method() === "PUT"
@@ -224,14 +224,14 @@ export const states = [
     ...usual,
     async act(p) {
       await pick(/^Text/)(p);
-      const tie = button(p, "Let each card choose this: Text");
+      const tie = button(p, "Customise per card: Text");
       // The second window finds it done.
       if ((await tie.count()) > 0) await tie.click();
-      await p.getByText("By its setting “Text”").waitFor();
+      await p.getByText("Use setting “Text”").waitFor();
     },
   },
   { name: "row", at: from, ...usual, act: pick(/^(Row|Column)/) },
-  { name: "key", at: "builder/sidegrid/now-playing", ...usual, act: pick(/^Key/) },
+  { name: "key", at: "builder/sidegrid/now-playing", ...usual, act: pick(/^Button/) },
   { name: "strip", at: "builder/sidegrid/strip/look-bench/strip", ...usual, act: pick(/^Text/) },
   { name: "own", at: "builder/mine/look-built/look-bench/own", ...usual },
   { name: "long", at: "builder/mine/look-title", ...usual },
@@ -249,15 +249,15 @@ export const states = [
     name: "theme",
     at: from,
     ...usual,
-    act: (p) => p.getByLabel("In the theme of").selectOption({ label: "Kitchen" }),
+    act: (p) => p.getByLabel("Preview theme").selectOption({ label: "Kitchen" }),
   },
   {
     name: "save",
     at: from,
     ...usual,
     async act(p) {
-      await p.getByLabel("What it shows, in a sentence").fill("The processor as I like it.");
-      await button(p, "Save as your own").click();
+      await p.getByLabel("Short description").fill("The processor as I like it.");
+      await button(p, "Save a copy").click();
     },
   },
   {
@@ -325,8 +325,8 @@ export const states = [
     name: "presets",
     at: READY,
     ...usual,
-    act: (p) => unfold(p, "Its presets", "Calm"),
-    open: (p) => p.getByRole("button", { name: "Try it" }).scrollIntoViewIfNeeded(),
+    act: (p) => unfold(p, "Presets", "Calm"),
+    open: (p) => p.getByRole("button", { name: "Preview", exact: true }).scrollIntoViewIfNeeded(),
   },
   { name: "delete-setting", at: READY, ...usual, act: (p) => button(p, "Remove How it says the rest").click() },
   {
@@ -343,7 +343,7 @@ export const states = [
     at: "builder/mine/look-lines/look-shop/list",
     ...usual,
     async act(p) {
-      await unfold(p, "Its settings", "Lines");
+      await unfold(p, "Widget settings", "Lines");
       await button(p, "Remove Name").click();
       await button(p, "Remove option").click();
       await question(p).getByRole("alert").waitFor();
@@ -391,12 +391,12 @@ export const states = [
       // It is only said to be saved, so it can be made again for the next picture.
       await saidToBeSaved(p, "look-plain");
       await pick(/^Text/)(p);
-      await button(p, "Let each card choose this: Text").click();
+      await button(p, "Customise per card: Text").click();
       await button(p, "Undo (Ctrl+Z)").click();
       await question(p).waitFor();
     },
   },
-  { name: "full-arrangements", at: "builder/mine/look-full", ...usual, open: end("Add an arrangement") },
+  { name: "full-arrangements", at: "builder/mine/look-full", ...usual, open: end("Add layout") },
   { name: "full-settings", at: "builder/mine/look-full", ...usual, open: end("Add a setting") },
   { name: "full-presets", at: "builder/mine/look-full", ...usual, open: end("Create preset") },
   { name: "idle", at: "builder/sidegrid/now-playing", ...usual },
@@ -418,13 +418,13 @@ export const states = [
     name: "arrangement-setting",
     at: READY,
     ...usual,
-    act: (p) => button(p, "Add an arrangement").click(),
+    act: (p) => button(p, "Add layout").click(),
     async open(p) {
       await question(p).getByRole("button", { name: "Choose a value" }).click();
       await p.getByRole("listbox", { name: "Values" }).getByRole("option").first().waitFor();
     },
   },
-  { name: "add-arrangement", at: READY, ...usual, act: (p) => button(p, "Add an arrangement").click() },
+  { name: "add-arrangement", at: READY, ...usual, act: (p) => button(p, "Add layout").click() },
   {
     name: "not-shown",
     at: READY,
@@ -496,15 +496,15 @@ export const states = [
     name: "nothing",
     at: "builder/sidegrid/now-playing",
     ...usual,
-    act: (p) => p.getByRole("region", { name: "When there is nothing" }).getByRole("textbox").first().focus(),
-    open: (p) => p.getByRole("region", { name: "When there is nothing" }).scrollIntoViewIfNeeded(),
+    act: (p) => p.getByRole("region", { name: "Empty state" }).getByRole("textbox").first().focus(),
+    open: (p) => p.getByRole("region", { name: "Empty state" }).scrollIntoViewIfNeeded(),
   },
   {
     name: "condition-choice",
     at: READY,
     ...usual,
     act: pick(/^Text/),
-    open: (p) => p.getByLabel("Word", { exact: true }).scrollIntoViewIfNeeded(),
+    open: (p) => p.getByRole("combobox", { name: "Text", exact: true }).scrollIntoViewIfNeeded(),
   },
   {
     name: "add-pictures",

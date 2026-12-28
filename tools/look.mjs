@@ -5,7 +5,7 @@
 // `node tools/look.mjs over` is for what lies over a page of a display instead, `over <folder of a theme>` for that in a theme: see look/over.mjs.
 // `node tools/look.mjs keys [section]` goes through the states without a mouse: see look/keys.mjs.
 // `node tools/look.mjs targets` is what a display shows while its touch is set up: see look/targets.mjs.
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -142,7 +142,8 @@ async function open(state, options) {
       const name = new URL(route.request().url()).pathname.slice(1) || "index.html";
       const types = { html: "text/html", js: "text/javascript", css: "text/css", woff2: "font/woff2" };
       const contentType = types[name.split(".").pop()];
-      return route.fulfill({ contentType, body: readFileSync(join("desktop/gen/rescue", name)) });
+      const file = join("desktop/gen/rescue", name);
+      return existsSync(file) ? route.fulfill({ contentType, body: readFileSync(file) }) : route.abort();
     });
     await page.addInitScript((says) => {
       const invoke = async (command) => {
@@ -169,6 +170,7 @@ async function open(state, options) {
   } else if (!state.app) await page.goto(server.studio(state.at ?? state.section));
   if (!state.elsewhere) await giveToken(page, token);
   await state.until(page).first().waitFor();
+
   await state.act?.(page);
   return { page, wrong };
 }

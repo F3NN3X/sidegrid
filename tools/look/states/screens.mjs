@@ -250,7 +250,7 @@ export const states = [
     act: async (p) => {
       await button(p, "Add a display").click();
       await p.getByRole("menuitem", { name: "A browser or another device" }).click();
-      await p.getByLabel("What it is").selectOption("editor");
+      await p.getByLabel("Device type").selectOption("editor");
     },
   },
   { name: "display", at: "screens/display/desk", ...usually },
@@ -260,7 +260,7 @@ export const states = [
     at: "screens/display/desk",
     ...usually,
     act: async (p) => {
-      for (const title of ["More", "How fingers are read"]) await p.locator("summary", { hasText: title }).click();
+      for (const title of ["More", "Touch detection"]) await p.locator("summary", { hasText: title }).click();
       await p.getByText("Show touch action").scrollIntoViewIfNeeded();
     },
   },
@@ -269,7 +269,7 @@ export const states = [
     at: "screens/display/desk",
     ...usually,
     act: async (p) => {
-      for (const title of ["More", "What several fingers do"]) await p.locator("summary", { hasText: title }).click();
+      for (const title of ["More", "Multi-finger gestures"]) await p.locator("summary", { hasText: title }).click();
       await p.getByText("Two-finger swipe up", { exact: true }).scrollIntoViewIfNeeded();
     },
   },
@@ -278,7 +278,7 @@ export const states = [
     at: "screens/display/desk",
     ...usually,
     act: async (p) => {
-      for (const title of ["More", "What several fingers do"]) await p.locator("summary", { hasText: title }).click();
+      for (const title of ["More", "Multi-finger gestures"]) await p.locator("summary", { hasText: title }).click();
       await p.getByText("Enable Press Stream Deck keys").scrollIntoViewIfNeeded();
     },
   },

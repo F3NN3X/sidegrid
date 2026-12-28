@@ -396,7 +396,7 @@ const openPicker =
     await picker(p)
       .getByRole("radio", { name: new RegExp(`^${tab}`) })
       .click();
-    await p.getByLabel(`Search the ${tab.toLowerCase()}`).fill(asked);
+    await p.getByLabel(`Search ${tab.toLowerCase()}`).fill(asked);
     if (tab === "Values") await p.waitForTimeout(1200);
     else await tilesDrawn(p);
   };
@@ -492,7 +492,7 @@ export const states = [
     name: "empty-screen",
     at: "edit/nothing/main",
     files: { "screens/nothing": screen("New screen", [{ id: "main", title: "Main", cards: [] }], { pinned: [] }) },
-    until: text("Nothing is on this page yet."),
+    until: text("This page is empty. Add a widget."),
   },
   {
     name: "gone",
@@ -500,9 +500,9 @@ export const states = [
     until: drawn,
     async act(p) {
       await p.route("**/api/**", (route) => route.abort());
-      await text("The server is gone")(p).waitFor();
+      await text("Server disconnected")(p).waitFor();
     },
-    open: (p) => text("The server is gone")(p).click(),
+    open: (p) => text("Server disconnected")(p).click(),
   },
   {
     name: "refused",
@@ -513,7 +513,7 @@ export const states = [
       await button(p.getByRole("navigation", { name: "Screen pages" }), "Game").click({ button: "right" });
       await p.getByRole("menuitem", { name: "Remove" }).click();
     },
-    open: (p) => text("Not on the displays yet")(p).click(),
+    open: (p) => text("Waiting for displays")(p).click(),
   },
   { name: "no-way", at: "edit/stuck/main", files: { "screens/stuck": stuck }, before: bars, until: drawn },
   {
@@ -705,7 +705,7 @@ export const states = [
     until: drawn,
     async open(p) {
       await three(p);
-      const fold = p.getByRole("complementary").locator("details");
+      const fold = p.getByRole("complementary").locator("details").first();
       if (!(await fold.evaluate((one) => one.open))) await fold.locator("summary").click();
     },
   },
@@ -781,7 +781,7 @@ export const states = [
     async open(p) {
       await rest(p);
       const list = p.getByRole("region", { name: "On the page" });
-      if (!(await list.isVisible())) await button(p, "What is on the page").click();
+      if (!(await list.isVisible())) await button(p, "Page contents").click();
       await list
         .getByRole("button", { name: /^Network, hidden|, hidden$/ })
         .first()
@@ -819,7 +819,7 @@ export const states = [
   { name: "layer-place", at: "edit/layer/main/pinned", until: drawn, open: chooseAll("fans") },
   { name: "layer-rail", at: "edit/layer/main/pinned", until: drawn, open: chooseAll("rail") },
   { name: "layer-rail-list", at: "edit/rails/main/pinned", until: drawn, open: chooseAll("rail") },
-  { name: "layer-rail-pages", at: "edit/rails/main/pinned", until: drawn, open: onRail("rail", "The pages") },
+  { name: "layer-rail-pages", at: "edit/rails/main/pinned", until: drawn, open: onRail("rail", "Pages") },
   { name: "layer-rail-page", at: "edit/rails/main/pinned", until: drawn, open: onRail("rail", "Main") },
   { name: "rail-batteries", at: "edit/full/main", until: drawn },
   {
@@ -923,11 +923,11 @@ export const states = [
     open: async (p) => {
       await chooseAll("second")(p);
       await p.getByLabel("Button corners", { exact: true }).scrollIntoViewIfNeeded();
-      await p.getByRole("radiogroup", { name: "Ready looks" }).scrollIntoViewIfNeeded();
+      await p.getByRole("radiogroup", { name: "Presets" }).scrollIntoViewIfNeeded();
       await p.waitForTimeout(800);
     },
   },
-  { name: "rooms-pages", at: "edit/rooms/mixer/pinned", until: drawn, open: onRail("second", "Pages of") },
+  { name: "rooms-pages", at: "edit/rooms/mixer/pinned", until: drawn, open: onRail("second", "Pages in group") },
   { name: "rooms-half", at: "edit/rooms/mixer/pinned", until: drawn, open: onRail("second", "Lock") },
   {
     name: "rooms-none",
@@ -1040,7 +1040,7 @@ export const states = [
     async open(p) {
       await rest(p);
       const list = p.getByRole("region", { name: "Pinned" });
-      if (!(await list.isVisible())) await button(p, "What is pinned").click();
+      if (!(await list.isVisible())) await button(p, "Pinned items").click();
       await list.waitFor();
     },
   },
@@ -1061,5 +1061,5 @@ export const states = [
     at: "edit/nothing/main/pinned",
     until: text("No pinned items yet. Select Add."),
   },
-  { name: "none", answers: { "/api/parts": none }, until: text("You have no screen yet") },
+  { name: "none", answers: { "/api/parts": none }, until: text("No screens yet") },
 ];

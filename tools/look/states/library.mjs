@@ -238,7 +238,7 @@ export const states = [
       await kept("themes")(p);
       await deleteOwn(/^Neon/)(p);
       await p.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
-      await button(p, "Take it back: Neon").waitFor();
+      await button(p, "Undo delete · Neon").waitFor();
     },
   },
   {
@@ -246,7 +246,7 @@ export const states = [
     async act(p) {
       await kept("screens")(p);
       await deleteOwn(/^Desk/)(p);
-      await button(p, "Take it back: Desk").waitFor();
+      await button(p, "Undo delete · Desk").waitFor();
     },
   },
   { name: "gone", answers: { "/api/library": "gone" }, until: text("The library can't be read") },

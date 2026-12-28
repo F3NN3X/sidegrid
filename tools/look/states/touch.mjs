@@ -92,9 +92,9 @@ const back = (name, went, more = {}) => ({
 const details = (name, screens, more) => ({ name, at, until, answers: answers(screens, {}, more) });
 
 const byHand = async (p) => {
-  const fold = p.getByText("By hand", { exact: true });
+  const fold = p.getByText("Manual adjustment", { exact: true });
   await fold.click();
-  await p.getByRole("button", { name: "Only the four circles" }).scrollIntoViewIfNeeded();
+  await p.getByRole("button", { name: "Four-point calibration only" }).scrollIntoViewIfNeeded();
 };
 const off = {
   ...answers([one], {}, { panel: whole }),

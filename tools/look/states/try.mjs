@@ -100,7 +100,7 @@ export const states = [
   state("long", { act: (p) => pick(p, VALUES, "Very long names") }),
   state("top", { act: (p) => pick(p, VALUES, "Maximum values") }),
   state("wide", { act: (p) => pick(p, SIZE, /^16:9/) }),
-  state("upright", { act: (p) => pick(p, SIZE, /^Upright/) }),
+  state("upright", { act: (p) => pick(p, SIZE, /^Portrait/) }),
   state("tablet", {
     async act(p) {
       await typed(p, 800, 480);
@@ -116,7 +116,7 @@ export const states = [
     },
   }),
   state("ask-wide", { act: asked(/^16:9/) }),
-  state("ask-upright", { act: asked(/^Upright/) }),
+  state("ask-upright", { act: asked(/^Portrait/) }),
   state("ask-tablet", {
     async act(p) {
       await typed(p, 800, 480);
@@ -131,8 +131,8 @@ export const states = [
       await p.waitForTimeout(3000);
     },
   }),
-  state("ask-pinned", { at: "edit/pinned/main", files: { "screens/pinned": pinnedToo }, act: asked(/^Upright/) }),
-  state("ask-much", { at: "edit/many/page-0", files: { "screens/many": many }, act: asked(/^Upright/) }),
+  state("ask-pinned", { at: "edit/pinned/main", files: { "screens/pinned": pinnedToo }, act: asked(/^Portrait/) }),
+  state("ask-much", { at: "edit/many/page-0", files: { "screens/many": many }, act: asked(/^Portrait/) }),
   state("made-wide", { act: made(1920, 1080) }),
   state("made-upright", { act: made(1080, 1920) }),
   state("made-tablet", { act: made(800, 480) }),

@@ -111,7 +111,7 @@ const rest = async (p) => {
 };
 const pick = (name) => async (p) => {
   await p.getByRole("radio", { name }).click();
-  await button(p, "Keep it").waitFor();
+  await button(p, "Apply theme").waitFor();
   await rest(p);
 };
 const ask = (name) => async (p) => {
@@ -164,7 +164,7 @@ export const states = [
     until: drawn,
     async act(p) {
       await rest(p);
-      await details(p).getByLabel("One part").selectOption("card");
+      await details(p).getByLabel("Part").selectOption("card");
       await rest(p);
     },
   },
@@ -174,7 +174,7 @@ export const states = [
     until: drawn,
     async act(p) {
       await rest(p);
-      await details(p).getByLabel("One part").selectOption("title");
+      await details(p).getByLabel("Part").selectOption("title");
       await rest(p);
     },
   },
@@ -192,8 +192,8 @@ export const states = [
   },
   { name: "much", at: at("long"), until: drawn, act: rest },
   { name: "save-as", at: at("neon"), until: drawn, act: ask("Save as theme") },
-  { name: "others", at: at("neon"), until: drawn, act: ask("Put on other screens") },
-  { name: "agent", at: at("desk"), until: drawn, act: ask("Make one with an agent") },
+  { name: "others", at: at("neon"), until: drawn, act: ask("Apply to other screens") },
+  { name: "agent", at: at("desk"), until: drawn, act: ask("Create with an agent") },
   {
     name: "agent-text",
     at: at("long"),
@@ -201,7 +201,7 @@ export const states = [
     async act(p) {
       await ask("Continue with an agent")(p);
       await button(p, "Prepare folder").click();
-      await p.getByLabel("The text").waitFor();
+      await p.getByLabel("Prompt").waitFor();
     },
   },
   {
@@ -209,6 +209,6 @@ export const states = [
     answers: {
       "/api/parts": { widgets: [], themes: [], screens: [], commands: [], units: {}, scripts: false },
     },
-    until: text("You have no screen yet"),
+    until: text("No screens yet"),
   },
 ];

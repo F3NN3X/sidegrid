@@ -140,7 +140,7 @@ export const states = [
   at("typed", {
     ...{ ...seen, answers: inFront, act: open(0), isInApp: true },
     open: async (p) => {
-      await p.getByLabel("Word").first().fill("video editor");
+      await p.getByLabel("Text").first().fill("video editor");
       await p.keyboard.press("Tab");
     },
   }),

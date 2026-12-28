@@ -182,8 +182,8 @@ export const states = [
   group("safety", "Safety", {
     name: "programs-started",
     answers: { ...answers, ...programs },
-    act: (p) => p.getByRole("region", { name: "What keys started" }).waitFor(),
-    open: (p) => p.getByRole("heading", { name: "What keys started" }).evaluate((own) => own.scrollIntoView()),
+    act: (p) => p.getByRole("region", { name: "Program launch history" }).waitFor(),
+    open: (p) => p.getByRole("heading", { name: "Program launch history" }).evaluate((own) => own.scrollIntoView()),
   }),
   group("safety", "Safety", {
     name: "programs-remove",
@@ -209,8 +209,8 @@ export const states = [
       await p.route("**/api/starts/look", (route) => route.fulfill({ status: 204 }));
       await button(p, "Change Editor").click();
       await p.getByLabel("Arguments").fill('--open\nD:\\Work & notes\\to do.txt\n\nsay "100%" ');
-      await button(p, "Go on").click();
-      await button(p, "Allow it").waitFor();
+      await button(p, "Continue").click();
+      await button(p, "Allow program").waitFor();
     },
   }),
   group("safety", "Safety", {
@@ -218,8 +218,8 @@ export const states = [
     answers,
     act: async (p) => {
       await button(p, "Allow a program").click();
-      await p.getByLabel("The program").fill("C:\\Tools\\nightly.bat");
-      await button(p, "Go on").click();
+      await p.getByLabel("Program file").fill("C:\\Tools\\nightly.bat");
+      await button(p, "Continue").click();
       await p.getByRole("dialog").getByRole("alert").waitFor();
     },
     open: (p) => p.getByRole("dialog").getByRole("alert").scrollIntoViewIfNeeded(),
@@ -266,9 +266,7 @@ export const states = [
       await p.route("**/api/backup-file", (route) =>
         route.fulfill({ status: 422, json: { error: { code: "unusable", say: "Choose a Sidegrid backup file." } } }),
       );
-      await p
-        .getByLabel("The file of a backup")
-        .setInputFiles({ name: "a.zip", mimeType: "", buffer: Buffer.from("a") });
+      await p.getByLabel("Backup file").setInputFiles({ name: "a.zip", mimeType: "", buffer: Buffer.from("a") });
       await p.getByRole("alert").scrollIntoViewIfNeeded();
     },
   }),

@@ -69,7 +69,7 @@ export function GroupPages({ edit }: { edit: Editing }) {
         {`${page.title} is the first page, and names the group${pageRail && !pageRail.off ? " and has its button on the page rail" : ""}. Other pages in it:`}
       </small>
       <Ordered
-        label={`Pages of the group ${page.title}`}
+        label={`Pages in group ${page.title}`}
         items={under}
         nameOf={(one) => (one as Page).id}
         say={(one) => {

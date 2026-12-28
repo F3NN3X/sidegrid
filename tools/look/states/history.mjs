@@ -86,7 +86,7 @@ export const states = [
   }),
   at("empty", { answers: said([]), until: (p) => p.getByText("No alerts yet") }),
   at("many", { answers: said(many) }),
-  at("gone", { answers: { ...said(few), "/api/alerts": "gone" }, until: (p) => p.getByText("doesn't answer") }),
+  at("gone", { answers: { ...said(few), "/api/alerts": "gone" }, until: (p) => p.getByText("Server not responding") }),
   at("status", { open: (p) => button(p, "Live on 2 displays").click() }),
   at("status-muted", {
     answers: { ...said(few, { muted: now + 1_800_000 }), ...wrong },
@@ -96,7 +96,7 @@ export const states = [
   at("search-mute", { act: search("mute") }),
   at("warn-value", {
     at: "sources/values/open/gpu.temp",
-    until: (p) => button(p, "Warn me"),
+    until: (p) => button(p, "Create alert"),
   }),
   at("warn-new", {
     at: "rules/alerts/new/gpu.temp",

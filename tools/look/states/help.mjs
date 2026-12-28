@@ -1,4 +1,4 @@
-const articles = (page) => page.getByRole("searchbox", { name: "Search in Help" });
+const articles = (page) => page.getByRole("searchbox", { name: "Search Help" });
 const press = async (page) => {
   await page.keyboard.press("F1");
   await articles(page).waitFor();
@@ -40,7 +40,7 @@ export const states = [
   {
     name: "list",
     at: "sources",
-    until: (page) => page.getByRole("heading", { name: "Sensors of this PC" }),
+    until: (page) => page.getByRole("heading", { name: "Local PC sensors" }),
     act: async (page) => {
       await press(page);
       await page.getByRole("button", { name: "All articles" }).click();
