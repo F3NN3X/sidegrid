@@ -7072,7 +7072,7 @@ export interface Grid {
    */
   gap?: number;
   /**
-   * Round all of them, in px.
+   * Round all of them, in px. With 0 they go to the edges of the screen, and keep the gap to what is pinned beside them.
    */
   pad?: number;
 }

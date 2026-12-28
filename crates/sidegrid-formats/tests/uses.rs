@@ -117,6 +117,13 @@ fn a_choice_that_names_a_value_is_read() {
 }
 
 #[test]
+fn what_a_switch_shows_is_read_only_when_it_is_on() {
+    let day = |settings: Value| of(json!([card("sidegrid/day", settings)]), json!({}));
+    assert!(values(&day(json!({ "weather": true }))).contains(&"weather.hours"));
+    assert!(!values(&day(json!({}))).contains(&"weather.hours"));
+}
+
+#[test]
 fn a_touch_sends_only_what_is_written_there() {
     let key = |key: &str| json!({ "title": key, "icon": "", "do": { "do": "deck.press", "with": { "key": key } } });
     let keys = of(

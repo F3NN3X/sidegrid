@@ -8034,7 +8034,7 @@
             },
             "pad": {
               "type": "number",
-              "description": "Round all of them, in px.",
+              "description": "Round all of them, in px. With 0 they go to the edges of the screen, and keep the gap to what is pinned beside them.",
               "minimum": 0,
               "maximum": 200
             }

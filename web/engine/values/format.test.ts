@@ -9,6 +9,8 @@ interface Case {
   value: number | string;
   way: Way;
   units?: Partial<WireUnits>;
+  /** Left out: that of all of them. */
+  now?: string;
   is: string;
 }
 
@@ -16,7 +18,7 @@ const moment = (value: number | string) => (typeof value === "string" ? new Date
 
 it.each(cases as Case[])("$value as $way is $is", (c) => {
   const own = { ...units, ...c.units } as WireUnits;
-  expect(joined(format(moment(c.value), c.way, own, moment(now)))).toBe(c.is);
+  expect(joined(format(moment(c.value), c.way, own, moment(c.now ?? now)))).toBe(c.is);
 });
 
 it.each(levels as { value: unknown; info: Info; card?: ValueChange; is: string }[])(

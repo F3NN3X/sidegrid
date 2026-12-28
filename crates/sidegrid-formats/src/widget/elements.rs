@@ -1043,6 +1043,15 @@ impl Check<'_> {
         }
     }
 
+    /// Whether this only asks for a switch, and the card has that off: then nothing is read for it.
+    fn is_switched_off(&self, condition: &Value) -> bool {
+        let id = condition
+            .as_str()
+            .and_then(|name| name.strip_prefix("set."));
+        let chosen = self.chosen.as_ref().zip(id);
+        chosen.is_some_and(|(all, id)| all.get(id) == Some(&Value::Bool(false)))
+    }
+
     /// Another list with times, behind the blocks of a timeline.
     fn behind(&mut self, object: &Object, at: &str) {
         let Some(behind) = object.get("behind").and_then(Value::as_object) else {
@@ -1051,6 +1060,9 @@ impl Check<'_> {
         let here = join(at, "behind");
         if let Some(condition) = behind.get("if") {
             self.condition(condition, &join(&here, "if"));
+            if self.is_switched_off(condition) {
+                return;
+            }
         }
         let Some(name) = behind.get("list").and_then(Value::as_str) else {
             return;

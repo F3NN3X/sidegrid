@@ -1863,7 +1863,8 @@
       "col": [
         { "text": "{this.place}", "style": "label", "id": "place", "optional": "Location", "drop": 4 },
         { "sunpath": ["this.sunrise", "this.sunset"], "stays": "this.sun", "grow": 1 },
-        { "text": "{this.sun}", "align": "center", "if": { "value": "this.sun", "is": ["up", "down"] } },
+        { "text": "The sun doesn't set today", "align": "center", "if": { "value": "this.sun", "is": "up" } },
+        { "text": "The sun doesn't rise today", "align": "center", "if": { "value": "this.sun", "is": "down" } },
         {
           "row": [
             {

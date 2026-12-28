@@ -258,7 +258,7 @@ What the cards are laid out on: columns and rows of the same size.
 | `columns` | whole number (1 to 96) | How many side by side. | yes |
 | `rows` | whole number (1 to 96) | How many under each other. | yes |
 | `gap` | number (0 to 60) | Between the cards, in px. | no |
-| `pad` | number (0 to 200) | Round all of them, in px. | no |
+| `pad` | number (0 to 200) | Round all of them, in px. With 0 they go to the edges of the screen, and keep the gap to what is pinned beside them. | no |
 
 ## ThemeChoice
 

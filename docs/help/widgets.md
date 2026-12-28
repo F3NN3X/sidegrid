@@ -20,7 +20,7 @@ A package can bring widgets that aren't in this list. Choose one under [Widgets]
 
 ## Time and weather settings
 
-- **Countdown to a date far away:** turn on **Years and months** in Countdown. From about a month away it shows days, hours and minutes.
+- **Countdown to a date far away:** turn on **Years and months** in Countdown. More than a month away it shows years, months and days; closer, days, hours and minutes.
 - **Weather in Day planner:** turn on **Weather behind events**. The line is the temperature and the bars are the chance of rain, from now on. It needs a [weather location](connections.md) and the **Timeline** view.
 - **Wind and sun:** set **View** of Weather to **Wind** for a compass, whose arrow points where the wind blows, or to **Sun** for the path of the sun between sunrise and sunset.
 

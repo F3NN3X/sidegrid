@@ -48,7 +48,7 @@ A widget can be on the display only while something is true, such as a frame rat
 - While the value is unknown, the widget is hidden, unless the condition is about a missing value.
 - Edit always shows it. [Preview](#see-how-it-will-be) shows the page as the display does.
 
-It is for widgets on a page, not for [pinned ones](pinned.md).
+It is for widgets on a page. A [pinned](pinned.md) one is always shown, so pinning a widget removes its condition.
 
 ## Several at once
 

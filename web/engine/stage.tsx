@@ -125,6 +125,7 @@ interface Given {
 }
 const NOTHING: Item[] = [];
 const NONE: WireLit[] = [];
+const NO_PAGES: Page[] = [];
 const NO_ASKS: WireLiveAsk[] = [];
 const LOST = "Connection lost. Reconnect and try again.";
 const SILENT: Says & { lit?: WireLit[] } = {};
@@ -248,7 +249,7 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
   const { drawn, shown, outfit } = scene ?? { drawn: asked };
   const { own } = drawn;
   const { screen, display } = own;
-  const pages = screen?.pages ?? [];
+  const pages = screen?.pages ?? NO_PAGES;
 
   const edges = screen && shown ? drawersOn(screen, shown, display) : [];
   const turn = (by: 1 | -1) => {
@@ -265,7 +266,7 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
 
   const whole = outfit?.whole;
   const known = useKnown(drawn);
-  const away = useAway(hides ? shown : undefined, known, shared);
+  const away = useAway(pages, hides ? shown?.id : undefined, known, shared);
   const items = useMemo(() => {
     if (!screen || !shown || !size) return NOTHING;
     const cutsCorners = (surface: Pinned["surface"]) => whole !== undefined && !takes(whole, surface).corners;

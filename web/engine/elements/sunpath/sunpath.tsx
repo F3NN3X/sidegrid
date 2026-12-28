@@ -14,7 +14,7 @@ const placeAt = (share: number) => [LEFT + share * LONG, GROUND - Math.sin(share
 const WAY = Array.from({ length: 49 }, (_, i) => placeAt(i / 48).map((one) => one.toFixed(1)));
 const PATH = `M${WAY.map((point) => point.join(" ")).join("L")}`;
 
-/** The way of the sun from where it rises to where it sets. Before and after that no sun is in it. */
+/** The way of the sun from where it rises to where it sets. Before and after that no sun is in it. On a day when it doesn't set it is at the top. */
 export function SunpathElement({ spec, scope }: { spec: Sunpath; scope: Scope }) {
   const id = useId();
   const start = (node: HTMLDivElement) => {
@@ -29,15 +29,19 @@ export function SunpathElement({ spec, scope }: { spec: Sunpath; scope: Scope })
       const isKnown = from !== undefined && to !== undefined && to > from;
       const share = isKnown ? (now - from) / (to - from) : undefined;
       const isUp = share !== undefined && share >= 0 && share <= 1;
-      if (isUp) {
-        const [x, y] = placeAt(share);
+      const place = isUp ? share : all === "up" ? 0.5 : undefined;
+      if (place !== undefined) {
+        const [x, y] = placeAt(place);
         sun.style.setProperty("transform", `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`);
       }
       const past = all === "up" ? 1 : share === undefined ? 0 : Math.min(Math.max(share, 0), 1);
-      gone.setAttribute("width", (past === 1 ? 200 : LEFT + past * LONG).toFixed(1));
-      mark(sun, "data-gone", isUp ? undefined : "");
-      const isSaid = isKnown || all === "up" || all === "down";
-      const words = !isSaid ? "No sunrise and sunset" : isUp || all === "up" ? "The sun is up" : "The sun is down";
+      // The round end of the line would be seen before the sun is up.
+      gone.setAttribute("width", (past === 0 ? 0 : past === 1 ? 200 : LEFT + past * LONG).toFixed(1));
+      mark(sun, "data-gone", place === undefined ? "" : undefined);
+      const stayed =
+        all === "up" ? "The sun doesn't set today" : all === "down" ? "The sun doesn't rise today" : undefined;
+      const isSaid = isKnown || stayed !== undefined;
+      const words = !isSaid ? "No sunrise and sunset" : (stayed ?? (isUp ? "The sun is up" : "The sun is down"));
       mark(node, "aria-label", words);
       mark(node, "data-none", isSaid ? undefined : "");
     };
