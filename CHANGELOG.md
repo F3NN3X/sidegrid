@@ -5,7 +5,7 @@
 - The new **Games** widget shows the games installed on this PC from Steam, Epic and Xbox as a wall of covers. Tap one for details and **Play**, or let a tap start it. **One game** shows a single game with large artwork.
 - A display can start a game after you turn on **Start games from a display** in Settings › Safety. It is off until then, and **Start programs from a display** must be on too. You can add your own games there.
 - **Friends** can show your friends' Steam pictures. Turn on **Pictures**. Initials are shown while a picture is missing.
-- Widget authors can use the values `games`, `games.last`, `games.pick` and `games.shops`, the command `games.start`, the field `picture` in `steam.friends`, `whole`, `tint` and `across` for `image`, `even` for `repeat`, and lists of up to 500 rows. A package can't start games with a button of its own.
+- Widget authors can use the values `games`, `games.last`, `games.pick` and `games.shops`, the command `games.start`, the field `picture` in `steam.friends`, `whole`, `tint` and `across` for `image`, `even` for `repeat`, `picture` for `lamp` with `letters`, and lists of up to 500 rows. A package can't start games with a button of its own.
 
 ## 2026.1228.4-beta.1, 28 December 2026
 

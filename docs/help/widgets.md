@@ -276,11 +276,23 @@ Current game over its artwork, with six presets.
 
 You choose: Preset, Background image, Slow background movement, Game logo, Track progress, Visualiser style, Visualiser colours, Figures, News, Also show.
 
+### Games
+
+Games installed on this PC as a wall of covers. Tap one for details and Play.
+
+You choose: Sort by, Show games from, Cover width, Names, On tap.
+
 ### Last two weeks
 
 Playtime by game over the last two weeks.
 
 You choose: Average session, Total time per game.
+
+### One game
+
+One installed game with large artwork and a Play button.
+
+You choose: Game, Picture.
 
 ### Steam library
 
@@ -407,18 +419,6 @@ You choose: Buttons, Buttons per row.
 Count down to a date or show time since it passed.
 
 You choose: What, When, View, When it's over, Seconds.
-
-### Games
-
-Games installed on this PC as a wall of covers. Tap one for details and Play.
-
-You choose: Sort by, Show games from, Cover width, Names, On tap.
-
-### One game
-
-One installed game with large artwork and a Play button.
-
-You choose: Game, Picture.
 
 ### Page buttons
 
