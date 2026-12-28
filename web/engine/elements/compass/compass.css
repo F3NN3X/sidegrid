@@ -1,0 +1,73 @@
+.compass {
+  position: relative;
+  min-width: 72px;
+  min-height: 72px;
+  container-type: size;
+}
+.col > .compass {
+  align-self: stretch;
+}
+.compass > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke-linecap: round;
+}
+.compass .face {
+  fill: color-mix(in srgb, var(--own-track) 45%, transparent);
+  stroke: var(--own-track);
+  stroke-width: 1.5;
+}
+.compass .tick {
+  stroke: var(--text-label);
+  stroke-width: 1.2;
+}
+.compass .tick.main {
+  stroke: var(--text-text);
+  stroke-width: 2.2;
+}
+.compass .arrow {
+  transform-origin: 50px 50px;
+  fill: none;
+  stroke: var(--shape-lit);
+  stroke-width: 4;
+}
+.compass .arrow > .head {
+  fill: var(--shape-lit);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.compass[data-none] .arrow {
+  display: none;
+}
+.compass[data-none],
+.compass[data-old] {
+  opacity: 0.45;
+}
+/* The letters stand outside the ring, in letters of the theme: never smaller than can be read. */
+.compass > span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  font-size: max(11px, 8.5cqmin);
+  line-height: 1;
+}
+.compass > [data-point="N"] {
+  margin-top: -43cqmin;
+}
+.compass > [data-point="S"] {
+  margin-top: 43cqmin;
+}
+.compass > [data-point="E"] {
+  margin-left: 43cqmin;
+}
+.compass > [data-point="W"] {
+  margin-left: -43cqmin;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .compass .arrow {
+    transition: transform 0.6s var(--glides, ease);
+  }
+}

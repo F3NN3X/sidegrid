@@ -557,6 +557,18 @@ A level line across items that lie side by side.
 | `role` | `dim`, `lit`, `ok`, `info`, `warning` or `danger` | Its colour. dim when left out. | no |
 | `if` | [Condition](conditions-and-actions.md#condition) | Drawn only while this holds. | no |
 
+## TimelineBehind
+
+Another list with times, faint behind the blocks, such as a forecast.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `list` | [ValueName](README.md#valuename) | A list. | yes |
+| `at` | [Id](README.md#id) | The field with the time. | yes |
+| `line` | [Id](README.md#id) | The field for the line, written at some times too. | yes |
+| `bars` | [Id](README.md#id) | The field for the bars, in per cent. | no |
+| `if` | [Condition](conditions-and-actions.md#condition) | Only while this holds. | no |
+
 ## FaderLook
 
 How a fader is drawn on this widget. What is left out is as the theme has it, and so is a word that isn't known, such as theme.

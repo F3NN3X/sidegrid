@@ -20,7 +20,7 @@ type Draw = (
 ) => Made & { layout?: string };
 
 const KINDS =
-  "text number gauge trend symbol bar lamp heat blocks rings clock timeline meter spectrum fader toggle button picture art swatch share range draw web video divider".split(
+  "text number gauge trend symbol bar lamp heat blocks rings clock compass sunpath timeline meter spectrum fader toggle button picture art swatch share range draw web video divider".split(
     " ",
   );
 function showsOf(card: Element): Shows {

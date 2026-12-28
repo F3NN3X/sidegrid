@@ -67,6 +67,14 @@
       ],
       "hint": "Auto stacks events vertically unless the card is wide and short.",
       "if": { "value": "set.view", "is": "scale" }
+    },
+    {
+      "type": "switch",
+      "id": "weather",
+      "title": "Weather behind events",
+      "default": false,
+      "hint": "Temperature as a line and chance of rain as bars, from now on.",
+      "if": { "value": "set.view", "is": "scale" }
     }
   ],
   "presets": [
@@ -181,6 +189,7 @@
         "to": "end",
         "where": "!item.allday",
         "span": [-1, "set.hours"],
+        "behind": { "list": "weather.hours", "at": "time", "line": "temp", "bars": "chance", "if": "set.weather" },
         "empty": "No appointments in this period",
         "grow": 1,
         "if": {
@@ -291,6 +300,7 @@
           "to": "end",
           "where": "!item.allday",
           "span": [-1, "set.hours"],
+          "behind": { "list": "weather.hours", "at": "time", "line": "temp", "bars": "chance", "if": "set.weather" },
           "empty": "No appointments in this period",
           "grow": 1,
           "if": {

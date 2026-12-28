@@ -190,6 +190,14 @@
       "type": "boolean",
       "description": "false: no effects on this card."
     },
+    "when": {
+      "$ref": "condition.schema.json",
+      "description": "Only shown on a display while this holds. It goes a few seconds after it holds no more. Left out: always. The studio always shows it."
+    },
+    "closes": {
+      "type": "boolean",
+      "description": "With when: while it isn't shown, the cards beside it take its place, where they are together as long as it is. Left out: its place stays empty."
+    },
     "off": {
       "type": "boolean",
       "description": "Not shown, but kept."

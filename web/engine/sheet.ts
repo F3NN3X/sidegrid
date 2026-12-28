@@ -10,6 +10,7 @@ import box from "./elements/box/box.css?inline";
 import button from "./elements/button/button.css?inline";
 import chart from "./elements/chart/chart.css?inline";
 import clock from "./elements/clock/clock.css?inline";
+import compass from "./elements/compass/compass.css?inline";
 import divider from "./elements/divider/divider.css?inline";
 import draw from "./elements/draw/draw.css?inline";
 import fader from "./elements/fader/fader.css?inline";
@@ -27,6 +28,7 @@ import share from "./elements/share/share.css?inline";
 import sky from "./elements/sky/sky.css?inline";
 import spectrum from "./elements/spectrum/spectrum.css?inline";
 import stat from "./elements/stat/stat.css?inline";
+import sunpath from "./elements/sunpath/sunpath.css?inline";
 import swatch from "./elements/swatch/swatch.css?inline";
 import symbol from "./elements/symbol/symbol.css?inline";
 import text from "./elements/text/text.css?inline";
@@ -70,6 +72,8 @@ const ALL = [
   fader,
   rings,
   clock,
+  compass,
+  sunpath,
   blocks,
   chart,
   timeline,

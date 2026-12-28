@@ -24,6 +24,8 @@ export const ABOUT: Readonly<Record<string, string>> = {
   fader: "A slider that sends what you choose",
   toggle: "A switch that sends what you choose",
   clock: "A clock face with hands",
+  compass: "A compass with where the wind goes",
+  sunpath: "The way of the sun, with where it is now",
   image: "A picture from a value, such as a cover",
   art: "The theme's picture of the weather",
   chart: "A graph of a list with times, such as a forecast",
@@ -164,6 +166,16 @@ export function fresh(kind: string, from: From): Spec | undefined {
       }
       case "clock":
         return one("time") && { clock: "now", grow: 1 };
+      case "compass":
+        return from.known.some(({ id }) => id === "weather.wind.from") && { compass: "weather.wind.from", grow: 1 };
+      case "sunpath":
+        return (
+          from.known.some(({ id }) => id === "weather.sunrise") && {
+            sunpath: ["weather.sunrise", "weather.sunset"],
+            stays: "weather.sun",
+            grow: 1,
+          }
+        );
       case "image":
         return one("picture") && { image: one("picture"), grow: 1 };
       case "video":

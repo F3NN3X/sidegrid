@@ -4,6 +4,7 @@ import { own } from "../own";
 import { isDown, type Spot, spotsOf } from "./rail";
 import { flush, type Shape, shapeOf } from "./shaped";
 import { isBare } from "./together";
+import { without } from "./without";
 
 export interface Box {
   left: number;
@@ -37,6 +38,8 @@ export interface Around {
   open?: Edge;
   /** Whether the theme draws the corners of such a surface itself. */
   cutsCorners?: (surface: Pinned["surface"]) => boolean;
+  /** The page's own cards that aren't shown now, by their ids. */
+  away?: ReadonlySet<string>;
 }
 
 /** What a grid has between its cells and round them when it doesn't say. */
@@ -175,7 +178,7 @@ export function place(
   screen: Screen,
   page: Page,
   size: Size,
-  { display, widgets = {}, open, cutsCorners }: Around = {},
+  { display, widgets = {}, open, cutsCorners, away }: Around = {},
 ): Item[] {
   let all = area(screen, size);
   const px = scaleOn(screen, all);
@@ -226,12 +229,13 @@ export function place(
     return put(card, box, room, (card.inset ?? 0) * px);
   });
   if (room && !isShared) free = besideIsland(room, free);
-  const cells = grid(screen, free, px);
+  const cells = grid(screen, free, area(screen, size), px);
   const space = (screen.grid.pad ?? GAP) * px;
   const placed = shown.flatMap((card) => (card.at ? put(card, cells(card.at), free, space) : []));
-  const cards = page.cards
-    .filter((card) => !card.off)
-    .map((card) => ({ card, ...shaped(card, cells(card.at), free, space), floats: false, isPinned: false }));
+  const cards = without(
+    page.cards.filter((card) => !card.off),
+    away,
+  ).map((card) => ({ card, ...shaped(card, cells(card.at), free, space), floats: false, isPinned: false }));
   return [...cards, ...placed, ...edges];
 }
 
@@ -266,17 +270,24 @@ export const freeInside = (boxes: Box[], { width, height }: Size): Free => ({
   bottom: Math.min(height, ...boxes.map((one) => height - one.top - one.height)),
 });
 
-/** Gives the box of a place on the grid. */
-function grid(screen: Screen, free: Box, scale: number): (at: Card["at"]) => Box {
+/**
+ * Gives the box of a place on the grid. With no space round the cards they go to the edges of the screen, `all`, and keep their usual one
+ * to what takes room beside them, such as a rail.
+ */
+function grid(screen: Screen, free: Box, all: Box, scale: number): (at: Card["at"]) => Box {
   const { columns, rows } = screen.grid;
   const gap = (screen.grid.gap ?? GAP) * scale;
   const pad = (screen.grid.pad ?? GAP) * scale;
-  const cell = (length: number, count: number) => Math.max((length - pad * 2 - gap * (count - 1)) / count, 0);
-  const [width, height] = [cell(free.width, columns), cell(free.height, rows)];
+  const side = (room: number) => (pad === 0 && room > 0 ? gap : pad);
+  const [left, top] = [side(free.left - all.left), side(free.top - all.top)];
+  const right = side(all.left + all.width - free.left - free.width);
+  const bottom = side(all.top + all.height - free.top - free.height);
+  const cell = (length: number, count: number) => Math.max((length - gap * (count - 1)) / count, 0);
+  const [width, height] = [cell(free.width - left - right, columns), cell(free.height - top - bottom, rows)];
   return ([column, row, across, down]) =>
     whole({
-      left: free.left + pad + column * (width + gap),
-      top: free.top + pad + row * (height + gap),
+      left: free.left + left + column * (width + gap),
+      top: free.top + top + row * (height + gap),
       width: across * (width + gap) - gap,
       height: down * (height + gap) - gap,
     });

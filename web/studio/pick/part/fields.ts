@@ -256,6 +256,13 @@ const OF: Readonly<Record<string, Kind>> = {
     looks: [upright, colour],
   },
   clock: { shows: [need("clock", "Time", value("time")), byCard(f("showSeconds", "Second hand", SWITCH))] },
+  compass: { shows: [need("compass", "Direction (degrees)", value("number"))] },
+  sunpath: {
+    shows: [
+      need("sunpath", "Sunrise and sunset", { is: "values", least: 2, most: 2 }),
+      f("stays", "Up or down all day", value("word", "text")),
+    ],
+  },
   image: {
     shows: [need("image", "Picture", value("picture")), f("letters", "Initials if no picture", TEXT)],
     looks: [

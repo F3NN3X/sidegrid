@@ -2130,6 +2130,14 @@ fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
         ),
         (
             vec![(
+                "/pages/0/cards/0/when".into(),
+                Some(json!({ "value": "gam.running", "is": true })),
+            )],
+            "pages[0].cards[0].when.value",
+            "game.running",
+        ),
+        (
+            vec![(
                 "/rules/0/when".into(),
                 Some(json!({ "value": "audio.microphone.input-a", "above": 5 })),
             )],

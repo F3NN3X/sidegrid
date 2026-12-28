@@ -88,9 +88,20 @@ Another device can only connect when you allow it:
 3. On the tablet, open the address that **Add a display** says [for a browser](#in-a-browser), with the name of this PC in place of `localhost`. It shows a code.
 4. Enter the code in Studio on this PC, choose a screen and select **Pair**.
 
+### Before you allow it
+
 What goes over your network isn't encrypted, so do this only at home.
 
 Where your internet provider uses addresses from 100.64.x.x to 100.127.x.x on your line, other customers of the provider may get an answer too.
+
+### Awake and full screen
+
+Select the display under [Screens](studio:screens) to find both:
+
+- **Full screen on first tap** hides the browser's bars with the first tap after the page has loaded. If you leave full screen, it stays that way until the page loads again. Browsers on iPhone can't do it.
+- **Keep device awake** keeps the screen on while the page is visible. It doesn't work at an address that starts with `http://`, which is what a tablet uses here: browsers allow it only at `localhost` on this PC, or at an `https://` address. On a tablet, set the screen timeout in its own settings to never or the longest time. That does the same.
+
+If the browser can't do what you turned on, the display says so for 15 seconds.
 
 ## Edit from another PC
 

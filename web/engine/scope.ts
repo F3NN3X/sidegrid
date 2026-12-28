@@ -47,7 +47,7 @@ import {
 import type { Stats } from "./values/stats";
 
 /** Formats that say how far a moment is from now. */
-const FROM_NOW = new Set(["ago", "until", "short", "d", "h", "m", "s"]);
+const FROM_NOW = new Set(["ago", "until", "short", "calendar", "y", "mo", "md", "d", "h", "m", "s"]);
 /** The minutes of a graph, as minutes.schema.json has them. */
 const [LEAST, MOST] = [1, 43_200];
 

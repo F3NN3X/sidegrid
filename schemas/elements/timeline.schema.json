@@ -65,6 +65,35 @@
       "$ref": "../element.schema.json",
       "description": "What stands in each block."
     },
+    "behind": {
+      "type": "object",
+      "title": "TimelineBehind",
+      "description": "Another list with times, faint behind the blocks, such as a forecast.",
+      "properties": {
+        "list": {
+          "$ref": "../value-name.schema.json",
+          "description": "A list."
+        },
+        "at": {
+          "$ref": "../id.schema.json",
+          "description": "The field with the time."
+        },
+        "line": {
+          "$ref": "../id.schema.json",
+          "description": "The field for the line, written at some times too."
+        },
+        "bars": {
+          "$ref": "../id.schema.json",
+          "description": "The field for the bars, in per cent."
+        },
+        "if": {
+          "$ref": "../condition.schema.json",
+          "description": "Only while this holds."
+        }
+      },
+      "required": ["list", "at", "line"],
+      "additionalProperties": false
+    },
     "empty": {
       "$ref": "../template.schema.json",
       "description": "What to say when there's nothing in it."

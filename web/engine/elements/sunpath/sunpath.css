@@ -1,0 +1,44 @@
+.sunpath {
+  position: relative;
+  min-width: 90px;
+  min-height: 48px;
+}
+.col > .sunpath {
+  align-self: stretch;
+}
+.sunpath > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sunpath .way {
+  stroke: var(--own-track);
+  stroke-width: 3;
+}
+.sunpath .way.past {
+  stroke: var(--shape-lit);
+}
+.sunpath .day {
+  fill: var(--shape-lit);
+  opacity: 0.14;
+}
+.sunpath .ground {
+  stroke: var(--text-label);
+  stroke-width: 1;
+}
+.sunpath .sun {
+  fill: var(--shape-lit);
+}
+.sunpath .sun > .glow {
+  opacity: 0.3;
+}
+.sunpath .sun[data-gone] {
+  display: none;
+}
+.sunpath[data-none] {
+  opacity: 0.45;
+}

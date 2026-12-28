@@ -66,7 +66,9 @@
           "value": "hours",
           "title": "Hours"
         },
-        { "value": "slab", "title": "Large number" }
+        { "value": "slab", "title": "Large number" },
+        { "value": "wind", "title": "Wind" },
+        { "value": "sun", "title": "Sun" }
       ]
     },
     {
@@ -232,10 +234,16 @@
         "view": "hours"
       }
     },
-    { "id": "slab", "title": "Large number", "settings": { "view": "slab" } }
+    { "id": "slab", "title": "Large number", "settings": { "view": "slab" } },
+    { "id": "wind", "title": "Wind", "settings": { "view": "wind" } },
+    { "id": "sun", "title": "Sun", "settings": { "view": "sun" } }
   ],
   "pick": [
     { "if": { "value": "set.view", "is": "slab" }, "use": "slab" },
+    { "below": { "height": 170 }, "if": { "value": "set.view", "is": "wind" }, "use": "wind" },
+    { "below": { "width": 260 }, "if": { "value": "set.view", "is": "wind" }, "use": "wind-tall" },
+    { "if": { "value": "set.view", "is": "wind" }, "use": "wind" },
+    { "if": { "value": "set.view", "is": "sun" }, "use": "sun" },
     {
       "below": {
         "width": 340
@@ -1801,6 +1809,89 @@
         }
       ],
       "gap": 10
+    },
+    "wind": {
+      "row": [
+        { "compass": "this.wind.from", "grow": 1 },
+        {
+          "col": [
+            { "text": "{this.place}", "style": "label", "id": "place", "optional": "Location", "drop": 4 },
+            {
+              "text": "No wind reported",
+              "style": "label",
+              "lines": 2,
+              "if": { "value": "this.wind", "missing": true }
+            },
+            { "number": "this.wind", "size": "XL", "align": "start", "if": { "value": "this.wind", "above": -1 } },
+            { "text": "From {this.wind.point}", "if": "this.wind.point" },
+            {
+              "stat": "this.gust",
+              "label": "Gusts",
+              "if": { "value": "this.gust", "above": -1 },
+              "id": "gust",
+              "optional": "Wind gusts",
+              "drop": 3
+            }
+          ],
+          "grow": 1,
+          "justify": "center",
+          "gap": 4
+        }
+      ],
+      "gap": 14,
+      "tint": "{set.colors}"
+    },
+    "wind-tall": {
+      "col": [
+        { "text": "{this.place}", "style": "label", "id": "place", "optional": "Location", "drop": 4 },
+        { "compass": "this.wind.from", "grow": 1 },
+        { "text": "No wind reported", "style": "label", "lines": 2, "if": { "value": "this.wind", "missing": true } },
+        {
+          "row": [
+            { "number": "this.wind", "size": "M", "if": { "value": "this.wind", "above": -1 } },
+            { "text": "From {this.wind.point}", "drop": 2, "if": "this.wind.point" }
+          ],
+          "gap": 10,
+          "justify": "center",
+          "align": "center"
+        }
+      ],
+      "gap": 6,
+      "tint": "{set.colors}"
+    },
+    "sun": {
+      "col": [
+        { "text": "{this.place}", "style": "label", "id": "place", "optional": "Location", "drop": 4 },
+        { "sunpath": ["this.sunrise", "this.sunset"], "stays": "this.sun", "grow": 1 },
+        { "text": "The sun doesn't set today", "align": "center", "if": { "value": "this.sun", "is": "up" } },
+        { "text": "The sun doesn't rise today", "align": "center", "if": { "value": "this.sun", "is": "down" } },
+        {
+          "row": [
+            {
+              "col": [
+                { "text": "Sunrise", "style": "label", "drop": 2 },
+                { "text": "{this.sunrise}", "style": "title", "size": "M" }
+              ],
+              "gap": 2,
+              "grow": 1,
+              "if": "this.sunrise"
+            },
+            {
+              "col": [
+                { "text": "Sunset", "style": "label", "align": "end", "drop": 2 },
+                { "text": "{this.sunset}", "style": "title", "size": "M", "align": "end" }
+              ],
+              "gap": 2,
+              "grow": 1,
+              "if": "this.sunset"
+            }
+          ],
+          "gap": 14,
+          "if": { "any": ["this.sunrise", "this.sunset"] }
+        }
+      ],
+      "gap": 6,
+      "tint": "{set.colors}"
     }
   }
 }

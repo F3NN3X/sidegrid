@@ -1,4 +1,4 @@
-import { memo, useId, useMemo } from "react";
+import { memo, useCallback, useId, useMemo } from "react";
 import type { Timeline } from "../../../formats/types";
 import { Element } from "../../element";
 import type { Scope } from "../../scope";
@@ -10,6 +10,7 @@ import { mark, say } from "../../write";
 import { common } from "../common";
 import { useListed } from "../list/list";
 import { Line } from "../text/text";
+import { Behind } from "./behind";
 
 const [MINUTE, HOUR] = [60_000, 3_600_000];
 /** Hours between the times that are written, and the px between two of those. */
@@ -211,6 +212,14 @@ export function TimelineElement({ spec, scope }: { spec: Timeline; scope: Scope 
   const id = useId();
   const room = useMemo<Room>(() => ({ high: 0, key: `timeline ${id}` }), [id]);
   const seen = useMemo(() => seenBy(spec, scope, listed.keys, room), [spec, scope, listed, room]);
+  const span = useMemo(() => {
+    const spanAt = spanOf(spec, scope);
+    return (look: Look) => spanAt(look, nowOf(look));
+  }, [spec, scope]);
+  const taken = useCallback(
+    (look: Look) => [...seen(look).placed.values(), { from: nowOf(look), to: nowOf(look) }],
+    [seen],
+  );
   const ref = useMemo(() => {
     let redraw = () => {};
     // Another width has room for another number of hours.
@@ -263,6 +272,7 @@ export function TimelineElement({ spec, scope }: { spec: Timeline; scope: Scope 
       ref={ref}
     >
       <div className="field">
+        {spec.behind && <Behind given={spec.behind} {...{ span, taken, scope }} isUpright={spec.upright === true} />}
         <Blocks rows={rows} keys={listed.keys} spec={spec} seen={seen} />
         <Line part="label" template={spec.empty ?? "Nothing to show"} scope={scope} rest={NONE} />
         <span className="unknown" data-part="label">

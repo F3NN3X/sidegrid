@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Sunpath",
+  "description": "The path of the sun, and where it is now.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    }
+  ],
+  "properties": {
+    "sunpath": {
+      "type": "array",
+      "items": {
+        "$ref": "../value-name.schema.json"
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "Sunrise and sunset."
+    },
+    "stays": {
+      "$ref": "../value-name.schema.json",
+      "description": "up or down, on days when it stays so."
+    }
+  },
+  "required": [
+    "sunpath"
+  ],
+  "unevaluatedProperties": false
+}

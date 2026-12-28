@@ -95,7 +95,7 @@ export function partsIn(body: HTMLElement): Parts {
       .filter((box) => box.matches("[data-bare]") || box.querySelector("[data-drop]"))
       .reverse(),
     drawings: all(
-      `.gauge, .rings, .clock, .timeline, .trend, .heat, .meter, .spectrum, .fader, .draw, .web, .video, .bar[data-upright], ${BESIDE_TEXT}`,
+      `.gauge, .rings, .clock, .compass, .sunpath, .timeline, .trend, .heat, .meter, .spectrum, .fader, .draw, .web, .video, .bar[data-upright], ${BESIDE_TEXT}`,
     ),
     lists,
     // What stands side by side and shares the height is a drawing each: one that can be seen says more than two that can't.

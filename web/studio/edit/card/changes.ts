@@ -45,3 +45,8 @@ export const setGrid =
     if ((key === "columns" || key === "rows") && (value === undefined || value < takenBy(doc)[key])) return undefined;
     return { ...doc, grid: put(doc.grid, key, value) };
   };
+
+/** The space between the cards and round them, both at once. */
+export const setSpacing =
+  ({ gap, pad }: { gap: number; pad: number }): Change<Screen> =>
+  (doc) => ({ ...doc, grid: { ...doc.grid, gap, pad } });
