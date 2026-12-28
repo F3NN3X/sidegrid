@@ -197,7 +197,12 @@ export const states = [
     },
   },
   step("points", [one], { touches: [...circles, four[0]] }, "2 of 4"),
-  step("points-again", [one], { touches: [...circles, four[0], usb("points 1 1", [0.1, 0.1])] }, "not the previous position"),
+  step(
+    "points-again",
+    [one],
+    { touches: [...circles, four[0], usb("points 1 1", [0.1, 0.1])] },
+    "not the previous position",
+  ),
   step("try", [one], { touches: [...circles, ...four] }, "Press the button"),
   step("try-missed", [one], { touches: [...circles, ...four, usb("try 1 0", [0.9, 0.9])] }, "beside the button"),
   step(

@@ -91,8 +91,7 @@ const unsure = [{ kind: "screens", id: "mine/hall", title: "Hall" }];
 /** As the settings have it. It is only shown: nothing here asks it. */
 const RUST_PANEL = "http://127.0.0.1:39210";
 const FAR = "http://192.0.2.20:39210";
-const NO_DRIVER =
-  "Enable “Read all sensors” in InfoPanel 2 for CPU temperature, speed, power and motherboard fans.";
+const NO_DRIVER = "Enable “Read all sensors” in InfoPanel 2 for CPU temperature, speed, power and motherboard fans.";
 const says = (words) => (p) => p.getByText(words);
 const alone = (p) => p.getByRole("region", { name: "Sensors of this PC" });
 const isThere = text("Clear history");
