@@ -200,7 +200,7 @@ function digits({ format, decimals }: Way): number | undefined {
   return format && /^\d$/.test(format) ? Number(format) : undefined;
 }
 
-const WHOLE = new Set(["%", "°C", "°F", "W", "rpm", "fps", "ppm", "lx"]);
+const WHOLE = new Set(["%", "°C", "°F", "W", "rpm", "bpm", "fps", "ppm", "lx"]);
 
 export function format(value: number, way: Way, units: Units, now: number): Written {
   if (way.type === "time") return [time(value, way.format, units, now), ""];

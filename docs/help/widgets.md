@@ -112,6 +112,12 @@ GPU load, memory, temperatures, power, speed and fan readings.
 
 You choose: View, Graphics card, Outer ring, Inner ring, Warning temperature, Danger temperature.
 
+### Heart rate
+
+Your heart rate from a Bluetooth strap or watch, as a number, a gauge and a graph.
+
+You choose: Gauge, Graph, Minutes in the graph, Lowest, average and highest.
+
 ### History
 
 A graph of one value. Touch a tile to see another.

@@ -277,6 +277,7 @@ export type Unit =
   | "A"
   | "Hz"
   | "rpm"
+  | "bpm"
   | "fps"
   | "B"
   | "iB"

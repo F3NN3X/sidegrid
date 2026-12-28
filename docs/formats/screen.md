@@ -175,6 +175,7 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/game-news` | Game news: The latest headlines about the games you play. | 200 x 100 | none |
 | `sidegrid/glance` | At a glance: Separate tiles for load, temperature and network speed. | 280 x 72 | none |
 | `sidegrid/gpu` | GPU: GPU load, memory, temperatures, power, speed and fan readings. | 220 x 130 | `view`, `device`, `outer`, `inner`, `warm`, `hot` |
+| `sidegrid/heart-rate` | Heart rate: Your heart rate from a Bluetooth strap or watch, as a number, a gauge and a graph. | 160 x 100 | `gauge`, `graph`, `minutes`, `stats` |
 | `sidegrid/held-back` | Game bottleneck: What limits game performance, including CPU, GPU, memory, temperature and power. | 180 x 80 | `temp`, `gpu`, `cpu`, `memory`, `lasts`, `strip` |
 | `sidegrid/history` | History: A graph of one value. | 420 x 160 | `minutes` |
 | `sidegrid/levels` | Wave Link levels: Live Wave Link channel meters. | 340 x 100 | `hide` |

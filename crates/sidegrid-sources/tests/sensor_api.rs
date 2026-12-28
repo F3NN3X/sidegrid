@@ -360,6 +360,16 @@ async fn every_value_that_is_declared_is_sent_by_somebody() {
     ] {
         body["sensors"][name] = reading;
     }
+    let heart = "plugins.f3nn3x.themely.heartrate.heart.";
+    for (name, reading) in [
+        ("bpm", json!({ "value": 72, "unit": "bpm" })),
+        ("min", json!({ "value": 58, "unit": "bpm" })),
+        ("average", json!({ "value": 70, "unit": "bpm" })),
+        ("max", json!({ "value": 121, "unit": "bpm" })),
+        ("connected", json!({ "text": "yes", "unit": "" })),
+    ] {
+        body["sensors"][format!("{heart}{name}")] = reading;
+    }
     let (address, requests, server) = stand_in(Box::leak(idle.into_boxed_str())).await;
     let host = Arc::new(Recorder::new().with_setting("network.data.address", json!(address)));
     let api = Arc::new(SensorApi::every(Duration::from_millis(40)));
@@ -383,7 +393,9 @@ async fn every_value_that_is_declared_is_sent_by_somebody() {
         let source = source.expect("a folder");
         let text = std::fs::read_to_string(source.path().join("source.json")).expect("a source");
         let file: serde_json::Value = serde_json::from_str(&text).expect("json");
-        let is_sensors = source.file_name() == "pc" || source.file_name() == "game";
+        let is_sensors = ["pc", "game", "heart"]
+            .iter()
+            .any(|of| source.file_name() == *of);
         for (name, def) in file["values"].as_object().into_iter().flatten() {
             // Of the sensors it is seen, field by field, and of the others it is read in the code.
             let is_seen = is_sensors && !sidegrid_sources::WINDOWS_NAMES.contains(&name.as_str());

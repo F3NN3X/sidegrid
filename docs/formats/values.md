@@ -337,6 +337,18 @@ Current frame rate, frame times and performance limits.
 | `game.spread.1m` | Frame times of the last minute, sorted | list of items with from, share, state |
 | `game.spread.5m` | Frame times of the last 5 minutes, sorted | list of items with from, share, state |
 
+### Heart rate
+
+Heart rate from a Bluetooth strap or watch, through Rust Panel's Heart rate plugin. Sidegrid keeps no history of it.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `heart.rate` | Heart rate | number, bpm |
+| `heart.lowest` | Lowest heart rate since connecting | number, bpm |
+| `heart.average` | Average heart rate since connecting | number, bpm |
+| `heart.highest` | Highest heart rate since connecting | number, bpm |
+| `heart.connected` | Heart rate device connected | bool |
+
 ### Music
 
 Track and playback status from the active media app.

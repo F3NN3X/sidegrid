@@ -1,4 +1,5 @@
 //! Every reading of the sensor API as `sensors.<source>.<id>`, with a label, a type and a base unit worked out from its unit.
+use super::heart;
 use super::units::Unknown;
 use super::wire::Sensor;
 use crate::reading::{Described, Kind, Reading};
@@ -24,7 +25,8 @@ pub fn all(sensors: &[Sensor], kinds: &mut HashMap<String, Kind>) -> Everything 
         readings: Vec::new(),
         unknown: Unknown::default(),
     };
-    for sensor in sensors {
+    let open = sensors.iter().filter(|one| !heart::is_rate(&one.key));
+    for sensor in open {
         let name = name_of(&sensor.key);
         let is_text = sensor.number.is_none() && sensor.text.is_some();
         let seen = if is_text { Kind::Text } else { Kind::Number };
@@ -158,5 +160,20 @@ mod tests {
         let then = all(&[sensor(None, Some("oops"))], &mut kinds);
         assert_eq!(then.described[0].kind, Kind::Number);
         assert!(then.readings[0].value.is_null());
+    }
+
+    #[test]
+    fn a_heart_rate_has_no_second_name_that_isnt_private() {
+        let sensor = |entry: &str| Sensor {
+            key: format!("plugins.f3nn3x.themely.heartrate.heart.{entry}"),
+            name: entry.into(),
+            number: Some(72.0),
+            text: None,
+            unit: "bpm".into(),
+        };
+        let sensors = ["bpm", "min", "average", "max", "battery"].map(sensor);
+        let every = all(&sensors, &mut HashMap::new());
+        assert_eq!(every.readings.len(), 1);
+        assert_eq!(every.described[0].label, "battery");
     }
 }
