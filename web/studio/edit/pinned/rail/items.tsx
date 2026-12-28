@@ -145,7 +145,7 @@ export function RailItems({ edit, id }: { edit: Editing; id: string }) {
       return { id, title: item.title, about: actionInWords(item.tap, around), sign: <IconSign icon={item.icon} /> };
     if (isWidget(item))
       return { id, title: titleOf(item as unknown as Card, edit), about: "Widget", sign: <Icon name="widgets" /> };
-    return { title: "Space", about: "Push following items to the end" };
+    return { title: "Space", about: "Pushes the rest to the end" };
   };
   const add = (one: RailItem) => {
     const had = rail.length;

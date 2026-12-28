@@ -73,7 +73,7 @@
   "presets": [
     { "id": "rows", "title": "Rows", "settings": { "view": "rows" } },
     { "id": "graphs", "title": "Tiles with a graph", "settings": { "view": "graphs" } },
-    { "id": "change", "title": "Include percentage change", "settings": { "view": "tiles", "change": 10 } }
+    { "id": "change", "title": "With % change", "settings": { "view": "tiles", "change": 10 } }
   ],
   "pick": [
     {
