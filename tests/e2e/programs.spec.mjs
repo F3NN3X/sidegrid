@@ -43,21 +43,21 @@ test("a program is allowed at a key, pressed on a display, and seen in the log",
   await studio.locator("[data-card]").first().click();
   const details = studio.getByRole("complementary", { name: "Details" });
   await details.locator("summary", { hasText: "Tap, hold and swipe" }).click();
-  await details.getByRole("button", { name: "Choose what it does" }).first().click();
+  await details.getByRole("button", { name: "Choose action" }).first().click();
   await studio.getByRole("menuitem", { name: "Start a program" }).click();
   const dialog = studio.getByRole("dialog");
-  await dialog.getByRole("button", { name: "Another one, from its file" }).click();
+  await dialog.getByRole("button", { name: "Browse…" }).click();
   // As Windows copies it.
   const run = resolve("target/debug/examples/started.exe");
   const out = join(server.folder, "it & 100% ran.txt");
-  await dialog.getByLabel("The program").fill(`"${run}"`);
+  await dialog.getByLabel("Program file").fill(`"${run}"`);
   await dialog.getByLabel("Name", { exact: true }).fill("Mine");
-  await dialog.getByLabel("Started with").fill(`${out}\nsaid "so"`);
-  await dialog.getByRole("button", { name: "Go on" }).click();
-  const whole = dialog.getByRole("region", { name: "What is started" });
+  await dialog.getByLabel("Arguments").fill(`${out}\nsaid "so"`);
+  await dialog.getByRole("button", { name: "Continue" }).click();
+  const whole = dialog.getByRole("region", { name: "Command" });
   await expect(whole).toContainText(run);
   await expect(whole.getByRole("listitem")).toHaveText([out, 'said "so"']);
-  await dialog.getByRole("button", { name: "Allow it" }).click();
+  await dialog.getByRole("button", { name: "Allow program" }).click();
   await expect(dialog).toBeHidden();
 
   // It is allowed, and the switch for all of them is still off.
@@ -72,9 +72,9 @@ test("a program is allowed at a key, pressed on a display, and seen in the log",
     return went?.status();
   };
   await expect.poll(press).toBe(502);
-  await expect.poll(text).toContain("Starting programs is switched off");
+  await expect.poll(text).toContain("Program launches disabled");
   expect(existsSync(out)).toBe(false);
-  await details.getByRole("button", { name: "Switch it on" }).click();
+  await details.getByRole("button", { name: "Enable launches" }).click();
   await expect.poll(press).toBe(202);
   await expect.poll(() => existsSync(out)).toBe(true);
   expect(readFileSync(out, "utf8")).toBe('said "so"');
@@ -82,11 +82,11 @@ test("a program is allowed at a key, pressed on a display, and seen in the log",
   const settings = await context.newPage();
   await settings.goto(server.studio("safety").replace("/studio/", "/studio/?window=settings"));
   await giveToken(settings, token);
-  const log = settings.getByRole("region", { name: "What keys started" });
+  const log = settings.getByRole("region", { name: "Program launch history" });
   await expect(log.getByRole("row").first()).toContainText(/Mine.*Started.*Desk/);
   await settings.getByRole("button", { name: "Remove Mine" }).click();
-  await expect(settings.getByText("These do nothing: on Desk, page First.")).toBeVisible();
+  await expect(settings.getByText("disables its buttons on Desk, page First.")).toBeVisible();
   await settings.getByRole("button", { name: "Remove", exact: true }).click();
   await expect.poll(press).toBe(502);
-  await expect(log.getByRole("row").first()).toContainText("it isn't allowed");
+  await expect(log.getByRole("row").first()).toContainText("not allowed");
 });

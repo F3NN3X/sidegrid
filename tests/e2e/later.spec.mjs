@@ -26,7 +26,7 @@ test("the studio says which files a later version saved, and leaves them", async
   const token = await server.start();
   await page.goto(server.studio("screens"));
   await giveToken(page, token);
-  const said = page.getByRole("dialog", { name: "A later Sidegrid saved these files" });
+  const said = page.getByRole("dialog", { name: "A newer version of Sidegrid saved these files" });
   await expect(said.getByRole("listitem")).toHaveText([
     "state/displays.json, saved by Sidegrid 9999.1",
     "mine/screens/desk/screen.json, saved by Sidegrid 9999.1",

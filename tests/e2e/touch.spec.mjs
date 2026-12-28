@@ -157,7 +157,7 @@ test("a key is down at once, does what its command asks for, and says how it wen
     await expect(down).toHaveCount(0);
 
     await tap(button("Bad"));
-    await expect(words).toHaveText("The box said no. The rest wasn't done either.");
+    await expect(words).toHaveText("The box said no. Remaining actions skipped.");
     await expect(words).toHaveCount(0);
     expect(done()).toHaveLength(2);
 
@@ -166,7 +166,7 @@ test("a key is down at once, does what its command asks for, and says how it wen
     await touch("touchStart", held);
     await pause(400);
     await touch("touchEnd");
-    await expect(words).toHaveText("Hold to do this");
+    await expect(words).toHaveText("Press and hold");
     await pause(800);
     expect(done()).toHaveLength(2);
     await touch("touchStart", held);
@@ -174,7 +174,7 @@ test("a key is down at once, does what its command asks for, and says how it wen
     await touch("touchEnd");
 
     await tap(button("Twice"));
-    await expect(words).toHaveText("Touch again to do this");
+    await expect(words).toHaveText("Tap again to confirm");
     expect(done()).toHaveLength(3);
     await tap(button("Twice"));
     await expect.poll(() => done().slice(3)).toEqual([{ do: "made.twice", confirmed: true }]);
@@ -364,7 +364,7 @@ test("several fingers do what the display is set to, and press nothing they are 
 
     // What has to be held asks for that, in the place of the strip that three fingers show elsewhere.
     await all(3, good);
-    await expect(page.locator('.panel [data-part="title"]')).toHaveText("Hold to do this");
+    await expect(page.locator('.panel [data-part="title"]')).toHaveText("Press and hold");
     await expect(strip).toHaveCount(0);
     expect(done()).toHaveLength(2);
     // While that is asked, nothing else is done.
@@ -426,12 +426,12 @@ test("nothing stays down without a link, and what was pressed then never happens
     await expect(fader).toHaveAttribute("data-dragged", "");
     display.leave();
     await expect(down).toHaveCount(0);
-    await expect(words).toHaveText(["The connection was lost, so this wasn't done.", /connection was lost/]);
+    await expect(words).toHaveText(["Connection lost. Reconnect and try again.", /onnection (was )?lost/]);
     await expect(page.locator('[role="slider"], .fader input')).toHaveValue("20");
     await touch("touchMove", { ...deck, id: 1 }, { ...low, id: 2 });
     await touch("touchEnd");
     await tap(button("Good"));
-    await expect(words.last()).toHaveText("Not connected, so this wasn't sent.");
+    await expect(words.last()).toHaveText("Disconnected. Reconnect before sending.");
 
     const before = done().length;
     display.back();
@@ -619,10 +619,10 @@ test("what a script builds again under a finger is let go, and never sent for wh
 
     // The second touch was asked for something else.
     await tap(button("Sure third"));
-    await expect(words).toHaveText("Touch again to do this");
+    await expect(words).toHaveText("Tap again to confirm");
     display.set({ "made.word": "fourth" });
     await tap(button("Sure fourth"));
-    await expect(words).toHaveText("Touch again to do this");
+    await expect(words).toHaveText("Tap again to confirm");
     await pause(100);
     expect(done()).toHaveLength(5);
     await tap(button("Sure fourth"));
@@ -630,7 +630,7 @@ test("what a script builds again under a finger is let go, and never sent for wh
 
     // Also when the key looks the same.
     await tap(button("Same"));
-    await expect(words).toHaveText("Touch again to do this");
+    await expect(words).toHaveText("Tap again to confirm");
     display.set({ "made.word": "fifth" });
     await expect(button("Sure fifth")).toBeVisible();
     await tap(button("Same"));

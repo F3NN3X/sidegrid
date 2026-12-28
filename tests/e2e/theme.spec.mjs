@@ -81,19 +81,19 @@ test("a theme is tried without anybody seeing it, kept, changed on every screen 
   await studio.getByRole("radio", { name: "Ember" }).focus();
   await studio.keyboard.press("Enter");
   await expect(drawn).toHaveCSS("background-color", blue);
-  await expect(details.getByText("Yours, only tried")).toBeVisible();
+  await expect(details.getByText("Yours, preview only")).toBeVisible();
   await button("Go back").focus();
   await studio.keyboard.press("Enter");
   await expect(drawn).toHaveCSS("background-color", classic);
   await studio.getByRole("radio", { name: "Ember" }).click();
   await expect(drawn).toHaveCSS("background-color", blue);
   await studio.keyboard.press("Escape");
-  await expect(button("Keep it")).toBeHidden();
+  await expect(button("Apply theme")).toBeHidden();
   expect(writes()).toEqual([]);
   expect(await shows.deskNow()).toBe(classic);
 
   await studio.getByRole("radio", { name: "Ember" }).click();
-  await button("Keep it").click();
+  await button("Apply theme").click();
   await shows.desk(blue);
   expect(await shows.hallNow()).toBe(classic);
   await studio.keyboard.press("Control+z");
@@ -103,9 +103,9 @@ test("a theme is tried without anybody seeing it, kept, changed on every screen 
   await details.getByLabel("Card", { exact: true }).fill("#aa0000");
   await shows.desk(red);
   await shows.hall(red);
-  await expect(studio.getByRole("banner").getByText("Saved, live")).toBeVisible();
+  await expect(studio.getByRole("banner").getByText("Saved and live")).toBeVisible();
   await server.kill();
-  await expect(studio.getByRole("banner").getByText("The server is gone")).toBeVisible({ timeout: 15_000 });
+  await expect(studio.getByRole("banner").getByText("Server disconnected")).toBeVisible({ timeout: 15_000 });
   token = await server.start();
   await studio.reload();
   await giveToken(studio, token);
@@ -124,23 +124,23 @@ test("a theme is tried without anybody seeing it, kept, changed on every screen 
   await details.getByLabel("Filled with").selectOption("accent");
   await expect(drawn).not.toHaveCSS("background-color", red);
   await studio.keyboard.press("Escape");
-  await button("Take all 2 changes back").click();
+  await button("Reset all 2 changes").click();
   await shows.desk(classic);
   await shows.hall(classic);
   await studio.keyboard.press("Control+z");
-  await expect(button("Take all 2 changes back")).toBeVisible();
+  await expect(button("Reset all 2 changes")).toBeVisible();
 
   // The theme as it is now becomes one of the user's own, and Classic can go back without it.
   await studio.keyboard.press("Control+z");
   await shows.hall(red);
   await button("Save as theme").click();
-  await studio.getByLabel("Its name").fill("My red");
+  await studio.getByLabel("Theme name").fill("My red");
   await studio.keyboard.press("Enter");
   await expect(details.getByRole("heading", { name: "My red" })).toBeVisible();
   await expect(drawn).toHaveCSS("background-color", red);
-  await button("Put on other screens").click();
+  await button("Apply to other screens").click();
   await studio.getByRole("checkbox", { name: "Hall" }).check();
-  await button("Put it on").click();
+  await button("Apply theme").click();
   await expect(studio.getByRole("dialog")).toBeHidden();
   await expect.poll(async () => (await (await api("GET", "/api/files/screens/hall")).json()).theme).toBe("mine/my-red");
   await studio.keyboard.press("Control+z");
@@ -149,15 +149,15 @@ test("a theme is tried without anybody seeing it, kept, changed on every screen 
     .toBe("sidegrid/classic");
 
   // An agent gets a folder and a text. What it saves is seen, also a mistake.
-  await button("Make one with an agent").click();
-  await studio.getByLabel("Its name").fill("Moss");
-  await button("Make the folder").click();
-  const folder = await studio.getByLabel("The folder").inputValue();
+  await button("Create with an agent").click();
+  await studio.getByLabel("Theme name").fill("Moss");
+  await button("Create folder").click();
+  const folder = await studio.getByLabel("Folder").inputValue();
   expect(existsSync(join(folder, "AGENTS.md"))).toBe(true);
   expect(readdirSync(join(server.folder, "mine/themes")).sort()).toEqual(["ember", "moss", "my-red"]);
-  await expect(studio.getByLabel("The text")).toHaveValue(/Read AGENTS\.md there first/);
+  await expect(studio.getByLabel("Prompt")).toHaveValue(/Read AGENTS\.md there first/);
   await button("Done").click();
-  await expect(details.getByText("Yours, only tried")).toBeVisible();
+  await expect(details.getByText("Yours, preview only")).toBeVisible();
   // Only its files, and what it wants to hear of: no program and no agent.
   expect(sent.filter((path) => !/^\/api\/(files|live)\//.test(path))).toEqual([]);
 

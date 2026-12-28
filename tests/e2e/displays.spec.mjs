@@ -57,7 +57,7 @@ test("a display is let in by its code, and shows what the rules, a finger and th
   await studio.getByRole("menuitem", { name: "A browser or another device" }).click();
   await studio.getByLabel("Code").fill(typed.toLowerCase());
   await studio.getByLabel("Name").fill("Tablet");
-  await studio.getByRole("button", { name: "Let in" }).click();
+  await studio.getByRole("button", { name: "Pair" }).click();
   await studio.getByRole("button", { name: "Tablet, settings" }).click();
   const details = studio.getByRole("complementary", { name: "Details" });
   await expect(details).toContainText("Connected");
@@ -65,11 +65,11 @@ test("a display is let in by its code, and shows what the rules, a finger and th
 
   const shown = (id) => page.locator(`.stage[data-page="${id}"]`);
   await expect(shown("one")).toBeVisible();
-  await expect(page.getByText("How far the day is")).toBeVisible();
+  await expect(page.getByText("Day progress")).toBeVisible();
 
   // What several fingers do is chosen for the display, and is on it at once.
-  for (const title of ["More", "What several fingers do"]) await details.locator("summary", { hasText: title }).click();
-  await details.getByRole("button", { name: "Choose what it does" }).nth(2).click();
+  for (const title of ["More", "Multi-finger gestures"]) await details.locator("summary", { hasText: title }).click();
+  await details.getByRole("button", { name: "Choose action" }).nth(2).click();
   await studio.getByRole("menuitem", { name: "Go to a page" }).click();
   await details.getByLabel("Page", { exact: true }).last().selectOption("two");
   await expect(page.locator(".stage[data-gestures]")).toBeVisible();
@@ -113,9 +113,9 @@ test("a display is let in by its code, and shows what the rules, a finger and th
   await expect(alert).toContainText("It is late");
 
   await giveToken(studio, token);
-  await details.getByRole("button", { name: "Send away" }).click();
-  await details.getByText("Its settings stay.").waitFor();
-  await details.getByRole("button", { name: "Send away" }).click();
+  await details.getByRole("button", { name: "Unpair" }).click();
+  await details.getByText("Its settings will be kept.").waitFor();
+  await details.getByRole("button", { name: "Unpair" }).click();
   await expect(page.getByRole("heading", { name: /^[A-Z]{6}$/ })).toBeVisible();
 });
 
@@ -131,7 +131,7 @@ test("a copied address opens the display in a fresh browser without a code, and 
   await studio.getByRole("menuitem", { name: "In Rust Panel" }).click();
   const dialog = studio.getByRole("dialog", { name: "In Rust Panel" });
   await dialog.getByLabel("Name").fill("Panel");
-  await dialog.getByRole("button", { name: "Make the address" }).click();
+  await dialog.getByRole("button", { name: "Generate address" }).click();
   const address = await dialog.getByLabel("Address").inputValue();
   await dialog.getByRole("button", { name: "Done" }).click();
   const fresh = await browser.newContext();
@@ -144,8 +144,8 @@ test("a copied address opens the display in a fresh browser without a code, and 
   const details = studio.getByRole("complementary", { name: "Details" });
   await expect(details).toContainText("Connected");
   await details.getByRole("button", { name: "In Rust Panel" }).click();
-  await expect(dialog).toContainText("is over with that");
-  await dialog.getByRole("button", { name: "Make the address" }).click();
+  await expect(dialog).toContainText("will stop working");
+  await dialog.getByRole("button", { name: "Generate address" }).click();
   expect(await dialog.getByLabel("Address").inputValue()).not.toBe(address);
   await expect(code).toBeVisible();
   await fresh.close();

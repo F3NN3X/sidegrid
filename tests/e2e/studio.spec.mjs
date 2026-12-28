@@ -50,11 +50,11 @@ test("a screen is edited, a display shows it at once, and nothing is lost while 
   studio.on("request", (request) => request.method() !== "GET" && sent.push(new URL(request.url()).pathname));
   await studio.goto(server.studio("edit"));
   await giveToken(studio, token);
-  await expect(studio.getByRole("banner").getByText("Saved, live")).toBeVisible();
-  const pages = studio.getByRole("navigation", { name: "Pages of the screen" });
+  await expect(studio.getByRole("banner").getByText("Saved and live")).toBeVisible();
+  const pages = studio.getByRole("navigation", { name: "Screen pages" });
   const rename = async (from, to) => {
     await pages.getByRole("button", { name: from }).dblclick();
-    await studio.getByLabel("Name of the page").fill(to);
+    await studio.getByLabel("Page name").fill(to);
     await studio.keyboard.press("Enter");
   };
   await rename("First", "Morning");
@@ -73,7 +73,7 @@ test("a screen is edited, a display shows it at once, and nothing is lost while 
   const before = await saved();
   await details.getByLabel("Name", { exact: true }).fill("My weekday");
   await expect(display.getByText("My weekday")).toBeVisible();
-  await details.getByRole("button", { name: "Put Name back" }).click();
+  await details.getByRole("button", { name: "Reset Name" }).click();
   await expect(display.getByText("My weekday")).toBeHidden();
   expect(await saved()).toEqual(before);
   // Somewhere else the key isn't for the card.
@@ -81,7 +81,7 @@ test("a screen is edited, a display shows it at once, and nothing is lost while 
   await studio.keyboard.press("Delete");
   await studio.getByRole("button", { name: /1 by 1 cells$/ }).focus();
   await studio.keyboard.press("Delete");
-  await expect(studio.getByText("Nothing is on this page yet.")).toBeVisible();
+  await expect(studio.getByText("This page is empty.")).toBeVisible();
   await studio.keyboard.press("Control+z");
   await expect(studio.getByRole("button", { name: /1 by 1 cells$/ })).toBeVisible();
 
@@ -126,7 +126,7 @@ test("a screen is edited, a display shows it at once, and nothing is lost while 
   // A value becomes a gauge: it is found, dragged onto the page, and its look is chosen from pictures. Each is one step to undo.
   await studio.keyboard.press("/");
   await studio.getByRole("radio", { name: "Values" }).click();
-  await studio.getByLabel("Search the values").fill("far the week");
+  await studio.getByLabel("Search values").fill("Week progress");
   await studio.getByRole("option").first().hover();
   await studio.mouse.down();
   const first = await studio.locator("[data-card]").first().boundingBox();
@@ -152,12 +152,12 @@ test("a screen is edited, a display shows it at once, and nothing is lost while 
   await pages.getByRole("button", { name: "Morning" }).click();
 
   await server.kill();
-  await expect(studio.getByRole("banner").getByText("The server is gone")).toBeVisible({ timeout: 15_000 });
+  await expect(studio.getByRole("banner").getByText("Server disconnected")).toBeVisible({ timeout: 15_000 });
   await rename("Second", "Evening");
   token = await server.start();
   await giveToken(studio, token);
   await expect(onDisplay("Evening")).toBeVisible({ timeout: 15_000 });
-  await expect(studio.getByRole("banner").getByText("Saved, live")).toBeVisible({ timeout: 15_000 });
+  await expect(studio.getByRole("banner").getByText("Saved and live")).toBeVisible({ timeout: 15_000 });
   await expect(onDisplay("Morning")).toBeVisible();
   // Its files, and which values it wants to hear of: nothing that does something.
   expect(sent.filter((path) => !/^\/api\/(files|live)\//.test(path))).toEqual([]);
@@ -178,7 +178,7 @@ test("a new screen from a size is on a display, and one that is deleted comes ba
   await studio.getByRole("menuitem", { name: "A browser or another device" }).click();
   await studio.getByLabel("Code").fill(code);
   await studio.getByLabel("Name").fill("Panel");
-  await studio.getByRole("button", { name: "Let in" }).click();
+  await studio.getByRole("button", { name: "Pair" }).click();
   await expect(studio.getByRole("article", { name: "Panel" })).toBeVisible();
 
   // What a new one is to be made from goes while the dialog is open: that is said, and no empty one is made instead.
@@ -198,16 +198,16 @@ test("a new screen from a size is on a display, and one that is deleted comes ba
   await studio.getByRole("button", { name: "New screen" }).click();
   await studio.getByRole("radio", { name: "Old" }).check();
   expect((await template("DELETE", { "If-Match": put.headers().etag })).ok()).toBe(true);
-  await expect(studio.getByRole("dialog")).toContainText("What you chose isn't there any more");
-  await expect(studio.getByRole("button", { name: "Make it" })).toBeDisabled();
-  await studio.getByRole("radio", { name: "Empty" }).check();
+  await expect(studio.getByRole("dialog")).toContainText("This template is no longer available");
+  await expect(studio.getByRole("button", { name: "Create screen" })).toBeDisabled();
+  await studio.getByRole("radio", { name: "Blank" }).check();
 
   await studio.getByLabel("Name").fill("Kitchen");
-  await studio.getByLabel("Another size").check();
+  await studio.getByLabel("Custom size").check();
   await studio.getByLabel("Width (px)").fill("600");
   await studio.getByLabel("Height (px)").fill("1024");
-  await studio.getByLabel("Show it on").selectOption({ label: "Panel" });
-  await studio.getByRole("button", { name: "Make it" }).click();
+  await studio.getByLabel("Show on").selectOption({ label: "Panel" });
+  await studio.getByRole("button", { name: "Create screen" }).click();
   await expect(studio).toHaveURL(/#edit\/kitchen/);
   await expect(display.locator('.stage[data-page="main"]')).toBeVisible();
 
@@ -224,7 +224,7 @@ test("a new screen from a size is on a display, and one that is deleted comes ba
 
   // Another one is dragged onto it, and the first one is given back with the keyboard.
   await studio.goto(server.studio("screens"));
-  const more = studio.getByRole("button", { name: "More for Kitchen", exact: true });
+  const more = studio.getByRole("button", { name: "More options for Kitchen", exact: true });
   await more.click();
   await studio.getByRole("menuitem", { name: "Duplicate" }).click();
   await studio
@@ -242,7 +242,7 @@ test("a new screen from a size is on a display, and one that is deleted comes ba
   await expect(studio.getByRole("dialog")).toContainText("Panel shows it now");
   await studio.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
   await expect(studio.getByRole("article", { name: "Kitchen", exact: true })).toBeHidden();
-  await studio.getByRole("button", { name: "Take it back" }).click();
+  await studio.getByRole("button", { name: "Undo" }).click();
   await expect(studio.getByRole("article", { name: "Kitchen", exact: true })).toBeVisible();
   await shows("mine/kitchen");
 });
@@ -276,7 +276,7 @@ test("what a tap on a card does is chosen, and only a display does it", async ({
   await studio.getByRole("button", { name: /1 by 1 cells$/ }).click();
   const details = studio.getByRole("complementary", { name: "Details" });
   await details.locator("summary", { hasText: "Tap, hold and swipe" }).click();
-  const add = details.getByRole("button", { name: "Choose what it does" }).first();
+  const add = details.getByRole("button", { name: "Choose action" }).first();
   await add.focus();
   await studio.keyboard.press("Enter");
   await studio.getByRole("menuitem", { name: "Go to a page" }).focus();
@@ -287,14 +287,14 @@ test("what a tap on a card does is chosen, and only a display does it", async ({
 
   // Escape closes the list and nothing else, and the keys are where they were.
   await add.click();
-  await studio.getByRole("menuitem", { name: "Do something" }).click();
-  const search = studio.getByRole("combobox", { name: "Search what can be done" });
+  await studio.getByRole("menuitem", { name: "Run action" }).click();
+  const search = studio.getByRole("combobox", { name: "Search actions" });
   await expect(search).toBeFocused();
   await studio.keyboard.press("Escape");
   await expect(search).toBeHidden();
   await expect(add).toBeFocused();
   await add.click();
-  await studio.getByRole("menuitem", { name: "Do something" }).click();
+  await studio.getByRole("menuitem", { name: "Run action" }).click();
   await search.fill("start a timer");
   await studio.keyboard.press("Enter");
   await details.getByRole("textbox", { name: "Minutes" }).fill("5");

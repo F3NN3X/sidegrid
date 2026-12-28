@@ -95,7 +95,7 @@ test("Preview sends nothing whatever is touched, and a copy for another size is 
 
   await studio.goto(server.studio("edit/desk/one"));
   await giveToken(studio, token);
-  await expect(studio.getByRole("banner").getByText("Saved, live")).toBeVisible();
+  await expect(studio.getByRole("banner").getByText("Saved and live")).toBeVisible();
   /** All that the page sends and doesn't only ask for. Which values it wants to hear of is no message to anybody. */
   const sent = [];
   studio.on("request", (request) => {
@@ -107,12 +107,12 @@ test("Preview sends nothing whatever is touched, and a copy for another size is 
   await studio.getByRole("button", { name: "Preview", exact: true }).click();
   const preview = studio.getByRole("dialog", { name: "Preview" });
   await expect(preview.getByText(/Nothing is sent$/)).toBeVisible();
-  const said = preview.getByRole("status", { name: "What it would do" });
+  const said = preview.getByRole("status", { name: "Preview action" });
   const key = (name) => preview.getByRole("button", { name, exact: true });
   await key("Tap").click();
   await expect(said).toHaveText("On a display: Start a timer (minutes 5). Nothing was sent.");
   await key("Hold").click({ delay: 700 });
-  await expect(said).toContainText("Pause or go on");
+  await expect(said).toContainText("Pause or resume");
   await key("Script").click();
   await expect(said).toContainText("Start focus rounds");
   await key("Deck").click();
@@ -144,7 +144,7 @@ test("Preview sends nothing whatever is touched, and a copy for another size is 
   await key("First").click();
   await expect(preview.locator('.stage[data-page="one"]')).toBeVisible();
   // They are only loaded now, and the screen is drawn anew when they come: a press that is held just then would be lost.
-  await preview.getByLabel("Values to try it with").selectOption({ label: "Very long names" });
+  await preview.getByLabel("Preview data").selectOption({ label: "Very long names" });
   await expect(preview.getByText("21:48:07")).toBeVisible();
   await studio.keyboard.press("Escape");
   await expect(preview).toBeHidden();
@@ -154,15 +154,15 @@ test("Preview sends nothing whatever is touched, and a copy for another size is 
   expect(sent).toEqual([]);
   await expect(display.locator('.stage[data-page="one"]')).toBeVisible();
   await expect(display.getByText("21:48:07")).toBeHidden();
-  await studio.getByRole("button", { name: "Values of now" }).click();
+  await studio.getByRole("button", { name: "Live data" }).click();
 
-  await studio.getByRole("button", { name: "Look at it in another size" }).click();
-  await studio.getByRole("menuitemradio", { name: /^Upright/ }).click();
-  await studio.getByRole("button", { name: "Arrange for this size…" }).click();
+  await studio.getByRole("button", { name: "Preview another size" }).click();
+  await studio.getByRole("menuitemradio", { name: /^Portrait/ }).click();
+  await studio.getByRole("button", { name: "Create copy at this size…" }).click();
   expect(sent).toEqual([]);
   const question = studio.getByRole("dialog", { name: "Arrange for 1080 × 1920" });
-  await question.getByLabel("Show it on").selectOption({ label: "Tablet" });
-  await question.getByRole("button", { name: "Make the copy" }).click();
+  await question.getByLabel("Show on").selectOption({ label: "Tablet" });
+  await question.getByRole("button", { name: "Create copy" }).click();
   await expect(studio).toHaveURL(/#edit\/desk-upright/);
   await expect(display.locator(".card:not([data-pinned])")).toHaveCount(4);
   const saved = async (id) => (await api("GET", `/api/files/screens/${id}`)).json();

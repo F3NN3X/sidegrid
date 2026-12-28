@@ -31,7 +31,7 @@ test("an empty folder leads to a screen that lives on a display, once", async ({
 
   await open();
   await expect(step("Welcome to Sidegrid")).toBeFocused();
-  await expect(page.getByText("What you made in InfoPanel Studio was left alone.")).toBeVisible();
+  await expect(page.getByText("Your InfoPanel Studio files haven't changed.")).toBeVisible();
   await press("Begin");
   await expect(step("Your values")).toBeFocused();
   await expect(page.getByRole("table", { name: "Right now" })).toContainText(/\d+:\d+/);
@@ -39,26 +39,26 @@ test("an empty folder leads to a screen that lives on a display, once", async ({
 
   await page.getByRole("radio", { name: "Example bar" }).check();
   const opened = context.waitForEvent("page");
-  await press("Open it");
+  await press("Open in browser");
   const display = await opened;
   const shown = page.getByRole("table", { name: "The display" });
-  await expect(shown).toContainText("It is on.");
+  await expect(shown).toContainText("Display active.");
   // For another place another display is chosen, and this one is still to be had.
   await page.getByRole("radio", { name: "Another device" }).click();
   await expect(shown).toHaveCount(0);
   await page.getByRole("radio", { name: "This PC", exact: true }).click();
-  await expect(shown.getByRole("button", { name: "Open it", exact: true })).toBeVisible();
+  await expect(shown.getByRole("button", { name: "Open in browser", exact: true })).toBeVisible();
   await page.getByRole("radio", { name: "Example bar" }).check();
   await page.getByLabel("The new screen goes on").selectOption("Example bar");
-  await expect(shown).toContainText("It is on.");
+  await expect(shown).toContainText("Display active.");
   await press("Next");
   await expect(page.getByRole("radio", { name: "Quiet clock" })).toBeChecked();
   // Back loses nothing, and lets no second one in.
   await press("Back");
   await expect(page.getByRole("radio", { name: "Example bar" })).toBeChecked();
-  await expect(shown).toContainText("It is on.");
+  await expect(shown).toContainText("Display active.");
   await press("Next");
-  await press("Make it");
+  await press("Create screen");
   await expect(page.getByText("“Quiet clock” is live on Example bar.")).toBeVisible();
 
   // The hands say it to who can't see them too.
@@ -66,9 +66,9 @@ test("an empty folder leads to a screen that lives on a display, once", async ({
   const minute = () => String(new Date().getMinutes()).padStart(2, "0");
   await expect.poll(async () => (await clock.getAttribute("aria-label")).includes(`:${minute()}`)).toBe(true);
   await press("Back");
-  await expect(page.getByRole("button", { name: "Make it" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Create screen" })).toHaveCount(0);
   await press("Next");
-  await press("Open it in Edit");
+  await press("Edit screen");
   await expect(page).toHaveURL(/#edit\/quiet-clock/);
 
   const read = async (path) =>
@@ -84,7 +84,7 @@ test("an empty folder leads to a screen that lives on a display, once", async ({
   // As it is after everything was copied from the preview. It is said once.
   writeFileSync(join(server.folder, "state/came.json"), JSON.stringify({ from: "C:\\made up", settled: true }));
   await open();
-  await expect(page.getByRole("heading", { name: "What you made in the preview is here" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Your preview data was copied" })).toBeFocused();
   const over = page.waitForResponse((answer) => answer.request().method() === "DELETE" && answer.ok());
   await press("Go to Screens");
   await over;
@@ -114,15 +114,15 @@ test.describe(() => {
 
     await press("Begin");
     await press("Next");
-    await press("Open it there");
+    await press("Show here");
     const shown = page.getByRole("table", { name: "The display" });
-    await expect(shown).toContainText("Its window is opening.");
+    await expect(shown).toContainText("Opening display window…");
     // Another monitor before the screen is made: the same window goes there.
     await page.getByRole("radio", { name: "Example bar" }).check();
-    await press("Open it there");
-    await expect(shown).toContainText("Its window is opening.");
+    await press("Show here");
+    await expect(shown).toContainText("Opening display window…");
     await press("Next");
-    await press("Make it");
+    await press("Create screen");
     await expect(page.getByRole("heading", { name: /of 5: Ready$/ })).toBeFocused();
 
     await expect
@@ -137,15 +137,15 @@ test.describe(() => {
     await press("Begin");
     await press("Next");
     await page.getByRole("radio", { name: "Example bar" }).check();
-    await press("Put it there");
-    await expect(shown).toContainText("so the new screen goes on it");
+    await press("Replace screen");
+    await expect(shown).toContainText("will show your new screen");
     // It was meant for that monitor only.
     await page.getByRole("radio", { name: "Example 27" }).check();
-    await expect(page.getByRole("button", { name: "Open it there" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Show here" })).toBeVisible();
     await page.getByRole("radio", { name: "Example bar" }).check();
-    await expect(page.getByRole("button", { name: "Put it there" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Replace screen" })).toBeVisible();
     await press("Next");
-    await press("Make it");
+    await press("Create screen");
     await expect(page.getByRole("heading", { name: /of 5: Ready$/ })).toBeFocused();
     expect(kept().map(({ title, screen }) => [title, screen])).toEqual([["Example bar", "mine/quiet-clock"]]);
   });

@@ -48,13 +48,13 @@ test("a screen is made, and a widget put on it, moved, set and removed, by keys"
   await expect(page.getByRole("dialog").getByLabel("Name")).toBeFocused();
   await page.keyboard.press("Control+a");
   await page.keyboard.type("Hall");
-  await press(button("Make it"));
+  await press(button("Create screen"));
   await expect.poll(main).toEqual([]);
 
   await press(button("Add"));
   await expect(page.getByLabel("Search the widgets")).toBeFocused();
   await page.keyboard.type("clock");
-  await expect(page.getByRole("region", { name: "Found" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Search results" })).toBeVisible();
   await page.keyboard.press("Enter");
   const clock = page.getByRole("button", { name: /^Clock, \d+ by \d+ cells$/ });
   await expect(clock).toBeFocused();
@@ -112,7 +112,7 @@ test("the focus comes back after a dialog, a menu and a row that was removed", a
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(make).toBeFocused();
 
-  const more = page.getByRole("button", { name: "More for Ruled" });
+  const more = page.getByRole("button", { name: "More options for Ruled" });
   await goTo(page, more);
   await page.keyboard.press("Enter");
   await expect(page.getByRole("menuitem", { name: "Edit" })).toBeFocused();

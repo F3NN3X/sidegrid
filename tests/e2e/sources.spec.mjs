@@ -57,47 +57,47 @@ test("from an empty folder to a value that lives, with a name of its own", async
   const token = await server.start();
   await page.goto(server.studio("sources"));
   await giveToken(page, token);
-  const sensors = page.getByRole("region", { name: "Sensors of this PC" });
-  await expect(sensors).toContainText("No sensors yet");
+  const sensors = page.getByRole("region", { name: "Local PC sensors" });
+  await expect(sensors).toContainText("No sensor app detected");
   await expect(sensors).toContainText("Start Rust Panel");
   // Nobody chose: it is found by itself, and InfoPanel 2 is only chosen once it is connected.
   const from = (name) => sensors.getByRole("radio", { name });
-  await expect(from("Found by itself")).toBeChecked();
+  await expect(from("Auto-detect")).toBeChecked();
   // The arrows only move the focus.
-  await from("Found by itself").focus();
+  await from("Auto-detect").focus();
   await page.keyboard.press("ArrowDown");
   await expect(from("Rust Panel")).toBeFocused();
-  await expect(from("Found by itself")).toBeChecked();
+  await expect(from("Auto-detect")).toBeChecked();
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   const connection = page.getByRole("form", { name: "InfoPanel 2" });
   await connection.getByLabel("Link or token").fill("http://pc.example:7628/auth/made-up");
   await connection.getByRole("button", { name: "Save" }).click();
-  await expect(connection.getByRole("alert")).toContainText("another place than this PC");
+  await expect(connection.getByRole("alert")).toContainText("won't send the key to another PC");
   await connection.getByLabel("Link or token").fill("");
   await connection.getByRole("button", { name: "Close" }).click();
-  await expect(from("Found by itself")).toBeChecked();
+  await expect(from("Auto-detect")).toBeChecked();
   expect(chosen()).toBeUndefined();
 
-  await sensors.getByRole("button", { name: "Change where Rust Panel is" }).click();
+  await sensors.getByRole("button", { name: "Change Rust Panel address" }).click();
   const form = page.getByRole("form", { name: "Rust Panel" });
-  await form.getByRole("button", { name: "Try" }).click();
-  await expect(form.getByRole("alert")).toContainText("Nothing answers on this PC");
+  await form.getByRole("button", { name: "Test" }).click();
+  await expect(form.getByRole("alert")).toContainText("No response on this PC");
   await form.getByRole("radio", { name: "Another PC" }).click();
   await form.getByLabel("Address").fill(`127.0.0.1:${port}`);
-  await form.getByRole("button", { name: "Try" }).click();
-  await expect(form.getByRole("alert")).toContainText("Nothing answers at");
+  await form.getByRole("button", { name: "Test" }).click();
+  await expect(form.getByRole("alert")).toContainText("No response at");
   // The program is started, as the page said, and is found by itself.
   await new Promise((done) => program.listen(port, "127.0.0.1", done));
-  await form.getByRole("button", { name: "Try" }).click();
-  await expect(form.getByRole("status")).toContainText("Rust Panel 1.2 answers, with 1 reading");
+  await form.getByRole("button", { name: "Test" }).click();
+  await expect(form.getByRole("status")).toContainText("Rust Panel 1.2 connected · 1 reading");
   await form.getByRole("radio", { name: "This PC" }).click();
   await form.getByRole("button", { name: "Close" }).click();
   await expect(sensors).toContainText("Rust Panel 1.2 gives 1 reading.", { timeout: 40_000 });
-  await expect(from("Found by itself")).toBeChecked();
+  await expect(from("Auto-detect")).toBeChecked();
 
   // The address that goes is named.
-  await sensors.getByRole("button", { name: "Change where Rust Panel is" }).click();
+  await sensors.getByRole("button", { name: "Change Rust Panel address" }).click();
   await form.getByRole("radio", { name: "Another PC" }).click();
   await form.getByLabel("Address").fill(`127.0.0.1:${port}`);
   await form.getByRole("button", { name: "Save" }).click();
@@ -107,7 +107,7 @@ test("from an empty folder to a value that lives, with a name of its own", async
   // Its address is kept beside the choice, and is no card of its own.
   await expect(page.getByRole("listitem", { name: "Clock" })).toBeVisible();
   await expect(page.getByRole("listitem", { name: "Rust Panel" })).toHaveCount(0);
-  await from("Found by itself").click();
+  await from("Auto-detect").click();
   await expect(page.getByRole("status", { name: "Messages" })).toContainText(`before was 127.0.0.1:${port}.`);
   expect(chosen()).toBeUndefined();
 
@@ -124,7 +124,7 @@ test("from an empty folder to a value that lives, with a name of its own", async
   await giveToken(page, token);
   await expect(from("InfoPanel 2")).toBeChecked();
   await expect(sensors).toContainText("InfoPanel 2.0.0 gives 1 reading.", { timeout: 40_000 });
-  await expect(sensors).toContainText("Rust Panel 1.2 runs, and isn't read.");
+  await expect(sensors).toContainText("Rust Panel 1.2 is running but isn't the active source.");
   // It ends: the other one is offered, and taken only when the user says so.
   infopanel.closeAllConnections();
   await new Promise((done) => infopanel.close(done));
@@ -135,7 +135,7 @@ test("from an empty folder to a value that lives, with a name of its own", async
   expect(chosen()).toBe(`http://127.0.0.1:${port}`);
 
   await page.getByRole("button", { name: "All values" }).click();
-  const search = page.getByRole("searchbox", { name: "Search the values" });
+  const search = page.getByRole("searchbox", { name: "Search values" });
   await search.fill("total cpu");
   const row = page.getByRole("row", { name: "CPU Total" });
   await expect(row).toContainText("12 %");
@@ -158,12 +158,12 @@ test("from an empty folder to a value that lives, with a name of its own", async
 
   await row.getByRole("button").click();
   const details = page.getByRole("complementary", { name: "Details" });
-  await expect(details).toContainText("Nothing of yours uses it.");
-  await details.getByLabel("Your name for it").fill("How busy it is");
+  await expect(details).toContainText("Not in use.");
+  await details.getByLabel("Display name").fill("How busy it is");
   await search.fill("busy");
   const named = page.getByRole("row", { name: "How busy it is" });
   await expect(named).toContainText("34 %");
-  await details.getByRole("button", { name: "Put Your name for it back" }).click();
+  await details.getByRole("button", { name: "Reset Display name" }).click();
   await expect(named).toBeHidden();
   await search.fill("total cpu");
   await expect(row).toContainText("34 %");

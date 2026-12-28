@@ -45,7 +45,7 @@ test("a deck is added, paired and pressed, and a page that closes lets go of its
   await decks.getByRole("button", { name: "Add a deck" }).click();
   await expect(row).toContainText(/Confirm the code [0-9a-f]{6} in the Stream Deck app\./);
   app.stdin.write("no\n");
-  await expect(row).toContainText("Press Pair");
+  await expect(row).toContainText("Select Pair");
   app.stdin.write("yes\n");
   await decks.getByRole("button", { name: "Pair" }).click();
   await expect(row).toContainText("Connected");
@@ -63,8 +63,8 @@ test("a deck is added, paired and pressed, and a page that closes lets go of its
   await deck.getByLabel("Columns").fill("2");
   await deck.getByLabel("Name").fill("Left");
   await deck.getByRole("button", { name: "Save" }).click();
-  await expect(deck).toContainText("the keys on this one are lost");
-  await deck.getByRole("button", { name: "Rename" }).click();
+  await expect(deck).toContainText("deletes the current keys");
+  await deck.getByRole("button", { name: "Rename and delete keys" }).click();
   await expect(decks.getByRole("form", { name: "Left" })).toContainText("Ready");
   app.stdin.write("put Left\n");
   await expect(decks.getByRole("button", { name: /^(Mute|Scene|Key )/ })).toHaveCount(6);

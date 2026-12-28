@@ -65,7 +65,7 @@ test("what is typed for a connection goes only when the user says so", async ({ 
   await page.evaluate(() => history.back());
   await stays();
   await page.evaluate(() => history.back());
-  await question.getByRole("button", { name: "Leave" }).click();
+  await question.getByRole("button", { name: "Leave without saving" }).click();
   await expect(page).toHaveURL(/#sources\/agents$/);
   await expect(page.getByRole("heading", { name: "Coding agents" })).toBeVisible();
 
@@ -78,7 +78,7 @@ test("what is typed for a connection goes only when the user says so", async ({ 
   await page.getByRole("button", { name: "Sources", exact: true }).click();
   await expect(question).toBeHidden();
   await page.getByRole("button", { name: "Close" }).click();
-  await question.getByRole("button", { name: "Leave" }).click();
+  await question.getByRole("button", { name: "Leave without saving" }).click();
   await expect(form).toBeHidden();
   await expect(page.getByRole("button", { name: "OBS Studio" })).toBeFocused();
   await page.getByRole("button", { name: "OBS Studio" }).click();

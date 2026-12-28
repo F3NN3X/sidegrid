@@ -35,8 +35,8 @@ async function openInstalled(page, view) {
 
 /** Chooses a folder to install from. Where it is typed stays open once it is. */
 async function lookAt(section, folder) {
-  const field = section.getByLabel("Folder of a package");
-  if (!(await field.isVisible())) await section.getByRole("button", { name: "From a folder" }).click();
+  const field = section.getByLabel("Package folder");
+  if (!(await field.isVisible())) await section.getByRole("button", { name: "Install from folder…" }).click();
   await field.fill(folder);
   await section.getByRole("button", { name: "Look", exact: true }).click();
 }
@@ -79,7 +79,7 @@ test("a package is asked about, held when it has code, and goes", async ({ page 
   // Nobody signed it, so a newer one asks again. A screen reader does it with two clicks.
   await choose(newer("acme.box"));
   const newerBox = section.getByRole("region", { name: "Update Box" });
-  await expect(newerBox).toContainText("It asks for nothing new.");
+  await expect(newerBox).toContainText("No new permissions requested.");
   const replace = newerBox.getByRole("button", { name: "Hold to update" });
   await replace.dispatchEvent("click");
   await replace.dispatchEvent("click");
@@ -98,7 +98,7 @@ test("a package is asked about, held when it has code, and goes", async ({ page 
     mimeType: "application/octet-stream",
     buffer: Buffer.from("not a package"),
   });
-  await expect(section.getByRole("alert")).toContainText("Nothing was installed");
+  await expect(section.getByRole("alert")).toContainText("Nothing installed");
 
   // Somebody changed it here: it is used after a yes to what it is now.
   const own = join(server.folder, "packages/acme.box/sidegrid.json");
@@ -108,13 +108,13 @@ test("a package is asked about, held when it has code, and goes", async ({ page 
   token = await server.start();
   await giveToken(page, token);
   // The page asks every five seconds.
-  await expect(row).toContainText("Its files were changed", { timeout: 15_000 });
+  await expect(row).toContainText("files changed", { timeout: 15_000 });
   // From the grid it is looked at beside the others.
   await section.getByRole("radio", { name: "Grid" }).click();
   const box = section.locator('[data-package="acme.box"]');
-  await expect(box).toContainText("Off, files changed");
+  await expect(box).toContainText("Disabled · modified");
   await box.click();
-  await page.getByRole("complementary", { name: "Details" }).getByRole("button", { name: "Look at it" }).click();
+  await page.getByRole("complementary", { name: "Details" }).getByRole("button", { name: "Review" }).click();
   const use = section
     .getByRole("region", { name: "Use Box as it is now" })
     .getByRole("button", { name: "Hold to use" });
@@ -123,7 +123,7 @@ test("a package is asked about, held when it has code, and goes", async ({ page 
   await expect(box).toContainText("0.2.1");
   await section.getByRole("radio", { name: "Details" }).click();
   await expect(row).toContainText("0.2.1");
-  await expect(row).not.toContainText("Its files were changed");
+  await expect(row).not.toContainText("files changed");
 
   // What it kept is here when it comes back, and the user says what happens to it.
   const kept = join(server.folder, "state/plugins/acme.box");
@@ -133,8 +133,8 @@ test("a package is asked about, held when it has code, and goes", async ({ page 
   await expect(row).toBeHidden();
   await choose(join(server.folder, "made/acme.box"));
   await expect(question).toContainText("There is data here from Box by acme.");
-  await expect(question.getByLabel("Keep it")).toBeChecked();
-  await question.getByLabel("Delete it").check();
+  await expect(question.getByLabel("Keep data")).toBeChecked();
+  await question.getByLabel("Delete data").check();
   const again = question.getByRole("button", { name: "Hold to install" });
   await again.dispatchEvent("click");
   await again.dispatchEvent("click");
@@ -211,7 +211,7 @@ test("they are found among many, opened beside the others, and the view stays", 
   await section.getByRole("radio", { name: /^All \d+$/ }).click();
 
   // With the keys: from the search to the first, open it, close it, and go on from there.
-  const search = section.getByLabel("Search what is installed");
+  const search = section.getByLabel("Search installed packages");
   await search.fill("acme.aspen");
   await expect(alder).toBeHidden();
   await search.press("ArrowDown");
@@ -265,7 +265,7 @@ test("what goes on meanwhile takes nobody away from where they are", async ({ pa
   const section = page.locator("section", { has: page.getByRole("heading", { name: "Packages" }) });
   const details = page.getByRole("complementary", { name: "Details" });
   const tile = (id) => section.locator(`[data-package="acme.${id}"]`);
-  const search = section.getByLabel("Search what is installed");
+  const search = section.getByLabel("Search installed packages");
   for (const [id, title] of [
     ["fern", "Fern"],
     ["flint", "Flint"],
@@ -285,7 +285,7 @@ test("what goes on meanwhile takes nobody away from where they are", async ({ pa
   await expect(tile("fern")).toBeFocused();
   await page.locator("main").focus();
   asks("acme.flint");
-  await expect(section.getByRole("list", { name: "Look at these first" })).toContainText("Flint", { timeout: 15_000 });
+  await expect(section.getByRole("list", { name: "Needs attention" })).toContainText("Flint", { timeout: 15_000 });
   await expect(page.locator("main")).toBeFocused();
 
   // Who chose another one while one is being removed stays with that.
@@ -310,8 +310,8 @@ test("what goes on meanwhile takes nobody away from where they are", async ({ pa
   const fern = section.getByRole("row", { name: "Fern" });
   await fern.getByRole("button", { name: "Remove Fern" }).click();
   asks("acme.fern");
-  await expect(fern).toContainText("Version 9.0.0 is there.", { timeout: 15_000 });
+  await expect(fern).toContainText("Version 9.0.0 available.", { timeout: 15_000 });
   await expect(fern).toContainText("Remove Fern?");
   await fern.getByRole("button", { name: "Keep" }).click();
-  await expect(section.getByRole("table", { name: "Look at these first" })).toContainText("Fern");
+  await expect(section.getByRole("table", { name: "Needs attention" })).toContainText("Fern");
 });

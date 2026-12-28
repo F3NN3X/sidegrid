@@ -173,7 +173,7 @@ test("a display draws a page with live values, and builds nothing again for them
   // A card that couldn't be drawn says what is so now.
   lack = "unfit";
   await put({ ...screen, title: "Desk 2" });
-  await expect(page.locator('[data-card="missing"]')).toContainText("isn't used with the version");
+  await expect(page.locator('[data-card="missing"]')).toContainText("Incompatible version");
   await expect(page.locator('[data-card="whole"]')).toContainText("12");
   const inZone = (options) => new Intl.DateTimeFormat("en-GB", { ...options, timeZone: ZONE }).format(Date.now());
   const far = page.locator('[data-card="there"]');

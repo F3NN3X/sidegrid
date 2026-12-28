@@ -200,14 +200,14 @@ function Filled({ kept, onDone }: { kept: WireRustPanel; onDone: () => void }) {
               <Text name="code" maxLength={20} />
             </Field>
           )}
-          {doing && <Note kind="status">{doing === "trying" ? "Trying…" : "Saving…"}</Note>}
+          {doing && <Note kind="status">{doing === "trying" ? "Testing…" : "Saving…"}</Note>}
           {said && <Note kind={said.ok ? "status" : "alert"}>{said.say}</Note>}
           <Buttons>
             <Button kind="main" type="submit" disabled={!settings.doc || doing !== undefined}>
               Save
             </Button>
             <Button disabled={doing !== undefined} onClick={attempt}>
-              Try
+              Test
             </Button>
           </Buttons>
         </Group>

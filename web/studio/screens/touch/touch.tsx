@@ -91,7 +91,7 @@ export function Touch({ own, file, isPaired, isOpen, touchscreens: { now, why },
             {movedOver && ` ${goes(movedOver.title)}`}
           </span>
           <Button onClick={() => void give(file, own.id, { ...panel, port: moved.port }, false).then(setNotSaved)}>
-            It is this one
+            Use this device
           </Button>
         </Note>
       )}

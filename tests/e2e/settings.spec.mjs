@@ -79,10 +79,10 @@ test("a unit reaches a display at once, and the server goes to another port with
   await row.getByRole("button", { name: "Move to port" }).click();
   await expect(row.getByRole("alert")).toContainText("is in use");
   // The usual one is what the server says. What it means is there as long as something is chosen, and the window stays without it.
-  await row.getByRole("button", { name: "Put Port back" }).click();
+  await row.getByRole("button", { name: "Reset Port" }).click();
   await expect(field).toHaveValue(String(THIS.port));
-  await row.getByRole("button", { name: "Leave it as it is" }).click();
-  await expect(row.getByRole("button", { name: "Leave it as it is" })).toBeHidden();
+  await row.getByRole("button", { name: "Cancel" }).click();
+  await expect(row.getByRole("button", { name: "Cancel" })).toBeHidden();
   await expect(field).toHaveValue(new URL(settings.url()).port);
   const port = await freePort();
   await field.fill(String(port));
@@ -93,7 +93,7 @@ test("a unit reaches a display at once, and the server goes to another port with
 
   await settings.waitForURL(`http://studio.localhost:${port}/studio/?window=settings#network`);
   await giveToken(settings, tokenNow());
-  await expect(settings.getByText(`Running at port ${port}`)).toBeVisible();
+  await expect(settings.getByText(`Running on port ${port}`)).toBeVisible();
   await expect(settings.getByText("1 of 1 display is connected.")).toBeVisible();
   expect(await settings.evaluate(() => localStorage.getItem("studio.kept"))).toBe("yes");
   await display.waitForURL((url) => Number(url.port) === port);
@@ -114,7 +114,7 @@ test("the log goes on by itself, and stays where somebody reads", async ({ page 
   await pc.start();
   await page.goto(pc.server.studio("trouble").replace("/studio/", "/studio/?window=settings"));
   await giveToken(page, JSON.parse(readFileSync(join(pc.server.folder, "state/run.json"), "utf8")).token);
-  const log = page.getByRole("region", { name: "What is in the log" });
+  const log = page.getByRole("region", { name: "Log contents" });
   await expect(log).toContainText("line 199");
   lines = [...lines, "line 200"];
   await expect(log).toContainText("line 200");

@@ -39,19 +39,19 @@ test("the lines are shown before they are written, and go out again", async ({ p
   const of = (name) => agents.getByRole("article").filter({ has: page.getByRole("heading", { name }) });
   const claude = of("Claude Code");
   await expect(agents.getByRole("article")).toHaveCount(0);
-  await agents.getByRole("button", { name: "Show the lines" }).click();
+  await agents.getByRole("button", { name: "Preview changes" }).click();
   await expect(claude).toContainText("hooks.PermissionRequest");
   await expect(claude).toContainText("statusLine.command");
-  await expect(of("Codex")).toContainText("It isn't on this PC.");
+  await expect(of("Codex")).toContainText("Not installed on this PC.");
   const shown = await claude.locator("code").allTextContents();
   expect(written()).toBe(SETTINGS);
 
-  await agents.getByRole("button", { name: "Write these lines and switch on" }).click();
+  await agents.getByRole("button", { name: "Apply changes and enable" }).click();
   await expect(claude).toContainText("These lines are in it.");
   for (const line of shown) expect(written()).toContain(line);
 
-  await agents.getByRole("button", { name: "Switch off and take the lines out" }).click();
-  await expect(claude).toContainText("These lines would be added.");
+  await agents.getByRole("button", { name: "Disable and remove entries" }).click();
+  await expect(claude).toContainText("Only the following lines will be added.");
   expect(written()).toBe(SETTINGS);
 });
 
@@ -62,18 +62,18 @@ test("what InfoPanel Studio wrote goes when somebody presses for it, and only th
   await page.goto(server.studio("sources/agents"));
   await giveToken(page, token);
   const agents = page.getByRole("region", { name: "Coding agents" });
-  await agents.getByRole("button", { name: "Show the lines" }).click();
-  await expect(agents.getByRole("region", { name: "What goes" }).locator("code")).toHaveCount(13);
-  const goes = await agents.getByRole("region", { name: "What goes" }).locator("code").allTextContents();
-  const comes = await agents.getByRole("region", { name: "What comes" }).locator("code").allTextContents();
+  await agents.getByRole("button", { name: "Preview changes" }).click();
+  await expect(agents.getByRole("region", { name: "Lines to remove" }).locator("code")).toHaveCount(13);
+  const goes = await agents.getByRole("region", { name: "Lines to remove" }).locator("code").allTextContents();
+  const comes = await agents.getByRole("region", { name: "Lines to add" }).locator("code").allTextContents();
   for (const line of goes) expect(written()).toContain(line);
   expect(written()).toBe(of1x("beta9"));
 
-  await agents.getByRole("button", { name: "Take over from InfoPanel Studio" }).click();
-  await expect(agents).toContainText("The file from before");
+  await agents.getByRole("button", { name: "Replace InfoPanel Studio entries" }).click();
+  await expect(agents).toContainText("Original file");
   for (const line of goes) expect(written()).not.toContain(line);
   for (const line of comes) expect(written()).toContain(line);
-  await agents.getByRole("button", { name: "Switch off and take the lines out" }).click();
-  await expect(agents.getByRole("button", { name: "Write these lines and switch on" })).toBeVisible();
+  await agents.getByRole("button", { name: "Disable and remove entries" }).click();
+  await expect(agents.getByRole("button", { name: "Apply changes and enable" })).toBeVisible();
   expect(written()).toBe(of1x("own"));
 });

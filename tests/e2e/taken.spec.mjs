@@ -48,12 +48,14 @@ test("a display that nothing shows since Rust Panel took it goes back to its mon
   const { read, put, rust } = await open(studio);
   await studio.getByRole("button", { name: "Desk, settings" }).click();
   const back = studio.getByRole("button", { name: "Show it with Sidegrid", exact: true });
-  const instead = studio.getByRole("button", { name: "Show it with Sidegrid instead" });
+  const instead = studio.getByRole("button", { name: "Switch to Sidegrid" });
   await expect(instead).toBeVisible();
   await expect(back).toHaveCount(0);
   // The server asks Rust Panel itself, and none is there.
   await instead.click();
-  await expect(studio.getByRole("alert").filter({ hasText: "Rust Panel doesn't show this display" })).toBeVisible();
+  await expect(
+    studio.getByRole("alert").filter({ hasText: "Start Rust Panel and check that it shows this display" }),
+  ).toBeVisible();
   expect((await read()).own.kind).toBe("page");
   rust.panels = [];
   await expect(studio.getByText("Not open in Rust Panel").first()).toBeVisible();
@@ -67,9 +69,9 @@ test("a display that nothing shows since Rust Panel took it goes back to its mon
   const { path: _, monitor: __, ...page } = (await read()).own;
   await put({ ...page, kind: "page" });
   const asked = studio.waitForRequest("**/api/shown-by/sidegrid");
-  await studio.getByRole("button", { name: "On a monitor of this PC" }).click();
+  await studio.getByRole("button", { name: "Monitor on this PC" }).click();
   await studio.getByRole("radio", { name: "1: Example 27" }).check();
-  await studio.getByRole("button", { name: "Open it there" }).click();
+  await studio.getByRole("button", { name: "Open on monitor" }).click();
   expect((await asked).postDataJSON()).toMatchObject({ display: "desk", on: { path: PATH } });
   await expect.poll(async () => (await read()).own).toMatchObject({ kind: "window", path: PATH });
 });
@@ -81,7 +83,7 @@ test("what is said of a display in Rust Panel stays right while it changes place
   const card = studio.getByRole("article", { name: "Desk" }).getByText("Shown by Rust Panel");
   await expect(card).toBeVisible();
   await studio.getByRole("button", { name: "Desk, settings" }).click();
-  const take = studio.getByRole("button", { name: "Show it with Sidegrid instead" });
+  const take = studio.getByRole("button", { name: "Switch to Sidegrid" });
   await expect(take).toBeVisible();
   rust.panels = [{ ...PANEL, fills: false }];
   await expect(studio.getByText("Its panel doesn't fill the monitor")).toBeVisible();
@@ -105,7 +107,7 @@ test("what is said of a display in Rust Panel stays right while it changes place
     await button.click();
     return asked;
   };
-  const said = "The window didn't open, so Rust Panel shows this display again.";
+  const said = "Couldn't open the window. Rust Panel resumed showing this display.";
   const failed = { status: 409, json: { error: { code: "not-opened", say: said } } };
   const silent = async () => {
     const heard = studio.waitForResponse("**/api/shown-by");
@@ -137,9 +139,9 @@ test("what is said of a display in Rust Panel stays right while it changes place
   await put(page);
   await expect(card).toBeVisible();
   await studio.getByRole("button", { name: "Add a display" }).click();
-  await studio.getByRole("menuitem", { name: "On a monitor of this PC" }).click();
+  await studio.getByRole("menuitem", { name: "Monitor on this PC" }).click();
   await studio.getByRole("radio", { name: "1: Example 27" }).check();
-  await expect(studio.getByRole("button", { name: "Open it there anyway" })).toBeEnabled();
+  await expect(studio.getByRole("button", { name: "Open anyway" })).toBeEnabled();
   const instead = studio.getByRole("button", { name: "Show “Desk” with Sidegrid" });
   answer = await press(instead);
   await expect(studio.getByRole("dialog").getByRole("button", { name: "One moment…" })).toBeVisible();
@@ -160,16 +162,16 @@ test("a Rust Panel that doesn't answer is not taken for one that shows nothing",
   await expect(back).toHaveCount(0);
 
   await studio.getByRole("button", { name: "Add a display" }).click();
-  await studio.getByRole("menuitem", { name: "On a monitor of this PC" }).click();
+  await studio.getByRole("menuitem", { name: "Monitor on this PC" }).click();
   await studio.getByRole("radio", { name: "1: Example 27" }).check();
   await expect(studio.getByText("it isn't known whether it shows something on this monitor")).toBeVisible();
-  await expect(studio.getByRole("button", { name: "Open it there anyway" })).toBeEnabled();
+  await expect(studio.getByRole("button", { name: "Open anyway" })).toBeEnabled();
   await studio.getByRole("button", { name: "Cancel" }).click();
 
   // Rust Panel was closed.
   rust.silent = false;
   await expect(back).toBeVisible();
-  const said = "Another display is changing places right now.";
+  const said = "Another display is moving. Try again shortly.";
   await studio.route("**/api/shown-by/sidegrid", (route) =>
     route.fulfill({ status: 409, json: { error: { code: "busy", say: said } } }),
   );

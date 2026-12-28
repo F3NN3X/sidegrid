@@ -27,7 +27,7 @@ Turn off **Show in value picker** to hide readings from the list. Existing cards
 
 Under [Data sources](studio:sources), **Sensors of this PC** has three choices, each with its status. Your choice saves and applies at once.
 
-- **Rust Panel**: only its sensors. **Change** is for Rust Panel on another PC: choose **Another PC**, enter its address and select **Save**. **Try** tests the connection first. See [Rust Panel on another PC](#from-rust-panel-on-another-pc).
+- **Rust Panel**: only its sensors. **Change** is for Rust Panel on another PC: choose **Another PC**, enter its address and select **Save**. **Test** checks the connection first. See [Rust Panel on another PC](#from-rust-panel-on-another-pc).
 - **InfoPanel 2**: only its sensors. Connect it once, see below. If it isn't connected, its form opens, and your choice applies once saved.
 - **Auto-detect** uses Rust Panel first, then InfoPanel 2 on this PC.
 
@@ -43,7 +43,7 @@ Rust Panel lets another PC in with a code. An older Rust Panel has none, and goe
 
 1. On the other PC, open Rust Panel's settings, **Data API**, and select **Let a PC in**. It shows six letters, valid once for five minutes.
 2. Here, under [Data sources](studio:sources), select **Change** beside Rust Panel, choose **Another PC** and enter its address.
-3. Select **Try** or **Save**. If Rust Panel wants a code, a field appears. Enter the letters and select **Save**.
+3. Select **Test** or **Save**. If Rust Panel wants a code, a field appears. Enter the letters and select **Save**.
 
 Rust Panel gives Sidegrid a key for the code. It is kept encrypted, goes only to that address, and is never shown again. The readings themselves travel unencrypted, and the key with them, so do this only in your own network.
 

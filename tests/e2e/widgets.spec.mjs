@@ -52,16 +52,16 @@ test("a widget is copied, put on a page and is on a display, and comes back afte
   const details = studio.getByRole("complementary", { name: "Details" });
   await studio.getByLabel("Search the widgets").fill("clock");
   await tile("sidegrid/clock").click();
-  await details.getByRole("button", { name: "Make your own" }).click();
-  await studio.getByLabel("Its name").fill("My hours");
+  await details.getByRole("button", { name: "Customise a copy" }).click();
+  await studio.getByLabel("Name").fill("My hours");
   await studio.keyboard.press("Enter");
   // It is what the details are about at once.
   await expect(details.getByRole("heading", { name: "My hours" })).toBeVisible();
   await expect(tile("mine/my-hours")).toHaveAttribute("aria-pressed", "true");
-  await expect(details.getByText("No page has it yet.")).toBeVisible();
+  await expect(details.getByText("Not used on any page.")).toBeVisible();
 
   // Where it has no room is said before, and Edit opens where it has.
-  await details.getByRole("button", { name: "Put it on a page" }).click();
+  await details.getByRole("button", { name: "Add to page" }).click();
   const pages = studio.getByRole("list", { name: "Pages" });
   await expect(pages.getByRole("button", { name: /^Full/ })).toBeDisabled();
   await pages.getByRole("button", { name: "Free" }).click();
@@ -84,7 +84,7 @@ test("a widget is copied, put on a page and is on a display, and comes back afte
   await question.getByRole("button", { name: "Delete" }).click();
   await expect(tile("mine/my-hours")).toBeHidden();
   await expect(shown).not.toContainText(/\d\d:\d\d/);
-  await studio.getByRole("button", { name: "Take it back: My hours" }).click();
+  await studio.getByRole("button", { name: "Undo delete · My hours" }).click();
   await expect(tile("mine/my-hours")).toBeVisible();
   await expect(shown).toContainText(/\d\d:\d\d/);
 });
@@ -104,7 +104,7 @@ test("a widget that breaks while the studio is open is deleted as it was seen, a
   await expect(studio.locator('main [data-widget="mine/torn"]')).toBeVisible();
 
   writeFileSync(file, "{ half");
-  const broken = studio.getByRole("listitem").filter({ hasText: "Its file has a mistake" });
+  const broken = studio.getByRole("listitem").filter({ hasText: "Widget file error" });
   await expect(broken).toBeVisible();
   // It is put right by hand just before it goes, and the page hasn't heard of it.
   const changed = whole.replace("Torn", "Torn no more");
@@ -117,14 +117,14 @@ test("a widget that breaks while the studio is open is deleted as it was seen, a
     { times: 1 },
   );
   await broken.getByRole("button", { name: "Delete" }).click();
-  await expect(studio.getByText("torn isn't deleted.")).toBeVisible();
+  await expect(studio.getByText("Couldn't delete torn.")).toBeVisible();
   expect(readFileSync(file, "utf8")).toBe(changed);
   await expect(studio.locator('main [data-widget="mine/torn"]')).toBeVisible();
 
   writeFileSync(file, "{ half again");
   await expect(broken).toBeVisible();
   await broken.getByRole("button", { name: "Delete" }).click();
-  await expect(studio.getByRole("button", { name: "Take it back: torn" })).toBeVisible();
+  await expect(studio.getByRole("button", { name: "Undo delete · torn" })).toBeVisible();
   expect(() => readFileSync(file)).toThrow();
 });
 
@@ -144,13 +144,13 @@ test("what a backup brings back isn't offered to take back any more", async ({ p
   const tile = studio.locator('main [data-widget="mine/dial"]');
   await tile.click();
   await studio.getByRole("complementary", { name: "Details" }).getByRole("button", { name: "Delete" }).click();
-  const widgetBack = studio.getByRole("button", { name: "Take it back: Dial" });
+  const widgetBack = studio.getByRole("button", { name: "Undo delete · Dial" });
   await expect(widgetBack).toBeVisible();
   const goTo = (section) => studio.evaluate((to) => location.assign(`#${to}`), section);
   await goTo("screens");
-  await studio.getByRole("button", { name: "More for Den", exact: true }).click();
+  await studio.getByRole("button", { name: "More options for Den", exact: true }).click();
   await studio.getByRole("menuitem", { name: "Delete" }).click();
-  const screenBack = studio.getByRole("button", { name: "Take it back: Den" });
+  const screenBack = studio.getByRole("button", { name: "Undo delete · Den" });
   await expect(screenBack).toBeVisible();
 
   await ask("POST", `backups/${name}/restore`, { accept: true });

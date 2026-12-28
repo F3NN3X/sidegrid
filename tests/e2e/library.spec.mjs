@@ -58,7 +58,7 @@ test("a picture is added, says where it is used before it goes, and comes back",
   await tile.press("Delete");
   await question.getByRole("button", { name: "Delete" }).click();
   await expect(tile).toBeHidden();
-  const back = page.getByRole("button", { name: "Take it back" });
+  const back = page.getByRole("button", { name: "Undo" });
   await back.click();
   await expect(tile).toContainText("1 place");
 

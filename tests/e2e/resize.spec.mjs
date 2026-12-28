@@ -45,12 +45,12 @@ test("a screen gets another size, its display goes on showing it, and it can be 
 
   await studio.goto(server.studio("screens/screen/strip"));
   await giveToken(studio, token);
-  await studio.getByRole("button", { name: "Change the size…" }).click();
-  const question = studio.getByRole("dialog", { name: "Change the size of “Strip”" });
-  await question.getByRole("radio", { name: /^Another size/ }).check();
+  await studio.getByRole("button", { name: "Resize…" }).click();
+  const question = studio.getByRole("dialog", { name: "Resize “Strip”" });
+  await question.getByRole("radio", { name: /^Custom size/ }).check();
   await question.getByLabel("Width (px)").fill("2560");
   await question.getByLabel("Height (px)").fill("720");
-  await question.getByRole("button", { name: "Change the size" }).click();
+  await question.getByRole("button", { name: "Resize" }).click();
   await expect(question).toBeHidden();
   // Of nearly the same shape, everything lies as it did, also with a card that is too low for its widget.
   await expect.poll(async () => (await saved()).size).toEqual({ width: 2560, height: 720 });
@@ -61,12 +61,12 @@ test("a screen gets another size, its display goes on showing it, and it can be 
 
   // Upright, from Edit: every widget is there still.
   await studio.goto(server.studio("edit/strip/one"));
-  await studio.getByRole("button", { name: "Look at it in another size" }).click();
-  await studio.getByRole("menuitem", { name: "Change the size of this screen…" }).click();
-  await question.getByRole("radio", { name: /^Another size/ }).check();
+  await studio.getByRole("button", { name: "Preview another size" }).click();
+  await studio.getByRole("menuitem", { name: "Resize screen…" }).click();
+  await question.getByRole("radio", { name: /^Custom size/ }).check();
   await question.getByLabel("Width (px)").fill("800");
   await question.getByLabel("Height (px)").fill("1280");
-  await question.getByRole("button", { name: "Change the size" }).click();
+  await question.getByRole("button", { name: "Resize" }).click();
   await expect(question).toBeHidden();
   await expect.poll(async () => (await saved()).size).toEqual({ width: 800, height: 1280 });
   const cards = (await saved()).pages.flatMap((page) => page.cards.map(({ id }) => id));

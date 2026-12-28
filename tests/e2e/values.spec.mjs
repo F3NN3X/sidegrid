@@ -35,7 +35,7 @@ test("the values fill, and go on after the server was started again", async ({ p
   await page.goto(server.studio("sources/values"));
   await giveToken(page, first);
   // There can be hundreds, and only those in view are followed.
-  await page.getByRole("searchbox", { name: "Search the values" }).fill("CPU Total");
+  await page.getByRole("searchbox", { name: "Search values" }).fill("CPU Total");
   const row = page.getByRole("row", { name: "CPU Total" });
   await expect(row).toContainText("12 %");
   load = 34;
@@ -67,7 +67,7 @@ test("groups are folded and found again, and a number has a line", async ({ page
   await page.getByRole("button", { name: "All values" }).click();
   await expect(sensors).toBeVisible();
   // A search looks in all of them, and changes none.
-  const search = page.getByRole("searchbox", { name: "Search the values" });
+  const search = page.getByRole("searchbox", { name: "Search values" });
   await search.fill("cpu total");
   await expect(row).toBeVisible();
   load = 71;
@@ -82,8 +82,8 @@ test("groups are folded and found again, and a number has a line", async ({ page
     .click();
   await expect(row).toBeVisible();
   await expect(page).toHaveURL(/#sources\/values\/sensors$/);
-  await page.getByRole("button", { name: "Name or hide it" }).click();
-  await expect(page.getByRole("complementary", { name: "Details" })).toContainText("Offer its values");
+  await page.getByRole("button", { name: "Rename or hide" }).click();
+  await expect(page.getByRole("complementary", { name: "Details" })).toContainText("Show in value picker");
 });
 
 test("the list stays where it is when the group of a chosen value is folded and unfolded", async ({ page }) => {
@@ -105,7 +105,7 @@ test("the list stays where it is when the group of a chosen value is folded and 
     await expect(header).toBeFocused();
   }
   // Nor when a search that hid it ends.
-  const search = page.getByRole("searchbox", { name: "Search the values" });
+  const search = page.getByRole("searchbox", { name: "Search values" });
   await search.fill("nothing has this name");
   await expect(list).toBeHidden();
   await search.fill("");
