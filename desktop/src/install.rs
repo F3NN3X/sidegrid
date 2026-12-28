@@ -1,6 +1,7 @@
 //! Puts another version in the place of this one. The app can't do that itself: it has to be gone for it. So a copy of it stays behind,
 //! runs the installer, and starts whatever is there then. When the installer fails or is closed, the programs that were there go back
 //! first. When the PC goes off meanwhile, half of each version can be there: then it is done again at the next start.
+use crate::one::Only;
 use crate::registry::{self, Text};
 use crate::{HIDDEN, UPDATED, releases, terminal};
 use serde::{Deserialize, Serialize};
@@ -49,7 +50,8 @@ pub struct Note {
     pub to: String,
     /// The windows that were open, with where the user was in each.
     pub windows: Vec<(String, Option<String>)>,
-    /// Only the copy knows it, once the installer has ended. Without it nobody can say which version is there.
+    /// Only the copy knows it, once the installer has ended. Without it nobody can say which version is there. It also stays open while the
+    /// programs from before can't all be put back.
     pub end: Option<End>,
     /// Why the installer didn't even start.
     pub why: Option<String>,
@@ -82,8 +84,11 @@ pub fn forget_note(root: &Path) {
     let _ = fs::remove_file(folder(root).join(NOTE));
 }
 
-/// Takes away what an update left, and with `all` the installers too. Only when none is halfway.
+/// Takes away what an update left, and with `all` the installers too. Nothing while one is halfway: it is needed at the next start.
 pub fn clean(root: &Path, all: bool) {
+    if note(root).is_some_and(|note| note.end.is_none()) {
+        return;
+    }
     for entry in fs::read_dir(folder(root)).into_iter().flatten().flatten() {
         let path = entry.path();
         if path.is_dir() {
@@ -104,6 +109,8 @@ pub fn begin(
 ) -> io::Result<()> {
     let app = std::env::current_exe()?;
     copy(&app, &folder(root).join(COPY))?;
+    // What is here now can be half of each version, when the programs from before couldn't all be put back.
+    let kept = note(root).is_some_and(|had| had.end.is_none() && had.kept);
     let note = Note {
         from: from.to_string(),
         to: to.to_string(),
@@ -114,7 +121,7 @@ pub fn begin(
         installer: installer.to_path_buf(),
         said,
         times: 0,
-        kept: false,
+        kept,
     };
     write_note(root, &note)?;
     start_copy(root).inspect_err(|_| forget_note(root))
@@ -151,6 +158,10 @@ pub fn is_halfway(root: &Path, shows: bool) -> bool {
     let Some(mut note) = note(root).filter(is_open) else {
         return false;
     };
+    // Only the putting back is left, and that waits until the app is gone.
+    if note.times >= TIMES && Only::is_there(root) {
+        return false;
+    }
     if shows && note.windows.is_empty() {
         note.windows.push(("studio".to_string(), None));
         let _ = write_note(root, &note);
@@ -190,7 +201,9 @@ pub fn run(root: &Path, name: &str, app: Option<u32>) -> ExitCode {
         // Open until the installer has ended, so what was looked at is what is run.
         let signed = |note: &Note| releases::open_later(&note.installer, note.said.clone());
         update(root, &mut note, signed);
-        next_time(root, name, false);
+        if note.end.is_some() {
+            next_time(root, name, false);
+        }
     }
     drop(turn);
     // Its windows are in the note.
@@ -208,28 +221,36 @@ pub fn run(root: &Path, name: &str, app: Option<u32>) -> ExitCode {
     }
 }
 
-/// Runs the installer once, or puts back what was there, and writes down how it went. `open` looks at the installer first.
+/// Runs the installer once, or puts back what was there, and writes down how it went. `open` looks at the installer first. When not all
+/// can be put back, there is no end yet, and each start tries that once more.
 fn update(root: &Path, note: &mut Note, open: impl Fn(&Note) -> Result<File, String>) {
     let before = folder(root).join(BEFORE);
     let done = install(root, &before, note, open);
+    let mut is_back = true;
     if let Err(why) = &done {
         log::say(why.as_deref().unwrap_or("the installer didn't finish"));
         if note.kept
             && let Err(e) = put_back(note, &before)
         {
             log::say(&format!("the programs from before aren't all back: {e}"));
+            // Without the folder there is nothing to try again with.
+            is_back = !before.is_dir();
         }
     }
-    note.end = Some(if done.is_ok() {
-        End::Finished
-    } else {
-        End::Failed
-    });
-    note.why = done.err().flatten();
+    (note.end, note.why) = match done {
+        Ok(()) => (Some(End::Finished), None),
+        // The first time knows why.
+        Err(why) => (is_back.then_some(End::Failed), why.or(note.why.take())),
+    };
+    if note.end.is_none() {
+        note.times = TIMES;
+    }
     if let Err(e) = write_note(root, note) {
         log::say(&format!("how the update went can't be written down: {e}"));
         // Without an end it would be gone on with at each start.
-        forget_note(root);
+        if note.end.is_some() {
+            forget_note(root);
+        }
     }
 }
 
@@ -495,6 +516,24 @@ mod tests {
         drop(held);
         assert!(note.end == Some(End::Finished), "{:?}", note.why);
         assert_eq!(pc.has(), ["new"; 3]);
+    }
+
+    #[test]
+    fn what_cannot_be_put_back_is_put_back_at_a_later_start() {
+        let pc = Pc::new("later");
+        pc.goes_off();
+        let held = hold(&pc.at("app.exe"));
+        // Twice, and nothing of it is taken away in between.
+        for _ in 0..2 {
+            assert!(pc.updates(&["@exit /b 1"]).end.is_none());
+            clean(&pc.0, true);
+        }
+        drop(held);
+        // The installer isn't run any more.
+        assert!(pc.updates(&ALL).end == Some(End::Failed));
+        assert_eq!(pc.has(), ["old"; 3]);
+        clean(&pc.0, true);
+        assert!(!folder(&pc.0).join(BEFORE).exists());
     }
 
     #[test]

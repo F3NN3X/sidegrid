@@ -6,7 +6,7 @@
 - When Sidegrid runs as administrator and you start it once more without that, it says so and what to do. Before, a second Sidegrid started, and both could want the same displays.
 - The installer says so too when Sidegrid runs as administrator and it can't close it. It waits until you have quit it, or changes nothing.
 - An update is no longer undone because one of the new programs is in use right after it.
-- When an update fails and one of the programs from before can't be put back, the others are put back all the same.
+- When an update fails and one of the programs from before can't be put back, the others are put back all the same. That one is tried again at each start.
 
 ## 2026.1228.3-beta.1, 28 December 2026
 

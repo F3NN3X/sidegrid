@@ -16,7 +16,9 @@ const OUT_OF_REACH: u8 = 5;
 pub fn run(root: &Path) -> ExitCode {
     if !root.exists() || is_over(root) {
         ExitCode::SUCCESS
-    } else if Only::ask_to_quit(root) == Other::OutOfReach {
+    } else if Only::ask_to_quit(root) == Other::OutOfReach
+        && matches!(folder::hold(root), Err(Taken::Running))
+    {
         ExitCode::from(OUT_OF_REACH)
     } else {
         ExitCode::FAILURE
