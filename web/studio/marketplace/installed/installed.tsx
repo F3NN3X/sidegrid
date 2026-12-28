@@ -204,12 +204,12 @@ export function Installed({ here: { packages, unread }, handling, shown, asked }
               <Text
                 type="search"
                 aria-label="Search installed packages"
-                placeholder="Search what is installed"
+                placeholder="Search installed packages"
                 value={typed}
                 onChange={({ target }) => shown.setTyped(target.value)}
               />
               <Choice
-                aria-label="In which order"
+                aria-label="Sort by"
                 value={sort}
                 options={SORTS}
                 onChange={({ target }) => shown.setSort(target.value as Sort)}
@@ -241,7 +241,7 @@ export function Installed({ here: { packages, unread }, handling, shown, asked }
         </Fragment>
       ))}
       {packages.length > 0 && some.length === 0 && (
-        <Empty icon="search" title="No package is about that">
+        <Empty icon="search" title="No matching packages">
           <p>Search by package contents, name or publisher.</p>
           <Button onClick={shown.setAll}>Show all</Button>
         </Empty>

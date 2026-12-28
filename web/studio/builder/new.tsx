@@ -71,7 +71,7 @@ function Starts({ around }: { around: Around }) {
   return (
     <form className={styles.new} onSubmit={(event) => void submit(event)}>
       <div className={styles.name}>
-        <Field label="Its name">
+        <Field label="Name">
           <Text
             autoFocus
             value={typed}

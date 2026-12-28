@@ -15,7 +15,7 @@
       "type": "choice",
       "id": "program",
       "title": "Program",
-      "hint": "Automatic is the one that is on air, else the one that records, else the one that is connected.",
+      "hint": "Auto prefers the live app, then the recording app, then the connected app.",
       "default": "auto",
       "options": [
         { "value": "auto", "title": "Automatic" },
@@ -43,7 +43,7 @@
           "type": "number",
           "id": "color",
           "title": "Colour",
-          "hint": "A dot in one of the theme's six colours. 0 is none.",
+          "hint": "Choose a theme colour from 1 to 6. Use 0 for no dot.",
           "min": 0,
           "max": 6,
           "step": 1,
@@ -52,7 +52,7 @@
         {
           "type": "text",
           "id": "note",
-          "title": "Line under the name",
+          "title": "Subtitle",
           "default": "",
           "max": 60
         }

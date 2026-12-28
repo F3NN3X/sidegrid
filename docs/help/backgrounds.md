@@ -6,7 +6,7 @@ A page can have a colour, a gradient, a picture or a video behind its cards, and
 
 1. Open [Edit](studio:edit) and press `Esc` to deselect any widget.
 2. Under **Background**, choose **This page** or **All pages** beside **Behind**.
-3. Under **What it is**, choose **Colour**, **Gradient** or **Picture**. **Theme** is what the theme brings. When all pages have a background, that is **As all** on this page.
+3. Under **What it is**, choose **Colour**, **Gradient** or **Picture**. **Theme** uses the theme's background. When all pages have a background, this choice is **Use shared background**.
 
 For a picture or a video, choose where it is from:
 
@@ -15,7 +15,7 @@ For a picture or a video, choose where it is from:
 - **Your values**: a picture that changes by itself, such as the cover of the song that plays.
 - **Address**: a picture on the internet. It is saved on your PC first.
 
-**Lies** says whether it fills the page or is all to be seen. Press on the small picture on what has to stay in view. **Darker** and **Blur** make the cards easier to read. Then press **Use it**.
+**Lies** says whether it fills the page or is shown whole. Select the point of the small picture that has to stay in view. **Darker** and **Blur** make the cards easier to read. Then select **Use it**.
 
 ## Motion
 
@@ -23,31 +23,31 @@ With a picture or a video chosen, **Moves** can be **Still**, **Drift** or **Zoo
 
 ## Tint and see-through cards
 
-**Tint** lays a colour over what is behind. **Cards see-through** lets it shine through all cards of the screen, as far as the theme allows.
+**Tint** lays a colour over the background. **Card transparency** lets it show through all cards of the screen, as far as the theme allows.
 
 ## Behind one card
 
-1. Choose the widget in Edit, and open **Picture behind it**.
-2. Press the button beside **Picture**, choose one, and press **Use it**.
+1. Choose the widget in Edit, and open **Background picture**.
+2. Select the button beside **Picture**, choose one, and select **Use it**.
 
 **Covered** says how much of it the card hides.
 
-**Now playing** has this among its own settings, under **Background**: see below. What a card already had under **Picture behind it** stays, and goes first. **Use only Background** takes it away.
+**Now playing** has this among its own settings, under **Background**: see below. A picture already set under **Background picture** stays and takes priority. **Use only Background** removes it.
 
 ## Behind the music
 
-Choose a **Now playing** widget in Edit. Under **Background**, **Behind it** can be:
+Choose a **Now playing** widget in Edit. Under **Background**, **Background** can be:
 
-- **As the preset**: the cover, faint, for **Over the cover**, and nothing for the others.
+- **Preset default**: faded cover art for **Over the cover**, and no background for the others.
 - **Nothing**: the card as the theme has it.
-- **The cover**: blurred from the start.
-- **The colours of the cover**: a soft wash, without any shape of the cover.
-- **A picture of your own**.
+- **Cover art**: blurred from the start.
+- **Cover colours**: a soft wash, without any shape of the cover.
+- **Custom picture**.
 
 Below it stands what you can change of that:
 
 - **Blur**: 0 is sharp.
 - **Covered**: how much of it the card hides. On a cover as light as the text it hides more by itself, so that the text can still be read.
-- **Strength of its colours**: from grey to stronger than they are.
-- **Which part is seen**, where the card has another shape than the picture.
-- **Moves slowly**: while music plays. It stands still where the effects of the display are **Calm** or **None**, and on a device that is set to show less motion.
+- **Colour intensity**: 0 is greyscale, 100 keeps the original colours.
+- **Crop position**, when the card has another shape than the picture.
+- **Slow movement**: while music plays. It stands still where **Theme effects** on the display are **Calm** or **None**, and on a device with reduced motion.

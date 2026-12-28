@@ -319,7 +319,7 @@ function pulledBy(ground: Ground, { id, at: was }: Lying, side: Side, by: number
   const most = (isAcross ? ground.columns : ground.rows) - (isEnd ? 0 : 1);
   if ((line < 0 && line < edge) || (line > most && line > edge)) return "The page ends here";
   const at = withSpan(was, isAcross, low, high);
-  if (high - low < to - from && !works(id, at)) return "It can't be smaller";
+  if (high - low < to - from && !works(id, at)) return "Minimum size reached";
   if (pinned.some((one) => meets(one, at))) return ground.why ?? PINNED;
 
   const [start, end] = spanOf(was, !isAcross);
@@ -391,7 +391,7 @@ export function dropAll(ground: Ground, ids: readonly string[], by: Point): AllL
   const to = own.map(({ id, at }) => ({ id, at: goneBy(at, go) }));
   const no = (why: string): AllLand => ({ kind: "no", to, why });
   if (own.some((one) => one.isLocked)) return no("One of them is locked");
-  if (pinned.some((one) => to.some(({ at }) => meets(one, at)))) return no("Something pinned is there");
+  if (pinned.some((one) => to.some(({ at }) => meets(one, at)))) return no("Blocked by a pinned item");
   const inWay = others.filter((one) => to.some(({ at }) => meets(one.at, at)));
   if (inWay.some((one) => one.isLocked)) return no("Blocked by a locked widget");
   const rest = others.filter((one) => !inWay.includes(one));
@@ -431,7 +431,7 @@ export function seekAll(
   for (let next = by; ; ) {
     next = { x: next.x + STEP[to].x, y: next.y + STEP[to].y };
     const far = isFlat(to) ? next.x : next.y;
-    if (own.length === 0 || far < least || far > most) return why ?? "That is as far as it goes";
+    if (own.length === 0 || far < least || far > most) return why ?? "Limit reached";
     const lands = dropAll(ground, ids, next);
     if (lands.kind !== "no") return { by: next, lands };
     why ??= lands.why;

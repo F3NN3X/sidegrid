@@ -91,7 +91,7 @@
       },
       "map": {
         "waiting": "Trying",
-        "ok": "Answers",
+        "ok": "Responding",
         "no-answer": "Doesn't answer",
         "not-found": "Name not found",
         "no-network": "This PC has no network"

@@ -178,8 +178,8 @@
       "col": [
         {
           "col": [
-            { "text": "Your sensor program doesn't give every frame", "align": "center", "lines": 3 },
-            { "text": "Rust Panel's RTSS plugin does", "style": "label", "align": "center", "lines": 2, "drop": 9 }
+            { "text": "Per-frame readings unavailable", "align": "center", "lines": 3 },
+            { "text": "Enable Rust Panel's RTSS plugin", "style": "label", "align": "center", "lines": 2, "drop": 9 }
           ],
           "if": {
             "all": [{ "value": "game.spread.{set.window}", "missing": true }, { "value": "game.every", "is": false }]

@@ -152,7 +152,7 @@ async function video(ask: Ask, path: string | undefined, stop: AbortSignal): Pro
 /** Asks for something that is worn. It fails when the server is busy or not well, and will be again. With 422 it says why there is none. */
 async function worn(ask: Ask, path: string, options?: RequestInit): Promise<Response | undefined> {
   const answer = await ask(`/api/${path}`, options);
-  if (answer.status >= 500 || answer.status === 429) throw new Error(`the server says ${answer.status}`);
+  if (answer.status >= 500 || answer.status === 429) throw new Error(`server returned HTTP ${answer.status}`);
   return answer.ok || answer.status === 422 ? answer : undefined;
 }
 /** A name as a path. Dots alone would lead out of it. */
@@ -179,7 +179,7 @@ export function drawnWith(ask: Ask, beside: string): Pick<Source, Asked> {
     async history(name, minutes) {
       const answer = await ask(`/api/history?${new URLSearchParams({ name, span: String(minutes) })}`);
       // The server is busy or not well, and will be again.
-      if (answer.status >= 500 || answer.status === 429) throw new Error(`the server says ${answer.status}`);
+      if (answer.status >= 500 || answer.status === 429) throw new Error(`server returned HTTP ${answer.status}`);
       return answer.ok ? ((await answer.json()) as WireHistory) : undefined;
     },
     file: (name, stop) => file(ask, address(name, beside), stop),

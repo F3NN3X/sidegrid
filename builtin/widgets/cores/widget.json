@@ -198,7 +198,7 @@
           "fill": true,
           "gap": 8,
           "grow": 1,
-          "empty": "Load not known",
+          "empty": "Load unavailable",
           "if": { "value": "set.metric", "is": "Load" },
           "as": {
             "col": [
@@ -217,7 +217,7 @@
           "fill": true,
           "gap": 8,
           "grow": 1,
-          "empty": "Speed not known",
+          "empty": "Speed unavailable",
           "if": { "value": "set.metric", "is": "Speed" },
           "as": {
             "col": [
@@ -236,7 +236,7 @@
           "fill": true,
           "gap": 8,
           "grow": 1,
-          "empty": "Power not known",
+          "empty": "Power unavailable",
           "if": { "value": "set.metric", "is": "Power" },
           "as": {
             "col": [
@@ -255,7 +255,7 @@
           "fill": true,
           "gap": 8,
           "grow": 1,
-          "empty": "Voltage not known",
+          "empty": "Voltage unavailable",
           "if": { "value": "set.metric", "is": "Voltage" },
           "as": {
             "col": [

@@ -76,7 +76,7 @@
   "presets": [
     {
       "id": "newest",
-      "title": "Only the newest",
+      "title": "Latest only",
       "settings": {
         "view": "newest"
       }
@@ -224,7 +224,7 @@
           "repeat": "alerts",
           "sort": "-item.since",
           "grow": 1,
-          "empty": "Nothing now",
+          "empty": "No active alerts",
           "limit": 1,
           "overflow": "cut",
           "fill": true,
@@ -313,7 +313,7 @@
           },
           "sort": "-item.since",
           "grow": 1,
-          "empty": "Nothing now",
+          "empty": "No active alerts",
           "limit": "set.limit",
           "gap": 8,
           "as": {

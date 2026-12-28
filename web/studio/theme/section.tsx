@@ -63,7 +63,7 @@ export default function Theme({ rest: [id, page, brought] }: SectionProps) {
     return <Opened key={id} id={id} page={page} brought={brought} around={around} screens={screens} />;
   if (screens?.length !== 0) return <Nothing />;
   return (
-    <Nothing title="You have no screen yet">
+    <Nothing title="No screens yet">
       <p>Create a screen in Screens to preview a theme.</p>
     </Nothing>
   );
@@ -217,14 +217,14 @@ function Opened({ id, page: asked, brought, around, screens }: Props) {
   if (!screen || !page || !drawn) {
     if (own.is === "missing")
       return (
-        <Nothing title="This screen isn't there any more">
-          <p>It was deleted, or it has another name now.</p>
+        <Nothing title="Screen unavailable">
+          <p>It may have been renamed or deleted. Check Screens.</p>
         </Nothing>
       );
     if (own.is === "broken")
       return (
         <Nothing title="This screen can't be opened">
-          <p>{own.why ?? "Its file can't be read."}</p>
+          <p>{own.why ?? "Can't read the screen file. Check the file or restore a backup."}</p>
         </Nothing>
       );
     return <Nothing />;
@@ -313,7 +313,7 @@ function Opened({ id, page: asked, brought, around, screens }: Props) {
         list={
           <>
             <div className={styles.first}>
-              {!isEditor && <Button onClick={() => setAsks("new")}>Make one with an agent</Button>}
+              {!isEditor && <Button onClick={() => setAsks("new")}>Create with an agent</Button>}
             </div>
             {deletion.notes}
             <Themes

@@ -17,7 +17,7 @@ import { isDown } from "../items.ts";
 import { isPages } from "./changes.ts";
 import { lookOn, READY, wornLook } from "./looks.ts";
 
-const THEME = { value: "theme", title: "As the theme" };
+const THEME = { value: "theme", title: "Theme default" };
 const SIZES = [THEME, { value: "S", title: "Small" }, { value: "M", title: "Medium" }, { value: "L", title: "Large" }];
 const MARKS = [
   THEME,
@@ -34,12 +34,12 @@ const SPACES = [
 ];
 const STANDS = [
   THEME,
-  { value: "start", title: "At the start" },
-  { value: "middle", title: "In the middle" },
-  { value: "end", title: "At the end" },
+  { value: "start", title: "Start" },
+  { value: "middle", title: "Centre" },
+  { value: "end", title: "End" },
   { value: "spread", title: "Space evenly" },
 ];
-const CORNERS = [THEME, { value: "own", title: "Your own" }, { value: "pill", title: "As round as can be" }];
+const CORNERS = [THEME, { value: "own", title: "Custom" }, { value: "pill", title: "Fully rounded" }];
 /** The most of a corner, and what one begins with, in px. */
 const [MOST, FIRST] = [60, 12];
 /** So many keys are on the pictures. */
@@ -139,11 +139,11 @@ export function RailLook({ edit, item }: { edit: Editing; item: Pinned }) {
         isWhole
       />
       {choice("icons", "Icons", SIZES)}
-      {choice("names", "Names", SIZES, hasNames ? undefined : "No key shows its name now.")}
+      {choice("names", "Names", SIZES, hasNames ? undefined : "No button shows its name.")}
       {choice("current", "Current page", MARKS)}
       {choice("gap", "Button spacing", SPACES)}
       {choice("stand", "Button alignment", STANDS, hasSpace ? "The spacer controls alignment." : undefined)}
-      {corners("corners", "Rail corners", "How round", worn ? takes(worn.whole, item.surface).corners : true)}
+      {corners("corners", "Rail corners", "Corner radius", worn ? takes(worn.whole, item.surface).corners : true)}
       {corners("keyCorners", "Button corners", "Corner radius", worn ? takesOnKeys(worn.whole) : true)}
     </Group>
   );

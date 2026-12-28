@@ -23,29 +23,29 @@ From nothing to live values on a display, in five steps or by hand.
 1. Open [New screen](studio:screens/new), and give it a name.
 2. Under **Screen size**, select a monitor or a size with the same proportions as your display.
 3. Under **Start with**, select **Blank** or a template, then **Create screen**.
-4. You are in Edit. Press **Add**, and then a widget: it goes where there is room. More about that is in [Edit](edit.md).
-5. Under [Screens](studio:screens), press **Add a display**, and choose where it is: see [Displays](displays.md). Then drag your screen onto it.
+4. You are in Edit. Select **Add**, and then a widget: it goes where there is room. See [Edit](edit.md).
+5. Under [Screens](studio:screens), select **Add a display** and choose where it is: see [Displays](displays.md). Then drag your screen onto it.
 
 ## Your screens
 
-Press a screen under [Screens](studio:screens) to rename it, to put it on a display with **Show on**, or to **Duplicate** or **Delete** it. **Take it back** brings a deleted one back, as long as the studio window is open.
+Select a screen under [Screens](studio:screens) to rename it, to use **Show on**, or to **Duplicate** or **Delete** it. **Undo** restores a deleted screen until you close Studio.
 
-**On a display of another shape** there says what happens on such a display: **Fill it** stretches the cells, and **Keep its shape** leaves empty edges. To arrange the widgets anew for that shape, see [Edit](edit.md#see-how-it-will-be).
+**On displays with a different aspect ratio** sets what happens on such a display: **Stretch** fills it, and **Fit** keeps proportions and may leave blank edges. To rearrange the widgets for that shape, see [Edit](edit.md#see-how-it-will-be).
 
 ## Change the size of a screen
 
 For a new display, or when you chose the wrong size:
 
-1. Press the screen under [Screens](studio:screens), and then **Change the size…**.
-2. Choose the monitor it is for, or type a size. The pictures show each page as it will be.
+1. Select the screen under [Screens](studio:screens), and then **Resize…**.
+2. Choose the monitor it is for, or enter a size. The pictures show each page as it will be.
 3. Choose **Keep positions** to retain grid cells or **Rearrange** for a different shape, such as portrait. If widgets no longer fit, Sidegrid splits the page and tells you.
-4. Press **Change the size**. The displays that show the screen have it at once.
+4. Select **Resize**. Displays that show the screen update at once.
 
 To go back, open the screen in Edit and press `Ctrl+Z`, as long as the studio window is open.
 
 ## Go on from here
 
-- [What stays on every page](pinned.md): a key for each page, and what is playing.
+- [What stays on every page](pinned.md): a button for each page, and what is playing.
 - [Alerts](alerts.md): be told when the graphics card gets too hot.
-- [The island](island.md): a small sign that says what happens.
+- [The island](island.md): a compact status area.
 - [Themes](themes.md): how it looks.

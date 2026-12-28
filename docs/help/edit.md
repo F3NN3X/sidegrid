@@ -10,15 +10,15 @@ The canvas previews the page with live readings. Select the screen name at the t
 
 1. Press **Add**, or `/`.
 2. Search for a widget, or go to **Values** and choose one thing you want to see.
-3. Press it, and it goes where there is room. Or drag it to where you want it.
+3. Select it, and it goes where there is room. Or drag it to where you want it.
 
-A widget that says **Not there now** has nothing to show yet. It can be placed all the same: see [When a widget shows nothing](shows-nothing.md).
+A widget marked **Unavailable** has nothing to show yet. You can still add it: see [When a widget shows nothing](shows-nothing.md).
 
 ## Move it and make it larger
 
-Pull a widget to move it, and pull its edges or corners to make it larger or smaller. It goes from cell to cell. How many cells there are is with the page, under **Grid of the whole screen**.
+Drag a widget to move it, and drag its edges or corners to resize it. It snaps to cells. Set the number of cells under **Screen grid** in the page settings.
 
-With the keyboard, `Tab` goes from widget to widget and `Enter` chooses one. `Arrows` move it, and `Shift+Arrows` change its size. Where another widget is in the way it is held over it: `Enter` lets go of it and `Esc` leaves it where it was.
+With the keyboard, `Tab` selects widgets in turn. `Arrows` move the selected widget and `Shift+Arrows` resize it. Where another widget is in the way, it is held over it: `Enter` drops it and `Esc` cancels the move.
 
 ## Change a widget
 
@@ -27,31 +27,31 @@ Choose it, and look on the right.
 - **Presets** are ready-made ways to show it. Choose one first, and change the rest after.
 - **Settings** are what this widget asks. They are listed for each in [Widgets](widgets.md).
 - **Title** and **Icon** appear at the top of the card. Grey text shows the default title. Select **None** or clear the title to hide it. A note indicates when the card is too small for a title.
-- **Opens by itself** is there for a widget that shows more about something when it happens, such as a drive that gets too hot. Each of these has a switch, and it is only about this card.
-- **Tap, hold and swipe** is what a finger on the whole card does. With a swipe of its own, a swipe that begins on it doesn't turn the page.
-- **Look of the card** has its colours, how much shows through it and how large its content is, only for this one. **Picture behind it** is in [Backgrounds and pictures](backgrounds.md#behind-one-card).
+- **Opens automatically** is there for a widget that shows more when something happens, such as a drive that gets too hot. Each has a switch for this card only.
+- **Tap, hold and swipe** sets what touching the whole card does. With a swipe action of its own, swiping on the card won't change pages.
+- **Card appearance** has its colours, transparency and content size, for this card only. **Background picture** is in [Backgrounds and pictures](backgrounds.md#behind-one-card).
 - **Shape and style** overrides the theme's graphs, bars, corners, padding, border, blur and glow for this card. Select **Theme default** to reset an option. Themes with custom frames or corners control those details.
-- **What is on it** switches off parts of the widget, such as its icon, and says what happens to a long list. Some widgets also have an **Arrangement** to choose.
-- **Units, limits and names of values** says when a value counts as too high, and what it is called here.
+- **Content** turns off parts of the widget, such as its icon, and sets how long lists are shown. Some widgets also have an **Arrangement** to choose.
+- **Value units, limits and names** says when a value counts as too high, and what it is called here.
 
 > [!NOTE]
-> A small arrow behind a name means that you changed it. Press it, and it is as it was.
+> An arrow beside a name means that you changed it. Select it to reset it.
 
-To give other widgets of the same kind what you chose here, open the menu of the card and choose **Copy its settings and look to…**.
+To copy your choices to other widgets of the same kind, open the card's menu and choose **Copy settings and style to…**.
 
 ## Several at once
 
-Hold `Ctrl` and press more widgets, or choose all on the page with `Ctrl+A`. They can then be moved, copied, locked, hidden and removed together. **Move to page…** and **Copy to page…** take them to another one.
+Hold `Ctrl` and select more widgets, or select all on the page with `Ctrl+A`. You can then move, copy, lock, hide and remove them together. **Move to page…** and **Copy to page…** take them to another one.
 
-When at least two of them can show the same kind of connection, such as a NAS, **Connection of these widgets** sets it for all of them. With no widget chosen the same stands there for the whole page.
+When at least two can use the same kind of connection, such as a NAS, **Shared connection** sets it for all of them. With no widget selected, it applies to the whole page.
 
-A **locked** widget isn't moved by accident. A **hidden** one is on no display, and stays in the list of what is on the page.
+A **locked** widget can't be moved by accident. A **hidden** one is on no display, and stays in the page contents.
 
 ## Pages
 
-At the top are the pages of the screen. The plus beside them adds one, and the button after it shows them all. Press a page to go to it: then `F2` renames it, and `Ctrl+←` and `Ctrl+→` move it among the others. The right mouse button on it has the rest.
+The screen's pages are at the top. The plus button adds one, and the next button shows them all. Select a page to open it: then `F2` renames it, and `Ctrl+←` and `Ctrl+→` move it. Right-click it for more options.
 
-Pull a page between two others to move it, or onto one to make a group: a page with others under it, and keys to switch between them. See [Groups of pages](pinned.md#groups-of-pages).
+Drag a page between two others to move it, or onto one to make a group: a page with others under it, and buttons to switch between them. See [Groups of pages](pinned.md#groups-of-pages).
 
 What is there on every page, such as the page rail, is under **Pinned** beside them: see [What stays on every page](pinned.md).
 
@@ -60,7 +60,7 @@ What is there on every page, such as the page rail, is under **Pinned** beside t
 ## See how it will be
 
 - **Preview** shows the screen alone, as on a display, and it can be touched.
-- **Try it with other values** draws it with nothing there, with very long names, or with everything at its top.
-- **Look at it in another size** shows it in the shape of another display. **Arrange for this size…** then makes a copy of the screen in that size, and yours stays as it is. **Change the size of this screen…** in the same menu changes the screen itself.
+- **Preview with other data** draws it with no data, very long names or maximum values.
+- **Preview another size** shows it in the shape of another display. **Create copy at this size…** then copies the screen to that size and keeps yours unchanged. **Resize screen…** in the same menu changes the screen itself.
 
 To have it on a monitor or a tablet, see [Displays](displays.md). For other colours and cards, see [Themes](themes.md).

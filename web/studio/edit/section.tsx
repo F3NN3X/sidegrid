@@ -57,7 +57,7 @@ export default function Edit({ rest: [id, page, part] }: SectionProps) {
       <Top title="Edit" />
       <Layout>
         {screens?.length === 0 ? (
-          <Empty icon="edit" title="You have no screen yet">
+          <Empty icon="edit" title="No screens yet">
             <p>Create a screen in Screens, then add widgets to its pages.</p>
             {toScreens}
           </Empty>
@@ -238,7 +238,7 @@ function Opened({ id, page: asked, isLayer, around, screens }: Props) {
 function NotThere({ is, why }: { is: ReturnType<typeof useFile<"screens">>["is"]; why?: string }) {
   const words: Partial<Record<typeof is, [string, string]>> = {
     missing: ["Screen unavailable", "It may have been renamed or deleted. Check Screens."],
-    broken: ["This screen can't be opened", why ?? "Its file can't be read."],
+    broken: ["This screen can't be opened", why ?? "Can't read the screen file. Check the file or restore a backup."],
   };
   const [title, about] = words[is] ?? [];
   return (

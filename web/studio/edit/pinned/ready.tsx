@@ -15,7 +15,7 @@ const READY: readonly { title: string; icon: IconName; widget: string; edge: Edg
 ];
 
 const BEGINS: readonly { id: Begins; title: string }[] = [
-  { id: "together", title: "The pages of the group" },
+  { id: "together", title: "Pages in group" },
   { id: "keys", title: "Custom buttons" },
   { id: "empty", title: "Empty" },
 ];

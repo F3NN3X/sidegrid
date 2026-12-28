@@ -68,7 +68,7 @@
       "type": "list",
       "id": "mixes",
       "title": "Your mixes",
-      "hint": "Your own names and icons, and the order when only these are shown.",
+      "hint": "Custom names and icons. Sets order when only listed channels appear.",
       "if": { "value": "set.show", "is": ["both", "mixes", "all"] },
       "key": "channel",
       "max": 24,
@@ -86,13 +86,13 @@
           "type": "number",
           "id": "color",
           "title": "Colour",
-          "hint": "One of the theme's six colours, for its icon, its fader and its meter. 0 is none.",
+          "hint": "Theme colour for the icon, fader and meter. Use 0 for no colour.",
           "min": 0,
           "max": 6,
           "step": 1,
           "default": 0
         },
-        { "type": "text", "id": "note", "title": "Line under the name", "default": "", "max": 60 }
+        { "type": "text", "id": "note", "title": "Subtitle", "default": "", "max": 60 }
       ],
       "default": []
     },
@@ -173,7 +173,7 @@
       "if": { "all": [{ "value": "set.view", "is": "strips" }, "set.faders"] },
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "round", "title": "Round knob" },
         { "value": "cap", "title": "Flat mixer knob" },
         { "value": "segments", "title": "LED cells" }
@@ -197,7 +197,7 @@
     {
       "type": "switch",
       "id": "sub",
-      "title": "Line under the name",
+      "title": "Subtitle",
       "default": true,
       "if": { "value": "set.show", "is": ["channels", "mixes", "both", "all"] }
     },
@@ -261,7 +261,7 @@
       "if": { "value": "set.meter", "not": "off" },
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "segments", "title": "LED cells" }
       ]
     },
@@ -1126,7 +1126,7 @@
             "gap": 10,
             "grow": 1,
             "where": "wavelink.mixes.{item.channel}.id",
-            "empty": "None of those you listed is there",
+            "empty": "Selected channels unavailable",
             "if": {
               "all": [
                 { "value": "set.show", "is": ["both", "mixes", "all"] },
@@ -2010,7 +2010,7 @@
           "wide": 285,
           "gap": 10,
           "where": "wavelink.channels.{item.channel}.id",
-          "empty": "None of those you listed is there",
+          "empty": "Selected channels unavailable",
           "if": {
             "all": [
               { "value": "set.show", "is": ["both", "channels", "all"] },
@@ -2505,7 +2505,7 @@
           "wide": 285,
           "gap": 10,
           "where": "wavelink.mixes.{item.channel}.id",
-          "empty": "None of those you listed is there",
+          "empty": "Selected channels unavailable",
           "if": {
             "all": [
               { "value": "set.show", "is": ["both", "mixes", "all"] },
@@ -3153,7 +3153,7 @@
           "wide": 285,
           "gap": 10,
           "where": "wavelink.channels.{item.channel}.id",
-          "empty": "None of those you listed is there",
+          "empty": "Selected channels unavailable",
           "if": { "all": [{ "value": "set.show", "is": ["both", "channels", "all"] }, "set.channels", "!set.others"] },
           "as": {
             "row": [
@@ -3587,7 +3587,7 @@
           "wide": 285,
           "gap": 10,
           "where": "wavelink.channels.{item.channel}.id",
-          "empty": "None of those you listed is there",
+          "empty": "Selected channels unavailable",
           "if": {
             "all": [
               { "value": "set.show", "is": ["both", "channels", "all"] },
@@ -4091,7 +4091,7 @@
           "repeat": "set.mixes",
           "gap": 10,
           "where": "wavelink.mixes.{item.channel}.id",
-          "empty": "None of those you listed is there",
+          "empty": "Selected channels unavailable",
           "if": {
             "all": [
               { "value": "set.show", "is": ["both", "mixes", "all"] },

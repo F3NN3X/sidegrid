@@ -17,7 +17,7 @@
     {
       "type": "choice",
       "id": "order",
-      "title": "Order",
+      "title": "Sort by",
       "default": "-item.cpu",
       "options": [{ "value": "-item.cpu", "title": "By processor" }, { "value": "-item.memory", "title": "By memory" }]
     },
@@ -57,7 +57,7 @@
   "presets": [
     { "id": "processor", "title": "By processor", "settings": { "view": "list", "order": "-item.cpu" } },
     { "id": "memory", "title": "By memory", "settings": { "view": "list", "order": "-item.memory" } },
-    { "id": "three", "title": "The three hungriest", "settings": { "view": "three" } }
+    { "id": "three", "title": "Top three", "settings": { "view": "three" } }
   ],
   "pick": [
     { "below": { "height": 130 }, "use": "line" },
@@ -88,7 +88,7 @@
       {
         "table": "programs",
         "sort": "set.order",
-        "empty": "No processes are known",
+        "empty": "No process data",
         "limit": "set.most",
         "grow": 1,
         "columns": [
@@ -189,7 +189,7 @@
             {
               "heading": "Processes",
               "icon": "cpu",
-              "note": "{programs.count} in all",
+              "note": "{programs.count} total",
               "if": { "all": ["set.count", "programs.count"] }
             },
             {
@@ -205,7 +205,7 @@
         {
           "table": "programs",
           "sort": "set.order",
-          "empty": "No processes are known",
+          "empty": "No process data",
           "limit": "set.most",
           "grow": 1,
           "columns": [
@@ -218,7 +218,7 @@
                     "style": "label",
                     "if": { "value": "item.count", "above": 1 },
                     "id": "times",
-                    "optional": "How many",
+                    "optional": "Count",
                     "drop": 2
                   }
                 ],
@@ -272,7 +272,7 @@
             {
               "heading": "Processes",
               "icon": "cpu",
-              "note": "{programs.count} in all",
+              "note": "{programs.count} total",
               "if": { "all": ["set.count", "programs.count"] }
             },
             {
@@ -288,7 +288,7 @@
         {
           "repeat": "programs",
           "sort": "set.order",
-          "empty": "No processes are known",
+          "empty": "No process data",
           "limit": "set.most",
           "grow": 1,
           "gap": 8,
@@ -302,7 +302,7 @@
                     "style": "label",
                     "if": { "value": "item.count", "above": 1 },
                     "id": "times",
-                    "optional": "How many",
+                    "optional": "Count",
                     "drop": 2
                   }
                 ],
@@ -384,7 +384,7 @@
         {
           "repeat": "programs",
           "sort": "set.order",
-          "empty": "No processes are known",
+          "empty": "No process data",
           "limit": 1,
           "overflow": "cut",
           "fill": true,
@@ -397,7 +397,7 @@
                 "style": "label",
                 "if": { "value": "item.count", "above": 1 },
                 "id": "times",
-                "optional": "How many",
+                "optional": "Count",
                 "drop": 2
               },
               {
@@ -444,7 +444,7 @@
             {
               "heading": "Processes",
               "icon": "cpu",
-              "note": "{programs.count} in all",
+              "note": "{programs.count} total",
               "if": { "all": ["set.count", "programs.count"] }
             },
             {
@@ -460,7 +460,7 @@
         {
           "repeat": "programs",
           "sort": "set.order",
-          "empty": "No processes are known",
+          "empty": "No process data",
           "limit": 3,
           "overflow": "cut",
           "fill": true,
@@ -476,7 +476,7 @@
                     "style": "label",
                     "if": { "value": "item.count", "above": 1 },
                     "id": "times",
-                    "optional": "How many",
+                    "optional": "Count",
                     "drop": 2
                   }
                 ],

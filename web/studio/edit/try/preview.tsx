@@ -105,7 +105,7 @@ export function Preview({ edit, size: other, trying, onTrying, onClose }: Props)
           <b>Preview</b>
           <span className={styles.about}>{`${title} · ${width} × ${height} · Nothing is sent`}</span>
           <Choice
-            aria-label="Values to try it with"
+            aria-label="Preview data"
             className={styles.values}
             options={TRYING}
             value={trying}

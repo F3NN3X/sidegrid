@@ -155,8 +155,8 @@ function Editor({ setting, set, isInList }: { setting: Setting; set: SetSetting;
       )}
       {type === "number" && (
         <>
-          {number("min", "Lowest", setting.min)}
-          {number("max", "Highest", setting.max)}
+          {number("min", "Minimum", setting.min)}
+          {number("max", "Maximum", setting.max)}
           {number("step", "Step size", setting.step, { min: 0.001 })}
           <Line label="Unit" isWide>
             <Choice
@@ -171,8 +171,8 @@ function Editor({ setting, set, isInList }: { setting: Setting; set: SetSetting;
       {type === "values" && number("max", "Maximum items", setting.max, { min: 1, max: MOST.values })}
       {type === "list" && (
         <>
-          {number("max", "At most so many", setting.max, { min: 1, max: MOST.items })}
-          <Line label="What each one has" isTall>
+          {number("max", "Maximum items", setting.max, { min: 1, max: MOST.items })}
+          <Line label="Item fields" isTall>
             <SettingList
               isInList
               settings={setting.fields as unknown as Setting[]}
@@ -258,7 +258,7 @@ function Options({ setting, set }: { setting: Extract<Setting, { type: "choice" 
       {options && (
         <Line label="Options" isTall>
           <Ordered
-            label="What there is to choose"
+            label="Options"
             items={options}
             isChanged={(a, b) => (a as SettingOption).value === (b as SettingOption).value}
             least={LEAST.options}
@@ -268,7 +268,7 @@ function Options({ setting, set }: { setting: Extract<Setting, { type: "choice" 
               const { value, title } = one as SettingOption;
               return (
                 <Draft
-                  aria-label="Its name"
+                  aria-label="Name"
                   value={title}
                   maxLength={LONGEST.option}
                   wrong={isNamed}
@@ -347,7 +347,7 @@ export function OwnSettings({ work, onChoose }: Pick<Props, "work" | "onChoose">
       names.length > 0 && `It is used by: ${names.join(", ")}. There it is from now on what it was at first.`,
       gone.parts > 0 &&
         `${gone.parts === 1 ? "One part goes along, as nothing would show it" : `${gone.parts} parts go along, as nothing would show them`} without the setting.`,
-      inPresets > 0 && `${inPresets} of its presets say something by it, and don't any more.`,
+      inPresets > 0 && `${inPresets} of its presets use it and will lose that value.`,
       widget.script && "Scripts may also use this setting. Check the script before deleting.",
     ].filter((one) => typeof one === "string");
     change(
@@ -372,7 +372,7 @@ export function OwnSettings({ work, onChoose }: Pick<Props, "work" | "onChoose">
   return (
     <Group title="Widget settings">
       <small className={styles.about}>
-        What each card can choose for itself. At a part, “Let each card choose this” makes one that it follows.
+        What each card can choose for itself. At a part, “Customise per card” makes one that it follows.
       </small>
       <SettingList
         settings={settings}

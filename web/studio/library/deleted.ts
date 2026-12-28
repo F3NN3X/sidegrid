@@ -67,7 +67,7 @@ export async function takeBack({ id, files }: Batch) {
       if (answer.status === 404 && fileOf(file.name)) continue;
       why = answer.status === 404 ? "File no longer in the trash. Undo unavailable." : await whyNot(answer);
     } catch {
-      why = "The server doesn't answer.";
+      why = "Server not responding. Check that Sidegrid is running.";
     }
     stays.push(file);
   }

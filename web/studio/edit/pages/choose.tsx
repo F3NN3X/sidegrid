@@ -113,7 +113,7 @@ export function ChoosePages({ edit, page, onClose }: Props) {
           })}
       </fieldset>
       <p className={styles.about}>
-        {`${top.title} is the first page, and gives the group its name. ${hasRail ? "On the page rail only that page has a key, and the group has" : "The group has"} keys of its own to switch between its pages.`}
+        {`${top.title} is the first page, and gives the group its name. ${hasRail ? "On the page rail only that page has a button, and the group has" : "The group has"} buttons of its own to switch between its pages.`}
       </p>
     </Dialog>
   );

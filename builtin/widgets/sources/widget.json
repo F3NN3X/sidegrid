@@ -60,7 +60,7 @@
         {
           "heading": "Data sources",
           "icon": "database",
-          "note": "{services.ok} answering",
+          "note": "{services.ok} responding",
           "id": "heading",
           "optional": "Heading",
           "drop": 1

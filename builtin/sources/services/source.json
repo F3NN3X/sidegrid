@@ -25,7 +25,7 @@
             "off": "off"
           },
           "map": {
-            "ok": "Answers",
+            "ok": "Responding",
             "info": "Waiting",
             "warning": "Trouble",
             "danger": "Service error",

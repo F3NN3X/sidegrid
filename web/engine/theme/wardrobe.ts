@@ -213,7 +213,7 @@ class Entry {
         if (this.#isOver) return;
         this.#isKnown = true;
         if (theme && !("why" in theme)) this.#theme = theme;
-        else this.#said.push(`${theme?.why ?? `The theme ${this.#wanted.use} isn't there.`} So this is Classic.`);
+        else this.#said.push(`${theme?.why ?? `Theme ${this.#wanted.use} is missing.`} Using Classic.`);
         // It was waited for long enough: its fonts can take longer still, or never come.
         if (this.#isLate) this.#changed();
       }

@@ -7,36 +7,36 @@ The picture at the top is your page with the island on it. It shows each change 
 ## Put music on it
 
 1. Choose the screen on the left.
-2. Under **Ready to switch on**, switch on **Music**. If it isn't there, it is among the rules above already.
+2. Under **Ready to enable**, turn on **Music**. If it isn't there, it is already among the rules above.
 
 The island shows the current track. Tap for cover art, progress and playback controls. Enable timers, Steam friends, OBS, Meld Studio, appointments, coding agents, restored connections or Wave Link in the same way. Check the preview before sharing a display. It can reveal appointment titles, friend names and project names.
 
 ## Where it is
 
-Choose the edge, its shape and how large it is. **Over the page** has it lie on your widgets, and the page keeps its size. **In space of its own** makes the page a little smaller, so nothing lies under it.
+Choose the edge, shape and size. **Overlay** puts it over your widgets and keeps the page size. **Reserve space** makes the page a little smaller, so the island doesn't cover content.
 
-## What it shows by itself
+## Automatic content
 
-The rules are read from the top, and the first one that is true is on the island. An alert comes before all of them.
+Alerts take priority. Otherwise, the first matching rule determines what appears.
 
 - Under each rule stands whether it is true now, and what is in the way when it isn't shown.
 - If a reading is missing, select **Go to Data sources** to check the connection.
-- **Show it** has it in the picture, with made-up values when it isn't true now. Nothing changes on your displays.
-- A press on a rule opens it: when it is true, what it says, its icon, for how long, and its place in the order.
-- Under **What it looks like when it is open** you put it together from parts, as in [a widget of your own](own-widgets.md).
-- With **A rule of your own** you begin with any value. It is off until you switch it on.
+- **Show** puts it in the preview, with sample data when the condition is inactive. Nothing changes on your displays.
+- Select a rule to open it: its condition, message, icon, duration and place in the order.
+- Under **Expanded view** you build it from parts, as in [a widget of your own](own-widgets.md).
+- With **Custom rule** you start from any value. It is off until you turn it on.
 
-## When nothing happens
+## When idle
 
 It shows the time, the date, your next appointment and up to three values, side by side or in turn. It can also be a thin line, or nothing at all until something happens.
 
-## How it looks
+## Appearance
 
-Begin with one of the pictures. Under **Each part of the look** are its colours, how much is seen through it, its line, shadow and font, and how it moves.
+Start with one of the pictures. **Appearance settings** has its colours, transparency, border, shadow, font and motion.
 
 ## Alerts on it
 
-Here stands which alerts come to the island of this screen. A press on one opens it: see [Alerts](alerts.md). You also choose after how many seconds an alert becomes a small mark, and whether several of one kind become one.
+The alerts assigned to this screen's island are listed here. Select one to open it: see [Alerts](alerts.md). You can also set when pending alerts collapse to a badge, and whether similar alerts are grouped.
 
 An alert says there what is wrong, such as **CPU 91 %**, with the icon of that. Of more than two things it names two, and says how many more there are.
 
@@ -44,6 +44,6 @@ An alert says there what is wrong, such as **CPU 91 %**, with the icon of that. 
 
 - **Show the island** has to be on, at the top right.
 - With **Nothing**, it is only there while something happens.
-- It can be off for one page, such as one that shows the same in large. The top says so. In [Edit](studio:edit), go to that page, press beside the widgets, and turn on **The island**.
-- It can be switched off for one display. The top says so then, and **Settings of** that display leads to its **Island** switch.
-- A key or a swipe can hide it on one display. The top says that too: do the same again there.
+- It can be off for one page, such as one that shows the same in large. A note at the top says so. In [Edit](studio:edit), go to that page, select the empty area beside the widgets, and turn on **The island**.
+- It can be turned off for one display. A note at the top says so, and **Settings for** that display opens its **Island** switch.
+- A button or a swipe can hide it on one display. The note at the top says that too: repeat the same action there.

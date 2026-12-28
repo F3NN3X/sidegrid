@@ -425,9 +425,9 @@ Uses the live app first, then the recording app, then the connected app (OBS or 
 | `onair.auto.state` | On air | word: live, recording, off |
 | `onair.auto.since` | On air since | time |
 | `onair.auto.recording-since` | Recording since | time |
-| `onair.auto.bitrate` | Stream speed | number, bit/s |
+| `onair.auto.bitrate` | Stream bitrate | number, bit/s |
 | `onair.auto.fps` | Stream frame rate | number, fps |
-| `onair.auto.dropped` | Frames lost | number, % |
+| `onair.auto.dropped` | Dropped frames | number, % |
 | `onair.auto.muted` | Microphone muted | bool |
 | `onair.auto.paused` | Recording paused | bool |
 | `onair.auto.buffer` | Replay buffer running | bool |
@@ -442,7 +442,7 @@ Each is there as `onair.obs.…` and `onair.meld.…` too, for one of the two.
 | `onair.mic` | Mute the microphone | program (text) |
 | `onair.replay` | Save the replay | program (text) |
 | `onair.record` | Start or stop recording | program (text) |
-| `onair.pause` | Pause or go on recording | program (text) |
+| `onair.pause` | Pause or resume recording | program (text) |
 | `onair.stream` | Start or stop the stream | program (text) |
 
 ### This PC
@@ -649,7 +649,7 @@ The weather where you are: now, the next hours and the next days. Weather data b
 
 | Name | What it is | Takes |
 | --- | --- | --- |
-| `weather.place` | Weather place | text |
+| `weather.place` | Weather location | text |
 | `weather.text` | Weather description | text |
 | `weather.kind` | Weather condition | word: clear, clear-night, partly, partly-night, cloud, fog, drizzle, rain, sleet, snow, storm, wind |
 | `weather.temp` | Outside temperature | number, °C |

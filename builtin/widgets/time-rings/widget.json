@@ -221,7 +221,7 @@
                 "if": "calendar.next"
               },
               {
-                "text": "Nothing more coming",
+                "text": "No more appointments",
                 "style": "label",
                 "grow": 1,
                 "if": "!calendar.next"

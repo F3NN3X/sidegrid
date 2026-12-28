@@ -29,7 +29,7 @@ function wordsOf({ screen: { pages } }: Editing, page: Page, spot: Spot | undefi
   if (!spot) return "It stays here";
   const over = pageOver(page, pages);
   if (spot.into === undefined) return over ? `Out of the group ${over.title}` : "Move here";
-  if (spot.into === over?.id) return "Move it here";
+  if (spot.into === over?.id) return "Move here";
   const to = pages.find(({ id }) => id === spot.into);
   return to ? (isFirst(to, pages) ? `Into the group ${to.title}` : `Create group with ${to.title}`) : "";
 }

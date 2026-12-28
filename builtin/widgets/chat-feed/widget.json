@@ -74,7 +74,7 @@
     { "type": "switch", "id": "foot", "title": "Newest at bottom", "default": false }
   ],
   "presets": [
-    { "id": "foot", "title": "Newest at the foot", "settings": { "foot": true, "colors": "name" } }
+    { "id": "foot", "title": "Newest at bottom", "settings": { "foot": true, "colors": "name" } }
   ],
   "view": {
     "col": [
@@ -99,7 +99,7 @@
         "sort": "-item.at",
         "foot": "set.foot",
         "limit": "set.limit",
-        "empty": "It's quiet in here",
+        "empty": "No messages yet",
         "grow": 1,
         "gap": 6,
         "as": {

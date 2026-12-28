@@ -29,7 +29,7 @@ export const OF_SECTION: Readonly<Record<string, string>> = {
 /** By the group in Settings. */
 export const OF_SETTINGS: Readonly<Record<string, string>> = {
   start: "settings/start",
-  look: "settings/look",
+  look: "settings/appearance",
   units: "settings/units-and-time",
   network: "settings/network",
   touch: "settings/touch",

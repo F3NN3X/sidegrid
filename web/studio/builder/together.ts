@@ -34,7 +34,7 @@ const listed = (all: readonly { title: string }[]) => all.map(({ title }) => tit
 function whyNot({ is, why, findings }: State<object>): string | undefined {
   if (is === "saved" || is === "late") return undefined;
   const wrong = is === "refused" && findings.find(({ level }) => level === "error");
-  return wrong ? `${wrong.problem} (${wrong.at}).` : (why ?? "It can't be saved now.");
+  return wrong ? `${wrong.problem} (${wrong.at}).` : (why ?? "Can't save right now. Try again.");
 }
 
 /** A screen that was changed for it. */

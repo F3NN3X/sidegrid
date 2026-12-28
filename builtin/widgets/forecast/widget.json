@@ -86,7 +86,7 @@
       "type": "number",
       "id": "hours",
       "title": "Hours",
-      "hint": "Fewer when there is no room for them.",
+      "hint": "Shows fewer items on smaller cards.",
       "min": 2,
       "max": 24,
       "default": 12,
@@ -232,7 +232,7 @@
         "view": "hours"
       }
     },
-    { "id": "slab", "title": "Large figure", "settings": { "view": "slab" } }
+    { "id": "slab", "title": "Large number", "settings": { "view": "slab" } }
   ],
   "pick": [
     { "if": { "value": "set.view", "is": "slab" }, "use": "slab" },
@@ -662,7 +662,7 @@
                   "text": "{this.place}",
                   "style": "label",
                   "id": "place",
-                  "optional": "Place",
+                  "optional": "Location",
                   "drop": 5,
                   "align": "end"
                 }
@@ -711,7 +711,7 @@
                     "above": -300
                   },
                   "id": "uv",
-                  "optional": "UV index without clouds",
+                  "optional": "Clear-sky UV index",
                   "drop": 12,
                   "size": "XS"
                 }
@@ -958,7 +958,7 @@
                     "above": -300
                   },
                   "id": "uv",
-                  "optional": "UV index without clouds",
+                  "optional": "Clear-sky UV index",
                   "drop": 5
                 },
                 {
@@ -1122,7 +1122,7 @@
             "above": -300
           },
           "id": "uv",
-          "optional": "UV index without clouds",
+          "optional": "Clear-sky UV index",
           "drop": 5
         },
         {
@@ -1319,7 +1319,7 @@
               "text": "{this.place}",
               "style": "label",
               "id": "place",
-              "optional": "Place",
+              "optional": "Location",
               "drop": 4
             }
           ],
@@ -1405,7 +1405,7 @@
               },
               "align": "end",
               "id": "day-rain",
-              "optional": "Rain of each day",
+              "optional": "Daily rainfall",
               "drop": 3
             }
           ]
@@ -1517,7 +1517,7 @@
           "text": "{this.place}",
           "style": "label",
           "id": "place",
-          "optional": "Place",
+          "optional": "Location",
           "align": "center",
           "drop": 1
         }
@@ -1576,7 +1576,7 @@
           "text": "{this.place}",
           "style": "label",
           "id": "place",
-          "optional": "Place",
+          "optional": "Location",
           "align": "center",
           "drop": 1
         }
@@ -1729,7 +1729,7 @@
             {
               "row": [
                 { "text": "{this.text}", "if": "this.text", "grow": 1 },
-                { "text": "{this.place}", "size": "S", "id": "place", "optional": "Place", "drop": 4 }
+                { "text": "{this.place}", "size": "S", "id": "place", "optional": "Location", "drop": 4 }
               ],
               "gap": 10
             }
@@ -1791,7 +1791,7 @@
               "cell": { "text": "{item.rain}", "style": "label", "if": { "value": "item.rain", "above": 0 } },
               "align": "end",
               "id": "day-rain",
-              "optional": "Rain of each day",
+              "optional": "Daily rainfall",
               "drop": 3
             }
           ],

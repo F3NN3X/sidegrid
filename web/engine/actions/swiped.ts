@@ -24,7 +24,8 @@ export function useSwiped(swipe: Swipe | boolean | undefined, scope: Scope) {
         // Nobody holds a swipe, or does it twice to be sure.
         const no: Went = { isDone: false, why: "Swipes don't support this action." };
         const went = deed.needs ? no : await deed.run(false);
-        if (!went.isDone && !isOver) marks.say((went.asks ? no : went).why ?? "This wasn't done.", true, STAYS);
+        if (!went.isDone && !isOver)
+          marks.say((went.asks ? no : went).why ?? "Action failed. Check the connection.", true, STAYS);
       };
       const leave = scope.fingers.swipes(node, { isOn: () => scope.now(holds), run: (by) => void run(by) });
       return () => {

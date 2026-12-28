@@ -69,7 +69,7 @@ export function GiveBack({ display, touchscreen, file, onClose }: Props) {
   return (
     <Dialog
       title="Restore Windows driver"
-      help="touch/give-it-back-to-windows"
+      help="touch/restore-the-windows-driver"
       onClose={() => isBusy || onClose()}
       foot={
         isOver ? (

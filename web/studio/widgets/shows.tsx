@@ -35,7 +35,7 @@ function Value({ value, from, isAway, isSaid, reads }: ValueProps) {
       </span>
       {isAway && !isSaid ? (
         <Button aria-label={`No data for ${value.label}. Check Data sources.`} onClick={() => go("sources")}>
-          Not given
+          Unavailable
         </Button>
       ) : (
         <span className={now && !isAway ? styles.now : styles.none}>

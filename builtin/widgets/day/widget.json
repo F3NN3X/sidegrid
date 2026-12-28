@@ -132,7 +132,7 @@
             "align": "center"
           },
           {
-            "text": "Add one under Data sources, or see there what is wrong",
+            "text": "Add or check your calendar in Data sources",
             "style": "label",
             "align": "center",
             "lines": 3
@@ -245,7 +245,7 @@
               "align": "center"
             },
             {
-              "text": "Add one under Data sources, or see there what is wrong",
+              "text": "Add or check your calendar in Data sources",
               "style": "label",
               "align": "center",
               "lines": 3
@@ -297,7 +297,7 @@
             -1,
             "set.hours"
           ],
-          "empty": "Nothing in these hours",
+          "empty": "No appointments in this period",
           "grow": 1,
           "if": {
             "value": "calendar.events",
@@ -370,7 +370,7 @@
             { "symbol": "calendar", "size": "L" },
             { "text": "No calendar to show", "style": "title", "size": "M", "align": "center" },
             {
-              "text": "Add one under Data sources, or see there what is wrong",
+              "text": "Add or check your calendar in Data sources",
               "style": "label",
               "align": "center",
               "lines": 3
@@ -493,7 +493,7 @@
             { "symbol": "calendar", "size": "L" },
             { "text": "No calendar to show", "style": "title", "size": "M", "align": "center" },
             {
-              "text": "Add one under Data sources, or see there what is wrong",
+              "text": "Add or check your calendar in Data sources",
               "style": "label",
               "align": "center",
               "lines": 3
@@ -525,7 +525,7 @@
           "sort": "item.start",
           "overflow": "cut",
           "grow": 1,
-          "empty": "Nothing more coming",
+          "empty": "No more appointments",
           "if": { "value": "calendar.events", "not": "" },
           "columns": [
             {

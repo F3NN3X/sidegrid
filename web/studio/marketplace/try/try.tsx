@@ -65,7 +65,7 @@ export function TryIt({ one, onKeep, onBack }: Props) {
           <p role="alert">
             {now.is === "not"
               ? now.say
-              : "Sidegrid was started again, a day went by, another one was tried, or Themely took it back. Nothing of it is left here."}
+              : "Sidegrid restarted, a day passed, you previewed another package or Themely withdrew it. Nothing was installed."}
           </p>
           <Buttons>
             {back}

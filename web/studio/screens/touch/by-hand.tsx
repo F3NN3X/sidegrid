@@ -37,7 +37,7 @@ export function ByHand({ own, panel, its, file, onFour }: Props) {
   const isForgotten = before !== undefined && !points && before.port === panel.port && before.usb === panel.usb;
   const usb = its?.usb ?? panel.usb;
   return (
-    <Fold id="display.panel" title="Manual adjustment" help="touch/by-hand">
+    <Fold id="display.panel" title="Manual adjustment" help="touch/manual-adjustment">
       <Line label="Rotation">
         <Segments
           label="Rotation"

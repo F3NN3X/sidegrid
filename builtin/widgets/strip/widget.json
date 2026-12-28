@@ -45,7 +45,7 @@
         {
           "type": "values",
           "id": "more",
-          "title": "Behind it",
+          "title": "Background",
           "hint": "Tap this value to show these readings beside the graph.",
           "max": 6,
           "default": []
@@ -74,19 +74,19 @@
             { "value": "ring", "title": "A ring" },
             { "value": "rings", "title": "Two rings, on a bar of 110 px or more" },
             { "value": "date", "title": "The date" },
-            { "value": "text", "title": "A text" },
+            { "value": "text", "title": "Text" },
             { "value": "icon", "title": "An icon" },
             { "value": "picture", "title": "A picture" },
-            { "value": "weather", "title": "The weather, with its picture" },
-            { "value": "network", "title": "How this PC is connected" }
+            { "value": "weather", "title": "Weather and icon" },
+            { "value": "network", "title": "Network connection" }
           ]
         },
         { "type": "value", "id": "value", "title": "Value", "default": "" },
         {
           "type": "value",
           "id": "also",
-          "title": "With it",
-          "hint": "A second value beside it, or the inner ring.",
+          "title": "Secondary value",
+          "hint": "Appears beside the main value or in the inner ring.",
           "default": ""
         },
         { "type": "text", "id": "name", "title": "Name or text", "default": "" },
@@ -95,8 +95,8 @@
         {
           "type": "values",
           "id": "more",
-          "title": "Behind it",
-          "hint": "Values for the shape with keys: they show beside the graph once this one is touched.",
+          "title": "Background",
+          "hint": "Tap this value to show these readings beside the graph.",
           "max": 6,
           "default": []
         }
@@ -121,19 +121,19 @@
             { "value": "ring", "title": "A ring" },
             { "value": "rings", "title": "Two rings, on a bar of 110 px or more" },
             { "value": "date", "title": "The date" },
-            { "value": "text", "title": "A text" },
+            { "value": "text", "title": "Text" },
             { "value": "icon", "title": "An icon" },
             { "value": "picture", "title": "A picture" },
-            { "value": "weather", "title": "The weather, with its picture" },
-            { "value": "network", "title": "How this PC is connected" }
+            { "value": "weather", "title": "Weather and icon" },
+            { "value": "network", "title": "Network connection" }
           ]
         },
         { "type": "value", "id": "value", "title": "Value", "default": "" },
         {
           "type": "value",
           "id": "also",
-          "title": "With it",
-          "hint": "A second value beside it, or the inner ring.",
+          "title": "Secondary value",
+          "hint": "Appears beside the main value or in the inner ring.",
           "default": ""
         },
         { "type": "text", "id": "name", "title": "Name or text", "default": "" },
@@ -142,8 +142,8 @@
         {
           "type": "values",
           "id": "more",
-          "title": "Behind it",
-          "hint": "Values for the shape with keys: they show beside the graph once this one is touched.",
+          "title": "Background",
+          "hint": "Tap this value to show these readings beside the graph.",
           "max": 6,
           "default": []
         }

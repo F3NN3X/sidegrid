@@ -55,9 +55,9 @@
       },
       {
         "row": [
-          { "stat": "power.total@min", "label": "Lowest", "over": true, "size": "S", "grow": 1 },
+          { "stat": "power.total@min", "label": "Minimum", "over": true, "size": "S", "grow": 1 },
           { "stat": "power.total@mean", "label": "Average", "over": true, "size": "S", "grow": 1 },
-          { "stat": "power.total@max", "label": "Highest", "over": true, "size": "S", "grow": 1 }
+          { "stat": "power.total@max", "label": "Maximum", "over": true, "size": "S", "grow": 1 }
         ],
         "gap": 12,
         "if": "set.stats",

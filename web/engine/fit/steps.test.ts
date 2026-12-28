@@ -37,7 +37,7 @@ it("goes on with the other cards when one throws or doesn't end, and lets one th
     () => time,
   );
   expect(said.slice(0, 6)).toEqual(["a writes", "b writes", "laid out", "a reads", "b reads", "a ends"]);
-  expect(failed).toEqual(["bad", "it doesn't come to an end"]);
+  expect(failed).toEqual(["bad", "execution timed out"]);
   // It goes on where it was, and longer than beside the others, but not for ever.
   expect(late).toHaveLength(1);
   const { steps, failed: say } = add(late[0]);
@@ -46,5 +46,5 @@ it("goes on with the other cards when one throws or doesn't end, and lets one th
     () => {},
     () => time,
   );
-  expect(failed.at(-1)).toBe("it takes longer than 3000 ms");
+  expect(failed.at(-1)).toBe("it exceeds the 3000 ms limit");
 });

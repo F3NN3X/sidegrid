@@ -173,7 +173,7 @@
       "id": "colors",
       "title": "Colours",
       "default": "none",
-      "options": [{ "value": "none", "title": "Of the theme" }, { "value": "media.tint", "title": "Of the cover" }]
+      "options": [{ "value": "none", "title": "Theme colours" }, { "value": "media.tint", "title": "Of the cover" }]
     },
     {
       "type": "choice",
@@ -201,7 +201,7 @@
       },
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "bars", "title": "Bars" },
         { "value": "segments", "title": "Segments" },
         { "value": "dots", "title": "Dots" },
@@ -226,7 +226,7 @@
       },
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "one", "title": "One colour" },
         { "value": "across", "title": "Gradient, left to right" },
         { "value": "up", "title": "Gradient, bottom to top" },
@@ -269,7 +269,7 @@
       "if": { "all": ["set.track", "set.times"] },
       "default": false
     },
-    { "type": "switch", "id": "keys", "title": "Keys", "default": true },
+    { "type": "switch", "id": "keys", "title": "Buttons", "default": true },
     { "type": "switch", "id": "player", "title": "Player name", "default": false },
     { "type": "switch", "id": "beat", "title": "Animated bars beside title", "default": false },
     {
@@ -289,7 +289,7 @@
       },
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "square", "title": "Square" },
         { "value": "round", "title": "Rounded tip" },
         { "value": "pill", "title": "Round at both ends" }
@@ -324,7 +324,7 @@
       },
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "none", "title": "None" },
         { "value": "soft", "title": "Soft" },
         { "value": "strong", "title": "Strong" }
@@ -962,7 +962,7 @@
               "fill": true,
               "overflow": "cut",
               "gap": 6,
-              "empty": "That output isn't there now",
+              "empty": "Output unavailable",
               "drop": 3,
               "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
               "as": {
@@ -1173,7 +1173,7 @@
               "fill": true,
               "overflow": "cut",
               "gap": 6,
-              "empty": "That output isn't there now",
+              "empty": "Output unavailable",
               "drop": 3,
               "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
               "as": {
@@ -1354,7 +1354,7 @@
           "fill": true,
           "overflow": "cut",
           "gap": 6,
-          "empty": "That output isn't there now",
+          "empty": "Output unavailable",
           "drop": 4,
           "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
           "as": {
@@ -1522,7 +1522,7 @@
               "fill": true,
               "overflow": "cut",
               "gap": 6,
-              "empty": "That output isn't there now",
+              "empty": "Output unavailable",
               "drop": 3,
               "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
               "as": {
@@ -1751,7 +1751,7 @@
               "fill": true,
               "overflow": "cut",
               "gap": 6,
-              "empty": "That output isn't there now",
+              "empty": "Output unavailable",
               "drop": 3,
               "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
               "as": {
@@ -1943,7 +1943,7 @@
           "fill": true,
           "overflow": "cut",
           "gap": 6,
-          "empty": "That output isn't there now",
+          "empty": "Output unavailable",
           "drop": 4,
           "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
           "as": {
@@ -2126,7 +2126,7 @@
               "fill": true,
               "overflow": "cut",
               "gap": 6,
-              "empty": "That output isn't there now",
+              "empty": "Output unavailable",
               "drop": 3,
               "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
               "as": {
@@ -2345,7 +2345,7 @@
           "fill": true,
           "overflow": "cut",
           "gap": 6,
-          "empty": "That output isn't there now",
+          "empty": "Output unavailable",
           "drop": 3,
           "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
           "as": {
@@ -2519,7 +2519,7 @@
           "fill": true,
           "overflow": "cut",
           "gap": 6,
-          "empty": "That output isn't there now",
+          "empty": "Output unavailable",
           "drop": 3,
           "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
           "as": {
@@ -2799,7 +2799,7 @@
                   "fill": true,
                   "overflow": "cut",
                   "gap": 6,
-                  "empty": "That output isn't there now",
+                  "empty": "Output unavailable",
                   "drop": 3,
                   "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
                   "as": {
@@ -2924,7 +2924,7 @@
           "fill": true,
           "overflow": "cut",
           "gap": 6,
-          "empty": "That output isn't there now",
+          "empty": "Output unavailable",
           "grow": 1,
           "if": { "all": [{ "value": "set.look", "not": "wave" }, "set.devices", "!set.microphone"] },
           "as": {
@@ -3092,7 +3092,7 @@
           "fill": true,
           "overflow": "cut",
           "gap": 6,
-          "empty": "That output isn't there now",
+          "empty": "Output unavailable",
           "grow": 1,
           "if": { "all": [{ "value": "set.look", "not": "wave" }, "set.devices", "!set.microphone"] },
           "as": {
@@ -3297,7 +3297,7 @@
           "fill": true,
           "overflow": "cut",
           "gap": 6,
-          "empty": "That output isn't there now",
+          "empty": "Output unavailable",
           "drop": 3,
           "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
           "as": {
@@ -3456,7 +3456,7 @@
               "fill": true,
               "overflow": "cut",
               "gap": 6,
-              "empty": "That output isn't there now",
+              "empty": "Output unavailable",
               "grow": 1,
               "if": { "all": [{ "value": "set.look", "not": "wave" }, "set.devices", "!set.microphone"] },
               "as": {
@@ -3634,7 +3634,7 @@
           "fill": true,
           "overflow": "cut",
           "gap": 6,
-          "empty": "That output isn't there now",
+          "empty": "Output unavailable",
           "drop": 4,
           "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
           "as": {

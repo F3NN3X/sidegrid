@@ -14,7 +14,7 @@ It has a few words of its own:
 
 To begin, make [your first screen](first-screen.md).
 
-Studio sections appear on the left. By default, closing Studio keeps your displays running. To quit when the last window closes, turn off **Stay in the tray** in [Settings › Start](settings:start).
+Studio sections appear on the left. By default, closing Studio keeps your displays running. To quit when the last window closes, turn off **Stay in the tray when the last window closes** in [Settings › Start](settings:start).
 
 > [!NOTE]
 > Edit, Theme, Rules, Settings and custom widgets save changes automatically. Use `Ctrl+Z` to undo supported changes. Display assignments in Screens save immediately and cannot be undone with `Ctrl+Z`.
@@ -44,15 +44,15 @@ Press `Ctrl+K` to search Studio for pages, widgets, values, Help articles and co
 
 Page rules switch pages automatically. For example, show the games page while a game runs. Choose a screen in [Rules › Pages](studio:rules/pages) or edit one page's rules in Edit.
 
-1. Press **New rule**.
+1. Select **New rule**.
 2. Under **When**, choose a value and what it has to be.
-3. Under **Show**, choose the page, and press **Add the rule**.
+3. Under **Show**, choose the page, and select **Add the rule**.
 
-To show a page while you work in a program, such as your keys for a video editor:
+To show a page while you work in an app, such as buttons for a video editor:
 
-1. Press **New rule**, and choose the value **Program in front**.
-2. Leave it at **is**, and press **Running now** to choose the program. Bring it to the front once, and it is first in that list. When it doesn't run now, type its name as the list of programs has it, with the same capitals.
-3. Choose the page, and press **Add the rule**.
+1. Select **New rule**, and choose the value **Foreground app**.
+2. Leave it at **is**, and select **Running now** to choose the app. Bring it to the front once and it is first in the list. If it isn't running, type its name as the list shows it, with the same capitals.
+3. Choose the page, and select **Add the rule**.
 
 The page opens after the app stays in the foreground for three seconds or the delay set in the rule. Switch apps or minimise everything to return. Touching a display or Sidegrid keeps the previous app active for this rule. Sidegrid reads only the app name, never the window title.
 

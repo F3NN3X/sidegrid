@@ -4,17 +4,17 @@ A card that is empty, that shows `–`, or that says what it needs is nearly alw
 
 ## It says what it needs
 
-- **Needs a program that reads the sensors: Rust Panel or InfoPanel**: neither answers. Start Rust Panel, and turn on its Data API, or [connect InfoPanel 2](values.md#from-infopanel-2). Then look under [Data sources](studio:sources): **Sensors of this PC** says how many readings come in.
-- **This needs the package …**: the widget is from a package that isn't installed. Choose the card in Edit and press **Install it in the Marketplace**. Its place and its settings are kept.
-- **Scripts are switched off**: some widgets are small programs. Turn them on in [Settings › Safety](settings:safety).
+- **Needs a program that reads the sensors: Rust Panel or InfoPanel 2**: neither is responding. Start Rust Panel and turn on its Data API, or [connect InfoPanel 2](values.md#from-infopanel-2). Then check **Sensors of this PC** under [Data sources](studio:sources) for the number of readings.
+- **This needs the package …**: the widget's package isn't installed. Choose the card in Edit and select **Install in Marketplace**. Its position and settings are kept.
+- **Scripts disabled**: some widgets use scripts. Turn them on in [Settings › Safety](settings:safety).
 
 ## It shows a dash
 
-`–` means that this value isn't known now.
+`–` means that the value is unavailable right now.
 
-1. Look for it under [All values](studio:sources/values). Is there a dash too? Then its source doesn't give it at the moment.
-2. Is the right one chosen? A PC with two graphics cards has two of everything. **Auto** takes the one that does the work.
-3. Does it belong to something you have to connect? Then it isn't there before that: see [What you can connect](connections.md).
+1. Find it under [All values](studio:sources/values). If it shows a dash there too, its source isn't providing it.
+2. Is the right device selected? A PC with two graphics cards has two of everything. **Auto** picks the busiest one.
+3. Does it need a connection? See [What you can connect](connections.md).
 
 ## Nothing of anything comes in
 
@@ -26,6 +26,6 @@ Some widgets are empty because nothing is happening: no song plays, no game runs
 
 ## It is there in Edit, but not on the display
 
-- Is it hidden? A hidden widget is only in the list of what is on the page.
-- Is the display on another page, or another screen? Press it under [Screens](studio:screens) to see.
-- Does the top line say that something isn't saved? Then it says why too.
+- Is it hidden? A hidden widget is only listed in the page contents.
+- Is the display on another page or screen? Select it under [Screens](studio:screens) to see.
+- Does the status at the top of Studio say something isn't saved? It also says why.

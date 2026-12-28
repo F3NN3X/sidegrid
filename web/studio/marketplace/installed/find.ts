@@ -43,8 +43,8 @@ const UPDATE: Partial<Record<WireMarketUpdate["state"], Word>> = {
   asks: { word: "Approval required", waits: true },
   account: { word: "Sign in to update", waits: true },
   failed: { word: "Update failed", isBad: true, waits: true },
-  newer: { word: "Newer version" },
-  later: { word: "Needs a newer Sidegrid" },
+  newer: { word: "Update available" },
+  later: { word: "Update Sidegrid" },
 };
 
 /** Undefined: there is nothing to say, it is just here. */

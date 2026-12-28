@@ -5,8 +5,8 @@
   "icon": "game",
   "size": { "min": { "width": 240, "height": 110 }, "usual": { "width": 500, "height": 290 } },
   "needs": "steam.name",
-  "idle": "Nothing from Steam",
-  "hint": "Sign in to Steam under Data sources, or see there what is wrong",
+  "idle": "Steam data unavailable",
+  "hint": "Sign in to Steam or check the connection in Data sources",
   "settings": [
     {
       "type": "choice",
@@ -81,7 +81,7 @@
           { "cell": { "text": "{item.all}", "style": "label" }, "head": "Total", "align": "end", "drop": 3 }
         ],
         "id": "games",
-        "optional": "Played lately",
+        "optional": "Recently played",
         "drop": 2,
         "if": { "all": ["!set.bars", { "any": ["steam.recent", { "value": "steam.recent.time", "above": -1 }] }] }
       },
@@ -90,10 +90,10 @@
         "grow": 1,
         "empty": "Nothing played in the last two weeks",
         "columns": [
-          { "cell": { "text": "{item.name}" }, "head": "Played lately", "grow": 1 },
+          { "cell": { "text": "{item.name}" }, "head": "Recently played", "grow": 1 },
           { "cell": { "bar": "item.two", "min": 0, "max": "auto", "size": "S" }, "grow": 1, "drop": 4 },
           { "cell": { "text": "{item.two}" }, "head": "Two weeks", "align": "end" },
-          { "cell": { "text": "{item.all}", "style": "label" }, "head": "In all", "align": "end", "drop": 3 }
+          { "cell": { "text": "{item.all}", "style": "label" }, "head": "Total", "align": "end", "drop": 3 }
         ],
         "drop": 2,
         "if": { "all": ["set.bars", { "any": ["steam.recent", { "value": "steam.recent.time", "above": -1 }] }] }
@@ -132,7 +132,7 @@
             },
             {
               "stat": "steam.lifetime",
-              "label": "Played in all",
+              "label": "Total playtime",
               "over": true,
               "size": "M",
               "grow": 1,
@@ -156,12 +156,12 @@
           "grow": 1,
           "empty": "Nothing played in the last two weeks",
           "columns": [
-            { "cell": { "text": "{item.name}" }, "head": "Played lately", "grow": 1 },
+            { "cell": { "text": "{item.name}" }, "head": "Recently played", "grow": 1 },
             { "cell": { "text": "{item.two}" }, "head": "Two weeks", "align": "end" },
-            { "cell": { "text": "{item.all}", "style": "label" }, "head": "In all", "align": "end", "drop": 3 }
+            { "cell": { "text": "{item.all}", "style": "label" }, "head": "Total", "align": "end", "drop": 3 }
           ],
           "id": "games",
-          "optional": "Played lately",
+          "optional": "Recently played",
           "drop": 2,
           "if": { "all": ["!set.bars", { "any": ["steam.recent", { "value": "steam.recent.time", "above": -1 }] }] }
         },
@@ -170,10 +170,10 @@
           "grow": 1,
           "empty": "Nothing played in the last two weeks",
           "columns": [
-            { "cell": { "text": "{item.name}" }, "head": "Played lately", "grow": 1 },
+            { "cell": { "text": "{item.name}" }, "head": "Recently played", "grow": 1 },
             { "cell": { "bar": "item.two", "min": 0, "max": "auto", "size": "S" }, "grow": 1, "drop": 4 },
             { "cell": { "text": "{item.two}" }, "head": "Two weeks", "align": "end" },
-            { "cell": { "text": "{item.all}", "style": "label" }, "head": "In all", "align": "end", "drop": 3 }
+            { "cell": { "text": "{item.all}", "style": "label" }, "head": "Total", "align": "end", "drop": 3 }
           ],
           "drop": 2,
           "if": { "all": ["set.bars", { "any": ["steam.recent", { "value": "steam.recent.time", "above": -1 }] }] }
@@ -192,7 +192,7 @@
           "col": [
             { "text": "No games to show", "size": "M", "lines": 2, "align": "center" },
             {
-              "text": "Steam tells them when everybody may see your game details",
+              "text": "Check your game details privacy settings in Steam",
               "style": "label",
               "lines": 3,
               "align": "center",

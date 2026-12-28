@@ -33,7 +33,7 @@
   },
   "values": {
     "weather.place": {
-      "label": "Weather place",
+      "label": "Weather location",
       "type": "text"
     },
     "weather.text": {

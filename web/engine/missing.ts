@@ -27,7 +27,7 @@ export function whyGone(
     case "busy":
       return `Close the app using the files for ${from} and retry.`;
     default:
-      return `${own} is not in ${from} any more.`;
+      return `${from} no longer includes ${own}. Check Marketplace.`;
   }
 }
 

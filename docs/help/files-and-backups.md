@@ -9,8 +9,8 @@ Drag a file into Studio or choose **File** in Edit to open it. Review the conten
 ## Give something away
 
 1. Use **File** in Edit to export a page or screen. To export a theme, open **File** in Theme. For a custom widget, select it in [Widgets](studio:widgets) or open **File** in the widget editor.
-2. Type a **Name**. **Made by** can be left empty.
-3. For a page or a screen, choose under **With its alerts** whether alerts go along: **None**, those **Of this page** or **Of this screen**, which name it or something in it, or **All**.
+2. Type a **Name**. **Author** can be left blank.
+3. For a page or a screen, choose under **Include alerts** which alerts go along: **None**, **This page only** or **This screen only** (those that reference it), or **All**.
 4. Review **In the file** and **Left out**, then select **Save file**. Find it in Downloads.
 
 An alert that shows notifications goes without the programs it is for. What you allowed on this PC never goes along.
@@ -35,7 +35,7 @@ Sidegrid first makes a backup of how it is now, so you can go back.
 - Passwords and keys. A connection asks for its key again on another PC.
 - The keys of your displays. Those that are let in on this PC stay so, and where each one is stays as it is now. On another PC each one is let in again with a new code.
 - What you have allowed on this PC, under Safety, and whether another PC may edit: a backup can turn that off, but not on.
-- Installed packages. Those on this PC stay. On another PC, install them again in [Marketplace](studio:marketplace).
+- Installed packages on this PC stay installed. On another PC, install them again in [Marketplace](studio:marketplace).
 - The history of values.
 
 ## To another PC

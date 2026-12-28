@@ -12,7 +12,7 @@
       "type": "choice",
       "id": "program",
       "title": "Program",
-      "hint": "Automatic is the one that is on air, else the one that records, else the one that is connected.",
+      "hint": "Auto prefers the live app, then the recording app, then the connected app.",
       "default": "auto",
       "options": [
         { "value": "auto", "title": "Automatic" },

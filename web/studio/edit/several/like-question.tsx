@@ -30,7 +30,7 @@ export function LikeQuestion({ edit, card, onClose }: { edit: Editing; card: Car
     run(
       edit,
       makeLike(card.id, ids, widget, hasContent),
-      `${look} like ${title} now. Ctrl+Z takes it back.`,
+      `${look} like ${title} now. Press Ctrl+Z to undo.`,
       `Settings already match ${title}.`,
     );
     onClose();

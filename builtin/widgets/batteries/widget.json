@@ -190,7 +190,7 @@
     {
       "type": "choice",
       "id": "order",
-      "title": "Order",
+      "title": "Sort by",
       "if": {
         "value": "set.view",
         "not": "single"

@@ -25,17 +25,17 @@ type Stands = Pick<State<object>, "is" | "why" | "findings">;
 function nowOf({ is, why }: Stands, name: string, displays: ReturnType<typeof useDisplays>): Now {
   if (is === "gone" || displays === "gone") {
     const about = "You can go on. What you change is kept on this PC, and is saved when the server is back.";
-    const heard = `The server doesn't answer. ${about}`;
+    const heard = `Server not responding. ${about}`;
     return { color: "warn", words: "Server disconnected", about, heard, isWrong: true };
   }
   const wrong = (words: string, about: string): Now => ({ color: "warn", words, about, isWrong: true });
-  if (is === "refused") return wrong("Waiting for displays", why ?? "Check for errors in your changes.");
+  if (is === "refused") return wrong("Not on the displays yet", why ?? "Check for errors in your changes.");
   if (is === "late") return wrong("Saved · waiting for displays", why ?? "Displays will update shortly.");
   if (is === "waiting") return wrong("Not saved yet", why ?? "Retrying automatically.");
   if (is === "saving" || is === "reading") return { color: "none", words: "Saving", about: "Saving…" };
   const on = (displays ?? []).filter((one) => one.connections > 0 && one.screen === name).map(({ title }) => title);
   if (on.length === 0) return { color: "none", words: "Saved", about: "Saved. No display is showing this screen." };
-  const about = `Every change is saved, and is on ${on.join(", ")} at once. Ctrl+Z takes it back.`;
+  const about = `Every change is saved, and is on ${on.join(", ")} at once. Press Ctrl+Z to undo.`;
   return { color: "ok", words: "Saved and live", about };
 }
 

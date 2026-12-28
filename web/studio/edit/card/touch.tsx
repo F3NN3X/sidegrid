@@ -13,15 +13,15 @@ import { put } from "./changes.ts";
 import type { SetCard } from "./panel.tsx";
 
 const TOUCHES = [
-  { key: "tap", label: "When tapped", none: "Default widget action." },
-  { key: "hold", label: "When held", none: "Default widget action only." },
+  { key: "tap", label: "On tap", none: "Default widget action." },
+  { key: "hold", label: "On hold", none: "Default widget action only." },
 ] as const;
 const WAYS = [
   { way: "left", label: "Swipe left", none: "Use the display's default swipe action, including page changes." },
   {
     way: "right",
     label: "Swipe right",
-    none: "What it does on this display anyway: it can turn the page.",
+    none: "Use the display's default swipe action, including page changes.",
   },
 ] as const;
 

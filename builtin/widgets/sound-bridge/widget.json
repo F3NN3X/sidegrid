@@ -24,12 +24,12 @@
       "title": "Style",
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "segments", "title": "LED cells" },
         { "value": "needle", "title": "Needle" },
         { "value": "ring", "title": "Rings" },
         { "value": "mirror", "title": "From the middle" },
-        { "value": "scroll", "title": "The last seconds" }
+        { "value": "scroll", "title": "Recent audio" }
       ]
     },
     {
@@ -38,9 +38,9 @@
       "title": "Colours",
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "Amber and red from their dB on" },
+        { "value": "theme", "title": "Amber and red thresholds (dB)" },
         { "value": "one", "title": "One colour" },
-        { "value": "levels", "title": "Gradient: good, warning, wrong" },
+        { "value": "levels", "title": "Gradient · normal, warning, danger" },
         { "value": "ramp", "title": "Gradient: your three colours" },
         { "value": "thermal", "title": "Gradient: thermal" },
         { "value": "viridis", "title": "Gradient: viridis" },
@@ -76,7 +76,7 @@
       "type": "choice",
       "id": "devices",
       "title": "Devices",
-      "hint": "None chosen shows all of them.",
+      "hint": "Leave empty to show all devices.",
       "if": { "value": "set.view", "not": "one" },
       "many": true,
       "from": "audio.devices",
@@ -103,7 +103,7 @@
     {
       "type": "number",
       "id": "floor",
-      "title": "Meter from",
+      "title": "Meter minimum",
       "unit": "dB",
       "min": -60,
       "max": -12,
@@ -112,7 +112,7 @@
     {
       "type": "number",
       "id": "amber",
-      "title": "Amber from",
+      "title": "Amber threshold",
       "if": { "value": "set.coloring", "is": ["theme", "levels"] },
       "unit": "dB",
       "min": -60,
@@ -122,7 +122,7 @@
     {
       "type": "number",
       "id": "red",
-      "title": "Red from",
+      "title": "Red threshold",
       "if": { "value": "set.coloring", "is": ["theme", "levels"] },
       "unit": "dB",
       "min": -60,
@@ -132,19 +132,19 @@
     {
       "type": "choice",
       "id": "response",
-      "title": "Meter follows",
+      "title": "Meter response",
       "default": "quick",
       "options": [
-        { "value": "quick", "title": "Quick, as on a mixer" },
-        { "value": "smooth", "title": "Slow, as a needle" },
-        { "value": "instant", "title": "At once" }
+        { "value": "quick", "title": "Fast" },
+        { "value": "smooth", "title": "Slow" },
+        { "value": "instant", "title": "Instant" }
       ]
     },
     {
       "type": "number",
       "id": "linger",
-      "title": "Loudest stays",
-      "hint": "A line where it was loudest. 0: no line.",
+      "title": "Peak hold",
+      "hint": "Hold a line at the peak level. Set to 0 to hide it.",
       "step": 0.1,
       "unit": "s",
       "min": 0,
@@ -155,7 +155,7 @@
       "type": "number",
       "id": "cells",
       "title": "Cells",
-      "hint": "0: as many as there is room for.",
+      "hint": "0 fits as many as possible.",
       "if": { "value": "set.style", "is": ["segments", "mirror"] },
       "step": 1,
       "min": 0,
@@ -173,14 +173,14 @@
     {
       "type": "switch",
       "id": "clip",
-      "title": "Light when it is too loud",
-      "hint": "Red for ten seconds after the sound was as loud as it gets.",
+      "title": "Peak indicator",
+      "hint": "Stays red for ten seconds after a maximum-level peak.",
       "default": false
     },
     { "type": "switch", "id": "live", "title": "Show audio activity", "default": false }
   ],
   "presets": [
-    { "id": "rows", "title": "Below each other", "settings": { "view": "rows" } },
+    { "id": "rows", "title": "Stacked", "settings": { "view": "rows" } },
     { "id": "one", "title": "One device", "settings": { "view": "one" } },
     { "id": "cells", "title": "LED cells", "settings": { "style": "segments", "clip": true } },
     {
@@ -200,7 +200,7 @@
     },
     {
       "id": "passing",
-      "title": "The last seconds",
+      "title": "Recent audio",
       "settings": { "view": "one", "style": "scroll", "sides": true, "coloring": "levels" }
     }
   ],
@@ -357,7 +357,7 @@
             ]
           },
           "grow": 1,
-          "empty": "None of these is there now",
+          "empty": "Selected devices unavailable",
           "gap": 10,
           "as": {
             "col": [

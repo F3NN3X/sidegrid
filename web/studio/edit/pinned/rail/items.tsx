@@ -42,10 +42,10 @@ function Add({ edit, rail, onAdd }: { edit: Editing; rail: readonly RailItem[]; 
     ...(rail.some(isPages)
       ? []
       : [
-          { id: "pages", title: "The pages", onChoose: () => onAdd({ pages: true }) },
+          { id: "pages", title: "Pages", onChoose: () => onAdd({ pages: true }) },
           {
             id: "together",
-            title: "Group pages",
+            title: "Pages in group",
             onChoose: () => onAdd({ pages: true, which: "together" }),
           },
         ]),
@@ -79,13 +79,7 @@ function Add({ edit, rail, onAdd }: { edit: Editing; rail: readonly RailItem[]; 
 }
 
 const hasMark = ({ rail, badge }: Page, isIn: boolean) =>
-  rail === false
-    ? isIn
-      ? "No key in the group"
-      : "Not on the rail"
-    : badge === undefined
-      ? undefined
-      : "Badge enabled";
+  rail === false ? (isIn ? "No group button" : "Not on the rail") : badge === undefined ? undefined : "Badge enabled";
 
 /** The key of each page, under what all of them have in common. Those `under` a page stand a step in below it. */
 function PageKeys({ edit, id, under }: { edit: Editing; id: string; under?: Page }) {
@@ -161,7 +155,7 @@ export function RailItems({ edit, id }: { edit: Editing; id: string }) {
     if (made && !("space" in made)) toPart(id, knownBy(made));
   };
   return (
-    <Group title="What is on it">
+    <Group title="Rail contents">
       <Ordered
         label="Rail contents"
         items={rail}

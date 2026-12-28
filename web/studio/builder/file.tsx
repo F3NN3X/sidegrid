@@ -27,7 +27,7 @@ const REST = 500;
 /** Bytes of a script that a display reads (LARGEST_SCRIPT in crates/sidegrid-formats). */
 const LARGEST_SCRIPT = 256 * 1024;
 const NO_MISTAKES: readonly Mistake[] = [];
-const IS_AWAY = "Sidegrid doesn't answer, so nobody can say whether this is right. What you typed stays here.";
+const IS_AWAY = "Sidegrid isn't responding, so the file can't be checked. Your edits stay here.";
 
 /** Under these names what is typed is kept: of a widget's file, and of its script. */
 export const keysOfFile = (name: string) => [name, `${name} view.js`] as const;
@@ -162,7 +162,7 @@ function File({ id, label, now, isReadOnly, isWhole, check, over, give, line, he
     </Button>
   );
   return (
-    <section className={styles.file} aria-label="Its file">
+    <section className={styles.file} aria-label="Widget file">
       <div className={styles.head}>
         {head}
         <small role="status">{isReadOnly ? "Read-only" : isTyped ? "Unsaved edits" : ""}</small>
@@ -371,7 +371,7 @@ function ScriptFile({ work: { name, widget }, id, head, onLeave, onSteps }: Scri
   const trouble = troubleOf(state);
   if (!doc)
     return (
-      <section className={styles.file} aria-label="Its file">
+      <section className={styles.file} aria-label="Widget file">
         <div className={styles.head}>{head}</div>
         {(state.is === "missing" || trouble) && (
           <div className={styles.notes}>

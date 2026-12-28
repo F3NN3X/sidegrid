@@ -227,7 +227,7 @@ function Bought({ ids, packages, onShow }: { ids: string[] } & Pick<Props, "pack
   if (ids.length === 0) return <p>This account hasn't bought anything yet.</p>;
   return (
     <section aria-label="Purchases" className={styles.bought}>
-      <h3>What you bought</h3>
+      <h3>Purchases</h3>
       <ul>
         {ids.map((id) => {
           const one = packages.find((own) => own.id === id);

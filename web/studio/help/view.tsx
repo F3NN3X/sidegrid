@@ -52,7 +52,7 @@ export default function View({ tools }: { tools: ReactNode }) {
           <Text
             type="search"
             aria-label="Search Help"
-            placeholder="Search in Help"
+            placeholder="Search Help"
             value={typed}
             onChange={({ target }) => {
               type(target.value);
@@ -107,7 +107,7 @@ function Found({ asked }: { asked: string }) {
   return (
     <>
       <p className={styles.count} role="status">
-        {hits.length === 1 ? "1 place" : `${hits.length} matches`}
+        {hits.length === 1 ? "1 match" : `${hits.length} matches`}
       </p>
       <ul className={styles.found}>
         {hits.map(({ to, title, heading, around: [before, word, after] }) => (

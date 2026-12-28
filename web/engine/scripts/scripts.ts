@@ -148,7 +148,7 @@ export class Scripts {
     try {
       // A file of the app's own, which the browser keeps.
       const answer = await fetch(wasmAddress);
-      if (!answer.ok) throw new Error(`the server says ${answer.status}`);
+      if (!answer.ok) throw new Error(`server returned HTTP ${answer.status}`);
       const wasm = await answer.arrayBuffer();
       if (this.#worker === worker) this.#send({ is: "start", wasm, isWatched: this.#isWatched }, [wasm]);
     } catch (error) {
@@ -215,7 +215,7 @@ export class Scripts {
     const times = this.#silences.filter((one) => one.name === name).length;
     // It is ended first, so nobody says anything to it any more. All of them begin again.
     this.#clear();
-    if (turn && owner && times >= GUILTY) owner.stop(turn.script, "it doesn't answer");
+    if (turn && owner && times >= GUILTY) owner.stop(turn.script, "it stopped responding");
     else if (!owner && times > TIMES) {
       this.#silences = [];
       for (const one of [...this.#owners.values()]) one.rest("they don't answer, and it isn't known why");

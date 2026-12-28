@@ -6,7 +6,7 @@
   "size": { "min": { "width": 200, "height": 120 }, "usual": { "width": 420, "height": 240 } },
   "needs": "drives",
   "idle": "No drives found",
-  "hint": "Needs a program that reads the sensors: Rust Panel or InfoPanel 2",
+  "hint": "Start Rust Panel or connect InfoPanel 2 for sensor readings",
   "settings": [
     {
       "type": "choice",
@@ -34,7 +34,7 @@
       "type": "choice",
       "id": "drives",
       "title": "Drives",
-      "hint": "None chosen shows all of them.",
+      "hint": "Leave empty to show all devices.",
       "from": "drives",
       "many": true,
       "default": [],
@@ -43,7 +43,7 @@
     {
       "type": "choice",
       "id": "order",
-      "title": "Order",
+      "title": "Sort by",
       "default": "-item.load",
       "options": [{ "value": "-item.load", "title": "Fullest first" }, { "value": "item.name", "title": "By name" }],
       "if": { "value": "set.view", "not": "one" }
@@ -265,7 +265,7 @@
       "overflow": "cut",
       "fill": true,
       "grow": 1,
-      "empty": "This drive is not there now",
+      "empty": "Drive unavailable",
       "as": {
         "row": [
           { "gauge": "item.load", "label": "", "grow": 1, "if": { "value": "item.load", "above": -1 } },
@@ -290,7 +290,7 @@
       "overflow": "cut",
       "fill": true,
       "grow": 1,
-      "empty": "This drive is not there now",
+      "empty": "Drive unavailable",
       "as": {
         "row": [
           { "gauge": "item.load", "label": "Used", "grow": 2, "if": { "value": "item.load", "above": -1 } },
@@ -340,7 +340,7 @@
         {
           "heading": "Drives",
           "icon": "disk",
-          "note": "{drives:count} in all",
+          "note": "{drives:count} total",
           "id": "heading",
           "optional": "Heading",
           "drop": 5

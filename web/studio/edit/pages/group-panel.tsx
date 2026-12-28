@@ -31,10 +31,10 @@ export function InGroup({ edit }: { edit: Editing }) {
   const hint = !over
     ? "Use the group's buttons to switch pages."
     : at === "none"
-      ? `There are no keys to switch between the pages of the group. Where they are is with its first page, ${over.title}.`
+      ? `The group has no page buttons. Set their position on its first page, ${over.title}.`
       : page.rail === false
-        ? `It has no key in the group, whose keys are ${at ? ON[at] : "on the page"}. A swipe still comes to it.`
-        : `Its key is with those of the group, ${at ? ON[at] : "on the page"}.`;
+        ? `No button in the group. The group's buttons are ${at ? ON[at] : "on the page"}. You can still swipe to this page.`
+        : `Its button is with the group's buttons, ${at ? ON[at] : "on the page"}.`;
   const tops = listed(pages).filter(({ id }) => id !== page.id);
   return (
     <>
@@ -64,9 +64,9 @@ export function GroupPages({ edit }: { edit: Editing }) {
   const under = listed(screen.pages, page.id);
   const [rail, pageRail] = [groupRailOf(screen), railOf(screen)];
   return (
-    <Group title="Pages of the group" help="pinned/groups-of-pages">
+    <Group title="Pages in group" help="pinned/groups-of-pages">
       <small className={styles.about}>
-        {`${page.title} is the first page, and gives the group its name${pageRail && !pageRail.off ? " and its key on the page rail" : ""}. With it are:`}
+        {`${page.title} is the first page, and names the group${pageRail && !pageRail.off ? " and has its button on the page rail" : ""}. Other pages in it:`}
       </small>
       <Ordered
         label={`Pages of the group ${page.title}`}

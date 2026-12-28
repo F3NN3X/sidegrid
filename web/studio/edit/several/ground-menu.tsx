@@ -21,7 +21,7 @@ export function useGroundMenu(edit: Editing, { add, list }: { add: () => void; l
       off: cards.length === 0,
       onChoose: () => chooseAll(edit),
     },
-    { id: "list", title: isLayer ? "What is pinned" : "What is on the page", icon: "list", onChoose: list },
+    { id: "list", title: isLayer ? "Pinned items" : "Page contents", icon: "list", onChoose: list },
   ];
   return {
     open,

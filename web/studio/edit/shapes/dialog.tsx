@@ -59,7 +59,7 @@ export function ArrangeQuestion({ edit, size, onClose }: { edit: Editing; size: 
     const its = doc?.displays.find((one) => one.id === display);
     if (its) displays.change(showOn(its.id, to));
     const isShown = its !== undefined && (await displays.flush());
-    if (its && !isShown) say(`“${title}” is made. ${its.title} can't show it now: choose it under Screens.`);
+    if (its && !isShown) say(`Created “${title}”. Select it for ${its.title} in Screens.`);
     else say(isShown ? `Created “${title}” on ${its.title}.` : `Created “${title}”. “${screen.title}” is unchanged.`);
     if (!isOpen.current) return;
     isMade();
@@ -84,7 +84,7 @@ export function ArrangeQuestion({ edit, size, onClose }: { edit: Editing; size: 
         </>
       }
     >
-      <p>{`This makes a copy with every widget on it. “${screen.title}” stays as it is, and what you change in one isn't changed in the other.`}</p>
+      <p>{`This makes a copy with every widget on it. “${screen.title}” stays unchanged. Later edits to one don't affect the other.`}</p>
       {isAway && <Note kind="alert">{IS_AWAY}</Note>}
       {said && <Note kind="alert">{said}</Note>}
       {"why" in found ? (

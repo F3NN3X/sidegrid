@@ -39,7 +39,7 @@ export function InstalledDetails({ onClose, ...whole }: WholeProps & { onClose: 
         </div>
         {own.shared && <p>Shared file. Publisher unverified.</p>}
         <p className={styles.id}>
-          Its name is <code>{own.id}</code>
+          Package ID <code>{own.id}</code>
         </p>
       </Group>
     </Details>

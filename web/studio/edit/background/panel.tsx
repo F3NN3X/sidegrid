@@ -114,7 +114,7 @@ export function BackgroundGroup({ edit }: { edit: Editing }) {
             onReset={back.color === undefined ? undefined : () => set((now) => put(now, "color", undefined))}
           >
             <ColorInput
-              label="Colour under it"
+              label="Base colour"
               value={shown(back.color) ?? whole?.palette.screen}
               onValue={(color) => set((now) => ({ ...now, color }), "color")}
             />
@@ -130,7 +130,7 @@ export function BackgroundGroup({ edit }: { edit: Editing }) {
       {tint && (
         <Line label="Tint colour">
           <ColorInput
-            label="Colour of the tint"
+            label="Tint colour"
             value={shown(tint.color)}
             onValue={(color) => set((now) => (now.tint ? { ...now, tint: { ...now.tint, color } } : now), "tint color")}
           />

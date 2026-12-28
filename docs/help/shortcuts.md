@@ -50,7 +50,7 @@ Use `F6` to move between sections, `Tab` to move between controls and `Esc` to g
 | `Ctrl` or `Shift` with a press | Select multiple |
 | `Ctrl` with the wheel | Zoom |
 
-## Change a widget
+## Edit widget
 
 | Keys | What they do |
 | --- | --- |
@@ -95,6 +95,6 @@ Use `F6` to move between sections, `Tab` to move between controls and `Esc` to g
 | --- | --- |
 | `Ctrl+A` | Select all |
 | `Del` | Delete selection |
-| `Esc` | Choose nothing |
+| `Esc` | Deselect all |
 
 <!-- end -->

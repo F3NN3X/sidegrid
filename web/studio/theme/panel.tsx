@@ -64,12 +64,12 @@ export function Panel(props: Props) {
         )}
         {theme && why && (
           <Note kind="alert">
-            <p>{`${title} can't be worn as it is, so the page is drawn in Classic. ${why}`}</p>
+            <p>{`${title} can't be applied, so the page uses Classic. ${why}`}</p>
           </Note>
         )}
         {theme && isLost && (
           <Note kind="alert">
-            <p>{`The file with your changes to ${title} can't be read, so it is drawn without them. It is left as it is.`}</p>
+            <p>{`The file with your changes to ${title} can't be read, so the theme shows without them. The file is unchanged.`}</p>
           </Note>
         )}
       </Group>
@@ -97,7 +97,7 @@ export function Panel(props: Props) {
             <Button disabled={!changes} onClick={() => onAsk("copy")}>
               Save as theme
             </Button>
-            <Button onClick={() => onAsk("others")}>Put on other screens</Button>
+            <Button onClick={() => onAsk("others")}>Apply to other screens</Button>
             {name.startsWith("mine/") && !isEditor && (
               <Button onClick={() => onAsk("agent")}>Continue with an agent</Button>
             )}
@@ -113,10 +113,10 @@ function Gone({ theming: { choice, title, drawn } }: { theming: Theming }) {
   const [from = "", id] = choice.use.split("/");
   const why =
     from === "mine"
-      ? `${title} isn't there any more. It was deleted, or its folder “${id}” has another name now.`
+      ? `${title} is missing. It was deleted, or its folder “${id}” was renamed.`
       : drawn.own.lacks?.[from]
-        ? `${title} isn't there now, because its package ${from} is missing or can't be used.${isEditor ? "" : " Marketplace says more about it."}`
-        : `${title} isn't there any more: ${from === "sidegrid" ? "Sidegrid" : `its package ${from}`} no longer has it.`;
+        ? `${title} is unavailable because package ${from} is missing or disabled.${isEditor ? "" : " Check Marketplace."}`
+        : `${title} is missing. ${from === "sidegrid" ? "Sidegrid" : `Package ${from}`} no longer includes it.`;
   return (
     <>
       <p>{why}</p>
@@ -131,7 +131,7 @@ function Gone({ theming: { choice, title, drawn } }: { theming: Theming }) {
 function Mistake({ name, title }: { name: string; title: string }) {
   const mistake = useMistake(name);
   return (
-    <p>{`${title} can't be used now, so the page is drawn in Classic. ${mistake ? `Its file has a mistake: ${mistake}.` : "Another program has its file."}`}</p>
+    <p>{`${title} can't be used now, so the page is drawn in Classic. ${mistake ? `Theme file error. ${mistake}.` : "Its file is in use. Close it in the other app and try again."}`}</p>
   );
 }
 
@@ -283,7 +283,7 @@ function Changes({ theming, theme, onPart }: Props & { theme: Theme }) {
             <p>
               {`${title} no longer has ${listed(waits.map(({ what }) => what))}. What you changed there is kept, and holds again when it is back.`}
             </p>
-            <Button onClick={() => setChanges(dropWaiting(waits))}>Take it away</Button>
+            <Button onClick={() => setChanges(dropWaiting(waits))}>Remove</Button>
           </Note>
         )}
         <Line isWide label="Part" hint="Or click it on the page.">

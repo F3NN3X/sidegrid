@@ -10,7 +10,7 @@ If a display stutters or gets warm, try reducing the work needed to draw each fr
 
 ## What helps
 
-- Press the display under [Screens](studio:screens). **Effects of the theme** can be **All**, **Calm** or **None**. With Calm there are fewer frames, and with Calm or None the background stands still.
+- Press the display under [Screens](studio:screens). **Theme effects** can be **All**, **Calm** or **None**. With Calm there are fewer frames, and with Calm or None the background stands still.
 - Choose **Still** under **Moves**, or a picture instead of a video: see [Backgrounds and pictures](backgrounds.md).
 - Switch off single effects in [Theme](themes.md).
 - Put fewer graphs on a page.

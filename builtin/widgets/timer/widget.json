@@ -19,7 +19,7 @@
     {
       "type": "list",
       "id": "times",
-      "title": "Keys",
+      "title": "Buttons",
       "hint": "One button per duration.",
       "max": 8,
       "fields": [

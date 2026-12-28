@@ -41,7 +41,7 @@ export function CopyQuestion({ name: from, title: was, around, onMade, onClose }
   return (
     <Dialog
       help="own-widgets/begin"
-      title={isMine ? `Copy ${was}` : "Make your own"}
+      title={isMine ? `Copy ${was}` : "Customise a copy"}
       onClose={onClose}
       foot={
         <>

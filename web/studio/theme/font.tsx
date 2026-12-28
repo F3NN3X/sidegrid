@@ -136,7 +136,7 @@ export function ThemeFont({ theming }: { theming: Theming }) {
       title={`Default font for ${title}`}
       hint={screen.font === undefined ? undefined : "This screen overrides the theme font."}
       value={named(changes?.font)}
-      none="As the theme"
+      none="Theme default"
       onFont={(font) => setChanges(changed("theme", font))}
     />
   );
@@ -149,11 +149,11 @@ export function ScreenFont({ theming }: { theming: Theming }) {
     <Group title="Only this screen">
       <FontLine
         {...{ theming, of: "screen" }}
-        label="Font of all text"
+        label="Default font"
         title={`Screen font for ${screen.title}`}
-        hint="On every page of it, in every theme. A part you gave a font of its own keeps that."
+        hint="Applies to every page and theme. Parts with their own font keep it."
         value={named(screen.font)}
-        none="As the theme"
+        none="Theme default"
         onFont={(font) => setScreen(onScreen(font))}
       />
     </Group>

@@ -13,7 +13,7 @@
       "only": ["number", "text", "word", "bool", "time"],
       "if": { "value": "set.style", "not": "picture" }
     },
-    { "type": "text", "id": "name", "title": "Name", "hint": "Empty takes the value's own.", "default": "" },
+    { "type": "text", "id": "name", "title": "Name", "hint": "Leave blank to use the value name.", "default": "" },
     {
       "type": "choice",
       "id": "style",
@@ -50,10 +50,10 @@
       "title": "Value position",
       "default": "bar",
       "options": [
-        { "value": "bar", "title": "At the end, after a bar" },
-        { "value": "end", "title": "At the end" },
+        { "value": "bar", "title": "End, after a bar" },
+        { "value": "end", "title": "End" },
         { "value": "next", "title": "Beside the name" },
-        { "value": "only", "title": "By itself" },
+        { "value": "only", "title": "Value only" },
         { "value": "over", "title": "Over a thin bar" }
       ],
       "if": { "value": "set.style", "is": "line" }
@@ -61,7 +61,7 @@
     {
       "type": "number",
       "id": "minutes",
-      "title": "Minutes in the graph",
+      "title": "Graph duration (minutes)",
       "min": 1,
       "max": 1440,
       "default": 5,

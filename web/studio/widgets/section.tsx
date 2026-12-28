@@ -277,7 +277,7 @@ function All({ around, asked: address, brought, gone }: AllProps) {
                   <div className={styles.wears}>
                     <small>Preview theme</small>
                     <Choice
-                      aria-label="In the theme of"
+                      aria-label="Preview theme"
                       value={on}
                       options={screens.map(({ id, title }) => ({ value: id, title }))}
                       onChange={({ target }) => setWearer(target.value)}

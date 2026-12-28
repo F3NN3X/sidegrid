@@ -94,7 +94,7 @@ it.each(widgets)("%s: gets as many arrangements as a file can have, and no more"
   expect(all === layouts.maxProperties || rules === pick.maxItems).toBe(true);
   expect(all).toBeLessThanOrEqual(layouts.maxProperties);
   expect(rules).toBeLessThanOrEqual(pick.maxItems);
-  expect(whyFull(now)).toMatch(/at most/);
+  expect(whyFull(now)).toMatch(/Limit of/);
 });
 
 it("gives a new part in a list something that each one there has", () => {

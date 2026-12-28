@@ -128,7 +128,7 @@ function Question({ work, around, asked, onClose }: QuestionProps) {
   };
   return (
     <Dialog
-      title={more.title ?? "This changes cards of yours"}
+      title={more.title ?? "This affects existing cards"}
       onClose={() => isHeld || onClose()}
       foot={
         <>

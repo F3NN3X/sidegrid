@@ -34,7 +34,7 @@ const nameIn =
     return name || (rail ? railTitle(item, screen) : title || around.widgets.get(widget)?.doc?.title || widget);
   };
 
-const AWAY = "the server doesn't answer";
+const AWAY = "The server isn't responding";
 const isSaved = ({ is }: State<Screen>) => is === "saved" || is === "late";
 /** What is wrong with it, or why the server has it not. */
 const whyOf = ({ findings, why }: State<Screen>) => findings.find(({ level }) => level === "error")?.problem ?? why;
@@ -49,7 +49,7 @@ async function putOn(id: string, edit: Editing): Promise<{ why: string } | { lef
   try {
     await file.flush();
     const read = await settled(file, { waits });
-    if (read.is === "refused") return { why: "fix recent edits first" };
+    if (read.is === "refused") return { why: "Fix recent edits first" };
     if (!read.doc || !isSaved(read)) return { why: read.why ?? AWAY };
     const { doc } = read;
     const come = edit.screen.pinned?.filter((item) => hasPage(item, doc)) ?? [];
@@ -63,7 +63,7 @@ async function putOn(id: string, edit: Editing): Promise<{ why: string } | { lef
     ];
     if (!next)
       return {
-        why: not.length > 0 ? `nothing can be pinned there: ${not.join("; ")}` : "no matching pages",
+        why: not.length > 0 ? `Nothing can be pinned there: ${not.join("; ")}` : "No matching pages",
       };
     const made = file.change(layerFrom(from));
     const now = await settled(file, { waits });
@@ -106,7 +106,7 @@ export function Share({ edit, onClose }: { edit: Editing; onClose: () => void })
       }
     }
     const on = done === 1 ? "1 other screen" : `${done} other screens`;
-    const words = done > 0 ? [`The same is pinned on ${on} now. Ctrl+Z on each takes it back.`] : [];
+    const words = done > 0 ? [`Copied the pinned items to ${on}. Press Ctrl+Z on each to undo.`] : [];
     say([...words, ...not].join(" "));
     onClose();
   };

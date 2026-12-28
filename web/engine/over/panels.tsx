@@ -54,7 +54,7 @@ export function Panels(reads: Reads) {
     const { keys, scope, title } = panel;
     return (
       <Panel
-        name="Keys"
+        name="Buttons"
         title={title && <Line part="title" template={title} scope={scope} />}
         close={opened.hide}
         scope={scope}

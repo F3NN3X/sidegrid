@@ -29,7 +29,7 @@ export const STARTS = [
   },
   {
     id: "keys",
-    title: "Keys",
+    title: "Buttons",
     about: "Touch buttons",
     icon: "sliders",
     min: [180, 120],

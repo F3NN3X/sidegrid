@@ -5,8 +5,8 @@
   "icon": "user",
   "size": { "min": { "width": 220, "height": 110 }, "usual": { "width": 460, "height": 190 } },
   "needs": "steam.name",
-  "idle": "Nothing from Steam",
-  "hint": "Sign in to Steam under Data sources, or see there what is wrong",
+  "idle": "Steam data unavailable",
+  "hint": "Sign in to Steam or check the connection in Data sources",
   "alarms": false,
   "view": {
     "row": [

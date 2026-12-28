@@ -27,7 +27,11 @@ export const isShared = ({ rail }: Pinned): boolean =>
 
 /** Where a page has its key, in words. One in a group has none on the page rail, so there it is only about the group's. */
 export const keysWith = (page: Page, pages: readonly Page[]): string =>
-  pageOver(page, pages) ? "the group's keys" : isFirst(page, pages) ? "the rail and the group's keys" : "the rail";
+  pageOver(page, pages)
+    ? "the group's buttons"
+    : isFirst(page, pages)
+      ? "the rail and the group's buttons"
+      : "the rail";
 
 const asItIs: Change<Screen> = (doc) => doc;
 const find = (doc: Screen, id: string) => doc.pages.find((one) => one.id === id);

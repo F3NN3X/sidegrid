@@ -38,7 +38,7 @@ export function Notes() {
             </span>
             <Buttons>
               <Button icon="undo" onClick={() => void takeBack(batch)}>
-                {batch.files.length === 1 ? "Undo" : "Undo"}
+                Undo
               </Button>
               <Button kind="bare" icon="close" tip={`Hide: ${what}`} onClick={() => forget(batch.id)} />
             </Buttons>

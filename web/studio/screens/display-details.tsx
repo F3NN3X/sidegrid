@@ -249,7 +249,7 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
           onValue={(shift) => put({ shift })}
         />
       </Group>
-      <Group title="Touch permissions" help="displays/what-a-touch-on-it-may-do">
+      <Group title="Touch permissions" help="displays/touch-permissions">
         <Field label="Answer coding agents" across>
           <Switch {...flip("answer", false)} />
         </Field>

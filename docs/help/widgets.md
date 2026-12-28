@@ -44,13 +44,13 @@ You choose: Values, Minutes.
 
 One reading as a number, gauge, bar, graph or line.
 
-You choose: Value, Name, Show as, Picture, Name inside the gauge, Value position, Minutes in the graph.
+You choose: Value, Name, Show as, Picture, Name inside the gauge, Value position, Graph duration (minutes).
 
 ### Values
 
 Multiple readings in rows, tiles or tiles with a graph.
 
-You choose: Values, View, Tiles per row, Bars, At most, Minutes in the graph, Change over time (minutes).
+You choose: Values, View, Tiles per row, Bars, Maximum, Graph duration (minutes), Change over time (minutes).
 
 
 ## This PC
@@ -63,7 +63,7 @@ Separate tiles for load, temperature and network speed.
 
 Battery levels for devices such as mice and keyboards. Six views.
 
-You choose: View, Device, Icon, Charge, Percent, Name, Status, Charging bolt, Heading, Devices, Exclude selected devices, Show disconnected devices, Order.
+You choose: View, Device, Icon, Charge, Percent, Name, Status, Charging bolt, Heading, Devices, Exclude selected devices, Show disconnected devices, Sort by.
 
 ### Cores
 
@@ -75,7 +75,7 @@ You choose: Processor, Show, Numbers, Heatmap colours, Average and busiest core.
 
 CPU load, temperature, power and speed with per-core readings.
 
-You choose: Processor, Cores, Cores show, Colours of the field, Warning temperature, Danger temperature.
+You choose: Processor, Cores, Cores show, Heatmap colours, Warning temperature, Danger temperature.
 
 ### Drive health
 
@@ -93,7 +93,7 @@ You choose: Drive.
 
 Used and free space by drive, as a list, bars, blocks or a single drive.
 
-You choose: View, Drive, Drives, Order, File system and capacity, Used space, Icons.
+You choose: View, Drive, Drives, Sort by, File system and capacity, Used space, Icons.
 
 ### Fans
 
@@ -105,7 +105,7 @@ You choose: View, Maximum fan speed, Animate icons.
 
 GPU load, memory, temperatures, power, speed and fan readings.
 
-You choose: View, Graphics card, Outer ring, Inner ring, Temperature is a warning from, Temperature is danger from.
+You choose: View, Graphics card, Outer ring, Inner ring, Warning temperature, Danger temperature.
 
 ### History
 
@@ -141,19 +141,19 @@ You choose: Power supply rating, Lowest, average and highest.
 
 Programs using the most CPU or memory, with usage per program.
 
-You choose: View, Order, Each row shows, Maximum rows, Total processes, CPU warning threshold.
+You choose: View, Sort by, Each row shows, Maximum rows, Total processes, CPU warning threshold.
 
 ### System
 
 Choose CPU, GPU, memory, drive and network readings for one card and set their order.
 
-You choose: View, Show, Processor, Graphics card, GPU details, Rings, Cores, Colours of the field, Graphs, Minutes in the graphs, Average and highest, On a small card, Drives, Drive, The drive shows, Network adapter, Network shows, Temperature is a warning from, Temperature is danger from, CPU label, GPU label, Memory label, GPU memory label, Drives label, Network label.
+You choose: View, Show, Processor, Graphics card, GPU details, Rings, Cores, Heatmap colours, Graphs, Graph duration (minutes), Average and highest, On a small card, Drives, Drive, The drive shows, Network adapter, Network shows, Warning temperature, Danger temperature, CPU label, GPU label, Memory label, GPU memory label, Drives label, Network label.
 
 ### Temperatures
 
 All available PC temperatures as bars or gauges, hottest first.
 
-You choose: View, Order, Use each part's own limit, Fans, Temperature is a warning from, Temperature is danger from.
+You choose: View, Sort by, Use each part's own limit, Fans, Warning temperature, Danger temperature.
 
 ### Uptime
 
@@ -172,31 +172,31 @@ Track title over cover art. Use Now playing for controls and presets.
 
 Live meters for one or more PC outputs and microphones.
 
-You choose: View, Style, Colours, Device, Show, Devices, Include active output, Name, Scale labels, Peak and average (dB), Volume, Show mute status, Meter from, Amber from, Red from, Meter follows, Loudest stays, Cells, Left and right labels, Each side in dB, Light when it is too loud, Show audio activity.
+You choose: View, Style, Colours, Device, Show, Devices, Include active output, Name, Scale labels, Peak and average (dB), Volume, Show mute status, Meter minimum, Amber threshold, Red threshold, Meter response, Peak hold, Cells, Left and right labels, Each side in dB, Peak indicator, Show audio activity.
 
 ### Now playing
 
 Track details, cover art, playback progress and touch controls.
 
-You choose: Preset, Cover, Artist, Album, Playback progress, Background, Cover background, Picture, Blur, Covered, Colour intensity, Crop position, Slow movement, Colours, Progress, Visualiser style, Visualiser colours, Progress below visualiser, Times, Time remaining, Keys, Player name, Animated bars beside title, Bar shape, Smooth line, Glow, Outputs, Microphone, Bars, Peak markers, Sensitivity, Amplify quiet sounds, Bar minimum, Bar maximum, Boost high frequencies, Rise time, Fall time.
+You choose: Preset, Cover, Artist, Album, Playback progress, Background, Cover background, Picture, Blur, Covered, Colour intensity, Crop position, Slow movement, Colours, Progress, Visualiser style, Visualiser colours, Progress below visualiser, Times, Time remaining, Buttons, Player name, Animated bars beside title, Bar shape, Smooth line, Glow, Outputs, Microphone, Bars, Peak markers, Sensitivity, Amplify quiet sounds, Bar minimum, Bar maximum, Boost high frequencies, Rise time, Fall time.
 
 ### Single volume control
 
 Large fader and mute or solo control for one output, microphone, app or Wave Link source.
 
-You choose: View, Audio source, Button action, The key, Muted count, Channel, Wave Link channel, Wave Link mix, Outputs, Name, Icon, Volume in percent, The number shows, Fader, Not filled up to the knob, Fader labels, Horizontal segments.
+You choose: View, Audio source, Button action, Muted count, Channel, Wave Link channel, Wave Link mix, Outputs, Name, Icon, Volume in percent, Number display, Fader, Unfilled fader track, Fader labels, Horizontal segments.
 
 ### Sound
 
 Full-card frequency visualiser for the active or selected audio source.
 
-You choose: View, Style, Shape, Colours, Outputs, Microphone, Bars, Heading with name and peak, Marks where it was loudest, Marker colour, Bar spacing, Smooth line, Line thickness, Grows from, Glow, Opacity, Height in silence, Soft edges, Frequency labels, Sensitivity, Make quiet sound larger, Bars from, Bars up to, Lift high pitches, Time to rise, Time to fall, Output names, Track above visualiser.
+You choose: View, Style, Shape, Colours, Outputs, Microphone, Bars, Heading with name and peak, Peak markers, Marker colour, Bar spacing, Smooth line, Line thickness, Grows from, Glow, Opacity, Height in silence, Soft edges, Frequency labels, Sensitivity, Amplify quiet sounds, Bar minimum, Bar maximum, Boost high frequencies, Rise time, Fall time, Output names, Track above visualiser.
 
 ### Volumes
 
 Adjust or mute PC outputs, microphones and apps by touch.
 
-You choose: View, Show, Your channels, Include unlisted items, Names, Faders, Volume in percent, The number shows, Mute with a touch, Sound level, Behind each, Style of the faders, Icons, Icon by app type, Line under the name, Say whether it is live or muted, Sound level in dB, Not filled up to the knob, Numbers beside the faders, Width of a channel, Cells of the faders, Style of the meters, Colours of the meters, Amber from, Red from, Numbers on the meters, Light when it is too loud, Meter follows, Loudest stays, Meter from, Meter up to, Meter scale.
+You choose: View, Show, Your channels, Include unlisted items, Names, Faders, Volume in percent, Number display, Tap to mute, Sound level, Channel background, Fader style, Icons, Icon by app type, Subtitle, Show live or muted status, Sound level in dB, Unfilled fader track, Fader labels, Channel width, Fader segments, Meter style, Meter colours, Amber threshold, Red threshold, Meter labels, Peak indicator, Meter response, Peak hold, Meter minimum, Meter maximum, Meter scale.
 
 ### Wave Link levels
 
@@ -208,7 +208,7 @@ You choose: Exclude.
 
 Faders, mute controls and meters for Wave Link channels, mixes and microphones.
 
-You choose: View, Show, Your channels, Your mixes, Include unlisted items, Names, Faders, Volume unit, Number display, Tap to mute, Sound level, Channel background, Fader style, Solo button, Icons, Line under the name, Show live or muted status, Peak level (dB), Unfilled fader track, Fader labels, Channel width, Fader segments, Meter style, Meter colours, Amber threshold, Red threshold, Meter labels, Peak indicator, Meter response, Peak hold, Meter minimum, Meter maximum, Meter scale.
+You choose: View, Show, Your channels, Your mixes, Include unlisted items, Names, Faders, Volume unit, Number display, Tap to mute, Sound level, Channel background, Fader style, Solo button, Icons, Subtitle, Show live or muted status, Peak level (dB), Unfilled fader track, Fader labels, Channel width, Fader segments, Meter style, Meter colours, Amber threshold, Red threshold, Meter labels, Peak indicator, Meter response, Peak hold, Meter minimum, Meter maximum, Meter scale.
 
 
 ## Games
@@ -229,7 +229,7 @@ You choose: View, Graph under the gauge, The graph shows, Graph duration (minute
 
 Game frame times with reference lines for target frame rates.
 
-You choose: The graph shows, A line at, Another line at, Custom threshold (ms), Minutes in the graph.
+You choose: The graph shows, A line at, Another line at, Custom threshold (ms), Graph duration (minutes).
 
 ### Frame times, sorted
 
@@ -241,7 +241,7 @@ You choose: Time range, Reference lines.
 
 Steam friends, current games and last online times.
 
-You choose: View, Initials, In game only, Online only, Last online, Friend count, Order.
+You choose: View, Initials, In game only, Online only, Last online, Friend count, Sort by.
 
 ### Game
 
@@ -263,7 +263,7 @@ The latest headlines about the games you play.
 
 Current game over its artwork, with six presets.
 
-You choose: Preset, Background image, Slow background movement, Game logo, Track progress, Style of the sound, Colours of the sound, Figures, News, Also show.
+You choose: Preset, Background image, Slow background movement, Game logo, Track progress, Visualiser style, Visualiser colours, Figures, News, Also show.
 
 ### Last two weeks
 
@@ -316,7 +316,7 @@ You choose: Second ring, Third ring, Inner ring.
 
 Tap to start a countdown or alternating focus and break sessions.
 
-You choose: Keys, Focus rounds, Focus (minutes), Break (minutes), End time.
+You choose: Buttons, Focus rounds, Focus (minutes), Break (minutes), End time.
 
 ### Weather
 
@@ -389,7 +389,7 @@ Response times and missed replies for a host such as a router or website.
 
 Touch buttons for pages, music, Stream Deck keys and streaming controls.
 
-You choose: Keys, Buttons per row.
+You choose: Buttons, Buttons per row.
 
 ### Countdown
 
@@ -401,7 +401,7 @@ You choose: What, When, View, When it's over, Seconds.
 
 One button per page with the current page highlighted.
 
-You choose: Pages, Names, Keys in a row.
+You choose: Pages, Names, Buttons per row.
 
 ### Picture
 

@@ -124,7 +124,7 @@ async function step(action: Action, scope: Scope, isSure: boolean, isOnly: boole
       });
     return rememberIn({ words: action.remember, scope, remember }, isOnly)
       ? DONE
-      : not("What this needs isn't known now.");
+      : not("Required data unavailable. Check Data sources.");
   }
   if ("keys" in action) {
     scope.opened.show({ keys: action.keys, scope, title });

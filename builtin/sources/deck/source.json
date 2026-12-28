@@ -108,7 +108,7 @@
         "deck": {
           "type": "text",
           "required": true,
-          "about": "The deck, by its id."
+          "about": "Deck ID."
         },
         "to": {
           "type": "text",

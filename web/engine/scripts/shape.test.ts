@@ -21,7 +21,7 @@ test("an old name is said with the one it has now", () => {
     [{ col: [{ text: "a" }], tap: [{ page: "b" }, { set: { picked: 1 } }] }, "set", "remember"],
   ];
   for (const [view, old, now] of cases)
-    expect(wrong({ col: [view] })).toContain(`has "${old}", which is called "${now}" now`);
+    expect(wrong({ col: [view] })).toContain(`uses "${old}". Replace it with "${now}"`);
   expect(
     wrong({
       col: [

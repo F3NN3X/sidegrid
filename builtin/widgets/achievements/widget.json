@@ -23,7 +23,7 @@
   ],
   "presets": [
     { "id": "blocks", "title": "Blocks", "settings": { "view": "blocks" } },
-    { "id": "squares", "title": "One square each", "settings": { "view": "squares" } }
+    { "id": "squares", "title": "Square per achievement", "settings": { "view": "squares" } }
   ],
   "pick": [{ "if": { "value": "set.view", "is": ["blocks", "squares"] }, "use": "blocks" }],
   "view": {
@@ -173,7 +173,7 @@
           "col": [
             { "text": "No achievements", "size": "M", "lines": 2, "align": "center" },
             {
-              "text": "It has none, or not everybody may see your game details on Steam",
+              "text": "Check Steam game privacy settings or choose a game with achievements",
               "style": "label",
               "lines": 3,
               "align": "center",
@@ -188,7 +188,7 @@
         {
           "col": [
             { "text": "No game yet", "size": "M", "lines": 2, "align": "center" },
-            { "text": "What you play on Steam shows here", "style": "label", "lines": 3, "align": "center", "drop": 1 }
+            { "text": "Play a game on Steam to see it here", "style": "label", "lines": 3, "align": "center", "drop": 1 }
           ],
           "gap": 4,
           "justify": "center",

@@ -25,7 +25,7 @@ export const PARTS: Partial<Record<Part, Kind>> = {
   row: { title: "List row", has: BOTH },
   "row-head": { title: "Row start", has: TEXT },
   chip: { title: "Chip", has: BOTH },
-  button: { title: "Key", has: BOTH },
+  button: { title: "Button", has: BOTH },
   toggle: { title: "Switch", has: BOX },
   fader: { title: "Slider", has: BOX },
   tab: { title: "Rail item", has: BOTH },

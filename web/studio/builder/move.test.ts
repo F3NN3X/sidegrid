@@ -120,7 +120,7 @@ it("keeps what is about each one of a list in that list, and each arrangement by
   };
   const widget = of({ col: [a, each] }, { layouts: { small: b } });
   const out = { at: "view/col/0", side: "after" } as const;
-  expect(whyNot(widget, "view/col/1/as/col/0", out)).toMatch(/each one/);
+  expect(whyNot(widget, "view/col/1/as/col/0", out)).toMatch(/list fields/);
   expect(whyNot(widget, "view/col/1/as/col/1", out)).toBeUndefined();
   expect(whyNot(widget, "view/col/1/as/col/2", out)).toBeUndefined();
   expect(whyNot(widget, "view/col/0", { at: "layouts/small", side: "after" })).toBeDefined();

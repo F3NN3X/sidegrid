@@ -45,7 +45,7 @@ const AGENTS = "sidegrid/agents";
 /** As many keys as a key can open. */
 const MOST_KEYS = 24;
 
-export const newKey = (page: string): RailKey => key("key", "Key", "star", { page });
+export const newKey = (page: string): RailKey => key("key", "Button", "star", { page });
 const muteAlerts = key("mute-alerts", "Mute alerts", "bell", { do: "screen.mute" });
 const lock = key("lock", "Lock", "lock", { do: "screen.lock" }, "screen.locked");
 /** What a rail with keys of one's own begins with, beside one to change: what works without anything connected. */

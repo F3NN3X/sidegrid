@@ -129,7 +129,7 @@ export function Arrangements({ work, arranged, isOnPage, shown, onShow }: Props)
       )}
       <Buttons>
         <Button icon="plus" disabled={full !== undefined} onClick={() => setAdding(true)}>
-          Add an arrangement
+          Add layout
         </Button>
       </Buttons>
       {full && <Full>{full}</Full>}

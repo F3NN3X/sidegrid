@@ -22,7 +22,7 @@ export function useMarket(): Market {
     const mine = ++last.current;
     setAsking(true);
     let told: WireMarket | undefined;
-    let say = "The server doesn't answer.";
+    let say = "Server not responding. Check that Sidegrid is running.";
     try {
       const answer = await ask(isNow ? "/api/market?now=true" : "/api/market");
       if (answer.ok) told = (await answer.json()) as WireMarket;

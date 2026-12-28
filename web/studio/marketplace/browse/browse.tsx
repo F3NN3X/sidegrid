@@ -70,7 +70,7 @@ export function Browse(props: Props) {
   const all = useMemo(() => found(listed, typed, sort, mine, ids), [listed, typed, sort, mine, ids]);
   const again = (
     <Button disabled={isAsking} onClick={onAgain}>
-      {isAsking ? "Asking Themely…" : "Look again"}
+      {isAsking ? "Connecting to Themely…" : "Check again"}
     </Button>
   );
 

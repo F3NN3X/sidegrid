@@ -41,7 +41,7 @@ export function wordsOf({ kind, say, port, program, folder }: Told): Words {
     case "folder":
       return {
         title: "Can't access the Sidegrid data folder",
-        what: `Everything of yours is in ${folder}. Windows says: ${say.split(`${folder}: `).pop()}`,
+        what: `Your data folder is ${folder}. Windows says: ${say.split(`${folder}: `).pop()}`,
         helps: "Check that the drive is connected and you have permission to open this folder.",
       };
     case "window":

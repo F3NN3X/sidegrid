@@ -46,7 +46,7 @@ export function Parts({ card, widget, setCard, box }: Props & { box: Box }) {
   const { parts, gone, hasList } = useRead(read);
   if (parts.length === 0 && gone.length === 0 && !hasList && overflow === undefined) return null;
   // One that isn't among them stays left out until the user takes it back.
-  const lost = gone.map((id) => ({ title: `${id} isn't there any more`, ids: [id], isShown: false }));
+  const lost = gone.map((id) => ({ title: `${id} unavailable`, ids: [id], isShown: false }));
   const show = (ids: readonly string[], isOn: boolean) =>
     setCard((now) => {
       const others = (now.hide ?? []).filter((one) => !ids.includes(one));

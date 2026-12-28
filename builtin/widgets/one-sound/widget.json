@@ -20,7 +20,7 @@
       "default": "fader",
       "options": [
         { "value": "fader", "title": "Fader" },
-        { "value": "key", "title": "Key" },
+        { "value": "key", "title": "Button" },
         { "value": "both", "title": "Fader and mute button" }
       ]
     },
@@ -55,15 +55,15 @@
     {
       "type": "choice",
       "id": "link",
-      "title": "The key",
-      "hint": "Leaves only this one on: a second touch gives the others back.",
+      "title": "Button action",
+      "hint": "Mutes other channels. Tap again to restore them.",
       "if": {
         "all": [{ "value": "set.of", "is": "channels" }, { "value": "set.view", "is": "key" }]
       },
       "default": "mute",
       "options": [
-        { "value": "mute", "title": "Mutes it" },
-        { "value": "solo", "title": "Leaves only this one on" }
+        { "value": "mute", "title": "Mute" },
+        { "value": "solo", "title": "Solo" }
       ]
     },
     {
@@ -170,13 +170,13 @@
     {
       "type": "choice",
       "id": "says",
-      "title": "The number shows",
+      "title": "Number display",
       "hint": "Live levels use dB with a maximum of 0. Apps show set volume instead.",
       "if": { "all": [{ "value": "set.view", "not": "key" }, "set.value"] },
       "default": "set",
       "options": [
-        { "value": "set", "title": "The volume that is set" },
-        { "value": "now", "title": "How loud it is now" }
+        { "value": "set", "title": "Set volume" },
+        { "value": "now", "title": "Live level" }
       ]
     },
     {
@@ -187,16 +187,16 @@
       "if": { "value": "set.view", "not": "key" },
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "round", "title": "Round knob" },
-        { "value": "cap", "title": "Flat knob, as on a mixer" },
+        { "value": "cap", "title": "Flat mixer knob" },
         { "value": "segments", "title": "LED cells" }
       ]
     },
     {
       "type": "switch",
       "id": "hollow",
-      "title": "Not filled up to the knob",
+      "title": "Unfilled fader track",
       "if": {
         "all": [
           { "value": "set.view", "not": "key" },
@@ -216,7 +216,7 @@
       "type": "number",
       "id": "blocks",
       "title": "Horizontal segments",
-      "hint": "0: as the theme has its bars.",
+      "hint": "Use 0 for the theme default.",
       "if": { "value": "set.view", "not": "key" },
       "step": 1,
       "min": 0,
@@ -225,7 +225,7 @@
     }
   ],
   "presets": [
-    { "id": "both", "title": "Fader and mute key", "settings": { "view": "both" } },
+    { "id": "both", "title": "Fader and mute button", "settings": { "view": "both" } },
     { "id": "mute", "title": "Mute button", "settings": { "view": "key" } },
     { "id": "solo", "title": "Solo", "settings": { "view": "key", "does": "solo" } },
     { "id": "outputs", "title": "Choose the output", "settings": { "view": "key", "does": "use" } },
@@ -312,7 +312,7 @@
         "if": { "all": [{ "value": "set.of", "is": "channels" }, "!set.channels"] }
       },
       {
-        "text": "That channel isn't there now",
+        "text": "Channel unavailable",
         "style": "label",
         "align": "center",
         "lines": 3,
@@ -761,7 +761,7 @@
           }
         },
         {
-          "text": "That channel isn't there now",
+          "text": "Channel unavailable",
           "style": "label",
           "align": "center",
           "lines": 3,
@@ -787,7 +787,7 @@
           "if": { "all": [{ "value": "set.of", "is": "channels" }, "!set.channels"] }
         },
         {
-          "text": "That channel isn't there now",
+          "text": "Channel unavailable",
           "style": "label",
           "align": "center",
           "lines": 3,
@@ -807,7 +807,7 @@
           "if": { "all": [{ "value": "set.of", "is": "mixes" }, "!set.mixes"] }
         },
         {
-          "text": "That mix isn't there now",
+          "text": "Mix unavailable",
           "style": "label",
           "align": "center",
           "lines": 3,
@@ -1206,7 +1206,7 @@
           }
         },
         {
-          "text": "That channel isn't there now",
+          "text": "Channel unavailable",
           "style": "label",
           "align": "center",
           "lines": 3,
@@ -1239,7 +1239,7 @@
           "if": { "all": [{ "value": "set.of", "is": "channels" }, "!set.channels"] }
         },
         {
-          "text": "That channel isn't there now",
+          "text": "Channel unavailable",
           "style": "label",
           "align": "center",
           "lines": 3,
@@ -1266,7 +1266,7 @@
           "if": { "all": [{ "value": "set.of", "is": "mixes" }, "!set.mixes"] }
         },
         {
-          "text": "That mix isn't there now",
+          "text": "Mix unavailable",
           "style": "label",
           "align": "center",
           "lines": 3,
@@ -2112,7 +2112,7 @@
                   }
                 },
                 {
-                  "text": "Only this is on",
+                  "text": "Solo active",
                   "style": "label",
                   "align": "center",
                   "if": { "value": "item.id", "is": "{up.id}" }
@@ -2125,7 +2125,7 @@
                   "drop": 3
                 },
                 {
-                  "text": "Leave only this on",
+                  "text": "Solo",
                   "style": "label",
                   "align": "center",
                   "if": { "value": "item.id", "not": "{up.id}" },
@@ -2155,7 +2155,7 @@
           "wide": 110,
           "fill": true,
           "grow": 1,
-          "empty": "That output isn't there now",
+          "empty": "Output unavailable",
           "if": {
             "all": [
               { "value": "set.of", "is": ["output", "pc"] },
@@ -2237,7 +2237,7 @@
               }
             },
             {
-              "text": "That channel isn't there now",
+              "text": "Channel unavailable",
               "style": "label",
               "align": "center",
               "lines": 2,
@@ -2245,7 +2245,7 @@
               "drop": 4
             },
             {
-              "text": "Only this is on",
+              "text": "Solo active",
               "style": "label",
               "align": "center",
               "if": {
@@ -2356,7 +2356,7 @@
               }
             },
             {
-              "text": "That channel isn't there now",
+              "text": "Channel unavailable",
               "style": "label",
               "align": "center",
               "lines": 2,
@@ -2364,7 +2364,7 @@
               "drop": 4
             },
             {
-              "text": "Only this is on",
+              "text": "Solo active",
               "style": "label",
               "align": "center",
               "if": {
@@ -2373,7 +2373,7 @@
               "drop": 2
             },
             {
-              "text": "Touch to give the others back",
+              "text": "Tap to restore other channels",
               "style": "label",
               "align": "center",
               "lines": 2,
@@ -2474,7 +2474,7 @@
               }
             },
             {
-              "text": "That channel isn't there now",
+              "text": "Channel unavailable",
               "style": "label",
               "align": "center",
               "lines": 2,
@@ -2482,7 +2482,7 @@
               "drop": 4
             },
             {
-              "text": "Only this is on",
+              "text": "Solo active",
               "style": "label",
               "align": "center",
               "if": {
@@ -2494,7 +2494,7 @@
               "drop": 2
             },
             {
-              "text": "Touch to give the others back",
+              "text": "Tap to restore other channels",
               "style": "label",
               "align": "center",
               "lines": 2,
@@ -2506,7 +2506,7 @@
               }
             },
             {
-              "text": "Leave only this on",
+              "text": "Solo",
               "style": "label",
               "align": "center",
               "if": {
@@ -2600,7 +2600,7 @@
               }
             },
             {
-              "text": "That channel isn't there now",
+              "text": "Channel unavailable",
               "style": "label",
               "align": "center",
               "lines": 2,
@@ -2608,7 +2608,7 @@
               "drop": 4
             },
             {
-              "text": "Only this is on",
+              "text": "Solo active",
               "style": "label",
               "align": "center",
               "if": {
@@ -2617,7 +2617,7 @@
               "drop": 2
             },
             {
-              "text": "Touch to give the others back",
+              "text": "Tap to restore other channels",
               "style": "label",
               "align": "center",
               "lines": 2,
@@ -2629,7 +2629,7 @@
               }
             },
             {
-              "text": "Leave only this on",
+              "text": "Solo",
               "style": "label",
               "align": "center",
               "if": {
@@ -2674,7 +2674,7 @@
           "wide": 60,
           "fill": true,
           "grow": 1,
-          "empty": "That output isn't there now",
+          "empty": "Output unavailable",
           "gap": 6,
           "limit": 4,
           "as": {

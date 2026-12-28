@@ -6,7 +6,7 @@ Connections that need attention appear first, followed by those providing data, 
 
 [Marketplace](studio:marketplace) packages add connection types. These cannot connect to this PC through localhost. After a failed sign-in, Sidegrid waits 30 minutes before retrying. Repeated failures extend the delay up to a day to avoid account lockouts. Updated credentials are tried immediately.
 
-Rust Panel and InfoPanel 2 stand at the top, under **Sensors of this PC**. Rust Panel needs nothing on this PC, and on another one only a code: see [Where the sensors come from](values.md#where-the-sensors-come-from).
+Rust Panel and InfoPanel 2 stand at the top, under **Sensors of this PC**. Rust Panel needs nothing on this PC, and on another one only a code: see [Sensor source](values.md#sensor-source).
 
 <!-- made: connections -->
 

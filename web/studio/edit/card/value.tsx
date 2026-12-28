@@ -61,7 +61,7 @@ export function ValueFields({ shown: { info, isNamed }, change = {}, onChange }:
       <NumberField value={change[key]} placeholder={placeholder} onValue={(next) => set(key, next, { as: key })} />
     </Line>
   );
-  const end = (bound: unknown) => (typeof bound === "number" ? String(bound) : "By itself");
+  const end = (bound: unknown) => (typeof bound === "number" ? String(bound) : "Automatic");
   return (
     <>
       {(isNamed || change.label !== undefined) && (
@@ -90,8 +90,8 @@ export function ValueFields({ shown: { info, isNamed }, change = {}, onChange }:
           onChange={({ target }) => set("decimals", target.value === USUAL ? undefined : Number(target.value))}
         />
       </Line>
-      {number("min", "Lowest", end(info.min))}
-      {number("max", "Highest", info.unit === "%" && info.max === undefined ? "100" : end(info.max))}
+      {number("min", "Minimum", end(info.min))}
+      {number("max", "Maximum", info.unit === "%" && info.max === undefined ? "100" : end(info.max))}
       <Line label="Colours" isTall onReset={back("levels")}>
         <LevelFields info={info} change={change} onChange={onChange} />
       </Line>
@@ -112,7 +112,7 @@ function LevelFields({ info, change, onChange }: { info: Info; change: ValueChan
         <Line key={key} label={title}>
           <NumberField
             value={levels?.[key]}
-            placeholder={levels ? "Never" : "By itself"}
+            placeholder={levels ? "Never" : "Automatic"}
             onValue={(next) => set(key, next, { as: key })}
           />
         </Line>

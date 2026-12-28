@@ -34,7 +34,7 @@
       "type": "list",
       "id": "channels",
       "title": "Your channels",
-      "hint": "Your own names and icons, and the order when only these are shown.",
+      "hint": "Custom names and icons. Sets order when only listed channels appear.",
       "key": "channel",
       "max": 24,
       "fields": [
@@ -51,13 +51,13 @@
           "type": "number",
           "id": "color",
           "title": "Colour",
-          "hint": "One of the theme's six colours, for its icon, its fader and its meter. 0 is none.",
+          "hint": "Theme colour for the icon, fader and meter. Use 0 for no colour.",
           "min": 0,
           "max": 6,
           "step": 1,
           "default": 0
         },
-        { "type": "text", "id": "note", "title": "Line under the name", "default": "", "max": 60 }
+        { "type": "text", "id": "note", "title": "Subtitle", "default": "", "max": 60 }
       ],
       "default": []
     },
@@ -65,7 +65,7 @@
       "type": "switch",
       "id": "others",
       "title": "Include unlisted items",
-      "hint": "Off: only yours, in your order. On: all of them, as they come.",
+      "hint": "When off, show only listed items in your order. When on, use the source order.",
       "if": "set.channels",
       "default": true
     },
@@ -74,15 +74,15 @@
       "type": "switch",
       "id": "faders",
       "title": "Faders",
-      "hint": "Off: the sound level takes their room.",
+      "hint": "When off, meters fill the space.",
       "default": true
     },
     { "type": "switch", "id": "value", "title": "Volume in percent", "default": true },
     {
       "type": "choice",
       "id": "says",
-      "title": "The number shows",
-      "hint": "How loud it is now is always in dB: 0 is as loud as sound gets. Apps don't say it, and show the volume.",
+      "title": "Number display",
+      "hint": "Live levels use dB with a maximum of 0. Apps show set volume instead.",
       "if": {
         "all": [
           "set.value",
@@ -93,15 +93,15 @@
       },
       "default": "set",
       "options": [
-        { "value": "set", "title": "The volume that is set" },
-        { "value": "now", "title": "How loud it is now" }
+        { "value": "set", "title": "Set volume" },
+        { "value": "now", "title": "Live level" }
       ]
     },
     {
       "type": "switch",
       "id": "mute",
-      "title": "Mute with a touch",
-      "hint": "The icon is the key.",
+      "title": "Tap to mute",
+      "hint": "Tap the icon.",
       "default": true
     },
     {
@@ -122,20 +122,20 @@
     {
       "type": "choice",
       "id": "surface",
-      "title": "Behind each",
+      "title": "Channel background",
       "default": "none",
       "options": [{ "value": "none", "title": "Nothing" }, { "value": "tile", "title": "A tile" }]
     },
     {
       "type": "choice",
       "id": "knob",
-      "title": "Style of the faders",
+      "title": "Fader style",
       "if": { "all": [{ "value": "set.view", "is": "strips" }, "set.faders"] },
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "round", "title": "Round knob" },
-        { "value": "cap", "title": "Flat knob, as on a mixer" },
+        { "value": "cap", "title": "Flat mixer knob" },
         { "value": "segments", "title": "LED cells" }
       ]
     },
@@ -144,7 +144,7 @@
       "id": "icons",
       "title": "Icons",
       "default": true,
-      "hint": "Off, with Mute with a touch on: every key has the same speaker on it."
+      "hint": "When off and Tap to mute is on, all buttons use a speaker icon."
     },
     {
       "type": "switch",
@@ -164,11 +164,11 @@
       },
       "default": false
     },
-    { "type": "switch", "id": "sub", "title": "Line under the name", "default": true },
+    { "type": "switch", "id": "sub", "title": "Subtitle", "default": true },
     {
       "type": "switch",
       "id": "badge",
-      "title": "Say whether it is live or muted",
+      "title": "Show live or muted status",
       "default": false
     },
     {
@@ -189,7 +189,7 @@
     {
       "type": "switch",
       "id": "hollow",
-      "title": "Not filled up to the knob",
+      "title": "Unfilled fader track",
       "if": {
         "all": [{ "value": "set.view", "is": "strips" }, { "value": "set.knob", "is": ["round", "cap"] }, "set.faders"]
       },
@@ -198,16 +198,16 @@
     {
       "type": "switch",
       "id": "numbers",
-      "title": "Numbers beside the faders",
-      "hint": "With these a channel needs to be wider.",
+      "title": "Fader labels",
+      "hint": "Labels require wider channels.",
       "if": { "all": [{ "value": "set.view", "is": "strips" }, "set.faders"] },
       "default": false
     },
     {
       "type": "number",
       "id": "wide",
-      "title": "Width of a channel",
-      "hint": "More makes an upright sound level wider, as far as its channel has room. It is also the least px a channel gets: those without room are counted below.",
+      "title": "Channel width",
+      "hint": "Sets minimum channel width in pixels. Wider channels allow wider vertical meters. Extra channels are counted below.",
       "if": { "value": "set.view", "is": "strips" },
       "step": 2,
       "min": 48,
@@ -217,8 +217,8 @@
     {
       "type": "number",
       "id": "blocks",
-      "title": "Cells of the faders",
-      "hint": "0: as the theme has its bars.",
+      "title": "Fader segments",
+      "hint": "Use 0 for the theme default.",
       "if": { "all": [{ "value": "set.view", "is": "rows" }, "set.faders"] },
       "step": 1,
       "min": 0,
@@ -228,7 +228,7 @@
     {
       "type": "choice",
       "id": "style",
-      "title": "Style of the meters",
+      "title": "Meter style",
       "if": {
         "all": [
           {
@@ -242,14 +242,14 @@
       },
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "segments", "title": "LED cells" }
       ]
     },
     {
       "type": "choice",
       "id": "coloring",
-      "title": "Colours of the meters",
+      "title": "Meter colours",
       "if": {
         "all": [
           {
@@ -263,9 +263,9 @@
       },
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "Amber and red from their dB on" },
+        { "value": "theme", "title": "Amber and red thresholds (dB)" },
         { "value": "one", "title": "One colour" },
-        { "value": "levels", "title": "Gradient: good, warning, wrong" },
+        { "value": "levels", "title": "Gradient · normal, warning, danger" },
         { "value": "ramp", "title": "Gradient: your three colours" },
         { "value": "thermal", "title": "Gradient: thermal" },
         { "value": "viridis", "title": "Gradient: viridis" },
@@ -278,7 +278,7 @@
     {
       "type": "number",
       "id": "amber",
-      "title": "Amber from",
+      "title": "Amber threshold",
       "if": {
         "all": [
           {
@@ -299,7 +299,7 @@
     {
       "type": "number",
       "id": "red",
-      "title": "Red from",
+      "title": "Red threshold",
       "if": {
         "all": [
           {
@@ -320,7 +320,7 @@
     {
       "type": "switch",
       "id": "axis",
-      "title": "Numbers on the meters",
+      "title": "Meter labels",
       "if": {
         "all": [
           {
@@ -337,8 +337,8 @@
     {
       "type": "switch",
       "id": "clip",
-      "title": "Light when it is too loud",
-      "hint": "Red for ten seconds after the sound was as loud as it gets.",
+      "title": "Peak indicator",
+      "hint": "Stays red for ten seconds after a maximum-level peak.",
       "if": {
         "all": [
           {
@@ -355,7 +355,7 @@
     {
       "type": "choice",
       "id": "response",
-      "title": "Meter follows",
+      "title": "Meter response",
       "if": {
         "all": [
           {
@@ -369,16 +369,16 @@
       },
       "default": "quick",
       "options": [
-        { "value": "quick", "title": "Quick, as on a mixer" },
-        { "value": "smooth", "title": "Slow, as a needle" },
-        { "value": "instant", "title": "At once" }
+        { "value": "quick", "title": "Fast" },
+        { "value": "smooth", "title": "Slow" },
+        { "value": "instant", "title": "Instant" }
       ]
     },
     {
       "type": "number",
       "id": "linger",
-      "title": "Loudest stays",
-      "hint": "A line where it was loudest. 0: no line.",
+      "title": "Peak hold",
+      "hint": "Hold a line at the peak level. Set to 0 to hide it.",
       "if": {
         "all": [
           {
@@ -399,7 +399,7 @@
     {
       "type": "number",
       "id": "floor",
-      "title": "Meter from",
+      "title": "Meter minimum",
       "if": {
         "all": [
           {
@@ -419,7 +419,7 @@
     {
       "type": "number",
       "id": "top",
-      "title": "Meter up to",
+      "title": "Meter maximum",
       "if": {
         "all": [
           {
@@ -454,7 +454,7 @@
       "default": "even",
       "options": [
         { "value": "even", "title": "Even" },
-        { "value": "console", "title": "More room for loud sound" }
+        { "value": "console", "title": "Expand louder levels" }
       ]
     }
   ],
@@ -500,7 +500,7 @@
         "wide": 285,
         "gap": 10,
         "where": "audio.channels.{item.channel}.id",
-        "empty": "None of those you listed is there",
+        "empty": "Selected channels unavailable",
         "if": { "all": ["set.channels", "!set.others"] },
         "as": {
           "row": [
@@ -1264,7 +1264,7 @@
           "gap": 10,
           "grow": 1,
           "where": "audio.channels.{item.channel}.id",
-          "empty": "None of those you listed is there",
+          "empty": "Selected channels unavailable",
           "if": { "all": ["set.channels", "!set.others"] },
           "as": {
             "col": [
@@ -1721,7 +1721,7 @@
           "wide": "set.wide",
           "gap": 10,
           "grow": 1,
-          "empty": "Nothing with a volume",
+          "empty": "No audio controls available",
           "if": { "any": ["!set.channels", "set.others"] },
           "as": {
             "col": [

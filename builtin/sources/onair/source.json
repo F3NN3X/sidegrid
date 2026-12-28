@@ -47,7 +47,7 @@
       "type": "time"
     },
     "onair.auto.bitrate": {
-      "label": "Stream speed",
+      "label": "Stream bitrate",
       "unit": "bit/s",
       "min": 0,
       "max": "auto",
@@ -58,7 +58,7 @@
       "unit": "fps"
     },
     "onair.auto.dropped": {
-      "label": "Frames lost",
+      "label": "Dropped frames",
       "unit": "%",
       "min": 0,
       "max": 100,
@@ -372,7 +372,7 @@
       }
     },
     "onair.pause": {
-      "title": "Pause or go on recording",
+      "title": "Pause or resume recording",
       "with": {
         "program": {
           "type": "text",

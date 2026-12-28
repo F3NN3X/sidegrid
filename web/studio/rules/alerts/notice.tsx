@@ -270,7 +270,7 @@ interface FieldsProps extends Pick<ProgramsProps, "waiting"> {
 /** Which notifications it is about. */
 export function NoticeFields({ alert, waiting, onChange }: FieldsProps) {
   return (
-    <div className={alerts.fields} data-help="alerts/a-notification-of-windows">
+    <div className={alerts.fields} data-help="alerts/windows-notifications">
       <Line isTall label="Notifications from">
         <Programs {...{ alert, waiting, onChange }} />
       </Line>

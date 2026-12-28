@@ -55,7 +55,7 @@ export function NoneOwn({ own, account, market, isAsking, onSignIn }: Props) {
     );
   if (!ids)
     return isAsking ? (
-      <Empty icon={icon} title="Asking Themely…" />
+      <Empty icon={icon} title="Connecting to Themely…" />
     ) : (
       <Empty icon="alert" title={`Can't load ${are} from Themely`}>
         <p>Try again later. Installed packages still work.</p>
@@ -70,11 +70,11 @@ export function NoneOwn({ own, account, market, isAsking, onSignIn }: Props) {
   if (!market.packages.some(({ id }) => ids.includes(id)))
     return (
       <Empty icon={icon} title={gone}>
-        <p>What was withdrawn, or isn't public any more, isn't shown. What is installed goes on as it is.</p>
+        <p>Withdrawn and private packages aren't shown. Installed packages still work.</p>
       </Empty>
     );
   return (
-    <Empty icon={icon} title={`Nothing of this kind among ${are}`}>
+    <Empty icon={icon} title={`No packages of this type in ${are}`}>
       <Button onClick={() => go("marketplace")}>Show all types</Button>
     </Empty>
   );

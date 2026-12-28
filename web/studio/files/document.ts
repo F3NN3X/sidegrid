@@ -67,7 +67,7 @@ const SAY: Record<About, string> = {
   moved: "The original position was taken. Check the restored item's position and move it if needed.",
   dropped: "The item was removed elsewhere. Your edit was lost.",
   old: "Unsaved changes found. Review them before restoring because they may be out of date.",
-  kept: "Not all of it could be put back: part of this was changed since, by somebody else or by an update of Sidegrid. The unsaved work is kept until you drop it.",
+  kept: "Some changes couldn't be restored because this was changed elsewhere or by an update. They're kept until you discard them.",
   copy: "The file changed during saving. A copy of the manual edits is next to it.",
 };
 

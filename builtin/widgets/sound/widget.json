@@ -23,7 +23,7 @@
       "title": "Style",
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "bars", "title": "Bars" },
         { "value": "segments", "title": "Segments" },
         { "value": "dots", "title": "Dots" },
@@ -32,7 +32,7 @@
         { "value": "wave", "title": "Waves" },
         { "value": "radial", "title": "Round" },
         { "value": "blob", "title": "Blob" },
-        { "value": "scroll", "title": "The last seconds" }
+        { "value": "scroll", "title": "Recent audio" }
       ]
     },
     {
@@ -42,9 +42,9 @@
       "if": { "value": "set.style", "is": ["theme", "bars", "mirror", "radial", "scroll"] },
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "square", "title": "Square" },
-        { "value": "round", "title": "Round where it grows" },
+        { "value": "round", "title": "Rounded tip" },
         { "value": "pill", "title": "Round at both ends" }
       ]
     },
@@ -52,15 +52,15 @@
       "type": "choice",
       "id": "coloring",
       "title": "Colours",
-      "hint": "Your own: under Look of the card give What stands out, Second line and Third line another colour.",
+      "hint": "For custom colours, open Card appearance and change Accent, Second line and Third line.",
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "one", "title": "One colour" },
         { "value": "across", "title": "Gradient, left to right" },
-        { "value": "up", "title": "Gradient, from the foot up" },
+        { "value": "up", "title": "Gradient, bottom to top" },
         { "value": "round", "title": "Gradient, from the middle" },
-        { "value": "levels", "title": "By loudness: good, warning, wrong" },
+        { "value": "levels", "title": "By level · normal, warning, danger" },
         { "value": "ramp", "title": "By loudness: your three colours" },
         { "value": "thermal", "title": "By loudness: thermal" },
         { "value": "viridis", "title": "By loudness: viridis" },
@@ -74,7 +74,7 @@
       "type": "choice",
       "id": "devices",
       "title": "Outputs",
-      "hint": "None chosen: the one that plays. At most four, one below the other.",
+      "hint": "Leave blank for the active output. Stack up to four outputs.",
       "many": true,
       "from": "audio.outputs",
       "default": [],
@@ -92,7 +92,7 @@
       "type": "number",
       "id": "bands",
       "title": "Bars",
-      "hint": "0: as many as there is room for.",
+      "hint": "0 fits as many as possible.",
       "step": 1,
       "min": 0,
       "max": 64,
@@ -109,7 +109,7 @@
     {
       "type": "switch",
       "id": "marks",
-      "title": "Marks where it was loudest",
+      "title": "Peak markers",
       "default": true,
       "if": { "value": "set.style", "is": ["theme", "bars", "segments", "dots", "mirror", "line"] }
     },
@@ -136,7 +136,7 @@
       "if": { "value": "set.style", "is": ["theme", "bars", "segments", "dots", "mirror", "radial", "scroll"] },
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "none", "title": "None" },
         { "value": "narrow", "title": "Narrow" },
         { "value": "medium", "title": "Medium" },
@@ -157,7 +157,7 @@
       "if": { "value": "set.style", "is": ["line", "wave"] },
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "thin", "title": "Thin" },
         { "value": "medium", "title": "Medium" },
         { "value": "thick", "title": "Thick" }
@@ -181,7 +181,7 @@
       "title": "Glow",
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "none", "title": "None" },
         { "value": "soft", "title": "Soft" },
         { "value": "strong", "title": "Strong" }
@@ -241,14 +241,14 @@
       "default": false
     },
     { "type": "number", "id": "gain", "title": "Sensitivity", "step": 0.1, "min": 0.1, "max": 4, "default": 1 },
-    { "type": "switch", "id": "boost", "title": "Make quiet sound larger", "default": true },
-    { "type": "number", "id": "floor", "title": "Bars from", "unit": "dB", "min": -70, "max": -30, "default": -60 },
-    { "type": "number", "id": "top", "title": "Bars up to", "unit": "dB", "min": -30, "max": 0, "default": -12 },
+    { "type": "switch", "id": "boost", "title": "Amplify quiet sounds", "default": true },
+    { "type": "number", "id": "floor", "title": "Bar minimum", "unit": "dB", "min": -70, "max": -30, "default": -60 },
+    { "type": "number", "id": "top", "title": "Bar maximum", "unit": "dB", "min": -30, "max": 0, "default": -12 },
     {
       "type": "number",
       "id": "tilt",
-      "title": "Lift high pitches",
-      "hint": "dB for each octave. Music looks even with 3.",
+      "title": "Boost high frequencies",
+      "hint": "Gain per octave in dB. Try 3 for music.",
       "step": 0.5,
       "unit": "dB",
       "min": 0,
@@ -258,7 +258,7 @@
     {
       "type": "number",
       "id": "rise",
-      "title": "Time to rise",
+      "title": "Rise time",
       "step": 0.01,
       "unit": "s",
       "min": 0,
@@ -268,7 +268,7 @@
     {
       "type": "number",
       "id": "fall",
-      "title": "Time to fall",
+      "title": "Fall time",
       "step": 0.05,
       "unit": "s",
       "min": 0,
@@ -419,7 +419,7 @@
         "fill": true,
         "overflow": "cut",
         "gap": 6,
-        "empty": "That output isn't there now",
+        "empty": "Output unavailable",
         "grow": 1,
         "if": { "all": ["set.devices", "!set.microphone"] },
         "as": {
@@ -659,7 +659,7 @@
           "fill": true,
           "overflow": "cut",
           "gap": 12,
-          "empty": "That output isn't there now",
+          "empty": "Output unavailable",
           "grow": 1,
           "if": { "all": ["set.devices", "!set.microphone"] },
           "as": {

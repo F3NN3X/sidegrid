@@ -218,7 +218,7 @@ function Unknown({ ids, setCard }: { ids: string[]; setCard: SetCard }) {
     <Group>
       <Note>
         <p>{`This widget doesn't know ${ids.map((id) => `“${id}”`).join(", ")}. It can be of another version, and is kept.`}</p>
-        <Button onClick={drop}>Take it away</Button>
+        <Button onClick={drop}>Remove</Button>
       </Note>
     </Group>
   );
@@ -274,7 +274,7 @@ function Heading({ card, widget, setCard, box }: HeadingProps) {
       <Line isWide label="Icon" onReset={icon === undefined ? undefined : back("icon")}>
         <IconChoice
           value={icon ?? ""}
-          none="The widget's own"
+          none="Widget default"
           letters={title || widget?.title || ""}
           onValue={(next, isTyped) =>
             setCard((now) => put(now, "icon", next || undefined), { as: isTyped ? "icon" : undefined, isTyped })

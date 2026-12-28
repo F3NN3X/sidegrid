@@ -45,7 +45,7 @@ export function useAccount(): Account {
 
   const get = useCallback(async (path: string, method = "GET") => {
     const mine = ++count.current;
-    let why = "The server doesn't answer.";
+    let why = "Server not responding. Check that Sidegrid is running.";
     try {
       const answer = await ask(`/api/market-account${path}`, { method });
       if (answer.ok) {

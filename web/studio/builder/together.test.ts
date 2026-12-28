@@ -87,7 +87,7 @@ it("gives the first screen its choice back when the second can't be saved", asyn
 
 it("gives both back when the widget can't be saved", async () => {
   servers["widgets/one"].refuses = () => true;
-  expect(await done().answer).toMatch(/^The widget can't be saved, so nothing is done\. /);
+  expect(await done().answer).toMatch(/^Couldn't save widget\. No changes applied\. /);
   expect(saved()).toEqual(AS_IT_WAS);
 });
 
@@ -174,7 +174,7 @@ it("undoes a step like any other change, and puts it back when it can't be", asy
     },
   };
   servers["widgets/one"].refuses = () => true;
-  expect(await done(undo).answer).toMatch(/^The widget can't be saved/);
+  expect(await done(undo).answer).toMatch(/^Couldn't save widget/);
   expect(one.state().doc).toEqual({ ...widget, ...more });
   expect(chosen(servers["screens/desk"].doc)).toEqual({ new: "b" });
   servers["widgets/one"].refuses = () => false;

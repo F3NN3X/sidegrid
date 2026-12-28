@@ -8,10 +8,10 @@ Each service sees your IP address. Most also receive the Sidegrid name, version 
 
 | What | When | To where | What is in it | To switch it off |
 | --- | --- | --- | --- | --- |
-| Look for a new version of Sidegrid | Shortly after it starts, and once a day | `sidegrid.themely.dev` and `github.com`, both | A request for the list of versions. Nothing about you or your PC | **Look for updates**, in [Settings › Updates](settings:updates) |
-| Fetch a new version | When you install it, or by itself with **Fetch them in the background** | The same two, and the file servers of GitHub | A request for the file | **Fetch them in the background** is off unless you switch it on |
+| Check for a new version of Sidegrid | Shortly after startup, and daily | `sidegrid.themely.dev` and `github.com`, both | A request for the version list. Nothing about you or your PC | **Check for updates**, in [Settings › Updates](settings:updates) |
+| Download a new version | When you install it, or automatically with **Download updates in the background** | The same two, and GitHub's file servers | A request for the file | **Download updates in the background** is off unless you turn it on |
 | Ask Themely for its list of packages | While a package from Themely is installed: two minutes after it starts, then every six hours, or half an hour after it couldn't be reached | `themely.dev` | A request for the whole list. When a package has to be signed anew, which one it is | It stops when you remove the last package from Themely |
-| Update packages from Themely | With that list | `themely.dev` | Which package it is, and your sign-in when the package costs something | **Update packages by themselves**, in [Settings › Updates](settings:updates) |
+| Update packages from Themely | With that list | `themely.dev` | Which package it is, and your sign-in when the package costs something | **Update packages automatically**, in [Settings › Updates](settings:updates) |
 | Read the sensors | All the time | Rust Panel, on this PC at `127.0.0.1:39210`, or what answers in the same way at `127.0.0.1:3921`, or at the address you gave | A request for the readings. To the address you gave also the key that Rust Panel there gave Sidegrid, and once the code for it, with the name of your PC | It stays on this PC unless you give another address |
 | Read the sensors of InfoPanel 2 | Once a second, when it is connected and is the one that is read | InfoPanel 2, on this PC only | A request for the readings, with the key it gave Sidegrid | Remove InfoPanel 2 under [Data sources](studio:sources) |
 
@@ -19,11 +19,11 @@ Each service sees your IP address. Most also receive the Sidegrid name, version 
 
 [Themely](packages.md) is asked when you open the Marketplace, install from it or bring a package as a file, which it may know. It is asked by itself only as above.
 
-- **Pictures** of packages are fetched by your PC when you look at them, from `themely.dev` and `storage.themely.dev`, and kept for a day. Themely hears which package it is.
-- **Try it, Install and Update** fetch the package. Themely hears which one. A package you try is fetched without your sign-in.
+- **Pictures** of packages are downloaded by your PC when you view them, from `themely.dev` and `storage.themely.dev`, and kept for a day. Themely learns which package it is.
+- **Preview, Install and Update** download the package. Themely learns which one. A preview download doesn't use your sign-in.
 - **Buy on Themely** opens its page in your browser. Sidegrid sees no card and no password.
 - **Sign in** requests a code from `themely.dev`. Enter it there to allow downloads and access to purchases, favourites and download history. Sidegrid sends credentials only to Themely for these checks, installations and updates that require them. Installs appear in download history. Free updates need no sign-in.
-- **Sign out**, in your account in the Marketplace, forgets the sign-in on this PC. To end it at Themely too, do that in your account there.
+- **Sign out**, in your Marketplace account, removes the sign-in from this PC. To revoke it on Themely too, use your account there.
 
 ## Pictures, web pages and fonts
 
@@ -31,7 +31,7 @@ Each service sees your IP address. Most also receive the Sidegrid name, version 
 | --- | --- | --- | --- | --- |
 | A picture from the internet on a screen | While a screen shows it, asked again after an hour | The server in the address, by `https` | The address. It is told the name Sidegrid, not the version | Choose a picture from your library, or take it off |
 | The **Web page** widget | While it can be seen, and again as often as you set | The site you gave. Each display loads it itself, so the site sees that device | The address, with what you put into it from the widget's settings. A YouTube video comes from `www.youtube-nocookie.com`, which also hears the address of the display's page, such as `http://127.0.0.1:3922` | Take the widget off |
-| A font from Google | Once, when you press **Get it from Google** | `fonts.googleapis.com` and `fonts.gstatic.com` | The name of the font and its weights | Use another font |
+| A font from Google | Once, when you select **Download from Google** | `fonts.googleapis.com` and `fonts.gstatic.com` | The font name and weights | Use another font |
 
 A screen or a widget that somebody else made can name such a picture or page. Its server then sees your internet address. A web page can fetch whatever it likes, from whoever it likes.
 
@@ -76,9 +76,9 @@ Network access accepts devices with private addresses, including supported VPNs 
 
 - A **display** receives its screen contents and [alerts](alerts.md#who-sees-it), including private text. CPU and memory alerts outside the island include the name of the busiest app. The full app list goes only to displays that show it.
 - A **remote** is told names of displays, pages, screens and alerts, and reads values only when you let it: see [Remotes](remotes.md).
-- A **PC that may edit** gets your screens, widgets, themes and library: see [Edit from another PC](displays.md#edit-from-another-pc).
+- A **PC with editing access** gets your screens, widgets, themes and library: see [Edit from another PC](displays.md#edit-from-another-pc).
 
-Switch **Let other devices connect** off, or press **Send away** beside one.
+Turn off **Let other devices connect**, or unpair a device or remote, or revoke a PC's access.
 
 ## Proxies
 
@@ -96,7 +96,7 @@ Sidegrid sends none, and nothing when it stops by itself. You can [make a report
 
 ## What stays on this PC
 
-Everything of yours is in `%LOCALAPPDATA%\dev.themely.sidegrid\v2`.
+Your data folder is `%LOCALAPPDATA%\dev.themely.sidegrid\v2`.
 
 | What | Sealed |
 | --- | --- |
@@ -110,4 +110,4 @@ Everything of yours is in `%LOCALAPPDATA%\dev.themely.sidegrid\v2`.
 | Backups, without passwords and keys | No |
 | Pictures and lists fetched from the internet | No |
 
-With **Start with Windows** on, Windows keeps a line that starts Sidegrid. With the **sidegrid command** on, a folder of its own is on your PATH.
+With **Start with Windows** on, Windows keeps an entry that starts Sidegrid. With **Enable the sidegrid command** on, a folder of its own is on your PATH.

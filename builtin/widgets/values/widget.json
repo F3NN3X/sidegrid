@@ -45,7 +45,7 @@
     {
       "type": "number",
       "id": "limit",
-      "title": "At most",
+      "title": "Maximum",
       "hint": "0 shows all of them.",
       "min": 0,
       "max": 60,
@@ -54,7 +54,7 @@
     {
       "type": "number",
       "id": "minutes",
-      "title": "Minutes in the graph",
+      "title": "Graph duration (minutes)",
       "min": 1,
       "max": 1440,
       "default": 5,

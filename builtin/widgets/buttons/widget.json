@@ -8,7 +8,7 @@
     {
       "type": "list",
       "id": "buttons",
-      "title": "Keys",
+      "title": "Buttons",
       "max": 60,
       "fields": [
         { "type": "text", "id": "title", "title": "Name", "default": "" },
@@ -36,7 +36,7 @@
         {
           "type": "choice",
           "id": "obs",
-          "title": "OBS key",
+          "title": "OBS button",
           "hint": "Reflects OBS status. Choose the action under On tap.",
           "default": "",
           "options": [
@@ -349,7 +349,7 @@
               "drop": 1
             },
             {
-              "text": "This scene is not there now",
+              "text": "Scene unavailable",
               "style": "label",
               "size": "XS",
               "align": "center",

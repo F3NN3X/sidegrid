@@ -42,7 +42,7 @@ export const onlySays = (base: Source, { around, pages, open, say }: Given): Sou
     if (screen !== undefined)
       say(`On a display: open the screen ${around().screens.get(screen)?.doc?.title ?? screen}`);
     if (page === undefined) return DONE;
-    if (!pages().some(({ id }) => id === page)) return { isDone: false, why: "This page isn't there." };
+    if (!pages().some(({ id }) => id === page)) return { isDone: false, why: "Page unavailable." };
     open(page);
     return DONE;
   },

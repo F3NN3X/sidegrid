@@ -168,7 +168,7 @@ export class EffectsOf {
         events: this.#read?.cards.map(({ id }) => this.#arrives(id, id)),
       }),
       stopped: ({ name }, why) => say(`The effect "${name}" was stopped: ${why}.`),
-      rests: ({ name }, why, minutes) => say(`Effect "${name}" paused for ${minutes} minutes. ${why}.`),
+      rests: ({ name }, why, minutes) => say(`Effect "${name}" paused for ${minutes} minutes: ${why}.`),
       failed: (why) => say(`The effects can't run here: ${why}.`),
     });
     onFrames(() => this.#run?.tell({ least: frameTime() }), signal);

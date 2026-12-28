@@ -25,8 +25,8 @@ it("says of an address on the user's own network what the settings of now say", 
   put([]);
   stop();
   put(["http://nas.lan:8080/"]);
-  expect(said.slice(2)).toEqual([undefined, { why: expect.stringContaining("settings.json") }]);
-  expect(frame("youtube")).toEqual({ why: expect.stringContaining("isn't a web address") });
+  expect(said.slice(2)).toEqual([undefined, { why: expect.stringContaining("Settings › Network") }]);
+  expect(frame("youtube")).toEqual({ why: expect.stringContaining("Enter a valid URL") });
   now = { is: "missing" };
   expect(frame(nas)).toEqual({ why: expect.any(String) });
 });

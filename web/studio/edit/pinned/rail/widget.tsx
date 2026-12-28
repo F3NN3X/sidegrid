@@ -50,8 +50,8 @@ export function WidgetFields(props: { edit: Editing; item: RailWidget; setOne: S
         chosen={item.settings as Chosen | undefined}
         onChange={setSettings}
       />
-      <Does item={item} on="tap" label="When tapped" none="What the widget does by itself." setOne={setOne} />
-      <Does item={item} on="hold" label="When held" none="Nothing more." setOne={setOne} />
+      <Does item={item} on="tap" label="On tap" none="Default widget action." setOne={setOne} />
+      <Does item={item} on="hold" label="On hold" none="Nothing more." setOne={setOne} />
     </FormProvider>
   );
 }

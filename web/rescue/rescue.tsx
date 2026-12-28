@@ -157,7 +157,7 @@ const Page = ({ children }: { children: ReactNode }) => (
   <div className={styles.window}>
     <Line>
       <div className={top.own}>
-        <h1>What is wrong</h1>
+        <h1>Troubleshoot Sidegrid</h1>
       </div>
     </Line>
     <main className={styles.page}>
@@ -334,10 +334,10 @@ function Log() {
   }, [look]);
   return (
     <section className={styles.part}>
-      <h3>The log</h3>
+      <h3>Log</h3>
       <Buttons>
         <Segments label="Log source" options={LOGS} value={which} onValue={setWhich} />
-        <Button onClick={() => openFolder("logs")}>Show the folder</Button>
+        <Button onClick={() => openFolder("logs")}>Open folder</Button>
       </Buttons>
       {lines && (
         // biome-ignore lint/a11y/noNoninteractiveTabindex: it is scrolled with the keys.

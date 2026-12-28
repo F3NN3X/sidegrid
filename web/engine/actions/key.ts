@@ -161,7 +161,7 @@ export class Key implements Touched {
     if (isGone()) return;
     this.#marks.clear();
     if (went.asks) this.#wait({ ...deed, run: went.again ?? deed.run }, went.asks);
-    else if (!went.isDone) this.#marks.show("failed", { say: went.why ?? "This wasn't done." });
+    else if (!went.isDone) this.#marks.show("failed", { say: went.why ?? "Action failed. Check the connection." });
     else if (deed.isSent) this.#marks.show("done");
   }
 
@@ -173,7 +173,7 @@ export class Key implements Touched {
       const { isDone, why } = await send(command, last);
       const isPress = command.finger === undefined || command.finger === "down";
       if (!isDone && isPress && !this.#isOver && turn === this.#turn)
-        this.#marks.show("failed", { say: why ?? "This wasn't done." });
+        this.#marks.show("failed", { say: why ?? "Action failed. Check the connection." });
       return isDone;
     };
     const down = () => {

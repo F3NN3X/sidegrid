@@ -44,7 +44,7 @@ export function Where({ edit, id }: { edit: Editing; id: string }) {
       { ...edit, screen: { ...screen, pinned: screen.pinned?.map((one) => (one === item ? next : one)) } },
       next,
     );
-    if (why) say(`${why}, so this stays as it is.`);
+    if (why) say(`${why}. Nothing changed.`);
   };
   const onPages = (next: readonly string[] | undefined) =>
     change(setPages(id, next), put(item, "pages", next as Pinned["pages"]));

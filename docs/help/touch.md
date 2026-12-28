@@ -5,21 +5,21 @@ Most touchscreens work without any set-up: Windows, or the tablet that the displ
 ## Set it up
 
 1. Open the display, so its page is shown on the panel.
-2. Press the display under [Screens](studio:screens), and then **Set up touch** on the right. For a display you just added, the button is at the top there.
-3. Do what the panel says. The studio says the same in the same words.
+2. Select the display under [Screens](studio:screens), then **Set up touch** on the right. For a new display, the button is at the top.
+3. Follow the instructions on the panel. Studio shows the same.
 
-You can close the set-up at any time. It goes on where you were, as long as the touchscreen is plugged in. **Back** goes to the question before, as far as "Does it work already?".
+You can close setup at any time and resume, as long as the touchscreen stays plugged in. **Back** returns to the previous step, as far as **Test touch**.
 
-Only one window of the studio sets up a display at a time. A second one says so, and does it only when you press **Go on here**.
+Only one Studio window can set up a display at a time. A second one says so, and takes over only when you select **Continue here**.
 
 | Step | What happens |
 | --- | --- |
-| Does it work already? | You touch a circle. When that gets through, there is nothing to set up. Otherwise press **Nothing happens** |
-| Which touchscreen | Only when it isn't clear which one it is. Unplug the USB cable of the touchscreen for a moment: the one that goes from the list is it. Plug it in again, and choose it |
-| Its driver | Only while Windows has the touchscreen. See below |
+| Test touch | Touch a circle. If it registers, no setup is needed. Otherwise select **Nothing happens** |
+| Select touchscreen | Only when it isn't clear which one it is. Unplug its USB cable briefly: the one that disappears from the list is it. Plug it in again and choose it |
+| Driver | Only while Windows manages the touchscreen. See below |
 | Touch two circles | Shows whether the touchscreen is turned or mirrored |
-| Touch four circles | Shows exactly where a touch is. **Without these circles** goes on without them |
-| Try it | You press a button on the panel |
+| Touch four circles | Calibrates where touches land. **Skip calibration** goes on without |
+| Try it | Press a button on the panel |
 
 With several touchscreens, Sidegrid reads all of them at once until you touch the circle. It goes on with the one you touched, and lets the others go. A touchscreen that another display has is never among them.
 
@@ -27,17 +27,17 @@ When the display isn't open, the set-up says so, with a button that opens it: **
 
 ## All touchscreens in one place
 
-[Settings › Touch](settings:touch) lists USB touchscreens, ports, IDs, drivers and assigned displays, including displays with disconnected touchscreens. Set up a device, remove its assignment or [restore the Windows driver](#give-it-back-to-windows).
+[Settings › Touch](settings:touch) lists USB touchscreens, ports, IDs, drivers and assigned displays, including displays with disconnected touchscreens. Set up a device, remove its assignment or [restore the Windows driver](#restore-the-windows-driver).
 
 Turn off **Read touchscreens over USB** to pause USB touch on all displays without warnings. Settings stay saved. Turn it back on to resume automatically.
 
-## By hand
+## Manual adjustment
 
-When you know better than the circles how the touchscreen lies, press the display, and open **By hand** under **Touch** on the right. It is there once a display has a touchscreen that Sidegrid reads.
+To adjust the orientation yourself, select the display and open **Manual adjustment** under **Touch** on the right. It is available once the display has a touchscreen that Sidegrid reads.
 
-- **Turned**, **Left and right are swapped** and **Top and bottom are swapped** count at once. The four circles were touched as it lay before, so a change here forgets them. **Undo** brings them back, until you go elsewhere.
-- **Only the four circles** has you touch those again, and leaves out the other steps. What you had stays until the last step is done. At the end it says to how many px the four touches fit each other: a small number is good.
-- **Forget the four circles** leaves only how it is turned and swapped.
+- **Rotation**, **Mirror horizontally** and **Mirror vertically** apply at once. A change clears calibration. **Undo** restores it until you leave.
+- **Four-point calibration only** repeats the four circles and skips the other steps. The old calibration stays until the last step. The result shows the fit in px: smaller is better.
+- **Clear calibration** keeps only rotation and mirroring.
 
 ## Use the touchscreen of another display
 
@@ -45,7 +45,7 @@ One display can use each touchscreen. In **Select touchscreen**, choose **Reassi
 
 ## Take it off a display
 
-Select the display, then **Remove touch setup** and confirm. This removes the assignment but keeps the driver. Windows still won't receive touches. To use touch in Windows, [restore the Windows driver](#give-it-back-to-windows).
+Select the display, then **Remove touch setup** and confirm. This removes the assignment but keeps the driver. Windows still won't receive touches. To use touch in Windows, [restore the Windows driver](#restore-the-windows-driver).
 
 ## In Rust Panel
 
@@ -79,7 +79,7 @@ If Zadig lists the same ID several times, check whether setup identifies a compo
 - If an input device such as a keyboard or mouse gets the driver during setup, use the recovery button to restore Windows control. You can reopen setup later. If the mouse stops working, press `Tab` to reach the button and `Enter` to activate it.
 - For other devices or changes made outside setup, open Windows **Device Manager** › **Universal Serial Bus devices**. Check the affected device, choose **Uninstall device** and select the option to remove its driver. Disconnect and reconnect the device.
 
-## Give it back to Windows
+## Restore the Windows driver
 
 Select the display and choose **Restore Windows driver**. For unassigned devices, use [Settings › Touch](settings:touch). Sidegrid offers this only for previously identified or configured touchscreens because other WinUSB devices can look identical. Use the desktop app.
 
@@ -89,7 +89,7 @@ Select the display and choose **Restore Windows driver**. For unassigned devices
 
 Driver changes usually finish in a minute. Sidegrid stops waiting after three minutes, but Windows may still be working. Restart if prompted, then select **Remove touch setup**.
 
-If you answer **No**, nothing is changed, and Sidegrid goes on reading the touchscreen. Press **Ask again** when you want it after all.
+If you answer **No**, nothing changes and Sidegrid keeps reading the touchscreen. Select **Retry** when you want to restore the driver.
 
 With two touchscreens of the same kind, unplug the other one first: Windows has one driver for both.
 
@@ -97,13 +97,13 @@ With two touchscreens of the same kind, unplug the other one first: Windows has 
 
 In [Screens](studio:screens), select the touch status on a display card for details. If the touchscreen disconnects or stops responding, a warning also appears at the bottom right of the display after a short delay.
 
-- **Reading touchscreens over USB is off**: turn it on in [Settings › Touch](settings:touch).
+- **USB touch disabled**: turn on **Read touchscreens over USB** in [Settings › Touch](settings:touch).
 - **Touchscreen not found** shows how long the device has been disconnected. Reconnect its USB cable. If you switched ports, confirm **Use this device** to keep settings. Setup records the USB ID. For older setups, open Screens while touch works to record it. For identical devices, use the original port or repeat setup.
-- **Another touchscreen is plugged in there**: it isn't the one that was set up, so Sidegrid doesn't read it. Press **Set up touch**. What was set up for the old one stays until you are through, also when that belongs to another display.
-- **The touchscreen can't be opened**: another program reads it. Close that one, and unplug the USB cable and plug it in again. Only one can have it at a time.
-- **Only a part of the touchscreen has the driver WinUSB**: do the steps with Zadig once more, and choose the one with "(Composite Parent)" behind its name.
-- **Windows has the touchscreen**: an update of Windows can put its own driver back. Press **Set it right again**, and do the step with Zadig once more.
-- **Touches land beside the finger**: press **Set it right again**. What was set stays until you are through.
+- **Another touchscreen is plugged in there**: it isn't the one that was set up, so Sidegrid doesn't read it. Select **Set up touch**. The old setup stays until you finish, even if it belongs to another display.
+- **The touchscreen can't be opened**: another app is using it. Close that app, then unplug the USB cable and plug it in again.
+- **Only a part of the touchscreen has the driver WinUSB**: repeat the Zadig steps and choose the one with "(Composite Parent)".
+- **Windows has the touchscreen**: a Windows update can restore its own driver. Select **Recalibrate**, and repeat the Zadig step.
+- **Touches land beside the finger**: select **Recalibrate**. Your settings stay until you finish.
 - **It works on one page and not on the other**: when a display is open twice, only the page that was opened last has the touchscreen.
 - **The display is on another device**, such as a tablet: a touchscreen over USB works only for a display on the PC that runs Sidegrid. The set-up says so.
 

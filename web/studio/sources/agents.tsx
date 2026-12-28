@@ -137,7 +137,7 @@ function TakeOver(props: { files: WireAgentFile[]; on: boolean; busy: boolean; t
     <section
       className={part.card}
       aria-label="Replace InfoPanel Studio entries"
-      data-help="coding-agents/take-over-from-infopanel-studio"
+      data-help="coding-agents/replace-infopanel-studio-entries"
     >
       <h3>
         {isGone ? "InfoPanel Studio was removed but its entries remain" : "InfoPanel Studio receives agent activity"}

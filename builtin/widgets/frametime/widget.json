@@ -68,7 +68,7 @@
     {
       "type": "number",
       "id": "minutes",
-      "title": "Minutes in the graph",
+      "title": "Graph duration (minutes)",
       "min": 1,
       "max": 30,
       "default": 2,

@@ -11,36 +11,36 @@ A display button can control OBS or Meld Studio, press a Stream Deck key, contro
 
 The widgets **On air**, **Stream control** and **Stream stats** work with both. **Program** says which one they show. **Automatic** is the one that is on air, else the one that records, else the one that is connected, and OBS when both do the same.
 
-A key goes to the program that the card showed when you touched it. If the card has gone on to the other one before you let go, nothing is done.
+A button acts on the program that the card showed when you touched it. If the card switched to the other one before you let go, nothing happens.
 
-Meld Studio tells less than OBS: not how fast the stream is, how many frames it has or loses, or how loud the microphone is. How long you have been on air is shown only when it began while Sidegrid was connected.
+Meld Studio reports less than OBS: not the bitrate, frame or dropped frame counts, or microphone level. Elapsed time shows only when the stream began while Sidegrid was connected.
 
-## Make a key
+## Make a button
 
 1. In [Edit](studio:edit), add the **Buttons** widget and choose it.
-2. Under **Keys**, press **Add**, or press a key that is there.
-3. Under **When touched**, press **Choose what it does**, or **And then** for one more step.
-4. Choose **Go to a page**, **Do something**, **Start a program**, **Open more keys** or **Show another screen**.
+2. Under **Buttons**, select **Add**, or select an existing button.
+3. Under **On tap**, select **Choose action**, or **Next action** for one more step.
+4. Choose **Go to a page**, **Run action**, **Start a program**, **Open more keys** or **Show another screen**.
 
-**When held** gives a key a second thing to do. Other widgets have the same under **Tap, hold and swipe**, as **When tapped** and **When held**. Under **Presets**, **OBS** puts keys for OBS in the place of the keys that are there.
+**On hold** gives a button a second action. Other widgets have the same under **Tap, hold and swipe**, as **When tapped** and **When held**. Under **Presets**, **OBS** replaces the buttons with OBS buttons.
 
-For a key that stays on every page, put it on [the page rail](pinned.md#the-page-rail).
+For a button on every page, put it on [the page rail](pinned.md#the-page-rail).
 
-## What may need your yes
+## What may need your permission
 
 - To press Stream Deck keys, switch on **Press Stream Deck keys** for the display under [Screens](studio:screens).
-- To start and stop a stream, switch on **Start and stop the stream in OBS or Meld Studio** in [Settings › Safety](settings:safety). The key has to be held.
+- To start and stop a stream, turn on **Start and stop the stream in OBS or Meld Studio** in [Settings › Safety](settings:safety). The button has to be held.
 
 ## Starting a program
 
-1. Under **When touched**, choose **Start a program**.
-2. Choose one from the list, or **Another one, from its file**. Give the path of an `.exe` file, and press **Go on**.
-3. Read all of what is started, and press **Allow it**.
-4. If it says that starting programs is off, press **Switch it on**. It is one switch for all displays.
+1. Under **On tap**, choose **Start a program**.
+2. Choose one from the list, or select **Browse…**. Enter the path of an `.exe` file, and select **Continue**.
+3. Review what will start, and select **Allow program**.
+4. If starting programs is off, select **Enable launches**. The switch applies to all displays.
 
-Your list is in [Settings › Safety](settings:safety), where you can also try keys with **Only write down what would start**, and see what keys started.
+Your list is in [Settings › Safety](settings:safety), where you can also use **Test without starting programs** and see the **Program launch history**.
 
 A display only says which program on your list it wants, and can't change what it is started with. A screen from somebody else brings no permission. Sidegrid starts nothing as administrator.
 
 > [!WARNING]
-> Whoever stands at the display can press the key.
+> Anyone at the display can press the button.

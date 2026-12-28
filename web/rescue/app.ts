@@ -43,7 +43,7 @@ async function done(command: string, given?: object): Promise<No | undefined> {
   } catch (no) {
     const { say, left, halfway } = no as Partial<No>;
     if (say === undefined)
-      return { say: "The app doesn't answer. Close this window and open Sidegrid again.", left: [], halfway: true };
+      return { say: "The app isn't responding. Close this window and open Sidegrid again.", left: [], halfway: true };
     return { say, left: left ?? [], halfway };
   }
 }

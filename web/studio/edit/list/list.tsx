@@ -85,7 +85,7 @@ export function CardList({ edit, side, onClose }: { edit: Editing; side: Side; o
           <Button kind="bare" icon="close" tip="Close" onClick={onClose} />
         </header>
         {cards.length === 0 && (
-          <p className={styles.none}>{isLayer ? "Nothing is pinned yet." : "Nothing is on this page yet."}</p>
+          <p className={styles.none}>{isLayer ? "No pinned items yet." : "This page is empty."}</p>
         )}
         <ul ref={list} onKeyDown={onKeyDown}>
           {cards.map((card) => {

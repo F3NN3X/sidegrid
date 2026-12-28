@@ -23,7 +23,7 @@
       ]
     }
   ],
-  "presets": [{ "id": "bars", "title": "Bars from the lowest to the highest", "settings": { "view": "bars" } }],
+  "presets": [{ "id": "bars", "title": "Range bars", "settings": { "view": "bars" } }],
   "pick": [
     { "if": { "value": "set.view", "is": "bars" }, "use": "bars" },
     { "below": { "width": 330 }, "use": "small" }

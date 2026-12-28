@@ -54,7 +54,7 @@ export function Paid({ one, account, isHere, isWanted, onSignIn }: Props) {
             {`Buy on Themely for ${price}`}
           </Button>
           <Button disabled={isBusy} onClick={() => (isIn ? void look(true) : onSignIn())}>
-            {isBusy ? "Asking Themely…" : "Already purchased"}
+            {isBusy ? "Connecting to Themely…" : "Already purchased"}
           </Button>
         </Buttons>
       )}

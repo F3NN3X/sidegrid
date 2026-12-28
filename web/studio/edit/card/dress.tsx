@@ -64,14 +64,14 @@ function Colors({ edit, card: { colors = {} }, setCard, differs = NONE }: DressP
       })}
       <MenuButton
         icon="plus"
-        label="Another colour"
+        label="Custom colour"
         items={others.map((role) => ({
           id: role,
           title: ROLES[role],
           onChoose: () => set(role, HEX.test(palette?.[role] ?? "") ? palette?.[role] : "#808080"),
         }))}
       >
-        Another colour
+        Custom colour
       </MenuButton>
     </>
   );

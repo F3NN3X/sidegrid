@@ -55,7 +55,7 @@ export function Old({ what, onTake, onDrop }: { what: string; onTake: () => void
     <div className={styles.old} role="alert">
       <span>Previous unsaved changes</span>
       <Button
-        tip={`It is put on this ${what} as it is now, where nobody changed it since. Ctrl+Z takes it back`}
+        tip={`Restores your changes to this ${what} where nothing changed since. Press Ctrl+Z to undo`}
         onClick={onTake}
       >
         Restore

@@ -25,7 +25,7 @@ function doneBy(action: One, { pages, screens, can, names, programs }: FormAroun
     const title = quoted(screen) ?? screens.get(screen)?.doc?.title;
     return title === undefined ? `references missing screen “${screen}”` : `shows the screen ${title}`;
   }
-  if ("keys" in action) return `opens ${action.keys.length} more ${action.keys.length === 1 ? "key" : "keys"}`;
+  if ("keys" in action) return `opens ${action.keys.length} more ${action.keys.length === 1 ? "button" : "buttons"}`;
   if ("do" in action) {
     if (action.do === START) {
       const id = String(action.with?.[PROGRAM] ?? "");

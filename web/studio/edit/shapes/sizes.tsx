@@ -22,7 +22,7 @@ export interface Shape {
 
 const USUAL: Shape[] = [
   { title: "16:9", width: 1920, height: 1080 },
-  { title: "Upright", width: 1080, height: 1920 },
+  { title: "Portrait", width: 1080, height: 1920 },
 ];
 /** As small and as large as a screen can be. */
 const [LEAST, MOST] = [100, 16_384];
@@ -126,7 +126,7 @@ function Typed({ first, onClose, onDone }: { first: Shape; onClose: () => void; 
         <>
           <Button onClick={onClose}>Cancel</Button>
           <Button kind="main" type="submit" form={form}>
-            Show it
+            Preview
           </Button>
         </>
       }

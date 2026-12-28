@@ -41,7 +41,7 @@ export interface Left {
 }
 
 function whyOf({ is, why, findings, checked }: ReturnType<Doc<Screen>["state"]>): string {
-  if (is === "gone") return "The server doesn't answer.";
+  if (is === "gone") return "Server not responding. Check that Sidegrid is running.";
   const wrong = is === "refused" && findings.find(({ level }) => level === "error");
   if (!wrong) return why ?? "Couldn't save. Try again.";
   const place = checked && placeOf(wrong.at, checked).words;
@@ -90,7 +90,7 @@ export function Others({ theming: { id: own, around, choice, title }, onPut, onC
       setChosen(failed);
       setWhy([
         ...(isOn.length > 0 && failed.length > 0 ? [`${title} is on ${listed(isOn)} now.`] : []),
-        ...failed.map((id) => `${titleOf(id)} stays as it was. ${whyNot(id)}`),
+        ...failed.map((id) => `${titleOf(id)} unchanged. ${whyNot(id)}`),
       ]);
     }
     for (const end of ends) end();

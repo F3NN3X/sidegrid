@@ -193,7 +193,7 @@ export function useWhole({
       ))}
       {own.needs.length > lacks.length && (
         <details className={styles.does}>
-          <summary>What it needs</summary>
+          <summary>Requirements</summary>
           <ul className={styles.needs}>
             {own.needs.map(({ id, title, version, state }) => (
               <li key={id}>{`${title} ${version} or newer${state === "ok" ? ", which is here" : ""}`}</li>

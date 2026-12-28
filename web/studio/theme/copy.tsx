@@ -46,8 +46,8 @@ export function Copy({ theming: { choice, title: from, changes, around, where },
         </>
       }
     >
-      <p>{`You get a theme of your own that looks as ${from} does now, with your changes. ${where === "page" ? "This page" : "This screen"} wears it then, and ${from} stays as it is.`}</p>
-      <Field label="Its name">
+      <p>{`Creates your own theme from ${from} with your changes. ${where === "page" ? "This page" : "This screen"} will use it. ${from} stays unchanged.`}</p>
+      <Field label="Theme name">
         <Text
           value={title}
           maxLength={LONGEST}

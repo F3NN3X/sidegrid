@@ -34,7 +34,7 @@ function Tile({ one, own, isBought, isLiked, isOn, isFirst, onChoose }: TileProp
   const { id, title, publisher, verified, shown } = one;
   const state = stateOf(own, one);
   const cover = shown?.pictures[0];
-  const price = isBought ? "Bought" : priceOf(one);
+  const price = isBought ? "Purchased" : priceOf(one);
   return (
     <li className={styles.tile}>
       <button type="button" data-package={id} aria-pressed={isOn} tabIndex={isFirst ? 0 : -1} onClick={onChoose}>

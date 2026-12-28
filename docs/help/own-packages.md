@@ -4,10 +4,10 @@ A package doesn't have to come from the [Marketplace](packages.md). It can be a 
 
 ## From a file or a folder
 
-Open [Installed](studio:marketplace/installed), and press **Install from a file**. You can also drop the file on the studio. Sidegrid says what is in it before anything happens.
+Open [Installed](studio:marketplace/installed), and select **Install from a file**. You can also drop the file on Studio. Sidegrid shows what is in it before anything happens.
 
 - A file with a new data source has to be signed by Themely. One that isn't can't be installed.
-- If you are making a data source yourself, press **From a folder**, type where it is, and press **Look**.
+- If you are making a data source yourself, select **Install from folder…**, enter its location and select **Look**.
 - When nobody has signed a package that has code, such as a data source or the script of a widget, you press and hold **Hold to install**. Install it only when you trust where you got it.
 
 A folder, or a file that Themely hasn't signed, is never updated by itself: see [A newer one](packages.md#a-newer-one).
@@ -15,14 +15,14 @@ A folder, or a file that Themely hasn't signed, is never updated by itself: see 
 ## Share something you made
 
 1. Export it: a page or a screen in Edit, a theme in Theme, a widget of your own in Widgets. [Give something away](files-and-backups.md#give-something-away) says how.
-2. Give the file to whoever wants it. They drop it on their studio.
+2. Give the file to whoever wants it. They drop it on Studio.
 
 What goes into the file:
 
 - A widget, with its pictures, and its script when it has one.
 - A theme, with the pictures and fonts it uses. A font goes along only when its file says that others may have it.
 - A page or a screen, with the widgets, theme and pictures of yours that it shows, and its alerts when you choose so. What a camera wrote in a picture is taken out.
-- The name you type, and **Made by**. Left empty, whoever opens it reads that it was made by Somebody.
+- The name you type, and **Author**. Left blank, your name is omitted.
 
 What stays on your PC:
 

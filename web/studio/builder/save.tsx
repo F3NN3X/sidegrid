@@ -44,7 +44,7 @@ export function SaveQuestion({ work, draft, around, card, onMade, onClose }: Pro
     if ("why" in made) {
       if (!isOpen.current) return say(`Couldn't create ${name}. ${made.why}`);
       end();
-      return setWhy(`It isn't made: ${made.why}`);
+      return setWhy(`Couldn't create widget. ${made.why}`);
     }
     // Closed meanwhile: what is changed here goes on being only here.
     const [is, then] = isOpen.current ? ["saved", "Changes save automatically."] : ["made", "You find it in Widgets."];
@@ -61,7 +61,7 @@ export function SaveQuestion({ work, draft, around, card, onMade, onClose }: Pro
   return (
     <Dialog
       help="own-widgets/begin"
-      title="Save as your own"
+      title="Save a copy"
       onClose={close}
       foot={
         <>
@@ -80,7 +80,7 @@ export function SaveQuestion({ work, draft, around, card, onMade, onClose }: Pro
         {its && fitted(its, widget) !== its && " Removed settings lose their saved values."}
         {plugin && ` Keep ${plugin} installed to continue receiving data.`}
       </p>
-      <Field label="Its name">
+      <Field label="Name">
         <Text
           value={title}
           maxLength={LONGEST}

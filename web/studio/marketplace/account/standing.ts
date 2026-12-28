@@ -34,10 +34,10 @@ export function sayStanding(standing: Standing, isHere: boolean): string | undef
   if (standing === "buy")
     return `No purchase on this account. ${isHere ? STAYS : "Buy it on Themely in your browser."}`;
   if (standing === "again")
-    return `Your sign-in to Themely ran out, or was taken back there. ${isHere ? "What is installed stays and works. Sign in again for a newer version." : "Sign in again to install it."}`;
+    return `Your session expired or access was revoked. ${isHere ? "Installed copies still work. Sign in again for updates." : "Sign in again to install it."}`;
   if (standing === "out")
     return isHere
       ? "Sign in to Themely for updates. Installed packages still work."
-      : "It is bought on Themely, in your browser.";
+      : "Buy it on Themely in your browser.";
   return undefined;
 }
