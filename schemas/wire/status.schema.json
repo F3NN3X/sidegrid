@@ -36,6 +36,10 @@
           },
           "description": "What the user should know, each in a sentence: a restore that isn't finished, a file that is in use."
         },
+        "backup": {
+          "type": "string",
+          "description": "Why the last backup on a schedule wasn't made. Left out: nothing is wrong with them."
+        },
         "aside": {
           "type": "array",
           "description": "Files that could not be used and were put aside, the newest first.",

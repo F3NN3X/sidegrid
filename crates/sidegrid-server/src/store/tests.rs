@@ -787,6 +787,75 @@ fn only_backups_that_nobody_asked_for_go_and_never_the_one_that_is_kept() {
     assert_eq!(names(&store).len(), all.len() - 1);
 }
 
+#[test]
+fn a_missed_time_is_made_up_once_and_only_scheduled_backups_go() {
+    let scratch = Scratch::new("schedule");
+    let set = |json: &str| scratch.put("state/settings.json", json);
+    let theirs = [
+        "000001-20260101-000000-you",
+        "000002-20260101-000000-update",
+        "000003-20260101-000000-file",
+        "000004-20260101-000000",
+    ];
+    for name in theirs {
+        scratch.put(&format!("backups/{name}.zip"), "a zip");
+    }
+    let store = scratch.open();
+    let day = 86_400;
+    let noon = clock::last_noon(1_798_000_000, false);
+    let look = |store: &Store, at: u64| {
+        store.keep_schedule(at, |_| "why".into());
+        names(store).len() - theirs.len()
+    };
+    assert_eq!(look(&store, noon + 60), 0, "nobody asked for any");
+    set(r#"{ "format": 1, "backups": { "every": "day", "keep": 2 } }"#);
+    assert_eq!(look(&store, noon + 60), 0, "none for before it was chosen");
+    assert_eq!(look(&store, noon + day - 3700), 0);
+    assert_eq!(look(&store, noon + day), 1);
+    assert_eq!(look(&store, noon + day + 30), 1);
+    // Off for five days, and started again.
+    let store = scratch.open();
+    assert_eq!(look(&store, noon + 6 * day + 7200), 2);
+    assert_eq!(look(&store, noon + 6 * day + 7230), 2);
+    let second = names(&store)[1].clone();
+    assert_eq!(look(&store, noon + 7 * day), 2);
+    let all = names(&store);
+    assert!(!all.contains(&second) && all[0].ends_with("-schedule"));
+    assert!(theirs.iter().all(|name| all.iter().any(|one| one == name)));
+
+    // One that fails says so, takes nothing away, and is tried again after a while.
+    let folder = scratch.0.join("backups");
+    fs::rename(&folder, scratch.0.join("moved")).expect("moved");
+    scratch.put("backups", "in the way");
+    store.keep_schedule(noon + 8 * day, |_| "why".into());
+    assert_eq!(store.noted(BACKUP).as_deref(), Some("why"));
+    fs::remove_file(&folder).expect("gone");
+    fs::rename(scratch.0.join("moved"), &folder).expect("back");
+    assert_eq!(names(&store), all);
+    look(&store, noon + 8 * day + 30);
+    assert_eq!(names(&store), all, "it waits");
+    look(&store, noon + 8 * day + 3600);
+    assert!(names(&store) != all && store.noted(BACKUP).is_none());
+
+    // The clock was years ahead for a moment.
+    look(&store, noon + 9000 * day);
+    let all = names(&store);
+    look(&store, noon + 9 * day);
+    assert_eq!(names(&store), all);
+    look(&store, noon + 10 * day);
+    assert_ne!(names(&store), all);
+
+    // Every week only on Mondays, and none once it is off.
+    set(r#"{ "format": 1, "backups": { "every": "week" } }"#);
+    let monday = clock::last_noon(noon + 20 * day, true);
+    assert_eq!(look(&store, monday - 6 * day), 2);
+    assert_eq!(look(&store, monday - day), 2);
+    assert_eq!(look(&store, monday), 3);
+    set(r#"{ "format": 1 }"#);
+    assert_eq!(look(&store, monday + 30 * day), 3);
+    assert!(!scratch.0.join("state/backup-times.json").exists());
+}
+
 /// A zip with these files, as somebody else could make it.
 fn a_zip(files: &[(&str, &[u8])]) -> Vec<u8> {
     let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
@@ -864,7 +933,7 @@ fn a_backup_from_a_file_allows_nothing_and_has_no_key() {
     scratch.put("state/displays.json", &here.to_string());
     let store = scratch.open();
     let settings = br#"{ "format": 1, "units": { "wind": "kn" }, "safety": { "agents": true, "stream": true },
-        "network": { "others": true, "port": 4002, "pages": ["http://192.168.1.20"] }, "notices": { "apps": ["Mail"], "every": true }, "start": { "login": true }, "updates": { "packages": true } }"#;
+        "network": { "others": true, "port": 4002, "pages": ["http://192.168.1.20"] }, "notices": { "apps": ["Mail"], "every": true }, "start": { "login": true }, "updates": { "packages": true }, "backups": { "every": "day", "keep": 1 } }"#;
     let theirs = |id: &str| json!({ "id": id, "title": id, "kind": "page", "press": true, "answer": true, "panel": { "port": "there" }, "taken": { "monitor": "Example", "path": "there" }, "key": format!("sha256:{}", "0".repeat(64)) });
     let window = |id: &str, path: Option<&str>| {
         let mut one = json!({ "id": id, "title": id, "kind": "window", "monitor": "Example 27" });
@@ -903,7 +972,7 @@ fn a_backup_from_a_file_allows_nothing_and_has_no_key() {
     assert_eq!(now["safety"], json!({ "scripts": false }));
     assert_eq!(now["network"], json!({ "port": 4001 }));
     assert!(
-        ["notices", "start", "updates"]
+        ["notices", "start", "updates", "backups"]
             .iter()
             .all(|name| now.get(name).is_none())
     );

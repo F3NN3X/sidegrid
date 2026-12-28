@@ -260,6 +260,29 @@
       "title": "UpdateSettings",
       "description": "New versions of the app and of packages."
     },
+    "backups": {
+      "type": "object",
+      "properties": {
+        "every": {
+          "type": "string",
+          "enum": [
+            "off",
+            "day",
+            "week"
+          ],
+          "description": "day: at 12:00. week: on Monday at 12:00. A time that passed while the PC was off or asleep is made up once. Left out: off."
+        },
+        "keep": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "So many of those on a schedule stay. The oldest go when a new one is made. Left out: 7."
+        }
+      },
+      "additionalProperties": false,
+      "title": "BackupSettings",
+      "description": "Backups on a schedule. They don't come from a backup of another PC."
+    },
     "safety": {
       "type": "object",
       "properties": {

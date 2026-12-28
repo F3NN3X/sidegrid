@@ -12,8 +12,8 @@ const CONNECTIONS: &str = "state/connections.json";
 const SETTINGS: &str = "state/settings.json";
 /// What of the settings says what is allowed on this PC. It comes from no backup.
 const SAFETY: &str = "safety";
-/// And what says who gets in, and what starts or is fetched by itself. It doesn't come from a file.
-const OURS: [&str; 4] = ["network", "notices", "start", "updates"];
+/// And what says who gets in, and what starts, is fetched or is deleted by itself. It doesn't come from a file.
+const OURS: [&str; 5] = ["network", "notices", "start", "updates", "backups"];
 
 /// Puts it with the others once all of it was looked at. Refused, nothing of it stays. Gives its name.
 pub fn take_in(root: &Path, from: impl Read) -> Result<String, Refused> {

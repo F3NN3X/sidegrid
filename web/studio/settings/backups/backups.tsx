@@ -7,6 +7,7 @@ import { Rows, Row as Thing } from "../../../ui/rows.tsx";
 import { useWhen } from "../../draw/when.ts";
 import { say } from "../../frame/messages.tsx";
 import { inWords } from "../../frame/save-as.ts";
+import { useFailed } from "../../pick/backup/failed.ts";
 import { FromFile } from "../../pick/backup/from-file.tsx";
 import { make, remove, saveElsewhere, useBackups } from "../../pick/backup/list.ts";
 import { PutBack } from "../../pick/backup/put-back.tsx";
@@ -41,9 +42,11 @@ export const BringBackup = ({ row }: { row: Row }) => (
 
 export function Backups({ row }: { row: Row }) {
   const { all, why } = useBackups();
+  const failed = useFailed();
   const [chosen, setChosen] = useState<WireBackupFile>();
   return (
     <Part row={row}>
+      {failed && <Note kind="alert">Scheduled backup failed. {failed} Sidegrid tries again every hour.</Note>}
       {why && <Note kind="alert">{why}</Note>}
       {all?.backups.length === 0 && <p>No backups yet.</p>}
       {all && all.backups.length > 0 && (

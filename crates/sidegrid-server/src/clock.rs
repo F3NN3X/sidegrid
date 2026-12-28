@@ -110,6 +110,23 @@ fn read(stamp: &str) -> Option<u64> {
     ]))
 }
 
+/// The last noon there was by the clock of this PC, or the last one of a Monday.
+pub fn last_noon(now: u64, is_monday: bool) -> u64 {
+    noon(now, is_monday, ahead)
+}
+
+fn noon(now: u64, is_monday: bool, ahead: impl Fn(u64) -> i64) -> u64 {
+    let (day, noon) = (86_400, 43_200);
+    // The first day that is counted was a Thursday.
+    let half = now.saturating_add_signed(ahead(now)).saturating_sub(noon);
+    let days = half / day;
+    let back = if is_monday { (days + 3) % 7 } else { 0 };
+    let own = days.saturating_sub(back) * day + noon;
+    // The clock can have gone an hour on or back since.
+    let near = own.saturating_add_signed(-ahead(now));
+    own.saturating_add_signed(-ahead(near))
+}
+
 /// For a line of a log, such as 2026-01-31T19:30:00+01:00: by the clock of this PC, and how far that is ahead.
 pub fn iso_here(at: u64) -> String {
     let ahead = ahead(at);
@@ -217,6 +234,27 @@ mod tests {
         let at = super::read("20261226-234302").expect("a time");
         assert_eq!(super::utc_of(&super::iso_here(at)).as_deref(), Some(utc));
     }
+
+    #[test]
+    fn noon_is_the_same_moment_before_and_after_the_clock_goes_back() {
+        let at = |text: &str| super::read(text).expect("a time");
+        // An hour less ahead from Sunday 25 October 2026 at 01:00 in UTC.
+        let ahead = |now| {
+            if now < at("20261025-010000") {
+                7200
+            } else {
+                3600
+            }
+        };
+        let noon = |now, is_monday| super::stamp(super::noon(at(now), is_monday, ahead));
+        assert_eq!(noon("20261024-095959", false), "20261023-100000");
+        assert_eq!(noon("20261024-100000", false), "20261024-100000");
+        assert_eq!(noon("20261025-105959", false), "20261024-100000");
+        assert_eq!(noon("20261025-110000", false), "20261025-110000");
+        assert_eq!(noon("20261026-105959", true), "20261019-100000");
+        assert_eq!(noon("20261026-110000", true), "20261026-110000");
+    }
+
     #[test]
     fn a_date_in_a_setting_is_that_moment_here() {
         for at in ["2027-01-01T00:00", "2027-07-01T23:59"] {

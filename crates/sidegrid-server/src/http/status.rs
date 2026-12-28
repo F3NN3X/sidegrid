@@ -3,6 +3,7 @@ use super::Shared;
 use super::answer::{Answer, json};
 use super::table::is_app;
 use crate::listen::Way;
+use crate::store::BACKUP;
 use axum::extract::{ConnectInfo, Extension, State};
 use axum::http::{HeaderMap, StatusCode};
 use sidegrid_formats::types::{WireAside, WireCopy, WireData, WireLater, WireStatus};
@@ -41,6 +42,7 @@ pub async fn status(
                 state: store.state(),
                 folder: store.root().display().to_string(),
                 notes: store.notes(),
+                backup: store.noted(BACKUP),
                 aside: store.aside().into_iter().map(told).collect(),
                 later: store.later().into_iter().map(later).collect(),
             })

@@ -1,6 +1,6 @@
 //! Backups: what the user made and set in one zip in `backups/`. The number in front of the name says the order they were made in,
-//! whatever the clock said, and the word at its end why. Of those that Sidegrid makes by itself the last ten stay. Any other one only
-//! the user deletes.
+//! whatever the clock said, and the word at its end why. Of those that Sidegrid makes by itself the last ten stay, and of those on a
+//! schedule as many as the user wants. Any other one only the user deletes.
 use super::{Doc, Kind, Refused, disk, secrets, text};
 use crate::clock;
 use crate::packages::for_backup;
@@ -34,7 +34,7 @@ pub const STATE: [&str; 5] = [
 ];
 const CONNECTIONS: &str = STATE[2];
 /// What the app writes in `state/` for itself: nobody misses it in a backup. So is what a source keeps, which goes with its connection.
-const OWN: [&str; 20] = [
+const OWN: [&str; 21] = [
     "run.json",
     // The first start is still to come.
     "first-start",
@@ -56,6 +56,8 @@ const OWN: [&str; 20] = [
     // What keys started on this PC.
     "program-starts.json",
     "program.json",
+    // Since when the next backup on a schedule is counted.
+    "backup-times.json",
     "days.json",
     "trash",
     "set-aside",
@@ -101,22 +103,25 @@ pub enum Why {
     Restore,
     /// Everything began anew.
     Reset,
+    /// Its time came.
+    Schedule,
     /// It was brought here from a file.
     File,
     /// Its name doesn't say.
     Unknown,
 }
 
-const WHYS: [(Why, &str); 5] = [
+const WHYS: [(Why, &str); 6] = [
     (Why::You, "you"),
     (Why::Update, "update"),
     (Why::Restore, "restore"),
     (Why::Reset, "reset"),
+    (Why::Schedule, "schedule"),
     (Why::File, "file"),
 ];
 
 impl Why {
-    /// Only these go by themselves.
+    /// Of these the last ten stay. Those on a schedule have a number of their own.
     pub fn is_automatic(self) -> bool {
         matches!(self, Self::Update | Self::Restore)
     }
@@ -413,10 +418,19 @@ pub fn make(
 
 /// Of those that Sidegrid makes by itself, takes the oldest away when there are more than ten. `keep` is one that stays whatever its age.
 pub fn prune(root: &Path, keep: Option<&str>) {
+    drop_old(root, Why::is_automatic, KEPT, keep);
+}
+
+/// The same of those on a schedule, and of no other.
+pub fn prune_scheduled(root: &Path, kept: usize) {
+    drop_old(root, |why| why == Why::Schedule, kept, None);
+}
+
+fn drop_old(root: &Path, is_one: impl Fn(Why) -> bool, kept: usize, keep: Option<&str>) {
     let all = all(root).unwrap_or_default();
     let old = all.iter().map(|(name, _)| name.as_str());
-    let old = old.filter(|name| why(name).is_automatic());
-    for old in old.skip(KEPT).filter(|old| Some(*old) != keep) {
+    let old = old.filter(|name| is_one(why(name)));
+    for old in old.skip(kept).filter(|old| Some(*old) != keep) {
         let _ = disk::remove(root, &file(root, old));
     }
 }

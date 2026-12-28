@@ -56,6 +56,7 @@ fn listed(backup: Backup) -> WireBackupFile {
             Why::Update => WireBackupFileWhy::Update,
             Why::Restore => WireBackupFileWhy::Restore,
             Why::Reset => WireBackupFileWhy::Reset,
+            Why::Schedule => WireBackupFileWhy::Schedule,
             Why::File => WireBackupFileWhy::File,
             Why::Unknown => WireBackupFileWhy::Unknown,
         },
