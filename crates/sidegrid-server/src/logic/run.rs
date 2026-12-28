@@ -4,6 +4,7 @@ use super::brain::{Act, Brain, No, decided_by, names_of};
 use super::files::Files;
 use super::history::{self, History};
 use super::locks::{self, Locks};
+use super::most::PROGRAMS;
 use super::start::Start;
 use super::time::Clock;
 use super::{Alerts, Ask, Done, LONGEST, Logic, Parts, lock};
@@ -164,7 +165,7 @@ impl Run {
             values,
         };
         run.logic.choose(run.files.choices());
-        run.known.read(names_of(&run.files.found), &run.values);
+        run.read_values();
         run.look();
         Some(run)
     }
@@ -339,10 +340,11 @@ impl Run {
             }
             None => log::say("the displays and their screens could not be read"),
         }
+        self.known.call(&self.values);
         let found = self.files.found.clone();
         if !self.brain.is_from(&found) {
             // First what is known now of what they read, so none of it is taken for something that isn't there.
-            self.known.read(names_of(&found), &self.values);
+            self.read_values();
             self.known.look(&self.values);
             let time = self.clock.time();
             self.brain.set(found, &self.known, time);
@@ -356,6 +358,15 @@ impl Run {
             let _ = done.send(());
         }
         self.read();
+    }
+
+    /// Has the values read that something here needs now. Whether those are others than before: then there is something to look at.
+    fn read_values(&mut self) -> bool {
+        let mut names = names_of(&self.files.found);
+        if self.brain.asks_programs() && !names.iter().any(|name| name == PROGRAMS) {
+            names.push(PROGRAMS.into());
+        }
+        self.known.read(names, &self.values)
     }
 
     fn look(&mut self) {
@@ -381,6 +392,9 @@ impl Run {
             .map(|at| Duration::from_millis(at.saturating_sub(time.now)));
         let next = time.at + next.unwrap_or(LONGEST).min(LONGEST);
         self.next = Some(until.map_or(next, |until| next.min(until)));
+        if self.read_values() {
+            self.next = Some(time.at);
+        }
         let rows = self.history(|history| {
             history.over(&looked.over, time);
             history.follow(self.brain.history(), time);

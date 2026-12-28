@@ -214,8 +214,8 @@ impl History {
         Arc::clone(&self.rows)
     }
 
-    /// The newest of them, without tests, as rows of the value `alerts.history`, with only what a card shows. As in `alerts`, a text that names values is
-    /// left out.
+    /// The newest of them, without tests, as rows of the value `alerts.history`, with only what a card shows. As in `alerts`, of a text that
+    /// names values there is only what was wrong.
     pub fn shown(&self) -> Vec<Value> {
         let row = |row: &Value| {
             let (alert, started) = (row["alert"].as_str().unwrap_or_default(), &row["started"]);
@@ -227,7 +227,9 @@ impl History {
             }
             let text = &row["text"];
             let is_plain = text["values"].as_array().is_some_and(Vec::is_empty);
-            if is_plain && text["template"] != row["title"] {
+            if row["names"].is_string() {
+                shown["text"] = row["names"].clone();
+            } else if is_plain && text["template"] != row["title"] {
                 shown["text"] = text["template"].clone();
             }
             shown
@@ -265,6 +267,9 @@ fn row(row: &Row, time: Time) -> Value {
         if let Some(at) = at {
             told[key] = time.wall(at).into();
         }
+    }
+    if let Some(names) = &row.names {
+        told["names"] = names.clone().into();
     }
     if let Some(why) = row.why {
         told["why"] = json!(why);

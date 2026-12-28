@@ -179,6 +179,7 @@ function WhenFields({ alert, onChange }: Part) {
 
 const WORDS: Record<string, string> = {
   "alert.value": "Its value",
+  "alert.cause": "What is wrong",
   "notice.app": "The program",
   "notice.title": "The title",
   "notice.text": "The text",
@@ -187,14 +188,14 @@ const WORDS: Record<string, string> = {
 function TextField({ alert, onChange }: Part) {
   const { names } = useFormAround();
   const { text = "", notice, title } = alert;
-  const words = notice ? NOTICE_WORDS : ["alert.value"];
+  const words = notice ? NOTICE_WORDS : ["alert.value", "alert.cause"];
   const wrong = (typed: string) =>
     wrongIn(
       typed,
       (name) => OWN_WORDS.includes(name) || (notice && NOTICE_WORDS.includes(name)) || names.about(name) !== undefined,
     );
-  const value = useWords()(useExample({ ...alert, text: "{alert.value}" }));
-  const isValue = !notice && text.includes("{alert.value");
+  const said = useWords()(useExample(alert).text);
+  const empty = said === title ? "Left empty: only its name." : `Left empty, it says: ${said}`;
   const set = (next: string, how?: How) => onChange((now) => put(now, "text", next || undefined), how);
   const add = (name: string) => {
     const next = `${text}${text && !text.endsWith(" ") ? " " : ""}{${name}}`;
@@ -205,9 +206,7 @@ function TextField({ alert, onChange }: Part) {
       <Line
         isTall
         label="What it says under its name"
-        hint={
-          isValue ? `{alert.value} is what it watches${value ? `, now ${value}` : ""}.` : "Left empty: only its name."
-        }
+        hint={text === "" ? empty : text.includes("{") ? `Now it says: ${said}` : undefined}
       >
         <Draft
           value={text}

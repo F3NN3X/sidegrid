@@ -31,6 +31,10 @@ impl Tried {
                 template: "It goes back by itself, or when you press Seen.".into(),
                 values: Vec::new(),
             },
+            brief: Text::default(),
+            icon: None,
+            names: None,
+            causes: Vec::new(),
             look: Look {
                 style: "card".into(),
                 at: "b".into(),

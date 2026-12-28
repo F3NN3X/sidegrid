@@ -10,7 +10,7 @@ import type { How } from "../../files/document.ts";
 import { Line } from "../../form/line.tsx";
 import { Pictures } from "../../form/pictures.tsx";
 import { setLook } from "./changes.ts";
-import { useExample } from "./said.ts";
+import { type Example, useExample } from "./said.ts";
 
 type Whole = Required<AlertLook>;
 /** What the server takes where nobody says anything. */
@@ -73,15 +73,15 @@ function useShownOn({ screens, go }: Alert): { name: string; screen: Screen } {
 }
 
 /** The alert as the server would send it: on the island where that is what is chosen and the screen has one. */
-function saysOf(alert: Alert, look: Whole, text: ReturnType<typeof useExample>, screen: Screen) {
+function saysOf(alert: Alert, look: Whole, { text, brief, icon }: Example, screen: Screen) {
   const { title, severity, highlight } = alert;
-  const one = { id: "example", severity, text, since: 0 };
+  const one = { id: "example", severity, icon, since: 0 };
   const isOnIsland = screen.island !== undefined && (look.style === "auto" || look.style === "island");
   const values = text.values.map(({ name }) => name);
   return {
     ...(isOnIsland
-      ? { island: { hidden: false, show: { ...one, from: "alert" } } }
-      : { alert: { ...one, alert: alert.id, title, look, test: false } }),
+      ? { island: { hidden: false, show: { ...one, text: brief, from: "alert" } } }
+      : { alert: { ...one, text, alert: alert.id, title, look, test: false } }),
     ...(highlight && { lit: [{ severity, ...(highlight === "auto" ? { values } : { cards: highlight }) }] }),
   } as ComponentProps<typeof Small>["says"];
 }

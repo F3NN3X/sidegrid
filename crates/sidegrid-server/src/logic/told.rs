@@ -71,6 +71,9 @@ pub fn open(alert: &Shown, since: u64) -> Value {
 pub fn shown(alert: &Shown, since: u64, waiting: usize) -> Value {
     let mut told = open(alert, since);
     told["look"] = json!(alert.look);
+    if let Some(icon) = &alert.icon {
+        told["icon"] = icon.clone().into();
+    }
     many(&mut told, alert, waiting);
     told
 }

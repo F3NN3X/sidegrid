@@ -74,7 +74,7 @@ Sidegrid listens so that displays can show your screens. It listens to this PC o
 
 With it on, devices with a private address get an answer, as those in your own network have, and so do those in a VPN such as Tailscale that this PC is in. The internet gets none. What goes between them isn't encrypted. A device that you haven't let in gets nothing of yours but the version and the name of your PC. What one gets after you let it in with its code:
 
-- A **display** gets what its screen shows, private things on it too.
+- A **display** gets what its screen shows, private things on it too. It also gets the [alerts](alerts.md#who-sees-it) that come on it, with all they say. An alert about the load of the processor or about memory names the one program that uses the most, unless it is on the island. The list of your programs goes only to a display whose screen shows it.
 - A **remote** is told names of displays, pages, screens and alerts, and reads values only when you let it: see [Remotes](remotes.md).
 - A **PC that may edit** gets your screens, widgets, themes and library: see [Edit from another PC](displays.md#edit-from-another-pc).
 

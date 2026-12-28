@@ -349,6 +349,8 @@
     },
     "agents.waiting": {
       "label": "Agents waiting for an answer",
+      "short": "Agents waiting",
+      "icon": "robot",
       "format": "int",
       "private": true
     },

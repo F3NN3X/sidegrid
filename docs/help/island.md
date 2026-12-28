@@ -38,6 +38,8 @@ Begin with one of the pictures. Under **Each part of the look** are its colours,
 
 Here stands which alerts come to the island of this screen. A press on one opens it: see [Alerts](alerts.md). You also choose after how many seconds an alert becomes a small mark, and whether several of one kind become one.
 
+An alert says there what is wrong, such as **CPU 91 %**, with the icon of that. Of more than two things it names two, and says how many more there are.
+
 ## It isn't there
 
 - **Show the island** has to be on, at the top right.

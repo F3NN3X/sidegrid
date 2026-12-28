@@ -367,6 +367,8 @@ It is one of:
 What is known about a value before it has been read: its type, unit, scale and name.
 
 - `label` (text): The name people see when they choose a value.
+- `short` (text): A shorter name for tight places, such as CPU for the processor's load: the island and an alert say it. Left out: the label.
+- `icon` (IconName): The icon of what it is about, for an alert that says it. Left out: none, or the one of its unit.
 - `type` (`number`, `text`, `word`, `bool`, `time`, `list`, `series`, `picture`, `video`, `color`, `meter` or `id`): Left out, it's a number. time is milliseconds since 1970. Default: `number`.
 - `unit` (Unit): What the number is in.
 - `network` (`true` or `false`): A speed over a network, in B/s. It's written in bits a second when the user has chosen that. Left out: false.
@@ -451,6 +453,12 @@ dev/answer.json: saved answers, so a plugin can be tried without its server. Nev
 - `watched` (object of list of text, by name): What an ask with watches is told that pages show, by the name as it stands in watches.
 
 ## Names and words
+
+### IconName
+
+The icons that come with Sidegrid. A theme may redraw any of them.
+
+The words: `alert`, `back`, `battery`, `bell`, `bluetooth`, `bolt`, `box`, `calendar`, `camera`, `chart`, `chat`, `check`, `clear`, `clock`, `close`, `cloud`, `coin`, `cpu`, `database`, `disk`, `down`, `download`, `drizzle`, `drop`, `eye`, `fan`, `file`, `fog`, `folder`, `game`, `gear`, `globe`, `gpu`, `headphones`, `headset`, `heart`, `heat`, `home`, `key`, `keyboard`, `laptop`, `light`, `link`, `list`, `lock`, `memory`, `mic`, `monitor`, `moon`, `mouse`, `music`, `mute`, `network`, `news`, `next`, `pause`, `phone`, `picture`, `play`, `plus`, `power`, `prev`, `rain`, `record`, `refresh`, `robot`, `scene`, `search`, `server`, `shield`, `sliders`, `snow`, `speaker`, `star`, `storm`, `sun`, `terminal`, `timer`, `train`, `trophy`, `unlock`, `up`, `upload`, `usb`, `user`, `users`, `video`, `volume`, `weather`, `wifi`, `wind`.
 
 ### Id
 

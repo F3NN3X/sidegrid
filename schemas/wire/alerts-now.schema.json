@@ -145,6 +145,10 @@
         "text": {
           "$ref": "text.schema.json"
         },
+        "names": {
+          "type": "string",
+          "description": "What was wrong, without a number, when it is about several values."
+        },
         "started": {
           "type": "integer",
           "description": "In milliseconds since 1970, as the other times."

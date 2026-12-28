@@ -34,6 +34,30 @@ pub struct Traits {
     /// The base unit of a number, and of the fields of a list.
     pub unit: Option<String>,
     pub units: HashMap<String, String>,
+    pub words: Arc<Words>,
+}
+
+/// What people call a value, and its sign.
+#[derive(Debug, Default)]
+pub struct Words {
+    pub label: Option<String>,
+    pub short: Option<String>,
+    pub icon: Option<String>,
+    /// Of a list: of what each row has.
+    pub fields: HashMap<String, Words>,
+}
+
+fn words(def: &Value) -> Words {
+    let text = |key: &str| def[key].as_str().map(str::to_string);
+    let fields = def["fields"].as_object().into_iter().flatten();
+    Words {
+        label: text("label"),
+        short: text("short"),
+        icon: text("icon"),
+        fields: fields
+            .map(|(name, def)| (name.clone(), words(def)))
+            .collect(),
+    }
 }
 
 /// Whether it or anything in it is private, however deep the lists in it are.
@@ -67,6 +91,7 @@ fn traits(def: &Value, keep: Option<Duration>) -> Traits {
         history: has_history(def),
         kept: kept.map(|(name, _)| name.clone()).collect(),
         key: def["key"].as_str().map(str::to_string),
+        words: Arc::new(words(def)),
     }
 }
 

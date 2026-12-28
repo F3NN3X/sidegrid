@@ -4,13 +4,14 @@ use super::carried::{Carried, Was};
 use super::desk::Desk;
 use super::files::Found;
 use super::locks::Locks;
+use super::most::Most;
 use super::time::Time;
 use super::told::{self, Told};
 use crate::values::known::Known;
 use serde_json::{Map, Value, json};
 use sidegrid_logic::alerts::{Clock, Event, Machine, Notice, Out, Shown, Stand};
 use sidegrid_logic::pages::{Pages, Setup, Why};
-use sidegrid_logic::{Values, island, text};
+use sidegrid_logic::{Called, Values, island, text};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
@@ -98,6 +99,10 @@ impl Values for Seen<'_> {
     fn unit(&self, name: &str) -> Option<&str> {
         self.0.unit(name)
     }
+
+    fn called(&self, name: &str) -> Called {
+        self.0.called(name)
+    }
 }
 
 /// What one look came to.
@@ -119,6 +124,7 @@ pub struct Brain {
     pub carried: Carried,
     /// Of displays that aren't there: the file with them may be one that can't be read now.
     locks: Locks,
+    most: Most,
 }
 
 /// Every name that a rule, an alert or an island in these files reads or says. Also of the screens that no display shows now: one that
@@ -168,6 +174,7 @@ impl Brain {
             decides: true,
             carried: Carried::default(),
             locks,
+            most: Most::default(),
         };
         brain.found.alerts = Arc::clone(&found.alerts);
         brain.set(found, &Known::default(), time);
@@ -416,9 +423,11 @@ impl Brain {
         let mut next = out.next.into_iter().chain(again).chain(muted).min();
         self.happened(out, time);
         let (showing, open) = (self.alerts.showing(), self.alerts.open());
+        self.most.look(showing, known, time.now);
+        let most = &self.most;
         let mut told = Vec::new();
         for desk in &mut self.desks {
-            let look = desk.look(known, (showing, &open), self.decides, time);
+            let look = desk.look(known, (showing, &open, most), self.decides, time);
             next = next.into_iter().chain(look.next).min();
             told.push((desk.id.clone(), look.told));
         }
@@ -443,6 +452,11 @@ impl Brain {
         }
     }
 
+    /// Whether a display shows an alert that the programs are read for.
+    pub fn asks_programs(&self) -> bool {
+        self.desks.iter().any(|desk| desk.asks_programs)
+    }
+
     pub fn history(&self) -> &[sidegrid_logic::alerts::Row] {
         self.alerts.history()
     }
@@ -453,8 +467,8 @@ impl Brain {
         until.map(|until| time.wall(until))
     }
 
-    /// The alerts that are open, as rows of the value `alerts`. A text that names values is left out: the page writes numbers, and a
-    /// row can't say how.
+    /// The alerts that are open, as rows of the value `alerts`. The page writes numbers, and a row can't say how, so of a text that names
+    /// values there is only what is wrong, when the alert is about several.
     pub fn rows(&self, time: Time) -> Vec<Value> {
         let row = |alert: &Shown| {
             let mut row = Map::new();
@@ -462,8 +476,10 @@ impl Brain {
             row.insert("name".into(), alert.title.clone().into());
             row.insert("state".into(), json!(alert.severity));
             row.insert("since".into(), time.wall(alert.started).into());
-            if alert.text.values.is_empty() && alert.text.template != alert.title {
-                row.insert("text".into(), alert.text.template.clone().into());
+            let is_plain = alert.text.values.is_empty() && alert.text.template != alert.title;
+            let plain = is_plain.then_some(&alert.text.template);
+            if let Some(text) = alert.names.as_ref().or(plain) {
+                row.insert("text".into(), text.clone().into());
             }
             Value::Object(row)
         };

@@ -4,6 +4,7 @@ use super::Values;
 use super::held::Held;
 use super::pattern::Pattern;
 use serde_json::Value;
+use sidegrid_logic::Called;
 use std::collections::HashMap;
 
 /// A name that is a field of one row of a list: the list, the key of the row, and the field.
@@ -28,6 +29,7 @@ pub struct Known {
     seen: HashMap<String, u64>,
     values: HashMap<String, Value>,
     units: HashMap<String, String>,
+    called: HashMap<String, Called>,
 }
 
 impl Known {
@@ -39,10 +41,19 @@ impl Known {
         self.units.get(name).map(String::as_str)
     }
 
-    /// Reads these from now on, and has the sources read them all the time.
-    pub fn read(&mut self, names: Vec<String>, values: &Values) {
+    pub fn called(&self, name: &str) -> Called {
+        self.called.get(name).cloned().unwrap_or_default()
+    }
+
+    /// Asks again what people call them: the user can have given one another name, and a row can be called something else.
+    pub fn call(&mut self, values: &Values) {
+        self.called = values.called(&self.names);
+    }
+
+    /// Reads these from now on, and has the sources read them all the time. Whether they are others than before.
+    pub fn read(&mut self, names: Vec<String>, values: &Values) -> bool {
         if names == self.names {
-            return;
+            return false;
         }
         let lists = names
             .iter()
@@ -54,6 +65,8 @@ impl Known {
         self.seen.retain(|name, _| names.contains(name));
         self.names = names;
         self.look(values);
+        self.call(values);
+        true
     }
 
     /// What these are at this moment. The sources read nothing more for it than they do already.
@@ -63,6 +76,7 @@ impl Known {
             ..Self::default()
         };
         known.look(values);
+        known.call(values);
         known
     }
 
@@ -88,6 +102,14 @@ impl Known {
         }
         differs
     }
+}
+
+/// What the row that a name is about is called now.
+pub fn row_name(held: &Held, name: &str) -> Option<String> {
+    let (front, _) = name.rsplit_once('.')?;
+    let (_, value) = find(held, &format!("{front}.name"), None)?;
+    let name = value.as_str().filter(|name| !name.is_empty());
+    name.map(str::to_string)
 }
 
 /// The value of a name when it is another one than in the version that was seen. One that isn't there is null.
