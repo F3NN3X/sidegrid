@@ -126,6 +126,19 @@
       "$ref": "../switch-or-name.schema.json",
       "description": "Shows the numbers of its scale beside it, in dB."
     },
+    "wide": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 1000
+        },
+        {
+          "$ref": "../value-name.schema.json"
+        }
+      ],
+      "description": "For an upright one: 58 is its usual width, 116 is twice that. At most as wide as its place."
+    },
     "look": {
       "$ref": "../meter-look.schema.json",
       "description": "How it is drawn, where the widget says so instead of the theme."

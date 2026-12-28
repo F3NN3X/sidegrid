@@ -3151,6 +3151,10 @@ export interface Meter {
    */
   linger?: number | ValueName;
   axis?: SwitchOrName;
+  /**
+   * For an upright one: 58 is its usual width, 116 is twice that. At most as wide as its place.
+   */
+  wide?: number | ValueName;
   look?: MeterLook;
 }
 /**

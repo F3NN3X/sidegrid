@@ -236,7 +236,7 @@
       "type": "number",
       "id": "wide",
       "title": "Width of a channel",
-      "hint": "In px, at least. What has no room is counted below.",
+      "hint": "More makes an upright sound level wider, as far as its channel has room. It is also the least px a channel gets: those without room are counted below.",
       "if": { "value": "set.view", "is": "strips" },
       "step": 2,
       "min": 48,
@@ -551,6 +551,7 @@
                     {
                       "meter": "wavelink.channels.{item.channel}.meter",
                       "upright": true,
+                      "wide": "set.wide",
                       "grow": 1,
                       "min": "set.floor",
                       "max": "set.top",
@@ -578,6 +579,7 @@
                     {
                       "meter": "wavelink.channels.{item.channel}.meter",
                       "upright": true,
+                      "wide": "set.wide",
                       "min": "set.floor",
                       "max": "set.top",
                       "levels": { "warning": "set.amber", "danger": "set.red" },
@@ -879,6 +881,7 @@
                     {
                       "meter": "item.meter",
                       "upright": true,
+                      "wide": "set.wide",
                       "grow": 1,
                       "min": "set.floor",
                       "max": "set.top",
@@ -906,6 +909,7 @@
                     {
                       "meter": "item.meter",
                       "upright": true,
+                      "wide": "set.wide",
                       "min": "set.floor",
                       "max": "set.top",
                       "levels": { "warning": "set.amber", "danger": "set.red" },
@@ -1213,6 +1217,7 @@
                     {
                       "meter": "wavelink.mixes.{item.channel}.meter",
                       "upright": true,
+                      "wide": "set.wide",
                       "grow": 1,
                       "min": "set.floor",
                       "max": "set.top",
@@ -1240,6 +1245,7 @@
                     {
                       "meter": "wavelink.mixes.{item.channel}.meter",
                       "upright": true,
+                      "wide": "set.wide",
                       "min": "set.floor",
                       "max": "set.top",
                       "levels": { "warning": "set.amber", "danger": "set.red" },
@@ -1528,6 +1534,7 @@
                     {
                       "meter": "item.meter",
                       "upright": true,
+                      "wide": "set.wide",
                       "grow": 1,
                       "min": "set.floor",
                       "max": "set.top",
@@ -1555,6 +1562,7 @@
                     {
                       "meter": "item.meter",
                       "upright": true,
+                      "wide": "set.wide",
                       "min": "set.floor",
                       "max": "set.top",
                       "levels": { "warning": "set.amber", "danger": "set.red" },
@@ -1797,6 +1805,7 @@
                     {
                       "meter": "item.meter",
                       "upright": true,
+                      "wide": "set.wide",
                       "grow": 1,
                       "min": "set.floor",
                       "max": "set.top",
@@ -1824,6 +1833,7 @@
                     {
                       "meter": "item.meter",
                       "upright": true,
+                      "wide": "set.wide",
                       "min": "set.floor",
                       "max": "set.top",
                       "levels": { "warning": "set.amber", "danger": "set.red" },

@@ -348,6 +348,7 @@ It starts with the word `meter`.
 | `curve` | `even` or `console` or [ValueName](README.md#valuename) | How its dB are spread. even has the same room for each, and is what it does when this is left out. console has more room near 0 dB, where it matters, as on a mixer. | no |
 | `linger` | number (0 to 10) or [ValueName](README.md#valuename) | How many seconds a line stays where it was loudest, before it falls. 0 or left out: no line. | no |
 | `axis` | [SwitchOrName](README.md#switchorname) | Shows the numbers of its scale beside it, in dB. | no |
+| `wide` | number (8 to 1000) or [ValueName](README.md#valuename) | For an upright one: 58 is its usual width, 116 is twice that. At most as wide as its place. | no |
 | `look` | [MeterLook](widget.md#meterlook) | How it is drawn, where the widget says so instead of the theme. | no |
 
 It also takes everything in [ElementCommon](#elementcommon).

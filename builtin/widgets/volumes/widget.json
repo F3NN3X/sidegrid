@@ -207,7 +207,7 @@
       "type": "number",
       "id": "wide",
       "title": "Width of a channel",
-      "hint": "In px, at least. What has no room is counted below.",
+      "hint": "More makes an upright sound level wider, as far as its channel has room. It is also the least px a channel gets: those without room are counted below.",
       "if": { "value": "set.view", "is": "strips" },
       "step": 2,
       "min": 48,
@@ -1395,6 +1395,7 @@
                   {
                     "meter": "audio.devices.{item.channel}.meter",
                     "upright": true,
+                    "wide": "set.wide",
                     "grow": 1,
                     "min": "set.floor",
                     "max": "set.top",
@@ -1423,6 +1424,7 @@
                   {
                     "meter": "audio.devices.{item.channel}.meter",
                     "upright": true,
+                    "wide": "set.wide",
                     "min": "set.floor",
                     "max": "set.top",
                     "levels": { "warning": "set.amber", "danger": "set.red" },
@@ -1843,6 +1845,7 @@
                   {
                     "meter": "audio.devices.{item.id}.meter",
                     "upright": true,
+                    "wide": "set.wide",
                     "grow": 1,
                     "min": "set.floor",
                     "max": "set.top",
@@ -1871,6 +1874,7 @@
                   {
                     "meter": "audio.devices.{item.id}.meter",
                     "upright": true,
+                    "wide": "set.wide",
                     "min": "set.floor",
                     "max": "set.top",
                     "levels": { "warning": "set.amber", "danger": "set.red" },
