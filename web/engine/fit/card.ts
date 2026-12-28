@@ -31,6 +31,8 @@ import {
 import { hasRoom, inAll, nodesOf, shed } from "./room";
 import { countRows, fewerLines, isAcross, itemsOf, linesOf, roomOf, showColumns, showLines, showRows } from "./rows";
 
+/** With less than this part of what was cut before, more may go: little is missing. */
+const NEARLY = 0.5;
 /** The sizes there are, against the normal one. */
 const [SMALLEST, LARGEST] = [0.3, 3.2];
 /** Down to here text gives the most. Below it, numbers give as much as they have to. */
@@ -319,9 +321,12 @@ function* mend(
       continue;
     }
     if (!found) return undefined;
-    // What went to make room for a text, and didn't, comes back: but first more may go for a label that is cut.
+    // What went to make room for a text, and didn't, comes back: but first more may go for a label that is cut, or where little is missing.
     const isInVain = before !== undefined && base.short >= before.short;
-    if (isInVain && !(labels > 0 && found.way === "beside")) return before;
+    // A name in a list is as long as it is: nothing more goes for that.
+    const isNearly =
+      before !== undefined && base.off < before.off * NEARLY && !cuts.some(({ node }) => node.closest(".list"));
+    if (isInVain && !((labels > 0 || isNearly) && found.way === "beside")) return before;
     answer = found.next;
     if (found.way === "done") return { ...base, answer: { ...base.answer, small: answer.small, held: answer.held } };
     if (!isInVain) before = found.way === "beside" ? base : undefined;

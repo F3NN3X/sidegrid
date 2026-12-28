@@ -14,6 +14,7 @@
 - If a failed update can't restore every program file, Sidegrid restores the others and tries the remaining ones at each start.
 - Widget authors can read `heart.rate`, `heart.lowest`, `heart.average`, `heart.highest` and `heart.connected`, and use the unit `bpm`.
 - Widget authors can set a widget's `shape`, give a `row` or `col` a `tile` with its own frame, corners, gloss and press effect, and use a value for the `gap` of a `repeat`.
+- Small cards show their text in full in themes with wide letters: **On air** with its status light, **Game news**, **Agenda** and the departure board of **Day planner**. The least important part makes room.
 
 ## 2026.1228.3-beta.1, 28 December 2026
 

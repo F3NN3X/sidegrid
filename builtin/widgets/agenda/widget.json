@@ -37,10 +37,16 @@
           },
           {
             "cell": {
-              "row": [{ "text": "{item.start}", "if": "!item.allday" }, { "text": "All day", "if": "item.allday" }]
+              "row": [
+                { "text": "{item.start}", "if": "!item.allday" },
+                { "text": "All day", "if": "item.allday" }
+              ]
             }
           },
-          { "cell": { "text": "{item.title}", "state": { "on": { "value": "item.state", "is": "on" } } }, "grow": 3 },
+          {
+            "cell": { "text": "{item.title}", "state": { "on": { "value": "item.state", "is": "on" } } },
+            "grow": 3
+          },
           {
             "cell": {
               "row": [
@@ -66,6 +72,83 @@
     "gap": 8
   },
   "layouts": {
+    "small": {
+      "col": [
+        { "heading": "Agenda", "icon": "calendar", "id": "heading", "optional": "Heading", "drop": 4 },
+        {
+          "col": [
+            { "symbol": "calendar", "size": "L" },
+            { "text": "No calendar to show", "style": "title", "size": "M", "align": "center" },
+            {
+              "text": "Add or check your calendar in Data sources",
+              "style": "label",
+              "align": "center",
+              "lines": 3
+            }
+          ],
+          "grow": 1,
+          "justify": "center",
+          "align": "center",
+          "gap": 4,
+          "if": { "value": "calendar.events", "missing": true }
+        },
+        {
+          "table": "calendar.events",
+          "grow": 1,
+          "if": { "value": "calendar.events", "not": "" },
+          "empty": "Nothing planned",
+          "columns": [
+            {
+              "cell": {
+                "row": [
+                  { "text": "{item.day:day}", "style": "label" },
+                  { "text": "\u00a0{item.day:daynumber}", "style": "label", "drop": 1 }
+                ],
+                "gap": 0
+              },
+              "id": "day",
+              "optional": "Day"
+            },
+            {
+              "cell": {
+                "row": [
+                  { "text": "{item.start}", "if": "!item.allday" },
+                  { "text": "All day", "if": "item.allday" }
+                ]
+              }
+            },
+            {
+              "cell": { "text": "{item.title}", "state": { "on": { "value": "item.state", "is": "on" } } },
+              "grow": 3
+            },
+            {
+              "cell": {
+                "row": [
+                  { "text": "until {item.last:day} {item.last:daynumber}", "style": "label", "if": "item.last" },
+                  {
+                    "text": "until {item.end}",
+                    "style": "label",
+                    "if": { "all": ["!item.last", "!item.allday"] }
+                  }
+                ],
+                "if": { "value": "item.state", "is": "on" }
+              },
+              "id": "until",
+              "optional": "End time for active events",
+              "drop": 2
+            },
+            {
+              "cell": { "text": "{item.place}", "style": "label", "if": "item.place" },
+              "grow": 2,
+              "id": "place",
+              "optional": "Location",
+              "drop": 3
+            }
+          ]
+        }
+      ],
+      "gap": 8
+    },
     "tall": {
       "col": [
         { "heading": "Agenda", "icon": "calendar", "id": "heading", "optional": "Heading", "drop": 3 },
@@ -157,5 +240,9 @@
       "gap": 8
     }
   },
-  "pick": [{ "below": { "height": 400 }, "use": "view" }, { "below": { "width": 520 }, "use": "tall" }]
+  "pick": [
+    { "below": { "width": 260, "height": 400 }, "use": "small" },
+    { "below": { "height": 400 }, "use": "view" },
+    { "below": { "width": 520 }, "use": "tall" }
+  ]
 }
