@@ -84,11 +84,9 @@ function Form({ usual, about, onAdd, onClose }: Props) {
             >
               Cancel
             </Button>
-            {isOpen && <small>Say first which programs it is for.</small>}
+            {isOpen && <small>Choose at least one program first.</small>}
             {lacksNumber && (
-              <small role="status">
-                Type the number first. None is filled in, as nobody says what the value is now.
-              </small>
+              <small role="status">Enter a threshold. No current reading is available to suggest one.</small>
             )}
           </Buttons>
         </>
@@ -126,7 +124,7 @@ function Reading({ value, onBegin }: { value: string; onBegin: (start: Omit<Aler
   useLayoutEffect(() => {
     if (isReady) onBegin(startOf(value));
   }, [isReady]);
-  return <p role="status">Reading what it is now…</p>;
+  return <p role="status">Reading current value…</p>;
 }
 
 /** Milliseconds in which the server says what a value is. */
@@ -157,7 +155,7 @@ function useReady() {
   return useRead(read).map(({ now, ...one }) => {
     const words = [sentence({ ...one.start, until: undefined })];
     if (now === "yes") words.push("True now");
-    if (now === "unknown" && isLate) words.push("Can't come now: nobody says what that is");
+    if (now === "unknown" && isLate) words.push("No current data. Check Data sources.");
     return { ...one, about: words.join(". ") };
   });
 }
@@ -193,19 +191,19 @@ function Starts({ onBegin, onChoose }: StartsProps) {
   );
   return (
     <>
-      <p>What should it watch? You can change all of it before you add it.</p>
+      <p>Choose what to monitor. You can edit the alert before adding it.</p>
       <div className={styles.first}>
         <Icon name="sources" />
         <span>
           <b>A value</b>
-          <small>Anything Sidegrid knows, such as a temperature</small>
+          <small>A reading such as CPU temperature</small>
         </span>
         <ValueButton label="Choose a value" chosen="" onChoose={onChoose} />
       </div>
-      <h3>Or begin with one of these</h3>
+      <h3>Or choose a template</h3>
       <ul className={styles.tiles}>
         {ready.map(({ id, title, about, start }) => tile(id, title, about, start))}
-        {tile("notice", "A notification of Windows", "Of the programs you allow", NOTIFICATION)}
+        {tile("notice", "Windows notification", "From allowed programs", NOTIFICATION)}
       </ul>
     </>
   );

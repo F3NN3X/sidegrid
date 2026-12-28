@@ -194,7 +194,7 @@ impl Unpacked {
 
 fn move_new(from: &Path, to: &Path) -> io::Result<()> {
     if fs::symlink_metadata(to).is_ok() {
-        let wrong = "there is something at the place it goes to";
+        let wrong = "destination already exists";
         return Err(io::Error::new(io::ErrorKind::AlreadyExists, wrong));
     }
     fs::rename(from, to)
@@ -452,7 +452,7 @@ fn end_record<R: Read + Seek>(
     }
     if directory_size > LONGEST_LIST {
         return Err(vec![why(
-            "the list of the files in it is too long",
+            "archive contains too many entries",
             "pack the package again with sidegrid pack",
         )]);
     }
@@ -813,12 +813,12 @@ fn names<R: Read + Seek>(archive: &mut ZipArchive<R>, limits: &Limits) -> Result
         && wanted != found
     {
         problems.push(why(
-            format!("its folder is called \"{found}\", and it has to be \"{wanted}\""),
+            format!("rename folder \"{found}\" to \"{wanted}\""),
             "",
         ));
     }
     if !problems.is_empty() {
         return Err(problems);
     }
-    top.ok_or_else(|| vec![why("the file holds nothing", "")])
+    top.ok_or_else(|| vec![why("empty file", "")])
 }

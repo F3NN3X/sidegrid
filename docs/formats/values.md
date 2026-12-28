@@ -15,7 +15,7 @@ A source with two values and a command.
   "values": {
     "media.title": { "label": "Track title", "type": "text" },
     "media.position": {
-      "label": "Place in the track",
+      "label": "Playback position",
       "unit": "s",
       "min": 0,
       "max": "media.length",
@@ -24,7 +24,7 @@ A source with two values and a command.
   },
   "commands": {
     "media.seek": {
-      "title": "Go to a place in the track",
+      "title": "Seek to position",
       "with": { "value": { "type": "number", "required": true } }
     }
   }
@@ -150,7 +150,7 @@ These are the values of Sidegrid's own sources. A widget reads them by name.
 
 ### Coding agents
 
-Claude and Codex: sessions, limits and tokens.
+Claude Code and Codex sessions, usage limits and tokens.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
@@ -175,30 +175,30 @@ Claude and Codex: sessions, limits and tokens.
 | `agents.codex.models` | Codex tokens by model | list of items with name, tokens, share |
 | `agents.codex.projects` | Codex tokens by project | list of items with name, tokens, share |
 | `agents.waiting` | Agents waiting for an answer | number |
-| `agents.done` | Coding agent that is just done | text |
+| `agents.done` | Last completed coding agent | text |
 
 ### Alerts
 
-The notifications and warnings of this PC.
+Alerts and Windows notifications on this PC.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
 | `alerts` | Alerts | list of items with id, name, text, state, since, to, shown |
-| `alerts.history` | Alerts there were | list of items with id, name, text, state, since, ended |
+| `alerts.history` | Alert history | list of items with id, name, text, state, since, ended |
 
 ### This display
 
-What a display is doing, and what a key on it can change.
+Display status and available controls.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
-| `screen.page` | Page that is shown | id |
+| `screen.page` | Current page | id |
 | `screen.locked` | Page lock | bool |
-| `screen.paused` | Rules waiting after a touch | bool |
-| `screen.saved` | When the screen was saved last | time |
-| `source.back` | The source that answers again | text |
-| `source.returns` | Times a source has answered again | number |
-| `screen.brightness` | Brightness of the display | number, % |
+| `screen.paused` | Rules paused after touch | bool |
+| `screen.saved` | Screen last saved | time |
+| `source.back` | Last reconnected source | text |
+| `source.returns` | Source reconnections | number |
+| `screen.brightness` | Display brightness | number, % |
 
 | Command | What it does | Needs |
 | --- | --- | --- |
@@ -207,25 +207,25 @@ What a display is doing, and what a key on it can change.
 | `screen.back` | Previous page | nothing |
 | `screen.brightness` | Set the brightness | value (number) |
 | `screen.island` | Show or hide the island | nothing |
-| `screen.mute` | Mute alerts, or hear them again | minutes (number) |
+| `screen.mute` | Mute or unmute alerts | minutes (number) |
 
 ### Sound
 
-Sound outputs, microphones and apps with a volume, and how loud it is.
+Volume and sound levels for outputs, microphones and apps.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
-| `audio.spectrum` | Sound by pitch, of the output that plays | series |
-| `audio.pitch.*` | Sound by pitch of one output, by its id | series |
-| `audio.microphone.*` | A microphone's sound in 32 pitches, up to 20 times a second | series |
-| `audio.soloed` | What sounds alone, by its id | id |
-| `audio.silenced` | How many are muted by a solo | number |
-| `audio.id` | Output in use, as in the list of them | id |
+| `audio.spectrum` | Active output spectrum | series |
+| `audio.pitch.*` | Output spectrum by ID | series |
+| `audio.microphone.*` | Microphone spectrum in 32 frequency bands, updated up to 20 times per second | series |
+| `audio.soloed` | Solo audio source ID | id |
+| `audio.silenced` | Sources muted by solo | number |
+| `audio.id` | Active output list entry | id |
 | `audio.device` | Output in use | text |
 | `audio.outputs` | Sound outputs | list of items with id, name, kind, level, icon, muted, state |
 | `audio.inputs` | Microphones | list of items with id, name, kind, level, icon, muted, state |
 | `audio.apps` | Apps with sound | list of items with id, name, kind, level, icon, muted, state |
-| `audio.channels` | Everything with a volume | list of items with id, name, kind, level, icon, muted, state |
+| `audio.channels` | All volume controls | list of items with id, name, kind, level, icon, muted, state |
 | `audio.devices` | Sound levels | list of items with id, name, kind, meter, peak, rms, level |
 
 | Command | What it does | Needs |
@@ -235,11 +235,11 @@ Sound outputs, microphones and apps with a volume, and how loud it is.
 | `audio.solo` | Mute everything else | channel (text) |
 | `audio.solo-all` | Mute all other apps and every microphone | channel (text) |
 | `audio.use` | Use this output | channel (text) |
-| `audio.settings` | Open Windows' sound settings | nothing |
+| `audio.settings` | Open Windows sound settings | nothing |
 
 ### Batteries
 
-The batteries of mice, keyboards, headsets and other devices, from Rust Panel's Battery plugin.
+Device battery levels from the Rust Panel Battery plugin.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
@@ -247,40 +247,40 @@ The batteries of mice, keyboards, headsets and other devices, from Rust Panel's 
 
 ### Appointments
 
-What is in your calendar today.
+Today's calendar events.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
 | `calendar.events` | Appointments | list of items with id, title, place, start, end, day, last, allday, state |
 | `calendar.next` | Next appointment | text |
 | `calendar.next.at` | Time of the next appointment | time |
-| `calendar.next.near` | How near the next appointment is | number, % |
-| `calendar.month.*.days` | Days of a month, by now or such as 2026-11 | list of items with id, n, at, state, events, this-week |
-| `calendar.month.*.at` | A month, by now or such as 2026-11 | time |
-| `calendar.month.*.before` | The month before this one, to page to | id |
-| `calendar.month.*.after` | The month after this one, to page to | id |
+| `calendar.next.near` | Next appointment progress | number, % |
+| `calendar.month.*.days` | Days in month (current or YYYY-MM) | list of items with id, n, at, state, events, this-week |
+| `calendar.month.*.at` | Calendar month (current or YYYY-MM) | time |
+| `calendar.month.*.before` | Previous month | id |
+| `calendar.month.*.after` | Next month | id |
 
 ### Chat
 
-The messages of your stream chat.
+Live stream chat messages.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
 | `chat` | Chat messages | list of items with id, service, name, badge, mention, text, tint, at |
 | `chat.channel` | Chat channel | text |
-| `chat.viewers` | Viewers of all your streams | number |
+| `chat.viewers` | Total stream viewers | number |
 
 ### Clock
 
-The time, how far the minute, day, week and year are, and the parts of this month.
+Current time, calendar and progress through the minute, day, week and year.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
 | `now` | The time | time |
-| `clock.minute` | How far the minute is | number, % |
-| `clock.day` | How far the day is | number, % |
-| `clock.week` | How far the week is | number, % |
-| `clock.year` | How far the year is | number, % |
+| `clock.minute` | Minute progress | number, % |
+| `clock.day` | Day progress | number, % |
+| `clock.week` | Week progress | number, % |
+| `clock.year` | Year progress | number, % |
 | `calendar.days` | Days of this month | list of items with id, n, state, this-week |
 | `calendar.weekdays` | Weekday letters | list of items with id, name, at, state |
 | `calendar.date` | Today | time |
@@ -289,7 +289,7 @@ The time, how far the minute, day, week and year are, and the parts of this mont
 
 ### Stream Deck
 
-Virtual decks in the Stream Deck app: the keys you put on them there, to see and press on a screen.
+Virtual Stream Deck keys you can use on a Sidegrid screen.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
@@ -308,7 +308,7 @@ Virtual decks in the Stream Deck app: the keys you put on them there, to see and
 
 ### Game
 
-The game being played: frame rate, frame times and what holds it back.
+Current frame rate, frame times and performance limits.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
@@ -316,18 +316,18 @@ The game being played: frame rate, frame times and what holds it back.
 | `game.name` | Game being played | text |
 | `game.since` | Playing since | time |
 | `game.fps` | Frame rate | number, fps |
-| `game.fps.mean` | Frame rate of this game, average | number, fps |
-| `game.fps.min` | Frame rate of this game, lowest | number, fps |
-| `game.fps.max` | Frame rate of this game, highest | number, fps |
+| `game.fps.mean` | Average frame rate this game | number, fps |
+| `game.fps.min` | Minimum frame rate this game | number, fps |
+| `game.fps.max` | Maximum frame rate this game | number, fps |
 | `game.low` | Frame rate, 1 % low | number, fps |
 | `game.worst` | Frame rate, 0.1 % low | number, fps |
 | `game.frametime` | Frame time | number, ms |
-| `game.latency` | Time until a frame is on the display | number, ms |
+| `game.latency` | Frame display latency | number, ms |
 | `game.api` | Graphics interface of the game | text |
 | `game.resolution` | Resolution of the game | text |
-| `game.limit` | What holds the game back | word: cpu, gpu, memory, heat, power, none |
-| `game.why` | Why it is held back | text |
-| `game.every` | The sensor program gives every frame | bool |
+| `game.limit` | Game performance limit | word: cpu, gpu, memory, heat, power, none |
+| `game.why` | Cause of slowdown | text |
+| `game.every` | Per-frame data available | bool |
 | `game.frames` | Every frame of the last 10 seconds | series, ms |
 | `game.spread` | Frame times, sorted | list of items with from, share, state |
 | `game.spread.10s` | Frame times of the last 10 seconds, sorted | list of items with from, share, state |
@@ -336,7 +336,7 @@ The game being played: frame rate, frame times and what holds it back.
 
 ### Music
 
-What is playing, in whatever app plays it.
+Track and playback status from the active media app.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
@@ -345,21 +345,21 @@ What is playing, in whatever app plays it.
 | `media.album` | Album | text |
 | `media.app` | Music app | text |
 | `media.cover` | Cover | picture |
-| `media.tint` | Colour of the cover | color |
+| `media.tint` | Cover colour | color |
 | `media.playing` | Music is playing | bool |
 | `media.length` | Track length | number, s |
-| `media.position` | Place in the track | number, s |
+| `media.position` | Playback position | number, s |
 
 | Command | What it does | Needs |
 | --- | --- | --- |
 | `media.play` | Play or pause | nothing |
 | `media.next` | Next track | nothing |
 | `media.back` | Previous track | nothing |
-| `media.seek` | Go to a place in the track | value (number) |
+| `media.seek` | Seek to position | value (number) |
 
 ### Meld Studio
 
-Meld Studio: whether you are on air, with the scenes and the microphone.
+Meld Studio stream status, scenes and microphone controls.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
@@ -384,7 +384,7 @@ Meld Studio: whether you are on air, with the scenes and the microphone.
 
 ### OBS
 
-OBS Studio: whether you are on air, with the scenes and the speed of the stream.
+OBS Studio stream status, scenes and bitrate.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
@@ -394,9 +394,9 @@ OBS Studio: whether you are on air, with the scenes and the speed of the stream.
 | `obs.state` | On air | word: live, recording, off |
 | `obs.since` | On air since | time |
 | `obs.recording-since` | Recording since | time |
-| `obs.bitrate` | Stream speed | number, bit/s |
+| `obs.bitrate` | Stream bitrate | number, bit/s |
 | `obs.fps` | Stream frame rate | number, fps |
-| `obs.dropped` | Frames lost | number, % |
+| `obs.dropped` | Dropped frames | number, % |
 | `obs.muted` | Microphone muted in OBS | bool |
 | `obs.paused` | Recording paused | bool |
 | `obs.buffer` | Replay buffer running | bool |
@@ -409,12 +409,12 @@ OBS Studio: whether you are on air, with the scenes and the speed of the stream.
 | `obs.mic` | Mute the microphone in OBS | nothing |
 | `obs.replay` | Save the replay | nothing |
 | `obs.record` | Start or stop recording | nothing |
-| `obs.pause` | Pause or go on recording | nothing |
+| `obs.pause` | Pause or resume recording | nothing |
 | `obs.stream` | Start or stop the stream | nothing |
 
 ### On air
 
-OBS or Meld Studio, whichever is on air, else the one that records, else the one that is connected.
+Uses the live app first, then the recording app, then the connected app (OBS or Meld Studio).
 
 | Name | What it is | Takes |
 | --- | --- | --- |
@@ -452,8 +452,8 @@ What the sensors of this PC say: processor, graphics card, memory, drives, netwo
 | Name | What it is | Takes |
 | --- | --- | --- |
 | `pc.name` | This PC | text |
-| `pc.uptime` | Time since start | number, s |
-| `cpu.id` | Processor in use, as in the list of them | id |
+| `pc.uptime` | Uptime | number, s |
+| `cpu.id` | Active processor list entry | id |
 | `cpu.name` | Processor | text |
 | `cpu.load` | Processor load | number, % |
 | `cpu.temp` | Processor temperature | number, °C |
@@ -463,7 +463,7 @@ What the sensors of this PC say: processor, graphics card, memory, drives, netwo
 | `cpu.cores` | Processor cores | list of items with id, load, clock, power, voltage |
 | `cpu.*.cores` | Cores of one processor | list of items with id, load, clock, power, voltage |
 | `cpus` | Processors | list of items with id, name, load, temp, power, clock, peak |
-| `gpu.id` | Graphics card in use, as in the list of them | id |
+| `gpu.id` | Active graphics card list entry | id |
 | `gpu.name` | Graphics card | text |
 | `gpu.load` | Graphics card load | number, % |
 | `gpu.temp` | Graphics card temperature | number, °C |
@@ -471,11 +471,11 @@ What the sensors of this PC say: processor, graphics card, memory, drives, netwo
 | `gpu.memtemp` | Graphics memory temperature | number, °C |
 | `gpu.power` | Graphics card power | number, W |
 | `gpu.power.limit` | Graphics card power limit | number, W |
-| `gpu.power.share` | Share of the graphics card's power limit | number, % |
+| `gpu.power.share` | GPU power limit usage | number, % |
 | `gpu.clock` | Graphics card speed | number, Hz |
 | `gpu.memclock` | Graphics memory speed | number, Hz |
 | `gpu.fan` | Graphics card fan | number, rpm |
-| `gpu.fan.duty` | Graphics fans, how hard they run | number, % |
+| `gpu.fan.duty` | GPU fan speed | number, % |
 | `gpu.vram` | Graphics memory used | number, iB |
 | `gpu.vram.total` | Graphics memory | number, iB |
 | `gpu.vram.load` | Graphics memory load | number, % |
@@ -488,7 +488,7 @@ What the sensors of this PC say: processor, graphics card, memory, drives, netwo
 | `page.load` | Page file load | number, % |
 | `page.used` | Page file used | number, iB |
 | `page.total` | Page file | number, iB |
-| `net.id` | Network adapter in use, as in the list of them | id |
+| `net.id` | Active network adapter list entry | id |
 | `net.name` | Network adapter | text |
 | `net.down` | Download speed | number, B/s |
 | `net.up` | Upload speed | number, B/s |
@@ -496,39 +496,39 @@ What the sensors of this PC say: processor, graphics card, memory, drives, netwo
 | `net.up.total` | Uploaded since start | number, B |
 | `net.use` | Adapter use | number, % |
 | `net.adapters` | Network adapters | list of items with id, name, down, up, down-total, up-total, use |
-| `net.kind` | How this PC is connected | word: wifi, cable, none |
+| `net.kind` | Network connection type | word: wifi, cable, none |
 | `net.cards` | Network cards | list of items with name, description, state, speed, ip4, ip6 |
 | `drives` | Drives | list of items with name, model, load, used, free, total, temp, life, read, write, busy, written, hours, spare, read-total, cycles, format, limit |
-| `drives.read` | All drives, reading | number, B/s |
-| `drives.write` | All drives, writing | number, B/s |
+| `drives.read` | Combined drive read speed | number, B/s |
+| `drives.write` | Combined drive write speed | number, B/s |
 | `drives.hottest` | Hottest drive | number, °C |
 | `temps` | Temperatures | list of items with name, temp, limit, kind |
 | `power.total` | Processor and graphics power | number, W |
-| `power.parts` | Power by part | list of items with name, power, limit |
+| `power.parts` | Power by component | list of items with name, power, limit |
 | `fans` | Fans | list of items with name, speed, duty |
 | `programs` | Programs | list of items with name, cpu, memory, count |
 | `programs.count` | Processes | number |
 | `programs.threads` | Threads | number |
-| `programs.front` | Program in front | text |
+| `programs.front` | Foreground app | text |
 | `display.hz` | Refresh rate | number, Hz |
 | `display.size` | Resolution | text |
 
 ### Ping
 
-How long hosts of your choice take to answer, such as your router, a server or a website.
+Measure response times for a router, server or website.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
 | `ping.name` | Host | text |
-| `ping.ms` | Time to answer | number, ms |
-| `ping.mean` | Time to answer, average of the last tries | number, ms |
+| `ping.ms` | Response time | number, ms |
+| `ping.mean` | Recent average response time | number, ms |
 | `ping.jitter` | Jitter | number, ms |
-| `ping.lost` | Tries without an answer | number, % |
-| `ping.state` | Whether the host answers | word: waiting, ok, no-answer, not-found, no-network |
+| `ping.lost` | Unanswered requests | number, % |
+| `ping.state` | Host reachable | word: waiting, ok, no-answer, not-found, no-network |
 
 ### Programs
 
-Starts a program on this PC that you have allowed.
+Launch an approved program on this PC.
 
 | Command | What it does | Needs |
 | --- | --- | --- |
@@ -544,12 +544,12 @@ Every reading of the sensor API, by the source and name it has there. Each says 
 
 ### Services
 
-Where Sidegrid gets its values from, and whether each one answers.
+Data sources and their connection status.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
 | `services` | Services | list of items with id, name, state, note |
-| `services.ok` | Services that answer | number |
+| `services.ok` | Responsive services | number |
 
 ### Steam
 
@@ -563,15 +563,15 @@ Your Steam profile, friends, current game, achievements and library.
 | `steam.state` | Steam status | word: Online, In game, In-Game, Away, Snooze, Busy, Offline |
 | `steam.friends` | Steam friends | list of items with name, state, game, seen |
 | `steam.online` | Friends online | number |
-| `steam.total` | Friends in all | number |
+| `steam.total` | Total friends | number |
 | `steam.playing` | Friends in a game | number |
 | `steam.friend` | Friend who just came online or began a game | text |
 | `steam.friend.game` | Game a friend just began | text |
 | `steam.game` | Current game | text |
-| `steam.status` | What Steam says about the game | text |
+| `steam.status` | Game description | text |
 | `steam.session` | Time in this session | text |
 | `steam.played` | Time in this game | number, s |
-| `steam.started` | When this session began | time |
+| `steam.started` | Session start | time |
 | `steam.average` | Average session | text |
 | `steam.banner` | Game banner | picture |
 | `steam.logo` | Game logo | picture |
@@ -579,21 +579,21 @@ Your Steam profile, friends, current game, achievements and library.
 | `steam.icon` | Game icon | picture |
 | `steam.unlocked` | Achievements unlocked | number |
 | `steam.all` | Achievements in the game | number |
-| `steam.achievements` | Achievements done | number, % |
+| `steam.achievements` | Completed achievements | number, % |
 | `steam.latest` | Latest achievement | text |
 | `steam.latest.picture` | Latest achievement picture | picture |
 | `steam.today` | Played today | number, s |
 | `steam.most` | Most played lately | text |
 | `steam.news` | Game news | list of items with game, title, date |
 | `steam.recent` | Recent games | list of items with name, two, all |
-| `steam.recent.time` | Played in two weeks | number, s |
-| `steam.recent.sessions` | Sessions in two weeks | number |
+| `steam.recent.time` | Playtime in last two weeks | number, s |
+| `steam.recent.sessions` | Sessions in last two weeks | number |
 | `steam.games` | Games owned | number |
-| `steam.lifetime` | Played in all | number, s |
+| `steam.lifetime` | Total playtime | number, s |
 
 ### Timer
 
-A timer that counts down, and focus rounds with breaks.
+Countdown timer and repeating focus sessions with breaks.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
@@ -608,12 +608,12 @@ A timer that counts down, and focus rounds with breaks.
 | --- | --- | --- |
 | `timer.start` | Start a timer | minutes (number) |
 | `timer.focus` | Start focus rounds | focus (number), break (number) |
-| `timer.pause` | Pause or go on | nothing |
+| `timer.pause` | Pause or resume | nothing |
 | `timer.stop` | Stop the timer | nothing |
 
 ### Twitch
 
-Whether your Twitch channel is live, and how many watch.
+Twitch live status and viewer count.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
@@ -631,8 +631,8 @@ The channels and mixes of Elgato Wave Link.
 | `wavelink.channels` | Wave Link channels | list of items with id, name, level, db, muted, meter, peak, apps |
 | `wavelink.mixes` | Wave Link mixes | list of items with id, name, level, db, muted, meter, peak, apps |
 | `wavelink.inputs` | Wave Link microphones | list of items with id, name, gain, db, muted, meter, peak |
-| `wavelink.soloed` | Channel that sounds alone in Wave Link, by its id | id |
-| `wavelink.silenced` | How many are muted by a solo in Wave Link | number |
+| `wavelink.soloed` | Solo Wave Link channel ID | id |
+| `wavelink.silenced` | Wave Link channels muted by solo | number |
 | `wavelink.muted` | Just muted in Wave Link | text |
 
 | Command | What it does | Needs |
@@ -650,14 +650,14 @@ The weather where you are: now, the next hours and the next days. Weather data b
 | Name | What it is | Takes |
 | --- | --- | --- |
 | `weather.place` | Weather place | text |
-| `weather.text` | Weather in words | text |
-| `weather.kind` | Weather kind | word: clear, clear-night, partly, partly-night, cloud, fog, drizzle, rain, sleet, snow, storm, wind |
+| `weather.text` | Weather description | text |
+| `weather.kind` | Weather condition | word: clear, clear-night, partly, partly-night, cloud, fog, drizzle, rain, sleet, snow, storm, wind |
 | `weather.temp` | Outside temperature | number, °C |
 | `weather.feels` | Feels like | number, °C |
 | `weather.wind` | Wind speed | number, m/s |
 | `weather.gust` | Wind gusts | number, m/s |
-| `weather.wind.from` | Where the wind comes from, in degrees | number |
-| `weather.wind.point` | Where the wind comes from | word: n, ne, e, se, s, sw, w, nw |
+| `weather.wind.from` | Wind direction (degrees) | number |
+| `weather.wind.point` | Wind direction | word: n, ne, e, se, s, sw, w, nw |
 | `weather.clouds` | Clouds | number, % |
 | `weather.tint` | Colour of the weather | color |
 | `weather.humidity` | Humidity | number, % |
@@ -665,19 +665,19 @@ The weather where you are: now, the next hours and the next days. Weather data b
 | `weather.rain` | Rain today | number, mm |
 | `weather.low` | Lowest temperature in the coming days | number, °C |
 | `weather.high` | Highest temperature in the coming days | number, °C |
-| `weather.uv` | UV index without clouds | number |
-| `weather.uv-high` | Highest UV index today, without clouds | number |
+| `weather.uv` | Clear-sky UV index | number |
+| `weather.uv-high` | Today's peak clear-sky UV index | number |
 | `weather.sun` | Whether the sun rises and sets today | word: usual, up, down |
 | `weather.sunrise` | Sunrise | time |
 | `weather.sunset` | Sunset | time |
-| `weather.zone` | Time zone of the place | text |
+| `weather.zone` | Local time zone | text |
 | `weather.temps` | Temperature, next 24 hours | series, °C |
 | `weather.days` | Forecast, by day | list of items with date, kind, high, low, rain, uv, sun, sunrise, sunset |
 | `weather.hours` | Forecast, by hour | list of items with time, kind, temp, chance, uv |
 
 ### YouTube
 
-Whether your YouTube stream is live, and how many watch.
+YouTube live status and viewer count.
 
 | Name | What it is | Takes |
 | --- | --- | --- |

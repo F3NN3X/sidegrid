@@ -7,9 +7,9 @@ import { Written } from "./written.tsx";
 
 /** What it does now, in words. */
 function busyWith({ doing, percent }: Update): string {
-  if (doing === "fetching") return typeof percent === "number" ? `Fetching it: ${percent} %` : "Fetching it…";
-  if (doing === "saving") return "Making a backup of everything of yours…";
-  if (doing === "leaving") return "Saving, and closing Sidegrid…";
+  if (doing === "fetching") return typeof percent === "number" ? `Downloading ${percent}%` : "Downloading…";
+  if (doing === "saving") return "Creating a backup…";
+  if (doing === "leaving") return "Saving and closing Sidegrid…";
   return "One moment…";
 }
 
@@ -27,7 +27,7 @@ export function UpdateQuestion({ update, onClose }: { update: Update; onClose: (
   };
   return (
     <Dialog
-      title={`Version ${version} is here`}
+      title={`Version ${version} is available`}
       onClose={notNow}
       foot={
         <>
@@ -35,10 +35,10 @@ export function UpdateQuestion({ update, onClose }: { update: Update; onClose: (
             Later
           </Button>
           {wrong?.without && !busy && (
-            <Button onClick={() => installUpdate(version, true)}>Install it without a backup</Button>
+            <Button onClick={() => installUpdate(version, true)}>Install without backup</Button>
           )}
           <Button kind="main" disabled={busy !== undefined} onClick={() => installUpdate(version)}>
-            {wrong ? "Try it again" : ready ? "Install it" : "Fetch and install it"}
+            {wrong ? "Retry" : ready ? "Install now" : "Download and install"}
           </Button>
         </>
       }
@@ -54,15 +54,15 @@ export function UpdateQuestion({ update, onClose }: { update: Update; onClose: (
         {wrong && !busy && (
           <Note kind="alert">
             <p>{wrong.say}</p>
-            {wrong.without && <p>Without one, nothing brings your screens back if the new version spoils them.</p>}
+            {wrong.without && <p>If the update fails, you may lose changes made since your last backup.</p>}
           </Note>
         )}
-        <section className={styles.scroll} aria-label="What is new">
-          <Written text={found.news.trim() || "It doesn't say what is new."} />
+        <section className={styles.scroll} aria-label="What's new">
+          <Written text={found.news.trim() || "No release notes available."} />
         </section>
         <p>
-          Sidegrid {wrong?.without ? "" : "makes a backup, "}closes its windows and comes back by itself. Your displays
-          stand still for a moment and then go on.
+          Sidegrid {wrong?.without ? "" : "creates a backup, then "}closes and restarts automatically. Displays pause
+          briefly.
         </p>
       </div>
     </Dialog>

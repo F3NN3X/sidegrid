@@ -203,7 +203,7 @@ export function Installed({ here: { packages, unread }, handling, shown, asked }
             <>
               <Text
                 type="search"
-                aria-label="Search what is installed"
+                aria-label="Search installed packages"
                 placeholder="Search what is installed"
                 value={typed}
                 onChange={({ target }) => shown.setTyped(target.value)}
@@ -216,13 +216,13 @@ export function Installed({ here: { packages, unread }, handling, shown, asked }
               />
             </>
           )}
-          <Segments label="Shown as" options={VIEWS} value={view} onValue={onView} />
+          <Segments label="View" options={VIEWS} value={view} onValue={onView} />
         </div>
       )}
       {isMany && kinds.length > 2 && (
         <div>
           <Segments
-            label="Which kind"
+            label="Type"
             options={kinds}
             value={kind ?? ALL}
             onValue={(next) => shown.setKind(next === ALL ? undefined : next)}
@@ -242,7 +242,7 @@ export function Installed({ here: { packages, unread }, handling, shown, asked }
       ))}
       {packages.length > 0 && some.length === 0 && (
         <Empty icon="search" title="No package is about that">
-          <p>Names, publishers and what is in a package are looked through.</p>
+          <p>Search by package contents, name or publisher.</p>
           <Button onClick={shown.setAll}>Show all</Button>
         </Empty>
       )}

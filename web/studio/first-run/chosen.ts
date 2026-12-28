@@ -33,6 +33,6 @@ export function sizesFor({ where, on }: Pick<Chosen, "where" | "on">, monitors: 
 export function sizeOf(chosen: Chosen, monitors: Size[]): Sized {
   const { size, own, on } = chosen;
   const sizes = sizesFor(chosen, monitors);
-  const typed = { ...own, id: OTHER, title: "Another size" };
+  const typed = { ...own, id: OTHER, title: "Custom size" };
   return size === OTHER ? typed : (sizes.find(({ id }) => id === (size ?? on?.id)) ?? sizes[0] ?? typed);
 }

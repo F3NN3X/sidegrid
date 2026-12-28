@@ -14,11 +14,11 @@ const EXAMPLE: Alert = {
   id: "example",
   title: "An alert",
   severity: "warning",
-  text: "This is what one looks like",
+  text: "Alert preview",
 };
 const NIGHT = { from: "22:00", to: "07:00" };
 const SHOWN = [
-  { value: "danger", title: "Only danger" },
+  { value: "danger", title: "Danger only" },
   { value: "warning", title: "Warnings and danger" },
   { value: "info", title: "All" },
 ];
@@ -42,14 +42,14 @@ export function ForAll({ doc, file }: { doc: Alerts; file: Doc<Alerts> }) {
   );
   return (
     <div className={styles.editor} data-help="alerts/for-all-alerts">
-      <Fold id="alerts.look" title="How alerts look" changed={Object.keys(look ?? {}).length}>
-        <p className={styles.dim}>For each alert that says nothing else.</p>
+      <Fold id="alerts.look" title="Alert appearance" changed={Object.keys(look ?? {}).length}>
+        <p className={styles.dim}>Applies unless an alert overrides it.</p>
         <LookFields alert={EXAMPLE} look={look} onChange={(change, how) => file.change(change, how)} />
       </Fold>
       <Fold id="alerts.quiet" title="Quiet hours" changed={quiet ? 1 : 0}>
         <Line
-          label="Keep quiet at night"
-          hint="What comes then is in the history. What still holds afterwards is shown then."
+          label="Enable quiet hours"
+          hint="Alerts go to history during quiet hours. Active alerts appear when quiet hours end."
         >
           <Switch checked={quiet !== undefined} onChange={() => file.change(setQuiet(quiet ? undefined : NIGHT))} />
         </Line>
@@ -57,7 +57,7 @@ export function ForAll({ doc, file }: { doc: Alerts; file: Doc<Alerts> }) {
           <>
             <Line label="From">{time("from")}</Line>
             <Line label="Until">{time("to")}</Line>
-            <Line isWide label="Still shown">
+            <Line isWide label="Always show">
               <Choice
                 options={SHOWN}
                 value={quiet.severity ?? "danger"}
@@ -72,7 +72,7 @@ export function ForAll({ doc, file }: { doc: Alerts; file: Doc<Alerts> }) {
         )}
       </Fold>
       {hasNotices && (
-        <Fold id="alerts.programs" title="Programs whose notifications are read">
+        <Fold id="alerts.programs" title="Notification sources">
           <Programs />
         </Fold>
       )}

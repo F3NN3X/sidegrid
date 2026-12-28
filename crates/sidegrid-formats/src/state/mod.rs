@@ -56,7 +56,7 @@ pub fn check_state(root: &Path) -> Report {
                 sink.error(
                     Rule::Inside,
                     "",
-                    "the file is a link, and it is not read",
+                    "link skipped. Use a regular file",
                     "put the real file here",
                 );
             }

@@ -18,7 +18,7 @@ A card that is empty, that shows `–`, or that says what it needs is nearly alw
 
 ## Nothing of anything comes in
 
-If every widget stands still, the server is away. The studio says so in its top line, and **Start again** is in [Settings › Network](settings:network). Your displays wait, and go on by themselves. When Sidegrid can't start at all, a page of its own opens that says what is wrong and what helps.
+If all widgets freeze, check the Studio status bar. If the server is offline, select **Restart** in [Settings › Network](settings:network). Displays reconnect automatically. If Sidegrid fails to start, follow the troubleshooting window.
 
 ## It has nothing to show
 

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Stream Deck",
-  "about": "The keys of your Stream Deck, to press from the screen, page by page.",
+  "about": "Use your Stream Deck keys and switch deck pages from this screen.",
   "icon": "scene",
   "size": {
     "min": {
@@ -35,14 +35,14 @@
       "id": "pages",
       "title": "Pages",
       "default": true,
-      "hint": "With keys to the next one. Only shows when the deck has more than one."
+      "hint": "Show navigation controls for decks with multiple pages."
     },
     {
       "type": "switch",
       "id": "swipe",
       "title": "Swipe to change page",
       "default": true,
-      "hint": "Off, a swipe over it turns the display's page."
+      "hint": "When off, swipes change the display page."
     }
   ],
   "view": {
@@ -142,7 +142,7 @@
       {
         "col": [
           {
-            "text": "This deck is not there now",
+            "text": "Deck unavailable",
             "lines": 3,
             "align": "center"
           }
@@ -180,7 +180,7 @@
       {
         "col": [
           {
-            "text": "Waiting for its keys",
+            "text": "Waiting for keys",
             "lines": 3,
             "align": "center"
           }

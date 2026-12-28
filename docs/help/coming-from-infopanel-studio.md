@@ -1,6 +1,6 @@
 # Coming from InfoPanel Studio
 
-This is for you who have InfoPanel Studio (its last version, 1.4, was already called Sidegrid). Sidegrid is the program that comes after it, written from scratch. It doesn't open what you made with InfoPanel Studio, so read [what it means for your screens](#your-screens-from-infopanel-studio) before you install it.
+Sidegrid replaces InfoPanel Studio, also named Sidegrid in version 1.4. It can't open InfoPanel Studio files. Before installing, read [what happens to your screens](#your-screens-from-infopanel-studio).
 
 InfoPanel, without Studio, is another program, by somebody else. Sidegrid can read the sensors of its version 2, and nothing of 1.x.
 
@@ -34,7 +34,7 @@ The sensors come from Rust Panel or [InfoPanel 2](values.md#from-infopanel-2), o
 
 ## Your screens from InfoPanel Studio
 
-Nothing is carried over by itself. Sidegrid comes in the place of InfoPanel Studio 1.4, because Windows knows both as Sidegrid. What you made with 1.4 stays on your disk, in `%LOCALAPPDATA%\dev.themely.sidegrid`, and Sidegrid changes none of it: it keeps its own things in the folder `v2` there.
+Windows treats both apps as Sidegrid, so installation replaces version 1.4. Your old files stay in `%LOCALAPPDATA%\dev.themely.sidegrid`. The new app uses its own `v2` subfolder and doesn't import those files.
 
 > [!WARNING]
 > Don't uninstall InfoPanel Studio before you install Sidegrid. If you do, leave the box for the application data empty: with it, everything you made is deleted.

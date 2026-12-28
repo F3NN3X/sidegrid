@@ -1,10 +1,10 @@
 # Shortcuts
 
-Every key the studio knows. Press `?` in the studio for the same list, with those of the section you are in first.
+Press `?` in Studio to see keyboard shortcuts for the current section first.
 
-`F1` opens the article about where you are: the section, the dialog that is open, or the widget that is chosen. In a text field, a letter or a sign is typed and does nothing else.
+Press `F1` for help with the current section, open dialog or selected widget. In text fields, typing a character enters text instead of running its shortcut.
 
-Everything in the studio is done without a mouse too. `F6` goes to the next part of the window, `Tab` to the next control in it, and `Esc` takes one step back, to where you came from. In a text field it only takes back what you typed, where the field can do that. On the canvas, `Tab` goes from widget to widget and the arrows move the one that is chosen.
+Use `F6` to move between sections, `Tab` to move between controls and `Esc` to go back or cancel a field edit. On the canvas, use `Tab` to select a widget and the arrow keys to move it.
 
 <!-- made: shortcuts -->
 
@@ -12,12 +12,12 @@ Everything in the studio is done without a mouse too. `F6` goes to the next part
 
 | Keys | What they do |
 | --- | --- |
-| `Esc` | Close what is on top |
+| `Esc` | Close the top window or menu |
 | `Ctrl+K` | Search |
 | `?` | Show the shortcuts |
-| `F1` | Open Help for where you are |
+| `F1` | Open Help for this section |
 | `Ctrl+,` | Open Settings |
-| `F6` or `Shift+F6` | Go to the next part of the window, or back |
+| `F6` or `Shift+F6` | Move between window sections |
 
 ## Edit
 
@@ -26,28 +26,28 @@ Everything in the studio is done without a mouse too. `F6` goes to the next part
 | `Ctrl+Z` | Undo |
 | `Ctrl+Y` | Redo |
 | `/` | Add widgets and values |
-| `Esc` | Choose nothing |
+| `Esc` | Deselect all |
 | `Tab` | Go from widget to widget |
-| `Ctrl` or `Shift` with `Enter` | Choose one more, or one less |
-| `Ctrl+A` | Choose all on the page |
+| `Ctrl` or `Shift` with `Enter` | Toggle selection |
+| `Ctrl+A` | Select all on page |
 | `Ctrl+C` | Copy |
 | `Ctrl+V` | Paste |
 | `Ctrl+D` | Duplicate |
-| `Ctrl+H` | Hide, or show again |
-| `Ctrl+L` | Lock, or unlock |
+| `Ctrl+H` | Show or hide |
+| `Ctrl+L` | Lock or unlock |
 | `Del` | Remove |
-| `Arrows` | Move the chosen widget |
-| `Shift+Arrows` | Make it larger or smaller |
-| `Enter` | Let go of a widget where the arrows hold it |
-| `Esc` | Leave it where it was |
+| `Arrows` | Move selected widget |
+| `Shift+Arrows` | Resize |
+| `Enter` | Drop widget here |
+| `Esc` | Cancel move |
 | `F2` | Rename the page |
 | `Ctrl+←` | Move the page left |
 | `Ctrl+→` | Move the page right |
-| `Space` | Move the view while it is down |
-| `Ctrl+0` | As large as there is room for |
+| `Space` | Hold to pan |
+| `Ctrl+0` | Zoom to fit |
 | `+` | Zoom in |
 | `-` | Zoom out |
-| `Ctrl` or `Shift` with a press | Choose several |
+| `Ctrl` or `Shift` with a press | Select multiple |
 | `Ctrl` with the wheel | Zoom |
 
 ## Change a widget
@@ -56,16 +56,16 @@ Everything in the studio is done without a mouse too. `F6` goes to the next part
 | --- | --- |
 | `Ctrl+Z` | Undo |
 | `Ctrl+Y` | Redo |
-| `Ctrl+S` | Save as yours |
-| `Ctrl+E` | Its file as text, or its parts again |
+| `Ctrl+S` | Save a copy |
+| `Ctrl+E` | Switch between text and parts |
 | `/` | Find a value |
 | `Insert` | Add a part |
-| `Ctrl+D` | A copy of the part beside it |
+| `Ctrl+D` | Duplicate part |
 | `Del` | Delete the part |
 | `Alt+↑` | Move the part up in the list |
 | `Alt+↓` | Move the part down in the list |
-| `Alt+←` | Move the part out of what it lies in |
-| `Alt+→` | Put the part together with the one beside it |
+| `Alt+←` | Move part out of its container |
+| `Alt+→` | Group with adjacent part |
 | `Esc` | Go back a step |
 
 ## Theme
@@ -93,8 +93,8 @@ Everything in the studio is done without a mouse too. `F6` goes to the next part
 
 | Keys | What they do |
 | --- | --- |
-| `Ctrl+A` | Choose all |
-| `Del` | Delete what is chosen |
+| `Ctrl+A` | Select all |
+| `Del` | Delete selection |
 | `Esc` | Choose nothing |
 
 <!-- end -->

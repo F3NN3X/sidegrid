@@ -227,7 +227,7 @@ function sender(live: Live) {
     if (status !== "open") for (const one of open) one.abort("lost");
   });
   return async (path: string, body: unknown, patience = ANSWERS, isLast = false): Promise<Went> => {
-    if (live.status() !== "open") return { isDone: false, why: "Not connected, so this wasn't sent." };
+    if (live.status() !== "open") return { isDone: false, why: "Disconnected. Reconnect before sending." };
     const mine = new AbortController();
     // The up of a key is said also when the link ends.
     if (!isLast) open.add(mine);
@@ -239,9 +239,9 @@ function sender(live: Live) {
       return { isDone: false, why: say, asks: code === "hold" || code === "twice" ? code : undefined };
     } catch {
       const { aborted, reason } = mine.signal;
-      if (!aborted) return { isDone: false, why: "Sidegrid doesn't answer, so this wasn't done." };
-      const why = reason === "lost" ? "The connection was lost" : "No answer came";
-      return { isDone: false, why: `${why}. Nobody knows if this was done.` };
+      if (!aborted) return { isDone: false, why: "Sidegrid isn't responding. Check the connection." };
+      const why = reason === "lost" ? "The connection was lost" : "No response";
+      return { isDone: false, why: `${why}. Check whether the action took effect before retrying.` };
     } finally {
       clearTimeout(timer);
       open.delete(mine);

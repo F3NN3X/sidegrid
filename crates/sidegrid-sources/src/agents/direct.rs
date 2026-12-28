@@ -33,10 +33,11 @@ const LONGEST: Duration = Duration::from_secs(60 * 60);
 /// How soon the file is looked at again when it has no login that can be used.
 const LOOK: Duration = Duration::from_secs(60);
 
-const NO_LOGIN: &str = "Claude Code has no login of a Claude account on this PC, so its limits can't be asked for. Sign in there first.";
-const USE_IT: &str = "Claude Code's login has run out. Use Claude Code once: it renews the login, and then the limits are asked for again.";
-const NOT_THIS: &str = "Anthropic doesn't tell the limits for the login that Claude Code has.";
-const OTHER_FORM: &str = "Anthropic's answer about the limits has another form than Sidegrid knows, so none of it is shown.";
+const NO_LOGIN: &str = "Sign in to Claude Code with a Claude account on this PC to see limits.";
+const USE_IT: &str =
+    "Claude Code session expired. Open Claude Code to refresh it. Sidegrid will retry.";
+const NOT_THIS: &str = "Usage limits unavailable for this Claude Code account.";
+const OTHER_FORM: &str = "Unsupported Anthropic response. Check Sidegrid for updates.";
 
 /// Where Claude Code keeps its login.
 pub fn file(home: &Path) -> PathBuf {
@@ -144,18 +145,16 @@ pub async fn ask(net: &Net, home: PathBuf, now: u64) -> Result<Vec<Limit>, Not> 
         ..Ask::of(url)
     };
     let said = net.service(&ask).await.map_err(|fail| {
-        let say = "Anthropic can't be asked for the limits now";
-        Not::Now(format!("{say} ({fail}). It is tried again later."))
+        let say = "Could not retrieve Anthropic usage limits";
+        Not::Now(format!("{say} ({fail}). Retrying later."))
     })?;
     match said.status {
         200 => limits(&said.json()).ok_or(Not::Never(OTHER_FORM)),
         401 => Err(Not::SignedOut(USE_IT)),
         403 => Err(Not::Never(NOT_THIS)),
         status => {
-            let say = "Anthropic answers with an error when it is asked for the limits";
-            Err(Not::Now(format!(
-                "{say} ({status}). It is tried again later."
-            )))
+            let say = "Anthropic usage request failed";
+            Err(Not::Now(format!("{say} ({status}). Retrying later.")))
         }
     }
 }

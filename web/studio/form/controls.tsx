@@ -62,7 +62,7 @@ export function PictureControl({ setting, value, onValue }: Control<string | und
           />
         )}
       />
-      {value && <Button onClick={() => onValue(undefined)}>Take it away</Button>}
+      {value && <Button onClick={() => onValue(undefined)}>Remove</Button>}
     </div>
   );
 }

@@ -16,7 +16,7 @@ const READY: readonly { title: string; icon: IconName; widget: string; edge: Edg
 
 const BEGINS: readonly { id: Begins; title: string }[] = [
   { id: "together", title: "The pages of the group" },
-  { id: "keys", title: "Keys of my own" },
+  { id: "keys", title: "Custom buttons" },
   { id: "empty", title: "Empty" },
 ];
 
@@ -31,7 +31,7 @@ export function Ready({ edit, onPinned }: { edit: Editing; onPinned: (id: string
       {firstRailOf(edit.screen) && (
         <MenuButton
           icon="dock"
-          label="What the second rail begins with"
+          label="Second rail contents"
           items={BEGINS.map(({ id, title }) => ({ id, title, onChoose: () => done(pinSecond(edit, id)) }))}
         >
           Second rail

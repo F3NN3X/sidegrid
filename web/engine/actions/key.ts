@@ -43,7 +43,7 @@ export interface Does {
   hold?: () => Deed | undefined;
 }
 
-const HOW = { hold: "Hold to do this", twice: "Touch again to do this" };
+const HOW = { hold: "Press and hold", twice: "Tap again to confirm" };
 
 export class Key implements Touched {
   does: Does = {};
@@ -154,7 +154,7 @@ export class Key implements Touched {
       went = await deed.run(isSure);
     } catch (error) {
       console.error("A touch came to nothing:", error);
-      went = { isDone: false, why: "This can't be done." };
+      went = { isDone: false, why: "Action unavailable. Check its settings in Studio." };
     }
     clearTimeout(soon);
     if (turn === this.#turn) this.#isRunning = false;

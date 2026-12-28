@@ -349,7 +349,7 @@ export function Canvas({ onSeen, isIdle, before, children, ...view }: Props) {
   const all = useMemo(() => {
     const page = { width, height };
     return [
-      { which: "small", title: "Smallest", caption: "Smallest that works", size: least },
+      { which: "small", title: "Smallest", caption: "Minimum size", size: least },
       { which: "page", title: on ? "On your page" : "Usual", caption: on ? "On your page" : "Usual", size: page },
       { which: "large", title: "Large", caption: "Large", size: largeOf(page) },
     ] as const;
@@ -435,8 +435,8 @@ export function Canvas({ onSeen, isIdle, before, children, ...view }: Props) {
 /** Where the chosen part is: what it lies in, from the outside. */
 export function Trail({ line, onChoose }: { line: readonly Part[]; onChoose: (at: string) => void }) {
   return (
-    <nav className={styles.trail} aria-label="Where the part is">
-      {line.length === 0 && <span>Press a part to change it, or drag it. Press again for what it lies in.</span>}
+    <nav className={styles.trail} aria-label="Part position">
+      {line.length === 0 && <span>Select a part to edit or drag it. Click again to select its container.</span>}
       {line.map(({ at, spec }, i) => (
         <span key={at}>
           {i > 0 && <i aria-hidden="true">›</i>}

@@ -42,15 +42,13 @@ export function SaveQuestion({ work, draft, around, card, onMade, onClose }: Pro
     setWhy(undefined);
     const made = await make({ from, title: name, whole: draft.whole(), card, around, onAway });
     if ("why" in made) {
-      if (!isOpen.current) return say(`${name} isn't made: ${made.why}`);
+      if (!isOpen.current) return say(`Couldn't create ${name}. ${made.why}`);
       end();
       return setWhy(`It isn't made: ${made.why}`);
     }
     // Closed meanwhile: what is changed here goes on being only here.
-    const [is, then] = isOpen.current
-      ? ["saved", "From now on every change is saved at once."]
-      : ["made", "You find it in Widgets."];
-    say(made.trouble ? `${name} is made, and is yours. ${made.trouble}` : `${name} is ${is}, and is yours. ${then}`);
+    const [is, then] = isOpen.current ? ["saved", "Changes save automatically."] : ["made", "You find it in Widgets."];
+    say(made.trouble ? `Created your copy of ${name}. ${made.trouble}` : `${name} is ${is}, and is yours. ${then}`);
     if (!isOpen.current) return;
     isMade();
     onMade(made.name);
@@ -71,16 +69,16 @@ export function SaveQuestion({ work, draft, around, card, onMade, onClose }: Pro
             {isAway ? "Close" : "Cancel"}
           </Button>
           <Button kind="main" disabled={!name || isBusy} onClick={() => void submit()}>
-            {isBusy ? "Saving it" : "Save it"}
+            {isBusy ? "Saving…" : "Save"}
           </Button>
         </>
       }
     >
       <p>
-        {`${was} stays as it is. You get a widget of your own with what you changed.`}
-        {card && ` The card on ${card.page} that you came from shows yours then.`}
-        {its && fitted(its, widget) !== its && " What it chose for something that you took away goes with that."}
-        {plugin && ` It goes on showing the values of ${plugin}, so that has to stay installed.`}
+        {`Creates a copy with your changes. ${was} stays unchanged.`}
+        {card && ` The card on ${card.page} will use your copy.`}
+        {its && fitted(its, widget) !== its && " Removed settings lose their saved values."}
+        {plugin && ` Keep ${plugin} installed to continue receiving data.`}
       </p>
       <Field label="Its name">
         <Text

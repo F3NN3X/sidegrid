@@ -105,14 +105,12 @@ pub async fn revoke(source: &str, tokens: &Tokens) -> bool {
 /// What the user can do themselves when that didn't work.
 pub fn not_revoked(source: &str) -> &'static str {
     match source {
-        "twitch" => {
-            "Sidegrid couldn't sign you out at Twitch. You can do that there, under Connections."
-        }
+        "twitch" => "Couldn't revoke Twitch access. Remove Sidegrid in Twitch Connections.",
         "infopanel" => {
-            "Sidegrid has thrown its key for InfoPanel 2 away. InfoPanel still knows it until it is removed in InfoPanel's editor. One that Sidegrid made is called “Sidegrid” there, and can only read. A token that you pasted can still do all that you allowed it."
+            "Sidegrid deleted its local key. Revoke it separately in the InfoPanel 2 editor."
         }
         _ => {
-            "Sidegrid couldn't sign you out at Google. You can do that in your Google Account, under linked apps."
+            "Couldn't revoke Google access. Remove Sidegrid from linked apps in your Google Account."
         }
     }
 }
@@ -163,13 +161,13 @@ fn renewed(service: &str, said: &Said, old: &Secret) -> Result<Tokens, NotRenewe
     let answer = said.json();
     match said.status {
         200 => tokens(&answer, Some(old)).ok_or_else(|| {
-            let say = format!("{service} answers with something that can't be used.");
+            let say = format!("Unexpected response from {service}. Check the connection.");
             NotRenewed::Later(say)
         }),
         // Only when it is the service that says so, and not something on the way to it.
         400 | 401 if answer.is_object() => Err(NotRenewed::Refused),
         status => {
-            let say = format!("{service} answers with an error ({status}). It is asked again.");
+            let say = format!("{service} returned error {status}. Retrying automatically.");
             Err(NotRenewed::Later(say))
         }
     }

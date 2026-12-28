@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Volumes",
-  "about": "The volume of this PC's outputs, microphones and apps, to change and mute with a finger. In rows or as upright faders.",
+  "about": "Adjust or mute PC outputs, microphones and apps by touch.",
   "icon": "sliders",
   "size": { "min": { "width": 220, "height": 160 }, "usual": { "width": 460, "height": 300 } },
   "needs": "audio.channels",
@@ -64,7 +64,7 @@
     {
       "type": "switch",
       "id": "others",
-      "title": "Also those that aren't in your list",
+      "title": "Include unlisted items",
       "hint": "Off: only yours, in your order. On: all of them, as they come.",
       "if": "set.channels",
       "default": true
@@ -108,7 +108,7 @@
       "type": "choice",
       "id": "meter",
       "title": "Sound level",
-      "hint": "Of outputs and microphones. Apps have none. Without faders it takes their room.",
+      "hint": "Outputs and microphones only. Meters expand when faders are hidden.",
       "default": "beside",
       "options": [
         { "value": "beside", "title": "Beside the fader" },
@@ -149,8 +149,8 @@
     {
       "type": "switch",
       "id": "guess",
-      "title": "Icon by what an app is",
-      "hint": "A headset for one to talk with, a note for one with music. One of your own goes before it.",
+      "title": "Icon by app type",
+      "hint": "Headset for voice, note for music. Custom icons take priority.",
       "if": {
         "all": [
           "set.icons",
@@ -175,7 +175,7 @@
       "type": "switch",
       "id": "loud",
       "title": "Sound level in dB",
-      "hint": "Apps have none.",
+      "hint": "Apps don't provide live levels.",
       "default": false,
       "if": {
         "all": [
@@ -883,7 +883,7 @@
         "across": "auto",
         "wide": 285,
         "gap": 10,
-        "empty": "Nothing with a volume",
+        "empty": "No audio controls available",
         "if": { "any": ["!set.channels", "set.others"] },
         "as": {
           "row": [

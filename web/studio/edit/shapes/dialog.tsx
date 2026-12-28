@@ -52,20 +52,15 @@ export function ArrangeQuestion({ edit, size, onClose }: { edit: Editing; size: 
     const asked = { from: MINE + id, to, title, size, widgets, screen, found, onAway };
     const why = await make(asked).finally(() => onTheirWay.delete(to));
     if (why) {
-      if (!isOpen.current) return say(`“${title}” isn't made: ${why}`);
+      if (!isOpen.current) return say(`Couldn't create “${title}”. ${why}`);
       end();
-      return setSaid(`It isn't made: ${why}`);
+      return setSaid(`Couldn't create copy. ${why}`);
     }
     const its = doc?.displays.find((one) => one.id === display);
     if (its) displays.change(showOn(its.id, to));
     const isShown = its !== undefined && (await displays.flush());
     if (its && !isShown) say(`“${title}” is made. ${its.title} can't show it now: choose it under Screens.`);
-    else
-      say(
-        isShown
-          ? `“${title}” is made, and ${its.title} shows it.`
-          : `“${title}” is made. “${screen.title}” is as it was.`,
-      );
+    else say(isShown ? `Created “${title}” on ${its.title}.` : `Created “${title}”. “${screen.title}” is unchanged.`);
     if (!isOpen.current) return;
     isMade();
     onClose();
@@ -84,7 +79,7 @@ export function ArrangeQuestion({ edit, size, onClose }: { edit: Editing; size: 
             {isAway ? "Close" : "Cancel"}
           </Button>
           <Button kind="main" type="submit" form={form} disabled={isBusy || "why" in found}>
-            Make the copy
+            Create copy
           </Button>
         </>
       }
@@ -100,7 +95,7 @@ export function ArrangeQuestion({ edit, size, onClose }: { edit: Editing; size: 
             <Field label="Name">
               <Text name="title" maxLength={LONGEST} defaultValue={nameFor(screen.title, size)} />
             </Field>
-            <Field label="Show it on">
+            <Field label="Show on">
               <Choice
                 value={display}
                 options={[

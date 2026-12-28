@@ -21,7 +21,7 @@ pub fn take_in(root: &Path, from: impl Read) -> Result<String, Refused> {
         let most = LIMITS.file;
         let read = io::copy(&mut from.take(most + 1), &mut out).map_err(|e| disk::refused(&e))?;
         if read > most {
-            let why = "This file is larger than a backup can be: 4 GB.";
+            let why = "Backup exceeds the 4 GB limit. Choose a smaller file.";
             return Err(Refused::Unusable(why.into()));
         }
         out.sync_all().map_err(|e| disk::refused(&e))?;

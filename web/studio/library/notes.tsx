@@ -12,7 +12,7 @@ export function Notes() {
   if (left === 0 && failed.length === 0 && deleted.length === 0) return null;
   return (
     <div className={styles.notes}>
-      {left > 0 && <Note kind="status">{all === 1 ? "Adding it…" : `Adding ${all - left + 1} of ${all}…`}</Note>}
+      {left > 0 && <Note kind="status">{all === 1 ? "Adding…" : `Adding ${all - left + 1} of ${all}…`}</Note>}
       {failed.length > 0 && (
         <Note kind="alert">
           <b>{failed.length === 1 ? "This wasn't added:" : `${failed.length} files weren't added:`}</b>
@@ -23,7 +23,7 @@ export function Notes() {
               </li>
             ))}
           </ul>
-          <Button onClick={forgetFailed}>All right</Button>
+          <Button onClick={forgetFailed}>OK</Button>
         </Note>
       )}
       {deleted.map((batch) => {
@@ -33,12 +33,12 @@ export function Notes() {
           <Note key={batch.id} kind={batch.why ? "alert" : "status"}>
             <span>
               {batch.why
-                ? `${what} can't be taken back: ${batch.why}`
+                ? `Couldn't undo deletion of ${what}. ${batch.why}`
                 : `${what} ${batch.files.length === 1 ? "is" : "are"} deleted.`}
             </span>
             <Buttons>
               <Button icon="undo" onClick={() => void takeBack(batch)}>
-                {batch.files.length === 1 ? "Take it back" : "Take them back"}
+                {batch.files.length === 1 ? "Undo" : "Undo"}
               </Button>
               <Button kind="bare" icon="close" tip={`Hide: ${what}`} onClick={() => forget(batch.id)} />
             </Buttons>

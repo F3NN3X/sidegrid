@@ -81,7 +81,7 @@ impl fmt::Display for Wrong {
         match self {
             Self::Root => write!(
                 f,
-                "{} is signed with another root key than the one Sidegrid knows.",
+                "{} uses an unrecognised root signing key. Check the package source.",
                 What::Keys
             ),
             Self::Signature(what) => write!(f, "{what} isn't signed by Themely."),
@@ -91,7 +91,7 @@ impl fmt::Display for Wrong {
             ),
             Self::TakenBack { what, key, reason } => write!(
                 f,
-                "{what} is signed with the key {key}, which Themely took back: {}.",
+                "Themely revoked the key {key} used to sign {what}. Reason: {}.",
                 reason.trim_end_matches('.')
             ),
             Self::Older {
@@ -100,17 +100,17 @@ impl fmt::Display for Wrong {
                 seen,
             } => write!(
                 f,
-                "{what} is an old one: number {sequence}, and number {seen} was here already."
+                "{what} is outdated. Received revision {sequence} after revision {seen}."
             ),
             Self::Newer(what) => write!(f, "{what} is for a newer Sidegrid. Update Sidegrid."),
             Self::Damaged { what, why } => write!(f, "{what} can't be read: {why}."),
             Self::Package { id, version } => write!(
                 f,
-                "{} is about another one: {id} {version}.",
+                "{} refers to a different package version ({id} {version}).",
                 What::Statement
             ),
-            Self::File => f.write_str("The file isn't the one Themely signed for."),
-            Self::Folder => f.write_str("What is in the file isn't what Themely signed for."),
+            Self::File => f.write_str("File does not match Themely's signed record."),
+            Self::Folder => f.write_str("File contents do not match Themely's signed record."),
         }
     }
 }
@@ -156,7 +156,7 @@ fn sum<'de, D: Deserializer<'de>>(from: D) -> Result<String, D::Error> {
     if is_hex(&text, 64) {
         return Ok(text);
     }
-    Err(D::Error::custom("a sum in it is no SHA-256"))
+    Err(D::Error::custom("invalid SHA-256 checksum"))
 }
 
 /// The highest whole number that everybody who reads JSON has exactly: 2^53 - 1.
@@ -167,13 +167,13 @@ fn whole<'de, D: Deserializer<'de>>(from: D) -> Result<u64, D::Error> {
     if number <= HIGHEST {
         return Ok(number);
     }
-    Err(D::Error::custom("a number in it is too high"))
+    Err(D::Error::custom("number exceeds the allowed maximum"))
 }
 
 fn time<'de, D: Deserializer<'de>>(from: D) -> Result<Timestamp, D::Error> {
     let text = String::deserialize(from)?;
     text.parse()
-        .map_err(|_| D::Error::custom("a time in it is none"))
+        .map_err(|_| D::Error::custom("invalid timestamp"))
 }
 
 /// Three numbers, and perhaps a word after a dash: `Package.version` in the schema.
@@ -204,5 +204,5 @@ fn version<'de, D: Deserializer<'de>>(from: D) -> Result<String, D::Error> {
     if is_version(&text) {
         return Ok(text);
     }
-    Err(D::Error::custom("a version in it is none"))
+    Err(D::Error::custom("invalid version"))
 }

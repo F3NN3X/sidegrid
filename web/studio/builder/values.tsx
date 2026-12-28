@@ -54,7 +54,7 @@ export function Values({ work, chosen, source, connection, onTarget, onChoose }:
       const next = putInto(spec, value, name, infoOf);
       return "why" in next ? undefined : next;
     });
-    if (isIn) say(`${value.label} is in it now: ${nameOf(part.spec)}.`);
+    if (isIn) say(`Assigned ${value.label} to ${nameOf(part.spec)}.`);
   };
   const drag = (value: Found, event: PointerEvent) => {
     if (event.button !== 0) return;
@@ -90,7 +90,7 @@ export function Values({ work, chosen, source, connection, onTarget, onChoose }:
         onChoose={(value) => {
           if (!value) return;
           if (chosen) put(chosen.at, value);
-          else say("Choose a part first, or drag it onto one.");
+          else say("Select a part or drag the value onto one.");
         }}
         onDrag={drag}
       />

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Last two weeks",
-  "about": "The games you played in the last two weeks, and how much of the time each one took.",
+  "about": "Playtime by game over the last two weeks.",
   "icon": "clock",
   "size": { "min": { "width": 220, "height": 120 }, "usual": { "width": 420, "height": 240 } },
   "needs": "steam.name",
@@ -9,9 +9,9 @@
   "hint": "Sign in to Steam under Data sources, or see there what is wrong",
   "settings": [
     { "type": "switch", "id": "average", "title": "Average session", "default": false },
-    { "type": "switch", "id": "all", "title": "Time in all, for each game", "default": false }
+    { "type": "switch", "id": "all", "title": "Total time per game", "default": false }
   ],
-  "presets": [{ "id": "more", "title": "With more figures", "settings": { "average": true, "all": true } }],
+  "presets": [{ "id": "more", "title": "More details", "settings": { "average": true, "all": true } }],
   "view": {
     "col": [
       {
@@ -69,11 +69,11 @@
           { "cell": { "swatch": "n" } },
           { "cell": { "text": "{item.name}" }, "grow": 1 },
           { "cell": { "text": "{item.two}" }, "align": "end" },
-          { "cell": { "text": "{item.all} in all", "style": "label" }, "align": "end", "drop": 3 }
+          { "cell": { "text": "{item.all} total", "style": "label" }, "align": "end", "drop": 3 }
         ]
       },
       {
-        "text": "{steam.games} games, {steam.lifetime} in all",
+        "text": "{steam.games} games, {steam.lifetime} total",
         "style": "label",
         "if": { "all": [{ "value": "steam.games", "above": -1 }, { "value": "steam.lifetime", "above": -1 }] },
         "id": "total",
@@ -84,7 +84,7 @@
         "col": [
           { "text": "No play time to show", "size": "M", "lines": 2, "align": "center" },
           {
-            "text": "Steam tells it when everybody may see your game details",
+            "text": "Check your game details privacy settings in Steam",
             "style": "label",
             "lines": 3,
             "align": "center",

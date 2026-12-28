@@ -1,6 +1,6 @@
 # Remotes
 
-A remote changes what your displays show from somewhere else: a key of a Stream Deck, an app on a phone, or a script.
+A remote controls displays from another device or program, such as a Stream Deck, phone app or script.
 
 > [!NOTE]
 > The Stream Deck plugin for Sidegrid is called [Themely](https://github.com/F3NN3X/themely-streamdeck). It is published together with the first version that is no beta. There is no app for a phone. Any other remote is a program that somebody has written for Sidegrid. How to write one is in [Making a remote](https://github.com/F3NN3X/sidegrid/blob/main/docs/formats/guide-remotes.md).
@@ -9,10 +9,10 @@ If you want it the other way round, and press the keys of your Stream Deck on a 
 
 ## Let one in
 
-1. Start the remote. It shows a code of six letters, which is good for ten minutes. The Themely plugin for the Stream Deck comes with the first version that is no beta. Then put a key from **Themely** on the deck, and press **Get a code** in the settings of that key.
+1. Start the remote to get a six-letter code. It expires after ten minutes. The Themely plugin for Stream Deck is planned for the first stable release. Add a Themely key and select **Get a code** in its settings.
 2. Under [Screens](studio:screens), press **Connect a Stream Deck or another remote**. It is below your screens, beside **Remotes**. Your displays and screens stay as they are.
 3. Type the code.
-4. Give it a name, choose whether it [may read values](#let-it-read-values), and press **Let in**.
+4. Name the remote, choose whether it [can read values](#let-it-read-values) and select **Pair**.
 
 It is now under **Remotes**, below your screens. There you also see whether it is connected.
 
@@ -45,4 +45,4 @@ It reads no private value, no text of an alert, and nothing that a coding agent 
 
 ## Send it away
 
-Press **Send away** beside it, under **Remotes**. Its key is no good from then on. To have it back, let it in again with a new code.
+Under **Remotes**, select **Unpair** to revoke the remote's key. Pair again with a new code to restore access.

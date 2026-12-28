@@ -31,7 +31,7 @@ const STANDARD = "";
 function OwnButtons({ name, onDelete }: { name: string; onDelete: () => void }) {
   return (
     <>
-      {inApp && <Button onClick={() => void openWidget(idOf(name))}>Open its folder</Button>}
+      {inApp && <Button onClick={() => void openWidget(idOf(name))}>Open folder</Button>}
       <Button icon="trash" onClick={onDelete}>
         Delete
       </Button>
@@ -76,7 +76,7 @@ function OwnName({ id }: { id: string }) {
 }
 
 function Where({ places }: { places: readonly Place[] }) {
-  if (places.length === 0) return <p className={styles.none}>No page has it yet.</p>;
+  if (places.length === 0) return <p className={styles.none}>Not used on any page.</p>;
   return (
     <ul className={styles.places}>
       {places.map(({ id, title, isTemplate, isEverywhere, pages }) => (
@@ -163,13 +163,13 @@ export function WidgetDetails({ widget, doc, around, worn, name, onPut, onCopy, 
               icon="plus"
               onClick={() => onPut({ widget: own, title, connection, settings: now.card.settings })}
             >
-              Put it on a page
+              Add to page
             </Button>
             <Button icon="edit" onClick={() => go("builder", ...own.split("/"))}>
-              Change it
+              Edit
             </Button>
             <Button icon="copy" onClick={onCopy}>
-              {isMine ? "Copy" : "Make your own"}
+              {isMine ? "Copy" : "Customise a copy"}
             </Button>
             {isMine && !isEditor && <Button onClick={onExport}>Export this widget…</Button>}
             {isMine && <OwnButtons name={own} onDelete={onDelete} />}
@@ -183,7 +183,7 @@ export function WidgetDetails({ widget, doc, around, worn, name, onPut, onCopy, 
         </Group>
       )}
       <Shows widget={widget} around={around} />
-      <Group title="Where it is">
+      <Group title="Used in">
         <Where places={places} />
       </Group>
     </Details>
@@ -195,10 +195,10 @@ export function BrokenOwn({ name, around, onDelete }: { name: string; around: Ar
   const mistake = useMistake(name, "widgets");
   const isRead = around.widgets.get(name)?.doc !== undefined;
   const why = mistake
-    ? `Its file has a mistake: ${mistake}`
+    ? `Widget file error. ${mistake}`
     : isRead
-      ? "Its file isn't one of a widget: a title or its settings aren't as they should be."
-      : "Another program has its file.";
+      ? "Invalid widget file. Check its title and settings."
+      : "File in use. Close it in the other app and try again.";
   return (
     <li>
       <span>

@@ -6,7 +6,7 @@ export const STARTS = [
   {
     id: "value",
     title: "A value",
-    about: "One number, large",
+    about: "Large number",
     icon: "eye",
     min: [120, 90],
     usual: [280, 200],
@@ -14,7 +14,7 @@ export const STARTS = [
   {
     id: "gauge",
     title: "A gauge with a graph",
-    about: "How far a value is, and what it was before",
+    about: "Current value and history",
     icon: "chart",
     min: [140, 130],
     usual: [280, 260],
@@ -22,7 +22,7 @@ export const STARTS = [
   {
     id: "list",
     title: "A list",
-    about: "A line for each one there is",
+    about: "One row per item",
     icon: "list",
     min: [180, 120],
     usual: [320, 260],
@@ -30,12 +30,12 @@ export const STARTS = [
   {
     id: "keys",
     title: "Keys",
-    about: "Keys for touch that do something",
+    about: "Touch buttons",
     icon: "sliders",
     min: [180, 120],
     usual: [360, 200],
   },
-  { id: "empty", title: "Empty", about: "Only its title line", icon: "box", min: [120, 60], usual: [240, 150] },
+  { id: "empty", title: "Empty", about: "Title only", icon: "box", min: [120, 60], usual: [240, 150] },
 ] as const satisfies readonly {
   id: string;
   title: string;

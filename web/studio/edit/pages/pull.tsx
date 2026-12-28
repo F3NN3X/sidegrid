@@ -28,10 +28,10 @@ interface Pulled {
 function wordsOf({ screen: { pages } }: Editing, page: Page, spot: Spot | undefined): string {
   if (!spot) return "It stays here";
   const over = pageOver(page, pages);
-  if (spot.into === undefined) return over ? `Out of the group ${over.title}` : "Move it here";
+  if (spot.into === undefined) return over ? `Out of the group ${over.title}` : "Move here";
   if (spot.into === over?.id) return "Move it here";
   const to = pages.find(({ id }) => id === spot.into);
-  return to ? (isFirst(to, pages) ? `Into the group ${to.title}` : `Make a group with ${to.title}`) : "";
+  return to ? (isFirst(to, pages) ? `Into the group ${to.title}` : `Create group with ${to.title}`) : "";
 }
 
 /** `list` holds the pages, each with `data-page-tile`. `isRow`: they are beside each other in one row, and only have `data-page`. */

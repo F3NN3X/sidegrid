@@ -73,7 +73,7 @@ export function KeyFields({ item, setOne }: { item: RailKey; setOne: SetOne<Rail
         />
       </Line>
       <Line
-        label="Half as wide"
+        label="Half width"
         hint={
           half && "Two of them stand side by side. On a rail narrower than about 100 px they stand under each other."
         }
@@ -85,10 +85,10 @@ export function KeyFields({ item, setOne }: { item: RailKey; setOne: SetOne<Rail
       </Line>
       <Does item={item} on="tap" label="When tapped" setOne={setOne} />
       <Does item={item} on="hold" label="When held" none="Nothing more." setOne={setOne} />
-      <Line isTall label="A mark while">
+      <Line isTall label="Show badge when">
         <ConditionChooser
           value={badge}
-          none="It has no mark."
+          none="No badge."
           onChange={(change, how) =>
             setOne(
               (now) => {

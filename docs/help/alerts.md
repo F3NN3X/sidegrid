@@ -13,7 +13,7 @@ For any other value:
 
 1. Press **New alert**, then **Choose a value**. Type a part of its name, such as `memory load`, and press `Enter`.
 2. Under **Warn me when**, choose whether it has to be over or under, and type the number.
-3. Beside **Once that has been so for, in seconds**, say how long. Then a short peak warns nobody.
+3. Set **Condition duration (seconds)** to ignore brief spikes.
 4. Press **Until it is under another number**, and type one that is a little lower. Without it the alert comes and goes when the value stays around your limit.
 5. Press **Add the alert**.
 
@@ -23,8 +23,8 @@ What you change later is saved by itself, and `Ctrl+Z` takes it back.
 
 The graph shows the value over the last five minutes, with your limits across it. Under it stands how often the alert would have come in that time.
 
-- When a value **has no history**, nobody can say how often. The alert works all the same.
-- When **nobody says what a value is**, the alert can't come until somebody does. The program or the connection that it is from isn't there: see [When a widget shows nothing](shows-nothing.md).
+- Without history, Sidegrid can't estimate how often an alert would have triggered. It can still alert you now.
+- Missing data prevents an alert from triggering. Check its source in [When a widget shows nothing](shows-nothing.md).
 
 **Show it now** puts it on your displays as a try-out.
 
@@ -40,7 +40,7 @@ While the alert is there, this follows: when memory falls and the processor goes
 
 A text of your own is shown as you write it. **Its value** puts the number into it, and **What is wrong** the number with its name.
 
-On a card, a banner and the full screen a line under it names the program that uses the most, when it is about the load of the processor or about memory. It is there on every display that shows the alert like that, so whoever sees one can read the name of that program. The island doesn't name it, and the history doesn't keep it.
+CPU and memory alerts on cards, banners and full-screen displays identify the app using the most resources. Anyone looking at the display can see its name. The island and alert history omit it.
 
 The icon is that of what is wrong, such as a processor or a drive, in the colour of how serious it is. A small triangle beside it means a warning, and a small square on its corner a danger.
 
@@ -52,20 +52,20 @@ Under the text stands which displays it comes on now. Whoever sees one of them c
 
 Under **More** you also choose a page that the display goes to and the cards that light up, and for how long an alert doesn't come again.
 
-A display shows one alert at a time, the most serious first. A touch on **Seen** there, or **Seen** in the list under **Wrong now**, takes it away. It comes again only after it was over once, or, when it watches several values, when another of them goes over its limit.
+Displays show one alert at a time, highest severity first. Select **Seen** on the display or under **Active alerts**. An alert can return if the condition clears and recurs or a different value crosses its limit.
 
 ## Warn me, from where you are
 
 Where you see a number, you can be warned of it:
 
 - At a value, under [Data sources](studio:sources/values), press **Warn me**.
-- In Edit, open the menu of a card and choose **Warn me…**. It is about the first number on the card that is a value of its own. A card that has only a list, such as **Temperatures**, has no **Warn me…**: press **New alert** under Rules, and choose the value there.
+- In Edit, select **Create alert…** from a card's menu to monitor its first numeric value. For list-only cards such as **Temperatures**, select **New alert** in Rules and choose a value.
 
 A new alert opens with it filled in. Nothing is saved before you press **Add the alert**, and the back button leads to where you were.
 
 ## While something is wrong
 
-**Rules**, down the left side, carries the number of alerts that hold now and nobody has seen. Press what stands at the top about your displays, such as **Live on 1 display**, to lock a page, load a display again, or mute the alerts for an hour. `Ctrl+K` does the same.
+The **Rules** badge counts active alerts you haven't acknowledged. Select the display status at the top of Studio or press `Ctrl+K` to lock a page, reload a display or mute alerts for an hour.
 
 ## What there was
 
@@ -95,8 +95,8 @@ Without a text of its own it says the program and the title of the notification.
 
 The alert is for the programs you tick. With **Any you allow** it also shows those you allow later, for another alert.
 
-Sidegrid reads no notification until you allow a program, and then only those of the programs you allowed. What you allow in a new alert counts once you add it. The cross beside a program ends that for all alerts. Windows has to allow it too: when it doesn't, that stands here.
+Sidegrid reads notifications only from apps you allow. Permissions apply when you add the alert. Removing an app revokes access for **all alerts**. Check the message here if Windows blocks access.
 
 ### Every program
 
-To name none of them, press and hold **Hold to allow** beside **Every program**. Then Sidegrid reads the notifications of all programs, those you install later too, and what they say can be read on your displays: private messages and codes to sign in as well. **Only those I allow** ends it. It is off until you hold that, and no file and no backup switches it on. While it is on, the field above only chooses programs for this alert, or leaves them out.
+**Hold to allow all** gives Sidegrid access to notifications from every program, including future installations. Displays can show private messages and sign-in codes. Select **Only those I allow** to revoke this access. The filter above controls only this alert. Files and backups can't enable this permission.

@@ -70,7 +70,7 @@ pub(super) fn find(
             Use::Later => ("another program holds its files", "try again later"),
             Use::Pulled => ("Themely took it back", "look at it under Packages"),
             Use::Unvouched => (
-                "Themely doesn't vouch for it any more",
+                "Themely no longer verifies this package",
                 "look at it under Packages",
             ),
             _ => ("it is not installed", "install it"),

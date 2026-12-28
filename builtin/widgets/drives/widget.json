@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Drives",
-  "about": "How full each drive is and how much is free. As a list, as bars, as blocks, or one drive by itself.",
+  "about": "Used and free space by drive, as a list, bars, blocks or a single drive.",
   "icon": "disk",
   "size": { "min": { "width": 200, "height": 120 }, "usual": { "width": 420, "height": 240 } },
   "needs": "drives",
@@ -51,14 +51,14 @@
     {
       "type": "switch",
       "id": "format",
-      "title": "How it is formatted, and its size",
+      "title": "File system and capacity",
       "default": false,
       "if": { "value": "set.view", "is": ["list", "one"] }
     },
     {
       "type": "switch",
       "id": "used",
-      "title": "How much is used",
+      "title": "Used space",
       "default": false,
       "if": { "value": "set.view", "is": "one" }
     },
@@ -98,7 +98,7 @@
       {
         "heading": "Drives",
         "icon": "disk",
-        "note": "{drives:count} in all",
+        "note": "{drives:count} total",
         "id": "heading",
         "optional": "Heading",
         "drop": 5

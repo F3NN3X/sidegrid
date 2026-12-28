@@ -80,7 +80,7 @@ export async function deleteScreen(
   const { displays, settings } = naming;
   const name = `${MINE}${id}`;
   const { version, why, restored } = await versionOf("screens", id);
-  if (why) return `“${title}” isn't deleted. ${why}`;
+  if (why) return `Couldn't delete “${title}”. ${why}`;
   // Another PC doesn't change who shows it: while somebody does, the server says that it stays.
   const doc = isEditor ? undefined : displays.state().doc;
   const shown = doc ? shownOf(doc, name) : [];
@@ -100,7 +100,7 @@ export async function deleteScreen(
   const isFree = (await Promise.all([displays.flush(), settings.flush()])).every(Boolean);
   if (!isFree) {
     giveBack(one, id, naming);
-    return `“${title}” isn't deleted: what the displays show can't be saved now.`;
+    return `Couldn't delete “${title}”. Save the display settings and try again.`;
   }
   // Another window was first, and has it to take back.
   if (version === undefined) return undefined;
@@ -110,7 +110,7 @@ export async function deleteScreen(
     // A display that is given one that is gone can't be changed any more, so this has to be known.
     if ((await versionWhenBack("screens", id)) !== undefined) {
       giveBack(one, id, naming);
-      return `“${title}” isn't deleted. ${not.say}`;
+      return `Couldn't delete “${title}”. ${not.say}`;
     }
   }
   remember(one);

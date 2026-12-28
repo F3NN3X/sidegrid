@@ -70,12 +70,12 @@ export function useShapes({ id, screen, around }: Editing, shape: Shape | undefi
     })),
     {
       id: "another",
-      title: "Another size…",
+      title: "Custom size…",
       on: shape !== undefined && !all.some(isOf),
       onChoose: () => setTyped(true),
     },
     "line",
-    { id: "resize", title: "Change the size of this screen…", onChoose: () => setResized(true) },
+    { id: "resize", title: "Resize screen…", onChoose: () => setResized(true) },
   ];
   const dialog = isResized ? (
     <ResizeScreen
@@ -120,7 +120,7 @@ function Typed({ first, onClose, onDone }: { first: Shape; onClose: () => void; 
   );
   return (
     <Dialog
-      title="Another size"
+      title="Custom size"
       onClose={onClose}
       foot={
         <>

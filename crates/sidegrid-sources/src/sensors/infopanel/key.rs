@@ -13,7 +13,7 @@ use std::collections::HashSet;
 const TOKEN: &str = "Sidegrid";
 const TOKENS: &str = "/api/tokens";
 /// Said when a key was made that is of no use, and couldn't be taken back.
-pub const LEFT: &str = "InfoPanel still lists a key “Sidegrid” that nobody uses. It stays there until it is removed in InfoPanel's editor.";
+pub const LEFT: &str = "Remove the unused Sidegrid key in the InfoPanel editor.";
 
 /// A key that isn't saved yet.
 pub struct Made {
@@ -79,7 +79,7 @@ async fn own(client: &Client, door: &Door, session: &Secret) -> Result<HashSet<S
 
 /// Makes the key. It has to be saved or taken back. Every request in it ends by itself: whoever stops waiting would leave a key behind.
 pub async fn key_of(typed: &Secret) -> Result<Made, String> {
-    const NONE: &str = "InfoPanel 2 answers, and gives Sidegrid no key.";
+    const NONE: &str = "InfoPanel 2 didn't issue a key. Try connecting again.";
     let pasted = Pasted::read(typed.expose())?;
     if pasted.stays() {
         let key = pasted.token;
@@ -118,7 +118,8 @@ pub async fn key_of(typed: &Secret) -> Result<Made, String> {
 }
 
 async fn answers(client: &Client, pasted: &Pasted) -> Result<Door, String> {
-    const OLD: &str = "InfoPanel doesn't take this link any more: it is good until InfoPanel ends. Start it from a terminal again, and copy the new one.";
+    const OLD: &str =
+        "InfoPanel link expired. Restart InfoPanel from a terminal and copy the new link.";
     let mut all = door::all(&None).await;
     if let Some(port) = pasted.port {
         let is_running = !all.is_empty();
@@ -130,7 +131,7 @@ async fn answers(client: &Client, pasted: &Pasted) -> Result<Door, String> {
     let found = find(client, all, &pasted.token).await;
     let found = found.map_err(|why| match (why.code, pasted.stays()) {
         ("refused", false) => OLD.into(),
-        ("refused", true) => "InfoPanel doesn't take this token.".into(),
+        ("refused", true) => "InfoPanel rejected this token. Paste a valid token.".into(),
         _ => why.say,
     });
     found.map(|(door, _)| door)

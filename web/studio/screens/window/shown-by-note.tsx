@@ -24,7 +24,7 @@ export function ShownByNote({ panel, isOpen, isGoing, hasFailed, isOff, onTake }
     <Note>
       <p>
         Shown by Rust Panel{panel.monitor && `, on “${panel.monitor}”`}. Sidegrid opens no window for it.
-        {!isOpen && !isGoing && " Its page isn't connected now."}
+        {!isOpen && !isGoing && " Display page disconnected."}
       </p>
       <p>
         {panel.fills
@@ -34,7 +34,7 @@ export function ShownByNote({ panel, isOpen, isGoing, hasFailed, isOff, onTake }
       {panel.fills && (
         <Buttons>
           <Button ref={button} kind="main" disabled={isGoing || isOff} onClick={onTake}>
-            {isGoing ? "One moment…" : "Show it with Sidegrid instead"}
+            {isGoing ? "One moment…" : "Switch to Sidegrid"}
           </Button>
         </Buttons>
       )}

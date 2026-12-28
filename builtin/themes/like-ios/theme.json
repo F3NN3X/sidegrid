@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Like iOS",
-  "about": "In the manner of iOS: solid cards with large, smooth corners, bold numerals, thick round rings, pill bars, green switches and wide sliders that fill. Dark and light.",
+  "about": "iOS-style cards with rounded corners, bold numbers and thick rings.",
   "colors": {
     "screen": "#000000",
     "card": "#1C1C1E",

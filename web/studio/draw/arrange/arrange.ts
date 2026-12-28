@@ -299,7 +299,7 @@ export function arrange(from: Screen, size: Size, widgets: Widgets): Arranged | 
     return { screen: asIs, split: [], small: [] };
 
   const placed = placePinned({ ...asIs, grid: gridFor(from, size) }, from, widgets);
-  if (!placed) return { why: "What is pinned has no room side by side in this size." };
+  if (!placed) return { why: "Pinned items won't fit side by side. Choose a larger size." };
   let screen = placed;
   const taken = idsOf(from, "pages");
   const split: Arranged["split"] = [];
@@ -317,7 +317,7 @@ export function arrange(from: Screen, size: Size, widgets: Widgets): Arranged | 
     const { pinned } = boxesOn({ screen, page, drawn: { own: { widgets } } });
     const free = freePlaces(on, pinned);
     const [largest] = free;
-    if (!largest) return { why: `What is pinned takes all of ${page.title} in this size.` };
+    if (!largest) return { why: `Pinned items fill ${page.title}. Reduce them or increase the screen size.` };
     const asks = cards.map((card) => {
       const one = asksOf(card, boxes.boxOf(card.at), widgets[card.widget] as Widget | undefined, on);
       // Where it can't be as large as it has to be, it gets all there is, and that is said.

@@ -15,7 +15,7 @@ export const idOf = (name: string) => name.slice(MINE.length);
 export async function saved(name: string, kind: "widgets" | "changes" = "widgets"): Promise<string | undefined> {
   if (!name.startsWith(MINE)) return undefined;
   const waits = await files.save(kind, kind === "widgets" ? idOf(name) : name);
-  return waits && waits.is !== "refused" ? "Its last changes can't be saved now." : undefined;
+  return waits && waits.is !== "refused" ? "Couldn't save recent changes. Try again." : undefined;
 }
 
 async function copied(id: string, asked: WireMakeCopy, onAway?: () => void): Promise<Not | undefined> {

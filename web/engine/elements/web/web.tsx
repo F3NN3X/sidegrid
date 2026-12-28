@@ -34,9 +34,9 @@ const VIDEO = {
 const PAGE = { sandbox: SANDBOX, allow: "", referrerPolicy: "no-referrer" } as const;
 
 const SAID = {
-  silent: "The page hasn't answered yet.",
-  refused: "This page may not be shown until Sidegrid's own page is loaded again.",
-  left: "The video went on to another page, so it was closed.",
+  silent: "Waiting for page…",
+  refused: "Reload this display to apply web page permissions.",
+  left: "Video closed after redirecting to another page.",
 };
 
 type Is = "there" | keyof typeof SAID;

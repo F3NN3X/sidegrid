@@ -66,7 +66,7 @@ export function SeveralPanel({ edit }: { edit: Editing }) {
     <Details
       help="edit/several-at-once"
       title={nameOfAll(picked, edit)}
-      about={about || "Chosen together"}
+      about={about || "Selected together"}
       onClose={() => choose(undefined)}
     >
       <Group>

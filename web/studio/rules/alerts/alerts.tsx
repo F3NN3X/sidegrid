@@ -64,7 +64,7 @@ export function AlertsTab({ rest: [id, about] }: { rest: string[] }) {
       </Top>
       <Layout list={<Tabs on="alerts" count={now?.open.length || undefined} />}>
         {is === "broken" ? (
-          <Empty icon="alert" title="The alerts can't be opened">
+          <Empty icon="alert" title="Can't open alerts. Check the server and try again.">
             {why && <p>{why}</p>}
           </Empty>
         ) : !doc || !drawn ? (
@@ -122,7 +122,7 @@ function Middle({ id, about, doc, file, now }: Props) {
           file.change(addAlert(alert));
           // The back button leads on to where one was, and not to the form again.
           replace("rules", "alerts");
-          say(`${alert.title} is added.`);
+          say(`Added ${alert.title}.`);
         }}
       />
     );
@@ -130,7 +130,7 @@ function Middle({ id, about, doc, file, now }: Props) {
     const alert = doc.alerts.find((one) => one.id === id);
     if (alert) return <One {...{ alert, doc, file, note }} word={word(alert)} onFail={setFailed} />;
     return (
-      <Empty icon="alert" title="This alert isn't there any more">
+      <Empty icon="alert" title="Alert no longer available">
         <Button onClick={() => go("rules", "alerts")}>All alerts</Button>
       </Empty>
     );
@@ -171,7 +171,7 @@ function Middle({ id, about, doc, file, now }: Props) {
       <header className={styles.head}>
         <div>
           <h2>Alerts</h2>
-          <p>An alert tells you on your displays when something is so, such as a graphics card that gets too hot.</p>
+          <p>Show an alert on your displays when a condition is met, such as a high temperature.</p>
         </div>
         {doc.alerts.length > 0 && <AllSwitch {...{ doc, file, now, timeOf }} onFail={setFailed} />}
       </header>
@@ -217,15 +217,11 @@ function One({ alert, doc, file, word, note, onFail }: OneProps) {
           <h2>{title}</h2>
           <p className={styles.word} role="status">
             <Dot state={word?.color ?? "none"} />
-            <span>{word?.words ?? "Asking the server"}</span>
+            <span>{word?.words ?? "Contacting server…"}</span>
           </p>
         </div>
         <div className={styles.switches}>
-          <span
-            data-tip={
-              isOn ? "On each display it is for, as a try-out" : "No display that is on shows one of its screens"
-            }
-          >
+          <span data-tip={isOn ? "Test on each selected display" : "No active display shows a selected screen"}>
             <Button
               disabled={!isOn}
               onClick={async () => {
@@ -234,7 +230,7 @@ function One({ alert, doc, file, word, note, onFail }: OneProps) {
                 onFail(await showIt(id));
               }}
             >
-              Show it now
+              Test alert
             </Button>
           </span>
           <Switch
@@ -251,7 +247,7 @@ function One({ alert, doc, file, word, note, onFail }: OneProps) {
             onClick={() => {
               file.change(removeAlert(id));
               go("rules", "alerts");
-              say("The alert is deleted. Ctrl+Z takes it back.");
+              say("Alert deleted. Press Ctrl+Z to undo.");
             }}
           />
         </div>

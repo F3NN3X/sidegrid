@@ -30,7 +30,7 @@ export function FromFile({ onBrought, children }: Props) {
         type="file"
         accept=".zip"
         hidden
-        aria-label="The file of a backup"
+        aria-label="Backup file"
         onChange={({ target }) => {
           const file = target.files?.[0];
           // The same one can be chosen again.

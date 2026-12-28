@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Game spotlight",
-  "about": "The game you play, over its own picture. Six presets.",
+  "about": "Current game over its artwork, with six presets.",
   "icon": "game",
   "size": { "min": { "width": 240, "height": 120 }, "usual": { "width": 620, "height": 280 } },
   "needs": "steam.name",
@@ -30,29 +30,29 @@
     {
       "type": "switch",
       "id": "picture",
-      "title": "Picture behind",
+      "title": "Background image",
       "if": { "value": "set.look", "not": "poster" },
       "default": true
     },
     {
       "type": "switch",
       "id": "drift",
-      "title": "The picture moves slowly",
+      "title": "Slow background movement",
       "if": { "all": ["set.picture", { "value": "set.look", "not": "poster" }] },
       "default": true
     },
     {
       "type": "switch",
       "id": "logo",
-      "title": "Game's logo",
+      "title": "Game logo",
       "if": { "value": "set.look", "not": ["poster", "line"] },
-      "hint": "Off writes the name. A white logo can't be read on a light card.",
+      "hint": "Turn off to show the name instead. White logos may be hard to see on light cards.",
       "default": true
     },
     {
       "type": "choice",
       "id": "progress",
-      "title": "Progress of the music",
+      "title": "Track progress",
       "if": { "value": "set.look", "is": "music" },
       "default": "wave",
       "options": [{ "value": "wave", "title": "Wave" }, { "value": "sound", "title": "Sound" }]

@@ -82,7 +82,7 @@ impl Run<'_> {
             self.sink.error(
                 Rule::Meaning,
                 &join(at, "look"),
-                "a rail has no \"look\": that is for widgets",
+                "only widgets support \"look\". Use \"style\" for a rail",
                 "remove \"look\"",
             );
         }
@@ -90,7 +90,7 @@ impl Run<'_> {
             self.sink.error(
                 Rule::Meaning,
                 &join(at, "style"),
-                "only a rail has a \"style\": a widget has \"look\"",
+                "only rails support \"style\". Use \"look\" for a widget",
                 "remove \"style\"",
             );
         }
@@ -165,7 +165,7 @@ impl Run<'_> {
             self.sink.error(
                 Rule::Meaning,
                 &at,
-                format!("the rail has {pages} items for the pages, and one is all it takes"),
+                format!("found {pages} page groups on this rail. Only one is allowed"),
                 "keep one {\"pages\": true}",
             );
         }
@@ -184,7 +184,7 @@ impl Run<'_> {
                     self.sink.error(
                         Rule::Meaning,
                         &format!("pinned[{}]", b.index),
-                        format!("\"{}\" and \"{}\" lie on each other", a.name, b.name),
+                        format!("\"{}\" overlaps \"{}\"", a.name, b.name),
                         "move one, or give them different pages",
                     );
                 }
@@ -215,7 +215,7 @@ impl Run<'_> {
                         Rule::Meaning,
                         &format!("pinned[{}]", pin.index),
                         format!(
-                            "the card \"{card}\" on page \"{id}\" is under the pinned \"{}\"",
+                            "card \"{card}\" on page \"{id}\" overlaps pinned item \"{}\"",
                             pin.name
                         ),
                         "move it, or give the pinned item \"mode\": \"float\" to lay it over the page",
@@ -263,7 +263,7 @@ impl Run<'_> {
                         Rule::Meaning,
                         "pinned",
                         format!(
-                            "on page \"{id}\" the pinned items take {taken} px {way}, and that is more than half of {whole} px"
+                            "pinned items on page \"{id}\" use {taken} px {way}, over half of {whole} px"
                         ),
                         "make them smaller, or let them float",
                     );

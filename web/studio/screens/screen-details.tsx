@@ -18,8 +18,8 @@ const put =
   (doc) => ({ ...doc, ...more });
 
 const FIT = [
-  { value: "fill", title: "Fill it" },
-  { value: "keep", title: "Keep its shape" },
+  { value: "fill", title: "Stretch" },
+  { value: "keep", title: "Fit" },
 ] as const;
 
 interface Props {
@@ -38,7 +38,7 @@ interface Props {
 export function ScreenDetails({ id, shownOn, displays, onSize, onCopy, onDelete, onClose }: Props) {
   const { doc, is, why, file } = useFile("screens", id);
   if (!doc)
-    return <Details title={id} about={why ?? (is === "reading" ? "One moment" : "Not there")} onClose={onClose} />;
+    return <Details title={id} about={why ?? (is === "reading" ? "One moment" : "Unavailable")} onClose={onClose} />;
   return (
     <Details title={doc.title} about={sizeOf(doc)} onClose={onClose}>
       <Group>
@@ -59,10 +59,10 @@ export function ScreenDetails({ id, shownOn, displays, onSize, onCopy, onDelete,
       <Group title="Size">
         <p className={styles.on}>{`${doc.size.width} × ${doc.size.height}`}</p>
         <Buttons>
-          <Button onClick={onSize}>Change the size…</Button>
+          <Button onClick={onSize}>Resize…</Button>
         </Buttons>
       </Group>
-      <Group title="On a display of another shape">
+      <Group title="On displays with a different aspect ratio">
         <Segments
           label="On a display of another shape"
           options={FIT}
@@ -70,7 +70,7 @@ export function ScreenDetails({ id, shownOn, displays, onSize, onCopy, onDelete,
           onValue={(fit) => file.change(put({ fit: fit === "fill" ? undefined : fit }))}
         />
         <p className={styles.on}>
-          {doc.fit === "keep" ? "It leaves empty edges there." : "Its cells are stretched there, and no edge is empty."}
+          {doc.fit === "keep" ? "Keeps proportions. May leave blank edges." : "Stretches cells to fill the display."}
         </p>
       </Group>
       <Group title="Pages">

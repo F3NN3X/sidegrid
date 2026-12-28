@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Game",
-  "about": "The game being played: frame rate, frame times and what holds it back.",
+  "about": "Current frame rate, frame times and performance limits.",
   "keep": 12,
   "values": {
     "game.running": {
@@ -28,17 +28,17 @@
       "history": true
     },
     "game.fps.mean": {
-      "label": "Frame rate of this game, average",
+      "label": "Average frame rate this game",
       "short": "FPS",
       "icon": "game",
       "unit": "fps"
     },
     "game.fps.min": {
-      "label": "Frame rate of this game, lowest",
+      "label": "Minimum frame rate this game",
       "unit": "fps"
     },
     "game.fps.max": {
-      "label": "Frame rate of this game, highest",
+      "label": "Maximum frame rate this game",
       "unit": "fps"
     },
     "game.low": {
@@ -63,7 +63,7 @@
       "history": true
     },
     "game.latency": {
-      "label": "Time until a frame is on the display",
+      "label": "Frame display latency",
       "short": "Latency",
       "icon": "game",
       "unit": "ms",
@@ -78,7 +78,7 @@
       "type": "text"
     },
     "game.limit": {
-      "label": "What holds the game back",
+      "label": "Game performance limit",
       "type": "word",
       "states": {
         "cpu": "warning",
@@ -98,11 +98,11 @@
       }
     },
     "game.why": {
-      "label": "Why it is held back",
+      "label": "Cause of slowdown",
       "type": "text"
     },
     "game.every": {
-      "label": "The sensor program gives every frame",
+      "label": "Per-frame data available",
       "type": "bool"
     },
     "game.frames": {

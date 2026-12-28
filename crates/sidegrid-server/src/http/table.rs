@@ -462,7 +462,7 @@ pub fn may(
             return Err(Wrong::only_here());
         }
         if !displays.may_edit() {
-            let say = "Other PCs may not edit now. That is switched on in Settings, under Network, on the PC that runs Sidegrid.";
+            let say = "Enable remote editing in Settings › Network on the PC running Sidegrid.";
             return no(StatusCode::FORBIDDEN, "edit-off", say);
         }
         return Ok(Some(caller));
@@ -476,7 +476,7 @@ pub fn may(
             if displays.wrong(from) {
                 return Err(too_many());
             }
-            let say = "This PC is not let in, or was sent away.";
+            let say = "PC not paired. Pair it in Screens.";
             no(StatusCode::UNAUTHORIZED, "paired", say)
         } else {
             Err(Wrong::only_here())
@@ -498,7 +498,7 @@ pub fn may(
 }
 
 fn too_many() -> Wrong {
-    let say = "Too many wrong keys came from here. Try again in a minute.";
+    let say = "Too many invalid keys. Try again in a minute.";
     Wrong::new(StatusCode::TOO_MANY_REQUESTS, "wait", say)
 }
 
@@ -570,7 +570,7 @@ async fn handed(shared: &Shared, request: Request, most: usize, next: Next) -> R
     match shared.bodies.read(body, most).await {
         // What it sent took its time, and it can have been sent away since.
         Ok(_) if caller.is_some_and(|caller| !shared.displays.still(&caller)) => {
-            let say = "This PC may not edit any more.";
+            let say = "Editing access revoked. Pair this PC again.";
             Wrong::new(StatusCode::UNAUTHORIZED, "paired", say).into_response()
         }
         Ok((body, _room)) => next.run(Request::from_parts(head, Body::from(body))).await,

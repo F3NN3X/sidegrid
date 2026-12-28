@@ -138,7 +138,9 @@ impl<C: Connector> Source for WaveLink<C> {
                     Ok(None) => {}
                     Err(why) => {
                         if said.as_ref() != Some(&why) {
-                            context.log(&format!("Wave Link does not connect: {why}"));
+                            context.log(&format!(
+                                "Unable to connect to Wave Link. Check the app. Details: {why}"
+                            ));
                             said = Some(why);
                         }
                     }
@@ -494,7 +496,7 @@ fn requests_of(
         Ok::<u8, String>(value.round().clamp(0.0, 100.0) as u8)
     };
     let one = |frame: String| Ok(vec![(id, row.to_string(), frame)]);
-    let unsaid = "Wave Link does not say whether it is muted";
+    let unsaid = "Mute status unavailable from Wave Link";
     // The channel of a microphone can have the same id, so only the command says which of the two is meant.
     if let Some(what) = command.name.strip_prefix("wavelink.input.") {
         let input = known.inputs.iter().find(|i| i.id == row);

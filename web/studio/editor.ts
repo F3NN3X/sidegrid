@@ -11,9 +11,8 @@ export const ONLY_HERE = "This can only be done on the PC that runs Sidegrid.";
 
 /** What it brings in from nowhere, and what it can take instead. */
 export const NO_ADDRESS =
-  "A new web page or a picture from the internet can only be added on the PC that runs Sidegrid. Pictures of the library work here.";
-export const NO_CHANGE =
-  "This widget has a web page or a script in it, so it can only be used, changed and copied on the PC that runs Sidegrid.";
+  "Add web pages and online pictures on the PC running Sidegrid. You can use library pictures here.";
+export const NO_CHANGE = "This widget contains a web page or script. Use, edit or copy it on the PC running Sidegrid.";
 /** The widget whose address is all that can't be changed here. */
 export const WEB_PAGE = "sidegrid/web-page";
 

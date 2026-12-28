@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Current track",
-  "about": "The track that is playing, over its cover: only to look at. With keys and presets: Now playing.",
+  "about": "Track title over cover art. Use Now playing for controls and presets.",
   "icon": "music",
   "needs": "media.title",
   "idle": "Nothing is playing",

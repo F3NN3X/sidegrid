@@ -22,7 +22,7 @@ type Way =
   /** It is drawn whole by this. */
   | { Whole: ComponentType<{ row: Row; isDebug: boolean }>; control?: undefined; isTall?: undefined };
 
-const AS_WINDOWS = "As Windows";
+const AS_WINDOWS = "Use Windows setting";
 const PLACE = /^https?:\/\/[A-Za-z0-9.-]{1,253}(:\d{1,5})?$/;
 
 /** The start of a page's address, as the pages are asked for by it. */
@@ -30,13 +30,13 @@ function placeOf(typed: string) {
   const text = typed.trim();
   const whole = /^https?:\/\//i.test(text) ? text : `http://${text}`;
   const place = URL.canParse(whole) ? new URL(whole).origin : "";
-  return PLACE.test(place) ? { value: place } : { why: "Write where the pages are, such as http://192.168.1.20:8123." };
+  return PLACE.test(place) ? { value: place } : { why: "Enter a web address, for example http://192.168.1.20:8123." };
 }
 
 function nameOf(typed: string) {
   const value = typed.trim().toLowerCase();
   const isName = /^[a-z0-9.-]{1,253}$/.test(value);
-  return isName ? { value } : { why: "A name has letters, digits, dots and hyphens, and nothing else: desk.lan." };
+  return isName ? { value } : { why: "Use only letters, numbers, dots and hyphens, for example desk.lan." };
 }
 
 export const WAYS: Record<RowId, Way> = {
@@ -107,7 +107,7 @@ export const WAYS: Record<RowId, Way> = {
   },
   sensors: {
     control: line({
-      placeholder: "Found by itself",
+      placeholder: "Auto-detect",
       show: typedFor,
       read: (typed) => {
         const value = addressOf(typed);

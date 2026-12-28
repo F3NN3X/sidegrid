@@ -861,7 +861,7 @@ pub async fn fingers(
         return no(StatusCode::FORBIDDEN, "not-yours", say);
     };
     if !table::is_this_pc(from.ip()) {
-        let say = "The touchscreen is at the PC that runs Sidegrid, and this display isn't.";
+        let say = "Set up touch on the PC connected to this display.";
         return no(StatusCode::FORBIDDEN, "this-pc", say);
     }
     let Some(panel) = panel_of(&shared, id) else {
@@ -910,7 +910,7 @@ pub async fn all(State(shared): App) -> Answer {
     let found = tokio::task::spawn_blocking(look).await;
     let (found, known) = found.map_err(|_| Wrong::failed())?.map_err(|why: String| {
         log::say(&format!("the touchscreens can't be listed: {why}"));
-        let say = "Windows doesn't say which touchscreens there are.";
+        let say = "Can't list touchscreens. Reconnect the device and retry.";
         Wrong::new(StatusCode::BAD_GATEWAY, "usb", say)
     })?;
     let one = |found: Found| {

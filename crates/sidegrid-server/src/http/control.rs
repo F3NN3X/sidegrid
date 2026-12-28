@@ -90,7 +90,7 @@ pub fn still(shared: &Shared, caller: &Caller) -> Result<(), Wrong> {
     if shared.displays.still(caller) {
         return Ok(());
     }
-    let say = "This remote is not paired.";
+    let say = "Pair this remote in Screens first.";
     Err(Wrong::new(StatusCode::UNAUTHORIZED, "paired", say))
 }
 

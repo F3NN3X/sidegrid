@@ -20,13 +20,13 @@ To leave a page without all of this, go to **Page**, press beside the widgets, a
 
 ## The page rail
 
-Most screens that are ready to start with have a rail already. Press it in [Edit](studio:edit), also while you change a page: a press on one of its keys opens that key, and a press beside them opens the whole rail. **What is on it** lists its keys in their order, from the top or from the left. The arrows move one, the cross takes it away, and a press opens it. The arrow over what is open goes back to the list.
+Most templates include a page rail. In [Edit](studio:edit), select a button to edit it or select the space beside the buttons to edit the rail. The list follows their order from the top or left. Use the arrows to reorder items, the cross to remove one and the back arrow to return.
 
-- **The pages** has a key for each page under it, and a new page gets its own by itself. Of a [group](#groups-of-pages) only the first page has one. The eye leaves a page off the rail. The arrows move the page itself, so also in the row over the canvas. Open a page for its name, its icon and its mark, and **The pages** for how all of their keys look. A page without a key is still there: a swipe comes to it, and so do **Next page** and **Previous page** of a key or a remote.
+- **Pages** adds a button for each page automatically. Each [group](#groups-of-pages) shares one button. Hide a button with the eye icon. Reordering pages also changes their order above the canvas. Edit a page for its name, icon and badge. Select **Pages** for shared styling. Swipes and page commands can still reach hidden pages.
 - **Add to the rail** has the rest: a key of your own, a small widget, a space, and keys that are ready to use.
 - **A space** pushes what comes after it to the other end.
 
-A key has a name, an icon, and what it does **When tapped** and **When held**. Under **A mark while** you choose when it has a dot, such as while the page is locked. With **Half as wide** two keys that follow each other stand side by side, and one alone is in the middle. On a rail that is narrower than about 100 px a finger couldn't tell them apart, so there they stand under each other.
+Each button has a name, icon, tap action and hold action. **Show badge when** sets the condition for a dot. Half-width buttons appear in pairs. A single button is centred. Below about 100 px, buttons stack to keep them easy to tap.
 
 ## Groups of pages
 
@@ -55,7 +55,7 @@ Press its first page, and then beside the widgets. Under **Pages of the group** 
 - There is one step only. When you put the first page of a group into another group, all of its pages come along.
 - When the first page is removed, the others stay, and stand by themselves again.
 
-The keys come once, and are for all groups of the screen. When something is pinned opposite your rail already, they come to an edge that is free, and the note says so. With **No keys** they are hidden and don't come again by themselves, until you choose an edge. When other things are on their rail too, such as a key of your own, **No keys** leaves those there, and you move that rail under **Pinned**.
+All page groups share one set of buttons. If the opposite edge is occupied, Sidegrid chooses a free edge. **No buttons** hides group buttons until you select an edge again. Other rail items remain. Move the rail under **Pinned**.
 
 ## A second rail
 

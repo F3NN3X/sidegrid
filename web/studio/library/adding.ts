@@ -47,7 +47,7 @@ async function send({ file, fills }: Waiting): Promise<WireAddedFile | string> {
     const answer = await ask(`/api/library?${query}`, { method: "POST", body: file });
     return answer.ok ? ((await answer.json()) as WireAddedFile) : await whyNot(answer);
   } catch {
-    return "It couldn't be sent. If it is a folder, add the files in it.";
+    return "Couldn't add the file. For a folder, add the files inside it.";
   }
 }
 

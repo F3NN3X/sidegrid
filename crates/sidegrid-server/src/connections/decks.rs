@@ -67,11 +67,11 @@ fn named(name: &str, others: &[&Deck]) -> Result<String, Not> {
     }
     if !is_free(name) {
         return Err(no(
-            "Decks with this name are the last Sidegrid's. Take another one.",
+            "Name reserved by an earlier version of Sidegrid. Choose another.",
         ));
     }
     if others.iter().any(|d| is_same(&d.name, name)) {
-        return Err(no("There is a deck with this name already."));
+        return Err(no("Deck name already in use. Choose another."));
     }
     Ok(name.to_string())
 }
@@ -123,7 +123,7 @@ impl Saved {
         self.decks(|decks| {
             if decks.len() >= MOST {
                 return Err(no(&format!(
-                    "There are {MOST} decks, and there can't be more."
+                    "Limit of {MOST} decks reached. Remove one before adding another."
                 )));
             }
             let own = |n| (format!("sidegrid-{n}"), format!("Sidegrid {n}"));

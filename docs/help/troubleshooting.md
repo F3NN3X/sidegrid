@@ -1,6 +1,6 @@
 # Start, the tray and when something is wrong
 
-Sidegrid runs in the tray beside the clock of Windows, so your displays go on when the studio is closed.
+By default, Sidegrid stays in the system tray when Studio closes. Change this in Settings › Start.
 
 ## Start with Windows
 
@@ -12,7 +12,7 @@ Click the icon to open the studio. The right button gives **Open**, **Displays**
 
 ## Sidegrid can't start
 
-A page of its own opens and says what is wrong and what helps. It can **Try again**, take **another port**, take another address for the sensor program, or use the last good settings. It can also show the log and your folder, and **Reset everything** when nothing else helps. What you don't see is under **More**.
+The troubleshooting page lists fixes for the current problem. Retry, change the port or sensor address, or restore the last working settings. Open **More** for additional options, including the log and data folder. Use **Reset everything** as a last resort.
 
 ## A widget shows nothing
 
@@ -23,7 +23,7 @@ See [When a widget shows nothing](shows-nothing.md).
 In [Settings › Troubleshoot](settings:trouble):
 
 - **The log** is what Sidegrid wrote down. To find a fault, switch on **Write more in the log**, do what goes wrong once more, and read it.
-- **Make the report** puts together what helps somebody to help you, without names, addresses or keys. You see all of it, then **Copy** or **Save** it. Sidegrid sends it to nobody.
+- Select **Create report**. Review it before choosing **Copy** or **Save**. Sidegrid doesn't send the report automatically.
 
 There can be names and addresses of yours in the log: look before you give it to anybody.
 

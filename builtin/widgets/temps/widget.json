@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Temperatures",
-  "about": "Every temperature Sidegrid knows of this PC, the hottest first. As bars or as gauges.",
+  "about": "All available PC temperatures as bars or gauges, hottest first.",
   "icon": "heat",
   "size": { "min": { "width": 200, "height": 110 }, "usual": { "width": 380, "height": 220 } },
   "needs": "temps",
@@ -16,7 +16,7 @@
       "options": [
         { "value": "bars", "title": "Bars" },
         { "value": "gauges", "title": "Gauges" },
-        { "value": "hottest", "title": "The hottest large" }
+        { "value": "hottest", "title": "Highlight hottest" }
       ]
     },
     {
@@ -24,14 +24,14 @@
       "id": "order",
       "title": "Order",
       "default": "-item.temp",
-      "options": [{ "value": "-item.temp", "title": "Hottest first" }, { "value": "", "title": "Always the same" }]
+      "options": [{ "value": "-item.temp", "title": "Hottest first" }, { "value": "", "title": "Fixed order" }]
     },
     {
       "type": "switch",
       "id": "limits",
       "title": "Use each part's own limit",
       "default": true,
-      "hint": "A part that says how hot it may get is marked when it is hotter."
+      "hint": "Highlights components above their reported temperature limit."
     },
     { "type": "switch", "id": "fans", "title": "Fans", "default": true, "if": { "value": "set.view", "is": "gauges" } },
     {

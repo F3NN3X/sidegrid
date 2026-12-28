@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Drive speed",
-  "about": "How fast the drives read and write now, all together and each by itself, or one of them.",
+  "about": "Current read and write speeds for all drives combined, each drive or a single drive.",
   "icon": "disk",
   "size": { "min": { "width": 180, "height": 100 }, "usual": { "width": 420, "height": 340 } },
   "needs": "drives",
@@ -12,7 +12,7 @@
       "type": "choice",
       "id": "drive",
       "title": "Drive",
-      "hint": "Auto is all of them together.",
+      "hint": "Auto combines all drives.",
       "from": "drives",
       "auto": true,
       "default": "auto"
@@ -86,7 +86,7 @@
           { "cell": { "text": "{item.name}" }, "grow": 1 },
           {
             "id": "busy",
-            "optional": "How busy",
+            "optional": "Drive activity",
             "drop": 4,
             "cell": { "bar": "item.busy", "size": "S", "if": { "value": "item.busy", "above": -1 } },
             "grow": 1

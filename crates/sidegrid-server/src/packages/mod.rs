@@ -46,8 +46,8 @@ use tokio::sync::Notify;
 
 /// So many wait for a yes. One more, and the first one goes.
 const MOST_OFFERS: usize = 4;
-const CHANGED: &str = "Its files were changed, so it isn't used.";
-const MISSING: &str = "It isn't on this PC. Install it from its file.";
+const CHANGED: &str = "Package disabled because its files changed. Check Marketplace.";
+const MISSING: &str = "Package missing. Install it from the original file.";
 const UNKNOWN: &str =
     "It wasn't installed here, so it isn't used. Install it from its file, or remove it.";
 /// In the status, about the list.
@@ -136,12 +136,15 @@ fn said_off(off: &Off) -> (Value, Value) {
     let (state, say) = match off.state {
         State::Pulled => (
             "pulled",
-            format!("Taken back by Themely, so it isn't used: {}", off.why),
+            format!(
+                "Disabled because Themely withdrew this release. {}",
+                off.why
+            ),
         ),
         State::Unvouched => (
             "unvouched",
             format!(
-                "Themely doesn't vouch for it any more, so it isn't used. {}",
+                "Package disabled. Themely no longer verifies it. {}",
                 off.why
             ),
         ),

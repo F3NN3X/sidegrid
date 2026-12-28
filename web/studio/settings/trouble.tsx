@@ -60,14 +60,14 @@ export function Log({ row }: Shown) {
   useLayoutEffect(() => {
     box.current?.scrollTo(0, box.current.scrollHeight);
   }, [lines]);
-  const text = lines === "gone" ? "The server doesn't answer." : lines?.join("\n") || "Nothing was written down yet.";
+  const text = lines === "gone" ? "The server doesn't answer." : lines?.join("\n") || "No log entries yet.";
   return (
     <Part row={row}>
       <Buttons>
-        <Segments label="Whose log" options={LOGS} value={which} onValue={setWhich} />
-        {inApp && <Button onClick={() => openFolder("logs")}>Show the folder</Button>}
+        <Segments label="Log source" options={LOGS} value={which} onValue={setWhich} />
+        {inApp && <Button onClick={() => openFolder("logs")}>Open folder</Button>}
       </Buttons>
-      {lines && <Plain own={box} label="What is in the log" text={text} />}
+      {lines && <Plain own={box} label="Log contents" text={text} />}
     </Part>
   );
 }
@@ -76,7 +76,7 @@ export function Tools({ row, isDebug }: Shown) {
   return (
     <Part row={row}>
       <Button disabled={!isDebug} onClick={openTools}>
-        Open them
+        Open tools
       </Button>
     </Part>
   );
@@ -84,7 +84,7 @@ export function Tools({ row, isDebug }: Shown) {
 
 export const Tasks = ({ row }: Shown) => (
   <Part row={row}>
-    <Button onClick={openTasks}>Open it</Button>
+    <Button onClick={openTasks}>Open Task Manager</Button>
   </Part>
 );
 

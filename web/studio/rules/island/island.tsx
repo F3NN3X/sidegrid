@@ -56,7 +56,7 @@ export function IslandTab({ rest: [id] }: SectionProps) {
   if (screens?.length !== 0) return <Instead />;
   return (
     <Instead title="You have no screen yet">
-      <p>The island is a small sign on a screen that says what happens. Make a screen first.</p>
+      <p>The island is a compact status area for live data and alerts. Create a screen to use it.</p>
       <Button onClick={() => go("screens")}>Go to Screens</Button>
     </Instead>
   );
@@ -96,7 +96,7 @@ function Opened({ id, screens }: { id: string; screens: OwnScreen[] }) {
         list={
           <>
             <Tabs on="island" />
-            <h2 className={styles.screens}>On which screen</h2>
+            <h2 className={styles.screens}>Screen</h2>
             {screens.map((one) => (
               <Entry
                 key={one.id}
@@ -177,7 +177,7 @@ function Middle({ id, file, screen, is, drawn, children }: MiddleProps) {
     <div className={styles.middle} data-help="island">
       <header className={styles.head}>
         <div>
-          <h2>{`Island of ${screen.title}`}</h2>
+          <h2>{`Island on ${screen.title}`}</h2>
           <Whose {...{ its, without, isNew }} isOff={island.off === true} />
           {bare.length > 0 && <p>{`It isn't on ${bare.map(({ title }) => `“${title}”`).join(", ")}.`}</p>}
         </div>
@@ -205,12 +205,12 @@ function Middle({ id, file, screen, is, drawn, children }: MiddleProps) {
           alert={come?.find((one) => !one.off)}
         />
       )}
-      <Part title="Where it is">
+      <Part title="Position">
         <PlacePart {...{ island }} onIsland={change} />
       </Part>
       <Part
-        title="What it shows by itself"
-        about="The first one that is true is there. An alert comes before all of them."
+        title="Automatic content"
+        about="Alerts take priority. Otherwise, the first matching rule determines what appears."
       >
         <RulesPart
           {...{ island, stands, is, name, open, without, onLooked }}
@@ -219,7 +219,7 @@ function Middle({ id, file, screen, is, drawn, children }: MiddleProps) {
           onShow={show}
         />
       </Part>
-      <Part title="When nothing happens">
+      <Part title="When idle">
         <IdlePart {...{ island }} onIsland={changing("idle")} />
       </Part>
       <Part title="How it looks">
@@ -263,11 +263,11 @@ function Whose({ its, without, isOff, isNew }: WhoseProps) {
       {off.map(({ id, title }) => (
         <div key={id} className={styles.off}>
           <p>{`${title} shows this screen, but the island is switched off for that display.`}</p>
-          <Button onClick={() => go("screens", "display", id)}>{`Settings of ${title}`}</Button>
+          <Button onClick={() => go("screens", "display", id)}>{`Settings for ${title}`}</Button>
         </div>
       ))}
       {hidden.map(({ id, title }) => (
-        <p key={id}>{`Somebody has hidden it on ${title}. The same key or swipe there shows it again.`}</p>
+        <p key={id}>{`Hidden on ${title}. Repeat the same button press or swipe to show it.`}</p>
       ))}
     </>
   );
@@ -275,7 +275,7 @@ function Whose({ its, without, isOff, isNew }: WhoseProps) {
 
 /** On which displays it is, in a sentence. */
 function whoseIs(its: readonly WireDisplay[] | undefined): string {
-  if (!its) return "Which displays show this screen, nobody can say now.";
+  if (!its) return "Display status unavailable.";
   if (its.length === 0) return "No display shows this screen now.";
   const names = its.map(({ title, connections }) => (connections > 0 ? title : `${title} (off now)`));
   return `For ${names.join(", ")}: ${its.length === 1 ? "it shows" : "they show"} this screen.`;
@@ -299,7 +299,7 @@ function Line({ id, state, file, screen, screens }: LineProps) {
   }));
   return (
     <InTop>
-      <At title={screen.title} about="Island of this screen" items={items} />
+      <At title={screen.title} about="Screen island" items={items} />
       <span className={styles.space} />
       {state.hasOld && <Old onTake={() => file.takeOld()} onDrop={() => file.dropOld()} what="screen" />}
       <Saved

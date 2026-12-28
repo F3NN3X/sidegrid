@@ -22,16 +22,16 @@ export const KINDS: Readonly<Record<string, string>> = {
   gauge: "Gauge",
   rings: "Rings",
   bar: "Bar",
-  range: "Stretch on a scale",
+  range: "Range",
   meter: "Loudness",
-  spectrum: "Sound by pitch",
+  spectrum: "Audio spectrum",
   trend: "Graph",
-  chart: "Graph of a list",
-  heat: "Field of colour",
-  blocks: "Past as blocks",
+  chart: "List chart",
+  heat: "Colour grid",
+  blocks: "History blocks",
   share: "Shares",
-  swatch: "Dot of colour",
-  repeat: "For each in a list",
+  swatch: "Colour dot",
+  repeat: "Repeat for each item",
   table: "Table",
   timeline: "Timeline",
   clock: "Clock face",
@@ -42,13 +42,13 @@ export const KINDS: Readonly<Record<string, string>> = {
   button: "Key",
   fader: "Slider",
   toggle: "Switch",
-  divider: "Line between",
+  divider: "Divider",
   draw: "Drawing",
 };
 
 /** The first word that is one, as the engine has it. Undefined: a newer version knows what it is. */
 export const kindOf = (spec: object): string | undefined => Object.keys(spec).find((key) => Object.hasOwn(KINDS, key));
-export const nameOf = (spec: object): string => KINDS[kindOf(spec) ?? ""] ?? "Something of another version";
+export const nameOf = (spec: object): string => KINDS[kindOf(spec) ?? ""] ?? "Unsupported part";
 
 const isSpec = (value: unknown): value is Spec => typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -79,11 +79,11 @@ export interface Part {
 /** The arrangements a widget has, and what it says of one of a list. */
 function rootsOf({ view, layouts, details }: Widget): Part[] {
   const all: [string, unknown, string][] = [
-    ["view", view, "The usual arrangement"],
+    ["view", view, "Default layout"],
     ...Object.entries(layouts ?? {}).map(([id, spec]): [string, unknown, string] => [
       `layouts/${id}`,
       spec,
-      `The arrangement “${inWords(id)}”`,
+      `Layout “${inWords(id)}”`,
     ]),
     ["details/view", details?.view, "What opens about one"],
   ];

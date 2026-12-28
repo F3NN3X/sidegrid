@@ -66,10 +66,10 @@ export function Touch({ own, file, isPaired, isOpen, touchscreens: { now, why },
   const goOn = () => setOpens("set-up");
   return (
     <Group title="Touch" help="touch" ref={group}>
-      {!panel && <span className={styles.lead}>When a finger on it does nothing, Sidegrid can find out why.</span>}
+      {!panel && <span className={styles.lead}>Run touch setup to troubleshoot missed touches.</span>}
       {panel && (
         <span className={styles.lead}>
-          {its ? `Sidegrid reads “${nameOf(its)}” over USB itself. ` : "Sidegrid reads a touchscreen over USB itself. "}
+          {its ? `Sidegrid reads “${nameOf(its)}” over USB. ` : "Sidegrid reads touch over USB. "}
           This is experimental.
         </span>
       )}
@@ -100,7 +100,7 @@ export function Touch({ own, file, isPaired, isOpen, touchscreens: { now, why },
       {panel && takesOff ? (
         <Ask
           by={by}
-          yes="Take it off"
+          yes="Remove setup"
           onYes={() => {
             setTakesOff(false);
             file.change(set(own.id, { panel: undefined }));
@@ -108,8 +108,8 @@ export function Touch({ own, file, isPaired, isOpen, touchscreens: { now, why },
           onNo={() => setTakesOff(false)}
         >
           {its?.ready || its?.part
-            ? "What was set up for it goes. The touchscreen keeps its driver, so Windows still hears no touch on it. If Windows is to have it, press “Give it back to Windows” instead."
-            : "What was set up for it goes."}
+            ? "Removes touch settings but keeps the USB driver. Windows won't receive touches until you restore its driver."
+            : "Removes touch settings."}
         </Ask>
       ) : (
         <Buttons>
@@ -117,13 +117,13 @@ export function Touch({ own, file, isPaired, isOpen, touchscreens: { now, why },
             {!panel || isReplaced(panel, all ?? [])
               ? "Set up touch"
               : isStopped(kept(`touch.${own.id}`), panel)
-                ? "Go on with the set-up"
-                : "Set it right again"}
+                ? "Resume setup"
+                : "Recalibrate"}
           </Button>
           {(its?.ready || its?.part) && <Button onClick={() => setOpens(its)}>Give it back to Windows</Button>}
           {panel && (
             <Button ref={by} onClick={() => setTakesOff(true)}>
-              Take it off this display
+              Remove touch setup
             </Button>
           )}
         </Buttons>

@@ -41,7 +41,7 @@ const SAMPLE: Alert = {
   id: "example",
   title: "An alert",
   severity: "warning",
-  text: "This is what an alert looks like",
+  text: "Sample alert",
 };
 
 /** Made-up values, for what isn't there now. Undefined until they are loaded, and when they can't be. */
@@ -146,9 +146,9 @@ export function Preview(props: Props) {
     <section ref={picture} className={styles.preview} aria-label="The island on your page">
       <div className={styles.choose}>
         <Segments
-          label="Look at it when"
+          label="Preview state"
           options={[
-            { value: "idle", title: "Nothing happens" },
+            { value: "idle", title: "Idle" },
             { value: "alert", title: "An alert" },
             { value: "rule", title: "A rule", off: rules.length === 0 },
           ]}
@@ -160,7 +160,7 @@ export function Preview(props: Props) {
             {rules.length > 1 && (
               <span className={styles.which}>
                 <Choice
-                  aria-label="Which rule"
+                  aria-label="Rule"
                   options={rules.map(({ id, title }) => ({ value: id, title }))}
                   value={rule.id}
                   onChange={({ target }) => onLooked({ rule: target.value })}
@@ -169,7 +169,7 @@ export function Preview(props: Props) {
             )}
             {rule.open && (
               <Segments
-                label="Closed or open"
+                label="Expansion state"
                 options={[
                   { value: "closed", title: "Closed" },
                   { value: "open", title: "Open" },
@@ -195,9 +195,9 @@ export function Preview(props: Props) {
           </div>
         )}
       </div>
-      {isCut && <small className={styles.dim}>Only the part of the page round the island is shown.</small>}
-      {island.off && <small className={styles.dim}>The island is off: this is how it would look.</small>}
-      {isMadeUp && <small className={styles.dim}>These values are made up: it isn't true now.</small>}
+      {isCut && <small className={styles.dim}>Preview shows only the area around the island.</small>}
+      {island.off && <small className={styles.dim}>Island disabled. Preview only.</small>}
+      {isMadeUp && <small className={styles.dim}>Condition inactive. Preview uses sample data.</small>}
     </section>
   );
 }

@@ -128,7 +128,10 @@ pub struct System;
 #[cfg(not(windows))]
 impl Machine for System {
     fn open(&self) -> Result<Link, Stop> {
-        Err(Stop::new("unavailable", "There is no sound system here."))
+        Err(Stop::new(
+            "unavailable",
+            "No audio system available. Check Windows sound settings.",
+        ))
     }
 
     fn settings(&self) {}
@@ -363,7 +366,7 @@ fn state_of(is_waiting: bool, is_refused: bool) -> State {
     if is_waiting {
         return State::Waiting;
     }
-    let note = "Windows doesn't let Sidegrid hear the microphone. Allow it in Windows' settings, under Privacy & security, Microphone, also for desktop apps.";
+    let note = "Allow Sidegrid to access the microphone in Windows Settings › Privacy & security › Microphone.";
     State::Ok {
         note: is_refused.then(|| note.to_string()),
     }

@@ -37,7 +37,7 @@ export function Messages() {
       <p role="status" aria-label="Messages" className={styles.message}>
         {said.text}
       </p>
-      <p role="status" aria-label="How it is" data-heard>
+      <p role="status" aria-label="Status" data-heard>
         {heard}
       </p>
     </>

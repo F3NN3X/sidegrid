@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "At a glance",
-  "about": "Load, temperature and network speed as one tile each.",
+  "about": "Separate tiles for load, temperature and network speed.",
   "icon": "cpu",
   "size": { "min": { "width": 280, "height": 72 }, "usual": { "width": 900, "height": 130 } },
   "pick": [{ "below": { "width": 400 }, "use": "small" }],

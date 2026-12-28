@@ -46,7 +46,7 @@ function Tried({ title, settings, chosen, onChosen }: SettingsProps) {
   return (
     <div data-tried>
       <Form title={title} id="builder.settings" settings={settings} chosen={chosen} onChange={change}>
-        <small className={styles.about}>Each card chooses these for itself. Here you only see what they do.</small>
+        <small className={styles.about}>Preview changes here. Each card keeps its own settings.</small>
       </Form>
     </div>
   );
@@ -253,7 +253,7 @@ export function WholePanel({ work, whose, wrong, trouble, chosen, onChosen, chil
             set("title", title, { as: "title", isTyped: true });
           }}
         />
-        <Field label="What it shows, in a sentence">
+        <Field label="Short description">
           <Text
             value={widget.about ?? ""}
             maxLength={LONGEST.about}
@@ -270,7 +270,7 @@ export function WholePanel({ work, whose, wrong, trouble, chosen, onChosen, chil
           />
         </Line>
       </Group>
-      <Tried title="Try its settings" settings={settings} {...{ chosen, onChosen }} />
+      <Tried title="Preview settings" settings={settings} {...{ chosen, onChosen }} />
       {children}
     </Details>
   );

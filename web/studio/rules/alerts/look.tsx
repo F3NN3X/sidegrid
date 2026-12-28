@@ -17,7 +17,7 @@ type Whole = Required<AlertLook>;
 const FIRST: Whole = { style: "auto", at: "t", behind: "nothing", size: "M", seconds: 8 };
 
 const STYLES: Record<Whole["style"], string> = {
-  auto: "Island, or else a card",
+  auto: "Island or card",
   island: "Island",
   card: "Card",
   banner: "Banner",
@@ -118,9 +118,9 @@ export function LookFields({ alert, look: own = {}, usual, onChange }: Props) {
     <>
       <Line
         isTall
-        label="Looks like"
+        label="Style"
         onReset={reset("style")}
-        hint={screen.island ? undefined : "This screen has no island, so there it comes as a card."}
+        hint={screen.island ? undefined : "No island on this screen. The alert appears as a card."}
       >
         <div style={{ width: "100%" }}>
           <Pictures
@@ -135,7 +135,7 @@ export function LookFields({ alert, look: own = {}, usual, onChange }: Props) {
         </div>
       </Line>
       {isOnPage && (
-        <Line isWide label="Where a card or a banner stands" onReset={reset("at")}>
+        <Line isWide label="Card or banner position" onReset={reset("at")}>
           <Choice
             options={Object.entries(PLACES).map(([value, title]) => ({ value, title }))}
             value={look.at}
@@ -143,13 +143,13 @@ export function LookFields({ alert, look: own = {}, usual, onChange }: Props) {
           />
         </Line>
       )}
-      <Line isTall label="How large" onReset={reset("size")}>
+      <Line isTall label="Size" onReset={reset("size")}>
         <Segments options={SIZES} value={look.size} onValue={(next) => set("size", next)} />
       </Line>
-      <Line isTall label="The page behind it" onReset={reset("behind")}>
+      <Line isTall label="Background page" onReset={reset("behind")}>
         <Segments options={BEHIND} value={look.behind} onValue={(next) => set("behind", next)} />
       </Line>
-      <Line label="Stays for, in seconds" hint="0: until somebody has seen it." onReset={reset("seconds")}>
+      <Line label="Duration (seconds)" hint="0: until somebody has seen it." onReset={reset("seconds")}>
         <NumberField
           value={look.seconds}
           min={0}

@@ -58,21 +58,21 @@ export function Agent({ own, around, onMade, onClose }: Props) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text.current?.value ?? "");
-      setCopied("It is copied. Paste it to your agent, and write at its end what you want.");
+      setCopied("Prompt copied. Paste it into your coding agent and describe your changes.");
     } catch {
       // The browser doesn't let the page do it. Then the user can.
       text.current?.select();
-      setCopied("It couldn't be copied. The text is chosen now: press Ctrl+C.");
+      setCopied("Couldn't copy. Press Ctrl+C to copy the selected text.");
     }
   };
   return (
     <Dialog
-      title={own ? `Go on with ${own.title}` : "Make one with an agent"}
+      title={own ? `Continue with ${own.title}` : "Create with an agent"}
       onClose={onClose}
       foot={
         folder ? (
           <>
-            <Button onClick={copy}>Copy the text</Button>
+            <Button onClick={copy}>Copy prompt</Button>
             <Button kind="main" onClick={onClose}>
               Done
             </Button>
@@ -81,7 +81,7 @@ export function Agent({ own, around, onMade, onClose }: Props) {
           <>
             <Button onClick={onClose}>Cancel</Button>
             <Button kind="main" disabled={!name || isBusy} onClick={make}>
-              {own ? "Get its folder ready" : "Make the folder"}
+              {own ? "Prepare folder" : "Create folder"}
             </Button>
           </>
         )
@@ -92,13 +92,13 @@ export function Agent({ own, around, onMade, onClose }: Props) {
           <p>Open your agent in this folder and give it the text. You see here what it makes each time it saves.</p>
           {aside && (
             <Note>
-              <p>{`There was another AGENTS.md in it. It is kept, and is here now: ${aside}`}</p>
+              <p>{`Existing AGENTS.md saved as ${aside}.`}</p>
             </Note>
           )}
-          <Field label="The folder">
+          <Field label="Folder">
             <Text readOnly value={folder} onFocus={({ target }) => target.select()} />
           </Field>
-          <Field label="The text">
+          <Field label="Prompt">
             <Area ref={text} defaultValue={textFor(name, folder)} />
           </Field>
           {copied && (
@@ -115,7 +115,7 @@ export function Agent({ own, around, onMade, onClose }: Props) {
               : "You get a folder with a plain theme and a guide for an agent, such as Claude Code or Codex, and a text to give it. No program is started."}
           </p>
           {!own && (
-            <Field label="Its name">
+            <Field label="Theme name">
               <Text
                 value={title}
                 maxLength={LONGEST}

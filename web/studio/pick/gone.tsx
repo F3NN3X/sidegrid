@@ -19,9 +19,7 @@ export function ToPackage({ name }: { name: string }) {
   const gone = useGone(name);
   if (!gone) return null;
   return (
-    <Button onClick={() => toPackage(gone)}>
-      {gone.isMissing ? "Install it in the Marketplace" : "Look in the Marketplace"}
-    </Button>
+    <Button onClick={() => toPackage(gone)}>{gone.isMissing ? "Install in Marketplace" : "View in Marketplace"}</Button>
   );
 }
 

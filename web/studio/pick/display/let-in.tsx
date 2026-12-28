@@ -27,7 +27,7 @@ export const PAGE = `http://localhost:${location.port}/`;
 
 /** What it means that a remote may read values. */
 export const READS = {
-  label: "May read values",
+  label: "Allow reading values",
   hint: "All but private ones, such as appointments, and if the remote is on another PC, they go over the network unencrypted.",
 };
 
@@ -78,7 +78,7 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
       if (answer.ok) {
         const { id } = (await answer.json()) as WireLetIn;
         isIn();
-        return onDone(`${title || way.word} is let in${isEditor ? ", and may edit" : ""}.`, id);
+        return onDone(`Paired ${title || way.word}${isEditor ? " with editing access" : ""}.`, id);
       }
       setSaid(await whyNot(answer));
     } catch {
@@ -89,14 +89,14 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
 
   return (
     <Dialog
-      title={kind === REMOTE ? "Let a remote in" : "Add a display"}
+      title={kind === REMOTE ? "Pair remote" : "Add a display"}
       help={kind === REMOTE ? "remotes" : isEditor ? "displays/edit-from-another-pc" : "displays/in-a-browser"}
       onClose={onClose}
       foot={
         <>
           <Button onClick={onClose}>Cancel</Button>
           <Button kind="main" type="submit" form={form} disabled={busy}>
-            Let in
+            Pair
           </Button>
         </>
       }
@@ -110,8 +110,8 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
             It can then change your screens, widgets, themes and library, until you send it away. Your settings,
             passwords, programs, packages and alerts are not told to it.{" "}
             {others
-              ? "What goes over the network isn't encrypted."
-              : "No other device can connect yet: that is switched on in Settings, under Network."}
+              ? "Network traffic is unencrypted."
+              : "Turn on Let other devices connect in Settings › Network first."}
           </small>
         </>
       ) : kind === REMOTE ? (
@@ -129,13 +129,13 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
         <>
           <p className={styles.lead}>
             Open <code>{PAGE}</code> on this PC{others && ", or with its name instead of localhost on another device"}.
-            It shows a code of six letters.
+            The browser shows a six-letter code.
           </p>
           <small className={styles.lead}>
             {others
               ? "Another device gets nothing but that code until you let it in. What goes over the network isn't encrypted."
               : "Only this PC can open the page of a display."}{" "}
-            Its address then has its key: whoever has the address has the key.
+            This address includes an access key. Keep it private.
           </small>
         </>
       )}
@@ -143,7 +143,7 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
         <Field label="Code">
           <Text name="code" className={styles.code} maxLength={20} required />
         </Field>
-        <Field label="What it is">
+        <Field label="Device type">
           <Choice
             value={kind}
             onChange={(event) => setKind(event.target.value)}
@@ -151,7 +151,7 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
               { value: NEW, title: "A new display" },
               ...displays.map((display) => ({ value: display.id, title: `${display.title}, again` })),
               { value: REMOTE, title: "A remote, such as a Stream Deck" },
-              ...(editors ? [{ value: EDITOR, title: "A PC that may edit" }] : []),
+              ...(editors ? [{ value: EDITOR, title: "PC with editing access" }] : []),
             ]}
           />
         </Field>
@@ -161,7 +161,7 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
           </Field>
         )}
         {kind === NEW && screens.length > 0 && (
-          <Field label="What it shows">
+          <Field label="Screen to show">
             <Choice value={screen} options={[...screens]} onChange={({ target }) => setScreen(target.value)} />
           </Field>
         )}

@@ -1,7 +1,7 @@
 {
   "format": 1,
-  "title": "One sound",
-  "about": "One output, microphone, app, Wave Link channel or mix: a large fader, a key that mutes it or leaves only it on, or keys for the output to use.",
+  "title": "Single volume control",
+  "about": "Large fader and mute or solo control for one output, microphone, app or Wave Link source.",
   "icon": "volume",
   "size": { "min": { "width": 170, "height": 120 }, "usual": { "width": 180, "height": 260 } },
   "needs": {
@@ -10,7 +10,7 @@
       { "all": [{ "value": "set.of", "is": ["channels", "mixes"] }, "wavelink.connected"] }
     ]
   },
-  "idle": "Nothing to turn up or down",
+  "idle": "No volume control available",
   "hint": "For a channel of Wave Link, start Wave Link on this PC",
   "settings": [
     {
@@ -21,17 +21,17 @@
       "options": [
         { "value": "fader", "title": "Fader" },
         { "value": "key", "title": "Key" },
-        { "value": "both", "title": "Fader and mute key" }
+        { "value": "both", "title": "Fader and mute button" }
       ]
     },
     {
       "type": "choice",
       "id": "of",
-      "title": "Sound of",
+      "title": "Audio source",
       "default": "output",
       "options": [
-        { "value": "output", "title": "The output in use" },
-        { "value": "pc", "title": "A channel of this PC" },
+        { "value": "output", "title": "Active output" },
+        { "value": "pc", "title": "PC audio channel" },
         { "value": "channels", "title": "A Wave Link channel" },
         { "value": "mixes", "title": "A Wave Link mix" }
       ]
@@ -39,17 +39,17 @@
     {
       "type": "choice",
       "id": "does",
-      "title": "The key",
-      "hint": "Leaves only this one on: a second touch gives the others back.",
+      "title": "Button action",
+      "hint": "Mutes other channels. Tap again to restore them.",
       "if": {
         "all": [{ "value": "set.of", "is": ["output", "pc"] }, { "value": "set.view", "is": "key" }]
       },
       "default": "mute",
       "options": [
-        { "value": "mute", "title": "Mutes it" },
-        { "value": "solo", "title": "Leaves only this one on" },
-        { "value": "all", "title": "Mutes everything else that sounds" },
-        { "value": "use", "title": "Chooses the output" }
+        { "value": "mute", "title": "Mute" },
+        { "value": "solo", "title": "Solo" },
+        { "value": "all", "title": "Mute all others" },
+        { "value": "use", "title": "Select output" }
       ]
     },
     {
@@ -69,7 +69,7 @@
     {
       "type": "switch",
       "id": "count",
-      "title": "How many it muted",
+      "title": "Muted count",
       "if": {
         "all": [
           { "value": "set.view", "is": "key" },
@@ -126,7 +126,7 @@
       "type": "choice",
       "id": "outputs",
       "title": "Outputs",
-      "hint": "A key for each. None chosen shows all of them, or the first four on a low card.",
+      "hint": "One button per item. Leave blank for all items or the first four on short cards.",
       "if": {
         "all": [
           { "value": "set.of", "is": ["output", "pc"] },
@@ -142,7 +142,7 @@
       "type": "text",
       "id": "name",
       "title": "Name",
-      "hint": "Empty: its own.",
+      "hint": "Leave blank to use the original.",
       "if": {
         "any": [
           { "value": "set.of", "is": ["channels", "mixes"] },
@@ -171,7 +171,7 @@
       "type": "choice",
       "id": "says",
       "title": "The number shows",
-      "hint": "How loud it is now is always in dB: 0 is as loud as sound gets. Apps don't say it, and show the volume.",
+      "hint": "Live levels use dB with a maximum of 0. Apps show set volume instead.",
       "if": { "all": [{ "value": "set.view", "not": "key" }, "set.value"] },
       "default": "set",
       "options": [
@@ -183,7 +183,7 @@
       "type": "choice",
       "id": "knob",
       "title": "Fader",
-      "hint": "On a card that is high enough for one that stands.",
+      "hint": "Requires space for a vertical fader.",
       "if": { "value": "set.view", "not": "key" },
       "default": "theme",
       "options": [
@@ -208,14 +208,14 @@
     {
       "type": "switch",
       "id": "numbers",
-      "title": "Numbers beside it",
+      "title": "Fader labels",
       "if": { "value": "set.view", "not": "key" },
       "default": false
     },
     {
       "type": "number",
       "id": "blocks",
-      "title": "Cells when it lies",
+      "title": "Horizontal segments",
       "hint": "0: as the theme has its bars.",
       "if": { "value": "set.view", "not": "key" },
       "step": 1,
@@ -226,8 +226,8 @@
   ],
   "presets": [
     { "id": "both", "title": "Fader and mute key", "settings": { "view": "both" } },
-    { "id": "mute", "title": "Mute key", "settings": { "view": "key" } },
-    { "id": "solo", "title": "Only this one", "settings": { "view": "key", "does": "solo" } },
+    { "id": "mute", "title": "Mute button", "settings": { "view": "key" } },
+    { "id": "solo", "title": "Solo", "settings": { "view": "key", "does": "solo" } },
     { "id": "outputs", "title": "Choose the output", "settings": { "view": "key", "does": "use" } },
     {
       "id": "alone",
@@ -289,7 +289,7 @@
         }
       },
       {
-        "text": "That channel isn't there now",
+        "text": "Channel unavailable",
         "style": "label",
         "align": "center",
         "lines": 3,
@@ -332,7 +332,7 @@
         "if": { "all": [{ "value": "set.of", "is": "mixes" }, "!set.mixes"] }
       },
       {
-        "text": "That mix isn't there now",
+        "text": "Mix unavailable",
         "style": "label",
         "align": "center",
         "lines": 3,
@@ -1876,7 +1876,7 @@
                   }
                 },
                 {
-                  "text": "Only this is on",
+                  "text": "Solo active",
                   "style": "label",
                   "align": "center",
                   "if": { "value": "item.id", "is": "{up.id}" }
@@ -1889,7 +1889,7 @@
                   "drop": 3
                 },
                 {
-                  "text": "Leave only this on",
+                  "text": "Solo",
                   "style": "label",
                   "align": "center",
                   "if": { "value": "item.id", "not": "{up.id}" },
@@ -2257,7 +2257,7 @@
               "drop": 2
             },
             {
-              "text": "Touch to give the others back",
+              "text": "Tap to restore other channels",
               "style": "label",
               "align": "center",
               "lines": 2,

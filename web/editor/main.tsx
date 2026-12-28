@@ -47,7 +47,7 @@ const ALL_THE_SAME = "sidegrid-editor-touched";
 function Phone({ onGo }: { onGo?: () => void }) {
   return (
     <>
-      <h1>The studio is made for a larger screen</h1>
+      <h1>Studio works best on a larger screen</h1>
       <p>
         Screens are made with a mouse and a keyboard, on a PC. A phone or a tablet is better as a display: it shows a
         screen, and you use it with your finger.
@@ -55,7 +55,7 @@ function Phone({ onGo }: { onGo?: () => void }) {
       <p>
         <a href="/">Show a screen here</a>
       </p>
-      {onGo && <Button onClick={onGo}>Open the studio all the same</Button>}
+      {onGo && <Button onClick={onGo}>Open Studio anyway</Button>}
     </>
   );
 }
@@ -76,8 +76,8 @@ function Code({ was, onKey }: { was?: Shut; onKey: (key: string) => void }) {
   }, [onKey]);
   return (
     <>
-      <h1>{was ? "This PC was sent away" : "Edit from this PC"}</h1>
-      {was && <p>Once it is let in again, the studio goes on where it was, with what you typed.</p>}
+      <h1>{was ? "Editing access revoked" : "Edit from this PC"}</h1>
+      {was && <p>Pair this PC again to resume editing with your unsaved changes.</p>}
       {waits && (
         <>
           <p>
@@ -109,10 +109,10 @@ function Off({ onKey, onAway }: { onKey: (key: string) => void; onAway: () => vo
   }, [onKey, onAway]);
   return (
     <>
-      <h1>Other PCs may not edit now</h1>
+      <h1>Remote editing disabled</h1>
       <p>
-        That is switched on in Settings, under Network, on the PC that runs Sidegrid. The studio then goes on where it
-        was, with what you typed.
+        On the PC running Sidegrid, enable editing from other PCs in Settings › Network. Studio will reopen with your
+        edits.
       </p>
     </>
   );

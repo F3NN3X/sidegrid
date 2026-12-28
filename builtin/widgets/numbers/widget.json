@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Lowest and highest",
-  "about": "What values are now, with their lowest, average and highest of the last day.",
+  "about": "Current readings with lows, averages and highs over the last 24 hours where available. Some readings start when the page opens.",
   "icon": "chart",
   "size": { "min": { "width": 220, "height": 100 }, "usual": { "width": 520, "height": 240 } },
   "settings": [
@@ -19,7 +19,7 @@
       "default": "table",
       "options": [
         { "value": "table", "title": "Table" },
-        { "value": "bars", "title": "Bars from the lowest to the highest" }
+        { "value": "bars", "title": "Range bars" }
       ]
     }
   ],

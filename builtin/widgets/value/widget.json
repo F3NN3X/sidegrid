@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Value",
-  "about": "One value, any way you like: a number, a gauge, a bar, a graph or a line.",
+  "about": "One reading as a number, gauge, bar, graph or line.",
   "icon": "eye",
   "size": { "min": { "width": 120, "height": 90 }, "usual": { "width": 240, "height": 150 } },
   "settings": [
@@ -32,7 +32,7 @@
       "type": "value",
       "id": "picture",
       "title": "Picture",
-      "hint": "A value that is one, such as a cover.",
+      "hint": "Choose an image value such as album art.",
       "only": ["picture"],
       "default": "",
       "if": { "value": "set.style", "is": "picture" }
@@ -47,7 +47,7 @@
     {
       "type": "choice",
       "id": "place",
-      "title": "The value stands",
+      "title": "Value position",
       "default": "bar",
       "options": [
         { "value": "bar", "title": "At the end, after a bar" },

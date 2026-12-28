@@ -114,8 +114,8 @@ const shared = (ids: string[], others: string[]) => ids.filter((id) => others.in
 export const back = (parts: Part[]): Part[] =>
   parts.toReversed().map(({ before, after, ...part }) => ({ ...part, before: after, after: before }));
 
-const GONE = Symbol("what it was in is gone");
-const MOVED = Symbol("nobody can tell which one of a list it was in");
+const GONE = Symbol("its container was removed");
+const MOVED = Symbol("the original list item couldn't be identified");
 
 /** What is at this place now. */
 function look(doc: unknown, at: Way): unknown {

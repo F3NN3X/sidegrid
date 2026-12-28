@@ -171,7 +171,7 @@ impl Keys {
                     .bytes()
                     .all(|b| b.is_ascii_digit() || (b'A'..=b'F').contains(&b));
             if !is_id {
-                let why = "a key that was taken back has no id".into();
+                let why = "revoked key has no ID".into();
                 return Err(Wrong::Damaged { what, why });
             }
             taken_back.insert(own.key_id, own.reason);
@@ -182,7 +182,7 @@ impl Keys {
             let key = Key::parse(&own.key).filter(|key| key.id == own.key_id);
             let key = key.ok_or_else(|| Wrong::Damaged {
                 what,
-                why: format!("{} is not the key it says", own.key_id),
+                why: format!("key ID mismatch for {}", own.key_id),
             })?;
             keys.insert(own.key_id, key);
         }

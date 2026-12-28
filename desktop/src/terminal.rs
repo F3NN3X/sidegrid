@@ -163,8 +163,7 @@ pub fn set_terminal(app: AppHandle, on: bool) -> Result<(), String> {
         return Ok(());
     };
     if on && folder.contains(';') {
-        let say =
-            "Sidegrid is in a folder with a ; in its name, and Windows can't have that in PATH.";
+        let say = "Can't add Sidegrid to PATH. Install it in a folder without a semicolon.";
         return Err(say.to_string());
     }
     let done = put(KEY, &folder, on);

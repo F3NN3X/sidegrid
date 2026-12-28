@@ -15,7 +15,7 @@ export function useGroundMenu(edit: Editing, { add, list }: { add: () => void; l
     "line",
     {
       id: "all",
-      title: "Choose all",
+      title: "Select all",
       icon: "several",
       keys: keysOf("selectAll"),
       off: cards.length === 0,

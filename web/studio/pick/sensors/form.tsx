@@ -27,7 +27,7 @@ import { SENSORS, useStates } from "./states.ts";
 /** What is typed for Rust Panel, among what isn't saved. */
 const FORM = "sensors";
 const GONE = "The server doesn't answer.";
-const NOT_SAVED = "Not saved: the server doesn't answer. Try it again.";
+const NOT_SAVED = "Server not responding. Changes weren't saved. Try again.";
 const no = (say: string) => ({ ok: false, say });
 
 /** The form of one of the two that is open. */
@@ -175,13 +175,13 @@ function Filled({ kept, onDone }: { kept: WireRustPanel; onDone: () => void }) {
   };
   return (
     <form ref={form} onSubmit={onSubmit} aria-label="Rust Panel">
-      <Details title="Rust Panel" about="The sensors of a PC" onClose={() => leave(onDone, { whose: FORM })}>
+      <Details title="Rust Panel" about="PC sensors" onClose={() => leave(onDone, { whose: FORM })}>
         <Group>
           <p className={styles.about}>
             Rust Panel has to run there, with the Data API on in its settings. Once this is saved, the sensors come from
             it.
           </p>
-          <Field label="Where it runs">
+          <Field label="Host">
             <Segments options={WHERE} value={where} onValue={setWhere} />
           </Field>
           {where === "far" && settings.doc && (

@@ -28,8 +28,7 @@ fn reads(shared: &Shared, caller: &Caller) -> Result<(), Wrong> {
     if shared.displays.reads(caller) {
         return Ok(());
     }
-    let say =
-        "This remote may not read values. Switch that on beside it in Sidegrid, under Screens.";
+    let say = "Enable Allow reading values for this remote in Screens.";
     Err(Wrong::new(StatusCode::FORBIDDEN, "values", say))
 }
 
@@ -39,10 +38,10 @@ fn names<'a>(texts: impl Iterator<Item = &'a str>) -> Result<Vec<Pattern>, Wrong
     let mut all = Vec::new();
     for text in texts {
         if all.len() == MOST {
-            return Err(no(format!("At most {MOST} values can be asked for.")));
+            return Err(no(format!("Request up to {MOST} values at a time.")));
         }
         let name = Pattern::read(text).filter(|name| matches!(name, Pattern::Name(_)));
-        let say = "The name of a value is written out, without a star or a space.";
+        let say = "Enter full value names without spaces or wildcards.";
         all.push(name.ok_or_else(|| no(say.to_string()))?);
     }
     Ok(all)
@@ -69,7 +68,7 @@ pub async fn now(State(shared): App, Extension(caller): Extension<Caller>, uri: 
     let texts = asked(&uri, "names").unwrap_or_default();
     let names = names(texts.split(',').filter(|name| !name.is_empty()))?;
     if names.is_empty() {
-        let say = "Say which values, such as ?names=cpu.temp,cpu.load.";
+        let say = "Specify values, for example ?names=cpu.temp,cpu.load.";
         return Err(Wrong::new(StatusCode::BAD_REQUEST, "request", say));
     }
     let now = Reading::default().next(&shared.values, &Asked::from(names), true);

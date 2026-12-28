@@ -283,7 +283,7 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
         <Button
           kind="bare"
           icon="list"
-          tip={isLayer ? "What is pinned" : "What is on the page"}
+          tip={isLayer ? "Pinned items" : "Page contents"}
           aria-expanded={hasList}
           onClick={() => list(!hasList)}
         />
@@ -315,23 +315,17 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
         <Button
           kind="bare"
           icon="several"
-          tip="Choose several (Ctrl with a press)"
+          tip="Select multiple (Ctrl+click)"
           aria-pressed={tool === "several"}
           onClick={() => setTool("several")}
         />
-        <Button
-          kind="bare"
-          icon="hand"
-          tip="Move the view (hold Space)"
-          aria-pressed={isHand}
-          onClick={() => setTool("hand")}
-        />
+        <Button kind="bare" icon="hand" tip="Pan (hold Space)" aria-pressed={isHand} onClick={() => setTool("hand")} />
         <i />
         <Button kind="bare" icon="minus" tip={`Zoom out (${keysOf("zoomOut")})`} onClick={() => step(-1)} />
         <Button
           kind="bare"
           className={styles.zoom}
-          tip={`As large as there is room for (${keysOf("fit")})`}
+          tip={`Zoom to fit (${keysOf("fit")})`}
           aria-pressed={isFitted && !isHeld}
           onClick={fit}
         >

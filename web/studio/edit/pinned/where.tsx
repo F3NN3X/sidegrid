@@ -52,7 +52,7 @@ export function Where({ edit, id }: { edit: Editing; id: string }) {
   const why = whyNot(edit, item);
   const island = underIsland(screen, item).length > 0;
   return (
-    <Group title="Where it is">
+    <Group title="Position">
       <Line isTall label="Pinned to">
         <Segments
           options={PLACES}
@@ -69,7 +69,7 @@ export function Where({ edit, id }: { edit: Editing; id: string }) {
       </Line>
       {edge && (
         <>
-          <Line label={edge === "left" || edge === "right" ? "Width, in px" : "Height, in px"}>
+          <Line label={edge === "left" || edge === "right" ? "Width (px)" : "Height (px)"}>
             <NumberField
               value={size}
               min={least}
@@ -77,7 +77,7 @@ export function Where({ edit, id }: { edit: Editing; id: string }) {
               onValue={(next) => next !== undefined && change(sizeOf(id, next), item, "size")}
             />
           </Line>
-          <Line label="Gap to the edge, in px">
+          <Line label="Edge spacing (px)">
             <NumberField
               value={inset}
               min={0}
@@ -92,7 +92,7 @@ export function Where({ edit, id }: { edit: Editing; id: string }) {
             />
           </Line>
           {isOver && (
-            <Line label="Hidden until it's swiped in">
+            <Line label="Swipe to reveal">
               <Switch
                 checked={drawer === true}
                 onChange={({ target }) =>
@@ -133,7 +133,7 @@ export function Where({ edit, id }: { edit: Editing; id: string }) {
       )}
       {island && edge && (
         <Note>
-          <p>{`The island is ${ON[edge]} too, and lies over this.`}</p>
+          <p>{`The island also appears ${ON[edge]} and overlaps this item.`}</p>
         </Note>
       )}
       {why && (

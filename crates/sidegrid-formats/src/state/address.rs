@@ -21,7 +21,7 @@ pub(super) fn check(address: &str, at: &str, sink: &mut Sink) {
         sink.error(
             Rule::Format,
             at,
-            "this is not a web address that can be used",
+            "invalid web address",
             "write it as http://host:port or https://host",
         );
         return;
@@ -31,8 +31,8 @@ pub(super) fn check(address: &str, at: &str, sink: &mut Sink) {
         sink.error(
             Rule::Meaning,
             at,
-            format!("the address has something in front of an @, and what it goes to is {host}"),
-            "take out what is before the @: the host is what comes after it",
+            format!("address includes credentials before @. The destination is {host}"),
+            "remove everything up to and including @ and verify the host",
         );
     }
     for (name, _) in url.query_pairs() {
@@ -40,8 +40,8 @@ pub(super) fn check(address: &str, at: &str, sink: &mut Sink) {
             sink.error(
                 Rule::Meaning,
                 at,
-                format!("the address has \"{name}\" in it, which holds a secret, and the address is written in this file"),
-                "take it out: secrets are kept sealed, somewhere else",
+                format!("address contains a secret in \"{name}\" and is saved in this file"),
+                "remove the secret. Sidegrid stores credentials separately",
             );
         }
     }
@@ -52,8 +52,8 @@ pub(super) fn check(address: &str, at: &str, sink: &mut Sink) {
         sink.warning(
             Rule::Meaning,
             at,
-            "the host is written in letters that can look like others",
-            "check that it is the host you mean, or write it with plain letters",
+            "host name contains letters that resemble other characters",
+            "verify the host or enter the address using basic Latin letters",
         );
     }
 }

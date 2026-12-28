@@ -85,7 +85,7 @@ export function WordLine({ id, needs, start, isFixed = false, lists = [], value,
     );
   }
   const { type, isOptional, about } = needs;
-  const hint = [about, isOptional && "It can be left empty."].filter(Boolean).join(" ") || undefined;
+  const hint = [about, isOptional && "Optional."].filter(Boolean).join(" ") || undefined;
   if (type === "bool")
     return (
       <Line label={label} hint={hint}>
@@ -105,11 +105,7 @@ export function WordLine({ id, needs, start, isFixed = false, lists = [], value,
   const said = (value ?? "") as string;
   const say = (next: string, how?: How) => onValue(next === "" && isOptional ? undefined : next, how);
   return (
-    <Line
-      isWide
-      label={label}
-      hint={hint ?? (said === "" && !isOptional ? "It does nothing without this." : undefined)}
-    >
+    <Line isWide label={label} hint={hint ?? (said === "" && !isOptional ? "Required for this action." : undefined)}>
       {lists.length > 0 ? (
         <OneOfList lists={lists} value={said} onValue={say} />
       ) : (

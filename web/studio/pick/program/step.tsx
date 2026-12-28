@@ -54,7 +54,7 @@ function Step({ id, onChoose }: Props) {
         <Note>
           <p>
             {isFromValue
-              ? "A value can't say which program is started, so this does nothing."
+              ? "Values can't select programs. Choose an approved program."
               : `This wants to start “${calledBy(id)}”, and that isn't allowed on this PC, so it does nothing. A screen from elsewhere, or a program you removed from your list, brings no permission.`}
           </p>
           <p>Choose a program here to allow it.</p>
@@ -63,20 +63,18 @@ function Step({ id, onChoose }: Props) {
       {lack && (
         <Note>
           <p>{lack}</p>
-          <p>Settings has your list, under Safety.</p>
+          <p>Manage allowed programs in Settings › Safety.</p>
         </Note>
       )}
       {doc && own && !commands && (
         <Note>
-          <p>Starting programs is switched off, so this does nothing yet. It is one switch for all displays.</p>
-          <Button onClick={() => file.change(switchedOn)}>Switch it on</Button>
+          <p>Launching programs is off. Enable it in Settings › Safety.</p>
+          <Button onClick={() => file.change(switchedOn)}>Enable launches</Button>
         </Note>
       )}
       {own && commands && isTrial && (
         <Note>
-          <p>
-            It is only written down now, and nothing starts. Settings says so under Safety, where it can be changed.
-          </p>
+          <p>Test mode logs button presses without running programs. Change it in Settings › Safety.</p>
         </Note>
       )}
     </>

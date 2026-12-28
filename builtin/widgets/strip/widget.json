@@ -2,7 +2,7 @@
   "format": 1,
   "title": "Status bar",
   "icon": "sliders",
-  "about": "A thin bar, lying or standing, with what you choose at its start, in its middle and at its end.",
+  "about": "A horizontal or vertical bar with custom content at the start, centre and end.",
   "size": { "min": { "width": 300, "height": 48 }, "usual": { "width": 1200, "height": 84 } },
   "settings": [
     {
@@ -10,7 +10,7 @@
       "id": "left",
       "title": "Start",
       "max": 12,
-      "hint": "The last ones go first when there is no room.",
+      "hint": "Items at the end hide first when space runs out.",
       "fields": [
         {
           "type": "choice",
@@ -24,19 +24,19 @@
             { "value": "ring", "title": "A ring" },
             { "value": "rings", "title": "Two rings, on a bar of 110 px or more" },
             { "value": "date", "title": "The date" },
-            { "value": "text", "title": "A text" },
+            { "value": "text", "title": "Text" },
             { "value": "icon", "title": "An icon" },
             { "value": "picture", "title": "A picture" },
-            { "value": "weather", "title": "The weather, with its picture" },
-            { "value": "network", "title": "How this PC is connected" }
+            { "value": "weather", "title": "Weather and icon" },
+            { "value": "network", "title": "Network connection" }
           ]
         },
         { "type": "value", "id": "value", "title": "Value", "default": "" },
         {
           "type": "value",
           "id": "also",
-          "title": "With it",
-          "hint": "A second value beside it, or the inner ring.",
+          "title": "Secondary value",
+          "hint": "Appears beside the main value or in the inner ring.",
           "default": ""
         },
         { "type": "text", "id": "name", "title": "Name or text", "default": "" },
@@ -46,7 +46,7 @@
           "type": "values",
           "id": "more",
           "title": "Behind it",
-          "hint": "Values for the shape with keys: they show beside the graph once this one is touched.",
+          "hint": "Tap this value to show these readings beside the graph.",
           "max": 6,
           "default": []
         }
@@ -166,7 +166,7 @@
         { "value": "icon", "title": "Icon" }
       ]
     },
-    { "type": "switch", "id": "above", "title": "Names above the values", "hint": "Of those that you gave a name.", "default": false },
+    { "type": "switch", "id": "above", "title": "Names above the values", "hint": "Only for named values.", "default": false },
     { "type": "switch", "id": "dividers", "title": "Dividers", "default": true },
     {
       "type": "choice",
@@ -175,12 +175,12 @@
       "default": "auto",
       "options": [
         { "value": "auto", "title": "Auto" },
-        { "value": "spread", "title": "Values over the whole width" },
-        { "value": "islands", "title": "Each part on a tile of its own" },
-        { "value": "below", "title": "Keys with a graph below" },
+        { "value": "spread", "title": "Full-width values" },
+        { "value": "islands", "title": "Separate tiles" },
+        { "value": "below", "title": "Buttons above graph" },
         { "value": "standing", "title": "Standing" }
       ],
-      "hint": "Auto stands on a narrow card and lies on others. Graphs in the bar need the whole width."
+      "hint": "Auto uses a vertical layout on narrow cards. Graphs require full width."
     },
     {
       "type": "value",
@@ -191,7 +191,7 @@
       "only": ["number"],
       "if": { "value": "set.shape", "is": "below" }
     },
-    { "type": "switch", "id": "show-seconds", "title": "Seconds in the time", "default": false }
+    { "type": "switch", "id": "show-seconds", "title": "Show seconds", "default": false }
   ],
   "presets": [
     { "id": "islands", "title": "Islands", "settings": { "shape": "islands", "dividers": false } },
@@ -285,7 +285,7 @@
     { "id": "standing", "title": "Standing", "settings": { "shape": "standing" } },
     {
       "id": "menu-figures",
-      "title": "Menu bar with figures",
+      "title": "Menu bar with numbers",
       "settings": {
         "above": true,
         "dividers": false,

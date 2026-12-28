@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Chat",
-  "about": "The messages of your stream chat.",
+  "about": "Live stream chat messages.",
   "values": {
     "chat": {
       "label": "Chat messages",
@@ -57,7 +57,7 @@
       "private": true
     },
     "chat.viewers": {
-      "label": "Viewers of all your streams",
+      "label": "Total stream viewers",
       "min": 0,
       "max": "auto",
       "format": "int",

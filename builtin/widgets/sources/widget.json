@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Data sources",
-  "about": "Everything Sidegrid gets its values from, and whether it answers.",
+  "about": "Data sources and connection status.",
   "icon": "database",
   "size": { "min": { "width": 200, "height": 100 }, "usual": { "width": 380, "height": 260 } },
   "needs": "services",
@@ -22,7 +22,7 @@
       {
         "heading": "Data sources",
         "icon": "database",
-        "note": "{services.ok} answering",
+        "note": "{services.ok} responding",
         "id": "heading",
         "optional": "Heading",
         "drop": 2
@@ -35,7 +35,7 @@
           { "cell": { "text": "{item.name}" }, "grow": 1 },
           {
             "id": "note",
-            "optional": "What it says",
+            "optional": "Status message",
             "drop": 1,
             "cell": {
               "row": [

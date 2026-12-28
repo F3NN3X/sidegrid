@@ -33,7 +33,7 @@ function InList({ value, rows }: { value: WireValue; rows: Record<string, unknow
       const isSaid = id !== key && id !== "name" && row[id] !== null && row[id] !== undefined;
       return isSaid ? [`${field.label ?? id}: ${written(row[id], field)}`] : [];
     });
-  if (rows.length === 0) return <p className={styles.dim}>Nothing is in it now.</p>;
+  if (rows.length === 0) return <p className={styles.dim}>No data yet.</p>;
   return (
     <ul className={styles.rows}>
       {rows.slice(0, ROWS).map((row, i) => (
@@ -63,7 +63,7 @@ function OwnName({ value }: { value: WireValue }) {
       <Line
         label="Your name for it"
         isTall
-        hint="Shown everywhere instead of the name it came with. Screens and rules go on as they are."
+        hint="Changes the display name everywhere. Screens and rules still work."
         onReset={now === undefined ? undefined : () => change(undefined)}
       >
         <Text
@@ -84,11 +84,11 @@ function UsedBy({ id }: { id: string }) {
   if (!found) return null;
   const { uses, unsure } = found;
   return (
-    <Group title="Where it is used">
-      {uses.length > 0 ? <Uses uses={uses} open /> : <p className={styles.dim}>Nothing of yours uses it.</p>}
+    <Group title="Used in">
+      {uses.length > 0 ? <Uses uses={uses} open /> : <p className={styles.dim}>Not in use.</p>}
       {unsure.length > 0 && (
         <Note kind="alert">
-          These can't be read now, so nobody knows if they use it:
+          Couldn't check usage in the following items.
           <Uses uses={unsure} />
         </Note>
       )}
@@ -119,7 +119,7 @@ export function ValueDetails({ value, from, onClose, onCleared }: Props) {
       <Group>
         <div className={styles.now}>
           <strong>{written(now, value)}</strong>
-          <small>{now === undefined || now === null ? "Nobody gives it now" : `Read: ${ago(live.age(id))}`}</small>
+          <small>{now === undefined || now === null ? "No current source" : `Read: ${ago(live.age(id))}`}</small>
         </div>
         {isDrawn && <Minute value={value} />}
         {/* A list or a picture is nothing to be warned of at a press. */}
@@ -132,7 +132,7 @@ export function ValueDetails({ value, from, onClose, onCleared }: Props) {
               warnMe(id);
             }}
           >
-            Warn me
+            Create alert
           </Button>
         )}
         {value.type === "list" && Array.isArray(now) && <InList value={value} rows={now} />}
@@ -142,12 +142,12 @@ export function ValueDetails({ value, from, onClose, onCleared }: Props) {
         <dl className={styles.facts}>
           {given && (
             <div>
-              <dt>Came as</dt>
+              <dt>Original name</dt>
               <dd>{given}</dd>
             </div>
           )}
           <div>
-            <dt>Its id, which never changes</dt>
+            <dt>Permanent ID</dt>
             <dd>
               <code>{id}</code>
             </dd>
@@ -157,7 +157,7 @@ export function ValueDetails({ value, from, onClose, onCleared }: Props) {
       <UsedBy id={id} />
       {keeps && (
         <Group title="History">
-          <p className={styles.dim}>Its readings are kept on this PC, for graphs and for the lowest and the highest.</p>
+          <p className={styles.dim}>Readings are stored on this PC for graphs, minimums and maximums.</p>
           <ClearOne id={id} label={label} onCleared={onCleared} />
         </Group>
       )}

@@ -129,16 +129,16 @@ export function Sensors({ infopanel, isUnknown = false, count, said, open, onOpe
     });
   };
   const byItself = (): Partial<How> => {
-    const usual = "Rust Panel comes first, and InfoPanel 2 when only that one answers.";
+    const usual = "Uses Rust Panel first, then InfoPanel 2 if Rust Panel is unavailable.";
     if (chosen || state?.state !== "stopped") return { words: usual };
     const isWhole = !["not-found", "not-running", "gone"].includes(state.code ?? "") && state.say;
-    return { state: "bad", words: isWhole || "No sensors yet: no program answers on this PC." };
+    return { state: "bad", words: isWhole || "No sensor app detected. Start Rust Panel or connect InfoPanel 2." };
   };
   const isLost = (which: Which) => isUnknown && which === "infopanel";
   const one = (which: Which, action: ReactNode) => (
     <One
       title={TITLES[which]}
-      how={isLost(which) ? { state: "none", words: "Nobody can say now how it is doing." } : howIs(which, known)}
+      how={isLost(which) ? { state: "none", words: "Status unavailable." } : howIs(which, known)}
       isChosen={now === which}
       isOff={isOff || isLost(which)}
       onChoose={() => pick(which)}
@@ -148,7 +148,7 @@ export function Sensors({ infopanel, isUnknown = false, count, said, open, onOpe
   const other = instead && whichOf(instead.address);
   const isRustPanel = main?.title?.startsWith("Rust Panel") ?? false;
   return (
-    <section aria-label="Sensors of this PC" className={styles.sensors}>
+    <section aria-label="Local PC sensors" className={styles.sensors}>
       <h2>Sensors of this PC</h2>
       <p className={styles.lead}>
         Processor, graphics card, memory, drives, fans, games and batteries. Choose which program they come from.
@@ -168,11 +168,11 @@ export function Sensors({ infopanel, isUnknown = false, count, said, open, onOpe
           </div>
         </Note>
       )}
-      <div className={styles.choice} role="radiogroup" aria-label="Where the sensors come from" onKeyDown={onKeyDown}>
+      <div className={styles.choice} role="radiogroup" aria-label="Sensor source" onKeyDown={onKeyDown}>
         {one(
           "rust-panel",
           <Button
-            aria-label={isShut ? "Enter a code for Rust Panel" : "Change where Rust Panel is"}
+            aria-label={isShut ? "Enter a code for Rust Panel" : "Change Rust Panel address"}
             onClick={() => show({ of: "rust-panel" })}
           >
             {isShut ? "Enter a code" : "Change"}
@@ -189,12 +189,12 @@ export function Sensors({ infopanel, isUnknown = false, count, said, open, onOpe
             </Button>
           ),
         )}
-        <One title="Found by itself" how={byItself()} isChosen={!chosen} isOff={isOff} onChoose={() => pick(undefined)}>
+        <One title="Auto-detect" how={byItself()} isChosen={!chosen} isOff={isOff} onChoose={() => pick(undefined)}>
           {isNone && (
             <ol className={styles.steps}>
               <li>Start Rust Panel on this PC.</li>
               <li>Turn on its Data API, in its settings.</li>
-              <li>Wait a moment. Sidegrid finds it by itself, and the values are here.</li>
+              <li>Sidegrid detects it automatically and displays the values.</li>
             </ol>
           )}
         </One>

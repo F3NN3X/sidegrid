@@ -87,7 +87,10 @@ export function SomeOf(props: { setting: ChoiceSetting; value: Scalar[]; onChang
       const others = now.filter((other) => other !== one);
       return isOn ? [...others, one] : others;
     });
-  const all = [...options, ...gone.map((one) => ({ value: one, title: `${one} isn't there any more` }))];
+  const all = [
+    ...options,
+    ...gone.map((one) => ({ value: one, title: `${one} is unavailable. Choose another option.` })),
+  ];
   return (
     <div className={styles.ticks}>
       {all.map((one) => (
@@ -99,7 +102,7 @@ export function SomeOf(props: { setting: ChoiceSetting; value: Scalar[]; onChang
           {one.title}
         </Tick>
       ))}
-      {all.length === 0 && <small>There is nothing to choose from now.</small>}
+      {all.length === 0 && <small>No options available.</small>}
     </div>
   );
 }

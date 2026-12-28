@@ -74,7 +74,7 @@ export function AllPages({ edit, onClose, onMore, onKeyDown, nameOf }: Props) {
       </header>
       {pages.length > 1 && (
         <Tip name="pages" className={styles.learn}>
-          Pull a page to where it should be, or onto another one: then the two are a group.
+          Drag pages to reorder. Drop one page onto another to group them.
         </Tip>
       )}
       <ul ref={list} style={{ "--shape": size.width / size.height } as CSSProperties}>
@@ -124,7 +124,7 @@ export function AllPages({ edit, onClose, onMore, onKeyDown, nameOf }: Props) {
                 <Button
                   kind="bare"
                   icon="more"
-                  tip={`More for ${page.title}`}
+                  tip={`More options for ${page.title}`}
                   aria-haspopup="menu"
                   onClick={(event) => onMore(page, event)}
                 />

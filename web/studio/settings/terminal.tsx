@@ -22,7 +22,7 @@ export function Terminal({ row }: { row: Row }) {
     }
     setOn(await readTerminal().catch(() => undefined));
   };
-  const hint = isOn === null ? "Only Sidegrid as the installer puts it here has it." : row.hint;
+  const hint = isOn === null ? "Available only if you installed Sidegrid with the installer." : row.hint;
   return (
     <>
       <Line label={row.title} hint={hint}>

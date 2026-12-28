@@ -70,17 +70,17 @@ export async function remove(
 ): Promise<string | undefined> {
   const id = idOf(name);
   const waits = await saved(name, kind === "themes" ? "changes" : kind);
-  if (waits) return `${title} isn't deleted. ${waits}`;
+  if (waits) return `Couldn't delete ${title}. ${waits}`;
   const now = await versionOf(kind, id);
   if (now.version === undefined && now.why === undefined) return undefined;
   // One with a mistake goes only as the user knows it: it can have been put right by hand since.
   const known = around[kind].get(name);
   const isKnown = known?.version !== undefined && (now.version === undefined || !known.doc);
   const version = isKnown ? `"${known.version}"` : now.version;
-  if (version === undefined) return `${title} isn't deleted. ${now.why}`;
+  if (version === undefined) return `Couldn't delete ${title}. ${now.why}`;
   const not = await throwAway(kind, id, version);
   if (not && !(not.code === GONE && (await versionWhenBack(kind, id)) === undefined))
-    return `${title} isn't deleted. ${not.say}`;
+    return `Couldn't delete ${title}. ${not.say}`;
   remember({ kind, id, title, version, restored: now.restored });
   return undefined;
 }
@@ -92,7 +92,7 @@ export async function takeBack(one: Deleted): Promise<{ why: string } | { id: st
   if (isThere(one, await versionOf(one.kind, one.id))) return { id: one.id, isBeside: false };
   const back = await putBack(one.kind, one.id, one.version);
   if (!("why" in back)) return { id: back.id, isBeside: back.id !== one.id };
-  if (back.isGone) return { why: `${one.title} can't be taken back any more.` };
+  if (back.isGone) return { why: `Undo is no longer available for ${one.title}.` };
   remember(one);
-  return { why: `${one.title} isn't back. ${back.why}` };
+  return { why: `Couldn't restore ${one.title}. ${back.why}` };
 }

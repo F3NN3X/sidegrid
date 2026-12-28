@@ -1,6 +1,6 @@
 # Themes
 
-A theme is what everything on a screen looks like: colours, letters, cards and what moves behind them. Ten come with Sidegrid: **Classic**, which a new screen wears, **Brutal**, **Ink**, **Instrument**, **Nixie**, **Synth**, and **Like Android**, **Like iOS**, **Like macOS** and **Like Windows**. Others come from the [Marketplace](packages.md), or you make your own.
+A theme sets screen colours, fonts, card styles and effects. Choose Classic, Brutal, Ink, Instrument, Nixie, Synth, Like Android, Like iOS, Like macOS or Like Windows. Find more in [Marketplace](packages.md) or create your own.
 
 ![Theme with the list of themes on the left, the page in the middle and what can be changed on the right.](pictures/theme.png)
 

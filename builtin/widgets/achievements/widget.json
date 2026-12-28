@@ -1,12 +1,12 @@
 {
   "format": 1,
   "title": "Achievements",
-  "about": "How many achievements of the game you have, and the latest one.",
+  "about": "Unlocked achievements and your latest achievement for the current game.",
   "icon": "trophy",
   "size": { "min": { "width": 220, "height": 110 }, "usual": { "width": 380, "height": 200 } },
   "needs": "steam.name",
-  "idle": "Nothing from Steam",
-  "hint": "Sign in to Steam under Data sources, or see there what is wrong",
+  "idle": "Steam data unavailable",
+  "hint": "Sign in to Steam or check the connection in Data sources",
   "settings": [
     {
       "type": "choice",
@@ -16,9 +16,9 @@
       "options": [
         { "value": "ring", "title": "Ring" },
         { "value": "blocks", "title": "Blocks" },
-        { "value": "squares", "title": "One square each" }
+        { "value": "squares", "title": "Square per achievement" }
       ],
-      "hint": "One square each: for games with up to 20. With more it is as Blocks."
+      "hint": "For up to 20 achievements. Larger sets use Blocks."
     }
   ],
   "presets": [
@@ -76,7 +76,7 @@
         "col": [
           { "text": "No achievements", "size": "M", "lines": 2, "align": "center" },
           {
-            "text": "It has none, or not everybody may see your game details on Steam",
+            "text": "Check Steam game privacy settings or choose a game with achievements",
             "style": "label",
             "lines": 3,
             "align": "center",
@@ -91,7 +91,7 @@
       {
         "col": [
           { "text": "No game yet", "size": "M", "lines": 2, "align": "center" },
-          { "text": "What you play on Steam shows here", "style": "label", "lines": 3, "align": "center", "drop": 1 }
+          { "text": "Play a game on Steam to see it here", "style": "label", "lines": 3, "align": "center", "drop": 1 }
         ],
         "gap": 4,
         "justify": "center",

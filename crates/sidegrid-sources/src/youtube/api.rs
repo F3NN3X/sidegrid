@@ -45,7 +45,7 @@ fn classify(status: u16, answer: Value) -> Result<Value, Not> {
 }
 
 async fn get(token: Secret, path: &str, query: &[(&str, &str)]) -> Result<Value, Not> {
-    let bad = |_| Not::Said("YouTube can't be asked this.".into());
+    let bad = |_| Not::Said("YouTube data unavailable. Check the connection.".into());
     let url = Url::parse_with_params(&format!("{API}/youtube/v3/{path}"), query).map_err(bad)?;
     let bearer = format!("Bearer {}", token.expose());
     let ask = Ask {

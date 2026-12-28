@@ -67,7 +67,7 @@ export async function choose(file: Doc<Settings>, address: string | undefined, k
 /** What is said once it is saved. An address that goes is named: it is typed again when that one is to be read again. */
 export function saidOf(address: string | undefined, before: string | undefined, kept?: WireRustPanel): string {
   const from = address && (isFar(address) ? short(address) : TITLES[whichOf(address)]);
-  const now = from ? `The sensors come from ${from} now.` : "Sidegrid finds the sensors by itself now.";
+  const now = from ? `Sensor source changed to ${from}.` : "Automatic sensor detection enabled.";
   // The server forgets a key once Rust Panel is somewhere else.
   const isThere = (at: string) => kept?.address && new URL(at).origin === new URL(kept.address).origin;
   const isOver = kept?.paired && address && address !== INFOPANEL && !isThere(address);
@@ -133,8 +133,8 @@ export function howIs(which: Which, known: Known): How {
   const title = program?.title ?? TITLES[which];
   if (which === "infopanel") {
     const bad = isRead ? "bad" : "none";
-    if (!infopanel) return { state: bad, words: "Isn't connected." };
-    if (infopanel.state === "off") return { state: bad, words: "Is turned off." };
+    if (!infopanel) return { state: bad, words: "Disconnected." };
+    if (infopanel.state === "off") return { state: bad, words: "Disabled." };
     if (infopanel.state === "key") return { state: "warn", words: infopanel.say ?? "Enter the link again." };
   }
   const far = isRead && chosen && isFar(chosen) ? short(chosen) : undefined;
@@ -150,17 +150,15 @@ export function howIs(which: Which, known: Known): How {
       state: state.code === PAIR ? "warn" : "bad",
       words: `${state.say}${far ? ` The address is ${far}.` : ""}`,
     };
-  if (isRead && !isGone) return { state: "none", words: "Looking for it…" };
-  if (!isRead && program?.answers) return { state: "none", words: `${title} runs, and isn't read.` };
+  if (isRead && !isGone) return { state: "none", words: "Searching…" };
+  if (!isRead && program?.answers) return { state: "none", words: `${title} is running but isn't the active source.` };
   if (which === "rust-panel" && !isRead && kept?.address)
     return { state: "none", words: `Is at ${short(kept.address)}, and isn't read.` };
   if (!programs) return { state: "none", words: "Looking for it…" };
   if (which === "infopanel" && infopanel?.state === "wrong" && infopanel.say)
     return { state: "bad", words: infopanel.say };
   const words =
-    which === "infopanel"
-      ? "Is connected, and doesn't answer now."
-      : "Isn't running on this PC, or its Data API is off.";
+    which === "infopanel" ? "Connected but not responding." : "Start the app on this PC and enable its Data API.";
   return { state: isRead ? "bad" : "none", words };
 }
 

@@ -1,10 +1,10 @@
 {
   "format": 1,
   "title": "Stream Deck",
-  "about": "Virtual decks in the Stream Deck app: the keys you put on them there, to see and press on a screen.",
+  "about": "Virtual Stream Deck keys you can use on a Sidegrid screen.",
   "connection": {
     "title": "Stream Deck",
-    "about": "Adds decks of its own to the Stream Deck app on this PC. You put the keys on them there.",
+    "about": "Creates virtual decks on this PC. Assign keys in the Stream Deck app.",
     "one": true,
     "decks": true,
     "setup": [
@@ -48,7 +48,7 @@
             "ready": "Ready",
             "waiting": "Waiting",
             "away": "The Stream Deck app isn't running",
-            "wrong": "Doesn't work"
+            "wrong": "Connection failed"
           }
         }
       }
@@ -93,12 +93,12 @@
         "deck": {
           "type": "text",
           "required": true,
-          "about": "The deck, by its id."
+          "about": "Deck ID."
         },
         "key": {
           "type": "text",
           "required": true,
-          "about": "The key's place: 0 is the first, and they go on row by row."
+          "about": "Key position, starting at 0 and counting across each row."
         }
       }
     },

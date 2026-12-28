@@ -45,30 +45,30 @@ export function useScreenDeletion({ onSaid, act, onGoing }: Props): {
   const run = (one: Own) => {
     setAsked(undefined);
     onGoing?.(one.id);
-    const onWait = () => onSaid(`The server doesn't answer. Whether “${one.title}” is deleted shows when it is back.`);
-    void act(deleteScreen(one, naming, onWait), `“${one.title}” is deleted.`);
+    const onWait = () => onSaid(`Server disconnected. Check whether “${one.title}” was deleted after reconnecting.`);
+    void act(deleteScreen(one, naming, onWait), `Deleted “${one.title}”.`);
   };
   return {
     remove: async (one, around) => {
       const waits = await files.save("screens", one.id);
       const isRefused = waits?.is === "refused";
-      if (waits && !isRefused) return onSaid(`“${one.title}” isn't deleted: its last changes can't be saved now.`);
+      if (waits && !isRefused) return onSaid(`Couldn't delete “${one.title}”. Save recent changes and try again.`);
       const by = await namedBy(one.id, around);
       if (!by || !displays.doc || !settings.doc)
-        return onSaid(`“${one.title}” isn't deleted. The server doesn't answer.`);
+        return onSaid(`Server not responding. Try deleting “${one.title}” again later.`);
       const isShown = shownOn(one.id).length > 0 || shownOf(displays.doc, `${MINE}${one.id}`).length > 0;
       const isNamed = by.screens.length > 0 || by.alerts.length > 0;
       if (isShown || isNamed || isRefused || usual === `${MINE}${one.id}`) setAsked({ own: one, ...by, isRefused });
       else run(one);
     },
-    takeBack: (one) => void act(takeScreenBack(one, naming), `“${one.title}” is back.`),
+    takeBack: (one) => void act(takeScreenBack(one, naming), `Restored “${one.title}”.`),
     question: asked && displays.doc && (
       <Dialog
         title={`Delete “${asked.own.title}”?`}
         onClose={() => setAsked(undefined)}
         foot={
           <>
-            <Button onClick={() => setAsked(undefined)}>Keep it</Button>
+            <Button onClick={() => setAsked(undefined)}>Cancel</Button>
             <Button kind="bad" onClick={() => run(asked.own)}>
               Delete
             </Button>
@@ -91,12 +91,12 @@ function wordsOf({ own, screens, alerts, isRefused }: Asked, shownOn: string[], 
     shownOn.length > 0
       ? `${shownOn.join(", ")} ${say("shows", "show", shownOn.length)} it now, and will show another screen then.`
       : usual === name
-        ? "Displays without a screen of their own show it, and will show another one then."
-        : shownOf(displays, name).length > 0 && "A display is set to show it, and will show another screen then.",
+        ? "Displays using the default screen will switch to another screen."
+        : shownOf(displays, name).length > 0 && "A display using this screen will switch to another one.",
     screens.length > 0 &&
       `${screens.join(", ")} ${say("opens", "open", screens.length)} it with a touch, which will do nothing then.`,
     alerts.length > 0 &&
       `${say("This alert names", "These alerts name", alerts.length)} it, and won't open it or show on it then: ${alerts.join(", ")}.`,
-    isRefused && "Its last changes have mistakes and aren't saved. They go too.",
+    isRefused && "Deleting this screen also discards unsaved changes containing errors.",
   ].filter((words) => words !== false);
 }

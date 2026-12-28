@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Like Windows",
-  "about": "In the manner of Windows 11: quiet grey surfaces that take a hint of the accent in one corner, small corners, thin bars and rings, and a short accent line beside what is chosen. Dark and light.",
+  "about": "Windows 11-style grey surfaces with subtle accent shading.",
   "colors": {
     "screen": "#161618",
     "card": "#202023",

@@ -14,14 +14,13 @@ pub const KEY: &str = "key";
 const LETTERS: usize = 6;
 const LONGEST: usize = 200;
 
-const WANTS: &str = "Rust Panel lets no other PC in without a code. In its settings there, open Data API, press “Let a PC in”, and enter the code here.";
-const ENDED: &str = "Rust Panel doesn't let this PC in any more. Get a new code there.";
-const NO_CODE: &str =
-    "A code has six letters. Rust Panel shows it on the other PC, under Data API.";
-const WRONG: &str = "Rust Panel doesn't take this code. Get a new code there and try again.";
-const TOO_MANY: &str =
-    "Rust Panel was asked too often. Wait a minute, get a new code there, and try again.";
-const LOST: &str = "Rust Panel answers, and gave no key. Get a new code there and try again.";
+const WANTS: &str =
+    "On the other PC, open Rust Panel settings › Data API › “Let a PC in”. Enter the code here.";
+const ENDED: &str = "Access revoked. Get a new code in Rust Panel.";
+const NO_CODE: &str = "Enter the six letters shown under Data API in Rust Panel on the other PC.";
+const WRONG: &str = "Rust Panel rejected the code. Request a new code and try again.";
+const TOO_MANY: &str = "Too many attempts. Wait one minute and request a new code.";
+const LOST: &str = "No key received from Rust Panel. Request a new code.";
 
 /// What the sensors are read from, with its key when it has given one.
 #[derive(Clone)]

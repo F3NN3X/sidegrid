@@ -18,7 +18,7 @@ impl Run<'_> {
             self.sink.error(
                 Rule::Meaning,
                 "island.values",
-                "the island is told which values to show, but \"idle\" does not ask for them",
+                "island values are set but \"idle\" does not include \"values\"",
                 "add \"values\" to \"idle\", or remove \"values\"",
             );
         }
@@ -26,8 +26,8 @@ impl Run<'_> {
             self.sink.error(
                 Rule::Complete,
                 "island",
-                "\"idle\" asks for values, and none are named",
-                "add \"values\": the ones to show, at most 3",
+                "\"idle\" requests values but none are defined",
+                "add up to three entries under \"values\"",
             );
         }
         let named: Vec<(String, String)> = values
@@ -40,8 +40,8 @@ impl Run<'_> {
                 self.sink.warning(
                     Rule::Meaning,
                     at,
-                    format!("\"{word}\" is in the island's values twice, first at {first}"),
-                    "take one of them out",
+                    format!("duplicate island value \"{word}\", first at {first}"),
+                    "remove the duplicate",
                 );
             }
         }
@@ -67,7 +67,7 @@ impl Run<'_> {
                     self.sink.error(
                         Rule::Complete,
                         &at,
-                        "it asks what has just changed, which is over at once, and doesn't say how long to show it",
+                        "set a display duration for this momentary change",
                         "add \"seconds\"",
                     );
                 }

@@ -62,10 +62,10 @@ fn parsed(typed: &str) -> Result<Url, String> {
 fn plain(typed: &str) -> Result<String, String> {
     let url = parsed(typed)?;
     if !url.username().is_empty() || url.password().is_some() {
-        return Err("Leave out what is before the @ in the address.".into());
+        return Err("Remove the credentials before @ from the address.".into());
     }
     if url.query().is_some() || url.fragment().is_some() {
-        return Err("Leave out what comes after the ? or # in the address.".into());
+        return Err("Remove the query or fragment starting with ? or #.".into());
     }
     if !matches!(url.path(), "" | "/") {
         return Err("Only the address, such as http://192.168.1.20:4455".into());
@@ -147,7 +147,7 @@ impl Typed {
         let mut secrets = self.secrets;
         let is_known = |name: &String| name != LINK && kind.is_secret(name);
         if !secrets.keys().all(is_known) {
-            return Err("There is a key for something that has none.".into());
+            return Err("This connection doesn't use a key. Remove it.".into());
         }
         let typed = self.address.filter(|a| !a.expose().trim().is_empty());
         let address = match (&kind.address, typed) {
@@ -155,7 +155,7 @@ impl Typed {
             (Address::None | Address::Fixed(_), Some(_)) => {
                 return Err("This has no address.".into());
             }
-            (Address::Yours, None) => return Err("Fill in the address.".into()),
+            (Address::Yours, None) => return Err("Enter an address.".into()),
             (Address::Yours, Some(typed)) => Some(plain(typed.expose())?),
             (Address::Link, Some(typed)) => {
                 let url = parsed(typed.expose())?;
@@ -167,7 +167,7 @@ impl Typed {
             .values()
             .all(|s| is_text(s.expose(), LONGEST_SECRET))
         {
-            return Err("The key is too long, or has a line break in it.".into());
+            return Err("Use a shorter key without line breaks.".into());
         }
         // Only by https is there one, and only to a server of the user's own.
         let is_secure = kind.plugin && address.as_ref().is_some_and(|a| a.starts_with("https:"));
@@ -176,7 +176,7 @@ impl Typed {
             .as_ref()
             .is_some_and(|c| !(is_secure && is_fingerprint(c)))
         {
-            return Err("This certificate can't be accepted.".into());
+            return Err("Can't trust this certificate. Verify it on the server.".into());
         }
         Ok(Good {
             title,
@@ -197,7 +197,7 @@ fn fields(kind: &Kind, mut typed: Map<String, Value>) -> Result<Map<String, Valu
             continue;
         }
         let Some(field) = plain().find(|f| f["id"] == name.as_str()) else {
-            return Err("There is a field that this doesn't have.".into());
+            return Err("Unknown connection field. Check the settings.".into());
         };
         if !fits(field, value) {
             return Err(format!("\"{}\" can't be this.", title(field)));

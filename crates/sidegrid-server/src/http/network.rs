@@ -327,7 +327,7 @@ pub fn usable_port(port: i64) -> Result<u16, String> {
     let port = found.ok_or_else(|| format!("A port is a number from {FIRST} to 65534."))?;
     if UNOPENED.contains(&port) {
         return Err(format!(
-            "Browsers open no page at port {port}. Choose another one."
+            "Browsers block port {port}. Choose a different port."
         ));
     }
     Ok(port)

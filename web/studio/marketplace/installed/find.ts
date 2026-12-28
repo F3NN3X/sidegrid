@@ -5,7 +5,7 @@ import { KINDS } from "../words.ts";
 
 export const SORTS = [
   { value: "name", title: "Name" },
-  { value: "kind", title: "Kind" },
+  { value: "kind", title: "Type" },
 ] as const;
 export type Sort = (typeof SORTS)[number]["value"];
 
@@ -33,14 +33,14 @@ export interface Word {
 }
 
 const OFF: Record<Exclude<WirePackage["state"], "ok">, string> = {
-  pulled: "Off, taken back",
-  unvouched: "Off, not vouched for",
-  changed: "Off, files changed",
-  missing: "Off, files missing",
-  unknown: "Off, never installed",
+  pulled: "Disabled · withdrawn",
+  unvouched: "Disabled · unverified",
+  changed: "Disabled · modified",
+  missing: "Disabled · missing files",
+  unknown: "Not installed",
 };
 const UPDATE: Partial<Record<WireMarketUpdate["state"], Word>> = {
-  asks: { word: "Update asks first", waits: true },
+  asks: { word: "Approval required", waits: true },
   account: { word: "Sign in to update", waits: true },
   failed: { word: "Update failed", isBad: true, waits: true },
   newer: { word: "Newer version" },
@@ -50,7 +50,7 @@ const UPDATE: Partial<Record<WireMarketUpdate["state"], Word>> = {
 /** Undefined: there is nothing to say, it is just here. */
 export function wordOf({ own, update, isBehind }: Item): Word | undefined {
   if (own.state !== "ok") return { word: OFF[own.state], isBad: true, waits: true };
-  if (own.needs.some(({ state }) => state !== "ok")) return { word: "Lacks a package", isBad: true, waits: true };
+  if (own.needs.some(({ state }) => state !== "ok")) return { word: "Missing dependency", isBad: true, waits: true };
   if (update) return UPDATE[update.state];
   return isBehind ? UPDATE.newer : undefined;
 }
@@ -113,13 +113,13 @@ export interface Group {
   items: Item[];
 }
 
-const [FIRST, USUAL, SHARED] = ["Look at these first", "Installed packages", "Shared files"];
+const [FIRST, USUAL, SHARED] = ["Needs attention", "Installed packages", "Shared files"];
 const GROUPS = [
   { title: FIRST },
   { title: USUAL },
   {
     title: SHARED,
-    about: "Somebody exported these, or they were a file by themselves. No publisher stands behind them.",
+    about: "Shared files have no verified publisher. Check the source before installing.",
   },
 ];
 /** The title of the group that each stays in for now, by its id. */

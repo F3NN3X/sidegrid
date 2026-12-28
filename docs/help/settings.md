@@ -2,89 +2,89 @@
 
 What is true for all of Sidegrid is in a window of its own: `Ctrl+,` opens it, as does the last icon on the left of the studio. `Ctrl+F` searches it. In a browser, what only the Sidegrid app can change is left out.
 
-A setting is saved and used at once, and `Ctrl+Z` takes it back. Two wait for a button that comes under them, and `Ctrl+Z` leaves them: **Let other devices connect** and **Port**. Your displays stand still for a moment then. What belongs to one screen, one display or one source is not here but where that thing is.
+Most settings apply immediately. Press `Ctrl+Z` to undo. **Let other devices connect** and **Port** require confirmation and can't be undone with `Ctrl+Z`. Displays pause briefly. Edit individual screens, displays and sources in Studio.
 
 <!-- made: settings -->
 
 ## Start
 
-- **Start with Windows.** It starts in the tray when you sign in, so your displays come on by themselves.
-- **Open the studio when Sidegrid starts.** Off: only the tray. Start Sidegrid once more, or use the tray, to open the studio.
-- **Stay in the tray when the last window closes.** Your displays go on. Off: Sidegrid ends then, and your displays with it.
-- **Remember where windows were.** Each window opens at the size and place it had.
-- **The sidegrid command in the terminal.** For whoever makes widgets and themes: it checks, draws and packs them. A folder of its own is added to your PATH for it, and goes from there with Sidegrid.
-- **The first start.** Your values, a display and a screen, step by step. What you have stays as it is.
+- **Start with Windows.** Sidegrid starts in the system tray when you sign in and reconnects your displays.
+- **Open the studio when Sidegrid starts.** When off, open Studio from the system tray or launch Sidegrid again.
+- **Stay in the tray when the last window closes.** When off, closing the last window quits Sidegrid and stops your displays.
+- **Remember window positions.** Restore each window's size and position.
+- **Enable the sidegrid command.** Check, preview and package widgets and themes from the terminal. Adds a folder to PATH until Sidegrid is uninstalled.
+- **Initial setup.** Set up values, a display and a screen. Keep your current settings.
 
-## Look
+## Appearance
 
-- **Sidegrid's own windows.** What a display looks like is its theme.
-- **Size of text and buttons.** In Sidegrid's own windows. The displays stay as they are.
+- **Studio appearance.** Screen themes control how your displays look.
+- **Size of text and buttons.** Applies only to Sidegrid windows. Display size stays the same.
 
 ## Units and time
 
 - **Temperature.** In °C or °F.
 - **Wind.** In m/s, km/h, mph or knots.
-- **Network speed.** Bits are what internet connections are sold in. Drives stay in bytes.
-- **Clock.** Everywhere a time is shown, except on a clock that has a choice of its own.
-- **Seconds on the island.** Where the island has no choice of its own. A clock on a card has its own setting for it.
-- **Language of dates.** The names of days and months, and their order.
+- **Network speed.** Choose bits or bytes for network speeds. Drive speeds always use bytes.
+- **Clock.** Applies to clocks that don't specify a format.
+- **Seconds on the island.** Applies unless the island overrides it. Clock widgets have their own setting.
+- **Date language.** The names of days and months, and their order.
 - **First day of the week.**
 
 ## Network
 
-- **The server.** Your displays get everything from it. When it starts again they wait a few seconds and go on by themselves.
-- **Start the server again when it stops by itself.** Your displays come back without you then. Off: they wait until you open Sidegrid from the tray.
-- **Let other devices connect.** A tablet or a phone in your network can be a display then. Devices in your network get an answer, and in a VPN such as Tailscale. The internet doesn't. Off: only this PC.
-- **Other PCs may edit.** A PC that you let in by its code, under Screens, can change your screens, widgets, themes and library in its browser. Off: only this PC, and whoever is connected is out at once.
-- **Port.** Another one is only needed when a program on this PC has this one.
-- **Other names of this PC.** Sidegrid answers only to names it knows. Add one that your router or your own name server gives this PC.
-- **Pages in your own network.** Where the Web page widget may show pages from, beside the internet. A display knows a new one once its page is loaded again. While other devices may connect, every device in your network can see these addresses.
-- **Address of the sensor program.** Rust Panel, InfoPanel 2, or the address of Rust Panel on another PC. Left empty, Sidegrid finds one on this PC by itself. It is easier to choose in Data sources.
+- **Server.** Displays reconnect automatically after a restart. This takes a few seconds.
+- **Restart the server automatically if it stops.** When off, open Sidegrid from the system tray to reconnect your displays.
+- **Let other devices connect.** Allow displays on your local network or VPN, such as Tailscale. When off, only this PC can connect.
+- **Allow editing from other PCs.** Pair a PC in Screens to let it edit screens, widgets, themes and your library in a browser. Turning this off disconnects all remote editors immediately.
+- **Port.** Change this only if another app uses the same port.
+- **Other hostnames for this PC.** Enter names your router or DNS server assigns to this PC.
+- **Local web addresses.** Allow the Web page widget to open these local addresses. Reload each display to apply changes. When other devices can connect, anyone on your network can see these addresses.
+- **Sensor app address.** Enter a Rust Panel or InfoPanel 2 address. Leave blank to detect a local app or choose one in Data sources.
 
 ## Touch
 
-- **Read touchscreens over USB.** Those that a display was set up with. Off: Sidegrid lets every one go at once, for when one makes trouble. What was set up stays, and on again it all goes on.
-- **Touchscreens of this PC.** Most need no set-up: Windows handles them.
+- **Read touchscreens over USB.** Turn off to release all configured USB touchscreens. Turn on to reconnect them with the same settings.
+- **Touchscreens on this PC.** Windows handles most touchscreens automatically.
 
 ## Updates
 
-- **This version.** Its numbers are the year, the month with the day, and which one of that day it is.
-- **Which versions.** A beta comes sooner and can have faults. With betas you get the finished versions too.
-- **Look for updates.** When Sidegrid starts, and once a day. Nothing is installed before you say so.
-- **Fetch them in the background.** Then an update is here already when you want it. Off: it is fetched when you install it.
-- **Update packages by themselves.** Those from Themely, and only when they want to do nothing more. Off: you update them in the Marketplace. Sidegrid goes on asking Themely what was taken back.
+- **Current version.** Version numbers show the year, month and day, then the release number for that day.
+- **Update channel.** Beta versions arrive earlier and may have bugs. You'll still get stable releases.
+- **Check for updates.** Check at startup and daily. Sidegrid asks before installing.
+- **Download updates in the background.** Turn off to download updates only when you choose to install them.
+- **Update packages automatically.** Only Themely packages that request no new permissions update automatically. If off, update them in Marketplace. Sidegrid still checks for withdrawn packages.
 
 ## Backups
 
-- **Make a backup.** One file on this PC with your screens, widgets, themes, library, displays, connections and settings. Passwords and keys are never in it.
-- **The backups there are.** Sidegrid makes one by itself before an update, and before it puts another one back. Of those the last ten stay. Any other one stays until you delete it.
-- **Use a backup from a file.** From another PC, or one you kept elsewhere. It is looked through and comes in the list. Nothing is changed before you put it back.
+- **Create a backup.** Saves screens, widgets, themes, library, displays, connections and settings on this PC. Excludes passwords and keys.
+- **Saved backups.** Sidegrid backs up before updates and restores. It keeps the last ten automatic backups and all other backups until you delete them.
+- **Import a backup.** Sidegrid checks the file and adds it to the list. Nothing changes until you restore it.
 
 ## Safety
 
-- **Scripts of widgets and themes.** Some widgets and effects are small programs, also those that others made. Each runs in a closed room, without your files and without the network. Off: such a widget says so instead, and such an effect isn't there.
-- **Start programs from a display.** A key on a display can then start the programs below, on this PC and as you. Whoever stands at the display can press it.
-- **Programs a key may start.** You allow each one with all it is started with. A display only says which of these it is, and nothing it sends reaches the program.
-- **Only write down what would start.** To try your keys: what is pressed is in the list below, and nothing starts.
-- **What keys started.** The newest first, with the display it came from. The last 200 are kept on this PC, and are in no backup.
-- **Start and stop the stream in OBS or Meld Studio.** A key on a display can do it then. One wrong press, and you are live for everybody or your stream is over.
-- **Answer coding agents from a display.** Whoever stands at the display can then let an agent change files or start programs on this PC. It counts for the displays that have it on too, in Screens.
+- **Widget and theme scripts.** Scripts run without file or network access. Turn off to disable scripted widgets and effects.
+- **Start programs from a display.** Anyone at a display can run the programs below on this PC using your account.
+- **Allowed programs.** Only the program and arguments you approve can run. Displays can't add arguments.
+- **Test without starting programs.** Button presses appear below. No programs run.
+- **Program launch history.** Shows the last 200 attempts and their displays, newest first. History stays on this PC and isn't backed up.
+- **Start and stop the stream in OBS or Meld Studio.** Anyone at a display can start or stop your live stream with one tap.
+- **Answer coding agents from a display.** Anyone at an enabled display can approve file changes or run programs on this PC. Enable individual displays in Screens.
 
 ## Troubleshoot
 
-- **The log.** What Sidegrid wrote down, the newest at the end. New lines come by themselves while you are there. Scroll up, and it stays as it is. There can be names and addresses of yours in it: look before you give it to anybody.
-- **Write more in the log.** For finding a fault. Turn it on, do what goes wrong once more, and read the log.
-- **The browser's tools.** For whoever makes widgets or looks for a fault in the studio. They open only while more is written in the log.
-- **What each window uses.** The task manager of WebView2, which draws Sidegrid's windows: the processor and the memory of each window and page. Ending one there makes that window go blank or load again.
-- **A report for whoever helps you.** Versions, numbers and how everything is doing, with the lines of the log that name nothing of yours: no names, addresses or keys. You see all of it first, and Sidegrid sends it to nobody.
-- **Everything of yours.** Your screens, themes, pictures and settings are in one folder.
-- **Something is wrong with Sidegrid.** Say what you did and what you saw, with the report from above. Everybody can read it there.
-- **Reset everything.** Your screens, settings, displays and connections go. What is there now goes into a backup first.
+- **Log.** New entries appear at the bottom. Scroll up to pause automatic scrolling. Check for personal names and addresses before sharing.
+- **Enable detailed logging.** Turn on, repeat the steps that caused the problem, then check the log.
+- **Developer tools.** Available while detailed logging is on. Use to debug widgets or Studio.
+- **WebView2 Task Manager.** See CPU and memory use by window and page. Ending a process can blank or reload its window.
+- **Diagnostic report.** Review versions, system status and filtered log entries. Sidegrid doesn't send the report automatically.
+- **Data folder.** Your screens, themes, pictures and settings are in one folder.
+- **Report a problem.** Describe what happened and attach the report if needed. GitHub issues are public.
+- **Reset everything.** Creates a backup, then removes screens, settings, displays and connections. Review the full list before resetting.
 
 ## About
 
 - **Sidegrid.** The version you have.
-- **What is new.** What changed in each version.
+- **What's new.** What changed in each version.
 - **Licences.** Sidegrid is made with the work of many others.
 - **Website.** Sidegrid on the web.
 

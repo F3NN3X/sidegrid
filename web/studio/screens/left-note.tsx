@@ -16,9 +16,7 @@ export function LeftNote({ displays, windows, others }: Props) {
   if (left.length === 0) return null;
   const now = Number(location.port);
   const before = left.find((display) => display.left !== now)?.left;
-  const why = before
-    ? `Sidegrid is at port ${now} now, and was at port ${before} before`
-    : "Another program had Sidegrid's port for a while";
+  const why = before ? `Sidegrid moved from port ${before} to ${now}` : "Another app temporarily used Sidegrid's port";
   const who = left.length === 1 ? "1 display has" : `${left.length} displays have`;
   return (
     <div className={styles.left}>

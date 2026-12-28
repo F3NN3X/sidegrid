@@ -1,13 +1,13 @@
 {
   "format": 1,
   "title": "Network adapters",
-  "about": "Each network adapter of this PC with its speed and its addresses, which can be left out.",
+  "about": "Network speed and optional addresses for each adapter.",
   "icon": "link",
   "size": { "min": { "width": 260, "height": 80 }, "usual": { "width": 460, "height": 180 } },
   "needs": "net.cards",
   "idle": "No network adapters",
   "settings": [
-    { "type": "switch", "id": "away", "title": "Show those that aren't connected", "default": false },
+    { "type": "switch", "id": "away", "title": "Show disconnected adapters", "default": false },
     {
       "type": "switch",
       "id": "hide",
@@ -15,11 +15,11 @@
       "hint": "For a display that others can see.",
       "default": false
     },
-    { "type": "switch", "id": "describe", "title": "Which hardware it is", "default": false }
+    { "type": "switch", "id": "describe", "title": "Hardware details", "default": false }
   ],
   "presets": [
     { "id": "private", "title": "Without addresses", "settings": { "hide": true } },
-    { "id": "hardware", "title": "With the hardware", "settings": { "describe": true } }
+    { "id": "hardware", "title": "Hardware included", "settings": { "describe": true } }
   ],
   "pick": [{ "if": "set.hide", "use": "private" }],
   "view": {

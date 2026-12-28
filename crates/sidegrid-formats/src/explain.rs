@@ -207,7 +207,7 @@ fn explain_at(error: &ValidationError<'_>, at: String, sink: &mut Sink) {
             sink.error(
                 Rule::Format,
                 &at,
-                format!("this is {}, and it has to be {expected}", kind_of(instance)),
+                format!("expected {expected}, found {}", kind_of(instance)),
                 described,
             );
         }

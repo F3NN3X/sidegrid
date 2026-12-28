@@ -101,17 +101,17 @@ export function Display(props: Props) {
     </Button>
   );
   const about = () => {
-    if (isWindow) return "Its window isn't open.";
-    if (where === "other") return "Waiting for its page.";
-    return isOurs ? "Waiting for its page. If your browser shows none, open it again." : "Not connected.";
+    if (isWindow) return "Display window closed.";
+    if (where === "other") return "Waiting for the display page to open.";
+    return isOurs ? "Waiting for the display page. If it didn't open, try again." : "Not connected.";
   };
   const row = () => {
     if (holder && holder.id !== display?.id && (!display || isOurs))
       return (
         <Row
           title={holder.title}
-          about="It is on this monitor already. The new screen can take the place of the one it shows."
-          actions={<Button onClick={() => come(holder.id)}>Put it there</Button>}
+          about="This monitor already shows a screen. Replace it with your new screen?"
+          actions={<Button onClick={() => come(holder.id)}>Replace screen</Button>}
         />
       );
     if (isToCome)
@@ -119,18 +119,18 @@ export function Display(props: Props) {
         <Row
           state={display ? (isOn ? "ok" : "none") : undefined}
           title={display?.title ?? size.title}
-          about="Sidegrid opens a window that fills the monitor."
-          actions={button("Open it there", openThere)}
+          about="Sidegrid opens a full-screen window on this monitor."
+          actions={button("Show here", openThere)}
         />
       );
     if (target && display && isWindow) {
       const isTaken = !isOurs && monitorOf(kept, monitors) === target;
-      const state = isOn ? "It is on." : "Its window is opening.";
+      const state = isOn ? "Display active." : "Opening display window…";
       return (
         <Row
           state={isOn ? "ok" : "none"}
           title={display.title}
-          about={isTaken ? "It is on this monitor already, so the new screen goes on it." : state}
+          about={isTaken ? "The existing display on this monitor will show your new screen." : state}
         />
       );
     }
@@ -141,29 +141,29 @@ export function Display(props: Props) {
           state="none"
           title={display.title}
           about={about()}
-          actions={where === "here" && isOurs && !isWindow && button("Open it again")}
+          actions={where === "here" && isOurs && !isWindow && button("Reopen")}
         />
       );
     if (where === "here")
       return (
         <Row
           title={isMonitor ? size.title : THIS_PC}
-          about="A display is a page in your browser."
-          actions={button("Open it")}
+          about="This display opens in your browser."
+          actions={button("Open in browser")}
         />
       );
     return (
       <Row
         title="Another device"
-        about="Its browser shows a code, and with that code you let it in here."
-        actions={<Button onClick={() => setLetting(true)}>Let it in</Button>}
+        about="Enter the code shown in the device's browser to pair it."
+        actions={<Button onClick={() => setLetting(true)}>Pair device</Button>}
       />
     );
   };
   return (
     <>
       <Segments
-        label="Where it is"
+        label="Location"
         options={WHERE}
         value={where}
         // The display is where it was: another one is chosen for the new place.
@@ -171,7 +171,7 @@ export function Display(props: Props) {
       />
       {!made && (
         <Sizes
-          legend={isMonitor ? "Which monitor" : "How large it is"}
+          legend={isMonitor ? "Monitor" : "Screen size"}
           sizes={sizesFor(chosen, monitors)}
           value={size.id}
           // A window of somebody's own stays on its monitor, so for another one it is no longer meant.
@@ -181,9 +181,7 @@ export function Display(props: Props) {
         />
       )}
       {where === "later" && (
-        <p className={styles.dim}>
-          The screen is made in this size. A display for it can be added in Screens at any time.
-        </p>
+        <p className={styles.dim}>Your new screen will use this size. Add a display later in Screens.</p>
       )}
       {where === "other" && !others && (
         <Note>
@@ -214,7 +212,7 @@ export function Display(props: Props) {
       )}
       {!made && on && (on.width !== size.width || on.height !== size.height) && (
         <Note>
-          {`${display?.title ?? on.title} is ${on.width} × ${on.height}. A screen of another size is drawn there as large as it fits, with room left over.`}
+          {`${display?.title ?? on.title} is ${on.width} × ${on.height}. Other sizes scale to fit and may leave blank edges.`}
         </Note>
       )}
       {target?.main && <Note>{ON_MAIN}</Note>}
@@ -222,7 +220,7 @@ export function Display(props: Props) {
       {where === "here" && !target && display && isOurs && !isWindow && (
         <ol className={styles.steps}>
           {monitors.length > 1 && <li>Drag the browser's window onto {size.title}.</li>}
-          <li>Press F11 there: the page fills the monitor. F11 brings the window back.</li>
+          <li>Press F11 to enter or exit full screen.</li>
         </ol>
       )}
       {said && <Note kind="alert">{said}</Note>}

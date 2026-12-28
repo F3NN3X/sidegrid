@@ -12,11 +12,11 @@ function stateOf(
   listed: WireMarketPackage,
 ): { word: string; isBad?: boolean } | undefined {
   if (!own || own.state === "missing")
-    return listed.sidegrid === undefined ? undefined : { word: "Needs a newer Sidegrid", isBad: true };
-  if (own.state === "pulled") return { word: "Taken back", isBad: true };
-  if (own.state === "unvouched") return { word: "Not vouched for", isBad: true };
+    return listed.sidegrid === undefined ? undefined : { word: "Update Sidegrid", isBad: true };
+  if (own.state === "pulled") return { word: "Withdrawn", isBad: true };
+  if (own.state === "unvouched") return { word: "Unverified", isBad: true };
   if (own.state !== "ok") return { word: "Can't be used", isBad: true };
-  return { word: toGet(own, listed) === "update" ? "Newer version" : "Installed" };
+  return { word: toGet(own, listed) === "update" ? "Update available" : "Installed" };
 }
 
 interface TileProps {
@@ -46,7 +46,7 @@ function Tile({ one, own, isBought, isLiked, isOn, isFirst, onChoose }: TileProp
             <small>
               <span>by {publisher}</span>
               {verified && (
-                <span role="img" aria-label="whom Themely knows" data-tip="Themely knows who this is">
+                <span role="img" aria-label="known to Themely" data-tip="Publisher known to Themely">
                   <Icon name="shield" />
                 </span>
               )}

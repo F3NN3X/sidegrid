@@ -1,17 +1,17 @@
 {
   "format": 1,
   "title": "InfoPanel 2",
-  "about": "The sensors of this PC from InfoPanel 2. They have the same names as from Rust Panel.",
+  "about": "Local InfoPanel 2 sensor readings using the same names as Rust Panel.",
   "connection": {
     "title": "InfoPanel 2",
-    "about": "The sensors of this PC from InfoPanel 2, for who doesn't run Rust Panel. Its editor is by invitation for now, so the way in is a link that it prints when you start it from a terminal. Sidegrid makes itself a key from it that can only read, and forgets the link.",
+    "about": "Connect local sensors without Rust Panel. If you have access to InfoPanel 2, start it from a terminal and paste the link it prints. Sidegrid exchanges the link for a read-only key and discards the link.",
     "one": true,
     "fields": [
       {
         "type": "secret",
         "id": "key",
         "title": "Link or token",
-        "hint": "The whole link with #engine= in it, or a token that begins with ipi_. A token is kept as it is, with all it may do: to read is enough.",
+        "hint": "Paste the full link containing #engine= or a token starting with ipi_. Tokens keep all granted permissions. Read-only access is enough.",
         "required": true
       }
     ],

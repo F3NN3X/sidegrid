@@ -20,7 +20,7 @@ export type What = Pick<WireMakeExport, "kind" | "name" | "page">;
 /** As long as a name can be. */
 const LONGEST = 60;
 const GONE = "The server doesn't answer. Try again.";
-const UNSAVED = "Your last changes aren't saved yet, so they wouldn't be in it. See what the top line says of them.";
+const UNSAVED = "Recent changes aren't saved. Check the status at the top before exporting.";
 
 /** What it says of itself, but for what it is called: the user has just written that. */
 const saysOf = ({ title, inside, left }: WireExport) =>
@@ -93,15 +93,14 @@ export default function Export({ what, onClose }: { what: What; onClose: () => v
     const now = made && asked === as.current ? made : await make();
     if (!now) return;
     // Only what was seen is saved.
-    if (made && saysOf(made) !== saysOf(now))
-      return setWhy(said("Something in it was changed meanwhile. Look at it again, and then save it."));
+    if (made && saysOf(made) !== saysOf(now)) return setWhy(said("The content changed. Review it and save again."));
     const answer = await ask(`/api/export/${now.export}`);
     if (!answer.ok) {
       as.current = "";
       return setWhy(await whyNot(answer));
     }
     saveAs(now.file, await answer.blob());
-    say(`${now.file} is saved, with your downloads.`);
+    say(`Saved ${now.file} to Downloads.`);
     isSaved();
     onClose();
   };
@@ -115,7 +114,7 @@ export default function Export({ what, onClose }: { what: What; onClose: () => v
         <>
           <Button onClick={onClose}>Cancel</Button>
           <Button kind="main" type="submit" form={form} disabled={isBusy || !made}>
-            Save the file
+            Save file
           </Button>
         </>
       }
@@ -130,10 +129,10 @@ export default function Export({ what, onClose }: { what: What; onClose: () => v
       >
         <p className={styles.about}>
           {word === "theme"
-            ? "One file with the theme as you see it, and the pictures and fonts it uses."
+            ? "Includes the theme, pictures and fonts in one file."
             : word === "widget"
-              ? "One file with the widget and its script, when it has one. Whoever opens it in Sidegrid has it among their own."
-              : "One file with all it needs of yours. Whoever opens it in Sidegrid gets a copy, and connects it themselves."}
+              ? "Includes the widget and any script. Recipients can add it to their own widgets."
+              : "Includes your screen and its assets. Recipients set up their own connections."}
         </p>
         {made && (
           <>
@@ -141,20 +140,20 @@ export default function Export({ what, onClose }: { what: What; onClose: () => v
               <Text value={title ?? ""} maxLength={LONGEST} onChange={(event) => setTitle(event.target.value)} />
             </Field>
             <Field
-              label="Made by"
-              hint="Everybody who gets the file can read this. Left empty, it says somebody made it."
+              label="Author"
+              hint="Everyone who receives this file can see this name. Leave blank to omit your name."
             >
               <Text value={author} maxLength={LONGEST} onChange={(event) => setAuthor(event.target.value)} />
             </Field>
             {what.kind === "screen" && mine.length > 0 && (
               <Field
-                label="With its alerts"
-                hint={`Of this ${word} are those that name it, or a page or a card in it. The programs whose notifications one shows never go along.`}
+                label="Include alerts"
+                hint={`Related alerts reference this ${word}, one of its pages or a card. Notification app selections are excluded.`}
               >
                 <Segments
                   options={[
                     { value: "none", title: "None", off: isBusy },
-                    { value: "own", title: `Of this ${word}`, off: isBusy },
+                    { value: "own", title: `This ${word} only`, off: isBusy },
                     { value: "all", title: "All", off: isBusy },
                   ]}
                   value={alerts}

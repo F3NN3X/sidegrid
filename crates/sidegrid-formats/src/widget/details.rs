@@ -48,7 +48,7 @@ impl Check<'_> {
                 Rule::Fast,
                 "script",
                 format!(
-                    "view.js is over {} KB, so no display reads it",
+                    "view.js exceeds the {} KB limit and won't load",
                     LARGEST_SCRIPT / 1024
                 ),
                 "make it smaller",
@@ -136,7 +136,7 @@ impl Check<'_> {
                 self.sink.error(
                     Rule::Meaning,
                     at,
-                    format!("\"{name}\" is a setting of type {kind}, and a pick can't read one"),
+                    format!("pick cannot read \"{name}\" settings of type {kind}"),
                     "use a setting of type switch, number, choice, text or time",
                 );
             }

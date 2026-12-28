@@ -227,7 +227,7 @@ pub async fn take_in(State(shared): App, body: Body) -> Answer {
     let take = shared.files(move |store| store.take_in_backup(incoming));
     let (name, is_whole) = tokio::join!(take, receive(body, to));
     if !is_whole {
-        let say = "The file didn't come in whole. Try again.";
+        let say = "Incomplete upload. Send the file again.";
         return Err(Wrong::new(StatusCode::BAD_REQUEST, "broken-off", say));
     }
     let name = name?;

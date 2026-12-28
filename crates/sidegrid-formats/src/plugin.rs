@@ -286,7 +286,7 @@ impl<'a> Kinds<'a> {
                     sink.error(
                         Rule::Complete,
                         at,
-                        "the plugin has several kinds of connection, and this does not say which it is for",
+                        "specify which connection type this plugin uses",
                         "add \"connection\": the id of one",
                     );
                 }
@@ -404,7 +404,7 @@ fn sent_fits(send: &Value, at: &str, sink: &mut Sink) {
         sink.error(
             Rule::Meaning,
             at,
-            "it has a body and a form, and only one of them can be sent",
+            "choose a request body or a form, not both",
             "take one of them away",
         );
     }

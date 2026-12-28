@@ -78,12 +78,12 @@ export function readyFor({ screen, page, inputs, screens }: About): Ready[] {
     { title: "Mute alerts", item: muteAlerts },
     { title: "Lock the page", item: lock },
     {
-      title: "Windows' sound settings",
+      title: "Windows sound settings",
       item: key("sound-settings", "Sound", "volume", { do: "audio.settings" }),
     },
     { title: "Clock", item: clock },
     {
-      title: "Agents that wait",
+      title: "Waiting agents",
       item: key("agents-wait", "Agents", "robot", { page: agents?.id ?? page }, "agents.waiting"),
     },
     { title: "Live, from OBS", item: key("live", "Live", "record", { do: "obs.stream" }, "obs.streaming") },

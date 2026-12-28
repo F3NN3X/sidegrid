@@ -43,7 +43,7 @@ interface Asked {
 /** Why there is none. Undefined: it is there. */
 export async function make({ from, to, title, onAway, ...asked }: Asked): Promise<string | undefined> {
   const waits = from.startsWith(MINE) ? await files.save("screens", from.slice(MINE.length)) : undefined;
-  if (waits) return waits.is === "refused" ? "Its last changes have mistakes. Put those right first." : NOT_THERE;
+  if (waits) return waits.is === "refused" ? "Fix errors in recent edits first." : NOT_THERE;
   const not = await copy("screens", to, { from, title });
   if (not?.code === GONE) onAway();
   // It can be there although no answer came.
@@ -128,7 +128,7 @@ async function makeEmpty({
   if (not?.code !== GONE) return not?.say;
   onAway();
   // It can be there although no answer came. Then it is done, and a second one would be too many.
-  return (await versionWhenBack("screens", to)) === undefined ? "The server didn't get it. Try again." : undefined;
+  return (await versionWhenBack("screens", to)) === undefined ? "Upload failed. Try again." : undefined;
 }
 
 /** One to start with, by its name. */

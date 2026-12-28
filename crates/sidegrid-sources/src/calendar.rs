@@ -78,9 +78,8 @@ struct Fetched {
     known: Validators,
 }
 
-const NO_LINK: &str = "This is not a link that can be used.";
-const NO_CALENDAR: &str =
-    "What is there is no calendar. Use the link in iCal format, which mostly ends in .ics.";
+const NO_LINK: &str = "Enter a valid calendar URL.";
+const NO_CALENDAR: &str = "Use an iCal calendar link, usually ending in .ics.";
 
 /// Asks once for a calendar that isn't saved.
 pub(crate) async fn attempt(connection: &Connection) -> Result<(), String> {
@@ -371,15 +370,15 @@ fn state_of(feeds: &[Feed]) -> State {
         (failed > 0, "Some calendars could not be updated."),
         (
             events().any(ical::Event::unknown_zone),
-            "A calendar names a time zone that is not known: its times are read in this PC's zone.",
+            "Unknown calendar time zone. Verify event times against this PC's time zone.",
         ),
         (
             events().any(ical::Event::partial),
-            "A repeat is more than can be shown: only its first time is.",
+            "Unsupported recurrence. Only the first event appears.",
         ),
         (
             feeds.iter().any(|f| f.ran_out),
-            "A repeat is too big to work out: some appointments may be missing.",
+            "Recurrence limit reached. Some appointments may be missing.",
         ),
     ];
     let said: Vec<_> = notes.iter().filter(|n| n.0).map(|n| n.1).collect();

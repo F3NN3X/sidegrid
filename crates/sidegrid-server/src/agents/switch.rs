@@ -65,10 +65,9 @@ const NEW: &str = "{\n}\n";
 pub const NO_HOME: &str =
     "Sidegrid runs with a data folder of its own here, so it leaves the agents of this PC alone.";
 const OLDER: &str = "What Sidegrid wrote in this file is from another version, or was changed. Switch it on again to write it anew.";
-const STILL: &str = "Lines of Sidegrid are still in this file. They do nothing now.";
+const STILL: &str = "Sidegrid entries remain in this file but are inactive.";
 
-const OF_PREVIEW: &str =
-    "Sidegrid Preview has its lines in this file. They go when these are written.";
+const OF_PREVIEW: &str = "Applying these entries replaces Sidegrid Preview entries.";
 
 const LIKE_1X: &str = "A line in it looks like one of InfoPanel Studio's, but isn't as InfoPanel Studio wrote it, so it stays as it is. If you don't know it, look at the file in an editor.";
 
@@ -381,7 +380,8 @@ fn copy(
     };
     let folder = data.join(BEFORE);
     let front = format!("{kind}-");
-    let no = |_| "No copy of the settings could be made, so nothing was changed.".to_string();
+    let no =
+        |_| "Couldn't back up settings. Check write access and retry. Nothing changed.".to_string();
     if disk::has_link(data, &folder) {
         return Err(no(()));
     }

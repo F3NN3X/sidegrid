@@ -367,7 +367,7 @@ pub fn go(app: &AppHandle, window: &WebviewWindow) {
 fn stay_away(app: &AppHandle, label: &str) {
     let engine = app.state::<Engine>();
     let _turn = engine.turn.lock().unwrap_or_else(PoisonError::into_inner);
-    let say = "the web engine that shows Sidegrid's windows stopped again and again.";
+    let say = "WebView2 stopped repeatedly.";
     log::say(say);
     engine.now().coming.insert(label.to_owned());
     rescue::engine_ended(app, label, Fault::new(Kind::Window, say));

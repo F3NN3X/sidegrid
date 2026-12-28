@@ -52,9 +52,11 @@ export function useHardToRead({ name, back, cards, all, whole }: Asked): string 
     const solid = ({ surface, opacity = all?.opacity }: Card) =>
       surface === "none" ? 0 : opacity === undefined ? 100 : Math.max(opacity, whole.least);
     if ([...new Set(cards.map(solid))].every((one) => canBeRead(back, whole, tones, one))) return undefined;
-    const help = back.picture ? "Make it darker, or the cards more solid." : "Another colour or more solid cards help.";
+    const help = back.picture
+      ? "Darken the background or reduce card transparency."
+      : "Try another colour or reduce card transparency.";
     return back.picture && changes(back.picture)
-      ? `This changes, so nobody can tell whether all text on it can be read. ${help}`
+      ? `Contrast varies with the background. Check text readability. ${help}`
       : `Some text can be hard to read on this. ${help}`;
   }, [back, cards, all, whole, tones, isKnown]);
 }
@@ -66,6 +68,6 @@ export function useHardOnCard({ id, screen, page, drawn }: Editing, { backdrop, 
   const { whole } = useWorn(page.theme ?? screen.theme, drawn).worn ?? {};
   if (!picture || !whole || !isKnown || canBeReadOver(whole, tones, surface === "none" ? 0 : dim)) return undefined;
   return changes(picture)
-    ? "This changes, so nobody can tell whether the text on it can be read. Covering more of it helps."
-    : "Some text can be hard to read on this. Covering more of it helps.";
+    ? "Dynamic background. Check text contrast manually."
+    : "Some text may be hard to read. Increase the overlay opacity.";
 }

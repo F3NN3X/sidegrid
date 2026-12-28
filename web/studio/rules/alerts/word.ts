@@ -17,8 +17,8 @@ export const SEVERITIES = [
 export const colorOf = (severity: string): Color => SEVERITIES.find(({ value }) => value === severity)?.color ?? "warn";
 
 const QUIET = {
-  hours: "These are quiet hours, so it only goes in the history",
-  muted: "All are muted, so it only goes in the history",
+  hours: "Quiet hours · recorded in history only",
+  muted: "Muted · recorded in history only",
 };
 
 interface Around {
@@ -38,22 +38,23 @@ export function wordOf(alert: Alert, { stand, isAllOff, nameOf, timeOf, momentOf
   if (isAllOff) return none("All alerts are off");
   if (!stand) return undefined;
   const { never, lacks = [], since, waits, on, seen, quiet, holds, last } = stand;
-  if (never === "page") return { color: "warn", words: "Never comes: it asks for something that only a display knows" };
-  if (never) return { color: "warn", words: "Never comes: Sidegrid can't read it. It can be of another version" };
+  if (never === "page")
+    return { color: "warn", words: "This alert needs display-only data. Choose a different value." };
+  if (never) return { color: "warn", words: "Unsupported alert condition. Check for updates." };
   if (on) {
-    const from = since === undefined ? "On now" : `On since ${timeOf(since)}`;
-    if (seen) return none(`${from}, and somebody has seen it`);
+    const from = since === undefined ? "Active" : `Active since ${timeOf(since)}`;
+    if (seen) return none(`${from}, acknowledged`);
     return { color: colorOf(alert.severity), words: quiet ? `${from}. ${QUIET[quiet]}` : from };
   }
   const also = [quiet && QUIET[quiet], last !== undefined && `Last: ${timeOf(last)}`].filter(Boolean);
   const all = (words: string) => [words, ...also].join(". ");
   if (waits !== undefined && waits > Date.now())
-    return { color: "warn", words: all(`True now, and comes at ${momentOf(waits)} if it stays so`) };
+    return { color: "warn", words: all(`Triggers at ${momentOf(waits)} if the condition still holds`) };
   if (holds) return { color: "warn", words: all("True now") };
-  if (alert.notice) return none(all("Waits for a notification"));
+  if (alert.notice) return none(all("Waiting for a notification"));
   const [lacking] = lacks;
-  if (lacking) return none(all(`Can't come now: nobody says what “${nameOf(lacking)}” is`));
-  return none(all("Not true now"));
+  if (lacking) return none(all(`Alert paused. No data for “${nameOf(lacking)}”.`));
+  return none(all("Condition not met"));
 }
 
 const MINUTE = 60_000;
@@ -71,13 +72,13 @@ export function pastOf(
     const what = without.length > 1 ? "Some of its values have" : `“${nameOf(one as string)}” has`;
     return `${what} no history, so nobody can say how often it would have warned you. It warns you all the same.`;
   }
-  if (times === undefined) return "How often it would have warned you can't be said.";
+  if (times === undefined) return "Can't estimate alert frequency.";
   // Nothing was read of it at all in that time.
   if (to - from < 1000 && times.length === 0 && lacks.length > 0 && !holds)
-    return "Nothing was read of it in the last five minutes.";
+    return "No readings in the last five minutes.";
   const minutes = Math.round((to - from) / MINUTE);
   const span = minutes >= 5 ? "five minutes" : minutes > 1 ? `${minutes} minutes` : "minute";
-  if (times.length === 0) return `It would not have warned you in the last ${span}.`;
+  if (times.length === 0) return `No matches in the last ${span}.`;
   const often = times.length === 1 ? "once" : `${times.length} times`;
-  return `It would have warned you ${often} in the last ${span}.`;
+  return `Would have triggered ${often} in the last ${span}.`;
 }

@@ -44,7 +44,7 @@ export function BackgroundGroup({ edit }: { edit: Editing }) {
   /** A colour can be one of the theme's by its name. */
   const shown = (color: string | undefined) => (color && !HEX.test(color) ? whole?.palette[color] : color);
   const kinds = [
-    { value: "theme", title: hasAll ? "As all" : "Theme" },
+    { value: "theme", title: hasAll ? "Use shared background" : "Theme" },
     { value: "color", title: "Colour" },
     { value: "gradient", title: "Gradient" },
     { value: "picture", title: "Picture" },
@@ -65,9 +65,9 @@ export function BackgroundGroup({ edit }: { edit: Editing }) {
         <Segments options={WHERE} value={where} onValue={look} />
       </Line>
       {where === "screen" && page.background && (
-        <small className={styles.none}>This page has one of its own, so that of all pages isn't seen here.</small>
+        <small className={styles.none}>This page overrides the shared background.</small>
       )}
-      <Line isTall label="What it is">
+      <Line isTall label="Background type">
         <Segments options={kinds} value={kind} onValue={turn} />
       </Line>
       {kind === "color" && (
@@ -110,7 +110,7 @@ export function BackgroundGroup({ edit }: { edit: Editing }) {
           <Lying back={back} set={set} />
           <Moving back={back} set={set} />
           <Line
-            label="Colour under it"
+            label="Base colour"
             onReset={back.color === undefined ? undefined : () => set((now) => put(now, "color", undefined))}
           >
             <ColorInput
@@ -128,7 +128,7 @@ export function BackgroundGroup({ edit }: { edit: Editing }) {
         </Line>
       )}
       {tint && (
-        <Line label="Colour of the tint">
+        <Line label="Tint colour">
           <ColorInput
             label="Colour of the tint"
             value={shown(tint.color)}
@@ -154,12 +154,12 @@ function SeeThrough({ edit: { file, screen }, least }: { edit: Editing; least: n
   const set = (through: number | undefined) =>
     file.change(
       (doc) => put(doc, "cards", orNone(put(doc.cards ?? {}, "opacity", through ? 100 - through : undefined))),
-      { as: "cards see-through" },
+      { as: "cards see-through transparency opacity" },
     );
   if (most <= 0) return <small className={styles.none}>This theme has solid cards only.</small>;
   return (
     <Line
-      label="Cards see-through"
+      label="Card transparency"
       hint={least > 0 && `This theme allows up to ${most} %.`}
       onReset={opacity === undefined ? undefined : () => set(undefined)}
     >

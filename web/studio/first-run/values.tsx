@@ -75,7 +75,7 @@ export function Values() {
       </section>
       <p className={styles.dim}>
         {states[SENSORS]?.state !== "ok" &&
-          "You can go on without sensors: widgets that need them wait, and say so. The time, music and volumes need none. "}
+          "Continue without sensors. Widgets that need them will wait. Clocks, music and volume controls still work. "}
         Accounts, apps and servers of yours, such as OBS, a calendar or the weather, are connected in Data sources
         whenever you like.
       </p>

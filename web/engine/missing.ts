@@ -11,21 +11,21 @@ export function whyGone(
   if (!gone.includes(name)) return undefined;
   const [from = "", own = ""] = name.split("/");
   // Its own name is one of a file: nobody in front of a display has ever read it.
-  if (from === "mine") return `This ${kind} of yours isn't there any more.`;
+  if (from === "mine") return `Custom ${kind} missing. Check Studio.`;
   if (!from.includes(".")) return `${name} is gone.`;
   switch (has(lacks, from)) {
     case "missing":
       return `This needs the package ${from}. Install it in Sidegrid.`;
     case "changed":
-      return `The files of the package ${from} were changed, so it isn't used. Look at it in Sidegrid.`;
+      return `Package ${from} disabled because files changed. Check Marketplace.`;
     case "unfit":
-      return `This isn't used with the version of ${from} that is installed. Sidegrid says what helps.`;
+      return `Incompatible version of ${from}. Check Marketplace for updates.`;
     case "pulled":
-      return `Themely took this version of the package ${from} back, so it isn't used. Look at it in Sidegrid.`;
+      return `Themely withdrew this version of ${from}. Check Marketplace for a replacement.`;
     case "unvouched":
-      return `Themely doesn't vouch for the package ${from} any more, so it isn't used. Look at it in Sidegrid.`;
+      return `Package ${from} disabled. Themely no longer verifies it. Check Marketplace.`;
     case "busy":
-      return `The package ${from} can't be read now: another program holds its files.`;
+      return `Close the app using the files for ${from} and retry.`;
     default:
       return `${own} is not in ${from} any more.`;
   }
@@ -33,4 +33,6 @@ export function whyGone(
 
 /** Why the script of a widget isn't there. */
 export const whyNoScript = (scripts: WireOwnScreen["scripts"]) =>
-  scripts ? "This widget's script isn't there: its folder has no view.js." : "Scripts are switched off in Sidegrid.";
+  scripts
+    ? "Missing widget script. Restore view.js in the widget folder."
+    : "Scripts disabled. Check Settings › Safety.";

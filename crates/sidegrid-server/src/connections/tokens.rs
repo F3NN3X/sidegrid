@@ -27,7 +27,7 @@ pub const TOKENS: [&str; 2] = [ACCESS, REFRESH];
 const EARLY: i64 = 5 * 60 * 1000;
 /// One that was made less than this ago isn't made again: a service that doesn't take a new one takes no newer one either.
 const NEW: Duration = Duration::from_secs(60);
-const NOT_TAKEN: &str = "The service doesn't take the sign-in right now. It is tried again.";
+const NOT_TAKEN: &str = "Sign-in temporarily unavailable. Retrying automatically.";
 
 /// The wait after a refresh that didn't work. It doubles, and never gets longer than the last of these: after an hour without a network
 /// the user isn't left waiting for another one.

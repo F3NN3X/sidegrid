@@ -15,14 +15,13 @@ const FILE_SHARE_READ: u32 = 1;
 const FILE_SHARE_DELETE: u32 = 4;
 const MARK: &str = "\u{feff}";
 
-pub const NOT_READ: &str = "This file is written in a way that Sidegrid can't read, so it stays as it is. Look at it in an editor: often there is a comma too many.";
-const NOT_TEXT: &str = "This file isn't saved as UTF-8, so Sidegrid can't read it and it stays as it is. Save it as UTF-8 in an editor.";
-const TOO_LARGE: &str = "This file is larger than 8 MB, which is more than Sidegrid reads of settings, so it stays as it is.";
-const OUTSIDE: &str =
-    "This file is behind a link that leads out of your user folder, so it stays as it is.";
-const HELD: &str = "This file can't be changed now. Another program holds it, or it is read only.";
-pub const CHANGED: &str =
-    "Another program changed this file at the same moment, so nothing was written. Try again.";
+pub const NOT_READ: &str =
+    "Unsupported settings format. Check the file in an editor. No changes made.";
+const NOT_TEXT: &str = "Save this settings file as UTF-8 and try again. No changes made.";
+const TOO_LARGE: &str = "Settings file exceeds 8 MB. Reduce its size before retrying.";
+const OUTSIDE: &str = "This link points outside your user folder. Use a file in that folder.";
+const HELD: &str = "Close apps using the file, check write access and retry.";
+pub const CHANGED: &str = "File changed in another app. Review the changes and retry.";
 
 /// What is said of a file with a second name (a hard link), and what somebody can do about it.
 fn two_names(file: &Path, bytes: &[u8]) -> String {
@@ -31,9 +30,7 @@ fn two_names(file: &Path, bytes: &[u8]) -> String {
         .to_lowercase()
         .contains(PROGRAM);
     let by_hand = match has_ours {
-        true => format!(
-            " Or take the lines of Sidegrid out in an editor: those with {PROGRAM} in them."
-        ),
+        true => format!(" Or manually remove entries containing {PROGRAM} in an editor."),
         false => String::new(),
     };
     format!(

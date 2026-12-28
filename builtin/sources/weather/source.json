@@ -4,7 +4,7 @@
   "title": "Weather",
   "about": "The weather where you are: now, the next hours and the next days. Weather data by MET Norway (https://api.met.no) and Open-Meteo.com (https://open-meteo.com), both under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).",
   "places": {
-    "title": "Weather place",
+    "title": "Weather location",
     "fields": [
       {
         "type": "text",
@@ -37,11 +37,11 @@
       "type": "text"
     },
     "weather.text": {
-      "label": "Weather in words",
+      "label": "Weather description",
       "type": "text"
     },
     "weather.kind": {
-      "label": "Weather kind",
+      "label": "Weather condition",
       "type": "word",
       "map": {
         "clear": "Clear",
@@ -77,13 +77,13 @@
       "format": "int"
     },
     "weather.wind.from": {
-      "label": "Where the wind comes from, in degrees",
+      "label": "Wind direction (degrees)",
       "min": 0,
       "max": 360,
       "format": "int"
     },
     "weather.wind.point": {
-      "label": "Where the wind comes from",
+      "label": "Wind direction",
       "type": "word",
       "map": {
         "n": "N",
@@ -130,7 +130,7 @@
       "unit": "°C"
     },
     "weather.uv": {
-      "label": "UV index without clouds",
+      "label": "Clear-sky UV index",
       "format": "int",
       "levels": {
         "lit": 3,
@@ -139,7 +139,7 @@
       }
     },
     "weather.uv-high": {
-      "label": "Highest UV index today, without clouds",
+      "label": "Today's peak clear-sky UV index",
       "format": "int",
       "levels": {
         "lit": 3,
@@ -167,7 +167,7 @@
       "format": "clock"
     },
     "weather.zone": {
-      "label": "Time zone of the place",
+      "label": "Local time zone",
       "type": "text"
     },
     "weather.temps": {

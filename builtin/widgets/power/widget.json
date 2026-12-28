@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Power",
-  "about": "What the processor and the graphics card draw together, and each one's part of it.",
+  "about": "Combined and individual CPU and GPU power use.",
   "icon": "bolt",
   "size": { "min": { "width": 180, "height": 110 }, "usual": { "width": 380, "height": 260 } },
   "needs": "power.parts",
@@ -10,8 +10,8 @@
     {
       "type": "number",
       "id": "limit",
-      "title": "What your power supply gives",
-      "hint": "A bar says how much of it the processor and the graphics card take. The rest of the PC isn't counted. 0 is none.",
+      "title": "Power supply rating",
+      "hint": "Compares CPU and GPU power with the supply rating. Excludes other components.",
       "min": 0,
       "max": 5000,
       "step": 50,
@@ -22,11 +22,11 @@
       "type": "switch",
       "id": "stats",
       "title": "Lowest, average and highest",
-      "hint": "Of the last day.",
+      "hint": "Last 24 hours.",
       "default": false
     }
   ],
-  "presets": [{ "id": "limit", "title": "Against the power supply", "settings": { "limit": 750, "stats": true } }],
+  "presets": [{ "id": "limit", "title": "Compare with power supply", "settings": { "limit": 750, "stats": true } }],
   "view": {
     "col": [
       { "heading": "Power", "icon": "bolt", "id": "heading", "optional": "Heading", "drop": 2 },
@@ -42,7 +42,7 @@
         "col": [
           {
             "row": [
-              { "text": "Processor and graphics card, of the supply", "style": "label", "grow": 1 },
+              { "text": "CPU and GPU share of rated power", "style": "label", "grow": 1 },
               { "text": "{power.total} of {set.limit} W" }
             ],
             "gap": 8

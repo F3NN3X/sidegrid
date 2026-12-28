@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Drive health",
-  "about": "What each drive has left, how warm it is, how long it has been on and how much was written.",
+  "about": "Remaining drive life, temperature, power-on hours and data written.",
   "icon": "heart",
   "size": { "min": { "width": 220, "height": 130 }, "usual": { "width": 460, "height": 240 } },
   "needs": "drives",
@@ -19,7 +19,7 @@
       "type": "choice",
       "id": "drive",
       "title": "Drive",
-      "hint": "Auto is the one with the least left.",
+      "hint": "Auto selects the drive with the least life remaining.",
       "from": "drives",
       "auto": true,
       "default": "auto",
@@ -28,8 +28,8 @@
     {
       "type": "switch",
       "id": "more",
-      "title": "More of the drive",
-      "hint": "What was read from it, how often it was switched on, and how near its temperature is to its limit.",
+      "title": "Drive details",
+      "hint": "Total data read, power cycles and temperature relative to the drive limit.",
       "default": false,
       "if": { "value": "set.view", "is": "one" }
     }
@@ -53,7 +53,7 @@
           ]
         },
         "sort": "item.life",
-        "empty": "No drive says how it is",
+        "empty": "Drive health unavailable",
         "grow": 1,
         "columns": [
           { "head": "Drive", "cell": { "text": "{item.name}" }, "grow": 1 },
@@ -83,7 +83,7 @@
           },
           {
             "id": "hours",
-            "optional": "On for",
+            "optional": "Power-on time",
             "drop": 2,
             "head": "On for",
             "cell": { "number": "item.hours" },
@@ -171,7 +171,7 @@
                   },
                   {
                     "stat": "item.cycles",
-                    "label": "Switched on",
+                    "label": "Power cycles",
                     "if": { "all": ["set.more", { "value": "item.cycles", "above": -1 }] },
                     "drop": 2
                   }
@@ -186,7 +186,7 @@
           "if": { "any": [{ "value": "set.drive", "is": "auto" }, "drives.{set.drive}.name"] }
         },
         {
-          "col": [{ "text": "This drive is not there now", "align": "center", "lines": 3, "style": "label" }],
+          "col": [{ "text": "Drive unavailable", "align": "center", "lines": 3, "style": "label" }],
           "justify": "center",
           "grow": 1,
           "if": {

@@ -92,19 +92,17 @@ impl Not {
             Self::Nobody => Stop::new(
                 "not-found",
                 format!(
-                    "Nothing answers {place}. Look whether the program runs there, with its Data API on, and whether the port is right."
+                    "No response {place}. Check the port and enable Data API in the sensor app."
                 ),
             ),
             Self::Nonsense => Stop::new(
                 "unreadable",
-                format!(
-                    "Something answers {place}, and it has no readings. Look whether that is Rust Panel."
-                ),
+                format!("No sensor data {place}. Verify the Rust Panel address."),
             ),
             Self::Shut => Stop::new(
                 "not-allowed",
                 format!(
-                    "A program answers {place}, and doesn't let Sidegrid in. Look in the settings of its Data API: Sidegrid has no key to give, and this PC has to be allowed."
+                    "Access denied {place}. Allow this PC in Data API settings. Sidegrid has no key."
                 ),
             ),
         }
@@ -122,7 +120,7 @@ pub(super) fn place(chosen: Option<&String>) -> &'static str {
 /// Of a program that answers with no readings at all.
 pub(super) fn empty(who: Option<String>) -> String {
     let who = who.unwrap_or_else(|| SOME.into());
-    format!("{who} answers, and has no readings yet. Look whether its sensors are on.")
+    format!("{who} connected without readings. Check that sensors are enabled.")
 }
 
 pub(super) fn reads(address: Option<&str>) {
@@ -412,9 +410,8 @@ impl From<String> for Refusal {
 
 /// Where an address that somebody typed is asked, and how that place is called.
 pub(super) fn there(address: &str) -> Result<(String, String), String> {
-    let base = plain(address).ok_or(
-        "Write the address as http://host:port, such as http://192.168.1.20:39210, and nothing else.",
-    )?;
+    let base = plain(address)
+        .ok_or("Enter only the server URL and port, for example http://192.168.1.20:39210.")?;
     let place = match base.as_str() {
         HERE => place(None).to_string(),
         _ => format!("at {base}"),
@@ -464,7 +461,7 @@ fn answers_with(who: Option<String>, count: usize) -> Result<String, String> {
     }
     let who = who.unwrap_or_else(|| SOME.into());
     let readings = if count == 1 { "reading" } else { "readings" };
-    Ok(format!("{who} answers, with {count} {readings}."))
+    Ok(format!("{who} connected · {count} {readings}."))
 }
 
 #[cfg(test)]

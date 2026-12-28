@@ -160,7 +160,7 @@ fn known(path: &Path, bytes: u64) -> std::io::Result<Known> {
         _ if bytes > LARGEST => Some(too_large()),
         Sort::Picture(_) => match size {
             None | Some((0, _) | (_, 0)) => {
-                Some("It is damaged: it doesn't say how large it is.".into())
+                Some("Missing file dimensions. Export the file again.".into())
             }
             Some((width, height)) if width.max(height) > LARGEST_SIDE => Some(format!(
                 "It is {width} × {height} px, and no display draws more than {LARGEST_SIDE} px on a side."
@@ -206,7 +206,7 @@ fn say(uses: &[Use]) -> String {
         String::new()
     };
     match all.is_empty() {
-        true => "Something can't be read now, so nobody knows whether it uses this.".into(),
+        true => "Can't check file usage. Resolve unreadable items first.".into(),
         false => format!("This is used in {}{more}.", all.join(", ")),
     }
 }
@@ -332,7 +332,7 @@ impl Store {
                 sort::clean(bytes).map_err(Refused::Unusable)?,
             ),
             _ if !sort::is_whole(sort, bytes) => {
-                let say = "This file is damaged, or not all of it is here.";
+                let say = "File damaged or incomplete. Get a new copy.";
                 return Err(Refused::Unusable(say.into()));
             }
             _ => (sort.ending(), bytes.to_vec()),
@@ -516,7 +516,7 @@ impl Store {
             }
             let to = self::folder(root).join(name);
             if !disk::is_missing(&to) {
-                let say = "There is another file with this name by now.";
+                let say = "Name already in use. Choose another.";
                 return Err(Refused::Unusable(say.into()));
             }
             self.back(&path, &to)?;
@@ -580,11 +580,9 @@ fn one(library: &mut Library, name: &str, path: &Path, about: &Metadata) -> List
     let mut version = version(path).filter(|_| about.is_file());
     let found = if about.file_type().is_symlink() {
         version = None;
-        other("It is a link, and Sidegrid follows none here. Put the file itself here.")
+        other("Links aren't supported here. Add the original file.")
     } else if about.is_dir() {
-        other(
-            "It is a folder, and only what lies beside it is looked at. Take its files out of it.",
-        )
+        other("Add individual files instead of the folder.")
     } else if let Some(own) = version.as_ref().and_then(|v| library.known.get(v)) {
         own.clone()
     } else {
@@ -600,7 +598,7 @@ fn one(library: &mut Library, name: &str, path: &Path, about: &Metadata) -> List
         }
     };
     let unnamed = || {
-        let say = "No screen can name it: a name has letters, digits, dots and dashes. Give it another one.";
+        let say = "Rename the file using letters, digits, dots and hyphens.";
         (!is_plain(name)).then(|| say.to_string())
     };
     Listed {

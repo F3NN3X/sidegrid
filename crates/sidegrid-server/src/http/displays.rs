@@ -59,7 +59,7 @@ pub async fn give(
             .iter()
             .any(|s| s["name"] == name.as_str())
     {
-        let say = "There is no such screen.";
+        let say = "Screen not found. Check the screen name.";
         return Err(Wrong::new(StatusCode::NOT_FOUND, "missing", say));
     }
     let (own, display) = (Arc::clone(&shared), id.clone());
@@ -87,6 +87,6 @@ pub async fn name(State(shared): State<Arc<Shared>>, body: Bytes) -> Answer {
     if shared.values.connections.name(&names.collect()) {
         return Ok(StatusCode::NO_CONTENT.into_response());
     }
-    let say = "No page of it is open, so there is nothing to show its name on.";
+    let say = "Open the display before identifying it.";
     Err(Wrong::new(StatusCode::CONFLICT, "not-open", say))
 }

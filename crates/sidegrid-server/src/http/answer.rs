@@ -68,7 +68,7 @@ impl Wrong {
         Self::new(
             StatusCode::INTERNAL_SERVER_ERROR,
             "failed",
-            "Something went wrong in the server. Its log says what.",
+            "Server error. Check the server log in Settings.",
         )
     }
 
@@ -86,7 +86,11 @@ impl Wrong {
                 Self::new(status, "method", "This cannot be done with this address.")
             }
             s if s.is_server_error() => Self::failed(),
-            _ => Self::new(status, "request", "The request is not written right."),
+            _ => Self::new(
+                status,
+                "request",
+                "Invalid request. Check the request format.",
+            ),
         }
     }
 }
@@ -96,7 +100,7 @@ impl From<No> for Wrong {
         match no {
             No::Missing => Self::missing(),
             No::Locked => {
-                let say = "The page of this display is locked, so it stays. Unlock it first.";
+                let say = "Unlock the page before switching.";
                 Self::new(StatusCode::CONFLICT, "locked", say)
             }
             No::Fixed => {
@@ -104,11 +108,11 @@ impl From<No> for Wrong {
                 Self::new(StatusCode::CONFLICT, "fixed", say)
             }
             No::Island => {
-                let say = "There is no island here: the screen or its page has none, or it is off for this display.";
+                let say = "Island unavailable. Check screen, page and display settings.";
                 Self::new(StatusCode::CONFLICT, "island", say)
             }
             No::Busy => {
-                let say = "Too much is asked at once. Try again in a moment.";
+                let say = "Too many requests. Try again shortly.";
                 Self::new(StatusCode::SERVICE_UNAVAILABLE, "busy", say)
             }
         }
@@ -124,7 +128,7 @@ impl From<Refused> for Wrong {
             Refused::NoTheme => (
                 Is::CONFLICT,
                 "no-theme",
-                "This theme was deleted, so what you changed in it isn't saved.",
+                "Theme deleted. Changes weren't saved. Restore the theme first.",
             ),
             Refused::Name => (
                 Is::BAD_REQUEST,
@@ -134,12 +138,12 @@ impl From<Refused> for Wrong {
             Refused::Stale(_) => (
                 Is::CONFLICT,
                 "stale",
-                "It was changed somewhere else in the meantime.",
+                "Changed elsewhere. Reload and review before retrying.",
             ),
             Refused::Wrong(_) => (
                 Is::UNPROCESSABLE_ENTITY,
                 "wrong",
-                "It has mistakes in it, so it was not saved.",
+                "Not saved. Correct the errors and retry.",
             ),
             Refused::Used(say) => (Is::CONFLICT, "used", say.as_str()),
             Refused::Unusable(why) => (Is::UNPROCESSABLE_ENTITY, "unusable", why.as_str()),
@@ -149,7 +153,7 @@ impl From<Refused> for Wrong {
             Refused::LeavesOut(_) => (
                 Is::CONFLICT,
                 "leaves-out",
-                "This backup doesn't have everything. What it has takes the place of what is there now.",
+                "Incomplete backup. Restoring replaces current data with the contents of this backup.",
             ),
             Refused::Link => (
                 Is::CONFLICT,
@@ -159,14 +163,18 @@ impl From<Refused> for Wrong {
             Refused::Busy => (
                 Is::SERVICE_UNAVAILABLE,
                 "busy",
-                "Another program holds the file, or it cannot be written to. Try again in a moment.",
+                "Can't write to file. Close other apps using it and retry.",
             ),
             Refused::ReadOnly => (
                 Is::SERVICE_UNAVAILABLE,
                 "read-only",
-                "The data folder can only be read, so nothing can be saved. Look at what Windows allows for it.",
+                "Can't save to the read-only data folder. Check Windows permissions.",
             ),
-            Refused::Full => (Is::INSUFFICIENT_STORAGE, "full", "The disk is full."),
+            Refused::Full => (
+                Is::INSUFFICIENT_STORAGE,
+                "full",
+                "Disk full. Free space and retry.",
+            ),
             Refused::Halfway => (
                 Is::SERVICE_UNAVAILABLE,
                 "halfway",

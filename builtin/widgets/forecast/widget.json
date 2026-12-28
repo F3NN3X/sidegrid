@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Weather",
-  "about": "The weather now, the next hours and the coming days, with wind, rain, UV index without clouds and the sun. Eight views.",
+  "about": "Current weather and hourly and daily forecasts with wind, rain and clear-sky UV index.",
   "icon": "weather",
   "source": "weather",
   "size": {
@@ -16,7 +16,7 @@
   },
   "needs": "this.zone",
   "idle": "No weather yet",
-  "hint": "Choose a place under Data sources, or see there what is wrong",
+  "hint": "Choose a location or check the weather connection in Data sources",
   "sky": {
     "kind": "this.kind",
     "if": "set.sky",
@@ -66,14 +66,14 @@
           "value": "hours",
           "title": "Hours"
         },
-        { "value": "slab", "title": "Large figure" }
+        { "value": "slab", "title": "Large number" }
       ]
     },
     {
       "type": "number",
       "id": "days",
       "title": "Days",
-      "hint": "Fewer when there is no room for them.",
+      "hint": "Shows fewer items on smaller cards.",
       "min": 1,
       "max": 7,
       "default": 5,
@@ -101,8 +101,8 @@
       "title": "Also show",
       "many": true,
       "default": [],
-      "options": [{ "value": "clouds", "title": "Clouds" }, { "value": "from", "title": "Where the wind comes from" }],
-      "hint": "Where there is room for it.",
+      "options": [{ "value": "clouds", "title": "Clouds" }, { "value": "from", "title": "Wind direction" }],
+      "hint": "When space allows.",
       "if": { "value": "set.view", "is": ["full", "now"] }
     },
     {
@@ -111,7 +111,7 @@
       "title": "Colours",
       "hint": "Colours what the theme colours, and the box of the large figure.",
       "default": "none",
-      "options": [{ "value": "none", "title": "Of the theme" }, { "value": "this.tint", "title": "Of the weather" }]
+      "options": [{ "value": "none", "title": "Theme colours" }, { "value": "this.tint", "title": "Weather colours" }]
     },
     {
       "type": "switch",
@@ -135,13 +135,13 @@
         { "value": "storm", "title": "Thunder" },
         { "value": "fog", "title": "Fog" }
       ],
-      "hint": "Another one is for trying it out.",
+      "hint": "Choose another condition to preview it.",
       "if": "set.sky"
     },
     {
       "type": "number",
       "id": "sky-strength",
-      "title": "How strong",
+      "title": "Intensity",
       "min": 25,
       "max": 150,
       "step": 25,
@@ -152,7 +152,7 @@
     {
       "type": "number",
       "id": "sky-speed",
-      "title": "How fast",
+      "title": "Speed",
       "min": 25,
       "max": 200,
       "step": 25,
@@ -166,7 +166,7 @@
       "title": "Wind",
       "default": "weather",
       "options": [
-        { "value": "weather", "title": "As the weather has it" },
+        { "value": "weather", "title": "Follow weather" },
         { "value": "none", "title": "None" },
         { "value": "left", "title": "To the left" },
         { "value": "right", "title": "To the right" }
@@ -184,7 +184,7 @@
       "type": "switch",
       "id": "sky-lightning",
       "title": "Lightning",
-      "hint": "A soft light now and then in a thunderstorm.",
+      "hint": "Occasional flashes during thunderstorms.",
       "default": true,
       "if": { "all": ["set.sky", { "value": "set.sky-shows", "is": ["now", "storm"] }] }
     }
@@ -411,7 +411,7 @@
               "above": -300
             },
             "id": "uv",
-            "optional": "UV index without clouds",
+            "optional": "Clear-sky UV index",
             "drop": 5
           },
           {
@@ -621,7 +621,7 @@
                 },
                 "align": "end",
                 "id": "day-rain",
-                "optional": "Rain of each day",
+                "optional": "Daily rainfall",
                 "drop": 3
               }
             ]

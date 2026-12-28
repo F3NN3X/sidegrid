@@ -131,7 +131,7 @@ pub fn folder(typed: &str) -> Result<Vec<u8>, Not> {
     }
     let manifest = std::fs::symlink_metadata(folder.join("sidegrid.json"));
     if !manifest.is_ok_and(|about| about.is_file()) {
-        let say = "There is no package in this folder: it has no sidegrid.json.";
+        let say = "Select a package folder containing sidegrid.json.";
         return Err(Not::Say(say.into()));
     }
     packed_folder(folder)

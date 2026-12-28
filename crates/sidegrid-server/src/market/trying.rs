@@ -241,7 +241,7 @@ impl Shop {
 }
 
 fn ended() -> Not {
-    Not::Say("This isn't tried any more.".into())
+    Not::Say("Preview ended.".into())
 }
 
 /// With the time of the test: a day goes by at once.

@@ -465,7 +465,7 @@ impl Files<'_> {
                         Rule::Format,
                         "",
                         format!("the size of the {kind} is not in its first 256 KB, so it cannot be checked"),
-                        "save it again with its size first, or as another format",
+                        "save the file with dimensions or convert it to another format",
                     ),
                     Some((w, h)) if w.max(h) > MOST_PIXELS => sink.error(
                         Rule::Fast,

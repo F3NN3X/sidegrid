@@ -23,7 +23,7 @@ export function Minute({ value }: { value: WireValue }) {
         <path d={path} />
       </svg>
       <figcaption>
-        <span>{isNew ? "The last minute, from when you opened this" : "The last minute"}</span>
+        <span>{isNew ? "Last minute since opening this view" : "The last minute"}</span>
         {least !== undefined && most !== undefined && value.type === "number" && (
           <span>{words(least) === words(most) ? words(most) : `${words(least)} to ${words(most)}`}</span>
         )}

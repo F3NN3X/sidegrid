@@ -37,7 +37,7 @@ impl Pattern {
         let mut all = Vec::new();
         for text in texts {
             if all.len() == MOST {
-                return Err(format!("At most {MOST} names can be asked for at once."));
+                return Err(format!("Request up to {MOST} names at once."));
             }
             all.push(Self::read(text).ok_or_else(|| {
                 format!(

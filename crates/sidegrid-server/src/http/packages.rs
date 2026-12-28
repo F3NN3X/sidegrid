@@ -21,16 +21,15 @@ impl From<Not> for Wrong {
             Not::Files(why) => why.into(),
             Not::Held(say) => no(StatusCode::SERVICE_UNAVAILABLE, "busy", &say),
             Not::Missing => {
-                let say = "This isn't here any more. Choose the package again.";
+                let say = "Package no longer available. Select it again.";
                 no(StatusCode::NOT_FOUND, "missing", say)
             }
             Not::Ask => {
-                let say = "Say yes to what this package may do first.";
+                let say = "Review and accept package permissions first.";
                 no(StatusCode::PRECONDITION_REQUIRED, "ask", say)
             }
             Not::Package(findings, more) => {
-                let say =
-                    "This isn't a package, or something in it is wrong. Nothing was installed.";
+                let say = "Invalid package. Choose a valid .sidegrid file. Nothing installed.";
                 no(StatusCode::UNPROCESSABLE_ENTITY, "package", say)
                     .with(findings)
                     .and_more(more)
@@ -49,7 +48,7 @@ impl From<Not> for Wrong {
                     .and_more(more)
             }
             Not::Export(findings, more) => {
-                let say = "This can't be exported as it is: something in it isn't right. Put that right, and export it again.";
+                let say = "Export failed. Fix the reported errors and try again.";
                 no(StatusCode::UNPROCESSABLE_ENTITY, "export", say)
                     .with(findings)
                     .and_more(more)

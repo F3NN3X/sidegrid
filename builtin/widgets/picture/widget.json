@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Picture",
-  "about": "A picture of your own, or one from the internet.",
+  "about": "Show a local or online picture.",
   "icon": "picture",
   "size": {
     "min": {
@@ -22,7 +22,7 @@
     {
       "type": "choice",
       "id": "fit",
-      "title": "How it fits",
+      "title": "Image fit",
       "options": [
         {
           "value": "cover",
@@ -30,7 +30,7 @@
         },
         {
           "value": "contain",
-          "title": "Show all of it"
+          "title": "Fit entire picture"
         }
       ],
       "default": "cover"

@@ -30,34 +30,30 @@ impl Fail {
     pub fn plain(&self) -> String {
         let what = match self {
             Self::Wait(left) if left.asked => ASKED_TO_WAIT,
-            Self::Wait(_) => "It didn't work a moment ago. It is asked again by itself.",
+            Self::Wait(_) => "Previous request failed. Retrying automatically.",
             Self::Refused(why) if *why == OPEN => OPEN,
-            Self::Refused(_) => {
-                "Sidegrid doesn't go to this address: it is this PC itself, or one that leads nowhere."
-            }
+            Self::Refused(_) => "Local or invalid destination. Check the server address.",
             Self::Certificate(_) => {
-                "It has a certificate that nobody else vouches for. Look at its fingerprint, and accept it if it is your server's."
+                "Untrusted certificate. Verify the fingerprint on the server before accepting."
             }
             Self::Error(why) => match why.strip_prefix("HTTP ").unwrap_or(why) {
-                "401" | "403" => "It doesn't let Sidegrid in: the key or the link isn't right.",
-                "404" | "410" => "It answers, but there is nothing at this address.",
+                "401" | "403" => "Access denied. Check the key or link.",
+                "404" | "410" => "Server reached but page missing. Check the address.",
                 "429" | "503" => ASKED_TO_WAIT,
-                "the name was not found" => "There is nothing with this name. Look at the address.",
-                "it could not be reached" => {
-                    "It can't be reached. Look at the address and the network."
-                }
-                "it did not answer in time" => "It didn't answer in time.",
+                "the name was not found" => "Host not found. Check the address.",
+                "it could not be reached" => "Can't connect. Check the address and network.",
+                "it did not answer in time" => "Connection timed out. Check the network.",
                 "it redirects to another host, or away from https" | ELSEWHERE => {
-                    "It sends Sidegrid on to another address. Use that one."
+                    "Redirect blocked. Verify the destination and enter its address directly."
                 }
-                "the answer is too large" => "What it answers is too large.",
+                "the answer is too large" => "Server response too large. Check the address.",
                 NOT_VALID => {
-                    "Its certificate isn't valid, so Sidegrid doesn't ask it: somebody could be in between."
+                    "Invalid certificate. Connection blocked. Verify the address and server certificate."
                 }
                 code if code.parse::<u16>().is_ok() => {
-                    return format!("It answers with an error ({code}).");
+                    return format!("Server error ({code}). Check the service and retry.");
                 }
-                _ => "It answers with something that can't be used.",
+                _ => "Unexpected response. Check the address.",
             },
         };
         what.to_string()
@@ -84,11 +80,11 @@ impl Fail {
     /// The same of a service that is asked again and again.
     pub fn of(&self, service: &str) -> String {
         match self.code() {
-            Some("429" | "503") => format!("{service} asks to wait. It is asked again later."),
+            Some("429" | "503") => format!("{service} requested a delay. Retrying later."),
             Some(code) => {
-                format!("{service} answers with an error ({code}). It is asked again later.")
+                format!("{service} returned error {code}. Retrying later.")
             }
-            None => format!("{service} can't be reached. It is asked again by itself."),
+            None => format!("Can't reach {service}. Retrying automatically."),
         }
     }
 }

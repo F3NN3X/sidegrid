@@ -65,7 +65,7 @@ function Where({ id, file, screen, page, screens }: Omit<Props, "state" | "onGo"
   if (isNamed)
     return (
       <Rename
-        label="Name of the screen"
+        label="Screen name"
         title={title}
         longest={LONGEST}
         className={styles.name}
@@ -96,9 +96,7 @@ export function Line({ state, onGo, onTurn, onPreview, ...where }: Props) {
   const isTemplate = screen.template === true;
   const mark = () => {
     file.change(asTemplate(!isTemplate));
-    say(
-      isTemplate ? `“${screen.title}” is no template any more.` : `New screens can start from “${screen.title}” now.`,
-    );
+    say(isTemplate ? `“${screen.title}” is no longer a template.` : `Saved “${screen.title}” as a template.`);
   };
   useOffers([
     ...(state.canUndo ? [{ title: "Undo", run: () => onTurn("undo") }] : []),
@@ -123,7 +121,7 @@ export function Line({ state, onGo, onTurn, onPreview, ...where }: Props) {
           "line",
           {
             id: "template",
-            title: isTemplate ? "No longer a template" : "Save as template",
+            title: isTemplate ? "Stop using as template" : "Save as template",
             icon: "template",
             onChoose: mark,
           },

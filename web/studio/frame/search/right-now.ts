@@ -26,10 +26,10 @@ export function rightNow({ displays, own, isMuted }: Now): Thing[] {
   const onDisplays = displays
     .filter(({ connections }) => connections > 0)
     .flatMap(({ id, title, locked }) => {
-      const reload = action(`reload:${id}`, "Load the display again", title, () =>
-        done(control({ display: id, reload: true }), `${title} loads again.`),
+      const reload = action(`reload:${id}`, "Reload display", title, () =>
+        done(control({ display: id, reload: true }), `Reloading ${title}.`),
       );
-      const name = action(`name:${id}`, "Show its name on the display", title, () => void showName(id));
+      const name = action(`name:${id}`, "Identify display", title, () => void showName(id));
       // One that is held to a page has nothing to lock.
       if (own?.displays.find((one) => one.id === id)?.page) return [reload, name];
       const words = locked ? "Unlock this page" : "Lock this page";
@@ -40,14 +40,14 @@ export function rightNow({ displays, own, isMuted }: Now): Thing[] {
     });
   const touch = displays.map(({ id, title }) => ({
     ...action(`touch:${id}`, "Set up touch", title, () => go("screens", "display", id, "set-up")),
-    more: "touchscreen finger",
+    more: "touchscreen finger calibrate setup",
   }));
   const isAny = displays.some(({ connections }) => connections > 0);
-  const names = action("names", "Show the name of each display on it", undefined, () => void showName());
+  const names = action("names", "Identify displays", undefined, () => void showName());
   onDisplays.push(...(isAny ? [names] : []), ...touch);
   if (isMuted === undefined) return onDisplays;
   const quiet = isMuted
-    ? action("unmute", "End the mute of the alerts", undefined, () => done(mute(false), "The alerts aren't muted."))
+    ? action("unmute", "Unmute alerts", undefined, () => done(mute(false), "Alerts unmuted."))
     : action("mute", "Mute alerts for an hour", undefined, () => done(mute(60), "The alerts are muted for an hour."));
   return [...onDisplays, quiet];
 }

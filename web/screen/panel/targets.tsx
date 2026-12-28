@@ -81,7 +81,7 @@ export function Targets({ show, panel }: { show: WireShowsSetup; panel?: WirePan
             pressed.current = true;
           }}
         >
-          Press me
+          Test touch
         </button>
       )}
       {button && dot && <i className="dot" style={{ left: `${dot[0] * 100}%`, top: `${dot[1] * 100}%` }} />}

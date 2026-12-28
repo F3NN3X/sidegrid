@@ -49,7 +49,7 @@ async function putOn(id: string, edit: Editing): Promise<{ why: string } | { lef
   try {
     await file.flush();
     const read = await settled(file, { waits });
-    if (read.is === "refused") return { why: "its last changes have mistakes, so put those right first" };
+    if (read.is === "refused") return { why: "fix recent edits first" };
     if (!read.doc || !isSaved(read)) return { why: read.why ?? AWAY };
     const { doc } = read;
     const come = edit.screen.pinned?.filter((item) => hasPage(item, doc)) ?? [];
@@ -63,10 +63,7 @@ async function putOn(id: string, edit: Editing): Promise<{ why: string } | { lef
     ];
     if (!next)
       return {
-        why:
-          not.length > 0
-            ? `nothing can be pinned there: ${not.join("; ")}`
-            : "it has none of the pages that this is pinned to",
+        why: not.length > 0 ? `nothing can be pinned there: ${not.join("; ")}` : "no matching pages",
       };
     const made = file.change(layerFrom(from));
     const now = await settled(file, { waits });
@@ -102,7 +99,7 @@ export function Share({ edit, onClose }: { edit: Editing; onClose: () => void })
     const not: string[] = [];
     for (const { id, doc } of own) {
       const put = await putOn(id, edit);
-      if ("why" in put) not.push(sentence(`${doc.title} stays as it was: ${put.why}`));
+      if ("why" in put) not.push(sentence(`${doc.title} unchanged. ${put.why}`));
       else {
         done++;
         if (put.left.length > 0) not.push(`Left out on ${doc.title}: ${put.left.join("; ")}.`);
@@ -115,13 +112,13 @@ export function Share({ edit, onClose }: { edit: Editing; onClose: () => void })
   };
   return (
     <Dialog
-      title="Pin the same on other screens"
+      title="Copy pinned items to other screens"
       onClose={onClose}
       foot={
         <>
           <Button onClick={onClose}>Cancel</Button>
           <Button kind="main" disabled={own.length === 0 || isBusy} onClick={use}>
-            Pin it there
+            Apply to screens
           </Button>
         </>
       }

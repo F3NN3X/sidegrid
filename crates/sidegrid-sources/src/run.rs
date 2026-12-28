@@ -113,7 +113,7 @@ async fn keep_running(source: Arc<dyn Source>, context: Arc<Context>) {
             Ok(Ok(())) if context.stopping() => return,
             Ok(Ok(())) => Stop::new("ended", "It stopped by itself."),
             Ok(Err(stop)) => stop,
-            Err(error) if error.is_panic() => Stop::new("crashed", "It crashed, and starts again."),
+            Err(error) if error.is_panic() => Stop::new("crashed", "Source crashed. Restarting…"),
             Err(_) => return,
         };
         context.log(&format!("stopped, {}: {}", why.code, why.say));

@@ -29,7 +29,7 @@ export interface Framed extends Pick<ComponentProps<"button">, "onKeyDown"> {
   hides?: "label" | "both";
 }
 
-const ONE = "Choose one alone to move it on an edge.";
+const ONE = "Select one widget to move it along an edge.";
 
 /** What moving and resizing adds to the canvas. */
 export interface Placing {
@@ -72,7 +72,7 @@ export function usePlacing(edit: Editing, desk: DeskApi): Placing {
     const before = file.state().doc;
     file.change(isLayer ? placeItems(to) : placeCards(page.id, to), how);
     // One that gives way can have other pages than the one that is seen.
-    if (isLayer && file.state().doc === before) say("Something on one of their pages is in the way, so all stays.");
+    if (isLayer && file.state().doc === before) say("An item on another page blocks the move.");
     learned("place");
     return true;
   };

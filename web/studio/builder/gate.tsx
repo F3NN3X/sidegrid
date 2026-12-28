@@ -60,8 +60,8 @@ export function useGate(work: Work, around: Around) {
     return {
       ...work,
       change,
-      undo: step("undo", { title: "Undoing this changes cards of yours", yes: "Undo it" }),
-      redo: step("redo", { title: "This changes cards of yours", yes: "Do it again" }),
+      undo: step("undo", { title: "Undo affects existing cards", yes: "Undo" }),
+      redo: step("redo", { title: "This affects existing cards", yes: "Redo" }),
     };
   }, [work, change, isLosing]);
   const question = asked && <Question {...{ work, around, asked }} onClose={() => ask(undefined)} />;
@@ -82,7 +82,7 @@ interface QuestionProps {
   onClose: () => void;
 }
 
-const IS_AWAY = "Sidegrid doesn't answer. It goes on when it does. You can close this: then nothing of it is done.";
+const IS_AWAY = "Sidegrid isn't responding. You can close this window. Changes resume when it reconnects.";
 
 function Question({ work, around, asked, onClose }: QuestionProps) {
   const { to, does, more, other } = asked;
@@ -121,7 +121,7 @@ function Question({ work, around, asked, onClose }: QuestionProps) {
       signal: stop.signal,
       tell: say,
     });
-    if (!isOpen.current) return not && say(`Nothing of it is done. ${not}`);
+    if (!isOpen.current) return not && say(`No changes applied. ${not}`);
     if (not === undefined) return onClose();
     end();
     setWhy(not);
@@ -133,10 +133,10 @@ function Question({ work, around, asked, onClose }: QuestionProps) {
       foot={
         <>
           <Button onClick={onClose} disabled={isHeld}>
-            {isAway ? "Close" : "Keep it"}
+            {isAway ? "Close" : "Cancel"}
           </Button>
           <Button kind="main" disabled={isBusy} onClick={() => void submit()}>
-            {more.yes ?? "Do it"}
+            {more.yes ?? "Apply changes"}
           </Button>
         </>
       }

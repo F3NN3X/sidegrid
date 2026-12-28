@@ -242,7 +242,7 @@ class Entry {
 
   #isNoFont(file: string) {
     if (!this.#said.some((line) => line.startsWith(`${file} `)))
-      this.#said.push(`${file} is no font, so its text is in the usual one.`);
+      this.#said.push(`Invalid font ${file}. Using the default font.`);
   }
 
   /** The fonts it names, as far as the server has them: nothing else is ever asked for by what a theme says. */
@@ -341,7 +341,7 @@ class Entry {
         ? await this.#source.themeFile({ use, version }, `images/${image}`)
         : undefined;
       const found = await held(file, { alpha, isChecked: true });
-      if (!found) say(`${image} is no picture, so what is under it is seen.`);
+      if (!found) say(`Invalid image ${image}. Showing the layer below.`);
       else if (this.#isOver) found.leave();
       else this.#pictures.set(key, found);
     }
@@ -380,7 +380,7 @@ class Entry {
     const { use, palette, isMatt } = this.#wanted;
     const changes = this.#changes();
     const isOwn = this.#theme !== undefined || use === CLASSIC;
-    const gone = [...this.#gone].map((font) => `The font ${font} isn't in the library, so it is as without it.`);
+    const gone = [...this.#gone].map((font) => `Missing font ${font}. Add it to the library.`);
     const made = (given: Omit<Given, "classic">, families: Families, said: string[]): Outfit => {
       const whole = wholeOf({ classic: classic as unknown as Theme, isMatt, ...given });
       const kit = new Kit(whole);
@@ -408,7 +408,7 @@ class Entry {
     } catch (error) {
       // It isn't what a theme is. Nothing of it may leave a display without anything to wear.
       const why = error instanceof Error ? error.message : String(error);
-      return made({}, new Map(), [...this.#said, `The theme ${use} can't be worn, so this is Classic: ${why}`]);
+      return made({}, new Map(), [...this.#said, `Can't apply ${use}. Using Classic. ${why}`]);
     }
   }
 }

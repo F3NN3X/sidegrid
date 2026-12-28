@@ -26,9 +26,7 @@ export function InsteadNote({ instead, file, isNamed, onNo, onMoved }: Props) {
     setBusy(true);
     if (!(await isStill(instead, file.state().doc?.displays ?? []))) {
       setBusy(false);
-      return setSaid(
-        "Something changed just now, so nothing was done. Look at which monitors are on, and try it again.",
-      );
+      return setSaid("Monitor settings changed. Check which monitors are on and try again.");
     }
     const done = await save(file, own.id, windowOn(monitor));
     setBusy(false);
@@ -44,10 +42,10 @@ export function InsteadNote({ instead, file, isNamed, onNo, onMoved }: Props) {
       </p>
       <Buttons>
         <Button disabled={isBusy} onClick={() => void use()}>
-          {isNamed ? `Use it for “${own.title}”` : "Use it for this display"}
+          {isNamed ? `Use it for “${own.title}”` : "Use this monitor"}
         </Button>
         <Button disabled={isBusy} onClick={onNo}>
-          No, it is another one
+          Different monitor
         </Button>
       </Buttons>
       {said && <p role="alert">{said}</p>}

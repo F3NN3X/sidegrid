@@ -28,7 +28,7 @@ export function Gone({ edit, widget }: { edit: Editing; widget: string }) {
       <p>The card keeps its place and all that was chosen for it, and is as before when the widget is back.</p>
       {needs && !isEditor && (
         <Button onClick={() => toPackage(needs)}>
-          {needs.isMissing ? "Install it in the Marketplace" : "Look in the Marketplace"}
+          {needs.isMissing ? "Install in Marketplace" : "View in Marketplace"}
         </Button>
       )}
     </Note>

@@ -132,8 +132,8 @@ export async function together(asked: Asked): Promise<string | undefined> {
       () => undefined,
     );
     if (signal.aborted) return "";
-    if (!found) return "Sidegrid doesn't answer, so nothing is done.";
-    if (found.wrong) return `Nothing is done, as the widget couldn't be saved then: ${found.wrong}`;
+    if (!found) return "Sidegrid isn't responding. Check your widgets before retrying.";
+    if (found.wrong) return `Couldn't save widget. No changes applied. ${found.wrong}`;
     // First the cards: one without a choice is right with the widget as it was too, and one with a choice that is gone never is.
     for (const { title, file } of its) {
       const card: Card = { title, file, made: file.change((one) => onCards(one, name, (card) => fitted(card, next))) };
@@ -155,7 +155,7 @@ export async function together(asked: Asked): Promise<string | undefined> {
     if (signal.aborted) return await back("");
     if (!state.doc || isLeft(said, state)) return await back(IS_GONE);
     const trouble = whyNot(state);
-    return trouble && (await back(`The widget can't be saved, so nothing is done. ${trouble}`));
+    return trouble && (await back(`Couldn't save widget. No changes applied. ${trouble}`));
   } finally {
     for (const end of ends) end();
   }

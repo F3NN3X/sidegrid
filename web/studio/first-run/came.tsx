@@ -45,9 +45,8 @@ function Port() {
         now, or later in Settings under Network.
       </p>
       <p className={styles.dim}>
-        The displays that are on go there by themselves. One that is off has to be let in again by its code, so turn
-        them all on first. An address that you typed, such as in Rust Panel, or a bookmark, then needs {usual} in place
-        of {port}.
+        Turn on all displays before switching ports. Offline displays must pair again. In bookmarks and Rust Panel
+        addresses, replace {port} with {usual}.
       </p>
       <p className={styles.dim}>
         So does a remote, such as a Stream Deck or a script. One that doesn't come along at once has to be let in again
@@ -71,13 +70,13 @@ export function Came({ came, earlier }: { came: NonNullable<FirstStart["came"]> 
   useEffect(() => head.current?.focus(), []);
   return (
     <>
-      <Top title="First start" />
+      <Top title="Initial setup" />
       <div className={styles.run}>
         <main className={styles.page} tabIndex={-1}>
           <div className={styles.inner}>
             <header>
               <h2 ref={head} tabIndex={-1}>
-                What you made in the preview is here
+                Your preview data was copied
               </h2>
               <p className={styles.dim}>
                 Your screens, widgets, settings, displays and backups were copied from Sidegrid Preview. You can go on
@@ -100,7 +99,7 @@ export function Came({ came, earlier }: { came: NonNullable<FirstStart["came"]> 
               <p className={styles.dim}>
                 {came.program
                   ? "It is still installed, and doesn't start with Windows any more. When all is well here, uninstall it in Windows under Settings › Apps. Leave its box for the application data empty, and what you made stays there as a copy: "
-                  : "It is uninstalled. What you made there is still in its folder, as a copy: "}
+                  : "Sidegrid Preview was uninstalled. A copy of your data remains in its folder. "}
                 <code>{came.from}</code>
               </p>
             </section>

@@ -168,17 +168,19 @@ fn give_back(
     let own = numbers(usb).ok_or("These are not the USB numbers of a touchscreen.")?;
     if known.is_some_and(|known| !known.iter().any(|one| numbers(one) == Some(own))) {
         return Err(
-            "Sidegrid doesn't know this device as a touchscreen, so it stays as it is.".into(),
+            "Touchscreen not recognised. Check the selected device. No changes made.".into(),
         );
     }
     let all = screens
         .all()
-        .map_err(|_| "Windows doesn't say which touchscreens there are.")?;
+        .map_err(|_| "Couldn't list touchscreens. Reconnect the device and retry.")?;
     let mut its = all.iter().filter(|one| numbers(&one.usb) == Some(own));
-    let one = its.next().ok_or("It isn't plugged in any more.")?;
+    let one = its
+        .next()
+        .ok_or("Reconnect the touchscreen and try again.")?;
     if its.next().is_some() {
         let say =
-            "Two of this kind are plugged in, and both would go back. Unplug the other one first.";
+            "Restoring the driver would affect both matching devices. Unplug the other one first.";
         return Err(say.into());
     }
     if !one.is_ready && !one.is_part {
@@ -193,10 +195,10 @@ fn give_back(
         Ok(Ended::With(2)) => Ok("none"),
         Ok(Ended::No) => Ok("no"),
         Ok(Ended::GoesOn) => Ok("goes-on"),
-        Ok(Ended::With(3)) => Err("It has a driver that isn't Zadig's, or that is for other devices too, and that was left as it is. In Windows' Device Manager you can take it off by hand.".into()),
-        Ok(Ended::With(5)) => Err("The driver is off, but Windows hasn't found the device again. Unplug it, and plug it in again.".into()),
-        Ok(Ended::With(_)) => Err("Windows couldn't take the driver off. Unplug the device, plug it in again, and try it once more.".into()),
-        Err(why) => Err(format!("Windows didn't do it: {why}.")),
+        Ok(Ended::With(3)) => Err("Driver unchanged. It may be shared or wasn't installed by Zadig. Check Device Manager.".into()),
+        Ok(Ended::With(5)) => Err("Driver removed. Reconnect the USB cable so Windows can detect the device.".into()),
+        Ok(Ended::With(_)) => Err("Couldn't remove driver. Reconnect the device and retry.".into()),
+        Err(why) => Err(format!("Windows couldn't restore the driver. Check Device Manager. Details: {why}.")),
     }
 }
 
@@ -207,7 +209,7 @@ pub fn give_back_touchscreen<R: Runtime>(
     usb: &str,
 ) -> Result<&'static str, String> {
     let Some(asks) = Asks::new() else {
-        return Err("Windows is still at the one before. Wait until that is over.".into());
+        return Err("Wait for the current driver change to finish, then try again.".into());
     };
     let own = window.hwnd().map_or(0, |handle| handle.0 as isize);
     let screens = sidegrid_touch::chosen();

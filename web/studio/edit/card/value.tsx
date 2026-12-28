@@ -16,14 +16,14 @@ import type { Shown } from "./values.ts";
 
 const USUAL = "";
 const DECIMALS = [
-  { value: USUAL, title: "As it comes" },
+  { value: USUAL, title: "Default" },
   ...["0", "1", "2", "3", "4"].map((n) => ({ value: n, title: n })),
 ];
 /** From which number on it has another colour. */
 const LEVELS = [
-  { key: "lit", title: "Stands out from" },
+  { key: "lit", title: "Highlight from" },
   { key: "warning", title: "Warning from" },
-  { key: "danger", title: "Wrong from" },
+  { key: "danger", title: "Critical from" },
 ] as const;
 
 /** With the ends of its scale as the numbers they are now, where those are other values. */
@@ -82,7 +82,7 @@ export function ValueFields({ shown: { info, isNamed }, change = {}, onChange }:
           onChange={({ target }) => set("unit", target.value || undefined, { as: "unit", isTyped: true })}
         />
       </Line>
-      {number("times", "Multiplied by", "1")}
+      {number("times", "Multiplier", "1")}
       <Line isWide label="Decimals" onReset={back("decimals")}>
         <Choice
           options={DECIMALS}
@@ -117,7 +117,7 @@ function LevelFields({ info, change, onChange }: { info: Info; change: ValueChan
           />
         </Line>
       ))}
-      <Line label="Low is what's bad">
+      <Line label="Lower values are worse">
         <Switch
           checked={levels?.low === true}
           disabled={!hasAny(levels)}

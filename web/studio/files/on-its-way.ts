@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 export const onTheirWay = new Set<string>();
 
 export const awayWith = (what: string) =>
-  `Sidegrid doesn't answer. You can close this: when it answers again, you are told whether ${what} is made.`;
+  `Sidegrid isn't responding. You can close this window. We'll confirm whether ${what} was created when Sidegrid reconnects.`;
 export const IS_AWAY = awayWith("the copy");
 
 export function useOnItsWay() {

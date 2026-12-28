@@ -40,15 +40,15 @@ const HELD_UP: Duration = Duration::from_millis(300);
 const TRIES: u32 = 3;
 const LESS_OFTEN: Duration = Duration::from_secs(10);
 
-const NOT_RUNNING: &str =
-    "InfoPanel 2 isn't running on this PC. Start it, and Sidegrid connects by itself.";
-const REFUSED: &str = "InfoPanel 2 doesn't take Sidegrid's key any more. Open InfoPanel 2 under Data sources, and paste a new link.";
-const OTHER_VERSION: &str = "This InfoPanel speaks in another way than Sidegrid knows. Look whether there is a newer Sidegrid.";
-const NONSENSE: &str = "InfoPanel 2 answers, and Sidegrid can't read what it says.";
+const NOT_RUNNING: &str = "Start InfoPanel 2 on this PC. Sidegrid will connect automatically.";
+const REFUSED: &str =
+    "InfoPanel 2 rejected the saved key. Paste a new link in Data sources › InfoPanel 2.";
+const OTHER_VERSION: &str = "Unsupported InfoPanel version. Check for Sidegrid updates.";
+const NONSENSE: &str = "Unreadable InfoPanel 2 response. Check for updates.";
 const NOT_CONNECTED: &str = "InfoPanel 2 isn't connected. Connect it under Data sources.";
-const MADE_UP: &str = "InfoPanel 2 was started to try it out: its readings are made up.";
-const SILENT: &str = "InfoPanel 2 doesn't say how its sensors are doing.";
-const OLD: &str = "InfoPanel 2 has nothing new of some readings, and they are left out.";
+const MADE_UP: &str = "InfoPanel 2 is in demo mode. These are sample readings.";
+const SILENT: &str = "Sensor status unavailable from InfoPanel 2.";
+const OLD: &str = "Some InfoPanel 2 readings were omitted because they're out of date.";
 
 /// The one connection there can be.
 pub(super) fn connection(context: &Context) -> Option<Connection> {
@@ -466,10 +466,10 @@ fn trouble(sources: &Value) -> Option<&'static str> {
     }
     Some(match libre["reason"]["code"].as_str().unwrap_or_default() {
         "noDriver" | "driverOutdated" => {
-            "InfoPanel 2 has no temperature, clock and power of the processor, and no fans of the board: it needs the newest PawnIO driver for them."
+            "Update PawnIO to read CPU temperature, speed and power and motherboard fan speeds in InfoPanel 2."
         }
         "notElevated" | "driverNotLoaded" => {
-            "InfoPanel 2 has no temperature, clock and power of the processor, and no fans of the board: it isn't allowed to read them. Turn on “Read all sensors” in InfoPanel."
+            "Enable “Read all sensors” in InfoPanel 2 for CPU temperature, speed, power and motherboard fans."
         }
         "disabled" => "The reading of the hardware is turned off in InfoPanel 2.",
         _ => "InfoPanel 2 can't read all of the hardware now.",

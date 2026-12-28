@@ -69,7 +69,7 @@ export function OnPage({ edit, title }: { edit: Editing; title: string }) {
               ),
           )}
           <Button icon="pin" onClick={() => toLayer(true)}>
-            {pinned.length > 0 ? "Change what is pinned" : "Pin something to every page"}
+            {pinned.length > 0 ? "Edit pinned items" : "Pin to every page"}
           </Button>
         </Buttons>
       )}
@@ -87,10 +87,10 @@ export function LayerPanel({ edit }: { edit: Editing }) {
     <Details
       title="Pinned"
       help="pinned"
-      about={items.length === 0 ? "Nothing yet" : items.length === 1 ? "1 thing" : `${items.length} things`}
+      about={items.length === 0 ? "Nothing yet" : items.length === 1 ? "1 thing" : `${items.length} items`}
     >
       <Group>
-        <p className={styles.about}>What is pinned stays on the display while the pages change.</p>
+        <p className={styles.about}>Pinned items stay visible when you switch pages.</p>
         {items.length > 0 && (
           <div className={styles.items}>
             {items.map((item) => (

@@ -176,7 +176,7 @@ impl<'a> Check<'a> {
             None if with.is_some() => self.sink.error(
                 Rule::Complete,
                 &join(at, "with"),
-                "\"with\" is for a command, and there is no \"do\"",
+                "\"with\" requires a command in \"do\"",
                 "add \"do\": the command",
             ),
             None => {}
@@ -318,7 +318,7 @@ impl<'a> Check<'a> {
                 Rule::Names,
                 at,
                 format!("\"{name}\" names a connection"),
-                "a ready-made screen names no connection: write * where it would be",
+                "replace the connection name with * in a screen template",
             );
             return None;
         }

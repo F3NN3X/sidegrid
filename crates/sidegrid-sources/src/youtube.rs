@@ -137,7 +137,7 @@ fn publish(context: &Context, stage: &Stage, live: Option<(bool, Option<u64>)>) 
 pub(crate) fn until(at: i64) -> String {
     let at = Timestamp::from_millisecond(at).unwrap_or_default();
     let at = at.to_zoned(TimeZone::system()).strftime("%H:%M");
-    format!("YouTube's daily quota is used up. It is asked again at {at}.")
+    format!("YouTube daily limit reached. Retrying at {at}.")
 }
 
 async fn run(context: &Context, stage: &Stage, saved: Option<&Connection>) {

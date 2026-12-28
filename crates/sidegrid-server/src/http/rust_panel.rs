@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 type App = State<Arc<Shared>>;
 
-const NOT_KEPT: &str = "Rust Panel let this PC in, and the key can't be saved here. Take this PC back in Rust Panel, and try again with a new code.";
+const NOT_KEPT: &str = "Pairing succeeded but the key couldn't be saved. Remove this PC in Rust Panel and pair with a new code.";
 
 pub async fn get(State(shared): App) -> Answer {
     let chosen = shared.values.setting("network.data.address");

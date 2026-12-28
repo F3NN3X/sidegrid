@@ -17,8 +17,8 @@ pub(super) fn check(doc: &Value, ctx: &Ctx<'_>, used: &mut Used, sink: &mut Sink
         sink.error(
             Rule::Meaning,
             "quiet",
-            "the quiet hours start and end at the same time, and last no time at all",
-            "make \"to\" another time than \"from\"",
+            "quiet hours have identical start and end times",
+            "set \"to\" to a different time from \"from\"",
         );
     }
     let mut ids = Vec::new();
@@ -91,7 +91,7 @@ fn asks(
             Rule::Meaning,
             at,
             "it has both \"when\" and \"notice\"",
-            "an alert is about a value or about a notification: keep one of them",
+            "select either a value or a notification for each alert",
         ),
         (false, false) => sink.error(
             Rule::Complete,
@@ -105,7 +105,7 @@ fn asks(
         sink.error(
             Rule::Meaning,
             &join(at, "until"),
-            "\"until\" says when an alert about a value is over, and this one has no \"when\"",
+            "\"until\" requires a value condition in \"when\"",
             "remove \"until\"",
         );
     }
@@ -157,7 +157,7 @@ fn page(alert: &Value, go: &Value, at: &str, ctx: &Ctx<'_>, sink: &mut Sink) {
         sink.error(
             Rule::Names,
             &join(at, "page"),
-            format!("no screen it's for has a page called \"{wanted}\""),
+            format!("none of the selected screens contains a page named \"{wanted}\""),
             suggest(wanted, &all),
         );
     }

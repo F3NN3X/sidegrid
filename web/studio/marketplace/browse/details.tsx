@@ -41,7 +41,7 @@ function Pictures({ one }: { one: WireMarketPackage }) {
   return (
     <>
       <div className={styles.pictures}>
-        <button type="button" aria-label="Show the picture large" onClick={() => setLarge(true)}>
+        <button type="button" aria-label="Enlarge image" onClick={() => setLarge(true)}>
           <Picture kind="cover" address={now} icon={icon} />
         </button>
         {all.length > 1 && (
@@ -94,7 +94,7 @@ function Changes({ changes }: { changes: NonNullable<WireMarketPackage["shown"]>
     </ul>
   );
   return (
-    <Group title="What is new">
+    <Group title="What's new">
       {list(changes.slice(0, FEW))}
       {changes.length > FEW && (
         <details>
@@ -149,7 +149,7 @@ export function PackageDetails({ one, market, mine, account, onGet, onTry, onSig
           <p className={styles.liked}>
             <Icon name="heart" />
             <span>One of your favourites.</span>
-            {shown?.url && <Out to={shown.url}>Change that on Themely</Out>}
+            {shown?.url && <Out to={shown.url}>Manage on Themely</Out>}
           </p>
         )}
         {own?.say && (
@@ -159,7 +159,7 @@ export function PackageDetails({ one, market, mine, account, onGet, onTry, onSig
         )}
         {one.sidegrid !== undefined && (
           <Note>
-            <p>{`It needs Sidegrid ${one.sidegrid} or newer, and this one is older, so it can't be installed. Settings has Sidegrid's own updates.`}</p>
+            <p>{`Update Sidegrid to ${one.sidegrid} or later to install this package.`}</p>
           </Note>
         )}
         {isPaid(one) && (get !== undefined || account.now?.back.includes(id)) && (
@@ -178,18 +178,18 @@ export function PackageDetails({ one, market, mine, account, onGet, onTry, onSig
           )}
           {one.tries && !isHere && (
             <Button disabled={market.old} onClick={() => onTry(one)}>
-              Try it
+              Preview
             </Button>
           )}
           {own && screens > 0 && (
             <Button onClick={() => onScreens(own)}>{screens === 1 ? "Use its screen" : "Use its screens"}</Button>
           )}
-          {isHere && <Button onClick={() => go("marketplace", "installed", id)}>Show it under Installed</Button>}
+          {isHere && <Button onClick={() => go("marketplace", "installed", id)}>View in Installed</Button>}
         </Buttons>
-        {one.moves && <p>It has moving parts and may contain flashing.</p>}
+        {one.moves && <p>May contain animation and flashing effects.</p>}
         <Pictures one={one} />
       </Group>
-      <Group title="What is in it">
+      <Group title="Contents">
         {own?.inside ? (
           <Inside inside={own.inside} />
         ) : (
@@ -200,38 +200,40 @@ export function PackageDetails({ one, market, mine, account, onGet, onTry, onSig
           </ul>
         )}
       </Group>
-      <Group title="What it does">{one.may.length > 0 ? <MayList may={one.may} /> : <p>It asks for nothing.</p>}</Group>
+      <Group title="Permissions">
+        {one.may.length > 0 ? <MayList may={one.may} /> : <p>No permissions requested.</p>}
+      </Group>
       {one.needs.length > 0 && (
-        <Group title="What it needs">
+        <Group title="Requirements">
           <ul className={styles.list}>
             {one.needs.map((need) => (
               <li key={need.id}>{`${need.title} ${need.version} or newer`}</li>
             ))}
           </ul>
-          <p className={styles.dim}>What is missing of that is installed with it.</p>
+          <p className={styles.dim}>Missing packages install automatically.</p>
         </Group>
       )}
       {shown && (shown.description.trim() !== shown.about.trim() || shown.tags.length > 0) && (
-        <Group title="In its author's words">
+        <Group title="Author's description">
           <p className={styles.written}>{shown.description}</p>
           {shown.tags.length > 0 && <p className={styles.dim}>{`Tags: ${shown.tags.join(", ")}`}</p>}
         </Group>
       )}
       {shown && shown.changes.length > 0 && <Changes changes={shown.changes} />}
-      <Group title="Who made it">
+      <Group title="Author">
         <p className={styles.whole}>
           {`It is by ${publisher}${goesBy ? `, who goes by ${goesBy}` : ""}. ${verified ? "Themely knows who that is." : "Themely doesn't know who that is."}`}
         </p>
-        <p>{one.reviewed === "person" ? "A person at Themely looked at it." : "A program at Themely checked it."}</p>
+        <p>{one.reviewed === "person" ? "Reviewed by Themely staff." : "Checked automatically by Themely."}</p>
         <p className={styles.dim}>
           {[`Version ${version}`, released && `from ${released}`, inWords(one.size)].filter(Boolean).join(", ")}
         </p>
         <p className={styles.dim}>
-          Its name is <code>{id}</code>
+          Package ID <code>{id}</code>
         </p>
         {own && <Rights own={own} />}
-        {shown?.url && <Out to={shown.url}>Its page on Themely</Out>}
-        {shown?.authorUrl && <Out to={shown.authorUrl}>Its author on Themely</Out>}
+        {shown?.url && <Out to={shown.url}>View on Themely</Out>}
+        {shown?.authorUrl && <Out to={shown.authorUrl}>Author profile</Out>}
       </Group>
     </Details>
   );

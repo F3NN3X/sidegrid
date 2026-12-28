@@ -178,7 +178,7 @@ export function SetUp({ own, file, touchscreens, free: others, from, onGiveBack,
                 take();
               }}
             >
-              Go on here
+              Continue here
             </Button>
           </>
         }
@@ -201,13 +201,13 @@ export function SetUp({ own, file, touchscreens, free: others, from, onGiveBack,
           </Button>
         ) : (
           <>
-            {step === "points" && <Button onClick={() => setNow(steps.again)}>From the first circle</Button>}
+            {step === "points" && <Button onClick={() => setNow(steps.again)}>Start calibration over</Button>}
             {step === "points" && from !== "four" && (
-              <Button onClick={() => setNow(steps.withoutFour)}>Without these circles</Button>
+              <Button onClick={() => setNow(steps.withoutFour)}>Skip calibration</Button>
             )}
-            {step === "try" && <Button onClick={() => setNow(steps.pointsAgain)}>Set the four again</Button>}
+            {step === "try" && <Button onClick={() => setNow(steps.pointsAgain)}>Recalibrate</Button>}
             {(isMissing || isWrong || (step === "driver" && !touchscreen)) && (
-              <Button onClick={() => setNow(steps.another)}>Another touchscreen</Button>
+              <Button onClick={() => setNow(steps.another)}>Choose another touchscreen</Button>
             )}
             {(step === "which" || step === "driver" || step === "circles") && (
               <Button onClick={() => setNow((now) => steps.back(now, touchscreens))}>Back</Button>
@@ -240,14 +240,11 @@ export function SetUp({ own, file, touchscreens, free: others, from, onGiveBack,
       </div>
       {how.off && (step === "circles" || step === "points" || step === "try") && (
         <Note kind="alert">
-          <span>
-            Sidegrid lets every touchscreen go while “Read touchscreens over USB” is off. Turn it on, and this goes on
-            by itself.
-          </span>
-          <Button onClick={() => openSettings("touch")}>Open the settings</Button>
+          <span>Turn on “Read touchscreens over USB” to reconnect touchscreens and resume setup.</span>
+          <Button onClick={() => openSettings("touch")}>Open Settings</Button>
         </Note>
       )}
-      {how.isGone && <Note kind="alert">The server doesn't answer. This goes on when it is there again.</Note>}
+      {how.isGone && <Note kind="alert">Server not responding. Setup will resume when it reconnects.</Note>}
       {isWrong && (
         <Note kind="alert">
           Close any other program that reads the touchscreen, such as one of its maker. Then unplug its USB cable, and
@@ -261,7 +258,7 @@ export function SetUp({ own, file, touchscreens, free: others, from, onGiveBack,
             “{nameOf(moved)}” (USB ID {idOf(moved)}) is plugged in somewhere else now. Is it the one of this display?
             {movedOver && ` ${goes(movedOver.title)}`}
           </span>
-          <Button onClick={() => goThere(moved.port)}>It is this one</Button>
+          <Button onClick={() => goThere(moved.port)}>Use this device</Button>
         </Note>
       )}
       {had && !moved && step !== "done" && step !== "windows" && step !== "which" && (
@@ -273,7 +270,7 @@ export function SetUp({ own, file, touchscreens, free: others, from, onGiveBack,
             “{nameOf(mistaken)}” (USB ID {idOf(mistaken)}) got the driver WinUSB, and that is another device. It doesn't
             work in Windows now, or only in part.
           </span>
-          <Button onClick={() => giveBack(mistaken, true)}>Give it back to Windows</Button>
+          <Button onClick={() => giveBack(mistaken, true)}>Restore Windows driver</Button>
         </Note>
       )}
       {isTouched && how.pages === 0 && (
@@ -334,7 +331,7 @@ export function SetUp({ own, file, touchscreens, free: others, from, onGiveBack,
         <p className={styles.lead}>
           {steps.isAny(now)
             ? `There are ${ports.length} touchscreens. Sidegrid reads all of them until you touch this one.`
-            : "From the two circles Sidegrid finds out whether the touchscreen is turned or mirrored."}
+            : "Tap both circles so Sidegrid can detect rotation and mirroring."}
         </p>
       )}
       {step === "circles" && touchscreen?.ready && now.before === undefined && (
@@ -349,14 +346,14 @@ export function SetUp({ own, file, touchscreens, free: others, from, onGiveBack,
       {step === "done" && (
         <p>
           {isWindows
-            ? "Windows, or the device this display is on, handles its touches. There is nothing to set up."
-            : "Sidegrid reads the touchscreen itself. A touch moves no mouse pointer, and takes the focus from no game."}
+            ? "The device handles touch automatically. No setup needed."
+            : "Sidegrid reads touch directly without moving the pointer or taking focus from games."}
           {now.off !== undefined && ` The four touches fit each other to ${Math.max(1, Math.round(now.off))} px.`}
         </p>
       )}
       {notSaved && <Note kind="alert">{notSaved}</Note>}
       {step !== "done" && free.length > 0 && (
-        <p className={styles.lead}>You can close this at any time. It goes on where you were.</p>
+        <p className={styles.lead}>Close anytime and resume where you left off.</p>
       )}
     </Dialog>
   );
@@ -386,22 +383,22 @@ function Which({ free, taken, gone, onChoose, onTake }: WhichProps) {
       <small>
         USB ID {idOf(one)}. “{by}” has it
       </small>
-      <Button aria-label={`Take it over from ${by}`} onClick={() => onTake(port)}>
-        Take it over
+      <Button aria-label={`Reassign from ${by}`} onClick={() => onTake(port)}>
+        Reassign
       </Button>
     </div>
   ));
   const loses = taken.length > 0 && (
-    <p className={styles.lead}>A display that has one keeps it until the last step here is done.</p>
+    <p className={styles.lead}>The current display keeps its touchscreen until you finish setup.</p>
   );
   if (free.length === 0 && taken.length > 0)
     return (
       <>
         <p>
           {taken.length === 1
-            ? `The one there is belongs to “${taken[0].by}”.`
-            : "Those there are belong to other displays."}{" "}
-          If this display has another one, plug in its USB cable, and it is found by itself.
+            ? `The only touchscreen is assigned to “${taken[0].by}”.`
+            : "All detected touchscreens are assigned to other displays."}{" "}
+          Connect this touchscreen by USB to detect it automatically.
         </p>
         {unplugged}
         <fieldset className={styles.list} aria-label="Touchscreens">
@@ -421,9 +418,7 @@ function Which({ free, taken, gone, onChoose, onTake }: WhichProps) {
     );
   return (
     <>
-      <p className={styles.lead}>
-        Unplug the USB cable of the panel for a moment: the one that goes from this list is it.
-      </p>
+      <p className={styles.lead}>Unplug the touchscreen briefly. Look for the device that disappears.</p>
       {unplugged}
       <fieldset className={styles.list} aria-label="Touchscreens">
         {free.map((one) => (
@@ -432,7 +427,7 @@ function Which({ free, taken, gone, onChoose, onTake }: WhichProps) {
             <b>{nameOf(one)}</b>
             <small>
               USB ID {idOf(one)},{" "}
-              {one.ready ? "Sidegrid can read it" : one.part ? "a part of it has WinUSB" : "Windows has it"}
+              {one.ready ? "Ready for Sidegrid" : one.part ? "Partial WinUSB installation" : "Managed by Windows"}
             </small>
           </label>
         ))}

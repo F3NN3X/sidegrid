@@ -24,7 +24,7 @@ import {
 } from "./groups.ts";
 import { tellKeys } from "./keys-note.tsx";
 
-const BACK = "Ctrl+Z takes it back.";
+const BACK = "Press Ctrl+Z to undo.";
 const joined = new Intl.ListFormat("en", { type: "conjunction" });
 /** As many names as are read at a glance. */
 const FEW = 3;

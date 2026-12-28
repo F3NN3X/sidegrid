@@ -46,7 +46,7 @@ export function Running(props: {
   return (
     <>
       {field(spell)}
-      <MenuButton label="Programs that run now" items={items} disabled={items.length === 0}>
+      <MenuButton label="Running programs" items={items} disabled={items.length === 0}>
         Running now
       </MenuButton>
     </>

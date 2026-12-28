@@ -66,7 +66,7 @@ export function Fits({ moved, own, screen, widgets, shownOn, onTouch, onClose }:
           <Button onClick={goOn}>Not now</Button>
           {step === "size" ? (
             <Button kind="main" onClick={() => setResizes(true)}>
-              Change its size…
+              Resize…
             </Button>
           ) : (
             <Button kind="main" onClick={onTouch}>
@@ -80,7 +80,7 @@ export function Fits({ moved, own, screen, widgets, shownOn, onTouch, onClose }:
         {step === "size"
           ? `“${screen?.doc.title}” is made for ${size?.width} × ${size?.height}. This monitor has ${monitor.width} × ${monitor.height}.`
           : before.monitor === own.monitor
-            ? "If this is another panel than before, touch has to be set up again."
+            ? "Run touch setup again if you changed monitors."
             : "Touch was set up for another panel."}
       </p>
     </Dialog>

@@ -21,7 +21,7 @@ import type { Fields } from "./island.tsx";
 import { LOOKS, lookOf, setLook } from "./looks.ts";
 
 const LINES = [
-  { value: "", title: "As the theme" },
+  { value: "", title: "Theme default" },
   { value: "none", title: "None" },
   { value: "thin", title: "Thin" },
   { value: "glow", title: "Glows" },
@@ -36,7 +36,7 @@ const WEIGHTS = [
 const MOTIONS = [
   { value: "lively", title: "Lively" },
   { value: "smooth", title: "Smooth" },
-  { value: "none", title: "Not at all" },
+  { value: "none", title: "None" },
 ] as const;
 const OWN: IslandColors = { back: "#101014", text: "#ffffff" } as IslandColors;
 /** The least of it that has to be there, in per cent. */
@@ -99,7 +99,7 @@ export function LookPart({ name, screen, page, drawn, island, onIsland }: Props)
           }}
         />
       </div>
-      <Fold id="island.look" title="Each part of the look" changed={own.length}>
+      <Fold id="island.look" title="Appearance settings" changed={own.length}>
         <Each {...{ name, screen, page, drawn, island, onIsland }} />
       </Fold>
     </>
@@ -144,18 +144,18 @@ function Each({ name, screen, page, drawn, island, onIsland }: Props) {
           options={[
             { value: "theme", title: "As the theme" },
             { value: "black", title: "Black" },
-            { value: "own", title: "Your own" },
+            { value: "own", title: "Custom" },
           ]}
           value={isOwn ? "own" : colors}
           onValue={(next) => (next === "own" ? !isOwn && set("colors", OWN) : set("colors", next))}
         />
       </Line>
-      {color("back", "Behind the text")}
+      {color("back", "Background")}
       {color("text", "Text")}
-      <Line label="See-through" hint="What is behind it is blurred then." onReset={reset("opacity")}>
+      <Line label="See-through" hint="Blurs the background." onReset={reset("opacity")}>
         <Slider value={100 - opacity} max={100 - LEAST} step={5} unit="%" onDrag={see} onValue={see} />
       </Line>
-      <Line isWide label="Line round it" onReset={reset("line")}>
+      <Line isWide label="Border" onReset={reset("line")}>
         <Choice
           options={LINES}
           value={line ?? ""}
@@ -166,14 +166,14 @@ function Each({ name, screen, page, drawn, island, onIsland }: Props) {
         <Switch checked={island.shadow !== false} onChange={({ target }) => set("shadow", target.checked)} />
       </Line>
       <FontLine {...{ name, screen, page, island, onIsland }} />
-      <Line isWide label="How heavy the letters are" onReset={reset("weight")}>
+      <Line isWide label="Font weight" onReset={reset("weight")}>
         <Choice
           options={weights}
           value={weight === undefined ? "" : String(weight)}
           onChange={({ target }) => set("weight", target.value ? Number(target.value) : undefined)}
         />
       </Line>
-      <Line isTall label="How it moves" onReset={reset("motion")}>
+      <Line isTall label="Motion" onReset={reset("motion")}>
         <Segments options={MOTIONS} value={motion} onValue={(next) => set("motion", next)} />
       </Line>
     </>
@@ -191,7 +191,7 @@ function FontLine({ name, screen, page, island, onIsland }: Omit<Props, "drawn">
         none="As the theme"
         opens={(close) => (
           <FontDialog
-            title="Font of the island"
+            title="Island font"
             value={font === undefined ? undefined : `${MINE}${font}`}
             onUse={set}
             onClose={close}

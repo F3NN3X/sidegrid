@@ -48,7 +48,7 @@ export function AlertEditor({ alert, usual, waiting, onChange }: Props) {
         <Line isTall label="Name">
           <TitleField {...{ alert, onChange }} />
         </Line>
-        <Line isTall label="How serious it is">
+        <Line isTall label="Severity">
           <Segments
             options={SEVERITIES}
             value={severity}
@@ -64,7 +64,7 @@ export function AlertEditor({ alert, usual, waiting, onChange }: Props) {
         <TextField {...{ alert, onChange }} />
         <Readers alert={alert} />
       </div>
-      <Fold id="alert.look" title="How it looks" changed={Object.keys(look ?? {}).length}>
+      <Fold id="alert.look" title="Appearance" changed={Object.keys(look ?? {}).length}>
         <LookFields {...{ alert, look, usual, onChange }} />
       </Fold>
       <Fold id="alert.more" title="More" changed={setIn(alert)}>
@@ -136,11 +136,11 @@ function WhenFields({ alert, onChange }: Part) {
           isPart
           onChange={setWhen}
         />
-        {isAway && <Button onClick={() => setAway(false)}>Keep it as it is</Button>}
+        {isAway && <Button onClick={() => setAway(false)}>Keep current value</Button>}
       </Line>
       {(lasts || alert.for !== undefined) && (
         <Line
-          label="Once that has been so for, in seconds"
+          label="Condition duration (seconds)"
           onReset={alert.for === undefined ? undefined : () => onChange((now) => put(now, "for", undefined))}
         >
           <NumberField
@@ -163,13 +163,11 @@ function WhenFields({ alert, onChange }: Part) {
                     setUntil(() => other);
                   }}
                 >
-                  {asked(other)?.ask === "below"
-                    ? "Until it is under another number"
-                    : "Until it is over another number"}
+                  {asked(other)?.ask === "below" ? "Clear below" : "Clear above"}
                 </Button>
               </div>
             )}
-            <ConditionChooser value={until} none="It is over as soon as that isn't so any more." onChange={setUntil} />
+            <ConditionChooser value={until} none="Clears when the condition stops matching." onChange={setUntil} />
           </div>
         </Line>
       )}
@@ -178,11 +176,11 @@ function WhenFields({ alert, onChange }: Part) {
 }
 
 const WORDS: Record<string, string> = {
-  "alert.value": "Its value",
-  "alert.cause": "What is wrong",
-  "notice.app": "The program",
-  "notice.title": "The title",
-  "notice.text": "The text",
+  "alert.value": "Value",
+  "alert.cause": "Problem",
+  "notice.app": "Program",
+  "notice.title": "Title",
+  "notice.text": "Message",
 };
 
 function TextField({ alert, onChange }: Part) {
@@ -195,7 +193,7 @@ function TextField({ alert, onChange }: Part) {
       (name) => OWN_WORDS.includes(name) || (notice && NOTICE_WORDS.includes(name)) || names.about(name) !== undefined,
     );
   const said = useWords()(useExample(alert).text);
-  const empty = said === title ? "Left empty: only its name." : `Left empty, it says: ${said}`;
+  const empty = said === title ? "Leave blank to show the name only." : `Default message · ${said}`;
   const set = (next: string, how?: How) => onChange((now) => put(now, "text", next || undefined), how);
   const add = (name: string) => {
     const next = `${text}${text && !text.endsWith(" ") ? " " : ""}{${name}}`;
@@ -205,8 +203,8 @@ function TextField({ alert, onChange }: Part) {
     <div className={styles.fields}>
       <Line
         isTall
-        label="What it says under its name"
-        hint={text === "" ? empty : text.includes("{") ? `Now it says: ${said}` : undefined}
+        label="Message below name"
+        hint={text === "" ? empty : text.includes("{") ? `Current message · ${said}` : undefined}
       >
         <Draft
           value={text}

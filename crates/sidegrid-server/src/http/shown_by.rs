@@ -60,25 +60,22 @@ pub async fn windows(State(shared): App, body: Bytes) -> Answer {
 impl From<NotTaken> for Wrong {
     fn from(why: NotTaken) -> Self {
         let (code, say) = match why {
-            NotTaken::Busy => (
-                "busy",
-                "Another display is changing places right now. Try again in a moment.",
-            ),
+            NotTaken::Busy => ("busy", "Another display is moving. Try again shortly."),
             NotTaken::NotThere => (
                 "not-there",
-                "Rust Panel doesn't show this display any more, or isn't running.",
+                "Start Rust Panel and check that it shows this display.",
             ),
             NotTaken::Full => (
                 "monitor-taken",
-                "Another display has a window on this monitor already.",
+                "Monitor already assigned. Choose another monitor.",
             ),
             NotTaken::NotClosed => (
                 "not-closed",
-                "Rust Panel didn't close its panel, so nothing was changed.",
+                "Rust Panel couldn't close its panel. Close it there and retry. Nothing changed.",
             ),
             NotTaken::NotOpened => (
                 "not-opened",
-                "The window didn't open, so Rust Panel shows this display again.",
+                "Couldn't open the window. Rust Panel resumed showing this display.",
             ),
             NotTaken::Silent => (
                 "silent",
@@ -90,11 +87,11 @@ impl From<NotTaken> for Wrong {
             ),
             NotTaken::Changed => (
                 "changed",
-                "This display was changed a moment ago. Look at where it is now, and try again.",
+                "Display changed. Check its current location and retry.",
             ),
             NotTaken::Late => (
                 "late",
-                "Nothing shows this display right now. Sidegrid keeps trying to open its window.",
+                "Display not visible. Sidegrid is retrying automatically.",
             ),
         };
         Self::new(StatusCode::CONFLICT, code, say)

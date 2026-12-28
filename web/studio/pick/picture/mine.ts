@@ -42,7 +42,7 @@ export async function add(file: File, fills: { width: number; height: number }):
     const answer = await ask(`/api/library?${query}`, { method: "POST", body: file });
     return answer.ok ? ((await answer.json()) as WireAddedFile) : await whyNot(answer);
   } catch {
-    return "It couldn't be sent. A folder can't be added, only a file.";
+    return "Couldn't upload. Choose a file instead of a folder.";
   }
 }
 

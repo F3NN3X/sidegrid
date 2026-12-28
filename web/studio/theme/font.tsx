@@ -39,7 +39,7 @@ function fontsOf(theme: Theme, use: string, version: string | undefined): OfThem
         ...{ key: `${font} ${file} ${weight} ${slant}`, font, weight, slant },
         read: () => themeFile({ use, version }, `fonts/${file}`),
       }));
-    const title = name === "body" ? "The usual one" : name === "mono" ? "Every letter equally wide" : inWords(name);
+    const title = name === "body" ? "Default" : name === "mono" ? "Monospace" : inWords(name);
     return { id: name, title, letters: files.length > 0 ? { key: font, faces } : undefined };
   });
 }
@@ -118,7 +118,7 @@ export function PartFont({ theming, part, title }: { theming: Theming; part: str
       label="Font"
       title={`Font of ${title.toLowerCase()}`}
       value={changes?.styles?.[part]?.text?.font}
-      none="As the theme"
+      none="Theme default"
       onFont={(font) => setChanges(changed(of, font))}
     />
   );
@@ -132,9 +132,9 @@ export function ThemeFont({ theming }: { theming: Theming }) {
   return (
     <FontLine
       {...{ theming, of: "theme" }}
-      label="Font of all text"
-      title={`Font of all text in ${title}`}
-      hint={screen.font === undefined ? undefined : "This screen has a font of its own, so it isn't seen here."}
+      label="Default font"
+      title={`Default font for ${title}`}
+      hint={screen.font === undefined ? undefined : "This screen overrides the theme font."}
       value={named(changes?.font)}
       none="As the theme"
       onFont={(font) => setChanges(changed("theme", font))}
@@ -150,7 +150,7 @@ export function ScreenFont({ theming }: { theming: Theming }) {
       <FontLine
         {...{ theming, of: "screen" }}
         label="Font of all text"
-        title={`Font of all text on ${screen.title}`}
+        title={`Screen font for ${screen.title}`}
         hint="On every page of it, in every theme. A part you gave a font of its own keeps that."
         value={named(screen.font)}
         none="As the theme"

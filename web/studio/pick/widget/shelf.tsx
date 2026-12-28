@@ -45,7 +45,7 @@ export function useLacks(around: Around): (widget: Shown) => string | undefined 
     if (from.startsWith("pkg.")) {
       const own = around.connections.filter(({ of }) => of === from);
       if (own.length === 0) return "Nothing is connected";
-      return own.some(({ id }) => answers(`${from}.${id}`) !== false) ? undefined : "Not there now";
+      return own.some(({ id }) => answers(`${from}.${id}`) !== false) ? undefined : "Unavailable";
     }
     const source = around.sources.find(({ id }) => id === from);
     return source && answers(source.reader) === false ? "Not there now" : undefined;
@@ -209,11 +209,11 @@ export function Shelf(props: Props) {
         />
         {tools}
       </div>
-      {found.length === 0 && (none ?? <p className={styles.none}>No widget is about that.</p>)}
+      {found.length === 0 && (none ?? <p className={styles.none}>No matching widgets.</p>)}
       <div className={styles.all}>
         {isMissed && <p className={styles.none}>{NO_ADDRESS}</p>}
         {kinds.map((kind) => (
-          <section key={kind} aria-label={kind || "Found"}>
+          <section key={kind} aria-label={kind || "Search results"}>
             {kind && <h3>{kind}</h3>}
             <ul>
               {found

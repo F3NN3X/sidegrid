@@ -91,7 +91,7 @@ function List({ id: of, file, screen, is, only }: Props) {
     const at = shown.indexOf(rule);
     next.current = { rule: (shown[at + 1] ?? shown[at - 1])?.id, part: "open" };
     file.change(removeRule(rule.id));
-    say("The rule is deleted. Ctrl+Z takes it back.");
+    say("Rule deleted. Press Ctrl+Z to undo.");
   };
   const drag = (rule: Rule, event: PointerEvent) => {
     if (event.button !== 0) return;

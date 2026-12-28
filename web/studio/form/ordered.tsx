@@ -146,8 +146,8 @@ export function Ordered(props: Props) {
                 {more?.(item)}
                 {onChange && (
                   <>
-                    {button(-1, `${title} up`, "Up", at === 0, () => move(item, at, -1))}
-                    {button(1, `${title} down`, "Down", at === items.length - 1, () => move(item, at, 1))}
+                    {button(-1, `Move ${title} up`, "Up", at === 0, () => move(item, at, -1))}
+                    {button(1, `Move ${title} down`, "Down", at === items.length - 1, () => move(item, at, 1))}
                     {!areKept && button(0, `${away} ${title}`, away, items.length <= least, () => remove(item, at))}
                   </>
                 )}

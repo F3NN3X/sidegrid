@@ -14,7 +14,7 @@ const PLACES: readonly { value: KeysAt; title: string }[] = [
   { value: "left", title: "Left" },
   { value: "top", title: "Top" },
   { value: "bottom", title: "Bottom" },
-  { value: "none", title: "No keys" },
+  { value: "none", title: "No buttons" },
 ];
 
 /** On which edge the keys of the groups are, or that there are none. */
@@ -61,7 +61,7 @@ export function useKeysNote(edit: Editing, isAll: boolean): ReactNode {
   if (told && (!words || !groupRailOf(edit.screen))) setTold(undefined);
   if (!told || !words) return undefined;
   return (
-    <section data-keys-note data-over={isAll || undefined} className={styles.note} aria-label="Keys of the group">
+    <section data-keys-note data-over={isAll || undefined} className={styles.note} aria-label="Group buttons">
       <Icon name="info" />
       <div>
         <p>{words}</p>
@@ -71,7 +71,7 @@ export function useKeysNote(edit: Editing, isAll: boolean): ReactNode {
             : `The keys to switch between its pages are ${at ? ON[at] : "on the page"}.${at === told.came ? told.why : ""}`}
         </p>
         {shared && <p>{shared}</p>}
-        <KeysPlace edit={edit} label="Where the keys of the group are" />
+        <KeysPlace edit={edit} label="Button position" />
       </div>
       <Button kind="bare" icon="close" tip="Close" onClick={() => setTold(undefined)} />
     </section>

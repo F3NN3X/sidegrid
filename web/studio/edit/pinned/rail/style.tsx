@@ -23,8 +23,8 @@ const MARKS = [
   THEME,
   { value: "filled", title: "Filled" },
   { value: "outlined", title: "Outlined" },
-  { value: "line", title: "A line at its side" },
-  { value: "color", title: "Only by its colour" },
+  { value: "line", title: "Side indicator" },
+  { value: "color", title: "Colour only" },
 ];
 const SPACES = [
   THEME,
@@ -37,7 +37,7 @@ const STANDS = [
   { value: "start", title: "At the start" },
   { value: "middle", title: "In the middle" },
   { value: "end", title: "At the end" },
-  { value: "spread", title: "Spread over the rail" },
+  { value: "spread", title: "Space evenly" },
 ];
 const CORNERS = [THEME, { value: "own", title: "Your own" }, { value: "pill", title: "As round as can be" }];
 /** The most of a corner, and what one begins with, in px. */
@@ -129,9 +129,9 @@ export function RailLook({ edit, item }: { edit: Editing; item: Pinned }) {
   const hasNames = rail.some((one) => "labels" in one && one.labels);
   const hasSpace = rail.some((one) => "space" in one);
   return (
-    <Group title="How it looks" help="pinned/how-a-rail-looks">
+    <Group title="Appearance" help="pinned/how-a-rail-looks">
       <Pictures
-        label="Ready looks"
+        label="Presets"
         name={`mine/${edit.id}`}
         options={looks}
         value={wornLook(item)}
@@ -140,16 +140,11 @@ export function RailLook({ edit, item }: { edit: Editing; item: Pinned }) {
       />
       {choice("icons", "Icons", SIZES)}
       {choice("names", "Names", SIZES, hasNames ? undefined : "No key shows its name now.")}
-      {choice("current", "Shown page", MARKS)}
-      {choice("gap", "Between the keys", SPACES)}
-      {choice(
-        "stand",
-        "Where the keys stand",
-        STANDS,
-        hasSpace ? "The space on this rail says where they stand." : undefined,
-      )}
-      {corners("corners", "Corners of the rail", "How round", worn ? takes(worn.whole, item.surface).corners : true)}
-      {corners("keyCorners", "Corners of the keys", "How round they are", worn ? takesOnKeys(worn.whole) : true)}
+      {choice("current", "Current page", MARKS)}
+      {choice("gap", "Button spacing", SPACES)}
+      {choice("stand", "Button alignment", STANDS, hasSpace ? "The spacer controls alignment." : undefined)}
+      {corners("corners", "Rail corners", "How round", worn ? takes(worn.whole, item.surface).corners : true)}
+      {corners("keyCorners", "Button corners", "Corner radius", worn ? takesOnKeys(worn.whole) : true)}
     </Group>
   );
 }

@@ -64,21 +64,22 @@ export function Connection({ edit, card, widget, setCard }: Props) {
     <Line label="Connections" isTall>
       <div className={styles.parts}>
         <Tick checked={connections === "all"} onChange={({ target }) => setAll(target.checked)}>
-          All, later ones too
+          All, including future widgets
         </Tick>
-        {[...all, ...gone.map((id) => ({ id, name: isEditor ? id : `${id} isn't there any more` }))].map(
-          ({ id, name }) => (
-            <Tick
-              key={id}
-              checked={chosen.includes(id)}
-              // One of them has to stay.
-              disabled={chosen.length === 1 && chosen[0] === id}
-              onChange={({ target }) => tick(id, target.checked)}
-            >
-              {name}
-            </Tick>
-          ),
-        )}
+        {[
+          ...all,
+          ...gone.map((id) => ({ id, name: isEditor ? id : `${id} unavailable. Choose another connection.` })),
+        ].map(({ id, name }) => (
+          <Tick
+            key={id}
+            checked={chosen.includes(id)}
+            // One of them has to stay.
+            disabled={chosen.length === 1 && chosen[0] === id}
+            onChange={({ target }) => tick(id, target.checked)}
+          >
+            {name}
+          </Tick>
+        ))}
       </div>
     </Line>
   );

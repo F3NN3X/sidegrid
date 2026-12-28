@@ -1,31 +1,31 @@
 {
   "format": 1,
   "title": "Sound",
-  "about": "Sound outputs, microphones and apps with a volume, and how loud it is.",
+  "about": "Volume and sound levels for outputs, microphones and apps.",
   "values": {
     "audio.spectrum": {
-      "label": "Sound by pitch, of the output that plays",
+      "label": "Active output spectrum",
       "type": "series"
     },
     "audio.pitch.*": {
-      "label": "Sound by pitch of one output, by its id",
+      "label": "Output spectrum by ID",
       "type": "series"
     },
     "audio.microphone.*": {
-      "label": "A microphone's sound in 32 pitches, up to 20 times a second",
+      "label": "Microphone spectrum in 32 frequency bands, updated up to 20 times per second",
       "type": "series",
       "private": true
     },
     "audio.soloed": {
-      "label": "What sounds alone, by its id",
+      "label": "Solo audio source ID",
       "type": "id"
     },
     "audio.silenced": {
-      "label": "How many are muted by a solo",
+      "label": "Sources muted by solo",
       "format": "int"
     },
     "audio.id": {
-      "label": "Output in use, as in the list of them",
+      "label": "Active output list entry",
       "type": "id"
     },
     "audio.device": {
@@ -147,7 +147,7 @@
       }
     },
     "audio.channels": {
-      "label": "Everything with a volume",
+      "label": "All volume controls",
       "type": "list",
       "key": "id",
       "fields": {
@@ -254,6 +254,6 @@
         "channel": { "type": "text", "required": true }
       }
     },
-    "audio.settings": { "title": "Open Windows' sound settings" }
+    "audio.settings": { "title": "Open Windows sound settings" }
   }
 }

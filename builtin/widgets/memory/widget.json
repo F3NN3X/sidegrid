@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Memory",
-  "about": "How full the memory is, with a graph and the page file.",
+  "about": "Memory usage, history and page file activity.",
   "icon": "memory",
   "size": { "min": { "width": 170, "height": 110 }, "usual": { "width": 380, "height": 240 } },
   "needs": "mem.total",

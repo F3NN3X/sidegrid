@@ -146,7 +146,7 @@ pub async fn passed_on(shared: Arc<Shared>, caller: Caller, key: &str) -> Answer
         (Media::Stream(says, stream, most), of) => (says, stream, most, of),
     };
     let place = Place::take(of.connection(), &caller).ok_or_else(|| {
-        let say = "There are as many streams open as there can be.";
+        let say = "Stream limit reached. Close unused streams.";
         Wrong::new(StatusCode::SERVICE_UNAVAILABLE, "streams", say)
     })?;
     let says = HeaderValue::from_str(&says).map_err(|_| Wrong::missing())?;

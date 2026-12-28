@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Music",
-  "about": "What is playing, in whatever app plays it.",
+  "about": "Track and playback status from the active media app.",
   "values": {
     "media.title": {
       "label": "Track title",
@@ -24,7 +24,7 @@
       "type": "picture"
     },
     "media.tint": {
-      "label": "Colour of the cover",
+      "label": "Cover colour",
       "type": "color"
     },
     "media.playing": {
@@ -37,7 +37,7 @@
       "format": "time"
     },
     "media.position": {
-      "label": "Place in the track",
+      "label": "Playback position",
       "unit": "s",
       "min": 0,
       "max": "media.length",
@@ -55,7 +55,7 @@
       "title": "Previous track"
     },
     "media.seek": {
-      "title": "Go to a place in the track",
+      "title": "Seek to position",
       "with": {
         "value": { "type": "number", "required": true }
       }

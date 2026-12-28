@@ -22,7 +22,7 @@ type App = State<Arc<Shared>>;
 
 /// How long whoever tries something or searches waits at most.
 const PATIENCE: Duration = Duration::from_secs(25);
-const LATE: &str = "It didn't answer in time.";
+const LATE: &str = "Request timed out. Check the connection and retry.";
 /// When InfoPanel 2 gets another key. The old one can't revoke itself, and who it was made by is forgotten.
 const REPLACED: &str = "Saved. The key that Sidegrid had before stays in InfoPanel until it is removed there, in its editor.";
 const DONE: &str = "You can close this page and go back to Sidegrid.";
@@ -34,11 +34,11 @@ impl From<Not> for Wrong {
             Not::Files(why) => why.into(),
             Not::Missing => Self::missing(),
             Not::One => {
-                let say = "This is connected already. Change that one.";
+                let say = "Already connected. Edit the existing connection.";
                 no(StatusCode::CONFLICT, "one", say)
             }
             Not::Most => {
-                let say = "There are as many connections as there can be.";
+                let say = "Connection limit reached. Remove one before adding another.";
                 no(StatusCode::CONFLICT, "most", say)
             }
             Not::Typed(say) => no(StatusCode::UNPROCESSABLE_ENTITY, "typed", &say),
@@ -222,7 +222,7 @@ pub async fn done(State(shared): App, ConnectInfo(from): ConnectInfo<SocketAddr>
     let (status, title, say) = match shared.values.saved.told_browser() {
         None => (StatusCode::OK, "Sidegrid", DONE.to_string()),
         Some(Ok(())) => (StatusCode::OK, "You are signed in", DONE.to_string()),
-        Some(Err(why)) => (StatusCode::BAD_REQUEST, "The sign-in didn't work", why),
+        Some(Err(why)) => (StatusCode::BAD_REQUEST, "Sign-in failed", why),
     };
     // Each of these is a sentence of our own: nothing of what came is in it.
     let page = format!(
@@ -246,7 +246,9 @@ pub async fn attempt(State(shared): App, body: Bytes) -> Answer {
     let done = timeout(PATIENCE, sidegrid_sources::attempt(&source, &connection)).await;
     let done = done.unwrap_or_else(|_| Err(LATE.into()));
     let ok = done.is_ok();
-    let say = done.err().unwrap_or_else(|| "It works.".into());
+    let say = done
+        .err()
+        .unwrap_or_else(|| "Connection successful.".into());
     Ok(json(StatusCode::OK, &value!({ "ok": ok, "say": say })))
 }
 

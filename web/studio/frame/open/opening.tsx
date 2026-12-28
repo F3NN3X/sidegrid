@@ -44,7 +44,7 @@ export default function Opening({ file, more, onClose }: Props) {
       >
         <p className={styles.about}>{about}</p>
         {kind === "unread" ? (
-          <Note kind="alert">It can't be read. If it is a folder, open the files in it.</Note>
+          <Note kind="alert">Can't read this file. If you selected a folder, open the files inside it.</Note>
         ) : (
           <Why said={TOO_LARGE} />
         )}
@@ -93,7 +93,7 @@ function OfLibrary({ file, about, word, onClose }: OneProps) {
       });
       if (answer.ok) {
         const { name, had } = (await answer.json()) as WireAddedFile;
-        say(had ? `It was in your library already, as ${name}.` : `It is in your library, as ${name}.`);
+        say(had ? `Already in your library as ${name}.` : `Added to your library as ${name}.`);
         return onClose();
       }
       setSaid(await whyNot(answer));

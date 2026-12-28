@@ -62,13 +62,13 @@ type About = NonNullable<State<unknown>["said"]>["about"];
 type Trouble = { is: Is; why?: string };
 
 const SAY: Record<About, string> = {
-  changed: "This was changed somewhere else, and you see it as it is now.",
-  left: "Something was changed somewhere else in the meantime, so it stays as it is.",
-  moved: "The place of what came back was taken, so it lies where there is room, or over the page.",
-  dropped: "What you changed was taken away somewhere else, so your change to it is gone.",
-  old: "There is unsaved work on this from before. It is not put back by itself, because it can be out of date.",
+  changed: "Updated elsewhere. You're viewing the latest version.",
+  left: "Another edit took priority. Your change wasn't applied.",
+  moved: "The original position was taken. Check the restored item's position and move it if needed.",
+  dropped: "The item was removed elsewhere. Your edit was lost.",
+  old: "Unsaved changes found. Review them before restoring because they may be out of date.",
   kept: "Not all of it could be put back: part of this was changed since, by somebody else or by an update of Sidegrid. The unsaved work is kept until you drop it.",
-  copy: "The file was changed by hand while it was saved. That text is kept beside it.",
+  copy: "The file changed during saving. A copy of the manual edits is next to it.",
 };
 
 /** What one change made different. */

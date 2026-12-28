@@ -37,7 +37,7 @@ export function InstalledDetails({ onClose, ...whole }: WholeProps & { onClose: 
         <div className={styles.about} data-beside>
           {more}
         </div>
-        {own.shared && <p>Somebody exported it, or it was a file by itself. No publisher stands behind it.</p>}
+        {own.shared && <p>Shared file. Publisher unverified.</p>}
         <p className={styles.id}>
           Its name is <code>{own.id}</code>
         </p>

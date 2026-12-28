@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Steam library",
-  "about": "How many games you have, how long you played, what you played lately, and the news about it.",
+  "about": "Your games, total playtime, recent activity and news.",
   "icon": "game",
   "size": { "min": { "width": 240, "height": 110 }, "usual": { "width": 500, "height": 290 } },
   "needs": "steam.name",
@@ -23,7 +23,7 @@
       "type": "switch",
       "id": "bars",
       "title": "Bars",
-      "hint": "How the games of the last two weeks compare.",
+      "hint": "Compare games played in the last two weeks.",
       "default": false
     }
   ],
@@ -52,7 +52,7 @@
           },
           {
             "stat": "steam.lifetime",
-            "label": "Played in all",
+            "label": "Total playtime",
             "over": true,
             "size": "M",
             "grow": 1,
@@ -76,9 +76,9 @@
         "grow": 1,
         "empty": "Nothing played in the last two weeks",
         "columns": [
-          { "cell": { "text": "{item.name}" }, "head": "Played lately", "grow": 1 },
+          { "cell": { "text": "{item.name}" }, "head": "Recently played", "grow": 1 },
           { "cell": { "text": "{item.two}" }, "head": "Two weeks", "align": "end" },
-          { "cell": { "text": "{item.all}", "style": "label" }, "head": "In all", "align": "end", "drop": 3 }
+          { "cell": { "text": "{item.all}", "style": "label" }, "head": "Total", "align": "end", "drop": 3 }
         ],
         "id": "games",
         "optional": "Played lately",
@@ -102,7 +102,7 @@
         "col": [
           { "text": "No games to show", "size": "M", "lines": 2, "align": "center" },
           {
-            "text": "Steam tells them when everybody may see your game details",
+            "text": "Check your game details privacy settings in Steam",
             "style": "label",
             "lines": 3,
             "align": "center",

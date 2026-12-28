@@ -82,7 +82,7 @@ const placeOf = (list: readonly unknown[], item: unknown, at: number) =>
   same(list[at], item) ? at : list.findIndex((one) => same(one, item));
 
 /** What a change gives when there is nothing left to do it on. Then all of it is left out, and whoever made it is told. */
-export const GONE = Symbol("what was to be changed is gone");
+export const GONE = Symbol("item no longer available");
 export type ListChange = (list: readonly unknown[]) => unknown[] | typeof GONE;
 
 export const changeItem =

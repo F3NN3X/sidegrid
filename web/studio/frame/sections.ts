@@ -34,14 +34,14 @@ export const SECTIONS: readonly [Section, ...Section[]] = [
   {
     id: "screens",
     title: "Screens",
-    also: "displays touch touchscreen",
+    also: "displays monitors pair devices touch touchscreen",
     icon: "screens",
     parts: ["new"],
     load: () => import("../screens/section.tsx"),
   },
   {
     id: "first-run",
-    title: "First start",
+    title: "Initial setup",
     icon: "screens",
     of: "screens",
     isAlone: true,

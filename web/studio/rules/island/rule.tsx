@@ -58,7 +58,7 @@ export function RuleEditor({ rule, name, onRule, onLooked }: RuleProps) {
       </Line>
       <When {...{ rule, onRule }} />
       <Show {...{ rule, onRule }} />
-      <Line isWide label="Icon before it">
+      <Line isWide label="Leading icon">
         <IconChoice
           value={icon ?? ""}
           none="None"
@@ -72,8 +72,8 @@ export function RuleEditor({ rule, name, onRule, onLooked }: RuleProps) {
         />
       </Line>
       <Line
-        label="Shown for, in seconds"
-        hint={isShort ? "It is over at once, so it has to say how long." : "Left empty: as long as it is so."}
+        label="Duration (seconds)"
+        hint={isShort ? "Enter a duration for this instant event." : "Leave blank to show while the condition holds."}
         onReset={seconds === undefined || isShort ? undefined : () => onRule(setSeconds(undefined))}
       >
         <NumberField
@@ -84,21 +84,21 @@ export function RuleEditor({ rule, name, onRule, onLooked }: RuleProps) {
           onValue={(next) => onRule(setSeconds(next), { as: "seconds" })}
         />
       </Line>
-      <Fold id="island.open" title="What it looks like when it is open">
+      <Fold id="island.open" title="Expanded view">
         <Suspense>
           <OpenFields {...{ rule, name, onRule, onLooked }} />
         </Suspense>
       </Fold>
       <Fold
         id="island.does"
-        title="What a touch does, and waiting"
+        title="Touch actions and timing"
         changed={[tap, hold, isShort ? undefined : rule.for].filter((one) => one !== undefined).length}
       >
-        <Does {...{ rule, onRule }} on="tap" label={open ? "On a tap while it is open" : "On a tap"} />
-        <Does {...{ rule, onRule }} on="hold" label="When a finger stays on it" />
+        <Does {...{ rule, onRule }} on="tap" label={open ? "Tap when expanded" : "On a tap"} />
+        <Does {...{ rule, onRule }} on="hold" label="On hold" />
         {(!isShort || rule.for !== undefined) && (
           <Line
-            label="Only once it has been so for, in seconds"
+            label="Condition duration (seconds)"
             onReset={rule.for === undefined ? undefined : () => onRule((now) => put(now, "for", undefined))}
           >
             <NumberField
@@ -152,7 +152,7 @@ function Show({ rule: { show }, onRule }: Part) {
   const { names } = useFormAround();
   const set = (next: string, how?: How) => onRule((now) => ({ ...now, show: next }), how);
   return (
-    <Line isTall label="It says">
+    <Line isTall label="Message">
       <div className={styles.fields}>
         <Draft
           value={show}

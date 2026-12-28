@@ -42,7 +42,7 @@ export function Where({ own, isPaired, isOpen, file, seen, takeover, instead, on
   const kept = isGoing || (!isWindow && going && !seen.panels) ? going?.panel : undefined;
   const panel = kept ?? (isWindow || isGoing ? undefined : panelOf(own.id, seen));
   return (
-    <Group title="Where it is" help="displays">
+    <Group title="Location" help="displays">
       {panel && (
         <ShownByNote
           panel={panel}
@@ -53,7 +53,7 @@ export function Where({ own, isPaired, isOpen, file, seen, takeover, instead, on
           onTake={() => take(own.id, panel)}
         />
       )}
-      {isGoing && !panel && <Note kind="status">Sidegrid opens its window. One moment…</Note>}
+      {isGoing && !panel && <Note kind="status">Opening display window…</Note>}
       {!isGoing && isWindow && (
         <>
           <OnWhich own={own} all={file.state().doc?.displays ?? []} isAsked={instead !== undefined} />

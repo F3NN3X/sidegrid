@@ -68,7 +68,7 @@ pub async fn code() -> Result<Code, String> {
         && code.code.chars().all(is_code)
         && is_own(&code.page)
         && code.lasts > 0;
-    let no = || "Twitch gives out no code right now. Try again later.".to_string();
+    let no = || "Can't get a Twitch code. Try again later.".to_string();
     is_good.then_some(code).ok_or_else(no)
 }
 
@@ -88,7 +88,7 @@ pub async fn asked(code: &Code) -> Asked {
     let answer = said.json();
     if said.status == 200 {
         let done = tokens(&answer, None).map(Asked::Done);
-        return done.unwrap_or(Asked::Over("Twitch's answer can't be used. Sign in again."));
+        return done.unwrap_or(Asked::Over("Unexpected Twitch response. Sign in again."));
     }
     let why = [text(&answer, "message"), text(&answer, "error")].join(" ");
     let has = |part: &str| why.to_ascii_lowercase().contains(part);
@@ -97,11 +97,11 @@ pub async fn asked(code: &Code) -> Asked {
     } else if has("slow_down") {
         Asked::Slower
     } else if has("access_denied") {
-        Asked::Over("You said no on Twitch's page.")
+        Asked::Over("Twitch sign-in cancelled. Sign in again to connect.")
     } else if has("expired") || has("invalid device code") {
-        Asked::Over("The code ran out. Sign in again.")
+        Asked::Over("Code expired. Sign in again.")
     } else {
-        Asked::Over("Twitch didn't take the sign-in. Try again.")
+        Asked::Over("Twitch sign-in failed. Try again.")
     }
 }
 

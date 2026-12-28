@@ -11,17 +11,17 @@ import { type Way, waysOf, withWay } from "./changes.ts";
 
 const NOTHING = "Nothing.";
 const WAYS: readonly { way: Way; label: string; none?: string }[] = [
-  { way: ["two", "up"], label: "Two fingers swipe up" },
-  { way: ["two", "down"], label: "Two fingers swipe down" },
+  { way: ["two", "up"], label: "Two-finger swipe up" },
+  { way: ["two", "down"], label: "Two-finger swipe down" },
   {
     way: ["three", "tap"],
-    label: "Three fingers tap",
-    none: "Shows at the bottom how touches are read, and hides it again.",
+    label: "Three-finger tap",
+    none: "Show or hide touch details at the bottom of the display.",
   },
-  { way: ["three", "left"], label: "Three fingers swipe to the left" },
-  { way: ["three", "right"], label: "Three fingers swipe to the right" },
-  { way: ["three", "up"], label: "Three fingers swipe up" },
-  { way: ["three", "down"], label: "Three fingers swipe down" },
+  { way: ["three", "left"], label: "Three-finger swipe left" },
+  { way: ["three", "right"], label: "Three-finger swipe right" },
+  { way: ["three", "up"], label: "Three-finger swipe up" },
+  { way: ["three", "down"], label: "Three-finger swipe down" },
 ];
 
 /** They are on no card, and on no screen of their own. */
@@ -76,7 +76,7 @@ function Ways({ own, file, pages }: Props) {
       ))}
       {!press && JSON.stringify(gestures ?? {}).includes('"deck.press"') && (
         <Note>
-          <p>This display may not press Stream Deck keys yet. Turn that on under What a touch on it may do.</p>
+          <p>Enable Press Stream Deck keys under Touch permissions for this display.</p>
         </Note>
       )}
     </FormProvider>
@@ -87,7 +87,7 @@ export function GesturesOf(props: Props) {
   return (
     <Fold
       id="display.gestures"
-      title="What several fingers do"
+      title="Multi-finger gestures"
       help="displays/several-fingers"
       changed={Object.keys(waysOf(props.own.gestures)).length}
     >

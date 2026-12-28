@@ -13,11 +13,11 @@ function News({ from, onClose }: { from: string; onClose: () => void }) {
   useEffect(() => {
     import("../../../../CHANGELOG.md?raw").then(
       ({ default: all }) => setText(newsSince(all, from)),
-      () => setText("It can't be read now. Settings has it too, under About."),
+      () => setText("Can't load release notes. Try Settings › About."),
     );
   }, [from]);
   return (
-    <Dialog title="What is new" onClose={onClose}>
+    <Dialog title="What's new" onClose={onClose}>
       {text && <Written text={text} />}
     </Dialog>
   );
@@ -56,8 +56,8 @@ export function UpdateCard({ isAfterOnly }: { isAfterOnly?: boolean }) {
           </p>
         ) : (
           <p>
-            <b>Sidegrid wasn't updated</b> to version {after.to}. The installer {after.why ? "didn't start" : "stopped"}
-            {after.why && `: ${after.why}`}. This is version {version}, as it was.
+            <b>Update to {after.to} failed.</b> The installer {after.why ? "didn't start" : "stopped"}
+            {after.why && ` · ${after.why}`}. Sidegrid is still on {version}. Retry in Settings › Updates.
           </p>
         )}
         <Buttons>
@@ -79,9 +79,9 @@ export function UpdateCard({ isAfterOnly }: { isAfterOnly?: boolean }) {
     );
   if (!found || found.later || isAfterOnly) return null;
   return (
-    <Corner label="An update">
+    <Corner label="Update available">
       <p>
-        <b>Version {found.version} is here.</b> You have {version}.
+        <b>Version {found.version} is available.</b> Installed version {version}.
       </p>
       <Buttons>
         <Button kind="bare" onClick={later}>

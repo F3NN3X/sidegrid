@@ -57,8 +57,7 @@ const LONGEST_LINE: usize = 300;
 /// What a source stops with when what it reads isn't on this PC, or doesn't run.
 const NOT_THERE: [&str; 2] = ["not-found", "not-running"];
 
-const FULL_OF_ROWS: &str =
-    "There are more rows in lists than can have a history, so some have none.";
+const FULL_OF_ROWS: &str = "History row limit reached. Some rows have no history.";
 const FULL: &str = "There are more values than Sidegrid can hold, so the newest are left out.";
 
 /// Whose limits are asked for directly.

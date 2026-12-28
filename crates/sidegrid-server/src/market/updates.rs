@@ -45,8 +45,8 @@ pub fn waits() -> (Duration, Duration) {
 /// doesn't go in.
 const DAY: u64 = 24 * 60 * 60 * 1000;
 
-const ASKS: &str = "It asks for something first, so it waits for your yes.";
-const CHANGED: &str = "Its files were changed here, so it isn't updated by itself.";
+const ASKS: &str = "Update paused. Review the new permissions.";
+const CHANGED: &str = "Automatic updates paused because local files changed.";
 
 /// Why a newer version isn't in.
 #[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -349,11 +349,11 @@ fn standing<'a>(
 ) -> Option<Standing<'a>> {
     match here.word {
         Word::Nobodys => {
-            let say = "Themely hasn't signed it as it is here, so it doesn't update by itself.";
+            let say = "Installed files don't match the signed release. Automatic updates paused.";
             return Some(("own", None, say.into()));
         }
         Word::Unread | Word::Damaged => {
-            let say = "What Themely said of it can't be read, so it doesn't update by itself.";
+            let say = "Can't verify Themely's package details. Automatic updates paused.";
             return Some(("failed", None, say.into()));
         }
         Word::Theirs(_) => {}
@@ -361,7 +361,7 @@ fn standing<'a>(
     Some(match newest(seen?, &here.id, &here.own) {
         Newest::Here => ("newest", None, String::new()),
         Newest::Gone => {
-            let say = "Themely doesn't have it any more, so nothing newer comes.";
+            let say = "Removed from Themely. Updates unavailable.";
             ("gone", None, say.into())
         }
         Newest::Later(version) => {
@@ -487,7 +487,7 @@ impl Shop {
             Ok(true) => self.bring(packages, &seen, (listed, version)).await,
             Ok(false) => Ok(Updated::Changed),
             Err(Use::Later) => {
-                let say = "Another program holds its files. It is tried again at the next look.";
+                let say = "Files in use. Retrying at the next update check.";
                 Err(Not::Say(say.into()))
             }
             // It is gone.

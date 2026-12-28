@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Timer",
-  "about": "A timer to start with a touch, and focus rounds with breaks between them.",
+  "about": "Tap to start a countdown or alternating focus and break sessions.",
   "icon": "timer",
   "size": {
     "min": {
@@ -20,7 +20,7 @@
       "type": "list",
       "id": "times",
       "title": "Keys",
-      "hint": "A key for each time.",
+      "hint": "One button per duration.",
       "max": 8,
       "fields": [
         {
@@ -49,13 +49,13 @@
       "type": "switch",
       "id": "focus",
       "title": "Focus rounds",
-      "hint": "A key that starts focus and break in turn, until you stop it.",
+      "hint": "Alternate focus and break periods until stopped.",
       "default": false
     },
     {
       "type": "number",
       "id": "work",
-      "title": "Minutes of focus",
+      "title": "Focus (minutes)",
       "min": 5,
       "max": 90,
       "step": 5,
@@ -65,7 +65,7 @@
     {
       "type": "number",
       "id": "rest",
-      "title": "Minutes of break",
+      "title": "Break (minutes)",
       "min": 1,
       "max": 30,
       "step": 1,
@@ -75,8 +75,8 @@
     {
       "type": "switch",
       "id": "ends",
-      "title": "When it ends",
-      "hint": "The time of day, beside what it counts.",
+      "title": "End time",
+      "hint": "Show the end time beside the countdown.",
       "default": false
     }
   ],
@@ -173,7 +173,7 @@
               }
             ],
             "id": "says",
-            "optional": "What it counts",
+            "optional": "Countdown",
             "drop": 2
           },
           {

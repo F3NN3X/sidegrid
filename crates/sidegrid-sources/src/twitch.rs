@@ -16,7 +16,7 @@ const EVERY: Duration = Duration::from_secs(30);
 /// How often it is looked whether a page shows it.
 const LOOK: Duration = Duration::from_secs(1);
 /// What a connection says while no page shows it.
-pub(crate) const NOT_SHOWN: &str = "Signed in. It is read while a page shows it.";
+pub(crate) const NOT_SHOWN: &str = "Signed in. Data loads when a page uses it.";
 
 /// When the stream that is on began, in milliseconds since 1970. None: none is, or it isn't known.
 pub(crate) type Began = Arc<watch::Sender<Option<i64>>>;

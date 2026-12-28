@@ -1,6 +1,6 @@
 # The Marketplace
 
-A package brings widgets, themes, screens or a new data source that somebody else made. Most are on Themely, a shop for them, and [Marketplace](studio:marketplace) shows what is there. One can also be a file that ends in `.sidegrid`: see [Packages of your own](own-packages.md), which also says how to share what you made.
+Packages add widgets, themes, screens or data sources. Browse Themely packages in [Marketplace](studio:marketplace) or open a `.sidegrid` file. See [Create and share packages](own-packages.md).
 
 ![The Marketplace with its packages as tiles, and on the right one that is chosen, with Install and what it does.](pictures/marketplace.png)
 
@@ -12,7 +12,7 @@ A package brings widgets, themes, screens or a new data source that somebody els
 
 **Recommended** has first what you have and can update, and then what was downloaded most. The other orders are beside the search.
 
-Pictures, stars, prices and descriptions are what Themely shows. What may be installed is decided by what Themely signed. Sidegrid asks Themely for the whole list, which says nothing of what you have. Themely hears which package it is when you look at its pictures, when one is tried, installed or updated, and when Sidegrid asks to have one signed again.
+Themely supplies pictures, ratings, prices and descriptions. Signatures determine which releases Sidegrid can install. Checking the catalogue doesn't disclose installed packages. Viewing pictures, previewing, installing, updating or requesting a new signature identifies the package to Themely.
 
 A package that costs something says its price. See [Buy one](#buy-one).
 
@@ -36,11 +36,11 @@ What was withdrawn on Themely is in none of the lists. Without a network they ar
 
 A free theme, or a free widget, can be seen in the studio before you install it.
 
-1. Choose it, and press **Try it**. Sidegrid gets it from Themely and checks it. When that takes long, **Cancel** ends it.
-2. A theme is on the page you had open last. When you chose a background of your own, untick **Keep my background** to see the theme's. It starts unticked when the theme's text can't be read on that colour. A widget is on a card alone, with **Example values** or **Values of now**. When there are several in the package, choose which one you see.
-3. Press **Keep it** to install it: the usual question comes first. **Back** ends it, and nothing of it stays.
+1. Choose a package and select **Preview**. Sidegrid downloads and checks it. Select **Cancel** to stop.
+2. Themes preview on your last open page. Clear **Keep my background** to see the theme background. Sidegrid clears it automatically if the text would be hard to read. Widget previews show one card with sample or **Live data**. Choose a widget if the package includes several.
+3. **Install…** opens the confirmation. **Back** ends the preview without installing.
 
-What you try isn't installed. No display shows it, and it is on none of your screens. It is gone when you leave, when you try another one, when Sidegrid is started again, and after a day.
+A preview affects only Studio. It ends when you leave, preview another package, restart Sidegrid or reach the one-day limit.
 
 There is no **Try it** beside a package that costs something, brings a data source, shows a web page or needs another package.
 
@@ -52,7 +52,7 @@ There is no **Try it** beside a package that costs something, brings a data sour
 
 A package from a file asks too: see [From a file or a folder](own-packages.md#from-a-file-or-a-folder).
 
-It asks because a package can run small programs of its own and reach a service. Each program is shut in, and reaches only what is listed there. Themely signs the packages that it has looked at, and the question says so. Where it says **Asks with POST**, the package sends the server a question, and its maker says that this changes nothing there.
+Review the scripts and services listed before installation. Scripts run in isolation with the listed access. A Themely signature identifies reviewed packages. For POST requests, the author says the request leaves server data unchanged.
 
 A theme with moving parts may contain flashing, and Sidegrid says so before you install it.
 
@@ -74,7 +74,7 @@ What you bought says **Bought** in the list, also on another PC where you are si
 - When Themely can't be reached, what is installed goes on too. A new purchase shows once it can be reached again.
 - When you have downloaded a package as often as Themely allows for one purchase, Sidegrid says so. What is installed goes on.
 
-The sign-in stays on this PC, sealed by Windows. It is in no backup, and is sent to Themely only: when Sidegrid asks what you bought, like and downloaded, when you install something, and when Themely wants it for an update. To sign out, open your account and press **Sign out**. Sidegrid forgets it at once. To take it back on Themely as well, open Account settings, Security, Connected apps there.
+Windows protects your local sign-in details. Backups exclude them. Sidegrid sends them only to Themely to check purchases, favourites and downloads, install packages or authorise updates. **Sign out** removes local access immediately. To revoke access on Themely too, open Account settings › Security › Connected apps.
 
 ## Its screens
 
@@ -82,7 +82,7 @@ Choose the package under [Installed](studio:marketplace/installed), and press **
 
 When you have several connections of a kind, and several pages show one, tick **Choose it for each page** to have another one on each.
 
-When the screen brings alerts, tick **Add its alerts to mine too** if you want them. Under it stands of each whether it comes on this screen or on all of yours, and whether it shows notifications of Windows. One that does is always added switched off, and so is one that needs a connection you don't have. With another connection on each page, an alert is about the one of the page it opens or of the cards it lights up. When neither tells, it is switched off too, and Sidegrid says so. You find them under [Rules › Alerts](studio:rules/alerts).
+Review which screens each included alert affects before adding it. Windows notification alerts and alerts missing a connection start disabled. If pages use different connections, Sidegrid uses the target page or highlighted cards to identify the connection. If it cannot, the alert starts disabled. Review these in [Rules › Alerts](studio:rules/alerts).
 
 ## What is installed
 
@@ -96,30 +96,30 @@ In Grid and List, choose a package to see what it may do, what it needs and what
 
 Search looks through names, publishers and what is in a package. Beside **All** are the kinds, with how many there are of each. The arrow keys go from the search to the packages.
 
-**Look at these first** has those that wait for you or aren't used: an update that asks first, one that Themely took back, one whose files were changed, or one that lacks another package. Under **Shared files** are those that somebody exported, or that were a file by themselves.
+**Needs attention** lists updates awaiting approval, withdrawn releases, changed files and missing dependencies. **Shared files** lists exported and standalone files.
 
 Under what is in a package stands its licence, and whose fonts and pictures are in it when its maker names them.
 
 ## A newer one
 
-Packages from Themely update by themselves. While one is installed, Sidegrid looks two minutes after it starts, and then every six hours. Without one it asks Themely only when you use the Marketplace or open a package's file. A newer version goes in when it does nothing more than the one you have, and your displays show the old one until the new one is there. **What was updated** under [Installed](studio:marketplace/installed) lists them.
+With a Themely package installed, Sidegrid checks two minutes after startup and every six hours. Otherwise it checks when you use Marketplace or open a package file. Automatic updates apply only if no extra permissions are needed. Displays use the old version until installation finishes. See **Update history** under [Installed](studio:marketplace/installed).
 
 A version that does more waits for you, and [Marketplace](studio:marketplace) has a number on its icon. Choose the package under [Installed](studio:marketplace/installed), press **Update to**, read what is new, and press **Update**.
 
 What you bought updates by itself too while you are signed in. When you aren't, or your sign-in ran out, it says **Sign in to update**. One that this account hasn't bought, or that you were paid back for, stays as it is.
 
-- **Look now** looks at once.
+- Select **Check now** to check for package updates.
 - **Everything is up to date** stands there only when Themely could be asked about each one. When some packages aren't from Themely, it says **Everything from Themely is up to date**.
 - When one couldn't be updated, it says why. Press **Try again**. Sidegrid tries again by itself too, and after a day it counts in the number on the icon.
-- Switch **Update by themselves** off when you would rather press **Update to** yourself. Sidegrid goes on asking Themely what was taken back.
+- Turn off **Update automatically** to approve each update yourself. Sidegrid still checks for withdrawn packages.
 
 What you installed from a folder, or changed yourself, is never updated by itself. For one that isn't on Themely, choose it, press **Update from a file**, and choose the newer file.
 
 When the files of an installed package were changed, it isn't used until you choose it, press **Look at it** and say yes.
 
-## One that was taken back
+## Withdrawn releases
 
-Themely can take a version back, such as when it did harm. Sidegrid then stops using it: its data source stops, and a display says so where its widgets, theme or screen were. The package says **Taken back by Themely**, and why. The number on the icon of [Marketplace](studio:marketplace) turns red, and [Installed](studio:marketplace/installed) says how many Themely stopped. It stays so without a network and after a restart. When Themely has a newer one, that takes its place or is offered.
+When Themely withdraws a release, Sidegrid disables its data source and marks affected content on displays. Check the red Marketplace badge, [Installed](studio:marketplace/installed) and the package details for the reason. The release stays disabled offline and after restart. Sidegrid offers or installs a replacement when available.
 
 **Themely doesn't vouch for it any more** means that the key it was signed with doesn't count now. Sidegrid asks Themely for the same version signed again, and uses it as soon as it has that.
 
@@ -127,6 +127,6 @@ What you made yourself or installed from a folder isn't touched by this. What yo
 
 ## Take one away
 
-Choose it under [Installed](studio:marketplace/installed), press **Remove**, and then **Remove** again. What uses it keeps its settings, and is empty until the package is installed again. Tick **Also remove what it kept, and its connections with their keys** to take those too. When something of it stayed and you install it again, choose **Keep it** or **Delete it** for what is here from before. **What uses it** lists what will be empty.
+Under [Installed](studio:marketplace/installed), check **Used in**. Affected items keep their settings but appear blank until you reinstall. Choose **Remove** and confirm. **Also delete package data, connections and saved keys** permanently removes that data. When reinstalling, choose **Keep data** or **Delete data** for any remaining data.
 
 To make one widget yourself, see [A widget of your own](own-widgets.md).

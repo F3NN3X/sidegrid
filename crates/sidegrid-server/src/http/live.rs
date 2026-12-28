@@ -68,7 +68,7 @@ pub fn goes_on(said: impl Stream<Item = Result<Vec<u8>, Infallible>> + Send + 's
 }
 
 pub fn too_many(most: usize) -> Wrong {
-    let say = format!("There are {most} live connections, and there can't be more.");
+    let say = format!("Limit of {most} active connections reached. Disconnect one first.");
     Wrong::new(StatusCode::SERVICE_UNAVAILABLE, "full-house", say)
 }
 
@@ -118,7 +118,7 @@ pub async fn live(
     }
     if !shared.displays.still(&caller) {
         // Sent away between the look at its key and here.
-        let say = "This display is not paired.";
+        let say = "Pair this display in Screens first.";
         return Err(Wrong::new(StatusCode::UNAUTHORIZED, "paired", say));
     }
     let said = stream::unfold(feed, |mut feed| async {

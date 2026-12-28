@@ -14,7 +14,7 @@ use zip::ZipArchive;
 pub const LARGEST_DOCUMENT: u64 = 16 * 1024 * 1024;
 /// A text of a backup is told up to here: one from elsewhere can have anything in it.
 const LONGEST: usize = 300;
-const BUSY: &str = "This backup can't be read now.";
+const BUSY: &str = "Can't read this backup. Check file access or choose another.";
 const PACKAGES: &str = "packages";
 /// So many packages of it are told.
 const MOST_PACKAGES: usize = 500;
@@ -122,8 +122,8 @@ pub fn about(json: Option<Vec<u8>>) -> Result<Value, String> {
     let about = about.unwrap_or_default();
     match about.get("format").and_then(Value::as_u64) {
         Some(FORMAT) => Ok(about),
-        Some(_) => Err("This backup is from a newer Sidegrid.".into()),
-        None => Err("This is not a backup of Sidegrid.".into()),
+        Some(_) => Err("Update Sidegrid before restoring this newer backup.".into()),
+        None => Err("Choose a Sidegrid backup file.".into()),
     }
 }
 
@@ -216,7 +216,7 @@ pub fn check(file: &Path) -> Result<(), String> {
         let read = std::io::copy(&mut entry, &mut std::io::sink());
         let read = read.map_err(|_| DAMAGED)?;
         if read > most {
-            return Err("This backup can't be used: it unpacks to more than one can have.".into());
+            return Err("Backup exceeds the extracted size limit. Choose a smaller backup.".into());
         }
         room -= read;
     }

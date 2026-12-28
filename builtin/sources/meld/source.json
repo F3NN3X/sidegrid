@@ -2,7 +2,7 @@
   "format": 1,
   "keep": 12,
   "title": "Meld Studio",
-  "about": "Meld Studio: whether you are on air, with the scenes and the microphone.",
+  "about": "Meld Studio stream status, scenes and microphone controls.",
   "connection": {
     "title": "Meld Studio",
     "address": "yours",
@@ -14,7 +14,7 @@
         "type": "text",
         "id": "mic",
         "title": "Microphone",
-        "hint": "What the microphone's track is called in Meld Studio, to see and switch its mute."
+        "hint": "Enter the microphone track name from Meld Studio to see and control mute status."
       }
     ],
     "setup": [

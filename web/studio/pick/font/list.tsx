@@ -75,7 +75,7 @@ export function Rows({ label, rows, chosen, onChoose, none }: Props) {
             before.current = shown.length;
             setMost(shown.length + SOME);
           }}
-        >{`Show more of the other ${left}`}</Button>
+        >{`Show more (${left} remaining)`}</Button>
       )}
     </div>
   );

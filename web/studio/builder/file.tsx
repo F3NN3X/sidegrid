@@ -158,22 +158,22 @@ function File({ id, label, now, isReadOnly, isWhole, check, over, give, line, he
         look();
       }}
     >
-      Drop what I typed
+      Discard edits
     </Button>
   );
   return (
     <section className={styles.file} aria-label="Its file">
       <div className={styles.head}>
         {head}
-        <small role="status">{isReadOnly ? "Only to read" : isTyped ? "What you typed isn't saved" : ""}</small>
+        <small role="status">{isReadOnly ? "Read-only" : isTyped ? "Unsaved edits" : ""}</small>
         {!isReadOnly && (
           <Button
             kind="main"
             disabled={!isTyped || isBusy}
-            tip={`It becomes one step to undo (${keysOf("save")})`}
+            tip={`Undo these edits together (${keysOf("save")})`}
             onClick={() => void save()}
           >
-            Save the text
+            Save text
           </Button>
         )}
       </div>
@@ -193,11 +193,11 @@ function File({ id, label, now, isReadOnly, isWhole, check, over, give, line, he
             <Note kind="alert">
               <p>
                 {isWhole
-                  ? "The file was changed meanwhile, here or in another window. Yours replaces all of it, with everything that was changed there."
-                  : "The same place was changed meanwhile, here or in another window. Yours replaces only what you changed too. Nothing is saved yet."}
+                  ? "The file changed elsewhere. Saving will replace the entire file, including those changes."
+                  : "This section changed elsewhere. Saving will overwrite those changes."}
               </p>
               <Buttons>
-                <Button onClick={() => void save(true)}>Save mine over it</Button>
+                <Button onClick={() => void save(true)}>Overwrite</Button>
                 {dropIt}
               </Buttons>
             </Note>
@@ -306,7 +306,7 @@ export function FilePane({ work, chosen, whose, onLeave, onSteps }: Props) {
   const head =
     widget.script && isMine ? (
       <Segments
-        label="Which file"
+        label="File"
         options={[
           { value: "widget", title: "widget.json" },
           { value: "script", title: "view.js" },
@@ -328,7 +328,7 @@ export function FilePane({ work, chosen, whose, onLeave, onSteps }: Props) {
     <File
       key={forFile}
       id={forFile}
-      label="The widget's file"
+      label="Widget file"
       {...{ now, check, over, line, head, notes, onLeave }}
       isReadOnly={!isMine}
       give={(base, text, isMineFirst) => {
@@ -356,7 +356,9 @@ function ScriptFile({ work: { name, widget }, id, head, onLeave, onSteps }: Scri
   const check = useCallback(
     async (text: string) => {
       if (new TextEncoder().encode(text).length > LARGEST_SCRIPT)
-        return [{ line: 1, problem: `It is over ${LARGEST_SCRIPT / 1024} KB, so no display reads it` }];
+        return [
+          { line: 1, problem: `Script exceeds ${LARGEST_SCRIPT / 1024} KB. Reduce its size for displays to load it.` },
+        ];
       const mistake = await looker.mistake(text);
       return mistake ? [{ line: mistake.line, problem: mistake.why }] : NO_MISTAKES;
     },
@@ -373,7 +375,7 @@ function ScriptFile({ work: { name, widget }, id, head, onLeave, onSteps }: Scri
         <div className={styles.head}>{head}</div>
         {(state.is === "missing" || trouble) && (
           <div className={styles.notes}>
-            <Note kind="alert">{state.is === "missing" ? "Its folder has no view.js." : trouble}</Note>
+            <Note kind="alert">{state.is === "missing" ? "Missing view.js. Check the widget folder." : trouble}</Note>
           </div>
         )}
       </section>
@@ -381,7 +383,7 @@ function ScriptFile({ work: { name, widget }, id, head, onLeave, onSteps }: Scri
   return (
     <File
       {...{ id, check, over, head, onLeave }}
-      label="The widget's script"
+      label="Widget script"
       now={doc.text}
       isReadOnly={false}
       isWhole
@@ -406,8 +408,8 @@ function ScriptFile({ work: { name, widget }, id, head, onLeave, onSteps }: Scri
 function MayRead({ widget: { reads, settings = [] } }: { widget: Widget }) {
   const { names } = useFormAround();
   return (
-    <section className={styles.may} aria-label="What it may read">
-      <b>It may read</b>
+    <section className={styles.may} aria-label="Read permissions">
+      <b>Allowed data</b>
       <ul>
         {reads?.map((one) => (
           <li key={one}>

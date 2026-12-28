@@ -198,4 +198,4 @@ export function mistakeIn(quickjs: QuickJSWASMModule, source: string): { mistake
 }
 
 export const TOO_SLOW = "it is too slow";
-const BROKEN = "it goes too deep into itself";
+const BROKEN = "recursion limit exceeded";

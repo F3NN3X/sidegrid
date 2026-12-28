@@ -2,9 +2,9 @@
 
 Some values need your yes first, or an address and a key. All of these are under [Data sources](studio:sources).
 
-Each has a card. Those that need something of you come first, then what gives values, then what gives nothing now and needs nothing of you, such as a program that isn't running, and at the end what isn't connected yet. The buttons over them show only those that need you, those that are connected, or those that aren't. Press a card, and its details open on the right. Fill in what it asks, and press **Save**, or **Sign in** where that stands there. **Try** says first whether it answers. **Turn off** stops one for a while, and what you filled in stays. **Show its values** leads to what it brings, **Another one** adds a second of the same kind, and the widgets that show it begin to work. A password or a key goes only to the address you enter it for. It is never shown again, and is in no backup.
+Connections that need attention appear first, followed by those providing data, those with no data and those awaiting setup. Filter the list or select a card for details. Enter the requested information, select **Test** to check the connection, then **Save** or **Sign in**. **Turn off** keeps the settings. Select **Add another** for a second connection. Sidegrid sends credentials only to the specified address and excludes them from backups.
 
-A package from the [Marketplace](studio:marketplace) can bring more kinds. They stand under **Not connected yet** once it is installed. They never go to this PC itself, such as `localhost`. When a server doesn't take the name and the password you gave one of these, Sidegrid tries the same ones again only after half an hour, and then later each time, up to a day, so that the server doesn't lock you out. Corrected ones are tried at once.
+[Marketplace](studio:marketplace) packages add connection types. These cannot connect to this PC through localhost. After a failed sign-in, Sidegrid waits 30 minutes before retrying. Repeated failures extend the delay up to a day to avoid account lockouts. Updated credentials are tried immediately.
 
 Rust Panel and InfoPanel 2 stand at the top, under **Sensors of this PC**. Rust Panel needs nothing on this PC, and on another one only a code: see [Where the sensors come from](values.md#where-the-sensors-come-from).
 
@@ -12,7 +12,7 @@ Rust Panel and InfoPanel 2 stand at the top, under **Sensors of this PC**. Rust 
 
 ## Calendar
 
-Any calendar that gives a private link, such as Google's, Outlook's or iCloud's.
+Connect a calendar using a private iCal link from Google Calendar, Outlook or iCloud.
 
 1. Open the settings of the calendar where you made it.
 2. Copy its private address in iCal format. It ends in .ics most of the time.
@@ -20,11 +20,11 @@ Any calendar that gives a private link, such as Google's, Outlook's or iCloud's.
 
 ## Host to ping
 
-How long hosts of your choice take to answer, such as your router, a server or a website.
+Measure response times for a router, server or website.
 
 ## InfoPanel 2
 
-The sensors of this PC from InfoPanel 2, for who doesn't run Rust Panel. Its editor is by invitation for now, so the way in is a link that it prints when you start it from a terminal. Sidegrid makes itself a key from it that can only read, and forgets the link.
+Connect local sensors without Rust Panel. If you have access to InfoPanel 2, start it from a terminal and paste the link it prints. Sidegrid exchanges the link for a read-only key and discards the link.
 
 1. Quit InfoPanel: right-click its icon beside the clock.
 2. Open Terminal, paste this and press Enter: & "C:\Program Files\InfoPanel\InfoPanel.exe"
@@ -34,7 +34,7 @@ The sensors of this PC from InfoPanel 2, for who doesn't run Rust Panel. Its edi
 
 ## Meld Studio
 
-Meld Studio: whether you are on air, with the scenes and the microphone.
+Meld Studio stream status, scenes and microphone controls.
 
 1. Start Meld Studio on this PC. It needs no password and nothing switched on.
 2. Leave the address as it is.
@@ -42,7 +42,7 @@ Meld Studio: whether you are on air, with the scenes and the microphone.
 
 ## OBS Studio
 
-OBS Studio: whether you are on air, with the scenes and the speed of the stream.
+OBS Studio stream status, scenes and bitrate.
 
 1. In OBS, open Tools and then WebSocket Server Settings.
 2. Turn the server on.
@@ -50,7 +50,7 @@ OBS Studio: whether you are on air, with the scenes and the speed of the stream.
 
 ## Steam
 
-Your profile, your friends, your games and what you play now. A Steam key can't be limited to that. You can take it back at steamcommunity.com/dev/apikey.
+Sidegrid reads your Steam profile, friends and games. Your API key permits more than this. Revoke it at steamcommunity.com/dev/apikey.
 
 1. Open steamcommunity.com/dev/apikey, sign in there and make a key. As the domain you can type localhost.
 2. Copy the key to here.
@@ -58,7 +58,7 @@ Your profile, your friends, your games and what you play now. A Steam key can't 
 
 ## Stream Deck
 
-Adds decks of its own to the Stream Deck app on this PC. You put the keys on them there.
+Creates virtual decks on this PC. Assign keys in the Stream Deck app.
 
 1. Start the Stream Deck app, and save this.
 2. Add a deck here.
@@ -67,15 +67,15 @@ Adds decks of its own to the Stream Deck app on this PC. You put the keys on the
 
 ## Twitch
 
-Whether you are live, how many watch, and your chat. Sidegrid only reads.
+Read-only access to live status, viewer count and chat.
 
-## Weather place
+## Weather location
 
 The weather where you are: now, the next hours and the next days.
 
 ## YouTube
 
-Whether you are live, how many watch, and your chat. Sidegrid only reads, but what you allow is reading your whole YouTube account. You can take it back at myaccount.google.com/connections.
+Sidegrid reads live status, viewer count and chat. This grants read access to your entire YouTube account. Revoke access at myaccount.google.com/connections.
 
 1. YouTube gives each Google project 10,000 units a day, so you make one of your own. Open console.cloud.google.com and create a project.
 2. Turn on YouTube Data API v3 for it.

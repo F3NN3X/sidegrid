@@ -20,9 +20,8 @@ pub const BACK: &str = "/sign-in/back";
 /// The page it is sent on to, which says how it went. Nothing is in this address, so nothing stays in the browser's history.
 pub const DONE: &str = "/sign-in/done";
 
-const NOT_ASKED: &str =
-    "Sidegrid didn't ask for this, or it took too long. Start the sign-in again in Sidegrid.";
-const REFUSED: &str = "You said no on Google's page.";
+const NOT_ASKED: &str = "Sign-in expired or wasn't requested. Start again in Sidegrid.";
+const REFUSED: &str = "Google sign-in cancelled. Sign in again to connect.";
 const NOT_IN: &str = "Google couldn't sign you in. Try again.";
 const NOT_SAVED: &str = "The sign-in couldn't be saved. Try again.";
 
@@ -46,7 +45,8 @@ impl Saved {
         let known = Arc::clone(&lock(&self.known));
         let one = known.iter().find(|c| c.id == id).ok_or(Not::Missing)?;
         let kind = kinds::own(&one.belongs).ok_or(Not::Missing)?;
-        let no_need = || Not::Typed("There is nothing to sign in to here.".into());
+        let no_need =
+            || Not::Typed("This connection doesn't support sign-in. Check its settings.".into());
         let how = kind.sign_in.ok_or_else(no_need)?;
         let own = one.own.clone();
         let own = own.ok_or_else(|| Not::Typed("Enter the key first.".into()))?;
@@ -54,7 +54,7 @@ impl Saved {
             return self.with_code(id, &one.belongs).await;
         }
         let random = || {
-            let failed = "Windows gives no random numbers right now.";
+            let failed = "Windows couldn't generate a secure code. Try again later.";
             keys::new().ok_or_else(|| Not::Service(failed.into()))
         };
         let ticket = Ticket {

@@ -2,7 +2,7 @@
   "format": 1,
   "title": "Frame times, sorted",
   "icon": "chart",
-  "about": "How many of the frames took how long. Bars far to the right are stutters.",
+  "about": "Frame time distribution. Bars on the right show slower frames.",
   "size": { "min": { "width": 200, "height": 100 }, "usual": { "width": 420, "height": 240 } },
   "needs": "game.running",
   "idle": "No game is running",
@@ -11,7 +11,7 @@
     {
       "type": "choice",
       "id": "window",
-      "title": "Frames of",
+      "title": "Time range",
       "default": "1m",
       "options": [
         { "value": "10s", "title": "The last 10 seconds" },
@@ -22,7 +22,7 @@
     {
       "type": "choice",
       "id": "lines",
-      "title": "Lines at",
+      "title": "Reference lines",
       "many": true,
       "default": [],
       "options": [
@@ -44,8 +44,8 @@
       { "text": "{game.name}", "style": "label", "if": "game.name", "id": "name", "optional": "Game", "drop": 6 },
       {
         "col": [
-          { "text": "Your sensor program doesn't give every frame", "align": "center", "lines": 3 },
-          { "text": "Rust Panel's RTSS plugin does", "style": "label", "align": "center", "lines": 2, "drop": 9 }
+          { "text": "Per-frame readings unavailable", "align": "center", "lines": 3 },
+          { "text": "Enable Rust Panel's RTSS plugin", "style": "label", "align": "center", "lines": 2, "drop": 9 }
         ],
         "if": {
           "all": [{ "value": "game.spread.{set.window}", "missing": true }, { "value": "game.every", "is": false }]
@@ -115,7 +115,7 @@
           {
             "col": [
               {
-                "text": "Milliseconds a frame took, last 10 seconds",
+                "text": "Frame time (ms), last 10 seconds",
                 "style": "label",
                 "size": "XS",
                 "align": "center",
@@ -123,7 +123,7 @@
                 "if": { "value": "set.window", "is": "10s" }
               },
               {
-                "text": "Milliseconds a frame took, last minute",
+                "text": "Frame time (ms), last minute",
                 "style": "label",
                 "size": "XS",
                 "align": "center",
@@ -131,7 +131,7 @@
                 "if": { "value": "set.window", "is": "1m" }
               },
               {
-                "text": "Milliseconds a frame took, last 5 minutes",
+                "text": "Frame time (ms), last 5 minutes",
                 "style": "label",
                 "size": "XS",
                 "align": "center",
@@ -140,7 +140,7 @@
               }
             ],
             "id": "scale",
-            "optional": "What the numbers are",
+            "optional": "Legend",
             "drop": 3
           },
           {

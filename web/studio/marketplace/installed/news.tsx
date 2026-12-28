@@ -10,14 +10,14 @@ import styles from "./news.module.css";
 
 /** How all of them stand together. What is wrong with one is said at that one. */
 function sentence({ looking, current, waits, stopped, say, asked, packages }: WireMarketUpdates): string {
-  if (looking) return "Looking for newer versions…";
+  if (looking) return "Checking for updates…";
   if (say) return say;
   const theirs = packages.filter(({ state }) => state !== "own");
-  if (theirs.length === 0 && packages.length > 0) return "None of these is from Themely, so nothing newer comes.";
+  if (theirs.length === 0 && packages.length > 0) return "Only Themely packages get automatic update checks.";
   if (current)
     return theirs.length < packages.length ? "Everything from Themely is up to date." : "Everything is up to date.";
-  if (waits > 0) return waits === 1 ? "One waits for you." : `${waits} wait for you.`;
-  if (asked === undefined) return "Themely wasn't asked yet.";
+  if (waits > 0) return waits === 1 ? "One update needs attention." : `${waits} updates need attention.`;
+  if (asked === undefined) return "No update check yet.";
   // That is said already.
   return stopped > 0 ? "" : "Not everything is up to date.";
 }
@@ -29,7 +29,7 @@ export function News({ told }: { told: WireMarketUpdates }) {
   const how = sentence(told);
   const when = useWhen();
   return (
-    <section className={styles.news} aria-label="Newer versions" data-help="packages/a-newer-one">
+    <section className={styles.news} aria-label="Updates" data-help="packages/a-newer-one">
       <div className={styles.now}>
         <div className={styles.how} role="status">
           {stopped > 0 && (
@@ -38,13 +38,13 @@ export function News({ told }: { told: WireMarketUpdates }) {
             </p>
           )}
           {how && <p>{how}</p>}
-          {asked !== undefined && <small>{`Themely was last heard on ${when(asked)}.`}</small>}
+          {asked !== undefined && <small>{`Last contact with Themely · ${when(asked)}`}</small>}
         </div>
         <Button disabled={looking} onClick={() => void lookNow()}>
-          Look now
+          Check now
         </Button>
         {doc && (
-          <Field label="Update by themselves" across>
+          <Field label="Update automatically" across>
             <Switch
               checked={doc.updates?.packages !== false}
               onChange={({ target }) =>
@@ -58,7 +58,7 @@ export function News({ told }: { told: WireMarketUpdates }) {
       </div>
       {done.length > 0 && (
         <details>
-          <summary>What was updated</summary>
+          <summary>Update history</summary>
           <ul>
             {done.map(({ id, title, before, version, at }) => (
               <li key={`${id} ${at}`}>

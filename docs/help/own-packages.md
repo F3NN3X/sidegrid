@@ -34,7 +34,7 @@ A data source can't be exported.
 
 ## Publish on Themely
 
-A file you export names no publisher. Somebody who opens it sees **No publisher stands behind it**. A package on Themely has a publisher and a version, and Themely signs it after it has looked at it. Until then, share it as a file, or for a data source as its folder. Sidegrid has no button that sends a package to Themely.
+Exported files show **Publisher unverified**. Themely packages have a publisher, version and signature after review. Share an unpublished package as a file or a data source as a folder. Sidegrid doesn't submit packages to Themely.
 
 A package for Themely needs:
 

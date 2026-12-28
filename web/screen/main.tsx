@@ -26,10 +26,12 @@ function Pairing({ done }: { done: () => void }) {
     <main>
       {!wanted && (
         <button type="button" onClick={() => setWanted(true)}>
-          Show a code
+          Show pairing code
         </button>
       )}
-      {waits && <p>Type this code in Sidegrid on {waits.pc}:</p>}
+      {waits && (
+        <p>On {waits.pc}, open Sidegrid › Screens › Add a display › A browser or another device. Enter this code.</p>
+      )}
       {waits && <h1>{waits.code}</h1>}
       {trouble && <p>{trouble}</p>}
     </main>

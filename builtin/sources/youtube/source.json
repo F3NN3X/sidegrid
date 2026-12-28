@@ -2,10 +2,10 @@
   "format": 1,
   "keep": 300,
   "title": "YouTube",
-  "about": "Whether your YouTube stream is live, and how many watch.",
+  "about": "YouTube live status and viewer count.",
   "connection": {
     "title": "YouTube",
-    "about": "Whether you are live, how many watch, and your chat. Sidegrid only reads, but what you allow is reading your whole YouTube account. You can take it back at myaccount.google.com/connections.",
+    "about": "Sidegrid reads live status, viewer count and chat. This grants read access to your entire YouTube account. Revoke access at myaccount.google.com/connections.",
     "signIn": "browser",
     "one": true,
     "fields": [

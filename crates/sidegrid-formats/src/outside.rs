@@ -19,7 +19,7 @@ pub fn picture(address: &str) -> Result<Url, String> {
         return Err("pictures from outside have to come over https".into());
     }
     if !url.username().is_empty() || url.password().is_some() {
-        return Err("the address has a name in front of an @, which hides where it goes".into());
+        return Err("remove credentials before @ so the destination is visible".into());
     }
     public_problem(address).map_or(Ok(url), Err)
 }

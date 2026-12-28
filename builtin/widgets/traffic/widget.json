@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Network",
-  "about": "How fast this PC downloads and uploads, with a graph and the totals since it started.",
+  "about": "Current download and upload speeds, history and totals since startup.",
   "icon": "network",
   "size": { "min": { "width": 210, "height": 110 }, "usual": { "width": 380, "height": 270 } },
   "needs": { "all": ["net.adapters", "net.id"] },
@@ -26,7 +26,7 @@
       "options": [
         { "value": "together", "title": "In one graph" },
         { "value": "mirror", "title": "Download up, upload down" },
-        { "value": "apart", "title": "In a graph each" }
+        { "value": "apart", "title": "Separate graphs" }
       ],
       "if": "set.graph"
     }

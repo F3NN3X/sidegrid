@@ -98,7 +98,7 @@ function without(widget: Widget, at: string): Widget | Not {
   let goes = at;
   for (;;) {
     const outer = lineOf(widget, goes).at(-2);
-    if (!outer) return { why: "It is all that is here. Put something else in first" };
+    if (!outer) return { why: "Add another part before removing the only one." };
     const [key = "", number] = goes.slice(outer.at.length + 1).split("/");
     const all = outer.spec[key];
     if (Array.isArray(all) && all.length > 1) return change(widget, `${outer.at}/${key}/${number}`, () => GOES);
@@ -123,11 +123,11 @@ export function remove(widget: Widget, at: string): Placed | Not {
 
 /** Why it can't go there. Undefined: it can. */
 export function whyNot(widget: Widget, at: string, goal: Goal): string | undefined {
-  if (goal.at === at || goal.at.startsWith(`${at}/`)) return "It can't go into itself";
-  if (rootOf(at) !== rootOf(goal.at)) return "It stays in its own arrangement";
+  if (goal.at === at || goal.at.startsWith(`${at}/`)) return "Can't move a part inside itself.";
+  if (rootOf(at) !== rootOf(goal.at)) return "Move within the current layout only.";
   const spec = partAt(widget, at)?.spec;
   const isOther = eachOf(widget, at) !== eachOf(widget, goal.at);
-  return isOther && saysOfItem(spec) ? "It says something of each one in its list, so it stays in it" : undefined;
+  return isOther && saysOfItem(spec) ? "This part uses list fields. Keep it inside its list." : undefined;
 }
 
 /** Puts a part somewhere else, with all it has. */
@@ -197,7 +197,7 @@ export function goalOf(widget: Widget, at: string, step: Step): Goal | Not {
   };
   if (step === "into") {
     const to = sibling(-1) ?? sibling(1);
-    if (to === undefined) return { why: "There is nothing beside it to put it with" };
+    if (to === undefined) return { why: "Add an adjacent part to create a group." };
     if (isBox(partAt(widget, to)?.spec as Spec)) return { at: to, side: "in" };
     // Of two that lie one way, both lie the other way then.
     return { at: to, side: list?.way === "col" ? "right" : "below" };
@@ -209,7 +209,7 @@ export function goalOf(widget: Widget, at: string, step: Step): Goal | Not {
   const alone = isBox(outer.spec) && insideOf(outer.spec).length === 1 && !listAt(outer.at);
   const lies = kindOf(outer.spec) === "col" && !listAt(outer.at);
   if (alone || (lies && step !== "out")) return { why: `It is the ${step === "earlier" ? "first" : "last"} already` };
-  if (lies) return { why: "It lies in nothing else that it could be taken out of" };
+  if (lies) return { why: "Already at the top level" };
   return { at: outer.at, side };
 }
 

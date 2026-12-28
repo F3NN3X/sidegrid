@@ -1,6 +1,6 @@
 # Programs you can control
 
-A key on a display can switch OBS or Meld Studio, press a Stream Deck key, change the music and the sound, or start a program.
+A display button can control OBS or Meld Studio, press a Stream Deck key, control audio or start an approved program.
 
 ## What can be connected
 

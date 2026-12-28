@@ -10,7 +10,7 @@ import { shows } from "../image/image";
 import { Line } from "../text/text";
 import { play } from "./play";
 
-const NOTHING = "There is nothing to see here now.";
+const NOTHING = "No content available.";
 
 /** A clip or a stream that a value names. It plays only while somebody can see it. */
 export function VideoElement({ spec, scope }: { spec: Video; scope: Scope }) {

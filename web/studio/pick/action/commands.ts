@@ -63,7 +63,7 @@ export function useOffered(): readonly Offered[] {
 }
 
 /** What a finger has to do first, when a command asks for that. */
-export const SURE = { hold: "Has to be held", twice: "Has to be touched twice" };
+export const SURE = { hold: "Hold required", twice: "Double-tap required" };
 
 /** The lists that Sidegrid's own commands take a word from. No command says that itself. */
 const LISTS: Readonly<Record<string, readonly string[]>> = {

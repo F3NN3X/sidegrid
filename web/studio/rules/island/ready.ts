@@ -109,25 +109,25 @@ const make = (id: string, title: string, about: string, rule: object): Ready => 
 
 /** In the order they are offered: what most people want first. */
 export const READY: readonly Ready[] = [
-  make("music", "Music", "The title, and opened its cover, who plays it, a bar and keys", {
+  make("music", "Music", "Track title. Expand for cover art, artist, progress and controls.", {
     when: "media.playing",
     show: "{media.title}",
     icon: "music",
     open: music,
   }),
-  make("timer", "Timer", "The time that is left, and opened its keys", {
+  make("timer", "Timer", "Time remaining. Expand for timer controls.", {
     when: timerIs(["running", "paused"]),
     show: "{timer.left}",
     icon: "timer",
     open: timer,
   }),
-  make("timer-done", "Time is up", "Until you tap it, for ten minutes at most", {
+  make("timer-done", "Time's up", "Until tapped or ten minutes pass", {
     when: timerIs("done"),
     show: "Time's up",
     icon: "bell",
     tap: { do: "timer.stop" },
   }),
-  make("friend-game", "A friend begins a game", "Their name on Steam and the game, for a moment", {
+  make("friend-game", "Friend starts a game", "Briefly show their Steam name and game", {
     when: "steam.friend.game",
     show: "{steam.friend} plays {steam.friend.game}",
     icon: "game",
@@ -137,31 +137,31 @@ export const READY: readonly Ready[] = [
     show: "{steam.friend} is online",
     icon: "users",
   }),
-  make("on-air", "On air", "That OBS or Meld Studio streams or records, and opened since when", {
+  make("on-air", "On air", "OBS or Meld Studio streaming or recording status. Expand for start time.", {
     when: { value: "onair.auto.state", is: ["live", "recording"] },
     show: "{onair.auto.state}",
     icon: "record",
     open: onAir,
   }),
-  make("appointment", "An appointment is near", "Its title, which can be read there, and how long until it begins", {
+  make("appointment", "Upcoming appointment", "Show the appointment title and time remaining", {
     when: { value: "calendar.next.near", above: 0 },
     show: "{calendar.next} · {calendar.next.at:until}",
     icon: "calendar",
     open: appointment,
   }),
-  make("agents-wait", "Coding agents that wait", "How many need you, and opened the names of their projects", {
+  make("agents-wait", "Waiting coding agents", "Show the number waiting. Expand for project names.", {
     when: { value: "agents.waiting", above: 0 },
     show: "Waiting for you: {agents.waiting}",
     icon: "robot",
     open: sessions("waiting"),
   }),
-  make("agents-done", "A coding agent is done", "The name of its project, for a moment, and opened all that are done", {
+  make("agents-done", "Coding agent finished", "Briefly show the project. Expand to see all completed projects.", {
     when: "agents.done",
     show: "{agents.done} is done",
     icon: "check",
     open: sessions("done"),
   }),
-  make("back", "A source is back", "Its name, for 4 seconds", {
+  make("back", "Data source reconnected", "Its name, for 4 seconds", {
     when: { value: "source.returns", changes: true },
     seconds: 4,
     show: "{source.back} is back",

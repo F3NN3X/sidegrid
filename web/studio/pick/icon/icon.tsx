@@ -231,7 +231,7 @@ function IconList({ by, chosen, none, letters, onChoose, onClose }: ListProps) {
               (from === "own" && !files
                 ? "One moment."
                 : isEmpty
-                  ? "Your library has no icon or picture yet."
+                  ? "Add icons or pictures to your library first."
                   : "Nothing is called this.")}
           </Grid>
         )}

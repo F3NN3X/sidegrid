@@ -1,6 +1,6 @@
 # Displays
 
-A display is whatever shows a screen: a monitor of this PC, a page in Rust Panel, or a browser, also one on a tablet or an old phone. Press **Add a display** under [Screens](studio:screens), and choose where it is. If you have no screen yet, [make one](first-screen.md) first.
+A display shows a screen on a monitor, in Rust Panel or in a browser on another device. [Create a screen](first-screen.md), then open [Screens](studio:screens) and select **Add a display**.
 
 ## On a monitor of this PC
 
@@ -21,11 +21,11 @@ On the monitor that the studio is on, the window opens behind the studio. When t
 
 ### Another monitor in its place
 
-When the monitor of a display is gone and there is a new one that no display has, Sidegrid asks under [Screens](studio:screens) whether that is in its place. It asks after about a minute, and only in the studio. Press **Use it for** with the display's name, and the display goes there with its screen and all its settings. Press **No, it is another one**, and you aren't asked about these two again.
+If a new monitor replaces a missing one, Studio prompts you in [Screens](studio:screens) after about a minute. Use the replacement to keep the old screen and settings. **Different monitor** dismisses the suggestion for this pair.
 
 Sidegrid doesn't ask about your main monitor, about one that it saw on beside the old one before, while there are several new ones, or over Remote Desktop. You can always do it yourself: press the display, then **Another monitor**.
 
-If you added the new monitor as a display of its own already, choose it for the old display with **Another monitor** all the same. The other display leaves the monitor to it, with the touch that was set up there. It stays in the list without a monitor, and you can remove it.
+If the replacement monitor already has a display, assign it to the original display anyway. Touch settings move with the monitor. The other display remains in the list without a monitor. You can remove it.
 
 After that you are asked about what was made for the old monitor:
 
@@ -46,7 +46,7 @@ If you lose the address, press the display, and then **In Rust Panel**. You get 
 
 ### When a monitor shows Sidegrid twice
 
-A monitor can have a window of Sidegrid and a panel of Rust Panel with another of your displays at the same time. One lies over the other. What is hidden costs power for nothing, and a touch that Sidegrid [reads over USB](touch.md) gets to only one of them, which can be the hidden one. [Screens](studio:screens) says so within some seconds, with the names of both. Keep one:
+If Sidegrid and Rust Panel overlap on one monitor, both use power and the hidden display can receive [USB touch](touch.md). [Screens](studio:screens) identifies both displays. Keep one open.
 
 - **Rust Panel**: press **Close the window of** with the display's name. The display stays in the list with its settings and its touchscreen. To have that for the one in Rust Panel, set up touch there, and take it over.
 - **The window**: open the settings of Rust Panel, choose the panel on the left, and turn off **Show this panel**.
@@ -57,12 +57,12 @@ To see it, Sidegrid reads the settings of Rust Panel on this PC while Screens is
 
 ### Show a display with the other program
 
-A display that Sidegrid shows in a window of its own can be shown by Rust Panel in its place, and the other way round. Both have to run on this PC, and Rust Panel has to be new enough: then it lists your displays under **Shown by Sidegrid**. You need no code and no address.
+Switch between a Sidegrid window and a Rust Panel view on the same PC. A compatible Rust Panel version lists displays under **Shown by Sidegrid**. No code or address is required.
 
 - **To Rust Panel**: open the settings of Rust Panel, choose the display under **Shown by Sidegrid**, and press **Show it with Rust Panel instead**.
 - **To Sidegrid**: press the display under [Screens](studio:screens), and then **Show it with Sidegrid instead** under **Where it is**. The same button is in the settings of Rust Panel.
 
-The one that shows it closes first, and then the other opens, so there are never two. The display keeps its screen and all its settings. Sidegrid's window always fills the monitor. So when the panel in Rust Panel is smaller or floating, turn off **Show this panel** there, and choose the monitor with **On a monitor of this PC**.
+The current view closes first. The display keeps its screen and settings. For a small or floating panel, turn off **Show this panel** in Rust Panel and choose **Monitor on this PC** in Sidegrid.
 
 When you add a display on a monitor where Rust Panel shows one of your displays already, Sidegrid says so before it opens anything.
 
@@ -72,7 +72,7 @@ When Rust Panel is closed, nothing shows that display. Its card says **Not open 
 
 1. Press **Add a display**, then **A browser or another device**. It says which address to open.
 2. Open that address in the browser. The page shows a code of six letters.
-3. Type the code in the studio, give the display a name, choose under **What it shows** which screen it gets, and press **Let in**.
+3. Enter the code in Studio, name the display, choose a screen under **Screen to show** and select **Pair**.
 4. In the browser, press `F11`, so the page fills the monitor.
 5. Make a bookmark of the page. From there it opens again without a code, also after a restart.
 
@@ -86,7 +86,7 @@ Another device can only connect when you allow it:
 1. In [Settings › Network](settings:network), turn on **Let other devices connect**. Then press the button with those words that comes under **Port**.
 2. Windows asks once whether Sidegrid may be reached. Allow it for private networks.
 3. On the tablet, open the address that **Add a display** says [for a browser](#in-a-browser), with the name of this PC in place of `localhost`. It shows a code.
-4. On this PC, type that code in the studio, choose which screen it gets, and press **Let in**.
+4. Enter the code in Studio on this PC, choose a screen and select **Pair**.
 
 What goes over your network isn't encrypted, so do this only at home.
 
@@ -99,17 +99,17 @@ Another PC can have the studio in its browser. Two switches in Settings on this 
 1. On this PC, press **Add a display** under [Screens](studio:screens), then **A browser or another device**.
 2. Under **What it is**, choose **A PC that may edit**. It says which address to open.
 3. Open that address on the other PC. It shows a code.
-4. Type the code on this PC, give the other one a name, and press **Let in**.
+4. On this PC, enter the code, name the other PC and select **Pair**.
 
 It can change your screens, widgets, themes and library, and choose which screen a display shows. A change is on your displays at once, and what two PCs change on one page comes together.
 
-Everything else stays on this PC: settings, connections, passwords, packages, rules, alerts and the programs that a key may start. A widget of yours with a script or a web page in it can't be changed there either, and a card with one can only be moved. A new web page or a picture from the internet is added on this PC: your library's pictures work there, and what is on a screen already stays.
+Only the host PC can change settings, connections, passwords, packages, rules, alerts and allowed programs. On another PC, you can move cards containing scripts or web pages but cannot edit their widgets. Add web pages and online images on the host. Library images and existing content remain available.
 
 What is private, such as your appointments, isn't sent: the widget shows an example there, or says **Not shown here**. It can still put such a widget on any display, and whoever sees that display can read it.
 
-**Send away**, under **PCs that may edit** in Screens, ends it at once. So does switching off **Other PCs may edit**, for all of them. What was typed there and isn't saved yet stays in its browser, and is saved when you let it in again.
+Under **Paired PCs with editing access** in Screens, select **Revoke access** to stop one editor. Turn off **Allow editing from other PCs** to disconnect all editors. Unsaved changes stay in the other browser until you pair it again.
 
-A phone or a tablet is no place to edit: the studio is made for a larger screen. The page says so there, and leads to a display instead. The same address without `/studio` does that too. A tablet can open the studio all the same, with the button on that page. The browser of some tablets says that it is one of a phone, and gets no button.
+Studio works best on a large screen. Phones and tablets open a display by default. Remove `/studio` from the address to open the display directly. Tablets can also open Studio unless their browser identifies them as phones.
 
 ## What it shows
 
@@ -117,8 +117,8 @@ Press a display under [Screens](studio:screens), and choose on the right:
 
 - **Screen**: which one it shows. You can also drag a screen onto the display. Without a choice it shows the screen under **A display without a screen of its own shows**, which stands below your displays.
 - **Page**: the one that rules and touches say, or always the same. With **Rules change its page** off, no rule changes it.
-- **On the display**: page dots, what is [pinned](pinned.md), the [island](island.md), the mouse pointer, the effects of the theme, and **Blur**: whether what is behind alerts, the island and see-through cards is blurred. Off takes it from all of them, also where the theme or a card has it. That helps a slow display.
-- **Light**: how bright it is, and whether it dims when nobody touches it. **Move the picture a little** is for panels that burn in.
+- **On the display** controls page dots, [pinned items](pinned.md), the [island](island.md), pointer and theme effects. Turn off **Blur** to improve performance behind alerts, the island and translucent cards. This overrides theme and card settings.
+- **Light** controls brightness and idle dimming. **Pixel shift** helps prevent burn-in.
 
 A change is on the display at once. Where there is an arrow behind a name, it puts the usual back.
 
@@ -128,7 +128,7 @@ Two things a display may do only when you switch them on for it: **Answer coding
 
 ## Which one is which
 
-Press a display, and then **Show its name on it**: its name is there large for 4 seconds, over everything else, also when the display is dark. A touch ends it sooner, and does nothing else. **Show their names on them**, beside **Displays**, does it on all that are open. It works on a monitor, in Rust Panel, in a browser and on a tablet. It changes nothing else, and rules don't wait because of it. `Ctrl+K` finds both too.
+Select **Identify display** to show the name for four seconds, even on a dark display. Tap to dismiss without activating anything. **Identify displays** shows names on all open displays, including Rust Panel and browser views. Rules keep running. Find either command with `Ctrl+K`.
 
 ## Swipe and tap
 
@@ -170,7 +170,7 @@ What few displays need is under **More**:
 - **Pictures a second, at most**: usually 60. With 30, what moves costs less and is less smooth. Videos and web pages stay as they are.
 - **Gauges glide**: without it they jump to each new value, which costs the least.
 - **Graphs glow**: only in themes whose graphs glow.
-- **Load again every night**: between 4 and 6, once nobody has touched the display for 10 minutes.
+- **Reload nightly** refreshes the display between 4 and 6 after ten minutes without touch.
 
 **How fingers are read** helps when a touchscreen takes a tap for a swipe, or the other way round:
 
@@ -183,7 +183,7 @@ What few displays need is under **More**:
 
 ## Take one away
 
-Press the display under [Screens](studio:screens), and then **Send away** on the right. Its settings stay.
+Open [Screens](studio:screens), choose the display and select **Unpair** or **Close window**. Both keep display settings.
 
 - A window on a monitor closes. To have it back, press **On a monitor of this PC**.
 - Anything else shows nothing any more until you let it in again, with a new code or a new address. An old bookmark is no good then.

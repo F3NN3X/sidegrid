@@ -75,7 +75,7 @@ export function AccountDialog({ account, wanted, packages, onGet, onShow, onClos
     if (waits)
       return (
         <>
-          <p>Open Themely's page, sign in there, and type this code:</p>
+          <p>Sign in on Themely and enter this code.</p>
           <strong className={styles.code} data-copy>
             {waits.code}
           </strong>
@@ -91,7 +91,7 @@ export function AccountDialog({ account, wanted, packages, onGet, onShow, onClos
         </>
       );
     if (isIn) {
-      if (!isKnown) return <p role="status">You are signed in. Themely is asked what this account bought.</p>;
+      if (!isKnown) return <p role="status">Signed in. Checking purchases…</p>;
       return (
         <>
           <p role="status">You are signed in on this PC.</p>
@@ -117,8 +117,8 @@ export function AccountDialog({ account, wanted, packages, onGet, onShow, onClos
           {wanted && (
             <p>
               {isBought
-                ? `This account has bought ${wanted.title}.`
-                : `This account hasn't bought ${wanted.title} yet. It is bought on Themely, in your browser. After that you can install it here.`}
+                ? `You own ${wanted.title}.`
+                : `Buy ${wanted.title} on Themely in your browser to use it with this account.`}
             </p>
           )}
           {!wanted && now.asked !== undefined && <Bought ids={now.packages} {...{ packages, onShow }} />}
@@ -128,18 +128,17 @@ export function AccountDialog({ account, wanted, packages, onGet, onShow, onClos
     if (isLeft)
       return (
         <>
-          <p role="status">You are signed out. Sidegrid has forgotten the sign-in, and what is installed goes on.</p>
+          <p role="status">Signed out on this PC. Installed packages still work.</p>
           <p>
             On Themely, Sidegrid is still among your connected apps. You can take it away there, under Account settings,
             Security, Connected apps.
           </p>
           <a href={APPS} target="_blank" rel="noreferrer">
-            Open that page
+            Open connected apps
           </a>
         </>
       );
-    if (again)
-      return <p>Your sign-in ran out, or was taken back on Themely. What is installed goes on working without it.</p>;
+    if (again) return <p>Your session expired or access was revoked. Installed packages still work. Sign in again.</p>;
     return (
       <>
         <p>
@@ -196,7 +195,7 @@ export function AccountDialog({ account, wanted, packages, onGet, onShow, onClos
           </Button>
           {isKnown && !isBought && (
             <Button disabled={isBusy} onClick={() => void look(true)}>
-              {isBusy ? "Asking Themely…" : "Look again"}
+              {isBusy ? "Connecting to Themely…" : "Check again"}
             </Button>
           )}
           {last()}
@@ -227,14 +226,14 @@ export function AccountDialog({ account, wanted, packages, onGet, onShow, onClos
 function Bought({ ids, packages, onShow }: { ids: string[] } & Pick<Props, "packages" | "onShow">) {
   if (ids.length === 0) return <p>This account hasn't bought anything yet.</p>;
   return (
-    <section aria-label="What you bought" className={styles.bought}>
+    <section aria-label="Purchases" className={styles.bought}>
       <h3>What you bought</h3>
       <ul>
         {ids.map((id) => {
           const one = packages.find((own) => own.id === id);
           return (
             <li key={id}>
-              {one ? <Button onClick={() => onShow(id)}>{one.title}</Button> : `${id}, which Themely doesn't show now`}
+              {one ? <Button onClick={() => onShow(id)}>{one.title}</Button> : `${id}, currently unavailable`}
             </li>
           );
         })}

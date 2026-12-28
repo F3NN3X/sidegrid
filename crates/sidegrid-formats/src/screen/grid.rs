@@ -35,7 +35,7 @@ pub(super) fn inside(place: Place, grid: (i64, i64), at: &str, sink: &mut Sink) 
         sink.error(
             Rule::Meaning,
             at,
-            "it is less than one column and one row large",
+            "minimum size is one column by one row",
             "give it at least 1 column and 1 row",
         );
     } else if column + columns > grid.0 || row + rows > grid.1 {
@@ -43,7 +43,7 @@ pub(super) fn inside(place: Place, grid: (i64, i64), at: &str, sink: &mut Sink) 
             Rule::Meaning,
             at,
             format!(
-                "it reaches column {} and row {}, and the grid has {} columns and {} rows",
+                "extends to column {} and row {} in a grid of {} columns and {} rows",
                 column + columns,
                 row + rows,
                 grid.0,

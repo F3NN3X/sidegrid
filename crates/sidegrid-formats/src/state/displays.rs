@@ -97,7 +97,7 @@ fn one(display: &Value, at: &str, ctx: &Ctx<'_>, sink: &mut Sink) {
         sink.error(
             Rule::Complete,
             at,
-            "a display that is a window needs \"monitor\": which one it is on",
+            "window displays require a \"monitor\" setting",
             "add \"monitor\", or make the display a \"page\"",
         );
     }
@@ -110,10 +110,8 @@ fn one(display: &Value, at: &str, ctx: &Ctx<'_>, sink: &mut Sink) {
         sink.warning(
             Rule::Meaning,
             &join(at, "idle.brightness"),
-            format!(
-                "it dims to {dim} per cent, which is brighter than the {full} it has to start with"
-            ),
-            "make the dimmed brightness the lower of the two",
+            format!("dimmed brightness ({dim}%) exceeds normal brightness ({full}%)"),
+            "lower the dimmed brightness",
         );
     }
     for key in ["monitor", "path"] {
@@ -121,7 +119,7 @@ fn one(display: &Value, at: &str, ctx: &Ctx<'_>, sink: &mut Sink) {
             sink.error(
                 Rule::Meaning,
                 &join(at, key),
-                "a display that is a web page is on no monitor",
+                "browser displays cannot specify a monitor",
                 format!("remove \"{key}\", or make the display a \"window\""),
             );
         }
@@ -149,7 +147,7 @@ fn one(display: &Value, at: &str, ctx: &Ctx<'_>, sink: &mut Sink) {
         sink.warning(
             Rule::Names,
             at,
-            format!("{name} has no page called \"{page}\", so on that screen nothing happens"),
+            format!("page \"{page}\" is missing from {name}. This action will have no effect"),
             suggest(page, &all),
         );
     }

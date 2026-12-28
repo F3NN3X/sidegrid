@@ -25,20 +25,19 @@ export function canGet(one: WireMarketPackage, { old }: WireMarket, account: Wir
   return !old && one.sidegrid === undefined && (standing === "free" || standing === "bought");
 }
 
-const STAYS = "What is installed stays and works, and gets no newer version.";
+const STAYS = "Installed copies keep working without updates.";
 
 /** `isHere`: it is installed. */
 export function sayStanding(standing: Standing, isHere: boolean): string | undefined {
-  if (standing === "bought") return "You bought it.";
-  if (standing === "back")
-    return `You were paid back for it. ${isHere ? STAYS : "To install it, buy it again on Themely."}`;
+  if (standing === "bought") return "Purchased.";
+  if (standing === "back") return `Refunded. ${isHere ? STAYS : "Buy it again on Themely to install."}`;
   if (standing === "buy")
-    return `This account hasn't bought it. ${isHere ? STAYS : "It is bought on Themely, in your browser."}`;
+    return `No purchase on this account. ${isHere ? STAYS : "Buy it on Themely in your browser."}`;
   if (standing === "again")
     return `Your sign-in to Themely ran out, or was taken back there. ${isHere ? "What is installed stays and works. Sign in again for a newer version." : "Sign in again to install it."}`;
   if (standing === "out")
     return isHere
-      ? "Sign in to Themely to get a newer version. What is installed stays and works."
+      ? "Sign in to Themely for updates. Installed packages still work."
       : "It is bought on Themely, in your browser.";
   return undefined;
 }

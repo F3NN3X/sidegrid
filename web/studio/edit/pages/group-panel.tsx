@@ -29,7 +29,7 @@ export function InGroup({ edit }: { edit: Editing }) {
   if (pages.length < 2 || isFirst(page, pages)) return null;
   const at = keysAt(screen);
   const hint = !over
-    ? "Pages in a group have keys to switch between them."
+    ? "Use the group's buttons to switch pages."
     : at === "none"
       ? `There are no keys to switch between the pages of the group. Where they are is with its first page, ${over.title}.`
       : page.rail === false
@@ -74,7 +74,7 @@ export function GroupPages({ edit }: { edit: Editing }) {
         nameOf={(one) => (one as Page).id}
         say={(one) => {
           const { id, title, icon, rail } = one as Page;
-          const about = rail === false ? "No key in the group" : undefined;
+          const about = rail === false ? "No group button" : undefined;
           return { id, title, about, sign: <IconSign icon={icon ?? { letters: title.slice(0, 1) }} /> };
         }}
         onOpen={(one) => show((one as Page).id)}
@@ -86,14 +86,14 @@ export function GroupPages({ edit }: { edit: Editing }) {
               kind="bare"
               className={styles.eye}
               icon={isOn ? "eye" : "eye-off"}
-              tip={isOn ? "Hide from the group's keys" : "Show in the group's keys"}
+              tip={isOn ? "Hide group button" : "Show group button"}
               aria-label={`${title} in the group's keys`}
               aria-pressed={isOn}
               onClick={() => file.change(railPage(id, !isOn))}
             />
           );
         }}
-        away="Take out"
+        away="Remove from group"
         onChange={(change) => {
           const next = change(under);
           const gone = Array.isArray(next) ? under.filter((one) => !next.includes(one)) : [];
@@ -109,14 +109,14 @@ export function GroupPages({ edit }: { edit: Editing }) {
         <Button icon="plus" disabled={screen.pages.length >= MOST_PAGES} onClick={() => newInGroup(edit, page)}>
           New page in this group
         </Button>
-        <Button onClick={() => choose(true)}>Choose its pages…</Button>
+        <Button onClick={() => choose(true)}>Choose pages…</Button>
       </Buttons>
-      <Line isTall label="Keys to switch between them" hint={sharedWords(screen)}>
+      <Line isTall label="Page buttons" hint={sharedWords(screen)}>
         <KeysPlace edit={edit} />
       </Line>
       {rail && !rail.off && (
         <Buttons>
-          <Button onClick={() => toPart(rail.id)}>Change these keys</Button>
+          <Button onClick={() => toPart(rail.id)}>Edit buttons</Button>
         </Buttons>
       )}
       {isChoosing && <ChoosePages edit={edit} page={page} onClose={() => choose(false)} />}

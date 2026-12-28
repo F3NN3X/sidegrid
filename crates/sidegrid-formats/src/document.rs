@@ -71,15 +71,15 @@ pub fn written_twice(text: &str) -> Option<Finding> {
 fn broken(rule: Rule) -> &'static str {
     match rule {
         Rule::Format => "this is not written the way the format asks",
-        Rule::Names => "this names something that isn't there, or that is there twice",
-        Rule::Inside => "this is in a place where it can't be",
+        Rule::Names => "missing or duplicate reference",
+        Rule::Inside => "invalid location",
         Rule::Roles => "this is not one of the colours",
-        Rule::Meaning => "this is written right and can't be used like this",
-        Rule::Complete => "something that is needed isn't there",
+        Rule::Meaning => "valid syntax but unsupported here",
+        Rule::Complete => "missing required item",
         Rule::Credit => "this needs its credit",
-        Rule::Readable => "this can't be read well where it lies",
+        Rule::Readable => "low contrast at this position",
         Rule::Flash => "this flashes more than it may",
-        Rule::Visible => "something that has to be seen is out of sight",
+        Rule::Visible => "required content is hidden",
         Rule::Fast => "this is too much, or too large, to be fast",
         Rule::Stop => "a script broke or ran too long",
     }

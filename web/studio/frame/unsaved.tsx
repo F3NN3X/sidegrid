@@ -100,8 +100,8 @@ export function leave(
 
 /** Why the window goes, and until when what is typed can be saved: the server keeps the port before for ten seconds (http/rounds.rs). */
 const MOVES = {
-  kept: "Sidegrid is at another port now, and this window goes there. To keep what you typed, stay and save it right away: that works for 10 seconds at most. The window goes when it is saved.",
-  over: "Sidegrid is at another port now, and what you typed can't be saved here any more. Leave, and type it in again there. Or stay to copy it first: the window goes when you close what you typed it in.",
+  kept: "Sidegrid changed ports. Stay and save within 10 seconds to keep your edits. This window will reconnect after saving.",
+  over: "You can no longer save here because Sidegrid changed ports. Stay to copy your edits before leaving.",
 };
 
 askBeforeMoving({
@@ -132,12 +132,12 @@ export function LeaveQuestion() {
         <>
           <Button onClick={stay}>Stay</Button>
           <Button kind="main" onClick={() => answer(question.go)}>
-            Leave
+            Leave without saving
           </Button>
         </>
       }
     >
-      <p>{question.why ?? "What you typed isn't saved."}</p>
+      <p>{question.why ?? "You have unsaved changes."}</p>
     </Dialog>
   );
 }

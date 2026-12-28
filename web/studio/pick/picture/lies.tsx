@@ -66,7 +66,7 @@ export function Lies({ name, screen, page, middle = CENTER, seen = CENTER, onMid
           </button>
         )}
       </div>
-      {onMiddle && <small>Press on what has to stay in view.</small>}
+      {onMiddle && <small>Click the area to keep in view.</small>}
     </div>
   );
 }

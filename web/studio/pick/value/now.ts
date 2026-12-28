@@ -120,7 +120,7 @@ export function useNow(id: string, reads: Reads): string | undefined {
     () =>
       readers.add(
         (look) => setNow(told(id, reads, look)),
-        (error) => console.error(`What ${id} is now can't be read:`, error),
+        (error) => console.error(`Can't read the current value of ${id}.`, error),
       ),
     [readers, id, reads],
   );

@@ -23,8 +23,8 @@ export function Line({ label, hint, isTall, isWide, onReset, more, children }: P
     <button
       type="button"
       className={styles.reset}
-      aria-label={`Put ${label} back`}
-      data-tip="Changed. Put it back"
+      aria-label={`Reset ${label}`}
+      data-tip="Changed. Reset to default"
       onClick={(event) => {
         // The button goes with what it did: the keys go on at the control.
         const line = event.currentTarget.closest(`.${styles.line}`);

@@ -69,10 +69,10 @@ function itemsFor(edit: Editing, cards: readonly Card[], open: (step: Step) => v
   const [one] = cards;
   const value = one && cards.length === 1 ? mainValue(edit, one) : undefined;
   const warn: MenuItem[] =
-    value === undefined ? [] : [{ id: "warn", title: "Warn me…", icon: "alert", onChoose: () => warnMe(value) }];
+    value === undefined ? [] : [{ id: "warn", title: "Create alert…", icon: "alert", onChoose: () => warnMe(value) }];
   const like: MenuItem = {
     id: "like",
-    title: "Copy its settings and look to…",
+    title: "Copy settings and style to…",
     off: !one || othersLike(edit, one).length === 0,
     onChoose: () => open("like"),
   };

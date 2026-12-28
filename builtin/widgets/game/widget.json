@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Game",
-  "about": "The game you play on Steam, or played last, with the time in it and the achievements.",
+  "about": "Your current or last Steam game, playtime and achievements.",
   "icon": "game",
   "size": { "min": { "width": 220, "height": 120 }, "usual": { "width": 400, "height": 260 } },
   "needs": "steam.name",

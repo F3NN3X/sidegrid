@@ -36,25 +36,25 @@ export function SourceDetails({ source, count, onClose, children }: Props) {
         {about && <p className={styles.dim}>{about}</p>}
         {children && <Buttons>{children}</Buttons>}
         <Line
-          label="Your name for it"
+          label="Display name"
           isTall
           hint="Shown wherever the source is named."
           onReset={now === undefined ? undefined : () => call(undefined)}
         >
           <Text
             value={now ?? ""}
-            placeholder={now === undefined ? given : `It came as ${given}`}
+            placeholder={now === undefined ? given : `Original name · ${given}`}
             maxLength={60}
             disabled={!settings.doc}
             onChange={({ target }) => call(target.value.trim() === "" ? undefined : target.value)}
           />
         </Line>
         <Line
-          label="Offer its values"
+          label="Show in value picker"
           hint={
             isHidden
-              ? "They aren't in the list where a value is chosen. Cards and rules that use them go on as they are."
-              : "Off: they aren't in the list any more where a value is chosen. Cards and rules that use them go on."
+              ? "Hidden in the value picker. Existing cards and rules still work."
+              : "Turn off to hide these values in the picker. Existing cards and rules still work."
           }
         >
           <Switch

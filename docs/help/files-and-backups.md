@@ -4,14 +4,14 @@ Give a page, screen, theme or widget to somebody else as a file, bring one in, a
 
 ## Bring in a file
 
-Drop it on the studio, or in Edit press **File** and then **Open a file…**. Sidegrid says what is in it before anything happens. A `.sidegrid` file holds a screen, a theme, a widget or a [package](own-packages.md#from-a-file-or-a-folder). A widget somebody gave you is under **Your own** in [Widgets](studio:widgets) then, and a theme is under **From packages** in the list of [Theme](studio:theme). Pictures, videos and fonts go to your [library](library.md).
+Drag a file into Studio or choose **File** in Edit to open it. Review the contents before importing. A `.sidegrid` file contains a screen, theme, widget or [package](own-packages.md#from-a-file-or-a-folder). Imported widgets appear in [Widgets](studio:widgets), themes under **From packages** in [Theme](studio:theme), and media and fonts in the [library](library.md).
 
 ## Give something away
 
-1. In Edit, press **File**, then **Export this page…** or **Export this screen…**. For a theme, press **File** in Theme, then **Export this theme…**. For a widget of your own, choose it in [Widgets](studio:widgets) and press **Export this widget…**, which is also under **File** where you change it.
+1. Use **File** in Edit to export a page or screen. To export a theme, open **File** in Theme. For a custom widget, select it in [Widgets](studio:widgets) or open **File** in the widget editor.
 2. Type a **Name**. **Made by** can be left empty.
 3. For a page or a screen, choose under **With its alerts** whether alerts go along: **None**, those **Of this page** or **Of this screen**, which name it or something in it, or **All**.
-4. Read what is **In the file** and what is **Left out**, and press **Save the file**. It goes with your downloads.
+4. Review **In the file** and **Left out**, then select **Save file**. Find it in Downloads.
 
 An alert that shows notifications goes without the programs it is for. What you allowed on this PC never goes along.
 
@@ -21,12 +21,12 @@ An alert that shows notifications goes without the programs it is for. What you 
 
 ## Make a backup
 
-In [Settings › Backups](settings:backups), press **Make one now**. It holds your screens, widgets, themes, library, displays, connections and settings. **Save it elsewhere** saves a copy with your downloads. Move it from there, for instance to another drive.
+In [Settings › Backups](settings:backups), select **Back up now**. This saves screens, widgets, themes, library, displays, connections and settings. Select **Download copy**, then move the file from Downloads to another drive.
 
 ## Put one back
 
-1. In Settings › Backups, press **Put back** beside it. For a file from another PC, press **Choose a file** first.
-2. Read what comes back and what is replaced, and press **Put it back**.
+1. In Settings › Backups, select **Restore…** beside the backup. For a file from another PC, select **Browse…** first.
+2. Review the data that will be replaced, then select **Restore**.
 
 Sidegrid first makes a backup of how it is now, so you can go back.
 
@@ -40,10 +40,10 @@ Sidegrid first makes a backup of how it is now, so you can go back.
 
 ## To another PC
 
-Make a backup, save it elsewhere, and on the new PC press **Use a backup** at [the first start](studio:first-run), or choose it under Settings › Backups.
+Save a copy of the backup. On the new PC, select **Restore backup…** during [initial setup](studio:first-run) or import the file in Settings › Backups.
 
 What is set under **Start**, **Network**, **Updates** and **Safety**, which programs' notifications are read, and what a display may do on the PC, don't come along. Set them again on the new PC.
 
 ## Reset everything
 
-**Reset everything…**, in [Settings › Troubleshoot](settings:trouble), takes away your screens, widgets, themes, library, settings, rules, displays, other PCs that may edit, and connections. It makes a backup first, and if that can't be made nothing is changed. Installed packages and remotes stay, and so do the keys of your connections, for when you put the backup back, and your sign-in to Themely. Sign out in the [Marketplace](studio:marketplace).
+[Settings › Troubleshoot](settings:trouble) includes **Reset everything…**. This backs up first. If backup fails, reset stops. Reset removes screens, widgets, themes, library, settings, rules, alerts, displays, editor access and connections. It keeps installed packages, remotes, connection keys and your Themely sign-in. Sign out in [Marketplace](studio:marketplace).

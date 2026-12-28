@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Coding agents",
-  "about": "Claude Code and Codex: what each session does, how much of the limits is used, and the tokens with what they went to. Four views.",
+  "about": "Claude Code and Codex sessions, limits and token usage.",
   "icon": "robot",
   "size": {
     "min": {
@@ -17,8 +17,8 @@
     "value": "agents.waiting",
     "above": -1
   },
-  "idle": "No coding agent is switched on",
-  "hint": "Switch them on in Sidegrid, under Coding agents",
+  "idle": "Coding agents disabled",
+  "hint": "Enable agents under Coding agents",
   "settings": [
     {
       "type": "choice",
@@ -99,7 +99,7 @@
       "id": "made",
       "title": "Models and projects",
       "default": true,
-      "hint": "What this week's tokens went to.",
+      "hint": "Token usage this week by model and project.",
       "if": {
         "value": "set.view",
         "is": "full"
@@ -108,7 +108,7 @@
     {
       "type": "choice",
       "id": "style",
-      "title": "Limits as",
+      "title": "Limit style",
       "default": "bars",
       "options": [
         {
@@ -145,16 +145,16 @@
     {
       "type": "choice",
       "id": "percent",
-      "title": "Limits show",
+      "title": "Limit display",
       "default": "used",
       "options": [
         {
           "value": "used",
-          "title": "What is used"
+          "title": "Used"
         },
         {
           "value": "left",
-          "title": "What is left"
+          "title": "Remaining"
         }
       ],
       "if": {
@@ -182,8 +182,8 @@
     {
       "type": "switch",
       "id": "pace",
-      "title": "When a limit will be full",
-      "hint": "At the pace of now, if that is before it begins again.",
+      "title": "Estimated time to limit",
+      "hint": "Based on current use. Hidden if the limit resets first.",
       "default": false,
       "if": {
         "any": [
@@ -196,8 +196,8 @@
     {
       "type": "switch",
       "id": "parts",
-      "title": "What today's tokens were",
-      "hint": "Read, written and from the cache.",
+      "title": "Today's token breakdown",
+      "hint": "Input, output and cached tokens.",
       "default": false,
       "if": {
         "any": [
@@ -209,7 +209,7 @@
     {
       "type": "choice",
       "id": "days",
-      "title": "Days as",
+      "title": "Daily view",
       "default": "bars",
       "options": [
         {
@@ -235,7 +235,7 @@
   "presets": [
     {
       "id": "heatmap",
-      "title": "Everything, with a heatmap",
+      "title": "Full view with heatmap",
       "settings": {
         "style": "rings",
         "days": "heatmap"
@@ -265,7 +265,7 @@
     },
     {
       "id": "figures",
-      "title": "Limits as figures",
+      "title": "Numeric limits",
       "settings": {
         "view": "limits",
         "style": "figures"
@@ -364,7 +364,7 @@
                     }
                   ]
                 },
-                "empty": "No limits known yet",
+                "empty": "Limits unavailable",
                 "gap": 8,
                 "as": {
                   "col": [
@@ -375,14 +375,14 @@
                           "grow": 1
                         },
                         {
-                          "text": "again in {item.resets}",
+                          "text": "resets in {item.resets}",
                           "style": "label",
                           "size": "XS",
                           "if": "item.resets",
                           "drop": 6
                         },
                         {
-                          "text": "from {item.as-of} ago",
+                          "text": "updated {item.as-of} ago",
                           "style": "label",
                           "size": "XS",
                           "if": "item.as-of",
@@ -414,7 +414,7 @@
                           }
                         },
                         {
-                          "text": "not known now",
+                          "text": "unavailable",
                           "style": "label",
                           "size": "XS",
                           "if": {
@@ -694,7 +694,7 @@
                     }
                   ]
                 },
-                "empty": "No session now",
+                "empty": "No active session",
                 "grow": 2,
                 "columns": [
                   {

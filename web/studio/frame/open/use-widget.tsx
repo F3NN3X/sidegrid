@@ -30,7 +30,7 @@ export function UseWidget({ offer, name, title, onDone }: Props) {
       if ("why" in made) return setWhy(made.why);
       // Otherwise it is listed twice. One that was here before can be on a page.
       if (!offer.before) await ask(`/api/packages/${offer.id}`, { method: "DELETE" }).catch(() => {});
-      say(`${title} is one of your own widgets now.`);
+      say(`Added ${title} to your widgets.`);
       onDone();
       go("widgets", "open", made.name);
     };
@@ -39,7 +39,7 @@ export function UseWidget({ offer, name, title, onDone }: Props) {
   if (!why) return <p>One moment</p>;
   return (
     <Note kind="alert">
-      <p>{`It isn't among your own widgets: ${why} It is with those of packages, and you can make your own from it there.`}</p>
+      <p>{`Couldn't add to your widgets. ${why} Find it under package widgets and create a copy there.`}</p>
     </Note>
   );
 }

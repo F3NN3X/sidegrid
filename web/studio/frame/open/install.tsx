@@ -84,7 +84,7 @@ export function InstallDialog({ title, about, help, of, get, after, isUpdate, tr
       )}
       {done && alone && <UseWidget offer={done} {...alone} onDone={onClose} />}
       {done && !alone && screens.length === 0 && !done.inside.plugin && <p>{whereItIs(done)}</p>}
-      {done?.inside.plugin && <p>It gives values once it is added under Data sources.</p>}
+      {done?.inside.plugin && <p>Add it in Data sources to start receiving values.</p>}
       {done &&
         screens.map(({ id }, at) => (
           <UseScreen key={id} name={`${done.id}/${id}`} isNext={at === 0} onDone={onClose} />
@@ -94,9 +94,9 @@ export function InstallDialog({ title, about, help, of, get, after, isUpdate, tr
 }
 
 function whereItIs({ inside: { widgets, themes } }: WireOffer): string {
-  if (widgets.length > 0) return "Its widgets are among the others now, in Edit and under Widgets.";
-  if (themes.length > 0) return "It is under Theme now, among those from packages.";
-  return "You find it in the Marketplace, with all that is installed.";
+  if (widgets.length > 0) return "Find the widgets in Edit or Widgets.";
+  if (themes.length > 0) return "Find it under Theme in the packages section.";
+  return "Find installed packages in Marketplace.";
 }
 
 /** The widget that is all there is in a file somebody gave. */

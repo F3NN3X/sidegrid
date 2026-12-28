@@ -125,7 +125,7 @@ interface Given extends Reads {
 function called(rail: readonly RailItem[] = []): string {
   const pages = rail.find((one): one is RailPages => "pages" in one);
   if (!pages) return "Keys";
-  return pages.which === "together" ? "Pages of the group" : "Pages";
+  return pages.which === "together" ? "Group pages" : "Pages";
 }
 
 /** The keys that have no room all at once. The one of the page that is shown always comes into sight. */

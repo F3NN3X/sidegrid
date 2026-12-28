@@ -9,11 +9,11 @@
       "type": "text"
     },
     "pc.uptime": {
-      "label": "Time since start",
+      "label": "Uptime",
       "unit": "s"
     },
     "cpu.id": {
-      "label": "Processor in use, as in the list of them",
+      "label": "Active processor list entry",
       "type": "id"
     },
     "cpu.name": {
@@ -180,7 +180,7 @@
       }
     },
     "gpu.id": {
-      "label": "Graphics card in use, as in the list of them",
+      "label": "Active graphics card list entry",
       "type": "id"
     },
     "gpu.name": {
@@ -239,7 +239,7 @@
       "unit": "W"
     },
     "gpu.power.share": {
-      "label": "Share of the graphics card's power limit",
+      "label": "GPU power limit usage",
       "short": "GPU power",
       "icon": "gpu",
       "unit": "%",
@@ -271,7 +271,7 @@
       "max": "auto"
     },
     "gpu.fan.duty": {
-      "label": "Graphics fans, how hard they run",
+      "label": "GPU fan speed",
       "short": "GPU fan",
       "icon": "fan",
       "unit": "%",
@@ -450,7 +450,7 @@
       "unit": "iB"
     },
     "net.id": {
-      "label": "Network adapter in use, as in the list of them",
+      "label": "Active network adapter list entry",
       "type": "id"
     },
     "net.name": {
@@ -533,7 +533,7 @@
       }
     },
     "net.kind": {
-      "label": "How this PC is connected",
+      "label": "Network connection type",
       "short": "Network",
       "icon": "network",
       "type": "word",
@@ -658,15 +658,15 @@
           }
         },
         "read-total": {
-          "label": "Read in all",
+          "label": "Total data read",
           "unit": "B"
         },
         "cycles": {
-          "label": "Times it was switched on",
+          "label": "Power cycles",
           "format": "int"
         },
         "format": {
-          "label": "How it is formatted",
+          "label": "File system",
           "type": "text"
         },
         "limit": {
@@ -675,7 +675,7 @@
       }
     },
     "drives.read": {
-      "label": "All drives, reading",
+      "label": "Combined drive read speed",
       "icon": "disk",
       "unit": "B/s",
       "min": 0,
@@ -683,7 +683,7 @@
       "history": true
     },
     "drives.write": {
-      "label": "All drives, writing",
+      "label": "Combined drive write speed",
       "icon": "disk",
       "unit": "B/s",
       "min": 0,
@@ -736,7 +736,7 @@
       "history": true
     },
     "power.parts": {
-      "label": "Power by part",
+      "label": "Power by component",
       "icon": "bolt",
       "type": "list",
       "key": "name",
@@ -809,7 +809,7 @@
       "format": "int"
     },
     "programs.front": {
-      "label": "Program in front",
+      "label": "Foreground app",
       "type": "text",
       "private": true
     },

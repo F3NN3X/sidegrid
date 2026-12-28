@@ -37,7 +37,7 @@ interface Props {
 
 export function Fault({ tuning, show, did, isLinked, isTapTaken, panel }: Props) {
   const dots = useRef<HTMLDivElement>(null);
-  const [said, setSaid] = useState("Nothing was touched yet");
+  const [said, setSaid] = useState("No touches detected");
   /** Three fingers turned it to the other way than it is set to. */
   const [isTurned, setTurned] = useState(false);
   const [hasDots, hasStrip] = [show.includes("dots"), show.includes("strip") !== (isTurned && !isTapTaken)];
@@ -90,7 +90,7 @@ export function Fault({ tuning, show, did, isLinked, isTapTaken, panel }: Props)
     const lost = (event: PointerEvent) => {
       leave(event);
       strokes.lose(event.pointerId);
-      setSaid("The browser took the touch, such as for a list that scrolls");
+      setSaid("Browser handled gesture, for example scrolling");
     };
     addEventListener("pointerdown", down, listening);
     addEventListener("pointermove", (event) => put(all.get(event.pointerId), drawn(event)), listening);
@@ -107,7 +107,7 @@ export function Fault({ tuning, show, did, isLinked, isTapTaken, panel }: Props)
       <div ref={dots} />
       {(hasStrip || hasActions) && (
         <div className="strip">
-          {hasActions && <p>{lines.join("\n") || "No touch did anything yet"}</p>}
+          {hasActions && <p>{lines.join("\n") || "No touch actions yet"}</p>}
           {hasStrip && (
             <p>
               {isLinked ? "Connected" : "Not connected"} · {panel?.state && `${howIs(panel)} · `}

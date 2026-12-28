@@ -1,8 +1,8 @@
 # Speed
 
-A display has to draw everything you put on it. When it stutters or gets warm, look here.
+If a display stutters or gets warm, try reducing the work needed to draw each frame.
 
-## What costs much
+## What uses the most resources
 
 - A video behind a page, and a background that drifts or zooms.
 - A theme with effects that move.

@@ -54,11 +54,11 @@ export function ProgramChooser({ chosen, onChoose, onClose }: Props) {
   return (
     <Dialog
       help="programs/starting-a-program"
-      title="Which program"
+      title="Program"
       onClose={onClose}
       foot={
         <Button icon="plus" disabled={!doc} onClick={() => setNew(true)}>
-          Another one, from its file
+          Browse…
         </Button>
       }
     >
@@ -91,7 +91,7 @@ export function ProgramChooser({ chosen, onChoose, onClose }: Props) {
       {others.length > 0 && (
         <section className={styles.list}>
           <h3>Known on this PC</h3>
-          <small>You see what is started, and allow it, before a key gets it.</small>
+          <small>Review and approve the command before assigning it to a button.</small>
           <ul aria-label="Known on this PC">
             {others.map(({ id, title, run }) => (
               <One key={id} title={title} about={run} sign={<Sign id={id} />} onPress={() => setNew({ title, run })} />
@@ -101,7 +101,7 @@ export function ProgramChooser({ chosen, onChoose, onClose }: Props) {
       )}
       {met && mine.length + others.length === 0 && (
         <p className={styles.none}>
-          {typed.trim() ? "Nothing is called this." : "No program is known yet. Choose one from its file."}
+          {typed.trim() ? "Nothing is called this." : "No programs found. Browse for a program file."}
         </p>
       )}
     </Dialog>

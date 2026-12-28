@@ -35,7 +35,7 @@ async function ofServer(): Promise<string> {
     const answer = await ask("/api/report");
     return answer.ok ? ((await answer.json()) as WireReport).text : `Server: ${await whyNot(answer)}`;
   } catch {
-    return "Server: it doesn't answer, so nothing more is known.";
+    return "Server unavailable. No additional details.";
   }
 }
 
@@ -55,20 +55,20 @@ export function Report({ row }: { row: Row }) {
     try {
       await navigator.clipboard.writeText(text);
       setStuck(false);
-      say("The report is copied, as you see it here.");
+      say("Report copied.");
     } catch {
       setStuck(true);
     }
   };
   const save = (text: string) => {
     saveAs("sidegrid-report.txt", new Blob([text], { type: "text/plain" }));
-    say("sidegrid-report.txt is saved, with your downloads.");
+    say("Saved sidegrid-report.txt to Downloads.");
   };
   return (
     <Part row={row}>
       <Buttons>
         <Button disabled={isBusy} onClick={make}>
-          {text === undefined ? "Make the report" : "Make it again"}
+          {text === undefined ? "Create report" : "Refresh report"}
         </Button>
         {text !== undefined && (
           <>
@@ -81,7 +81,7 @@ export function Report({ row }: { row: Row }) {
           </>
         )}
       </Buttons>
-      {isStuck && <Note kind="alert">Windows doesn't let it be copied. Mark the text and press Ctrl+C.</Note>}
+      {isStuck && <Note kind="alert">Couldn't copy the report. Select the text and press Ctrl+C.</Note>}
       {text !== undefined && <Plain label="The report" text={text} size="whole" />}
     </Part>
   );

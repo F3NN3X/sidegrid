@@ -1,18 +1,18 @@
 {
   "format": 1,
   "title": "Processes",
-  "about": "The programs that use the most of the processor or the memory, with what each one takes.",
+  "about": "Programs using the most CPU or memory, with usage per program.",
   "icon": "cpu",
   "size": { "min": { "width": 200, "height": 80 }, "usual": { "width": 420, "height": 260 } },
   "needs": "programs",
-  "idle": "No processes are known",
+  "idle": "No process data",
   "settings": [
     {
       "type": "choice",
       "id": "view",
       "title": "View",
       "default": "list",
-      "options": [{ "value": "list", "title": "List" }, { "value": "three", "title": "The three hungriest" }]
+      "options": [{ "value": "list", "title": "List" }, { "value": "three", "title": "Top three" }]
     },
     {
       "type": "choice",
@@ -31,22 +31,22 @@
         { "value": "cpu", "title": "Processor" },
         { "value": "memory", "title": "Memory" }
       ],
-      "hint": "A small card shows only what it is in the order of."
+      "hint": "Small cards show only the metric used for sorting."
     },
     {
       "type": "number",
       "id": "most",
-      "title": "How many at most",
+      "title": "Maximum rows",
       "min": 1,
       "max": 40,
       "default": 8,
       "if": { "value": "set.view", "is": "list" }
     },
-    { "type": "switch", "id": "count", "title": "Count of all processes", "default": true },
+    { "type": "switch", "id": "count", "title": "Total processes", "default": true },
     {
       "type": "number",
       "id": "warm",
-      "title": "Processor share is a warning from",
+      "title": "CPU warning threshold",
       "min": 1,
       "max": 100,
       "default": 50,
@@ -72,7 +72,7 @@
           {
             "heading": "Processes",
             "icon": "cpu",
-            "note": "{programs.count} in all",
+            "note": "{programs.count} total",
             "if": { "all": ["set.count", "programs.count"] }
           },
           {
@@ -101,7 +101,7 @@
                   "style": "label",
                   "if": { "value": "item.count", "above": 1 },
                   "id": "times",
-                  "optional": "How many",
+                  "optional": "Count",
                   "drop": 2
                 }
               ],

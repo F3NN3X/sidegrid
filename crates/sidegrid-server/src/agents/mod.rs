@@ -28,8 +28,7 @@ use switch::{Is, Kept, Seen, Switch};
 
 const NO_PROGRAM: &str =
     "A part of Sidegrid that the agents start isn't there. Install Sidegrid again.";
-const NOT_SAVED: &str =
-    "This couldn't be saved, so nothing was written into the settings of the agents.";
+const NOT_SAVED: &str = "Couldn't save. Agent settings unchanged. Check file access.";
 
 pub struct Agents {
     store: Arc<Store>,
@@ -255,7 +254,7 @@ impl Agents {
         let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
         let why = |why: &str| NotSwitched::Why(why.to_string());
         if on && !kept.on {
-            return Err(why("Switch the coding agents on first."));
+            return Err(why("Enable coding agents first."));
         }
         let was = kept.asked();
         let mut next = was.clone();
@@ -279,7 +278,7 @@ impl Agents {
                 kept.ask(was);
             }
             return Err(why(
-                "This couldn't be saved. It is off until the next start.",
+                "Couldn't save this change. Disabled until restart. Check file permissions.",
             ));
         }
         self.set_limits(&kept);

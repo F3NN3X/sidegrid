@@ -2,9 +2,12 @@
 use crate::connection::Secret;
 use reqwest::Url;
 
-const NO_LINK: &str = "This is no link of InfoPanel 2. Copy the whole line that begins with https:// and has #engine= in it.";
-const ELSEWHERE: &str = "This link leads to another place than this PC. Sidegrid gives InfoPanel's key only to InfoPanel on this PC.";
-const A_CODE: &str = "This link is for the editor and works only there. Start InfoPanel from a terminal, and copy the link that it prints.";
+const NO_LINK: &str =
+    "Paste the entire InfoPanel 2 link starting with https:// and containing #engine=.";
+const ELSEWHERE: &str =
+    "Use the local InfoPanel 2 link. Sidegrid won't send the key to another PC.";
+const A_CODE: &str =
+    "This link only opens the editor. Start InfoPanel in a terminal and copy the link it prints.";
 /// What a token that stays begins with.
 const STAYS: &str = "ipi_";
 

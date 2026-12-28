@@ -194,12 +194,13 @@ impl<L: Listener> Source for Notices<L> {
                 };
                 let state = match (apps.is_none(), access) {
                     (true, _) => Some(State::Ok {
-                        note: Some("Off until apps are chosen.".into()),
+                        note: Some("Select apps to enable notifications.".into()),
                     }),
                     (false, Some(Access::Allowed)) => None,
                     (false, Some(Access::NotAllowed)) => Some(State::Stopped {
                         code: "not-allowed".into(),
-                        say: "Windows has not allowed Sidegrid to read notifications. Allow it in Windows' settings, under Privacy and Notifications.".into(),
+                        say: "Allow Sidegrid to read notifications in Windows privacy settings."
+                            .into(),
                     }),
                     // A call that has not come back: nothing is said of the access, and nothing is read.
                     (false, None) => Some(State::Waiting),

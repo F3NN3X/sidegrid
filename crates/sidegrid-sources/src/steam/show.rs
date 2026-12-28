@@ -175,7 +175,7 @@ pub(super) fn readings(known: &Known, pictures: &Pictures, now: i64) -> Vec<Read
     put("steam.game", json!(name));
     let status = game.as_ref().map(|_| match is_playing {
         true => "Playing now",
-        false => "Played last",
+        false => "Last played",
     });
     put("steam.status", json!(status));
 

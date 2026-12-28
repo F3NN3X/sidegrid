@@ -56,8 +56,8 @@ export function PackageQuestion({ isBare, offer, tried, busy, onYes, onNo }: Pro
       <h2>{what}?</h2>
       <p className={styles.about}>
         {isShared
-          ? `It says it was made by ${offer.author}. No publisher stands behind it.`
-          : `Version ${offer.version}. ${from} Its name is ${offer.id}.`}
+          ? `Listed author: ${offer.author}. Publisher unverified.`
+          : `Version ${offer.version}. ${from} Package ID: ${offer.id}.`}
       </p>
       {tried !== undefined && tried !== offer.version && (
         <Note kind="alert">{`You tried ${tried}. This is ${offer.version}.`}</Note>
@@ -74,12 +74,12 @@ export function PackageQuestion({ isBare, offer, tried, busy, onYes, onNo }: Pro
       {before && <Instead before={before} author={offer.author} />}
       {offer.asks.length > 0 && (
         <>
-          <p>{before && !isOther ? "This version also does this:" : "What it does:"}</p>
+          <p>{before && !isOther ? "Additional permissions" : "Permissions"}</p>
           <MayList may={offer.asks} />
         </>
       )}
-      {offer.asks.length === 0 && !before && <p>It asks for nothing.</p>}
-      {offer.asks.length === 0 && before && !isOther && <p>It asks for nothing new.</p>}
+      {offer.asks.length === 0 && !before && <p>No permissions requested.</p>}
+      {offer.asks.length === 0 && before && !isOther && <p>No new permissions requested.</p>}
       {offer.needed?.map((needed) => (
         <Needed key={needed.id} needed={needed} />
       ))}
@@ -104,18 +104,18 @@ export function PackageQuestion({ isBare, offer, tried, busy, onYes, onNo }: Pro
             {kept.title
               ? `There is data here from ${kept.title} by ${kept.author}.`
               : "There is data here from an earlier package."}{" "}
-            Its connections and their keys are part of that.
+            This includes saved connections and keys.
           </legend>
           <Tick type="radio" name="kept" checked={remove === true} onChange={() => setRemove(true)}>
-            Delete it
+            Delete data
           </Tick>
           <Tick type="radio" name="kept" checked={remove === false} onChange={() => setRemove(false)}>
-            Keep it
+            Keep data
           </Tick>
         </fieldset>
       )}
       {(offer.moves || offer.needed?.some(({ moves }) => moves)) && (
-        <p>This theme has moving parts and may contain flashing.</p>
+        <p>This theme may contain animation and flashing effects.</p>
       )}
       {offer.code && (
         <Note kind="alert">

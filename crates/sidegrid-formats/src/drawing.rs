@@ -1985,7 +1985,7 @@ impl Check<'_, '_> {
         }
         if count > MOST_LOOPS {
             let problem = format!("the drawing has {count} loops, and {MOST_LOOPS} is the most");
-            let fix = "put what goes round together in one group";
+            let fix = "group rotating parts together";
             self.whole("", Rule::Fast, problem, fix);
         }
         if pieces > MOST_PIECES {
@@ -2005,7 +2005,7 @@ impl Check<'_, '_> {
         let missing: &[(bool, &str)] = match kind {
             Kind::Gauge => &[
                 (seen.moves_by_value, "nothing in it moves with the value"),
-                (seen.number_slot, "it has no slot for the number"),
+                (seen.number_slot, "no slot for the number"),
             ],
             Kind::Bar => &[
                 (

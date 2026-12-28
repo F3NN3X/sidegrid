@@ -92,9 +92,7 @@ export function ValueList({ found, asked, onAsk, chosen, none, empty, onChoose, 
         onKeyDown={onKeyDown}
       />
       {found.length === 0 && (
-        <p className={styles.none}>
-          No value has this in its name. Those of something that is switched off aren't here now.
-        </p>
+        <p className={styles.none}>No matching values. Check the name and enable the source if needed.</p>
       )}
       {found.length === 0 && empty}
       <div
@@ -148,7 +146,7 @@ const Told = memo(function Told({ line, reads }: { line: Found; reads: Reads }) 
     <>
       <span className={isNone ? styles.away : undefined}>{line.label}</span>
       <span className={isNone ? `${styles.now} ${styles.away}` : styles.now}>
-        {line.isAway ? "Not there" : now || (isNone && "Nothing now")}
+        {line.isAway ? "Unavailable" : now || (isNone && "No data")}
       </span>
       <small>{line.from}</small>
     </>

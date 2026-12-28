@@ -24,7 +24,7 @@ export const inwardOf: Record<Edge, Side> = { left: "right", right: "left", top:
 const EDGE_OF: Record<Side, Edge> = { left: "left", right: "right", above: "top", below: "bottom" };
 /** So many px one key makes it larger. */
 const STEP = 8;
-const FAR = "That is as far as it goes.";
+const FAR = "Movement limit reached.";
 const AT: Record<Edge, string> = {
   left: "On the left",
   right: "On the right",

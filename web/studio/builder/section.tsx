@@ -36,14 +36,14 @@ export default function Builder({ rest: [from = "", id = "", screen, card] }: Se
   const given = { around, name, from: { screen, card }, isFile, onFile };
   if (name.startsWith(MINE)) return <Own key={name} {...given} />;
   if (doc) return <Other key={name} {...given} widget={doc} />;
-  return <Nothing title="This widget isn't there">It can be of a package that isn't installed any more.</Nothing>;
+  return <Nothing title="Widget unavailable">Check whether its package is installed.</Nothing>;
 }
 
 /** Instead of the widget, with a title. Without one it is on its way. */
 function Nothing({ title, children }: { title?: string; children?: string }) {
   return (
     <>
-      <Top title="Change a widget" />
+      <Top title="Edit widget" />
       <Layout>
         {title ? (
           <Empty icon="alert" title={title}>
@@ -71,9 +71,13 @@ function Own({ name, ...given }: Given) {
   const script = work?.widget.script ? files.open("scripts", idOf(name)) : undefined;
   const ofScript = useSyncExternalStore(script?.listen ?? NOBODY, script?.state ?? NOTHING_OPEN);
   if (!work) {
-    if (is === "missing") return <Nothing title="This widget isn't there any more">It was deleted.</Nothing>;
+    if (is === "missing") return <Nothing title="Widget no longer available">It was deleted.</Nothing>;
     if (is === "broken")
-      return <Nothing title="This widget can't be opened">{why ?? "Its file can't be read."}</Nothing>;
+      return (
+        <Nothing title="This widget can't be opened">
+          {why ?? "Can't read the widget file. Check the file or restore a backup."}
+        </Nothing>
+      );
     return <Nothing />;
   }
   const both = ofScript ? [state, ofScript] : [state];

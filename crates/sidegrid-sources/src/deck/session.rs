@@ -22,7 +22,7 @@ const DELETING: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 3 });
 const TOGETHER: Duration = Duration::from_millis(30);
 /// A finger that nothing was heard of for this long counts no more.
 const FINGER: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 6 });
-const SILENT: &str = "The Stream Deck app doesn't answer.";
+const SILENT: &str = "Stream Deck app not responding. Check that it's running.";
 const LOST: &str = "The Stream Deck app closed the connection.";
 
 /// How a link ended.
@@ -255,9 +255,8 @@ impl Session<'_> {
         let find = |deck: &Deck| desk.apps.find(&deck.name, &list);
         let found = deck.as_ref().map_or(Found::Nothing, find);
         if let (Some(Deck { name, .. }), Found::Other) = (&deck, &found) {
-            let say = format!(
-                "There is a deck called {name} in the Stream Deck app already. Choose another name."
-            );
+            let say =
+                format!("Deck {name} already exists in the Stream Deck app. Choose another name.");
             return Err(End::Failed(say, false));
         }
         for old in desk.apps.old(self.id) {
@@ -390,7 +389,7 @@ impl Session<'_> {
             _ => {
                 self.desk.apps.went(self.id, "");
                 let why = clean(why, TITLE).unwrap_or_default();
-                let say = format!("The Stream Deck app doesn't take this deck. {why}");
+                let say = format!("Stream Deck rejected this deck. {why}");
                 Err(End::Failed(say.trim_end().into(), false))
             }
         }

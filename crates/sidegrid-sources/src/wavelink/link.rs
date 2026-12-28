@@ -69,7 +69,7 @@ impl Connector for Websocket {
                 tokio_tungstenite::connect_async_with_config(upgrade, Some(config()), false),
             )
             .await
-            .map_err(|_| "Wave Link does not answer".to_string())?
+            .map_err(|_| "Wave Link not responding".to_string())?
             .map_err(|e| e.to_string())?;
             let (incoming_to, incoming) = mpsc::channel(256);
             let (outgoing, mut outgoing_from) = mpsc::channel::<String>(64);

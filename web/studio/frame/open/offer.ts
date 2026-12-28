@@ -90,7 +90,7 @@ export function useOffer(after?: () => void, onInstalled?: (offer: WireOffer) =>
   const choose = async (doing: () => Promise<Response>, tried?: string) => {
     cancel();
     const mine = last.current;
-    const answer = await act("Looking at it…", doing);
+    const answer = await act("Checking file…", doing);
     if (!(answer instanceof Response)) return;
     const chosen = (await answer.json()) as WireOffer;
     if (tried !== undefined && tried !== chosen.version && chosen.ask === "no") chosen.ask = "yes";

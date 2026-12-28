@@ -64,7 +64,7 @@ export default function Theme({ rest: [id, page, brought] }: SectionProps) {
   if (screens?.length !== 0) return <Nothing />;
   return (
     <Nothing title="You have no screen yet">
-      <p>A theme is tried on a screen of yours. Make one under Screens, and choose how it looks here.</p>
+      <p>Create a screen in Screens to preview a theme.</p>
     </Nothing>
   );
 }
@@ -364,8 +364,8 @@ function Opened({ id, page: asked, brought, around, screens }: Props) {
           onClose={() => setAsks(undefined)}
           onMade={({ name, lacks }, title) => {
             setAsks(undefined);
-            if (lacks) say(`${title} is saved, and your changes aren't in it: ${lacks}`);
-            else setComing({ name, isTried: false, said: `${title} is saved, and is on now.` });
+            if (lacks) say(`Saved ${title} without these changes. ${lacks}`);
+            else setComing({ name, isTried: false, said: `Saved and applied ${title}.` });
           }}
         />
       )}
@@ -384,7 +384,7 @@ function Opened({ id, page: asked, brought, around, screens }: Props) {
             if (left.length > 0) return left;
             setAsks(undefined);
             const names = listed(all.map((one) => one.state().doc?.title ?? ""));
-            say(`${theming.title} is on ${names} now. Ctrl+Z takes it back.`);
+            say(`Applied ${theming.title} to ${names}. Press Ctrl+Z to undo.`);
             return left;
           }}
         />

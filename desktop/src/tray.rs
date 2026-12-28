@@ -13,8 +13,8 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let menu = Menu::with_items(
         app,
         &[
-            &item("open", "Open", true)?,
-            &item("displays", "Displays", true)?,
+            &item("open", "Open Studio", true)?,
+            &item("displays", "Screens", true)?,
             &item("settings", "Settings", true)?,
             &PredefinedMenuItem::separator(app)?,
             &item("quit", "Quit", true)?,

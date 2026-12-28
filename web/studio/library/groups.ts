@@ -28,7 +28,7 @@ export const KINDS: Group[] = [
   kind("picture", "Pictures", "image", "PNG, JPEG and WebP: backgrounds, photos, logos."),
   kind("video", "Videos", "film", "MP4 and WebM, up to 70 MB."),
   kind("icon", "Icons", "shapes", "SVG: they stay sharp in any size."),
-  kind("font", "Fonts", "font", "WOFF2, TTF and OTF, and those you get from Google in Theme."),
+  kind("font", "Fonts", "font", "WOFF2, TTF, OTF and Google Fonts added in Theme."),
 ];
 /** What nothing can show. It is only listed when there is any. */
 export const OTHER = kind("other", "Can't be used", "alert", "");
@@ -38,7 +38,7 @@ export const TIDY: Group[] = [
     title: "Not used",
     icon: "check",
     has: ({ uses }) => uses.length === 0,
-    none: "Something uses every file you have.",
+    none: "All files are in use.",
   },
   {
     id: "large",
@@ -49,10 +49,10 @@ export const TIDY: Group[] = [
   },
   {
     id: "same",
-    title: "The same",
+    title: "Duplicates",
     icon: "copy",
     has: ({ same }) => same !== undefined,
-    none: "No two files are the same.",
+    none: "No duplicate files.",
   },
 ];
 

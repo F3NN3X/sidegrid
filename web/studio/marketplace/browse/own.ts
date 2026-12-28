@@ -6,7 +6,7 @@ export const LISTS = [
   { value: "all", title: "All" },
   { value: "favorites", title: "Favourites" },
   { value: "downloads", title: "My downloads" },
-  { value: "bought", title: "Bought" },
+  { value: "bought", title: "Purchases" },
 ] as const;
 export type Of = (typeof LISTS)[number]["value"];
 export type Own = Exclude<Of, "all">;
@@ -24,6 +24,6 @@ export function sortsOf(of: Of): readonly { value: Sort; title: string }[] {
   if (of === "all") return SORTS;
   // When something was bought Themely doesn't say.
   if (of === "bought") return [...by("newest"), ...by("downloads", "rating", "name")];
-  const latest = { value: "latest", title: of === "favorites" ? "Added last" : "Downloaded last" } as const;
+  const latest = { value: "latest", title: of === "favorites" ? "Recently added" : "Recently downloaded" } as const;
   return [latest, ...by("downloads", "rating", "newest", "name")];
 }

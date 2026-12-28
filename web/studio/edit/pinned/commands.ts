@@ -31,7 +31,7 @@ import {
 import { acrossOf, EDGES, type Edge, edgeOf, firstRailOf, floats, inWayOf, isRail, railOf } from "./items.ts";
 
 type Cards = readonly Card[];
-const BACK = "Ctrl+Z takes it back.";
+const BACK = "Press Ctrl+Z to undo.";
 export const ON: Record<Edge, string> = {
   left: "on the left",
   right: "on the right",
@@ -51,7 +51,7 @@ function lostSwipe(edit: Editing, cards: Cards): string {
   if (swiped.length === 0) return "";
   const whose =
     cards.length === 1 ? "Its swipe" : `The swipe of ${swiped.map((card) => titleOf(card, edit)).join(", ")}`;
-  return `${whose} goes: what is pinned has none.`;
+  return `Pinning removes ${whose}. Pinned items don't support swipe actions.`;
 }
 
 /** Pins cards of the page to an edge, or where they lie, and goes on with them there. */
@@ -64,7 +64,7 @@ function pin(edit: Editing, cards: Cards, to: Edge | undefined) {
   if (!next) return say(`There is no room for that. A screen has ${MOST} pinned things at most.`);
   const isOver = next.pinned?.some((item) => ids.includes(item.id) && item.at && floats(item));
   const how = to ? ON[to] : "in place";
-  const over = isOver ? " Other pages have widgets there, so it lies over them." : "";
+  const over = isOver ? " Overlaps widgets on other pages." : "";
   const lost = lostSwipe(edit, cards);
   if (run(edit, change, `${nameOfAll(cards, edit)} pinned ${how}, on every page.${over}${lost && ` ${lost}`} ${BACK}`))
     edit.toLayer(true, ids);
@@ -77,7 +77,7 @@ export const canPin = (edit: Editing, cards: Cards) => !areLocked(edit, cards, "
 export const placesFor = (edit: Editing, cards: Cards): MenuItem[] => [
   ...EDGES.map(({ value, title }) => ({ id: value, title, onChoose: () => pin(edit, cards, value) })),
   "line",
-  { id: "place", title: "In place, where it lies", onChoose: () => pin(edit, cards, undefined) },
+  { id: "place", title: "Current position", onChoose: () => pin(edit, cards, undefined) },
 ];
 
 /** As cards of a page: a rail can't be one, and what was on an edge has the size of its widget there. */
@@ -206,7 +206,7 @@ export function putWhere(edit: Editing, item: Pinned, to: Edge | undefined) {
       : [Math.ceil(columns / 12), Math.ceil(rows / 2)];
   if (!run(edit, moveTo(item.id, { at: [0, 0, w, h] }), "")) return;
   const now = edit.file.state().doc?.pinned?.find(({ id }) => id === item.id);
-  if (now && floats(now) && !floats(item)) say("Pages have widgets everywhere, so it lies over them.");
+  if (now && floats(now) && !floats(item)) say("No free space across pages. This overlaps existing widgets.");
 }
 
 /** What is in the way of an item, in words. Undefined: nothing is. */

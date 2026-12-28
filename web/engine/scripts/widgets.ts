@@ -51,7 +51,7 @@ function news(had: Had, { shape, texts }: Shaped): Partial<Shaped> | undefined {
 function rolesOf(palette: Record<string, string>): Colors {
   const colors = colorsOf(palette);
   return (name) => {
-    if (!ROLES.has(name.split("/")[0])) throw new Wrong(`it draws with "${short(name)}", which is no role of a colour`);
+    if (!ROLES.has(name.split("/")[0])) throw new Wrong(`unknown colour role "${short(name)}"`);
     return colors(name);
   };
 }
@@ -170,7 +170,7 @@ export class Widgets {
       for (const picture of given) (picture as ImageBitmap).close();
       one.draws.clear();
       // Something so odd that our own code fails on it is wrong as well.
-      wrong(error instanceof Wrong ? error.message : "its answer can't be read");
+      wrong(error instanceof Wrong ? error.message : "unreadable response");
     }
   }
 
@@ -191,7 +191,7 @@ export class Widgets {
     const read = readMarks(marks, { colors: rolesOf(palette), cards: [], size: { width: w, height: h } });
     if (read.isOver) throw new Wrong(`the drawing "${name}" draws too much`);
     if (read.isWrong || read.marks.some(({ is }) => is === "image" || is === "in"))
-      throw new Wrong(`the drawing "${name}" draws what isn't a drawing`);
+      throw new Wrong(`drawing "${name}" returned invalid drawing data`);
     had.marks = of;
     const [width, height] = [w, h].map((px) => Math.max(Math.round(px * scale), 1));
     this.#canvas ??= new OffscreenCanvas(1, 1);

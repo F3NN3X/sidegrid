@@ -1,6 +1,6 @@
 # A widget of your own
 
-Make a widget that shows just what you want, from nothing or from one that is there.
+Create a widget from scratch or customise a copy of an existing one.
 
 ![A widget of your own shown in three sizes, with its parts on the left and its settings on the right.](pictures/own-widget.png)
 
@@ -30,13 +30,13 @@ You see it at **Smallest that works**, **Usual** and **Large**. In place of **Us
 
 ## Settings and presets
 
-Settings are what each card chooses for itself. Press **Let each card choose this** beside a field, or **Add a setting**. A **preset** is a set of choices to take with one press: choose under **Try its settings**, then press **Make a preset**. In Edit they are under **Presets**.
+Select **Customise per card** beside a field or **Add a setting**. To save a group of settings, choose them under **Preview settings**, then select **Create preset**. Find it in Edit under **Presets**.
 
 ## A web page in it
 
-A part can show a web page. Its address starts with `https://` and has no name before an `@`. A page on your own network is shown only when [Settings](settings:network) lists it under **Pages in your own network**. Such a page may start with `http://`: give the widget a setting for the address, and type it in there. Sidegrid doesn't show its own pages there.
+A web page needs an `https://` address without credentials. For a local page, add its address under [Settings](settings:network) › **Local web addresses**. Local addresses can use `http://` if you enter the address in a widget setting. Sidegrid cannot embed its own pages.
 
-An address can have settings in it that you type in or pick from its own choices, such as `https://example.com/?city={set.city}`. The site is then told what they are. A reading of this PC can't be in it. In a package, write the name of the site out: with a setting in or before it, the question before installing says **Can show any web page**. When a setting is the whole address, it says **Shows web pages that you or the package choose**, or names the site the setting starts with.
+Settings in an address such as `https://example.com/?city={set.city}` are sent to the site. You cannot include PC readings. In a package, specify the host explicitly. A setting in or before the host triggers a warning that any site can open. A setting for the whole address shows the default site or explains who chooses the page.
 
 ## Its file as text
 
@@ -44,6 +44,6 @@ Press **As text**, or `Ctrl+E`, to see the widget's file beside it. Change the t
 
 ## Use it, take it along, delete it
 
-Your own widgets are under **Your own** in [Widgets](studio:widgets). To take one to another PC, choose it, press **Export this widget…**, and [open the file](files-and-backups.md#bring-in-a-file) there. A page or a screen that you export has its widgets with it.
+Select your widget in [Widgets](studio:widgets), export it and [open the file](files-and-backups.md#bring-in-a-file) on the other PC. Exported pages and screens already include their widgets.
 
 To delete one, choose it under Widgets and press **Delete**.

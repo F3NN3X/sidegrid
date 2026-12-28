@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Like Android",
-  "about": "In the manner of Android: every surface a tone of one accent, large round corners, bars and rings that wave, and wide sliders with a slim handle. Dark and light.",
+  "about": "Android-style surfaces in shades of one accent colour, with rounded corners and rings.",
   "colors": {
     "screen": { "from": "#101112", "toward": "accent", "by": 4 },
     "card": { "from": "#1B1B1F", "toward": "accent", "by": 14 },

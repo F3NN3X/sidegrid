@@ -77,7 +77,7 @@ enum Body {
 const LOOKS: u32 = 10;
 
 /// What is said of a connection that nobody reads.
-const EXTRA: &str = "Not read now: the sensors come from another program.";
+const EXTRA: &str = "Inactive. Another app supplies sensor data.";
 
 /// What is remembered from one answer to the next, also when the app that gives them is started again.
 #[derive(Default)]
@@ -324,7 +324,9 @@ impl SensorApi {
                             return Err(match Not::from(&why) {
                                 Not::Nobody => Stop::new(
                                     "gone",
-                                    format!("The sensor program does not answer any more: {why}."),
+                                    format!(
+                                        "Sensor app stopped responding. Check that it's running. Details: {why}."
+                                    ),
                                 ),
                                 not => not.stop(place(asked.as_ref())),
                             });
@@ -393,7 +395,7 @@ impl SensorApi {
             return Ok(empty);
         }
         if found == Not::Nobody && chosen.is_none() {
-            let say = "Rust Panel doesn't answer on this PC, and InfoPanel 2 isn't connected. Start Rust Panel, with its Data API on, connect InfoPanel 2, or give the address of another PC.";
+            let say = "No sensor source. Start Rust Panel with Data API enabled, connect InfoPanel 2 or enter another PC's address.";
             return Err(Stop::new("not-found", say));
         }
         Err(found.stop(place(chosen.as_ref())))
@@ -432,21 +434,15 @@ fn key_at(chosen: Option<&str>, context: &Context) -> Option<Secret> {
 fn note(unknown: &units::Unknown, unfit: &units::Said, answer: &wire::Answer) -> Option<String> {
     let mut parts: Vec<String> = answer.notes.iter().map(|note| note.to_string()).collect();
     if !unknown.is_empty() {
-        parts.push(format!(
-            "Units that are not known: {}.",
-            unknown.list().join(", ")
-        ));
+        parts.push(format!("Unknown units: {}.", unknown.list().join(", ")));
     }
     let unfit = unfit.list();
     if !unfit.is_empty() {
-        parts.push(format!(
-            "Units that do not fit their value: {}.",
-            unfit.join(", ")
-        ));
+        parts.push(format!("Incompatible units: {}.", unfit.join(", ")));
     }
     if answer.cut > 0 {
         parts.push(format!(
-            "Only the first {} readings are used, {} more are left out.",
+            "Using the first {} readings. {} omitted.",
             wire::MOST,
             answer.cut
         ));

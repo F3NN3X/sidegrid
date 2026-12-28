@@ -235,7 +235,7 @@ fn is_known(name: &str) -> bool {
 }
 
 /// Why a file can't be put back, for the user: nobody can do anything with what is wrong in it.
-pub const DAMAGED: &str = "This file is damaged or no backup, so it can't be put back.";
+pub const DAMAGED: &str = "Invalid or damaged backup. Choose another backup.";
 
 /// Every known file below this folder, by its name from the data folder down, and the names of the others.
 fn gather(
@@ -278,7 +278,7 @@ pub fn listed(root: &Path) -> Result<(Vec<String>, Vec<String>), Refused> {
     let size = |name: &String| std::fs::metadata(root.join(name)).map_or(0, |m| m.len());
     let whole = ROOM + files.iter().map(size).sum::<u64>();
     if files.len() >= LIMITS.files || whole > LIMITS.bytes {
-        let why = "There is more than one backup can hold: 4 GB, or 60,000 files.";
+        let why = "Backup exceeds 4 GB or 60,000 files. Reduce the file count or size.";
         return Err(Refused::Failed(why.into()));
     }
     Ok((files, left))

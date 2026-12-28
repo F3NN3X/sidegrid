@@ -66,8 +66,8 @@ export function useThemeDeletion(onDeleted?: (name: string) => void): {
         title={asked.title}
         around={asked.seen}
         uses={placesOfTheme(asked.seen, asked.name).map(asUse)}
-        say="These wear it. They are drawn in Classic, here and on the displays, until it is back or you choose another theme."
-        more={asked.isChanged ? "What you changed in it goes too, and comes back with it." : undefined}
+        say="These screens will use Classic until you restore this theme."
+        more={asked.isChanged ? "Deleting the theme also removes your edits. Undo restores both." : undefined}
         onYes={() => void run(asked)}
         onNo={() => setAsked(undefined)}
       />

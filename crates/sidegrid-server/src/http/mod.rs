@@ -149,7 +149,7 @@ impl Shared {
         if self.logic.saved().await {
             return Ok(());
         }
-        let say = "It is saved, but the displays don't have it yet.";
+        let say = "Saved. Waiting for displays to update.";
         Err(Wrong::new(StatusCode::SERVICE_UNAVAILABLE, "late", say))
     }
 
@@ -172,7 +172,7 @@ fn display(caller: &Caller, uri: &Uri) -> Result<String, Wrong> {
     match caller {
         Caller::Display { id, .. } => Ok(id.clone()),
         _ => asked(uri, "display").ok_or_else(|| {
-            let say = "Say which display it is.";
+            let say = "Specify a display.";
             Wrong::new(StatusCode::BAD_REQUEST, "display", say)
         }),
     }
@@ -196,7 +196,7 @@ fn let_in(shared: &Shared, request: &Request) -> Result<(), Wrong> {
     let from = request.extensions().get::<ConnectInfo<SocketAddr>>();
     if !door.way.spot.others && from.is_some_and(|from| !table::is_this_pc(from.ip())) {
         // It came by a port where others were let in.
-        let say = "Only this PC may connect now.";
+        let say = "Local connections only. Check Settings › Network.";
         return Err(Wrong::new(StatusCode::FORBIDDEN, "this-pc", say));
     }
     let text = |name| {

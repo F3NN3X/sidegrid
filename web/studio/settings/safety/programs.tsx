@@ -64,13 +64,13 @@ function One({ own, lack }: { own: Program; lack?: string }) {
     <Thing
       title={own.title}
       tip={own.title}
-      about={uses && (uses.length > 0 ? `On ${AND.format(uses)}` : "On no key")}
+      about={uses && (uses.length > 0 ? `On ${AND.format(uses)}` : "No assigned buttons")}
       actions={
         <>
           <Button aria-label={`Start ${own.title} now`} onClick={() => void start()}>
-            Start it now
+            Run now
           </Button>
-          <Button kind="bare" icon="edit" tip={`Change ${own.title}`} onClick={() => setDoing("change")} />
+          <Button kind="bare" icon="edit" tip={`Edit ${own.title}`} onClick={() => setDoing("change")} />
           <Button
             ref={byRemove}
             kind="bare"
@@ -97,8 +97,8 @@ function One({ own, lack }: { own: Program; lack?: string }) {
         >
           <p>
             {uses && uses.length > 0
-              ? `No key starts ${own.title} any more then. These do nothing: on ${AND.format(uses)}.`
-              : `No key can start ${own.title} then, and none does now.`}
+              ? `Removing ${own.title} disables its buttons on ${AND.format(uses)}.`
+              : `No buttons currently use ${own.title}.`}
           </p>
         </Ask>
       )}
@@ -111,10 +111,10 @@ function One({ own, lack }: { own: Program; lack?: string }) {
 
 const CAME: Record<WireStart["came"], string> = {
   started: "Started",
-  tried: "Only written down",
+  tried: "Test only",
   failed: "Not started",
-  off: "Not started: it was switched off",
-  unknown: "Not started: it isn't allowed",
+  off: "Blocked · disabled",
+  unknown: "Blocked · not allowed",
 };
 
 export function Started({ row }: { row: Row }) {

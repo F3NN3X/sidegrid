@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Steam profile",
-  "about": "Your picture, status and level on Steam, and how many friends are there.",
+  "about": "Steam avatar, status, level and friend count.",
   "icon": "user",
   "size": { "min": { "width": 220, "height": 110 }, "usual": { "width": 460, "height": 190 } },
   "needs": "steam.name",

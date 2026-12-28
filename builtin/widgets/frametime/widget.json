@@ -2,7 +2,7 @@
   "format": 1,
   "title": "Frame time",
   "icon": "clock",
-  "about": "How long the frames of the game take, with lines at the frame rates you choose: every frame of the last 10 seconds, or one reading a second for longer. A spike is a stutter.",
+  "about": "Game frame times with reference lines for target frame rates.",
   "size": { "min": { "width": 180, "height": 120 }, "usual": { "width": 420, "height": 260 } },
   "needs": "game.running",
   "idle": "No game is running",
@@ -12,7 +12,7 @@
       "type": "choice",
       "id": "shows",
       "title": "The graph shows",
-      "hint": "Every frame needs a sensor program that gives them, such as Rust Panel with its RTSS plugin.",
+      "hint": "Per-frame data requires a compatible source such as Rust Panel's RTSS plugin.",
       "default": "frametime",
       "options": [
         { "value": "frametime", "title": "One reading a second" },
@@ -57,8 +57,8 @@
     {
       "type": "number",
       "id": "own",
-      "title": "A line of your own at",
-      "hint": "In milliseconds: 1000 divided by the frames a second. 8 is 125 of them. 0 is no line.",
+      "title": "Custom threshold (ms)",
+      "hint": "Divide 1,000 by the target fps. For 125 fps, enter 8. Use 0 to hide.",
       "min": 0,
       "max": 1000,
       "step": 0.1,
@@ -157,7 +157,7 @@
         }
       },
       {
-        "text": "One reading a second: your sensor program doesn't give every frame",
+        "text": "Per-frame data unavailable. Showing one reading per second",
         "style": "label",
         "size": "XS",
         "align": "center",
@@ -187,7 +187,7 @@
         "gap": 16,
         "justify": "center",
         "id": "names",
-        "optional": "What the lines are",
+        "optional": "Legend",
         "drop": 4,
         "if": {
           "any": [

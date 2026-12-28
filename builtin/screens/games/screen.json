@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Games",
-  "about": "The frame rate while you play. In between, your last game and which friends are on.",
+  "about": "Frame rate during games. Between games, see your last game and online friends.",
   "size": { "width": 1920, "height": 550 },
   "grid": { "columns": 24, "rows": 12, "gap": 10, "pad": 10 },
   "theme": "sidegrid/classic",
@@ -44,7 +44,7 @@
     "rules": [
       {
         "id": "ready-friend-game",
-        "title": "A friend begins a game",
+        "title": "Friend starts a game",
         "when": "steam.friend.game",
         "show": "{steam.friend} plays {steam.friend.game}",
         "icon": "game"

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Fans",
-  "about": "How fast each fan turns. The icons turn with them.",
+  "about": "Fan speeds with rotating icons.",
   "icon": "fan",
   "size": { "min": { "width": 190, "height": 100 }, "usual": { "width": 380, "height": 220 } },
   "needs": "fans",
@@ -17,8 +17,8 @@
     {
       "type": "number",
       "id": "most",
-      "title": "Fastest a fan turns",
-      "hint": "For the column of a fan that doesn't say how hard it runs.",
+      "title": "Maximum fan speed",
+      "hint": "Used when a fan doesn't report speed as a percentage.",
       "min": 100,
       "max": 20000,
       "step": 100,
@@ -29,7 +29,7 @@
     {
       "type": "switch",
       "id": "spin",
-      "title": "Turn the icons",
+      "title": "Animate icons",
       "default": true,
       "if": { "value": "set.view", "is": "tiles" }
     }

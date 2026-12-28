@@ -187,11 +187,11 @@ impl Check<'_> {
             Kind::Text | Kind::Id | Kind::Any => return,
             Kind::Word => match wrong {
                 Some(word) => {
-                    format!("\"{name}\" can be \"{word}\", and there is no icon of that name")
+                    format!("no icon matches \"{word}\", a possible value of \"{name}\"")
                 }
                 None => return,
             },
-            kind => format!("\"{name}\" is a {}, and no name of an icon", kind.word()),
+            kind => format!("expected an icon name for \"{name}\", got {}", kind.word()),
         };
         let fix = "have it give the name of an icon, or use a symbol with \"if\" for each";
         self.sink.warning(Rule::Visible, at, problem, fix);
@@ -378,7 +378,7 @@ impl Check<'_> {
             self.sink.error(
                 Rule::Meaning,
                 &join(at, "max"),
-                format!("it ends at {max} dB and begins at {min} dB: that is no scale"),
+                format!("invalid scale. Maximum {max} dB must exceed minimum {min} dB"),
                 "leave at least 6 dB between them",
             );
         }
@@ -630,7 +630,7 @@ impl Check<'_> {
             self.sink.error(
                 Rule::Meaning,
                 at,
-                format!("{what} needs a value that keeps its history, and \"{name}\" doesn't"),
+                format!("{what} requires history. \"{name}\" does not store readings"),
                 "add \"history\": true to the value in its source",
             );
         }

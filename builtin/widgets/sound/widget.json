@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Sound",
-  "about": "The sound that is playing, by pitch, as large as the card, in nine styles. Of the output that plays, of up to four that you choose, or of a microphone.",
+  "about": "Full-card frequency visualiser for the active or selected audio source.",
   "icon": "music",
   "size": { "min": { "width": 120, "height": 60 }, "usual": { "width": 420, "height": 200 } },
   "needs": "audio.outputs",
@@ -116,13 +116,13 @@
     {
       "type": "choice",
       "id": "mark",
-      "title": "Colour of the marks",
+      "title": "Marker colour",
       "if": {
         "all": ["set.marks", { "value": "set.style", "is": ["theme", "bars", "segments", "dots", "mirror", "line"] }]
       },
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the bars" },
+        { "value": "theme", "title": "Match bars" },
         { "value": "text", "title": "Text" },
         { "value": "series-2", "title": "Second line" },
         { "value": "warning", "title": "Warning" },
@@ -132,7 +132,7 @@
     {
       "type": "choice",
       "id": "space",
-      "title": "Room between the bars",
+      "title": "Bar spacing",
       "if": { "value": "set.style", "is": ["theme", "bars", "segments", "dots", "mirror", "radial", "scroll"] },
       "default": "theme",
       "options": [
@@ -153,7 +153,7 @@
     {
       "type": "choice",
       "id": "line",
-      "title": "Thickness of the line",
+      "title": "Line thickness",
       "if": { "value": "set.style", "is": ["line", "wave"] },
       "default": "theme",
       "options": [
@@ -170,7 +170,7 @@
       "if": { "value": "set.style", "is": ["theme", "bars", "segments", "dots", "mirror", "line"] },
       "default": "foot",
       "options": [
-        { "value": "foot", "title": "The foot" },
+        { "value": "foot", "title": "Bottom" },
         { "value": "top", "title": "The top" },
         { "value": "left", "title": "The left" }
       ]
@@ -190,7 +190,7 @@
     {
       "type": "number",
       "id": "opacity",
-      "title": "How solid",
+      "title": "Opacity",
       "unit": "%",
       "step": 5,
       "min": 10,
@@ -211,7 +211,7 @@
       "type": "number",
       "id": "fade",
       "title": "Soft edges",
-      "hint": "How wide the two ends fade out, in px.",
+      "hint": "Fade width at both ends (px).",
       "if": { "value": "set.style", "not": ["radial", "blob"] },
       "step": 10,
       "min": 0,
@@ -221,7 +221,7 @@
     {
       "type": "switch",
       "id": "axis",
-      "title": "Pitches under it",
+      "title": "Frequency labels",
       "if": {
         "all": [
           { "value": "set.view", "is": "plain" },
@@ -278,14 +278,14 @@
     {
       "type": "switch",
       "id": "names",
-      "title": "Names of the outputs",
+      "title": "Output names",
       "if": { "all": [{ "value": "set.view", "is": "plain" }, "set.devices", "!set.microphone"] },
       "default": true
     },
     {
       "type": "switch",
       "id": "track",
-      "title": "The track above it",
+      "title": "Track above visualiser",
       "default": false,
       "if": { "value": "set.view", "is": "plain" }
     }

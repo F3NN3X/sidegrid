@@ -5,7 +5,7 @@
   "icon": "clock",
   "size": { "min": { "width": 240, "height": 80 }, "usual": { "width": 380, "height": 140 } },
   "needs": "pc.uptime",
-  "idle": "Nobody knows how long the PC has been on",
+  "idle": "Uptime unavailable",
   "settings": [{ "type": "switch", "id": "show-seconds", "title": "Seconds", "default": true }],
   "view": {
     "col": [

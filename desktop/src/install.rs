@@ -263,8 +263,11 @@ fn install(root: &Path, before: &Path, note: &mut Note) -> Result<(), Option<Str
         write_note(root, note).map_err(words)?;
     }
     // Open until it has ended, so what was looked at is what is run.
-    let _open = releases::open_later(&note.installer, note.said.clone())
-        .map_err(|why| Some(format!("What was fetched isn't what was signed: {why}")))?;
+    let _open = releases::open_later(&note.installer, note.said.clone()).map_err(|why| {
+        Some(format!(
+            "Update verification failed. Download the update again. Details: {why}"
+        ))
+    })?;
     let mut installer = Command::new(&note.installer);
     installer.args(["/P", "/UPDATE"]).stdin(Stdio::null());
     let ended = installer.status().map_err(words)?;

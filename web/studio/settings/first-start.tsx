@@ -5,6 +5,6 @@ import type { Row } from "./rows.ts";
 
 export const FirstStart = ({ row }: { row: Row }) => (
   <Part row={row}>
-    <Button onClick={openFirstStart}>Go through it again</Button>
+    <Button onClick={openFirstStart}>Restart setup</Button>
   </Part>
 );

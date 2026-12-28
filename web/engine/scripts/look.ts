@@ -38,7 +38,7 @@ async function begin(): Promise<Worker> {
   const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module", name: "scripts" });
   try {
     const answer = await fetch(wasmAddress);
-    if (!answer.ok) throw new Error(`the server says ${answer.status}`);
+    if (!answer.ok) throw new Error(`server returned HTTP ${answer.status}`);
     const wasm = await answer.arrayBuffer();
     const awake = said(worker, "awake");
     worker.postMessage({ is: "start", wasm, isWatched: false } satisfies ToWorker, [wasm]);
@@ -55,7 +55,7 @@ function said<K extends FromWorker["is"]>(worker: Worker, is: K): Promise<Extrac
   const stop = new AbortController();
   const { signal } = stop;
   return new Promise<Extract<FromWorker, { is: K }>>((done, failed) => {
-    const timer = setTimeout(() => failed(new Error("the worker doesn't answer")), PATIENCE);
+    const timer = setTimeout(() => failed(new Error("script worker not responding")), PATIENCE);
     signal.addEventListener("abort", () => clearTimeout(timer));
     const hear = ({ data }: MessageEvent<FromWorker>) => {
       if (data.is === is) done(data as Extract<FromWorker, { is: K }>);

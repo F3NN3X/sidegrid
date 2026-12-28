@@ -111,11 +111,11 @@
       }
     },
     "wavelink.soloed": {
-      "label": "Channel that sounds alone in Wave Link, by its id",
+      "label": "Solo Wave Link channel ID",
       "type": "id"
     },
     "wavelink.silenced": {
-      "label": "How many are muted by a solo in Wave Link",
+      "label": "Wave Link channels muted by solo",
       "format": "int"
     },
     "wavelink.muted": {
@@ -153,7 +153,7 @@
     "wavelink.solo": {
       "title": "Mute every other Wave Link channel",
       "with": {
-        "channel": { "type": "text", "required": true, "about": "The id of a channel. Sent again, all is as it was before." }
+        "channel": { "type": "text", "required": true, "about": "Channel ID. Repeat the action to restore the previous mix." }
       }
     }
   }

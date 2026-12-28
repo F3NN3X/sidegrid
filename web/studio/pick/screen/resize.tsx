@@ -21,8 +21,8 @@ const isSame = (one: Sides, other: Sides) => one.width === other.width && one.he
 const words = ({ width, height }: Sides) => `${width} × ${height}`;
 
 const HOW = [
-  { value: "keep", title: "Keep their places" },
-  { value: "arrange", title: "Arrange them anew" },
+  { value: "keep", title: "Keep positions" },
+  { value: "arrange", title: "Rearrange" },
 ] as const;
 type How = (typeof HOW)[number]["value"];
 
@@ -99,11 +99,11 @@ export function ResizeScreen({ id, widgets, shownOn, first, onClose, onDone }: P
     if (!isSaved && is === "refused") {
       step.takeBack();
       setBusy(false);
-      return setSaid(`Its size stays as it was: ${why}`);
+      return setSaid(`Couldn't resize. ${why}`);
     }
     say(
       isSaved
-        ? `“${doc.title}” is ${words(size)} now. Undo in Edit takes it back.`
+        ? `Resized “${doc.title}” to ${words(size)}. Use Undo in Edit to reverse.`
         : `“${doc.title}” gets its new size as soon as it can be saved.`,
     );
     onClose();
@@ -112,7 +112,7 @@ export function ResizeScreen({ id, widgets, shownOn, first, onClose, onDone }: P
   return (
     <Dialog
       isWide
-      title={`Change the size of “${doc.title}”`}
+      title={`Resize “${doc.title}”`}
       help="first-screen"
       onClose={close}
       foot={
@@ -122,14 +122,14 @@ export function ResizeScreen({ id, widgets, shownOn, first, onClose, onDone }: P
           </Button>
           {/* A size that is typed is known when its field is left, so this isn't off until then: the press would be lost. */}
           <Button kind="main" type="submit" form={form} disabled={isBusy || !monitors}>
-            Change the size
+            Resize
           </Button>
         </>
       }
     >
       <form id={form} className={styles.resize} onSubmit={submit}>
         <p>
-          {isBusy ? "Its new size is being saved." : `It is ${words(doc.size)} now.`}
+          {isBusy ? "Saving new size…" : `It is ${words(doc.size)} now.`}
           {!isBusy &&
             shownOn.length > 0 &&
             ` ${shownOn.join(", ")} ${shownOn.length === 1 ? "shows" : "show"} it at once.`}
@@ -143,11 +143,11 @@ export function ResizeScreen({ id, widgets, shownOn, first, onClose, onDone }: P
           onOwn={(next) => setOwn(next(typed))}
         />
         <div className={styles.how}>
-          <span>Its widgets</span>
+          <span>Widget layout</span>
           <Segments label="Its widgets" options={HOW} value={how} onValue={setHow} />
           <p>
             {how === "keep"
-              ? "Each has the same cells as now, and those are larger or smaller."
+              ? "Keeps widgets in the same cells and scales the cells to fit."
               : "They get new places and sizes where the new shape asks for it, and none is left out."}
           </p>
         </div>

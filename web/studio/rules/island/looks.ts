@@ -20,7 +20,7 @@ export const LOOKS: readonly Named[] = [
   { id: "glass", title: "Frosted", look: { ...BLACK, opacity: 65, line: "thin", weight: 500 } },
   {
     id: "cards",
-    title: "Like the cards",
+    title: "Match cards",
     look: { colors: { back: "card", text: "text" }, line: "thin", weight: 500 },
   },
   {

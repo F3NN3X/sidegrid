@@ -10,7 +10,7 @@ use sidegrid_formats::private::{Cleaner, Own, Parts};
 use std::borrow::Cow;
 use std::io::Cursor;
 
-const OLD: &str = "This is from InfoPanel Studio, and Sidegrid can't read it.";
+const OLD: &str = "InfoPanel Studio file. Choose a Sidegrid file instead.";
 /// Each kind of package it had has one of these.
 const OLD_FILES: [&str; 7] = [
     "themely.json",
@@ -34,7 +34,7 @@ fn without_fonts(store: &Store, doc: &mut Value) -> Vec<Value> {
         let font = own.get("font").and_then(Value::as_str);
         if let Some(font) = font.filter(|font| store.of_library(&format!("{font}.woff2")).is_err())
         {
-            let why = "It isn't in the file, and not in your library. The theme's is in its place.";
+            let why = "Missing from file and library. Using the theme default.";
             left.push(json!({ "say": format!("{what}, {font}"), "more": why }));
             own.remove("font");
         }
@@ -60,7 +60,7 @@ pub fn package<'a>(store: &Store, bytes: &'a [u8]) -> Result<(Cow<'a, [u8]>, Vec
     }
     let doc: Value = serde_json::from_slice(text).map_err(|e| {
         Not::Say(format!(
-            "This file is damaged, or not all of it is here: it is no JSON (line {}).",
+            "Invalid or incomplete JSON at line {}. Check the file or download it again.",
             e.line()
         ))
     })?;
@@ -123,15 +123,13 @@ fn kind_of(doc: &Value) -> Result<(&'static str, &'static str), Not> {
     }
     let say = match () {
         () if has("license") && has("author") => {
-            "This is only what a package says of itself. Open the .sidegrid file, or type its folder in the Marketplace."
+            "Package manifest only. Open the .sidegrid file or enter the package folder in Marketplace."
         }
         () if has("asks") || (has("connections") && has("values")) => {
-            "This is only one file of a plugin. Open its .sidegrid file, or type its folder in the Marketplace."
+            "Incomplete plugin. Open its .sidegrid file or enter the package folder in Marketplace."
         }
-        () if is_new => {
-            "This is a file of Sidegrid's own settings. A screen, a theme, a widget or a .sidegrid file can be opened."
-        }
-        () => "This is no screen, theme, widget or package of Sidegrid.",
+        () if is_new => "Settings file. Choose a screen, theme, widget or package.",
+        () => "Unsupported file. Choose a Sidegrid screen, theme, widget or package.",
     };
     Err(Not::Say(say.into()))
 }

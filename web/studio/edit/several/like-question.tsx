@@ -31,14 +31,14 @@ export function LikeQuestion({ edit, card, onClose }: { edit: Editing; card: Car
       edit,
       makeLike(card.id, ids, widget, hasContent),
       `${look} like ${title} now. Ctrl+Z takes it back.`,
-      `Nothing was different from ${title}, so nothing was changed.`,
+      `Settings already match ${title}.`,
     );
     onClose();
   };
   const isWhole = ids.length === all.length;
   return (
     <Dialog
-      title={`Copy the settings and look of ${title}`}
+      title={`Copy settings and appearance from ${title}`}
       onClose={onClose}
       foot={
         <>
@@ -76,7 +76,7 @@ export function LikeQuestion({ edit, card, onClose }: { edit: Editing; card: Car
       </fieldset>
       <Tick checked={hasContent} onChange={({ target }) => setContent(target.checked)}>
         <span className={styles.name}>
-          What it shows, too
+          Include content
           <small>Its values, lists, names, icons and connection. Otherwise each keeps its own.</small>
         </span>
       </Tick>

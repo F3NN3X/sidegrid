@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Time rings",
-  "about": "How far the day and the year or the week are, as rings around the time, with your next appointment and a value you choose.",
+  "about": "Rings show daily and weekly or yearly progress around the clock, plus your next appointment.",
   "icon": "clock",
   "size": {
     "min": {
@@ -34,7 +34,7 @@
       "type": "value",
       "id": "third",
       "title": "Third ring",
-      "hint": "At first it fills as your next appointment comes near. Empty is no ring.",
+      "hint": "Defaults to next appointment progress. Leave blank to hide the ring.",
       "only": ["number"],
       "default": "calendar.next.near"
     },
@@ -42,7 +42,7 @@
       "type": "value",
       "id": "value",
       "title": "Inner ring",
-      "hint": "Empty is no ring.",
+      "hint": "Leave blank to hide the ring.",
       "only": ["number"],
       "default": ""
     }
@@ -263,7 +263,7 @@
         "justify": "center",
         "gap": 8,
         "id": "names",
-        "optional": "What the rings are"
+        "optional": "Ring labels"
       }
     ],
     "gap": 18

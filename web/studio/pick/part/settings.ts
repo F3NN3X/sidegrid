@@ -35,7 +35,7 @@ export const KINDS: readonly { type: Kind; title: string; start: object }[] = [
   { type: "icon", title: "Icon", start: { default: "" } },
   { type: "picture", title: "Picture", start: {} },
   { type: "time", title: "Date and time", start: { default: "" } },
-  { type: "action", title: "What a touch does", start: {} },
+  { type: "action", title: "Touch action", start: {} },
   {
     type: "list",
     title: "List to fill in",

@@ -1,11 +1,11 @@
 {
   "format": 1,
   "title": "This display",
-  "about": "What a display is doing, and what a key on it can change.",
+  "about": "Display status and available controls.",
   "values": {
     "screen.page": {
       "type": "id",
-      "label": "Page that is shown"
+      "label": "Current page"
     },
     "screen.locked": {
       "type": "bool",
@@ -13,25 +13,25 @@
     },
     "screen.paused": {
       "type": "bool",
-      "label": "Rules waiting after a touch"
+      "label": "Rules paused after touch"
     },
     "screen.saved": {
       "type": "time",
-      "label": "When the screen was saved last"
+      "label": "Screen last saved"
     },
     "source.back": {
       "type": "text",
-      "label": "The source that answers again"
+      "label": "Last reconnected source"
     },
     "source.returns": {
       "format": "int",
-      "label": "Times a source has answered again"
+      "label": "Source reconnections"
     },
     "screen.brightness": {
       "unit": "%",
       "min": 0,
       "max": 100,
-      "label": "Brightness of the display"
+      "label": "Display brightness"
     }
   },
   "commands": {
@@ -55,7 +55,7 @@
       "title": "Show or hide the island"
     },
     "screen.mute": {
-      "title": "Mute alerts, or hear them again",
+      "title": "Mute or unmute alerts",
       "with": {
         "minutes": "number"
       }

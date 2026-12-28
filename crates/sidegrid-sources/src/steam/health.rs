@@ -55,7 +55,7 @@ impl Health {
             }
         };
         Some(format!(
-            "Your Steam profile doesn't show {what}. Its privacy settings say who sees them."
+            "Steam hides {what}. Check your profile privacy settings."
         ))
     }
 }
@@ -64,7 +64,7 @@ impl Health {
 fn one_failure_is_not_the_end_and_a_wait_is_none() {
     let no = |say: &str| No::Not(Not::Said(say.into()));
     let mut health = Health::default();
-    health.failed(Group::Player, no("Steam is away."));
+    health.failed(Group::Player, no("Steam unavailable. Try again later."));
     assert!(health.is_down(false) && !health.is_down(true));
     health.failed(Group::Player, No::Not(Not::Waiting));
     assert!(!health.is_down(true) && health.note().is_none());

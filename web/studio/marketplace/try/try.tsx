@@ -26,8 +26,8 @@ import { useTried } from "./use-tried.ts";
 const USUAL: AsDisplay = {};
 
 const VALUES = [
-  { value: "examples", title: "Example values" },
-  { value: "now", title: "Values of now" },
+  { value: "examples", title: "Sample data" },
+  { value: "now", title: "Live data" },
 ] as const;
 type Which = (typeof VALUES)[number]["value"];
 
@@ -49,8 +49,8 @@ export function TryIt({ one, onKeep, onBack }: Props) {
   const body = () => {
     if (now.is === "coming")
       return (
-        <Empty icon={iconOf(one)} title={`Getting ${one.title}`}>
-          <p role="status">It comes from Themely and is checked first. On a slow line that takes a while.</p>
+        <Empty icon={iconOf(one)} title={`Downloading ${one.title}`}>
+          <p role="status">Sidegrid checks the package before previewing it. This can take a moment.</p>
           <Buttons>
             <Button onClick={onBack}>Cancel</Button>
           </Buttons>
@@ -60,7 +60,7 @@ export function TryIt({ one, onKeep, onBack }: Props) {
       return (
         <Empty
           icon={iconOf(one)}
-          title={now.is === "not" ? `${one.title} can't be tried now` : `${one.title} isn't tried any more`}
+          title={now.is === "not" ? `Preview unavailable for ${one.title}` : `Preview ended for ${one.title}`}
         >
           <p role="alert">
             {now.is === "not"
@@ -80,7 +80,7 @@ export function TryIt({ one, onKeep, onBack }: Props) {
   const isHere = now.is === "here" && around !== undefined;
   return (
     <>
-      <Top title="Marketplace" about={`Trying ${one.title}`} />
+      <Top title="Marketplace" about={`Previewing ${one.title}`} />
       <Layout isCanvas={isHere}>{body()}</Layout>
     </>
   );
@@ -103,24 +103,20 @@ function Here({ tried, around, onKeep, onBack }: HereProps) {
   const theme = tried.themes.find(({ name }) => name === thing?.name)?.doc as Theme | undefined;
   const back = on?.page.background ?? on?.screen.background;
   const keepsBack = asksBack ?? !(theme && clashes(back, colorsOf(theme, undefined)));
-  const where = isWidget
-    ? "On a card alone"
-    : on?.name.startsWith("mine/")
-      ? `On ${on.page.title}`
-      : "On a page of ours";
+  const where = isWidget ? "Single card" : on?.name.startsWith("mine/") ? `On ${on.page.title}` : "Sample page";
   const keep = useRef<HTMLButtonElement>(null);
   // What was pressed to come here is gone.
   useEffect(() => keep.current?.focus({ preventScroll: true }), []);
   return (
     <div className={styles.trying} data-help="packages/try-one-first">
-      <section className={styles.bar} aria-label="Trying a package">
+      <section className={styles.bar} aria-label="Package preview">
         <p>
-          <b>{`Trying ${tried.title} ${tried.version} by ${tried.publisher}`}</b>
-          <small>{`${where}. It isn't installed, and no display shows it.`}</small>
+          <b>{`Previewing ${tried.title} ${tried.version} by ${tried.publisher}`}</b>
+          <small>{`${where}. Preview only. No installation or changes on displays.`}</small>
         </p>
         {things.length > 1 && (
           <Choice
-            aria-label="What of it"
+            aria-label="Item to preview"
             className={styles.which}
             value={String(chosen)}
             options={things.map(({ kind, title }, i) => ({
@@ -139,7 +135,7 @@ function Here({ tried, around, onKeep, onBack }: HereProps) {
         <span>
           <Button onClick={onBack}>Back</Button>
           <Button ref={keep} kind="main" onClick={() => onKeep(tried.version)}>
-            Keep it
+            Install…
           </Button>
         </span>
       </section>

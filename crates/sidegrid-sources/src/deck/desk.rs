@@ -229,7 +229,7 @@ impl<'a> Desk<'a> {
             return (ok(None), false);
         };
         if want.decks.is_empty() {
-            let say = "Add a deck, and it is there in the Stream Deck app.";
+            let say = "Add a deck to see it in the Stream Deck app.";
             return (ok(Some(say.into())), false);
         }
         let shown = lock(&self.shown);
@@ -258,7 +258,7 @@ impl<'a> Desk<'a> {
             return Some(("pair", say));
         }
         if has(&Doing::Unknown) {
-            let say = "The Stream Deck app doesn't trust Sidegrid. Press Pair to ask it again.";
+            let say = "Pairing declined. Select Pair and confirm in the Stream Deck app.";
             return Some(("pair", say.into()));
         }
         if has(&Doing::Absent) {

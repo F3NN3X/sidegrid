@@ -1,6 +1,6 @@
 # Help
 
-What Sidegrid is and how it works. In the studio, `F1` opens the article about where you are.
+In Studio, press `F1` for help with the current section.
 
 ## Start here
 

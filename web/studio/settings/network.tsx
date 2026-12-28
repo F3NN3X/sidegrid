@@ -21,7 +21,7 @@ const useWanted = () => useNetwork(useFile("settings").doc?.network);
 function connected(displays: ReturnType<typeof useDisplays>): string {
   if (!Array.isArray(displays)) return "";
   const live = displays.filter(({ connections }) => connections > 0).length;
-  if (displays.length === 0) return "There is no display yet.";
+  if (displays.length === 0) return "No displays yet.";
   return `${live} of ${displays.length === 1 ? "1 display is" : `${displays.length} displays are`} connected.`;
 }
 
@@ -31,8 +31,8 @@ export function Running({ row }: { row: Row }) {
   const wrong = useWrong();
   const isGone = displays === "gone";
   const again = inApp && (
-    <Button onClick={restartServer} aria-label="Start the server again">
-      Start again
+    <Button onClick={restartServer} aria-label="Restart server">
+      Restart
     </Button>
   );
   const here = now && `http://localhost:${now.port}`;
@@ -42,10 +42,10 @@ export function Running({ row }: { row: Row }) {
       <Rows label={row.title}>
         <Shown
           state={isGone ? "bad" : now ? "ok" : "none"}
-          title={isGone ? "The server doesn't answer" : now ? `Running at port ${now.port}` : "Asking the server…"}
+          title={isGone ? "Server not responding" : now ? `Running on port ${now.port}` : "Checking server…"}
           about={
             isGone
-              ? (wrong ?? "It is asked again and again.")
+              ? (wrong ?? "Retrying automatically.")
               : now && `On this PC it is ${here}${others}. ${connected(displays)}`
           }
           actions={again}
@@ -110,7 +110,7 @@ function Move({ state }: { state: ReturnType<typeof useNetwork> }) {
     to.others === now.others ? "" : to.others ? "let other devices connect" : "let only this PC connect",
     isOther ? `move to port ${to.port}` : "",
   ].filter(Boolean);
-  const [words = ""] = does.length > 1 ? ["do both"] : does;
+  const [words = ""] = does.length > 1 ? ["Apply both changes"] : does;
   return (
     <div ref={own}>
       <Note kind="status">
@@ -124,9 +124,7 @@ function Move({ state }: { state: ReturnType<typeof useNetwork> }) {
             <p>Windows asks once whether Sidegrid may be reached. Allow it for private networks.</p>
           </>
         )}
-        {!to.others && now.others && (
-          <p>The displays on other devices then have no connection. Those on this PC go on.</p>
-        )}
+        {!to.others && now.others && <p>Other devices will disconnect. Displays on this PC will keep working.</p>}
         {isOther && (
           <>
             <p>
@@ -140,13 +138,13 @@ function Move({ state }: { state: ReturnType<typeof useNetwork> }) {
             </p>
           </>
         )}
-        <p>The server listens anew for it, so the displays stand still for a moment.</p>
+        <p>Displays will pause briefly while the server reconnects.</p>
         <Buttons>
           <Button kind="main" disabled={isMoving} onClick={() => void move(to)}>
             {`${words.charAt(0).toUpperCase()}${words.slice(1)}`}
           </Button>
           <Button disabled={isMoving} onClick={stay}>
-            Leave it as it is
+            Cancel
           </Button>
         </Buttons>
       </Note>

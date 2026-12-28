@@ -35,14 +35,14 @@ const STEPS = [
   {
     title: "Welcome",
     head: "Welcome to Sidegrid",
-    lead: "In a few steps you have a screen with live values on a display.",
+    lead: "Set up a screen and show live data on a display.",
   },
-  { title: "Your values", head: "Your values", lead: "Sidegrid looks for what gives values on this PC." },
+  { title: "Your values", head: "Your values", lead: "Sidegrid is checking this PC for data sources." },
   { title: "Your display", head: "Your display", lead: "Where do you want to see your screen?" },
   {
     title: "Start with",
     head: "Start with",
-    lead: "Choose a screen that is ready, or an empty one. The pictures have made-up values, your display shows your own.",
+    lead: "Choose a template or start blank. Previews use sample data. Your display uses live data.",
   },
   { title: "Ready", head: "Ready", lead: "" },
 ] as const;
@@ -154,13 +154,13 @@ export default function FirstRun() {
     const size = { width, height };
     const result = await makeNew({ start, title, size, widgets, taken, theme: chosen.theme, onAway });
     if ("why" in result) {
-      if (!isOpen.current) return say(`“${title}” isn't made: ${result.why}`);
+      if (!isOpen.current) return say(`Couldn't create “${title}”. ${result.why}`);
       end();
-      return setSaid(`It isn't made: ${result.why}`);
+      return setSaid(`Couldn't create the screen. ${result.why}`);
     }
     setMade({ id: result.id, title });
     await show(result.id);
-    if (!isOpen.current) return say(`“${title}” is made.`);
+    if (!isOpen.current) return say(`Created “${title}”.`);
     end();
     setAt(READY);
   };
@@ -213,8 +213,8 @@ export default function FirstRun() {
   const isStuck = isMaking && (!around || !displays || !monitors || !stored.doc || (found && "why" in found));
   const words = () => {
     if (at === WELCOME) return "Begin";
-    if (isMaking) return isBusy ? "One moment" : "Make it";
-    if (at === READY) return made ? "Open it in Edit" : "Go to Screens";
+    if (isMaking) return isBusy ? "One moment" : "Create screen";
+    if (at === READY) return made ? "Edit screen" : "Go to Screens";
     return "Next";
   };
   const { head: title, lead } = STEPS[at] as (typeof STEPS)[number];
@@ -223,7 +223,7 @@ export default function FirstRun() {
     <>
       <Top title="First start">
         <Button kind="bare" disabled={isHeld} onClick={() => go("screens")}>
-          Close the first start
+          Close setup
         </Button>
       </Top>
       <div className={styles.run}>

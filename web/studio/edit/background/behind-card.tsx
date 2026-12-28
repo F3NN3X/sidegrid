@@ -124,7 +124,7 @@ export function BehindCard({ edit, card, widget, setCard }: Props) {
   const set: Set = (change, as) => setCard((now) => onBackdrop(now, change), { as: as && `backdrop ${as}` });
   if (isOver && !backdrop && touched !== card.id) return null;
   return (
-    <Fold id="card.backdrop" title="Picture behind it" changed={Object.keys(backdrop ?? {}).length}>
+    <Fold id="card.backdrop" title="Background picture" changed={Object.keys(backdrop ?? {}).length}>
       {isOver && (
         <Note>
           <p>What is chosen here goes before Background, under the settings above.</p>
@@ -141,7 +141,7 @@ export function BehindCard({ edit, card, widget, setCard }: Props) {
       <Line isTall label="Picture">
         <PictureButton
           value={backdrop?.picture}
-          none={widget?.backdrop ? "The widget's own" : "None"}
+          none={widget?.backdrop ? "Widget default" : "None"}
           opens={(close) => <Choose {...{ edit, card, setCard }} onClose={close} />}
         />
       </Line>
@@ -155,7 +155,7 @@ export function BehindCard({ edit, card, widget, setCard }: Props) {
             )
           }
         >
-          Take it away
+          Remove
         </Button>
       )}
       {(backdrop?.picture || widget?.backdrop) && (

@@ -52,7 +52,7 @@ export function PagePanel({ edit }: { edit: Editing }) {
           <Draft
             value={title}
             maxLength={LONGEST_TITLE}
-            wrong={(typed) => (typed.trim() ? undefined : "A page has a name.")}
+            wrong={(typed) => (typed.trim() ? undefined : "Enter a page name.")}
             onValue={(next) =>
               file.change(
                 onPage(id, (now) => ({ ...now, title: next })),
@@ -75,25 +75,25 @@ export function PagePanel({ edit }: { edit: Editing }) {
           />
         </Line>
         <InGroup edit={edit} />
-        {cards.length > 0 && <Tip name="choose">Choose a widget on the page to change it.</Tip>}
+        {cards.length > 0 && <Tip name="choose">Select a widget to edit it.</Tip>}
       </Group>
       <GroupPages edit={edit} />
       <CommonConnection edit={edit} cards={cards} />
-      <Group title="Shown by itself">
+      <Group title="Automatic display">
         {isEditor ? (
           <small className={styles.none}>{ONLY_HERE}</small>
         ) : (
           <>
             <Rules key={id} {...{ id: edit.id, file, screen, is: edit.is, drawn: edit.drawn }} only={id} />
             <Buttons>
-              <Button onClick={() => go("rules", "pages", edit.id)}>All rules of the screen</Button>
+              <Button onClick={() => go("rules", "pages", edit.id)}>Screen rules</Button>
             </Buttons>
           </>
         )}
       </Group>
       <BackgroundGroup edit={edit} />
       <OnPage edit={edit} title="Pinned on every page" />
-      <Group title="Grid of the whole screen">
+      <Group title="Screen grid">
         {grid("columns", "Columns", taken.columns)}
         {grid("rows", "Rows", taken.rows)}
         {isUsed && (
@@ -101,8 +101,8 @@ export function PagePanel({ edit }: { edit: Editing }) {
             {`Widgets take ${taken.columns} columns and ${taken.rows} rows, so there can't be fewer.`}
           </small>
         )}
-        {grid("gap", "Between widgets, in px", 0)}
-        {grid("pad", "Round the page, in px", 0)}
+        {grid("gap", "Widget gap (px)", 0)}
+        {grid("pad", "Page margins (px)", 0)}
       </Group>
     </Details>
   );

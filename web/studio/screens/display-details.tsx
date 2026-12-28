@@ -96,7 +96,7 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
       {asked === "new" && !own.panel && (
         <Group>
           <Note>
-            <span>Does touch work on it? If not, Sidegrid finds out why.</span>
+            <span>If touch isn't working, run touch setup.</span>
             <Button onClick={() => replace("screens", "display", id, "set-up")}>Set up touch</Button>
           </Note>
         </Group>
@@ -107,22 +107,22 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
           onName={(title) => file.change(set(id, { title }), { as: `${id} title`, isTyped: true })}
         />
         {asks ? (
-          <Ask by={by} yes={asks === "away" ? "Send away" : "Remove"} onYes={done} onNo={() => setAsks(undefined)}>
+          <Ask by={by} yes={asks === "away" ? "Unpair" : "Remove"} onYes={done} onNo={() => setAsks(undefined)}>
             {asks === "remove"
-              ? "Its settings go too."
+              ? "Removing this display also deletes its settings."
               : isWindow
-                ? "Its window closes. Its settings stay."
-                : "It shows nothing any more until it is let in again with a new code. Its settings stay."}
+                ? "Closes this window and keeps the display settings."
+                : "This display will go blank. Pair it again with a new code to reconnect. Its settings will be kept."}
           </Ask>
         ) : (
           <Buttons>
             {onEdit && (
               <Button icon="edit" onClick={onEdit}>
-                Edit its screen
+                Edit screen
               </Button>
             )}
-            {display.connections > 0 && <Button onClick={() => void showName(id)}>Show its name on it</Button>}
-            {!goesAway && <Button onClick={more.onLetIn}>Let in again</Button>}
+            {display.connections > 0 && <Button onClick={() => void showName(id)}>Identify display</Button>}
+            {!goesAway && <Button onClick={more.onLetIn}>Pair again</Button>}
             <Button ref={by} onClick={() => setAsks(goesAway ? "away" : "remove")}>
               {goesAway ? "Send away" : "Remove"}
             </Button>
@@ -148,11 +148,11 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
         touchscreens={more.touchscreens}
         asked={asked}
       />
-      <Group title="What it shows">
+      <Group title="Display content">
         <Field label="Screen">
           <Choice
             value={own.screen ?? ""}
-            options={[{ value: "", title: "As displays without their own" }, ...screens]}
+            options={[{ value: "", title: "Default screen" }, ...screens]}
             onChange={(event) => onShow(event.target.value || undefined)}
           />
         </Field>
@@ -160,7 +160,7 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
           <Choice
             value={own.page ?? ""}
             options={[
-              { value: "", title: "As rules and touches say" },
+              { value: "", title: "Follow rules and gestures" },
               ...pages.map((page) => ({ value: page.id, title: `Always ${page.title}` })),
             ]}
             onChange={(event) => put({ page: event.target.value || undefined })}
@@ -172,7 +172,7 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
               <Switch {...flip("rules", true)} />
             </Field>
             {own.rules !== false && (
-              <Field label="After a touch, rules wait (minutes)" across>
+              <Field label="Pause rules after touch (minutes)" across>
                 <NumberField
                   value={own.rest ?? REST}
                   min={0}
@@ -188,21 +188,21 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
         <Field label="Page dots, and swipe between pages" across>
           <Switch {...flip("dots", false)} />
         </Field>
-        <Field label="Page rail and what else is pinned" across>
+        <Field label="Page rail and pinned widgets" across>
           <Switch {...flip("pinned", true)} />
         </Field>
         <Field label="Island" across>
           <Switch {...flip("island", true)} />
         </Field>
         <Turn label="Mouse pointer" value={own.cursor} usual={true} onValue={(cursor) => put({ cursor })} />
-        <Field label="Effects of the theme" across>
+        <Field label="Theme effects" across>
           <Segments
             options={EFFECTS}
             value={own.effects ?? "all"}
             onValue={(effects) => put({ effects: effects === "all" ? undefined : effects })}
           />
         </Field>
-        <Field label="Blur" hint="What is behind alerts, the island and see-through cards." across>
+        <Field label="Blur" hint="Blur the background behind alerts, the island and transparent cards." across>
           <Switch {...flip("blur", true)} />
         </Field>
       </Group>
@@ -214,7 +214,7 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
             onValue={(value) => put({ brightness: value === BRIGHT ? undefined : value }, "brightness")}
           />
         </Field>
-        <Field label="Dim when nobody touches it" across>
+        <Field label="Dim when idle" across>
           <Switch checked={idle !== undefined} onChange={(e) => put({ idle: e.target.checked ? DIM : undefined })} />
         </Field>
         {idle && (
@@ -227,7 +227,7 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
                 onValue={(minutes = DIM.minutes) => put({ idle: { ...idle, minutes } })}
               />
             </Field>
-            <Field label="Brightness then">
+            <Field label="Dimmed brightness">
               <Slider
                 unit="%"
                 value={idle.brightness}
@@ -237,14 +237,14 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
           </>
         )}
         <Turn
-          label="Move the picture a little"
-          hint="A px a minute, for panels that burn in."
+          label="Pixel shift"
+          hint="Shifts the image one pixel per minute to help prevent burn-in."
           value={own.shift}
           usual={false}
           onValue={(shift) => put({ shift })}
         />
       </Group>
-      <Group title="What a touch on it may do" help="displays/what-a-touch-on-it-may-do">
+      <Group title="Touch permissions" help="displays/what-a-touch-on-it-may-do">
         <Field label="Answer coding agents" across>
           <Switch {...flip("answer", false)} />
         </Field>

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Batteries",
-  "about": "How full the batteries of your mouse, keyboard and other devices are. Six views.",
+  "about": "Battery levels for devices such as mice and keyboards. Six views.",
   "icon": "battery",
   "size": {
     "min": {
@@ -14,7 +14,7 @@
     }
   },
   "needs": "batteries",
-  "idle": "No device with a battery",
+  "idle": "No battery devices",
   "hint": "Batteries need Rust Panel's Battery plugin",
   "settings": [
     {
@@ -53,7 +53,7 @@
       "type": "choice",
       "id": "device",
       "title": "Device",
-      "hint": "Auto is the one with the lowest charge.",
+      "hint": "Auto selects the lowest battery level.",
       "if": {
         "value": "set.view",
         "is": "single"
@@ -129,7 +129,7 @@
       "type": "choice",
       "id": "devices",
       "title": "Devices",
-      "hint": "None chosen shows all of them.",
+      "hint": "Leave empty to show all devices.",
       "if": {
         "any": [
           {
@@ -149,7 +149,7 @@
     {
       "type": "switch",
       "id": "without",
-      "title": "Leave out the chosen ones",
+      "title": "Exclude selected devices",
       "if": {
         "all": [
           "set.devices",
@@ -172,7 +172,7 @@
     {
       "type": "switch",
       "id": "away",
-      "title": "Show devices that aren't connected",
+      "title": "Show disconnected devices",
       "if": {
         "any": [
           {
@@ -199,7 +199,7 @@
       "options": [
         {
           "value": "",
-          "title": "As they come"
+          "title": "Source order"
         },
         {
           "value": "item.level",

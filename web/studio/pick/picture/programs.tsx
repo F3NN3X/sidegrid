@@ -50,7 +50,7 @@ export function Programs({ onChoose }: { onChoose: (picture: string) => void }) 
     try {
       const answer = await ask(`/api/programs/${id}/icon`, { method: "POST" });
       if (answer.ok) onChoose(`mine/${((await answer.json()) as WireAddedFile).name}`);
-      else setWhy(answer.status === 404 ? "This program has no icon that can be read." : await whyNot(answer));
+      else setWhy(answer.status === 404 ? "Can't read the program icon. Choose another icon." : await whyNot(answer));
     } catch {
       setWhy(GONE);
     }
@@ -68,7 +68,7 @@ export function Programs({ onChoose }: { onChoose: (picture: string) => void }) 
         />
       )}
       {why && <p role="alert">{why}</p>}
-      {all?.length === 0 && <p>No program is known yet. One is here once it has made a sound while Sidegrid runs.</p>}
+      {all?.length === 0 && <p>Programs appear after playing audio while Sidegrid is running.</p>}
       {all && all.length > 0 && found?.length === 0 && <p>Nothing is called this.</p>}
       <ul aria-label="Programs">
         {found?.map(({ id, title }) => (

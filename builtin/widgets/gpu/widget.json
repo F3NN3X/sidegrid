@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "GPU",
-  "about": "How busy the graphics card is, with its memory, temperatures, power, speed and fan. As figures or as rings.",
+  "about": "GPU load, memory, temperatures, power, speed and fan readings.",
   "icon": "gpu",
   "size": { "min": { "width": 220, "height": 130 }, "usual": { "width": 440, "height": 300 } },
   "needs": { "all": ["gpus", "gpu.id"] },
@@ -158,7 +158,7 @@
               },
               {
                 "stat": "gpus.{set.device}.power-share",
-                "label": "Of power limit",
+                "label": "Power limit usage",
                 "if": { "value": "gpus.{set.device}.power-share", "above": -1 },
                 "id": "gpu-limit",
                 "optional": "Of power limit",

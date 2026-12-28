@@ -58,11 +58,11 @@ export async function pair({ code, trouble }: Said, stop: AbortSignal): Promise<
         if (paired.as === "editor") localStorage.setItem(KEY, paired.key);
         over();
         if (paired.as === "editor") return paired.key;
-        trouble("The code was typed for something else than a PC that may edit. Here is another one.");
+        trouble("Code used for a different device type. Select PC with editing access and enter the new code.");
       } else if (answer.status === 404) over();
       else await pause(LOOK);
     } catch {
-      trouble("The server doesn't answer.");
+      trouble("Server not responding. Check the PC running Sidegrid.");
       await pause(LATER);
     }
   }

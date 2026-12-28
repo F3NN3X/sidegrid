@@ -33,7 +33,7 @@ const SENTENCES: &[&str] = &[
     "the displays and their screens could not be read",
     "the logic of the displays *, and begins again: waits after a touch, locks and what a remote set are forgotten",
     "* asks for something that only a page knows, so it never holds",
-    "There are more values than Sidegrid can hold, so the newest are left out.",
+    "Value limit reached. Newest values omitted.",
     "keys that were left are still in the file: *",
     "the remotes can't be read: *",
     "who was sent away is still in the file: *",

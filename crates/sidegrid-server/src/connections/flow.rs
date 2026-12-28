@@ -9,7 +9,8 @@ use std::time::{Duration, Instant};
 pub(super) const LASTS: Duration = Duration::from_secs(5 * 60);
 
 pub(super) const LATE: &str = "The sign-in took too long. Try again.";
-pub(super) const REPLACED: &str = "This sign-in was stopped, because another one was started.";
+pub(super) const REPLACED: &str =
+    "An additional sign-in cancelled this attempt. Continue with the latest one.";
 
 /// The sign-in that somebody is at. No `Debug`: it holds what an answer is known by.
 pub(super) struct Now {

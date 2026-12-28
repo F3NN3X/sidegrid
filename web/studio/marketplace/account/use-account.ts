@@ -129,7 +129,7 @@ export function useAccount(): Account {
   const isBought = buying !== undefined && isIn && now.packages.includes(buying);
   useEffect(() => {
     if (!isBought) return;
-    if (went) say(`${went.title} is bought. You can install it now.`);
+    if (went) say(`Purchase confirmed. You can now install ${went.title}.`);
     went = undefined;
     setBuying(undefined);
   }, [isBought]);

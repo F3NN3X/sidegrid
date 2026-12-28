@@ -15,7 +15,7 @@ export function Opens({ card, widget, setCard }: { card: Card; widget: Widget | 
   const set = (id: string, isOn: boolean) =>
     setCard((now) => put(now, "opens", orNone(put(now.opens ?? {}, id, isOn ? undefined : false))));
   return (
-    <Group title="Opens by itself">
+    <Group title="Opens automatically">
       {rules.map(({ id, title, seconds = STAYS }) => (
         <Line key={id} label={title} hint={`It closes after ${seconds} seconds, unless you touch it.`}>
           <Switch checked={card.opens?.[id] !== false} onChange={({ target }) => set(id, target.checked)} />

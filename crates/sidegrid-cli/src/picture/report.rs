@@ -89,7 +89,7 @@ fn judged(said: &Said, kind: Kind, usual: bool) -> Option<(Level, Rule, String, 
         }
         "not there" => {
             let problem = format!("it never came, and the picture is without it: {of}");
-            let fix = "put the file where the card looks for it, or name another";
+            let fix = "add the file at the expected path or update the reference";
             (Level::Warning, Rule::Visible, problem, fix)
         }
         "theme" if said.of.contains(" isn't there.") => {
@@ -98,7 +98,7 @@ fn judged(said: &Said, kind: Kind, usual: bool) -> Option<(Level, Rule, String, 
         }
         "theme" => (Level::Warning, Rule::Complete, said.of.clone(), ""),
         "no icon" => {
-            let problem = format!("there is no icon called \"{of}\", so its place is empty");
+            let problem = format!("Missing icon \"{of}\". Choose another or add the icon.");
             let fix = "have the value give the name of an icon";
             (Level::Warning, Rule::Visible, problem, fix)
         }
@@ -107,7 +107,7 @@ fn judged(said: &Said, kind: Kind, usual: bool) -> Option<(Level, Rule, String, 
             (Level::Warning, Rule::Fast, said.of.clone(), fix)
         }
         "effect" => {
-            let fix = "a script has 2 ms for a frame, and has to come to an end each time";
+            let fix = "finish each frame within 2 ms";
             (Level::Error, Rule::Stop, said.of.clone(), fix)
         }
         "slow" => {

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Home server",
-  "about": "For a PC that is always on: whether your network answers, and how its drives are doing.",
+  "about": "Network availability and drive health for an always-on PC.",
   "size": { "width": 1080, "height": 1920 },
   "grid": { "columns": 12, "rows": 24, "gap": 12, "pad": 12 },
   "theme": "sidegrid/classic",
@@ -38,7 +38,7 @@
     "rules": [
       {
         "id": "ready-back",
-        "title": "A source is back",
+        "title": "Data source reconnected",
         "when": { "value": "source.returns", "changes": true },
         "seconds": 4,
         "show": "{source.back} is back",

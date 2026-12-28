@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Countdown",
-  "about": "How long until a day you choose, or how long it has been since.",
+  "about": "Count down to a date or show time since it passed.",
   "icon": "calendar",
   "size": { "min": { "width": 220, "height": 120 }, "usual": { "width": 340, "height": 200 } },
   "needs": "set.at",
@@ -29,10 +29,10 @@
       "default": "auto",
       "options": [
         { "value": "auto", "title": "Auto" },
-        { "value": "count", "title": "Count how long ago" },
-        { "value": "stop", "title": "Say that it's here" }
+        { "value": "count", "title": "Show elapsed time" },
+        { "value": "stop", "title": "Show arrival message" }
       ],
-      "hint": "Auto says that it's here for an hour, and then counts how long ago."
+      "hint": "Auto shows the arrival message for one hour, then switches to elapsed time."
     },
     {
       "type": "switch",

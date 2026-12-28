@@ -2,7 +2,7 @@
 
 Sidegrid needs no account. It sends no statistics, and nothing about how you use it. What leaves your PC is listed here: what it takes to fetch something you asked for, or to show it.
 
-Whoever is asked sees your internet address, as with any visit to a website. Most services are also told that it is Sidegrid that asks, which version, and where its code is.
+Each service sees your IP address. Most also receive the Sidegrid name, version and source code address.
 
 ## What it does by itself
 
@@ -22,7 +22,7 @@ Whoever is asked sees your internet address, as with any visit to a website. Mos
 - **Pictures** of packages are fetched by your PC when you look at them, from `themely.dev` and `storage.themely.dev`, and kept for a day. Themely hears which package it is.
 - **Try it, Install and Update** fetch the package. Themely hears which one. A package you try is fetched without your sign-in.
 - **Buy on Themely** opens its page in your browser. Sidegrid sees no card and no password.
-- **Sign in** asks `themely.dev` for a code, which you type there. What Sidegrid asks for is to download what you bought, and to see your favourites and downloads. Your sign-in goes to `themely.dev` only: when Sidegrid asks what you bought, like and downloaded, when you install a package, which is then among your downloads there, and when an update needs it. An update of what is free is fetched without it.
+- **Sign in** requests a code from `themely.dev`. Enter it there to allow downloads and access to purchases, favourites and download history. Sidegrid sends credentials only to Themely for these checks, installations and updates that require them. Installs appear in download history. Free updates need no sign-in.
 - **Sign out**, in your account in the Marketplace, forgets the sign-in on this PC. To end it at Themely too, do that in your account there.
 
 ## Pictures, web pages and fonts
@@ -58,11 +58,11 @@ Nothing here is asked before you add the connection under [Data sources](studio:
 
 Signing in to Steam, Twitch or YouTube opens their own page in your browser. Removing a Twitch or YouTube connection also asks the service to end the sign-in.
 
-**A package with a data source** talks to the servers that the question before installing names, and to the address you type, with the key you enter for it. To end that, turn off or remove its connection, or remove the package. The script of a widget or a theme has no network at all.
+**Data source packages** contact the servers listed before installation and the address you enter, using the key you provide. Disable or remove the connection or uninstall the package to stop requests. Widget and theme scripts have no network access.
 
-**Claude's limits** are asked for only after you press **Read the login and ask for Claude's limits**. Sidegrid then reads the login that Claude Code keeps, and sends it to `api.anthropic.com`, at most every five minutes. **Stop asking for Claude's limits** ends it.
+**Use Claude Code credentials to check limits** lets Sidegrid read saved Claude Code credentials and send them to `api.anthropic.com` at most once every five minutes. Select **Stop checking Claude limits** to end access.
 
-**Codex' limits** are asked for only after you press **Start Codex and ask for its limits**. Codex itself then asks OpenAI for them with its own login, at most every five minutes, and tells OpenAI that Sidegrid is the program that asks. Sidegrid sends nothing. **Stop asking for Codex' limits** ends it.
+**Start Codex to check limits** lets Codex use its own sign-in to contact OpenAI at most once every five minutes. Codex identifies Sidegrid as the requesting app. Select **Stop checking Codex limits** to stop.
 
 The other things about [coding agents](coding-agents.md) stay on this PC.
 
@@ -72,9 +72,9 @@ Music, volumes and notifications are read from Windows, and aren't sent to any s
 
 Sidegrid listens so that displays can show your screens. It listens to this PC only, until you switch on **Let other devices connect** in [Settings › Network](settings:network). The port is 3922 unless you change it.
 
-With it on, devices with a private address get an answer, as those in your own network have, and so do those in a VPN such as Tailscale that this PC is in. The internet gets none. What goes between them isn't encrypted. A device that you haven't let in gets nothing of yours but the version and the name of your PC. What one gets after you let it in with its code:
+Network access accepts devices with private addresses, including supported VPNs such as Tailscale, and rejects public addresses. Traffic is unencrypted. Unpaired devices can see your PC name and Sidegrid version. Pairing grants the following access.
 
-- A **display** gets what its screen shows, private things on it too. It also gets the [alerts](alerts.md#who-sees-it) that come on it, with all they say. An alert about the load of the processor or about memory names the one program that uses the most, unless it is on the island. The list of your programs goes only to a display whose screen shows it.
+- A **display** receives its screen contents and [alerts](alerts.md#who-sees-it), including private text. CPU and memory alerts outside the island include the name of the busiest app. The full app list goes only to displays that show it.
 - A **remote** is told names of displays, pages, screens and alerts, and reads values only when you let it: see [Remotes](remotes.md).
 - A **PC that may edit** gets your screens, widgets, themes and library: see [Edit from another PC](displays.md#edit-from-another-pc).
 

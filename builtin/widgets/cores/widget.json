@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Cores",
-  "about": "The load, speed, power or voltage of every processor core, as a field of colour or as numbers.",
+  "about": "CPU load, speed, power or voltage per core, as a heatmap or numbers.",
   "icon": "cpu",
   "size": { "min": { "width": 180, "height": 90 }, "usual": { "width": 320, "height": 200 } },
   "needs": { "all": ["cpus", "cpu.id"] },
@@ -11,7 +11,7 @@
       "type": "choice",
       "id": "device",
       "title": "Processor",
-      "hint": "Auto is the one that does the work.",
+      "hint": "Auto selects the busiest processor.",
       "from": "cpus",
       "auto": "cpu.id",
       "default": "auto"
@@ -42,11 +42,11 @@
     {
       "type": "choice",
       "id": "ramp",
-      "title": "Colours of the field",
-      "hint": "From little to much.",
+      "title": "Heatmap colours",
+      "hint": "From low to high.",
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "thermal", "title": "Thermal" },
         { "value": "viridis", "title": "Viridis" },
         { "value": "magma", "title": "Magma" },
@@ -102,7 +102,7 @@
         "limit": 1,
         "fill": true,
         "grow": 1,
-        "empty": "Load not known",
+        "empty": "Load unavailable",
         "if": { "value": "set.metric", "is": "Load" },
         "as": {
           "heat": "cpu.{set.device}.cores",
@@ -121,7 +121,7 @@
         "limit": 1,
         "fill": true,
         "grow": 1,
-        "empty": "Speed not known",
+        "empty": "Speed unavailable",
         "if": { "value": "set.metric", "is": "Speed" },
         "as": {
           "heat": "cpu.{set.device}.cores",
@@ -139,7 +139,7 @@
         "limit": 1,
         "fill": true,
         "grow": 1,
-        "empty": "Power not known",
+        "empty": "Power unavailable",
         "if": { "value": "set.metric", "is": "Power" },
         "as": {
           "heat": "cpu.{set.device}.cores",
@@ -157,7 +157,7 @@
         "limit": 1,
         "fill": true,
         "grow": 1,
-        "empty": "Voltage not known",
+        "empty": "Voltage unavailable",
         "if": { "value": "set.metric", "is": "Voltage" },
         "as": {
           "heat": "cpu.{set.device}.cores",

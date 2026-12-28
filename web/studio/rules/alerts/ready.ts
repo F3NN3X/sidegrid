@@ -51,7 +51,7 @@ export const READY: readonly Ready[] = [
   },
   {
     id: "fps",
-    title: "Few pictures a second",
+    title: "Low frame rate",
     make: always({
       title: "Few pictures a second",
       severity: "info",
@@ -65,7 +65,7 @@ export const READY: readonly Ready[] = [
   },
   {
     id: "network",
-    title: "The network is gone",
+    title: "Network disconnected",
     make: always({
       title: "The network is gone",
       severity: "warning",
@@ -76,7 +76,7 @@ export const READY: readonly Ready[] = [
   },
   {
     id: "agents",
-    title: "A coding agent waits",
+    title: "Coding agent waiting",
     make: always({
       title: "A coding agent waits",
       severity: "info",

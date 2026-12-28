@@ -22,9 +22,9 @@ function placeOf(use: WireUse, themes: (name: string) => string | undefined): { 
     case "changes":
       return { title: themes(own) ?? own, where: "what you changed in this theme" };
     case "alerts":
-      return use.id ? { title: own, where: "an alert" } : { title: "How alerts look" };
+      return use.id ? { title: own, where: "an alert" } : { title: "Alert appearance" };
     case "displays":
-      return use.id ? { title: own, where: "what several fingers do on this display" } : { title: "The displays" };
+      return use.id ? { title: own, where: "multi-finger gestures on this display" } : { title: "The displays" };
     case "settings":
       return { title: "The settings" };
     case "connections":

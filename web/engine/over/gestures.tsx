@@ -11,7 +11,7 @@ import { type Reads, useOwnScope } from "./scope";
 
 /** How long it is said why one came to nothing, in ms. */
 const STAYS = 5000;
-const HOW = { hold: "Hold to do this", twice: "Touch twice to do this" };
+const HOW = { hold: "Hold to do this", twice: "Double-tap to confirm" };
 
 /** What has to be held or touched twice is asked with a key over the page: no gesture is sure enough. */
 function askFirst(actions: Actions, needs: NonNullable<Deed["needs"]>, scope: Scope) {

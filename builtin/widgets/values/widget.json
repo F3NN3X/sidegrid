@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Values",
-  "about": "Several values of your choice, as tiles, as rows, or as tiles with a graph.",
+  "about": "Multiple readings in rows, tiles or tiles with a graph.",
   "icon": "list",
   "size": { "min": { "width": 180, "height": 120 }, "usual": { "width": 480, "height": 180 } },
   "settings": [
@@ -23,17 +23,17 @@
         { "value": "rows", "title": "Rows" },
         { "value": "graphs", "title": "Tiles with a graph" }
       ],
-      "hint": "Auto is rows on a narrow card, and tiles on others."
+      "hint": "Auto uses rows on narrow cards and tiles elsewhere."
     },
     {
       "type": "number",
       "id": "columns",
-      "title": "Tiles in a row",
+      "title": "Tiles per row",
       "min": 1,
       "max": 8,
       "default": 2,
       "if": { "value": "set.view", "not": "rows" },
-      "hint": "For tiles. Fewer where there is no room for so many."
+      "hint": "Fewer tiles appear when space is limited."
     },
     {
       "type": "switch",
@@ -63,8 +63,8 @@
     {
       "type": "number",
       "id": "change",
-      "title": "How much it changed in the last minutes",
-      "hint": "In per cent, for values that keep their history. 0 is not shown.",
+      "title": "Change over time (minutes)",
+      "hint": "Percentage change for values with history. Set to 0 to hide.",
       "min": 0,
       "max": 1440,
       "default": 0
@@ -73,7 +73,7 @@
   "presets": [
     { "id": "rows", "title": "Rows", "settings": { "view": "rows" } },
     { "id": "graphs", "title": "Tiles with a graph", "settings": { "view": "graphs" } },
-    { "id": "change", "title": "With how much they changed", "settings": { "view": "tiles", "change": 10 } }
+    { "id": "change", "title": "Include percentage change", "settings": { "view": "tiles", "change": 10 } }
   ],
   "pick": [
     {

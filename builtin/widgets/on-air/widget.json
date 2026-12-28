@@ -1,18 +1,18 @@
 {
   "format": 1,
   "title": "On air",
-  "about": "Whether OBS or Meld Studio is live, recording or neither, large enough for the whole room, and for how long.",
+  "about": "Large OBS or Meld Studio live and recording indicators with elapsed time.",
   "icon": "record",
   "size": { "min": { "width": 120, "height": 56 }, "usual": { "width": 360, "height": 210 } },
   "needs": { "all": ["onair.{set.program}.connected", "onair.{set.program}.state"] },
   "idle": "OBS or Meld Studio isn't running",
-  "hint": "Start one, or connect it under Data sources",
+  "hint": "Start the app or connect it in Data sources",
   "settings": [
     {
       "type": "choice",
       "id": "program",
       "title": "Program",
-      "hint": "Automatic is the one that is on air, else the one that records, else the one that is connected.",
+      "hint": "Auto prefers the live app, then the recording app, then the connected app.",
       "default": "auto",
       "options": [
         { "value": "auto", "title": "Automatic" },
@@ -20,7 +20,7 @@
         { "value": "meld", "title": "Meld Studio" }
       ]
     },
-    { "type": "switch", "id": "elapsed", "title": "Time so far", "default": true },
+    { "type": "switch", "id": "elapsed", "title": "Elapsed time", "default": true },
     {
       "type": "switch",
       "id": "show-seconds",
@@ -31,8 +31,8 @@
     {
       "type": "switch",
       "id": "light",
-      "title": "Light beside it",
-      "hint": "It pulses while you are live, where the theme has its lights do so.",
+      "title": "Status light",
+      "hint": "Pulses while live if supported by the theme.",
       "default": false
     }
   ],

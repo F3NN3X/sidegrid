@@ -92,7 +92,7 @@ export function Pages({ edit }: { edit: Editing }) {
           {
             title: isGrouped(page, pages)
               ? `Choose the pages of the group ${(over ?? page).title}`
-              : "Put this page in a group",
+              : "Add page to group",
             run: () => setGrouped(page.id),
           },
         ]
@@ -106,7 +106,7 @@ export function Pages({ edit }: { edit: Editing }) {
           },
         ]),
     ...(over ? [{ title: `Take ${page.title} out of the group ${over.title}`, run: () => outOf(page.id) }] : []),
-    ...(hasRail ? [{ title: "Change the page rail", run: () => toPart(pageRail.id) }] : []),
+    ...(hasRail ? [{ title: "Edit page rail", run: () => toPart(pageRail.id) }] : []),
     ...otherRailsOf(screen)
       .filter(({ off }) => !off)
       .map((one) => ({
@@ -196,7 +196,7 @@ export function Pages({ edit }: { edit: Editing }) {
   const field = (one: Page) => (
     <Rename
       key={one.id}
-      label="Name of the page"
+      label="Page name"
       title={one.title}
       longest={LONGEST_TITLE}
       className={styles.name}
@@ -243,12 +243,12 @@ export function Pages({ edit }: { edit: Editing }) {
         onChoose: () => move(one.id, 1),
       },
       ...(own && !own.off
-        ? [rail, ...(isInRail ? [{ id: "key", title: "Change its key…", onChoose: () => openKey(own.id, one) }] : [])]
+        ? [rail, ...(isInRail ? [{ id: "key", title: "Edit button…", onChoose: () => openKey(own.id, one) }] : [])]
         : []),
       "line",
       {
         id: "group",
-        title: isGrouped(one, pages) ? "Choose the pages of the group…" : "Put in a group…",
+        title: isGrouped(one, pages) ? "Choose group pages…" : "Add to group…",
         off: !canGroup,
         onChoose: () => setGrouped(one.id),
       },
@@ -258,7 +258,7 @@ export function Pages({ edit }: { edit: Editing }) {
         off: isFull,
         onChoose: () => newInGroup(edit, one),
       },
-      ...(pageOver(one, pages) ? [{ id: "out", title: "Take out of the group", onChoose: () => outOf(one.id) }] : []),
+      ...(pageOver(one, pages) ? [{ id: "out", title: "Remove from group", onChoose: () => outOf(one.id) }] : []),
       "line",
       { id: "remove", title: "Remove", icon: "trash", bad: true, off: pages.length < 2, onChoose: () => remove(one) },
     ];
@@ -275,7 +275,9 @@ export function Pages({ edit }: { edit: Editing }) {
         data-page={one.id}
         aria-current={one.id === page.id ? "page" : undefined}
         // It would lie over the note, which comes under a pointer that has just let go.
-        data-tip={note ? undefined : "Twice: rename. Right button: more. Pull it onto another one: a group"}
+        data-tip={
+          note ? undefined : "Double-click to rename. Right-click for options. Drag onto another page to group."
+        }
         // Of a group these are at the whole of it.
         data-mark={isAlone && line === one.id ? side : undefined}
         data-into={(isAlone && into === one.id) || undefined}
@@ -296,7 +298,7 @@ export function Pages({ edit }: { edit: Editing }) {
   };
 
   return (
-    <nav ref={nav} aria-label="Pages of the screen" data-part-of-window>
+    <nav ref={nav} aria-label="Screen pages" data-part-of-window>
       <div className={styles.pages}>
         <fieldset
           ref={tabs}
@@ -343,7 +345,7 @@ export function Pages({ edit }: { edit: Editing }) {
           }}
         />
         <Segments
-          label="What is changed"
+          label="Changes"
           options={PARTS}
           value={isLayer ? "pinned" : "page"}
           onValue={(part) => (part === "pinned") !== isLayer && toLayer(!isLayer)}

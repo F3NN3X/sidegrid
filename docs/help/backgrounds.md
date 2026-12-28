@@ -4,7 +4,7 @@ A page can have a colour, a gradient, a picture or a video behind its cards, and
 
 ## Behind a page
 
-1. Open [Edit](studio:edit), and choose no widget. Press `Esc` when one is chosen.
+1. Open [Edit](studio:edit) and press `Esc` to deselect any widget.
 2. Under **Background**, choose **This page** or **All pages** beside **Behind**.
 3. Under **What it is**, choose **Colour**, **Gradient** or **Picture**. **Theme** is what the theme brings. When all pages have a background, that is **As all** on this page.
 

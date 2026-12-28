@@ -1,8 +1,8 @@
 {
   "format": 1,
-  "title": "Page keys",
+  "title": "Page buttons",
   "icon": "home",
-  "about": "A key for each of your pages, with the one that is shown marked.",
+  "about": "One button per page with the current page highlighted.",
   "size": { "min": { "width": 120, "height": 72 }, "usual": { "width": 420, "height": 110 } },
   "settings": [
     {

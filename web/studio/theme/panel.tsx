@@ -38,11 +38,11 @@ export function Panel(props: Props) {
   const { screen, page, choice, isTried, where, title, theme, around, why, isLost, changes } = theming;
   const others = othersWith(screen, page.id);
   const name = choice.use;
-  const from = name.startsWith("mine/") ? "Yours" : name.startsWith("sidegrid/") ? "Of Sidegrid" : name.split("/")[0];
+  const from = name.startsWith("mine/") ? "Yours" : name.startsWith("sidegrid/") ? "Built-in" : name.split("/")[0];
   return (
-    <Details title={title} about={isTried ? `${from}, only tried` : from}>
+    <Details title={title} about={isTried ? `${from}, preview only` : from}>
       <Group>
-        <Line label="Is for">
+        <Line label="Apply to">
           <Segments
             options={[
               { value: "screen", title: "Whole screen" },
@@ -54,9 +54,7 @@ export function Panel(props: Props) {
         </Line>
         {where === "screen" && others.length > 0 && (
           <small className={styles.about}>
-            {others.length === 1
-              ? `The page ${others[0]} has a theme of its own, and keeps it.`
-              : `The pages ${listed(others)} have a theme of their own, and keep it.`}
+            {others.length === 1 ? `${others[0]} keeps its own theme.` : `${listed(others)} keep their own themes.`}
           </small>
         )}
         {!theme && (
@@ -101,7 +99,7 @@ export function Panel(props: Props) {
             </Button>
             <Button onClick={() => onAsk("others")}>Put on other screens</Button>
             {name.startsWith("mine/") && !isEditor && (
-              <Button onClick={() => onAsk("agent")}>Go on with an agent</Button>
+              <Button onClick={() => onAsk("agent")}>Continue with an agent</Button>
             )}
           </Buttons>
         </Group>
@@ -165,14 +163,14 @@ function Coming({ theming, theme }: { theming: Theming; theme: Theme }) {
                 ...unknown.map((id) => `the option “${inWords(id)}”`),
               ])}. What you chose is kept, in case it comes back. Until then the page is drawn as the theme comes, here and on the displays.`}
             </p>
-            <Button onClick={() => setChoice(without)}>Take it away</Button>
+            <Button onClick={() => setChoice(without)}>Remove</Button>
           </Note>
         </Group>
       )}
       {wrong.length > 0 && (
         <Group>
           <Note kind="alert">
-            <p>Not all of this theme is as it says:</p>
+            <p>Some theme settings are invalid.</p>
             <ul className={styles.wrong}>
               {wrong.map((line) => (
                 <li key={line}>{line}</li>
@@ -288,7 +286,7 @@ function Changes({ theming, theme, onPart }: Props & { theme: Theme }) {
             <Button onClick={() => setChanges(dropWaiting(waits))}>Take it away</Button>
           </Note>
         )}
-        <Line isWide label="One part" hint="Or click it on the page.">
+        <Line isWide label="Part" hint="Or click it on the page.">
           <Choice
             value=""
             options={[
@@ -339,10 +337,10 @@ function Changes({ theming, theme, onPart }: Props & { theme: Theme }) {
               icon="undo"
               onClick={() => {
                 setChanges(dropAll);
-                say(`${title} is as it comes again. Ctrl+Z brings your changes back.`);
+                say(`Reset ${title} to defaults. Press Ctrl+Z to undo.`);
               }}
             >
-              {count === 1 ? "Take your change back" : `Take all ${count} changes back`}
+              {count === 1 ? "Reset change" : `Reset all ${count} changes`}
             </Button>
           </Buttons>
         </Group>
@@ -356,7 +354,7 @@ function Files({ theming: { around, choice } }: { theming: Theming }) {
   const files = around.themes.get(choice.use)?.files ?? [];
   if (files.length === 0) return null;
   return (
-    <Fold id="theme.files" title="Its files">
+    <Fold id="theme.files" title="Theme files">
       <ul className={styles.files}>
         {files.map(({ name }) => (
           <li key={name}>{name}</li>

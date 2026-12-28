@@ -8,10 +8,10 @@ import { say } from "../../frame/messages.tsx";
 export type Trying = "now" | "nothing" | "long" | "top";
 
 export const TRYING: readonly { value: Trying; title: string }[] = [
-  { value: "now", title: "Values as they are now" },
-  { value: "nothing", title: "Nothing there" },
+  { value: "now", title: "Live data" },
+  { value: "nothing", title: "No data" },
   { value: "long", title: "Very long names" },
-  { value: "top", title: "Everything at its top" },
+  { value: "top", title: "Maximum values" },
 ];
 
 export const titleOf = (trying: Trying) => TRYING.find(({ value }) => value === trying)?.title ?? "";
@@ -28,7 +28,7 @@ export function useSource(name: string, trying: Trying, known: readonly WireValu
     let isOver = false;
     import("./made-up.ts").then(
       (found) => isOver || setMadeUp(found),
-      () => isOver || say("The made-up values can't be loaded now. These are the values of now."),
+      () => isOver || say("Couldn't load sample data. Showing live values."),
     );
     return () => {
       isOver = true;

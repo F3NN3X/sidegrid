@@ -11,7 +11,7 @@ import type { Theming } from "./editing.ts";
 
 /** The four that every theme has: the others come from them. */
 const FIRST = ["accent", "screen", "card", "text"];
-const NAMES: Record<string, string> = { ...ROLES, screen: "Behind the cards" };
+const NAMES: Record<string, string> = { ...ROLES, screen: "Card background" };
 const nameOf = (role: string) => NAMES[role] ?? inWords(role.replace(/^my-/, ""));
 
 /** What of it can't be read on the card as it is, in a sentence: the text is drawn so that it can, and the colour stays as it was chosen. */
@@ -55,7 +55,7 @@ export function Colors({ theming }: { theming: Theming }) {
       ))}
       <MenuButton
         icon="plus"
-        label="Another colour"
+        label="Custom colour"
         items={all
           .filter((role) => !named.includes(role))
           .map((role) => ({

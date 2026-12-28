@@ -30,7 +30,7 @@ function kindOf(card: Card, edit: Editing): string {
 function widgetOf(card: Card, edit: Editing): string {
   if (packageOf(edit, card.widget)?.isMissing) return "Not installed";
   const title = edit.around.widgets.get(card.widget)?.doc?.title;
-  return title ?? "Not there now";
+  return title ?? "Unavailable";
 }
 
 /** Every card of the page, the hidden ones too. One can be chosen, several too, locked and hidden. */

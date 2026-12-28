@@ -7,7 +7,7 @@ interface Props {
 
 /** All of what is started, as it is: the program, and each of its arguments by itself. Nothing of it is shortened. */
 export const Exact = ({ run, with: given = [] }: Props) => (
-  <section className={styles.exact} aria-label="What is started" data-copy>
+  <section className={styles.exact} aria-label="Command" data-copy>
     <code>{run}</code>
     {given.length > 0 && (
       <ol>

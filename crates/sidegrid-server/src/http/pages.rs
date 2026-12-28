@@ -89,7 +89,7 @@ pub async fn page(
     let at_studio = host.is_some_and(guard::is_studio) && is_this_pc(from.ip());
     let is_editor = is_studio(path) && !at_studio;
     if is_editor && !shared.displays.may_edit() {
-        let say = "The studio opens in the Sidegrid app. For another PC, switch on \"Other PCs may edit\" there, in Settings under Network.";
+        let say = "Open Studio in the Sidegrid app. For remote editing, enable Allow editing from other PCs in Settings › Network.";
         return Err(Wrong::new(StatusCode::FORBIDDEN, "studio", say));
     }
     let name = path.trim_start_matches('/');

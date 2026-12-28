@@ -33,7 +33,7 @@
         "col": [
           { "text": "No news yet", "size": "M", "lines": 2, "align": "center" },
           {
-            "text": "News about the games you played lately shows here",
+            "text": "Play a game to see its latest news here",
             "style": "label",
             "lines": 3,
             "align": "center",

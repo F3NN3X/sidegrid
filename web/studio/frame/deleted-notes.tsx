@@ -22,8 +22,8 @@ export function DeletedNotes<T extends { id: string; title: string; version: str
           <li key={`${one.id} ${one.version}`}>
             <span>“{one.title}” is deleted.</span>
             <Buttons>
-              <Button icon="undo" aria-label={`Take it back: ${one.title}`} onClick={() => onBack(one)}>
-                Take it back
+              <Button icon="undo" aria-label={`Undo delete · ${one.title}`} onClick={() => onBack(one)}>
+                Undo
               </Button>
               <Button kind="bare" icon="close" tip={`Close: ${one.title}`} onClick={() => onClose(one)} />
             </Buttons>

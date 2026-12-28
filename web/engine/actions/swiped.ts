@@ -22,7 +22,7 @@ export function useSwiped(swipe: Swipe | boolean | undefined, scope: Scope) {
         if (!deed || isOver) return;
         marks.clear();
         // Nobody holds a swipe, or does it twice to be sure.
-        const no: Went = { isDone: false, why: "This can't be done with a swipe." };
+        const no: Went = { isDone: false, why: "Swipes don't support this action." };
         const went = deed.needs ? no : await deed.run(false);
         if (!went.isDone && !isOver) marks.say((went.asks ? no : went).why ?? "This wasn't done.", true, STAYS);
       };

@@ -45,7 +45,7 @@ export function canRun(): boolean {
     typeof OffscreenCanvas !== "undefined" &&
     typeof WebAssembly !== "undefined" &&
     "transferControlToOffscreen" in HTMLCanvasElement.prototype;
-  if (!can && !isSaid) console.info("This browser is too old for scripts, so themes have no effects.");
+  if (!can && !isSaid) console.info("Update your browser to enable theme effects.");
   isSaid ||= !can;
   return can;
 }

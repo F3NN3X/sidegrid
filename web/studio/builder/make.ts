@@ -93,7 +93,7 @@ export async function make({ from, title, whole, card, around, onAway }: Asked):
     return { ...next, title };
   };
   const now = await changed(files.open("widgets", id), all, onAway);
-  if (now.is === "missing") return { why: "It was deleted again somewhere else." };
+  if (now.is === "missing") return { why: "Deleted in another window." };
   const trouble = [
     troubleOf(now),
     isLost && "Something you changed isn't in it: the widget it was made from is another one by now.",
@@ -101,7 +101,7 @@ export async function make({ from, title, whole, card, around, onAway }: Asked):
   if (card && now.doc) {
     const screen = await changed(files.open("screens", card.screen), onCard(card.card, from, name, now.doc), onAway);
     const isShown = troubleOf(screen) === undefined && shows(screen.doc, card.card, name);
-    trouble.push(!isShown && `The card on ${card.page} still shows the one before.`);
+    trouble.push(!isShown && `The card on ${card.page} still uses the original widget.`);
   }
   return { name, trouble: trouble.filter(Boolean).join(" ") || undefined };
 }

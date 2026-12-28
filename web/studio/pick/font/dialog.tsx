@@ -94,7 +94,7 @@ export function FontDialog({ title, value, ofTheme, onUse, onClose, children }: 
     for (const file of files) {
       const done = await add(file, { width: 1, height: 1 });
       if (typeof done === "string") not.push(files.length > 1 ? `${file.name}: ${done}` : done);
-      else if (!done.name.endsWith(".woff2")) not.push(`${file.name} is no font. It is in your library now.`);
+      else if (!done.name.endsWith(".woff2")) not.push(`${file.name} isn't a font. It was added to your library.`);
       else first ??= done.name.replace(/\.woff2$/, "");
     }
     await again();
@@ -108,7 +108,7 @@ export function FontDialog({ title, value, ofTheme, onUse, onClose, children }: 
   const isOver = useDrop(busy ? undefined : (files) => void bring(files));
   const get = async ({ name }: GoogleFont) => {
     setWhy([]);
-    setBusy("Getting it");
+    setBusy("Downloading…");
     goOn.current = true;
     const done = await fetchFont(name);
     if (typeof done !== "string" && !done.had) fetched.current.add(done.id);
@@ -135,7 +135,7 @@ export function FontDialog({ title, value, ofTheme, onUse, onClose, children }: 
       setBusy(undefined);
       if (now.why) return setWhy([now.why]);
       if (!fontBy(now.fonts, font.slice(MINE.length)))
-        return setWhy(["This font isn't in your library any more. Choose another one, or get it again."]);
+        return setWhy(["Font missing. Choose another or download it again."]);
     }
     fetched.current.delete(font.slice(MINE.length));
     onUse(font);
@@ -183,9 +183,9 @@ export function FontDialog({ title, value, ofTheme, onUse, onClose, children }: 
   const none = asked ? (
     <p>Nothing is called this.</p>
   ) : from === "mine" ? (
-    <p>{whyNone ?? (fonts ? "You have no font yet. Add one from this PC, or get one of Google's." : "One moment.")}</p>
+    <p>{whyNone ?? (fonts ? "No fonts yet. Add a local font or download one from Google Fonts." : "One moment.")}</p>
   ) : (
-    <p>{google ? "There is none like this." : "One moment."}</p>
+    <p>{google ? "No matching fonts." : "One moment."}</p>
   );
   return (
     <Dialog
@@ -202,7 +202,7 @@ export function FontDialog({ title, value, ofTheme, onUse, onClose, children }: 
             disabled={!font || isLost || wanted !== undefined || busy !== undefined}
             onClick={() => void use()}
           >
-            {busy ?? "Use it"}
+            {busy ?? "Use font"}
           </Button>
         </>
       }
@@ -210,7 +210,7 @@ export function FontDialog({ title, value, ofTheme, onUse, onClose, children }: 
       <div className={styles.both} data-over={isOver || undefined}>
         <div className={styles.from}>
           <Segments
-            label="Where it is from"
+            label="Source"
             options={[
               ...(ofTheme ? [{ value: "theme" as const, title: "The theme" }] : []),
               { value: "mine", title: "Yours" },
@@ -236,18 +236,18 @@ export function FontDialog({ title, value, ofTheme, onUse, onClose, children }: 
           {from === "google" && (
             <div className={styles.filters}>
               <Choice
-                aria-label="Kind"
+                aria-label="Category"
                 value={kind}
                 options={[
-                  { value: ANY, title: "Every kind" },
+                  { value: ANY, title: "All categories" },
                   ...Object.entries(KINDS).map(([value, title]) => ({ value, title })),
                 ]}
                 onChange={({ target }) => setKind(target.value)}
               />
               <Choice
-                aria-label="Letters"
+                aria-label="Writing system"
                 value={script}
-                options={[{ value: ANY, title: "Any letters" }, ...scripts.map((one) => ({ value: one, title: one }))]}
+                options={[{ value: ANY, title: "All scripts" }, ...scripts.map((one) => ({ value: one, title: one }))]}
                 onChange={({ target }) => setScript(target.value)}
               />
             </div>
@@ -301,7 +301,7 @@ export function FontDialog({ title, value, ofTheme, onUse, onClose, children }: 
                 </p>
               </Note>
               <Button ref={getter} icon="download" disabled={busy !== undefined} onClick={() => void get(wanted)}>
-                {busy ?? "Get it from Google"}
+                {busy ?? "Download from Google"}
               </Button>
             </div>
           ) : (

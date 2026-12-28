@@ -203,7 +203,7 @@ impl One {
             _ if self.off => ("off", None),
             (Some(Lacks::Key), _) if is_link => ("key", Some("Paste the link again.".to_string())),
             (Some(Lacks::Key), _) if is_made => {
-                let say = "What was paired doesn't open on this PC. Press Pair.";
+                let say = "Pairing unavailable on this PC. Select Pair to reconnect.";
                 ("key", Some(say.to_string()))
             }
             (Some(Lacks::Key), _) => ("key", Some("Enter the key again.".to_string())),
@@ -211,7 +211,7 @@ impl One {
             (Some(Lacks::SignIn), _) => ("out", Some("Sign in.".to_string())),
             (Some(Lacks::SignInAgain), _) => ("out", Some("Sign in again.".to_string())),
             (Some(Lacks::Account), _) => {
-                let say = "Sign in, or fill in your profile's address.";
+                let say = "Sign in or enter your profile address.";
                 ("out", Some(say.to_string()))
             }
             (Some(Lacks::Kind), _) => ("wrong", Some("What it belongs to isn't here.".to_string())),

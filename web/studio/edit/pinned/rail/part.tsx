@@ -89,7 +89,7 @@ function PageKey({ edit, rail, page }: { edit: Editing; rail: string; page: Page
           The shape of the keys, and whether their names are shown, is the same for all pages.
         </small>
         <Buttons>
-          <Button onClick={() => toPart(rail, ALL_PAGES)}>How all of them look</Button>
+          <Button onClick={() => toPart(rail, ALL_PAGES)}>Button style</Button>
           <Button onClick={toPage}>Go to the page</Button>
         </Buttons>
       </Group>

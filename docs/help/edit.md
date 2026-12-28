@@ -4,7 +4,7 @@ Here you put widgets on a page, move them, and change what each one shows.
 
 ![Edit with a page of three widgets. The clock is chosen, and its settings are on the right.](pictures/edit.png)
 
-In the middle is the page, as large as there is room for, with your values. A press on the name of the screen, at the top, leads to another screen. On the right is what is chosen: a widget, or the page itself when nothing is. The pages of the screen are above it.
+The canvas previews the page with live readings. Select the screen name at the top to switch screens. Pages appear above the canvas. The right side shows settings for the selected widget or, when none is selected, the page.
 
 ## Add a widget
 
@@ -26,11 +26,11 @@ Choose it, and look on the right.
 
 - **Presets** are ready-made ways to show it. Choose one first, and change the rest after.
 - **Settings** are what this widget asks. They are listed for each in [Widgets](widgets.md).
-- **Title** and **Icon** are at the top of the card. What is grey in **Title** stands there by itself, and with **None** the widget has no such line until you type one. Take all letters of the title away, and the card has none. On a very small card, where nothing else would have room beside it, a title isn't shown, and a line under it says so.
+- **Title** and **Icon** appear at the top of the card. Grey text shows the default title. Select **None** or clear the title to hide it. A note indicates when the card is too small for a title.
 - **Opens by itself** is there for a widget that shows more about something when it happens, such as a drive that gets too hot. Each of these has a switch, and it is only about this card.
 - **Tap, hold and swipe** is what a finger on the whole card does. With a swipe of its own, a swipe that begins on it doesn't turn the page.
 - **Look of the card** has its colours, how much shows through it and how large its content is, only for this one. **Picture behind it** is in [Backgrounds and pictures](backgrounds.md#behind-one-card).
-- **Shape and drawing** is how this one differs from the theme: how its graphs and bars are drawn, its corners, the room inside, its edge, how much a see-through card blurs what is behind it, and a glow round the card or its numbers. **As the theme** takes a choice back. Where a theme draws the corners or the frame of its cards itself, those stay as they are.
+- **Shape and style** overrides the theme's graphs, bars, corners, padding, border, blur and glow for this card. Select **Theme default** to reset an option. Themes with custom frames or corners control those details.
 - **What is on it** switches off parts of the widget, such as its icon, and says what happens to a long list. Some widgets also have an **Arrangement** to choose.
 - **Units, limits and names of values** says when a value counts as too high, and what it is called here.
 

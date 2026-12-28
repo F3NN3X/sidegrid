@@ -112,7 +112,7 @@ export function Preview({ edit, size: other, trying, onTrying, onClose }: Props)
             onChange={({ target }) => onTrying(target.value as Trying)}
           />
           <Segments
-            label="How large it is"
+            label="Size"
             options={[
               { value: "whole", title: "Whole" },
               { value: "own", title: "100 %" },
@@ -135,7 +135,7 @@ export function Preview({ edit, size: other, trying, onTrying, onClose }: Props)
           </div>
         )}
       </div>
-      <p role="status" aria-label="What it would do" className={styles.said}>
+      <p role="status" aria-label="Preview action" className={styles.said}>
         {said.words}
       </p>
     </dialog>
