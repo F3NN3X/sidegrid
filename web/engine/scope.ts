@@ -539,7 +539,8 @@ export class Scope {
       const isKnown = typeof at === "number" && name !== undefined;
       const seconds = isKnown ? this.#shared.stats.above(name, at, look) : undefined;
       const said = reading(seconds, how, scale, this.units, 0);
-      const longest = () => widest(said, how, DAY, this.units);
+      // 23h 59m is wider than a whole day.
+      const longest = () => widest(said, how, DAY - 60, this.units);
       return { ...said, name: now.name, how, ends: scale.ends, isOld: now.isOld, widest: longest };
     };
   }

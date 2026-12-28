@@ -43,6 +43,15 @@ const screen = {
       card("fps", [0, 0, 4, 6], { id: "when", when: { value: "cpu.load", above: 50 }, closes: true }),
       card("clock", [4, 0, 4, 6], { id: "beside" }),
     ]),
+    page("thresholds", [
+      card("numbers", [0, 0, 6, 6], {
+        settings: {
+          values: ["mem.used", "cpu.temp"],
+          over: true,
+          thresholds: [{ value: "mem.used", threshold: 12 * 1024 ** 3 }, { value: "cpu.temp", threshold: 80 }, {}],
+        },
+      }),
+    ]),
     page("empty", []),
     page("refused", [
       card("picture", [0, 0, 5, 7], { id: "refused", settings: { picture: "https://pictures.example/gone.png" } }),
@@ -180,6 +189,22 @@ export const states = [
       await label(p).getByRole("alert").waitFor();
     },
   }),
+  ...["memory", "temperature", "none"].map((name, i) =>
+    at("thresholds", {
+      name: `threshold-${name}`,
+      async act(p) {
+        await choose(p);
+        await label(p)
+          .getByRole("list", { name: "Thresholds" })
+          .getByRole("listitem")
+          .nth(i)
+          .getByRole("button")
+          .first()
+          .click();
+      },
+      open: (p) => label(p).getByText("Threshold", { exact: true }).scrollIntoViewIfNeeded(),
+    }),
+  ),
   at("strip", {
     name: "item",
     async act(p) {

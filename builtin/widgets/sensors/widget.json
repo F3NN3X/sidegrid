@@ -6,7 +6,7 @@
   "size": { "min": { "width": 200, "height": 110 }, "usual": { "width": 460, "height": 260 } },
   "needs": "pc.sensors",
   "idle": "No sensor readings",
-  "hint": "Start Rust Panel or connect InfoPanel 2 for sensor readings",
+  "hint": "Sensor readings need Rust Panel or InfoPanel 2. Start one, or connect it under Data sources.",
   "settings": [
     {
       "type": "choice",

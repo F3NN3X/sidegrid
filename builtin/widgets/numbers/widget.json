@@ -19,17 +19,17 @@
       "default": "table",
       "options": [{ "value": "table", "title": "Table" }, { "value": "bars", "title": "Range bars" }]
     },
-    { "type": "switch", "id": "over", "title": "Time above a limit", "default": false },
+    { "type": "switch", "id": "over", "title": "Time above a threshold", "default": false },
     {
       "type": "list",
-      "id": "limits",
-      "title": "Limits",
-      "hint": "Shows how long each of these values was above its limit in the last 24 hours. Enter temperatures in °C.",
+      "id": "thresholds",
+      "title": "Thresholds",
+      "hint": "Shows how long each of these values was above its threshold in the last 24 hours. Add a value first, then the threshold in its unit.",
       "key": "value",
       "max": 24,
       "fields": [
         { "type": "value", "id": "value", "title": "Value", "default": "", "only": ["number"] },
-        { "type": "number", "id": "limit", "title": "Limit", "min": -1000000000, "max": 1000000000, "default": 80 }
+        { "type": "number", "id": "threshold", "title": "Threshold", "of": "value", "default": 0 }
       ],
       "default": [],
       "if": "set.over"
@@ -38,15 +38,15 @@
   "presets": [
     { "id": "bars", "title": "Range bars", "settings": { "view": "bars" } },
     {
-      "id": "limits",
-      "title": "Time above a limit",
+      "id": "above",
+      "title": "Time above a threshold",
       "settings": {
         "values": ["cpu.load", "cpu.temp", "gpu.load", "gpu.temp"],
-        "limits": [
-          { "value": "cpu.load", "limit": 80 },
-          { "value": "cpu.temp", "limit": 80 },
-          { "value": "gpu.load", "limit": 90 },
-          { "value": "gpu.temp", "limit": 75 }
+        "thresholds": [
+          { "value": "cpu.load", "threshold": 80 },
+          { "value": "cpu.temp", "threshold": 80 },
+          { "value": "gpu.load", "threshold": 90 },
+          { "value": "gpu.temp", "threshold": 75 }
         ],
         "over": true
       }
@@ -55,7 +55,7 @@
   "pick": [
     { "if": { "value": "set.view", "is": "bars" }, "use": "bars" },
     { "below": { "width": 330 }, "use": "small" },
-    { "if": "set.over", "use": "limits" }
+    { "if": "set.over", "use": "above" }
   ],
   "layouts": {
     "small": {
@@ -96,12 +96,12 @@
           },
           {
             "row": [
-              { "text": "Above {set.limits.{item}.limit}", "style": "label", "grow": 1 },
-              { "number": "{item}", "above": "set.limits.{item}.limit", "size": "S" }
+              { "text": "Above {set.thresholds.{item}.threshold}", "style": "label", "grow": 1 },
+              { "number": "{item}", "above": "set.thresholds.{item}.threshold", "size": "S" }
             ],
             "gap": 8,
             "align": "center",
-            "if": { "all": ["set.over", { "value": "set.limits.{item}.limit", "above": -1000000001 }] }
+            "if": { "all": ["set.over", { "value": "set.thresholds.{item}.threshold", "above": -1000000000000000 }] }
           }
         ],
         "gap": 1
@@ -110,6 +110,7 @@
     "bars": {
       "col": [
         { "heading": "Last 24 hours", "icon": "chart", "id": "heading", "optional": "Heading", "drop": 3 },
+        { "text": "Add a value under Thresholds", "style": "label", "lines": 2, "if": { "all": ["set.over", "!set.thresholds"] } },
         {
           "repeat": "set.values",
           "grow": 1,
@@ -151,12 +152,12 @@
               },
               {
                 "row": [
-                  { "text": "Above {set.limits.{item}.limit}", "style": "label", "grow": 1 },
-                  { "number": "{item}", "above": "set.limits.{item}.limit", "size": "S" }
+                  { "text": "Above {set.thresholds.{item}.threshold}", "style": "label", "grow": 1 },
+                  { "number": "{item}", "above": "set.thresholds.{item}.threshold", "size": "S" }
                 ],
                 "gap": 8,
                 "align": "center",
-                "if": { "all": ["set.over", { "value": "set.limits.{item}.limit", "above": -1000000001 }] }
+                "if": { "all": ["set.over", { "value": "set.thresholds.{item}.threshold", "above": -1000000000000000 }] }
               }
             ],
             "gap": 3
@@ -165,9 +166,10 @@
       ],
       "gap": 8
     },
-    "limits": {
+    "above": {
       "col": [
         { "heading": "Last 24 hours", "icon": "chart", "id": "heading", "optional": "Heading", "drop": 3 },
+        { "text": "Add a value under Thresholds", "style": "label", "lines": 2, "if": { "all": ["set.over", "!set.thresholds"] } },
         {
           "table": "set.values",
           "grow": 1,
@@ -177,7 +179,7 @@
               "head": "Value",
               "cell": {
                 "col": [
-                  { "text": "{item:label}", "lines": 2 },
+                  { "text": "{item:label}" },
                   {
                     "text": "Since the page opened",
                     "style": "label",
@@ -214,12 +216,12 @@
             },
             { "head": "High", "cell": { "number": "{item}@max", "size": "S" }, "align": "end" },
             {
-              "head": "Above limit",
+              "head": "Above threshold",
               "cell": {
                 "number": "{item}",
-                "above": "set.limits.{item}.limit",
+                "above": "set.thresholds.{item}.threshold",
                 "size": "S",
-                "if": { "all": ["set.over", { "value": "set.limits.{item}.limit", "above": -1000000001 }] }
+                "if": { "all": ["set.over", { "value": "set.thresholds.{item}.threshold", "above": -1000000000000000 }] }
               },
               "align": "end"
             }

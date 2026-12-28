@@ -226,7 +226,7 @@
           },
           "value": {
             "$ref": "value-name.schema.json",
-            "description": "A value of each item, such as item.load. Items whose value nobody knows aren't counted, and while that is all of them there is no count."
+            "description": "A value of each item, such as item.load. Items whose value nobody knows, or whose value is old, aren't counted, and while that is all of them there is no count."
           },
           "means": {
             "anyOf": [
@@ -242,7 +242,7 @@
                 "maxItems": 9
               }
             ],
-            "description": "Only the items whose value means this, or one of these: by its own levels or states, as it is coloured. A number that has reached neither warning nor danger is ok."
+            "description": "Only the items whose value means this, or one of these: by its own levels or states, as it is coloured. A number with levels that has reached neither warning nor danger is ok. What nothing judges, such as a number without levels, means none of these."
           },
           "well": {
             "$ref": "template.schema.json",

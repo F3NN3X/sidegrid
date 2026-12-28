@@ -30,13 +30,21 @@
     },
     { "type": "number", "id": "minutes", "title": "Minutes", "min": 5, "max": 1440, "step": 5, "default": 30 }
   ],
-  "counts": { "ok": { "of": "set.tracks", "value": "{item.value}", "means": "ok", "well": "{item.well}" } },
+  "counts": {
+    "ok": { "of": "set.tracks", "value": "{item.value}", "means": "ok", "well": "{item.well}" },
+    "judged": {
+      "of": "set.tracks",
+      "value": "{item.value}",
+      "means": ["ok", "info", "warning", "danger", "on", "off", "current", "up", "down"],
+      "well": "{item.well}"
+    }
+  },
   "view": {
     "col": [
       {
-        "text": "{my.ok} of {set.tracks:count} OK",
+        "text": "{my.ok} of {my.judged} OK",
         "style": "label",
-        "if": { "value": "my.ok", "above": -1 },
+        "if": { "value": "my.judged", "above": 0 },
         "id": "count",
         "optional": "How many are OK",
         "drop": 1

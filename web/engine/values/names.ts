@@ -158,6 +158,8 @@ interface All {
   keys: Map<string, string>;
   /** Of the choices with their options written out: those. */
   options: Map<string, readonly SettingOption[]>;
+  /** Of the list settings with a number in the unit of a value: the field of that value, by the number's. */
+  typed: Map<string, Record<string, string>>;
   /** The settings that are a moment. */
   times: Set<string>;
   my: Map<string, unknown>;
@@ -195,6 +197,7 @@ export class Names {
     const [set, autos, keys]: [All["set"], All["autos"], All["keys"]] = [new Map(), new Map(), new Map()];
     const given = card.settings as Record<string, unknown> | undefined;
     const [options, times]: [All["options"], All["times"]] = [new Map(), new Set()];
+    const typed: All["typed"] = new Map();
     for (const setting of widget.settings ?? []) {
       if (setting.type === "choice" && setting.options) options.set(setting.id, setting.options);
       const value = own(given, setting.id) ?? ("default" in setting ? setting.default : undefined);
@@ -202,13 +205,19 @@ export class Names {
       const isTime = setting.type === "time" && typeof value === "string";
       if (setting.type === "time") times.add(setting.id);
       set.set(setting.id, isTime ? Date.parse(value) || undefined : value);
-      if (setting.type === "list" && setting.key) keys.set(setting.id, setting.key);
+      if (setting.type === "list" && setting.key) {
+        keys.set(setting.id, setting.key);
+        const measured = setting.fields.flatMap((one) =>
+          one.type === "number" && one.of ? [[one.id, one.of] as const] : [],
+        );
+        if (measured.length > 0) typed.set(setting.id, Object.fromEntries(measured));
+      }
       if (setting.type === "choice" && setting.from && typeof setting.auto === "string")
         autos.set(setting.id, { from: setting.from, auto: setting.auto });
     }
     const from = widget.source ?? `pkg.${card.widget?.split("/")[0]}`;
     const source = card.connection ? `${from}.${card.connection}` : from;
-    const all = { known, set, autos, keys, options, times, my, stats, several, source, card: card.id };
+    const all = { known, set, autos, keys, typed, options, times, my, stats, several, source, card: card.id };
     return new Names({ ...all, found: new Map(), reals: new Map(), joined: new Map() });
   }
 
@@ -353,8 +362,22 @@ export class Names {
     if (own) return own;
     if (name.startsWith("set.") && this.#all.times.has(name.slice(4))) return MOMENT;
     if (/^set\.[^.]+\.ago$/.test(name) && this.#all.times.has(name.slice(4, -4))) return AGO;
+    if (this.#all.typed.size > 0 && name.startsWith("set.")) {
+      const info = this.#measured(name.split("."));
+      if (info) return { info };
+    }
     const { found } = this.#all;
     return found.get(name) ?? keep(found, name, this.#find(name));
+  }
+
+  /** How a number of a list setting is written that is in the unit of the value beside it: set.thresholds.cpu-temp.threshold. */
+  #measured([, id, row, field]: string[]): Info | undefined {
+    const { typed, set, keys } = this.#all;
+    const of = own(typed.get(id), field);
+    const value = of && within(set.get(id), [row, of], keys.get(id) ?? "id");
+    if (typeof value !== "string" || value === "") return undefined;
+    const { unit, suffix, format, network } = this.info(value);
+    return { unit, suffix, format, network };
   }
 
   /** What is known of a part of the item. It is as old as its list. */

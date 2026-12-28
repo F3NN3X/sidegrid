@@ -1,6 +1,6 @@
 //! The chat of the user's broadcast on YouTube, which is asked for again and again: every answer costs 5 of the 10,000 units of a day,
 //! so not more than each 10 s unless the user wants it otherwise, and only while a page shows the chat. When half of them are used it is
-//! half as often, and at most each 20 s, so that a long stream has a chat until its end.
+//! half as often: at most each 20 s, and never slower than each 120 s, so that a long stream has a chat until its end.
 use super::window::{From, Message, Window};
 use super::{Room, until_shown};
 use crate::accounts::Not;

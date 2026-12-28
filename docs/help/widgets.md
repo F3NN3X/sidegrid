@@ -17,15 +17,14 @@ A package can bring widgets that aren't in this list. Choose one under [Widgets]
 - In Now playing, turn off **Playback progress** to hide the bar and times. The visualiser stays visible. For live streams the bar hides automatically, sometimes after about 30 seconds.
 - Turn off **Faders** in Wave Link mixer or Volumes to expand the meters.
 - Set **Number display** to **Live level** in Wave Link mixer, Volumes or One sound. The maximum is 0 dB. Quiet and Muted replace the number when appropriate. Apps show set volume because Windows doesn't report their live levels.
-
 - Channels in a mix sets how loud each Wave Link channel is in one mix. Wave Link reports no sound level for a channel in one mix, so this widget has no meters.
 - To move a volume with a keyboard or mouse, press Tab until the fader has a frame and use the arrow keys, or turn the wheel over it. **Volume step** sets how far. In a list that scrolls, the wheel scrolls the list.
 - For very quiet sound, set **Meter minimum** to as low as -120 dB in Meter bridge or Volumes. Wave Link's own meters end at -60 dB.
 
-## Counts and limits
+## Counts and thresholds
 
-- Status tracker shows how many values are OK, Drives how many are almost full, and Drive health how many are healthy. A value nobody can read is never counted as OK.
-- To see how long a value was above a limit in the last 24 hours, turn on **Time above a limit** in Lowest and highest, and add the values under **Limits**. Times when your PC was off don't count.
+- Status tracker shows how many values are OK, Drives how many are almost full, and Drive health how many are healthy. A value that can't be read, whose reading is old, or that nothing judges is left out of both numbers. In Status tracker, enter the healthy state of a word to have it judged.
+- To see how long a value was above a threshold in the last 24 hours, turn on **Time above a threshold** in Lowest and highest, and add each value under **Thresholds**. Choose the value first, then type the threshold in the unit beside the field, such as GB, MB/s or °C. Times when your PC was off don't count.
 - Sensors finds every temperature, fan and power reading by itself.
 - In GPU, set **View** to **Engines** for the load of 3D, compute, copy, and video decoding and encoding. Engines your sensor app doesn't report aren't shown.
 
@@ -52,7 +51,7 @@ In Drives, add a drive under **Your drives** and enter a name. It is for that wi
 
 Current readings with lows, averages and highs over the last 24 hours where available. Some readings start when the page opens.
 
-You choose: Values, View, Time above a limit, Limits.
+You choose: Values, View, Time above a threshold, Thresholds.
 
 ### Status bar
 

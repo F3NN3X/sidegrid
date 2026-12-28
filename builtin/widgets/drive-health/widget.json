@@ -36,18 +36,33 @@
   ],
   "presets": [{ "id": "one", "title": "One drive", "settings": { "view": "one" } }],
   "counts": {
-    "known": { "of": "drives", "value": "item.life" },
+    "known": {
+      "of": "drives",
+      "where": {
+        "any": [
+          { "value": "item.life", "above": -1 },
+          { "value": "item.temp", "above": 64.99 },
+          { "value": "item.temp", "above": "item.limit" },
+          { "value": "item.temp", "is": "{item.limit}" }
+        ]
+      }
+    },
     "ok": {
       "of": "drives",
       "value": "item.life",
       "means": "ok",
       "where": {
-        "any": [
-          { "value": "item.temp", "missing": true },
+        "all": [
+          { "value": "item.life", "above": -1 },
           {
-            "all": [
-              { "value": "item.temp", "below": 65 },
-              { "any": [{ "value": "item.limit", "missing": true }, { "value": "item.temp", "below": "item.limit" }] }
+            "any": [
+              { "value": "item.temp", "missing": true },
+              {
+                "all": [
+                  { "value": "item.temp", "below": 65 },
+                  { "any": [{ "value": "item.limit", "missing": true }, { "value": "item.temp", "below": "item.limit" }] }
+                ]
+              }
             ]
           }
         ]

@@ -2,6 +2,7 @@
 import type { StateWord, Widget } from "../../formats/types";
 import type { Read, Scope, Shown } from "../scope";
 import type { Look } from "../values/readers";
+import { SHARES } from "../values/reading";
 import { Rows } from "../values/rows";
 import { isWell, plain } from "./well";
 
@@ -12,13 +13,19 @@ const MOST = 1000;
 
 let last = 0;
 
-/** What a value means, as it is coloured. Undefined: nobody knows the value. */
+/** Whether anything says from where on a number is no longer ok. One about the share of a scale can't without its end. */
+function hasLevels({ how, ends }: Shown): boolean {
+  const levels = how.card.levels ?? how.levels;
+  return typeof levels === "string" && SHARES.includes(levels) ? ends.high !== undefined : levels !== undefined;
+}
+
+/** What a value means, as it is coloured. Empty: nothing judges it. Undefined: nobody knows the value, or not any more. */
 function meaningOf(shown: Shown, well: string | undefined): StateWord | "" | undefined {
-  if (shown.state === "missing") return undefined;
+  if (shown.state === "missing" || shown.isOld) return undefined;
   const good = well === undefined ? undefined : isWell(shown, well);
   if (good !== undefined) return good ? "ok" : "danger";
   if (shown.state !== "" && shown.state !== "normal") return shown.state;
-  return typeof shown.value === "number" ? "ok" : "";
+  return typeof shown.value === "number" && hasLevels(shown) ? "ok" : "";
 }
 
 /** Reads one count. Undefined while nobody can say how many there are. */
@@ -37,9 +44,10 @@ function counting(spec: Count, scope: Scope): Read<number | undefined> {
       return meaningOf(read(look), word || undefined);
     };
   };
+  const list = scope.raw(of);
   return (look) => {
     const { keys, all, isKnown } = rows.read(look);
-    if (!isKnown) return undefined;
+    if (!isKnown || list(look).isOld) return undefined;
     if (value === undefined) return all;
     // The list itself tells when a row is another, so nothing waits for one of them.
     const quiet: Look = { ...look, own: (key) => !key.startsWith(`row ${id} `) && look.own(key) };

@@ -175,8 +175,8 @@ const OF: Readonly<Record<string, Kind>> = {
         f(
           "above",
           "Time above",
-          { is: "number", min: -1e9, max: 1e9 },
-          "Show how long it was above this in the last 24 hours, instead of the value.",
+          { is: "number", min: -1e15, max: 1e15 },
+          "Show how long it was above this in the last 24 hours, instead of the value. In the value's own unit, such as B or °C.",
         ),
       ),
     ],

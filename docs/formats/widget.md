@@ -294,6 +294,7 @@ A number.
 | `max` | number | The highest it can be. | no |
 | `step` | number | How far one press goes. | no |
 | `unit` | [Unit](README.md#unit) | Shown after the number. | no |
+| `of` | [Id](README.md#id) | Only for a field of a list: the field beside it that is a value. The number is then typed and written in the unit that value is read in, such as GB or °F, and is kept in the value's own unit, such as B or °C. A new item starts without it, whatever default says. | no |
 | `more` | `true` or `false` | Folded away under More settings. Left out: false. | no |
 
 It also has the fields every form of [Setting](#setting) has.
@@ -466,8 +467,8 @@ How many items of a list something is true of.
 | --- | --- | --- | --- |
 | `of` | [ValueName](README.md#valuename) | The list. | yes |
 | `where` | [Condition](conditions-and-actions.md#condition) | Only the items this holds for. item is the one being looked at. | no |
-| `value` | [ValueName](README.md#valuename) | A value of each item, such as item.load. Items whose value nobody knows aren't counted, and while that is all of them there is no count. | no |
-| `means` | [StateWord](README.md#stateword) or list of [StateWord](README.md#stateword) | Only the items whose value means this, or one of these: by its own levels or states, as it is coloured. A number that has reached neither warning nor danger is ok. | no |
+| `value` | [ValueName](README.md#valuename) | A value of each item, such as item.load. Items whose value nobody knows, or whose value is old, aren't counted, and while that is all of them there is no count. | no |
+| `means` | [StateWord](README.md#stateword) or list of [StateWord](README.md#stateword) | Only the items whose value means this, or one of these: by its own levels or states, as it is coloured. A number with levels that has reached neither warning nor danger is ok. What nothing judges, such as a number without levels, means none of these. | no |
 | `well` | [Template](README.md#template) | For a word, or on and off: the word that is well. Then it means ok when it is that, and danger when it isn't, as with blocks. While it is empty this does nothing. | no |
 
 ## TileLook

@@ -12,14 +12,14 @@
 - **Status tracker** says how many values are OK, such as "4 of 5 OK". **Drives** says how many are almost full, and **Drive health** how many are healthy.
 - The new **Sensors** widget shows every temperature, fan and power reading of your PC, found automatically.
 - The new **Channels in a mix** widget sets the volume and mute of each Wave Link channel in one mix. The other mixes stay as they are.
-- **Lowest and highest** can show how long a value was above a limit in the last 24 hours. Times when the PC was off don't count.
+- **Lowest and highest** can show how long a value was above a threshold in the last 24 hours. Times when the PC was off don't count.
 - **GPU** has a new view, **Engines**: the load of 3D, compute, copy, and video decoding and encoding.
 - Meters of this PC's sound devices can go down to -120 dB.
 - Volumes can be changed with the arrow keys and the mouse wheel, in steps you choose.
 - Choose how often the YouTube chat is checked, under Data sources. Each check costs 5 of the 10,000 units Google gives you a day.
 - Give drives your own names in the **Drives** widget, under **Your drives**.
 - Settings › Network lists the addresses that a script or another app can use.
-- Widget authors can count the items of a list with `counts`, show how long a number was above a limit with `above`, and set `step` on a bar or fader for arrow keys and the wheel. They can also read `pc.sensors`, `gpu.engine.*`, `wavelink.sends` and `wavelink.mix`.
+- Widget authors can count the items of a list with `counts`, show how long a number was above a threshold with `above`, have a number typed in the unit of a value with `of`, and set `step` on a bar or fader for arrow keys and the wheel. They can also read `pc.sensors`, `gpu.engine.*`, `wavelink.sends` and `wavelink.mix`.
 
 ## 2026.1228.4-beta.1, 28 December 2026
 

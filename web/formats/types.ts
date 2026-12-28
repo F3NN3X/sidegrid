@@ -5580,6 +5580,7 @@ export interface NumberSetting {
    */
   step?: number;
   unit?: Unit;
+  of?: Id;
   /**
    * Folded away under More settings. Left out: false.
    */
@@ -8925,7 +8926,7 @@ export interface Count {
   where?: Condition;
   value?: ValueName;
   /**
-   * Only the items whose value means this, or one of these: by its own levels or states, as it is coloured. A number that has reached neither warning nor danger is ok.
+   * Only the items whose value means this, or one of these: by its own levels or states, as it is coloured. A number with levels that has reached neither warning nor danger is ok. What nothing judges, such as a number without levels, means none of these.
    */
   means?:
     | StateWord

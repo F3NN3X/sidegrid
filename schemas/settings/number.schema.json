@@ -56,6 +56,10 @@
       "$ref": "../unit.schema.json",
       "description": "Shown after the number."
     },
+    "of": {
+      "$ref": "../id.schema.json",
+      "description": "Only for a field of a list: the field beside it that is a value. The number is then typed and written in the unit that value is read in, such as GB or °F, and is kept in the value's own unit, such as B or °C. A new item starts without it, whatever default says."
+    },
     "more": {
       "type": "boolean",
       "description": "Folded away under More settings. Left out: false."
