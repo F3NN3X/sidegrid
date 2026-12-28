@@ -11,13 +11,12 @@ use axum::http::{StatusCode, Uri, header};
 use axum::response::IntoResponse;
 use futures_util::stream;
 use serde_json::{Value, json as value};
+use sidegrid_agent::Said;
 use sidegrid_agent::ask::{Request, Wanted, is_short};
 use sidegrid_agent::event::Now;
 use sidegrid_agent::signed::print;
-use sidegrid_agent::{Agent, Said};
 use sidegrid_formats::types::{
-    WireAnswerAgent, WireAnswerAgentAnswer, WireSwitchAgentLimits, WireSwitchAgentLimitsAgent,
-    WireSwitchAgents,
+    WireAnswerAgent, WireAnswerAgentAnswer, WireSwitchAgentLimits, WireSwitchAgents,
 };
 use sidegrid_sources::Host;
 use std::convert::Infallible;
@@ -56,14 +55,8 @@ pub async fn switch(State(shared): App, body: Bytes) -> Answer {
 
 pub async fn switch_limits(State(shared): App, body: Bytes) -> Answer {
     let asked: WireSwitchAgentLimits = said(&body)?;
-    let agent = match asked.agent {
-        Some(WireSwitchAgentLimitsAgent::Codex) => Agent::Codex,
-        Some(WireSwitchAgentLimitsAgent::Claude) | None => Agent::Claude,
-    };
     let turned = work(shared, move |shared| {
-        shared
-            .agents
-            .turn_limits(agent, asked.on, asked.file.as_deref())
+        shared.agents.turn_limits(asked.on, asked.file.as_deref())
     });
     let now = turned.await?.map_err(not_switched)?;
     Ok(json(StatusCode::OK, &now))

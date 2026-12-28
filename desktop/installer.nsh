@@ -1,6 +1,9 @@
 ; The app and its server start each other again, so ending one of them is not enough before their files are replaced or removed.
 ; Without a server beside it, it is a version from before there was one, and knows nothing of this. Neither does InfoPanel Studio 1.4, which
 ; has the same name and place: it would open. That one is closed by the installer's own part.
+; What --quit ends with when the app runs as administrator and the installer doesn't: it can't be asked to quit then.
+!define SIDEGRID_OUT_OF_REACH 5
+!define SIDEGRID_IS_ADMIN "${PRODUCTNAME} runs as administrator, so it can't be closed from here: choose Quit at its icon by the clock, and then Retry."
 !macro SIDEGRID_QUIT
   ${If} ${FileExists} "$INSTDIR\sidegrid-server.exe"
   ${AndIf} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
@@ -11,7 +14,14 @@
     ${If} ${Errors}
     ${OrIf} $0 <> 1
       DetailPrint "Closing ${PRODUCTNAME}"
-      ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --quit'
+      ${Do}
+        ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --quit' $0
+        ${If} $0 <> ${SIDEGRID_OUT_OF_REACH}
+          ${ExitDo}
+        ${EndIf}
+        MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "${SIDEGRID_IS_ADMIN}" /SD IDCANCEL IDRETRY +2
+        Abort "${SIDEGRID_IS_ADMIN}"
+      ${Loop}
     ${EndIf}
   ${EndIf}
 !macroend

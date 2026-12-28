@@ -77,7 +77,7 @@ fn bring(from: &Path, root: &Path) -> Result<(), String> {
             return Err(STILL_OPEN.to_string());
         }
         // Nobody starts it meanwhile, neither the app nor its server.
-        let _app = Only::claim(from, false).ok_or(STILL_OPEN)?;
+        let _app = Only::claim(from, false).map_err(|_| STILL_OPEN)?;
         let _server = folder::hold(from).map_err(|taken| match taken {
             Taken::Running => STILL_OPEN.to_string(),
             Taken::Cannot(why) => format!("{why}."),

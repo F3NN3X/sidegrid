@@ -7,6 +7,7 @@ import {
   installerOf,
   LISTS,
   listsOf,
+  newerBeta,
   newsOf,
   numbersOf,
   own,
@@ -83,6 +84,14 @@ test("a finished version can be put right while a newer beta is out", () => {
   expect(hiddenBy("2026.1225.1", [...out, "2027.110.1"])).toBe("2027.110.1");
   for (const beta of ["2026.1225.1-beta.1", "2027.105.1-beta.1"]) expect(hiddenBy(beta, out)).toBe("2027.110.1-beta.1");
   expect(hiddenBy("2027.110.1-beta.2", out)).toBe(undefined);
+});
+
+test("a finished version that is older than the newest beta is noticed", () => {
+  const out = ["2.2026.1225-beta.1", "2026.1228.10-beta.1", "2026.1228.9-beta.1", "2026.1224.1"];
+  expect(newerBeta("2026.101.1", out)).toBe("2026.1228.10-beta.1");
+  expect(newerBeta("2026.1228.9", out)).toBe("2026.1228.10-beta.1");
+  for (const right of ["2026.1228.10", "2027.101.1", "2026.1224.2-beta.1"])
+    expect(newerBeta(right, out)).toBe(undefined);
 });
 
 test("the news are the part of that version alone", () => {

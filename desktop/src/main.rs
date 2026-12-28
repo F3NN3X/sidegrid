@@ -77,8 +77,14 @@ fn main() -> ExitCode {
     if !has(UPDATED) && install::is_halfway(&root, !hidden) {
         return ExitCode::SUCCESS;
     }
-    let Some(only) = one::Only::claim(&root, !hidden) else {
-        return ExitCode::SUCCESS;
+    let only = match one::Only::claim(&root, !hidden) {
+        Ok(only) => only,
+        Err(other) => {
+            if other == one::Other::OutOfReach && !hidden {
+                one::say_out_of_reach(&context::<tauri::Wry>().package_info().name);
+            }
+            return ExitCode::SUCCESS;
+        }
     };
     // Before anything is written there: then it wouldn't be the first start any more.
     let is_first = store::disk::is_missing(&root);

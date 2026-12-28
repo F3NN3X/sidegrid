@@ -3,13 +3,18 @@
 // Looks at everything first and says what it will do. It does it only with --go. There are two steps, and it knows which one is next:
 //   1. The version isn't on main yet: it is written into the files, on a branch, for a pull request like any other.
 //   2. It is, and main's check passed (and, for one that is no beta, the last night): the commit gets the tag, and GitHub does the rest (.github/workflows/release.yml).
+// A finished version that is older than the newest beta is refused, as with a wrong year. To put an old finished one right while a newer beta
+// is out, say so with --repair, both times.
 import { execFileSync } from "node:child_process";
 import { globSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { wrongInFiles, wrongWithCheck, wrongWithNight } from "./gate.mjs";
-import { compare, hiddenBy, isBeta, newsOf, numbersOf, tagOf, versionOf } from "./names.mjs";
+import { compare, hiddenBy, isBeta, newerBeta, newsOf, numbersOf, tagOf, versionOf } from "./names.mjs";
 
-const { values, positionals } = parseArgs({ options: { go: { type: "boolean" } }, allowPositionals: true });
+const { values, positionals } = parseArgs({
+  options: { go: { type: "boolean" }, repair: { type: "boolean" } },
+  allowPositionals: true,
+});
 const [version] = positionals;
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 const on = (commit) => (file) => git("show", `${commit}:${file.replaceAll("\\", "/")}`);
@@ -34,6 +39,12 @@ const released = tags.map((name) => name.slice(tagOf("").length)).toSorted(compa
 if (released.includes(version)) end([`${tag} is there already. A version is released once: take the next one.`]);
 const newer = hiddenBy(version, released);
 if (newer) end([`${version} is older than ${newer}, which is out: nobody would get it.`]);
+const beta = newerBeta(version, [...released, old]);
+if (beta && !values.repair)
+  end([
+    `${version} is older than the beta ${beta}: whoever has that would never be offered it. Is the year right? Today's is ${numbersOf(new Date())}.`,
+    "If it puts an old finished version right, say so with --repair.",
+  ]);
 
 console.log(
   `main is at ${main.slice(0, 8)}, version ${old}. Released last: ${released.at(-1) ?? "nothing of Sidegrid"}.\n`,

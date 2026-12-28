@@ -130,7 +130,6 @@ const COPIES = "C:\\Users\\you\\AppData\\Local\\made-up\\agents-before";
 const agents = (on, files) => ({
   "/api/agents": {
     on,
-    limits: { on: false },
     codex: { on: false, file: "C:\\Users\\pebble\\AppData\\Local\\Programs\\OpenAI\\Codex\\bin\\codex.exe" },
     seen: "made-up",
     files,

@@ -1,5 +1,13 @@
 # What is new in Sidegrid
 
+## Next
+
+- Sidegrid no longer asks Anthropic for Claude's limits with the login of Claude Code. The button for it is gone, and a setting of it does nothing any more. Anthropic's rules don't let other programs use that login. The limits that Claude Code tells while you use it are shown as before, and so are Codex' limits.
+- When Sidegrid runs as administrator and you start it once more without that, it says so and what to do. Before, a second Sidegrid started, and both could want the same displays.
+- The installer says so too when Sidegrid runs as administrator and it can't close it. It waits until you have quit it, or changes nothing.
+- An update is no longer undone because one of the new programs is in use right after it.
+- When an update fails and one of the programs from before can't be put back, the others are put back all the same.
+
 ## 2026.1228.3-beta.1, 28 December 2026
 
 - "Width of a channel" in the upright mixers, Wave Link mixer and Volumes, makes the sound level wider or narrower at every step, as far as its channel has room. Before, it did nothing on a card with room to spare. At 58, where it starts, all is as it was. The preset "Mixer desk" has 104, so its sound level is wider now on a wide card.

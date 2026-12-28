@@ -182,10 +182,7 @@ fn is_whole(world: &World) {
     let good = world.json("state/last-good/settings.json");
     assert_eq!(good["network"]["port"], PORT);
     let agents = world.json("state/agents.json");
-    assert_eq!(
-        (&agents["on"], &agents["limits"]),
-        (&json!(false), &json!(false))
-    );
+    assert_eq!(agents["on"], false);
     assert_eq!(agents.get("codex"), None, "nobody has let it start here");
     assert_eq!(
         agents["files"]["claude"]["made"], true,

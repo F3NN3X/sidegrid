@@ -8890,7 +8890,6 @@ export interface WireAddedFile {
  */
 export interface WireAgents {
   on: boolean;
-  limits: WireAgentsLimits;
   codex: WireAgentsLimits;
   /**
    * Stands for all files and lines in this answer. Switching on takes it back, so nothing is written that nobody was shown.
@@ -8907,7 +8906,7 @@ export interface WireAgents {
   answers: WireAgentAnswer[];
 }
 /**
- * Whether the limits of an agent are asked for directly.
+ * Whether Codex is asked for its limits.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireAgentsLimits".
@@ -8915,7 +8914,7 @@ export interface WireAgents {
 export interface WireAgentsLimits {
   on: boolean;
   /**
-   * Claude: the file with Claude Code's login, which is read for it. Codex: the program that is started for it. Left out: Sidegrid has no folder to look in, or Codex isn't found.
+   * The program that is started for it. Left out: it isn't found.
    */
   file?: string;
   /**
@@ -12441,7 +12440,7 @@ export interface WireStreamAddress {
   address: string;
 }
 /**
- * The body of PUT /api/agents/limits: whether the limits of an agent are asked for directly. Only while the coding agents are switched on.
+ * The body of PUT /api/agents/limits: whether Codex is asked for its limits. Only while the coding agents are switched on.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireSwitchAgentLimits".
@@ -12449,11 +12448,7 @@ export interface WireStreamAddress {
 export interface WireSwitchAgentLimits {
   on: boolean;
   /**
-   * Left out: Claude.
-   */
-  agent?: "claude" | "codex";
-  /**
-   * Of Codex, to switch it on: the program that was shown. No other one is started.
+   * To switch it on: the program that was shown. No other one is started.
    */
   file?: string;
 }
