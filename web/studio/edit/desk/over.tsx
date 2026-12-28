@@ -266,7 +266,7 @@ export const Over = memo(function Over({ edit, desk, adds, framed }: Props) {
       {chosen && part && isRail(chosen) && <SpotRing key="part" desk={desk} rail={chosen.id} id={part} isChosen />}
       {shownOn(edit, all).length === 0 && (isLayer || page.cards.length === 0) && (
         <p className={styles.empty}>
-          {isLayer ? "Nothing is pinned here yet. Press Add." : "Nothing is on this page yet."}
+          {isLayer ? "No pinned items yet. Select Add." : "This page is empty. Add a widget."}
         </p>
       )}
       {over}
@@ -298,8 +298,8 @@ function Pinned(props: {
         data-pinned-card={card.id}
         className={styles.card}
         style={styleOf(box)}
-        aria-label={`${title}, on every page. Change it`}
-        data-tip={`${title}, on every page. Press to change it`}
+        aria-label={`Edit ${title} on all pages`}
+        data-tip={`Edit ${title} on all pages`}
         {...(isRail(card) && pointedOn(card.id))}
         onClick={go}
         onContextMenu={(event) => {

@@ -9,9 +9,9 @@ use sidegrid_formats::{Access, Known};
 use std::collections::BTreeMap;
 use std::path::Path;
 
-pub const BROKEN: &str =
-    "The list of your packages can't be read, so none of them is used. Start with an empty list.";
-const PUT_ASIDE: &str = "The list of your packages couldn't be read, so none of them is used. Install them again from their files.";
+pub const BROKEN: &str = "Can't read the installed package list. Packages are disabled. Review before you start with an empty list.";
+const PUT_ASIDE: &str =
+    "Can't read the installed package list. Reinstall packages from their files.";
 const LONGEST_TITLE: usize = 60;
 /// A backup's list is somebody else's file.
 const MOST_OF_A_BACKUP: usize = 2000;

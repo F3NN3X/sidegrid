@@ -65,7 +65,7 @@ pub async fn switch_limits(State(shared): App, body: Bytes) -> Answer {
 fn not_switched(why: NotSwitched) -> Wrong {
     match why {
         NotSwitched::Changed => {
-            let say = "What would be written is something else by now. Look at it again.";
+            let say = "Data changed. Review the latest version before saving.";
             Wrong::new(StatusCode::CONFLICT, "changed", say)
         }
         NotSwitched::Why(say) => Wrong::new(StatusCode::CONFLICT, "agents", say),
@@ -189,25 +189,25 @@ pub async fn answer(
     body: Bytes,
 ) -> Answer {
     let Caller::Display { id: display, .. } = &caller else {
-        let say = "An agent is only answered on a display.";
+        let say = "Respond to agent requests on a display.";
         return Err(Wrong::new(StatusCode::FORBIDDEN, "not-yours", say));
     };
     let given: WireAnswerAgent = said(&body)?;
     look_at_settings(&shared).await?;
     if !shared.may_answer(display) || !shared.displays.still(&caller) {
-        let say = "This is switched off, in the settings or for this display.";
+        let say = "Disabled. Check Settings and this display's permissions.";
         return Err(Wrong::new(StatusCode::FORBIDDEN, "off", say));
     }
     let end = match given.answer {
         WireAnswerAgentAnswer::Allow if given.confirmed != Some(true) => {
-            let say = "This has to be held.";
+            let say = "Press and hold to confirm.";
             return Err(Wrong::new(StatusCode::PRECONDITION_REQUIRED, "hold", say));
         }
         WireAnswerAgentAnswer::Allow => End::Allowed(display.clone()),
         WireAnswerAgentAnswer::Deny => End::Denied(display.clone()),
     };
     shared.values.asks.answer(&given.id, end).map_err(|_| {
-        let say = "This is over. It was answered, or the agent doesn't wait for it any more.";
+        let say = "Request closed. It was answered or the agent stopped waiting.";
         Wrong::new(StatusCode::CONFLICT, "over", say)
     })?;
     Ok(StatusCode::NO_CONTENT.into_response())

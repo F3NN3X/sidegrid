@@ -49,11 +49,11 @@ export function InProgram({ file, own, isPaired, onClose, onMade }: Props) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(address ?? "");
-      say("The address is copied.");
+      say("Address copied.");
       setSaid("");
     } catch {
       field.current?.select();
-      setSaid("Windows doesn't let it be copied. The address is marked: press Ctrl+C.");
+      setSaid("Couldn't copy the address. Press Ctrl+C to copy the selection.");
     }
   };
   return (
@@ -70,7 +70,7 @@ export function InProgram({ file, own, isPaired, onClose, onMade }: Props) {
           <>
             <Button onClick={onClose}>Cancel</Button>
             <Button kind="main" type="submit" form={form} disabled={isBusy}>
-              Make the address
+              Generate address
             </Button>
           </>
         )
@@ -87,13 +87,13 @@ export function InProgram({ file, own, isPaired, onClose, onMade }: Props) {
             </div>
           </Field>
           <Note>
-            It is shown only now. The key of the display is in it: whoever has it sees what the display shows. If you
-            lose it, make another one, and this one is over.
+            Save this address now. It includes the display key. Anyone with it can view this display. Generating a
+            replacement invalidates the old address.
           </Note>
           <ol className={styles.steps}>
             <li>In the settings of Rust Panel, press Add panel.</li>
             <li>Paste the address.</li>
-            <li>Turn on Interactive, so touches get to the page.</li>
+            <li>Turn on Interactive to enable touch.</li>
           </ol>
         </>
       ) : (
@@ -104,8 +104,8 @@ export function InProgram({ file, own, isPaired, onClose, onMade }: Props) {
           {isPaired && own && (
             <Note>
               {own.kind === "window"
-                ? `The window of “${own.title}” closes with that.`
-                : `The address “${own.title}” has now is over with that: whatever shows it stops until it has the new one.`}
+                ? `This closes the window for “${own.title}”.`
+                : `The current address for “${own.title}” will stop working. Update every device that uses it.`}
             </Note>
           )}
           <form

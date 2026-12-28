@@ -24,7 +24,7 @@ interface Props {
 }
 
 /** Every part of the widget, also those that show nothing now. The keys go through them. */
-export function Tree({ widget, label = "Parts of the widget", chosen, seen, onChoose, onEnter, onHold }: Props) {
+export function Tree({ widget, label = "Widget parts", chosen, seen, onChoose, onEnter, onHold }: Props) {
   const own = useRef<HTMLDivElement>(null);
   const said = useSaid(widget);
   const parts = partsOf(widget);
@@ -85,7 +85,7 @@ export function Tree({ widget, label = "Parts of the widget", chosen, seen, onCh
           tabIndex={at === first ? 0 : -1}
           data-line={at}
           data-away={!isShown.has(at) || undefined}
-          data-tip={[says, !isShown.has(at) && "It shows nothing now"].filter(Boolean).join(". ") || undefined}
+          data-tip={[says, !isShown.has(at) && "Nothing to display"].filter(Boolean).join(". ") || undefined}
           className={styles.line}
           style={{ paddingLeft: 10 + Math.min(depth, 9) * 14 }}
           onPointerDown={(event) => event.button === 0 && onHold(at, event)}

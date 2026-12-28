@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Timer",
-  "about": "A timer that counts down, and focus rounds with breaks.",
+  "about": "Countdown timer and repeating focus sessions with breaks.",
   "values": {
     "timer.length": {
       "label": "Timer length",
@@ -62,14 +62,14 @@
     },
     "timer.focus": {
       "title": "Start focus rounds",
-      "about": "So many minutes of focus and then of break, again and again until it is stopped.",
+      "about": "Alternate focus and break periods until stopped.",
       "with": {
         "focus": { "type": "number", "required": true },
         "break": { "type": "number", "required": true }
       }
     },
     "timer.pause": {
-      "title": "Pause or go on"
+      "title": "Pause or resume"
     },
     "timer.stop": {
       "title": "Stop the timer"

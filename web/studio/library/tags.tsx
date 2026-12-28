@@ -52,13 +52,13 @@ export function Tags({ names }: { names: readonly string[] }) {
           {own.map((tag) => (
             <li key={tag}>
               <span>{tag}</span>
-              <Button kind="bare" icon="close" tip={`Take ${tag} away`} onClick={() => drop(tag)} />
+              <Button kind="bare" icon="close" tip={`Remove tag ${tag}`} onClick={() => drop(tag)} />
             </li>
           ))}
         </ul>
       )}
       <form onSubmit={add}>
-        <Field label="New tag" hint="Enter adds it. A tag finds these files again.">
+        <Field label="New tag" hint="Press Enter to add the tag. Search by tag to find these files.">
           <Text
             value={typed}
             maxLength={LONGEST}

@@ -46,7 +46,7 @@ export function useLooks(edit: Editing, card: Card, widget: Widget | undefined):
     }));
     const others = [undefined, ...Object.keys(layouts)].map((layout) => ({
       id: layout ?? STANDARD,
-      title: layout ? inWords(layout) : "By itself",
+      title: layout ? inWords(layout) : "Auto",
       screen: withCard(base, (one) => put(one, "layout", layout)),
     }));
     return { presets: presets.length > 0 ? looks : [], layouts: others.length > 1 ? others : [] };

@@ -273,7 +273,7 @@ fn decks_are_changed_and_forgotten_and_the_key_is_never_seen() {
     // On another PC it doesn't open. Pair makes a new one, and the decks stay.
     assert_eq!(asks(), before, "nothing asks because of a deck");
     std::fs::remove_file(root.join("state/secrets.json")).expect("gone");
-    assert!(studio.until(&desk.id, "key").contains("Press Pair"));
+    assert!(studio.until(&desk.id, "key").contains("Select Pair"));
     let own = format!("/api/connections/{}", desk.id);
     assert_eq!(studio.ask("PUT", &own, &json!({ "for": "deck" })).0, 204);
     studio.until(&desk.id, "ok");

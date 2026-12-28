@@ -33,7 +33,7 @@ fn typed(saved: &Connection) -> Result<Option<String>, Not> {
     if (1..=25).contains(&name.len()) && name.bytes().all(fits) {
         return Ok(Some(name.to_ascii_lowercase()));
     }
-    let say = "This is no name of a Twitch channel. Look at it, or leave it empty for your own.";
+    let say = "Enter a valid Twitch channel or leave blank to use your own.";
     Err(Not::Said(say.into()))
 }
 
@@ -48,12 +48,12 @@ pub(crate) async fn chosen(context: &Context, saved: &Connection) -> Result<Opti
         return Ok(Some(name));
     }
     Err(Not::Said(
-        "There is no Twitch channel with this name.".into(),
+        "Twitch channel not found. Check the name.".into(),
     ))
 }
 
 async fn get(token: Secret, path: &str, query: Option<(&str, &str)>) -> Result<Value, Not> {
-    let bad = |_| Not::Said("Twitch can't be asked this.".into());
+    let bad = |_| Not::Said("Twitch data unavailable. Check the connection.".into());
     let mut url = Url::parse(&format!("{API}{path}")).map_err(bad)?;
     if let Some((name, value)) = query {
         url.query_pairs_mut().append_pair(name, value);
@@ -70,9 +70,7 @@ async fn get(token: Secret, path: &str, query: Option<(&str, &str)>) -> Result<V
     match said.status {
         200 => Ok(said.json()),
         401 => Err(Not::Token),
-        status => Err(Not::Said(format!(
-            "Twitch answers with an error ({status})."
-        ))),
+        status => Err(Not::Said(format!("Twitch returned error {status}."))),
     }
 }
 
@@ -83,7 +81,7 @@ pub(crate) async fn own(context: &Context, id: &str) -> Result<String, Not> {
     let name = answer["data"][0]["login"].as_str();
     let name = name.and_then(|name| clean(name, NAME));
     let name = name.filter(|name| name.bytes().all(|b| b.is_ascii_graphic()));
-    let no = || Not::Said("Twitch doesn't say whose account this is.".into());
+    let no = || Not::Said("Can't identify the Twitch account. Sign in again.".into());
     name.map(|name| name.to_ascii_lowercase()).ok_or_else(no)
 }
 
@@ -91,7 +89,7 @@ pub(crate) async fn channel(context: &Context, id: &str, name: &str) -> Result<C
     let ask = |token| get(token, "/helix/streams", Some(("user_login", name)));
     let answer = with_token(context, "twitch", id, ask).await?;
     let Some(all) = answer["data"].as_array() else {
-        let say = "Twitch answers with something that can't be used.";
+        let say = "Unexpected Twitch response. Try again later.";
         return Err(Not::Said(say.into()));
     };
     let live = all.first();

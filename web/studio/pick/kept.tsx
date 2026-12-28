@@ -7,7 +7,7 @@ export function Kept({ children, away, onAway }: { children: ReactNode; away?: s
   return (
     <div className={styles.kept}>
       <span>{children}</span>
-      {onAway && <Button onClick={onAway}>{away ?? "Take it away"}</Button>}
+      {onAway && <Button onClick={onAway}>{away ?? "Remove"}</Button>}
     </div>
   );
 }

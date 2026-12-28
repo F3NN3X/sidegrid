@@ -79,14 +79,14 @@ const search = (words) => async (p) => {
 
 export const states = [
   at("usual", { files }),
-  at("tries", { act: (p) => p.getByRole("switch", { name: "With try-outs" }).click() }),
+  at("tries", { act: (p) => p.getByRole("switch", { name: "Include tests" }).click() }),
   at("none-of-these", {
     answers: said([row("hot", 4, { why: "over" })]),
     act: (p) => p.getByRole("radio", { name: "Info" }).click(),
   }),
-  at("empty", { answers: said([]), until: (p) => p.getByText("No alert has come yet") }),
+  at("empty", { answers: said([]), until: (p) => p.getByText("No alerts yet") }),
   at("many", { answers: said(many) }),
-  at("gone", { answers: { ...said(few), "/api/alerts": "gone" }, until: (p) => p.getByText("doesn't answer") }),
+  at("gone", { answers: { ...said(few), "/api/alerts": "gone" }, until: (p) => p.getByText("Server not responding") }),
   at("status", { open: (p) => button(p, "Live on 2 displays").click() }),
   at("status-muted", {
     answers: { ...said(few, { muted: now + 1_800_000 }), ...wrong },
@@ -96,7 +96,7 @@ export const states = [
   at("search-mute", { act: search("mute") }),
   at("warn-value", {
     at: "sources/values/open/gpu.temp",
-    until: (p) => button(p, "Warn me"),
+    until: (p) => button(p, "Create alert"),
   }),
   at("warn-new", {
     at: "rules/alerts/new/gpu.temp",
@@ -104,7 +104,7 @@ export const states = [
   }),
   at("warn-nobody", {
     at: "rules/alerts/new/game.fps",
-    until: (p) => p.getByText("Type the number first"),
+    until: (p) => p.getByText("Enter a threshold"),
   }),
   at("warn-full", {
     at: "rules/alerts/new/gpu.temp",
@@ -116,7 +116,7 @@ export const states = [
     until: (p) => p.locator('button[data-card="gpu"]'),
     open: async (p) => {
       await p.locator('button[data-card="gpu"]').click({ button: "right" });
-      await p.getByRole("menuitem", { name: "Warn me…" }).waitFor();
+      await p.getByRole("menuitem", { name: "Create alert…" }).waitFor();
     },
   }),
 ];

@@ -309,8 +309,8 @@ impl Making<'_> {
         // They say which of the pages is shown.
         let rules = doc.as_object_mut().and_then(|doc| doc.remove("rules"));
         if rules.is_some_and(|rules| rules != json!([])) {
-            let why = "They choose between the pages of the screen, and here is one.";
-            made.say("The rules that show a page".into(), why);
+            let why = "Page navigation excluded from single-page export.";
+            made.say("Page rules".into(), why);
         }
         Ok(())
     }
@@ -348,7 +348,7 @@ impl Making<'_> {
         doc["title"] = self.title.as_str().into();
         made.more.append(&mut pictures.left);
         if !pictures.files.is_empty() {
-            let why = "Without what a camera wrote in them, and under other names.";
+            let why = "Renamed and stripped of camera metadata.";
             let line = Line(
                 format!("{} of yours", count(pictures.files.len(), "picture")),
                 Some(why.into()),
@@ -425,7 +425,7 @@ impl Making<'_> {
         if let Some(own) = take(doc.get_mut("island"))
             && font.as_ref() != Some(&own)
         {
-            made.say("The island's own font".into(), "It has that of the theme.");
+            made.say("Island font".into(), "Uses the theme font.");
         }
         font
     }
@@ -489,9 +489,7 @@ impl Making<'_> {
             let code = code.map_err(|_| "Its script can't be read.")?;
             let code = String::from_utf8(code).map_err(|_| "Its script can't be read.")?;
             if is_private_script(&code, &self.own, &self.parts) {
-                return Err(
-                    "Its script has an address, a key or something else of yours in it.".into(),
-                );
+                return Err("Script may contain personal data, an address or a key.".into());
             }
             made.all
                 .files
@@ -516,7 +514,7 @@ impl Making<'_> {
         let list = self.store.within(super::list::read)?;
         for package in made.all.needs(self.store)?.keys() {
             let title = list.packages.get(package).map_or(package, |own| &own.title);
-            let why = "Whoever opens this needs that package too. It isn't in the file.";
+            let why = "The recipient must install this package separately.";
             made.say(format!("The package {title}"), why);
         }
         let of_left = made
@@ -551,22 +549,24 @@ impl Made {
 /// What was left out, in the user's words.
 fn say(what: Left) -> &'static str {
     match what {
-        Left::Connection => "Which connection it shows. It asks for one where it is opened",
+        Left::Connection => {
+            "Connection selection. The recipient chooses a connection when opening."
+        }
         Left::Address => "Addresses",
-        Left::Key => "What looks like a key",
-        Left::Path => "Places of files",
+        Left::Key => "Possible access keys",
+        Left::Path => "File paths",
         Left::Word => {
             "Texts with an account, a place, this PC, or your name of a connection, a display or a value in them"
         }
-        Left::Name => "Your own names of values",
-        Left::Thing => "What was chosen from this PC, such as a drive, a channel or a scene",
-        Left::Value => "Values that only this PC has",
-        Left::Touch => "What a touch does with something of this PC",
-        Left::Screen => "Touches that open another screen of yours",
-        Left::Page => "Touches that open another page",
-        Left::RailKey => "Keys of the rail, with the touch that was left out",
-        Left::Rule => "Rules that need something that was left out",
-        Left::Alert => "Alerts that need something that was left out",
+        Left::Name => "Custom value names",
+        Left::Thing => "Local selections such as drives, channels or scenes",
+        Left::Value => "PC-specific values",
+        Left::Touch => "Touch actions for local devices",
+        Left::Screen => "Touch actions that open other screens",
+        Left::Page => "Touch actions that open other pages",
+        Left::RailKey => "Rail buttons with excluded actions",
+        Left::Rule => "Rules with excluded dependencies",
+        Left::Alert => "Alerts with excluded dependencies",
     }
 }
 

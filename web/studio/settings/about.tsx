@@ -42,7 +42,7 @@ function Text({
   }, [load]);
   return (
     <Dialog title={title} isWide onClose={onClose}>
-      {text === false && <Note kind="alert">It can't be read now. Try again when the server answers.</Note>}
+      {text === false && <Note kind="alert">Can't load release notes. Try again when the server reconnects.</Note>}
       {text && show(text)}
     </Dialog>
   );
@@ -55,7 +55,7 @@ export function News({ row }: { row: Row }) {
   const [isOpen, setOpen] = useState(false);
   return (
     <Part row={row}>
-      <Button onClick={() => setOpen(true)}>Read what is new</Button>
+      <Button onClick={() => setOpen(true)}>What's new</Button>
       {isOpen && (
         <Text title={row.title} load={news} onClose={() => setOpen(false)} show={(text) => <Written text={text} />} />
       )}

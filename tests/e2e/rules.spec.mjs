@@ -49,9 +49,9 @@ test("a rule is made, a value changes, and the display shows the page and goes b
   await giveToken(studio, token);
   await studio.getByRole("button", { name: "New rule" }).click();
   await studio.getByRole("button", { name: "Choose a value" }).click();
-  await studio.getByRole("combobox", { name: "Search the values" }).fill("timer.state");
+  await studio.getByRole("combobox", { name: "Search values" }).fill("timer.state");
   await studio.keyboard.press("Enter");
-  await studio.getByLabel("Word").selectOption("running");
+  await studio.getByLabel("Text").selectOption("running");
   await studio.getByRole("radio", { name: "Tea" }).click();
   await studio.getByRole("button", { name: "Add the rule" }).click();
   await expect(studio.getByText("Not true now")).toBeVisible();
@@ -60,7 +60,7 @@ test("a rule is made, a value changes, and the display shows the page and goes b
   await studio.getByRole("button", { name: "Try Tea on a display" }).click();
   await shows("Tea");
   await expect(display.getByText("Tea is only tried out")).toBeVisible();
-  await studio.getByRole("button", { name: "Go back now" }).click();
+  await studio.getByRole("button", { name: "End preview" }).click();
   await shows("Main");
 
   const timer = (what) => api("POST", "/api/do?display=tablet", { do: `timer.${what}`, with: {} });

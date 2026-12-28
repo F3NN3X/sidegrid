@@ -53,10 +53,10 @@ export function ResetEverything({ reset, onDone }: Props) {
             ) : (
               <>
                 <Button disabled={isBusy} onClick={close}>
-                  Keep everything
+                  Cancel
                 </Button>
                 <Button kind="bad" disabled={isBusy} onClick={go}>
-                  {isBusy ? "Making a backup…" : left.length > 0 ? "Reset all the same" : "Reset everything"}
+                  {isBusy ? "Creating backup…" : left.length > 0 ? "Reset anyway" : "Reset everything"}
                 </Button>
               </>
             )
@@ -69,8 +69,8 @@ export function ResetEverything({ reset, onDone }: Props) {
           ) : left.length > 0 ? (
             <Note kind="alert">
               <p>
-                Nothing is reset yet. A backup can't have these. They would go too, and lie in state/set-aside for 30
-                days:
+                Nothing has been reset. The items below cannot be backed up. If you reset anyway, they move to
+                state/set-aside for 30 days and are then deleted.
               </p>
               <ul className={styles.left}>
                 {left.slice(0, 20).map((name) => (
@@ -83,25 +83,25 @@ export function ResetEverything({ reset, onDone }: Props) {
             </Note>
           ) : (
             <>
-              <p>Sidegrid makes a backup first. If that can't be made, nothing is changed.</p>
+              <p>Sidegrid creates a backup first. If that fails, nothing changes.</p>
               <div className={styles.both}>
                 <section>
-                  <h3>What goes</h3>
+                  <h3>Removed by reset</h3>
                   <ul>
-                    <li>Your screens, widgets, themes, and what is in the library</li>
+                    <li>Screens, widgets, themes and library contents</li>
                     <li>The settings, rules and alerts</li>
-                    <li>Your displays, and other PCs that may edit: each is let in again by its code</li>
+                    <li>Displays and editing access for other PCs. Pair each device again.</li>
                     <li>Your connections</li>
                   </ul>
                 </section>
                 <section>
-                  <h3>What stays</h3>
+                  <h3>Kept after reset</h3>
                   <ul>
                     <li>Installed packages</li>
-                    <li>The keys of your connections, for when you put the backup back</li>
+                    <li>Connection keys for restoring the backup</li>
                     <li>Your sign-in to Themely. Sign out in the Marketplace</li>
-                    <li>Remotes, and what coding agents tell Sidegrid</li>
-                    <li>Earlier values, backups and the log</li>
+                    <li>Remotes and coding agent data</li>
+                    <li>Value history, backups and logs</li>
                   </ul>
                 </section>
               </div>

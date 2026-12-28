@@ -43,7 +43,8 @@ use tokio::sync::watch;
 const FILE: &str = "state/connections.json";
 const FILES: [&str; 2] = [FILE, SECRETS];
 /// Said wherever they are asked for or changed. What is wrong with the file is not: that is a parser's.
-const UNREADABLE: &str = "Your connections can't be read. The file is kept as it is.";
+const UNREADABLE: &str =
+    "Can't read connections. Check the file or restore a backup. File unchanged.";
 /// What a source stops with when it broke. What it said of its connections before that counts no more.
 const BROKE: [&str; 2] = ["crashed", "ended"];
 

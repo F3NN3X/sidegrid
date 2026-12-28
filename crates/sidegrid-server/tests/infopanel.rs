@@ -167,7 +167,7 @@ fn a_link_brings_the_sensors_and_neither_it_nor_the_key_is_seen_again() {
     // Trying makes no key, and neither does what can't be saved. The link goes to no other program on this PC.
     assert_eq!(
         studio.attempt(&link(&here, SESSION)),
-        (true, "It works.".into())
+        (true, "Connection successful.".into())
     );
     let mut long = link(&here, SESSION);
     long["title"] = "A".repeat(61).into();
@@ -221,10 +221,7 @@ fn a_link_brings_the_sensors_and_neither_it_nor_the_key_is_seen_again() {
     assert_eq!(held(&infopanel).tokens.len(), 1);
     let place = json!({ "address": "http://infopanel-2.localhost" });
     let (_, said) = studio.ask("POST", "/api/sensor-try", &place);
-    assert_eq!(
-        said["say"],
-        "InfoPanel 2.0.0-beta.2 answers, with 1 reading."
-    );
+    assert_eq!(said["say"], "InfoPanel 2.0.0-beta.2 connected · 1 reading.");
 
     // The whole folder, the log and a backup in it, and all that was ever answered.
     assert_eq!(studio.ask("POST", "/api/backups", &Value::Null).0, 201);

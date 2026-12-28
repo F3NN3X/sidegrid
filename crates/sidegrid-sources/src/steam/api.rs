@@ -20,8 +20,8 @@ const LARGEST: usize = 4 * 1024 * 1024;
 /// So many friends are asked about at once, and so many in all.
 const AT_ONCE: usize = 100;
 const MOST_FRIENDS: usize = 500;
-const NO_KEY: &str = "Steam doesn't take the key. Look at it, or make a new one.";
-const NOBODY: &str = "There is no Steam profile with this address.";
+const NO_KEY: &str = "Steam rejected the API key. Check it or generate a new one.";
+const NOBODY: &str = "Steam profile not found. Check the address.";
 
 pub(super) struct Steam {
     key: Secret,
@@ -73,7 +73,11 @@ impl Steam {
 
     async fn call(&self, path: &str, query: &[(&str, &str)]) -> Result<Value, No> {
         self.turn().await;
-        let bad = |_| No::Not(Not::Said("Steam can't be asked this.".into()));
+        let bad = |_| {
+            No::Not(Not::Said(
+                "Steam data unavailable. Check your connection.".into(),
+            ))
+        };
         let mut url = Url::parse_with_params(&format!("{API}/{path}/"), query).map_err(bad)?;
         // The news is for everybody, and gets no key.
         if !path.starts_with("ISteamNews/") {
@@ -102,7 +106,7 @@ impl Steam {
             // Whether a game has achievements is said this way.
             400 if answer.is_object() => Ok(answer),
             status => {
-                let say = format!("Steam answers with an error ({status}).");
+                let say = format!("Steam returned error {status}.");
                 Err(No::Not(Not::Said(say)))
             }
         }
@@ -113,7 +117,7 @@ impl Steam {
         let name = match read(typed) {
             Some(Account::Id(id)) => return Ok(id),
             Some(Account::Name(name)) => name,
-            None => return Err(No::Stays("This is no address of a Steam profile.")),
+            None => return Err(No::Stays("Enter a valid Steam profile URL.")),
         };
         let query = [("vanityurl", name.as_str())];
         let answer = self.call("ISteamUser/ResolveVanityURL/v1", &query).await;

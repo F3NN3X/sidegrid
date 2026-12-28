@@ -426,14 +426,14 @@ fn noted(bytes: &[u8]) -> Option<(String, u16)> {
     Some((family.to_string(), weight.parse().ok()?))
 }
 
-const NO_FONT: &str = "This is no font that can be read, or not all of it is here.";
+const NO_FONT: &str = "Invalid or incomplete font. Choose a valid font file.";
 
 /// What it says of itself. Or why no display gets it.
 pub fn about(bytes: &[u8]) -> Result<About, String> {
     let all = Tables::of(bytes).ok_or(NO_FONT)?;
     if bytes.len() > LARGEST {
         return Err(format!(
-            "It is a font larger than {} MB, and no display takes that.",
+            "Font exceeds {} MB. Choose a smaller file.",
             LARGEST / 1024 / 1024
         ));
     }

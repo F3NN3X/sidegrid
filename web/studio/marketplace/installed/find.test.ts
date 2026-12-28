@@ -56,13 +56,13 @@ test("what is in one whose files are gone is what Themely says", () => {
 });
 
 test("one that is off or lacks something says so before anything of an update", () => {
-  expect(wordOf(item("One", { state: "pulled" }, update("newer")))).toMatchObject({ word: "Off, taken back" });
+  expect(wordOf(item("One", { state: "pulled" }, update("newer")))).toMatchObject({ word: "Disabled · withdrawn" });
   const needs: WirePackage["needs"] = [{ id: "acme.nas", title: "Nas", version: "1.0.0", state: "missing" }];
-  expect(wordOf(item("One", { needs }, update("asks")))).toMatchObject({ word: "Lacks a package" });
-  expect(wordOf(item("One", {}, update("asks")))).toEqual({ word: "Update asks first", waits: true });
+  expect(wordOf(item("One", { needs }, update("asks")))).toMatchObject({ word: "Missing dependency" });
+  expect(wordOf(item("One", {}, update("asks")))).toEqual({ word: "Approval required", waits: true });
   expect(wordOf(item("One", {}, update("newest")))).toBeUndefined();
   // Nobody has said how it stands, and the list has a newer one.
-  expect(wordOf(item("One", {}, { isBehind: true }))?.word).toBe("Newer version");
+  expect(wordOf(item("One", {}, { isBehind: true }))?.word).toBe("Update available");
   expect(wordOf(item("One"))).toBeUndefined();
 });
 
@@ -75,7 +75,7 @@ test("what waits for the user is first, and shared files are by themselves", () 
     item("Asks", {}, update("asks")),
   ]);
   expect(groups.map(({ title, items }) => [title, titles(items)])).toEqual([
-    ["Look at these first", ["Changed", "Asks"]],
+    ["Needs attention", ["Changed", "Asks"]],
     ["Installed packages", ["Fine", "Newer"]],
     ["Shared files", ["Garden"]],
   ]);

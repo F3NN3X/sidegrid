@@ -1,10 +1,10 @@
 {
   "format": 1,
   "title": "Appointments",
-  "about": "What is in your calendar today.",
+  "about": "Today's calendar events.",
   "connection": {
     "title": "Calendar",
-    "about": "Any calendar that gives a private link, such as Google's, Outlook's or iCloud's.",
+    "about": "Connect a calendar using a private iCal link from Google Calendar, Outlook or iCloud.",
     "address": "link",
     "example": "https://calendar.example.com/private/basic.ics",
     "setup": [
@@ -71,14 +71,14 @@
       "private": true
     },
     "calendar.next.near": {
-      "label": "How near the next appointment is",
+      "label": "Next appointment progress",
       "unit": "%",
       "min": 0,
       "max": 100,
       "private": true
     },
     "calendar.month.*.days": {
-      "label": "Days of a month, by now or such as 2026-11",
+      "label": "Days in month (current or YYYY-MM)",
       "type": "list",
       "key": "id",
       "fields": {
@@ -113,18 +113,18 @@
       "private": true
     },
     "calendar.month.*.at": {
-      "label": "A month, by now or such as 2026-11",
+      "label": "Calendar month (current or YYYY-MM)",
       "type": "time",
       "format": "month",
       "private": true
     },
     "calendar.month.*.before": {
-      "label": "The month before this one, to page to",
+      "label": "Previous month",
       "type": "id",
       "private": true
     },
     "calendar.month.*.after": {
-      "label": "The month after this one, to page to",
+      "label": "Next month",
       "type": "id",
       "private": true
     }

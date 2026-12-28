@@ -165,7 +165,7 @@ pub async fn put(State(shared): App, Path(id): Path<String>, body: Bytes) -> Ans
     let step = asked["show"]["step"].clone();
     let touches = shared.panels.setups.put(&id, by, step, panel, &ports);
     let touches = touches.ok_or_else(|| {
-        let say = "The touch of this display is being set up in another window of the studio.";
+        let say = "Continue touch setup in the other Studio window.";
         Wrong::new(StatusCode::CONFLICT, "elsewhere", say)
     })?;
     if !reads {
@@ -188,7 +188,7 @@ pub async fn put(State(shared): App, Path(id): Path<String>, body: Bytes) -> Ans
         Some(port) => shared.panels.how(&id, &port),
         None if ports.is_empty() => None,
         None if ports.iter().any(|port| shared.panels.setups.has(&id, port)) => {
-            let why = "Another display is being set up with this touchscreen now.";
+            let why = "Finish touch setup on the other display first.";
             Some(value!({ "state": "wrong", "why": why }))
         }
         // None of those there were is there now, or free.

@@ -40,7 +40,7 @@ pub fn unfit(run: &str) -> Option<&'static str> {
             || matches!(c, '\u{200e}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
     };
     if run[3..].contains(is_odd) {
-        return Some("There is a character in this path that the path of a program can't have.");
+        return Some("Invalid character in program path. Copy the path from File Explorer.");
     }
     if !run.to_ascii_lowercase().ends_with(".exe") {
         return Some(
@@ -56,12 +56,10 @@ pub fn lack(run: &str) -> Option<&'static str> {
         let drive = wide(&run[..3]);
         // SAFETY: the text ends in a nul and outlives the call.
         if unsafe { GetDriveTypeW(drive.as_ptr()) } == DRIVE_REMOTE {
-            return Some(
-                "This is on a network drive, so on another PC. Choose a program that is on this PC itself.",
-            );
+            return Some("Choose a program on this PC. Network drives aren't supported.");
         }
         let is_there = Path::new(run).is_file();
-        (!is_there).then_some("There is no such program on this PC now.")
+        (!is_there).then_some("Program not found. Check the file path.")
     })
 }
 
@@ -119,7 +117,7 @@ pub fn start(run: &str, with: &[String]) -> Result<(), String> {
         return Err("One of its arguments can't be given to a program.".into());
     }
     if is_raised() {
-        return Err("Sidegrid runs as administrator, so it starts no program: that would be one too. Start Sidegrid the usual way.".into());
+        return Err("Restart Sidegrid without administrator rights to launch programs.".into());
     }
     let job = CREATE_BREAKAWAY_FROM_JOB;
     let made = create(run, with, job).or_else(|why| {
@@ -173,14 +171,18 @@ fn said(why: &io::Error) -> String {
     let number = why.raw_os_error().unwrap_or_default();
     match number as u32 {
         ERROR_ELEVATION_REQUIRED => {
-            "This program only runs as administrator, and Sidegrid starts nothing that way.".into()
+            "This program requires administrator rights. Choose a different program.".into()
         }
         ERROR_ACCESS_DENIED => "Windows doesn't let this program be started from here.".into(),
         ERROR_BAD_EXE_FORMAT | ERROR_EXE_MACHINE_TYPE_MISMATCH => {
-            "This file isn't a program that runs on this PC.".into()
+            "Incompatible program. Select a Windows executable for this PC.".into()
         }
-        ERROR_VIRUS_INFECTED => "Windows' virus protection stopped this program.".into(),
-        ERROR_FILENAME_EXCED_RANGE => "This is longer than Windows can start.".into(),
-        _ => format!("Windows couldn't start this program (error {number})."),
+        ERROR_VIRUS_INFECTED => {
+            "Windows antivirus blocked the program. Check Protection history.".into()
+        }
+        ERROR_FILENAME_EXCED_RANGE => "Command too long. Shorten the path or arguments.".into(),
+        _ => format!(
+            "Windows couldn't start the program (error {number}). Check its path and permissions."
+        ),
     }
 }

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Chat",
-  "about": "The newest messages of your stream chat, with who is who and those that name you picked out.",
+  "about": "Recent stream chat with author names and highlighted mentions.",
   "icon": "chat",
   "alarms": false,
   "size": {
@@ -15,8 +15,8 @@
     }
   },
   "needs": "chat",
-  "idle": "It's quiet in here",
-  "hint": "Twitch and YouTube are connected under Data sources",
+  "idle": "No messages yet",
+  "hint": "Connect Twitch or YouTube in Data sources",
   "settings": [
     {
       "type": "choice",
@@ -41,14 +41,14 @@
     {
       "type": "text",
       "id": "highlight",
-      "title": "Pick out messages with",
-      "hint": "A word or a name, such as @yourname. Empty: those that name you.",
+      "title": "Highlight messages containing",
+      "hint": "Enter a word or name such as @yourname. Leave blank to highlight mentions.",
       "default": ""
     },
     {
       "type": "number",
       "id": "limit",
-      "title": "Messages at most",
+      "title": "Maximum messages",
       "min": 5,
       "max": 60,
       "step": 5,
@@ -62,19 +62,19 @@
       "options": [
         {
           "value": "own",
-          "title": "Their own"
+          "title": "Chat colours"
         },
-        { "value": "name", "title": "Their own, on the name itself" },
+        { "value": "name", "title": "Chat colours on names" },
         {
           "value": "theme",
-          "title": "The theme's"
+          "title": "Theme colours"
         }
       ]
     },
-    { "type": "switch", "id": "foot", "title": "Newest at the foot", "default": false }
+    { "type": "switch", "id": "foot", "title": "Newest at bottom", "default": false }
   ],
   "presets": [
-    { "id": "foot", "title": "Newest at the foot", "settings": { "foot": true, "colors": "name" } }
+    { "id": "foot", "title": "Newest at bottom", "settings": { "foot": true, "colors": "name" } }
   ],
   "view": {
     "col": [
@@ -99,7 +99,7 @@
         "sort": "-item.at",
         "foot": "set.foot",
         "limit": "set.limit",
-        "empty": "It's quiet in here",
+        "empty": "No messages yet",
         "grow": 1,
         "gap": 6,
         "as": {

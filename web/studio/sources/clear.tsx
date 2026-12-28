@@ -19,7 +19,7 @@ function useClear(name: string | undefined, onCleared: () => void) {
       const answer = await ask(`/api/history${of}`, { method: "DELETE" });
       why = answer.ok ? undefined : await whyNot(answer);
     } catch {
-      why = "The server doesn't answer.";
+      why = "Server not responding. Check that Sidegrid is running.";
     }
     setBusy(false);
     setWrong(why);
@@ -33,22 +33,22 @@ export function ClearOne({ id, label, onCleared }: { id: string; label: string; 
   const [isAsked, setAsked] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const { isBusy, wrong, clear } = useClear(id, () => {
-    say(`The history of ${label} is cleared.`);
+    say(`History cleared for ${label}.`);
     onCleared();
   });
   if (!isAsked)
     return (
       <Buttons>
         <Button ref={button} icon="trash" onClick={() => setAsked(true)}>
-          Clear its history
+          Clear history
         </Button>
       </Buttons>
     );
   return (
     <Ask by={button} yes="Clear" busy={isBusy} onYes={clear} onNo={() => setAsked(false)}>
       <p>
-        Clear what was kept of {label}? Its graphs begin again from now, and on a display that is on now once its page
-        is loaded again. This can't be taken back.
+        Delete all saved readings for {label}? Graphs restart now. Reload active displays to see the change. This cannot
+        be undone.
       </p>
       {wrong && <Note kind="alert">{wrong}</Note>}
     </Ask>
@@ -57,7 +57,7 @@ export function ClearOne({ id, label, onCleared }: { id: string; label: string; 
 
 export function ClearAll({ onDone, onCleared }: { onDone: () => void; onCleared: () => void }) {
   const { isBusy, wrong, clear } = useClear(undefined, () => {
-    say("The history of all values is cleared.");
+    say("All value history cleared.");
     onCleared();
     onDone();
   });
@@ -67,7 +67,7 @@ export function ClearAll({ onDone, onCleared }: { onDone: () => void; onCleared:
       onClose={onDone}
       foot={
         <>
-          <Button onClick={onDone}>Keep</Button>
+          <Button onClick={onDone}>Cancel</Button>
           <Button kind="bad" disabled={isBusy} onClick={clear}>
             Clear
           </Button>
@@ -75,8 +75,8 @@ export function ClearAll({ onDone, onCleared }: { onDone: () => void; onCleared:
       }
     >
       <p>
-        Every graph on every screen begins again from now, and on a display that is on now once its page is loaded
-        again. This can't be taken back.
+        Permanently delete all saved readings. Graphs restart now. Reload active displays to see the change. This cannot
+        be undone.
       </p>
       <p>To clear only one value, choose it in the list.</p>
       {wrong && <Note kind="alert">{wrong}</Note>}

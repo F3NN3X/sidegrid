@@ -6,7 +6,7 @@ import { isUnsaved, leave } from "./unsaved.tsx";
 // Before an update the app asks each window whether something would be lost. With `leads` this is the one where it is, and in front now.
 window.addEventListener("sidegrid-unsaved", (event) => {
   if ((event as CustomEvent<{ leads: boolean } | null>).detail?.leads)
-    say("This isn't saved yet. Save it or take it back, and Sidegrid can be updated.");
+    say("Save or discard your changes before updating Sidegrid.");
   else closing(isUnsaved() ? "unsaved" : "saved");
 });
 

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Agenda",
-  "about": "Your appointments of the next two weeks, the first one on top.",
+  "about": "Appointments for the next two weeks, earliest first.",
   "icon": "calendar",
   "size": { "min": { "width": 240, "height": 120 }, "usual": { "width": 400, "height": 260 } },
   "view": {
@@ -12,7 +12,7 @@
           { "symbol": "calendar", "size": "L" },
           { "text": "No calendar to show", "style": "title", "size": "M", "align": "center" },
           {
-            "text": "Add one under Data sources, or see there what is wrong",
+            "text": "Add or check your calendar in Data sources",
             "style": "label",
             "align": "center",
             "lines": 3
@@ -50,14 +50,14 @@
               "if": { "value": "item.state", "is": "on" }
             },
             "id": "until",
-            "optional": "Until, when it has begun",
+            "optional": "End time for active events",
             "drop": 1
           },
           {
             "cell": { "text": "{item.place}", "style": "label", "if": "item.place" },
             "grow": 2,
             "id": "place",
-            "optional": "Place",
+            "optional": "Location",
             "drop": 2
           }
         ]
@@ -74,7 +74,7 @@
             { "symbol": "calendar", "size": "L" },
             { "text": "No calendar to show", "style": "title", "size": "M", "align": "center" },
             {
-              "text": "Add one under Data sources, or see there what is wrong",
+              "text": "Add or check your calendar in Data sources",
               "style": "label",
               "align": "center",
               "lines": 3
@@ -132,14 +132,14 @@
                         ],
                         "if": { "value": "item.state", "is": "on" },
                         "id": "until",
-                        "optional": "Until, when it has begun"
+                        "optional": "End time for active events"
                       },
                       {
                         "text": "{item.place}",
                         "style": "label",
                         "if": "item.place",
                         "id": "place",
-                        "optional": "Place",
+                        "optional": "Location",
                         "grow": 1
                       }
                     ],

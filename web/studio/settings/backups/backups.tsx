@@ -21,12 +21,12 @@ export function MakeBackup({ row }: { row: Row }) {
     setWhy(undefined);
     const wrong = await make();
     if (wrong) setWhy(wrong);
-    else say("The backup is made. It is the first in the list.");
+    else say("Backup created. It's first in the list.");
   };
   return (
     <Part row={row}>
       <Button disabled={doing !== undefined} onClick={go}>
-        {doing === "make" ? "One moment" : "Make one now"}
+        {doing === "make" ? "One moment" : "Back up now"}
       </Button>
       {why && <Note kind="alert">{why}</Note>}
     </Part>
@@ -35,7 +35,7 @@ export function MakeBackup({ row }: { row: Row }) {
 
 export const BringBackup = ({ row }: { row: Row }) => (
   <Part row={row}>
-    <FromFile onBrought={() => say("The backup is in the list. Nothing else is changed yet.")}>Choose a file</FromFile>
+    <FromFile onBrought={() => say("Backup imported. Restore it to apply changes.")}>Browse…</FromFile>
   </Part>
 );
 
@@ -45,7 +45,7 @@ export function Backups({ row }: { row: Row }) {
   return (
     <Part row={row}>
       {why && <Note kind="alert">{why}</Note>}
-      {all?.backups.length === 0 && <p>There is none yet.</p>}
+      {all?.backups.length === 0 && <p>No backups yet.</p>}
       {all && all.backups.length > 0 && (
         <Rows label={row.title}>
           {all.backups.map((backup) => (
@@ -90,22 +90,22 @@ function One({ backup, onPutBack }: { backup: WireBackupFile; onPutBack: () => v
       actions={
         <>
           {inside && (
-            <Button disabled={isBusy} aria-label={`Put back the backup of ${at}`} onClick={onPutBack}>
-              Put back
+            <Button disabled={isBusy} aria-label={`Restore backup from ${at}`} onClick={onPutBack}>
+              Restore…
             </Button>
           )}
           <Button
             kind="bare"
             icon="download"
-            tip="Save it elsewhere"
+            tip="Download copy"
             disabled={isBusy}
-            onClick={() => during(saveElsewhere(backup), "The backup is saved, with your downloads.")}
+            onClick={() => during(saveElsewhere(backup), "Backup saved to Downloads.")}
           />
           <Button
             ref={byDelete}
             kind="bare"
             icon="trash"
-            aria-label="Delete"
+            aria-label={`Delete backup from ${at}`}
             tip={isAsking ? undefined : "Delete"}
             disabled={isBusy}
             onClick={() => setAsking(true)}
@@ -123,9 +123,9 @@ function One({ backup, onPutBack }: { backup: WireBackupFile; onPutBack: () => v
               yes="Delete"
               busy={isBusy}
               onNo={() => setAsking(false)}
-              onYes={() => during(remove(backup), "The backup is deleted.").then(() => setAsking(false))}
+              onYes={() => during(remove(backup), "Backup deleted.").then(() => setAsking(false))}
             >
-              <p>Delete the backup of {at}? It is gone for good then.</p>
+              <p>Permanently delete the backup from {at}?</p>
             </Ask>
           )}
         </>

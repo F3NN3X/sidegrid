@@ -97,20 +97,20 @@ fn declared(belongs: &str, root: &Path, at: &str, sink: &mut Sink) -> Option<Dec
             Rule::Names,
             at,
             problem,
-            "install the package, to have its connection checked against it",
+            "install the package to validate this connection",
         );
     };
     if !exact_file(root, &relative) {
         note(
             sink,
-            format!("{package} is not here, or has no plugin: its fields are not checked"),
+            format!("fields not checked. {package} is missing or has no plugin"),
         );
         return None;
     }
     let Some(plugin) = read_json(&root.join(&relative), &mut Sink::new("")) else {
         note(
             sink,
-            format!("the plugin.json of {package} cannot be read: its fields are not checked"),
+            format!("fields not checked. Cannot read plugin.json for {package}"),
         );
         return None;
     };
@@ -142,7 +142,7 @@ fn one(connection: &Value, at: &str, root: &Path, sink: &mut Sink) {
         sink.error(
             Rule::Meaning,
             &join(at, "certificate"),
-            "a certificate is for an address that starts with https, and this one starts with http",
+            "certificates require HTTPS. This address uses HTTP",
             "use the https address, or take the certificate out",
         );
     }
@@ -155,8 +155,8 @@ fn one(connection: &Value, at: &str, root: &Path, sink: &mut Sink) {
         sink.error(
             Rule::Meaning,
             &join(at, "address"),
-            "this link is a key itself, and it is written in this file",
-            "leave only the host here and enter the link again: secrets are kept sealed, somewhere else",
+            "this file contains a link that grants access",
+            "keep only the host here. Re-enter the link in Sidegrid to store it securely",
         );
     }
     if let Some(declared) = declared.as_ref().filter(|d| d.plugin) {
@@ -186,8 +186,8 @@ fn one(connection: &Value, at: &str, root: &Path, sink: &mut Sink) {
             sink.error(
                 Rule::Meaning,
                 &here,
-                "this has a name and password in front of an @, and they are written in this file",
-                "take them out: secrets are kept sealed, somewhere else",
+                "username and password are visible before @ in the saved address",
+                "remove the credentials. Sidegrid stores them separately",
             );
         }
         if empty {
@@ -198,14 +198,14 @@ fn one(connection: &Value, at: &str, root: &Path, sink: &mut Sink) {
             sink.error(
                 Rule::Meaning,
                 &here,
-                format!("\"{name}\" is a secret, and its value is written in this file"),
-                "take it out of the file and enter it again: secrets are kept sealed, somewhere else",
+                format!("this file contains the secret value of \"{name}\""),
+                "remove the value from the file and re-enter it in Sidegrid for separate storage",
             );
         } else if guess == Sign::Maybe {
             sink.warning(
                 Rule::Meaning,
                 &here,
-                format!("\"{name}\" may be a secret, and its value is written in this file"),
+                format!("this file may expose a secret in \"{name}\""),
                 "if it is, declare it as a secret field, and take the value out of the file",
             );
         }
@@ -303,12 +303,12 @@ pub fn keep_secrets(doc: &mut Value, now: &Value) -> Result<Vec<String>, String>
             if is_kept(value) {
                 if !same {
                     return Err(format!(
-                        "{at} was kept for another address. Enter it again for this one"
+                        "{at} was saved for a different address. Enter it again for this address"
                     ));
                 }
-                *value = old
-                    .cloned()
-                    .ok_or_else(|| format!("{at} says that it is kept, and there is nothing"))?;
+                *value = old.cloned().ok_or_else(|| {
+                    format!("{at} is marked as saved but no stored value was found")
+                })?;
                 kept.push(at);
             }
             Ok::<(), String>(())

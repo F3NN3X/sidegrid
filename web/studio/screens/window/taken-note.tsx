@@ -43,7 +43,7 @@ export function TakenNote({ own, taken, file, isSilent, isOff, hasFailed, onBack
       <p>
         Nothing shows this display now. It was moved to Rust Panel on “{taken.monitor}”, and isn't open there. Start
         Rust Panel, or have Sidegrid show it again.
-        {holder && ` “${holder.title}” has that monitor now, so choose another one.`}
+        {holder && ` “${holder.title}” uses this monitor. Choose another.`}
         {monitors && !monitor && " That monitor isn't on."}
       </p>
       {canBe && (

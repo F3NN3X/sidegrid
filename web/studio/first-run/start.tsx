@@ -34,7 +34,7 @@ export function StartWith({ around, starts, widgets, size, start, usual, found, 
       <Starts
         {...{ starts, widgets, width, height }}
         known={around.known}
-        legend="In the size of your display"
+        legend="Match display size"
         first={usual}
         value={start?.name ?? ""}
         onValue={onFrom}
@@ -43,7 +43,7 @@ export function StartWith({ around, starts, widgets, size, start, usual, found, 
         ("why" in found ? <Note kind="alert">{found.why}</Note> : <ArrangeNotes found={found} widgets={widgets} />)}
       {around.themes.size > 1 && (
         <section>
-          <h3>What it wears</h3>
+          <h3>Theme</h3>
           <Themes themes={around.themes} known={around.known} shown={{ use: worn }} worn={worn} onTheme={onTheme} />
         </section>
       )}
@@ -58,7 +58,7 @@ export function Made({ id, around }: { id: string; around: Around }) {
     <>
       {doc && <Picture className={styles.made} name={MINE + id} screen={doc} isLive />}
       <p className={styles.dim}>
-        Your screen is made. Its widgets and its theme are changed in Edit, and another one is made in Screens.
+        Screen created. Change widgets and themes in Edit or create another screen in Screens.
       </p>
     </>
   );

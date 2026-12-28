@@ -50,7 +50,7 @@ it("goes to the end of a list, once, and as long as that has room", () => {
   expect(next).toEqual({ values: [first, ...rest, load.id] });
   expect(takes(widgets.values, next as Record<string, unknown>, load)).toEqual({ why: "It shows this value already" });
   const full = { tracks: Array.from({ length: 12 }, (_, i) => ({ value: `made.up-${i}` })) };
-  expect(takes(widgets.tracker, full, load)).toEqual({ why: "It has as many values as it can" });
+  expect(takes(widgets.tracker, full, load)).toEqual({ why: "Value limit reached" });
   // Its name isn't written: another value can come in its place.
   const drive = value("drives.c.temp", "number", { label: "Disk C, temperature" });
   expect(settingsOf(takes(widgets.tracker, { tracks: [] }, drive))).toEqual({ tracks: [{ value: "drives.c.temp" }] });

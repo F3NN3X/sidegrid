@@ -73,16 +73,14 @@ export function FieldLine(props: Props) {
       isWide={!isTall && control.is !== "switch" && control.is !== "number"}
       onReset={value === undefined || isNeeded || hasOwnWay ? undefined : back}
       more={
-        canTie
-          ? { icon: "tag", tip: "Let each card choose this", isWritten: isTall, onPress: () => onTie(field) }
-          : undefined
+        canTie ? { icon: "tag", tip: "Customise per card", isWritten: isTall, onPress: () => onTie(field) } : undefined
       }
     >
       <div className={styles.control}>
         <Inside {...props} value={value} />
         {led.map((id) => (
           <Button key={id} kind="bare" className={styles.led} onClick={() => onSetting(id)}>
-            {`By its setting “${settingTitle(id)}”`}
+            {`Use setting “${settingTitle(id)}”`}
           </Button>
         ))}
         {canUntie && (
@@ -91,7 +89,7 @@ export function FieldLine(props: Props) {
             className={styles.led}
             onClick={() => setSpec((now) => put(now as Record<string, unknown>, key, usual) as Spec)}
           >
-            The same on every card
+            Same for all cards
           </Button>
         )}
       </div>
@@ -230,7 +228,7 @@ function OneValue({ value, fields, only, none, onValue }: OneProps) {
   const isPlain = now === NONE || (PLAIN_NAME.test(now) && !isOfItem(now) && !/^(set|my)\./.test(now));
   const choice = its.length > 0 && (
     <Choice
-      aria-label="Of each one in the list"
+      aria-label="Per list item"
       options={[
         ...(isOfItem(now) && its.some(([id]) => `item.${id}` === now)
           ? []
@@ -313,7 +311,7 @@ function Several({ value, name, most, least, fields, written, setSpec }: Several
             />
           </div>
           {all.length > least && (
-            <Button kind="bare" icon="close" tip={`Take away value ${i + 1}`} onClick={() => without(i)} />
+            <Button kind="bare" icon="close" tip={`Remove value ${i + 1}`} onClick={() => without(i)} />
           )}
         </div>
       ))}
@@ -359,12 +357,12 @@ function TextWithValues({ value, fields, written, isNeeded, onValue }: TextProps
         onValue={(next) => onValue(next || isNeeded ? next : undefined, { as: "typed", isTyped: true })}
       />
       <span className={styles.adds}>
-        <ValueButton label="Put a value in" chosen="" onChoose={(id) => add(written(id))} />
+        <ValueButton label="Insert value" chosen="" onChoose={(id) => add(written(id))} />
         {its.length > 0 && (
           <Choice
-            aria-label="Put in what each one has"
+            aria-label="Insert item field"
             options={[
-              { value: NONE, title: "Of each one…" },
+              { value: NONE, title: "Item field…" },
               ...its.map(([id, { label }]) => ({ value: `item.${id}`, title: label ?? inWords(id) })),
             ]}
             value={NONE}

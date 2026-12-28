@@ -11,7 +11,7 @@ import { type Reads, useOwnScope } from "./scope";
 
 /** How long it is said why one came to nothing, in ms. */
 const STAYS = 5000;
-const HOW = { hold: "Hold to do this", twice: "Touch twice to do this" };
+const HOW = { hold: "Press and hold", twice: "Double-tap to confirm" };
 
 /** What has to be held or touched twice is asked with a key over the page: no gesture is sure enough. */
 function askFirst(actions: Actions, needs: NonNullable<Deed["needs"]>, scope: Scope) {
@@ -30,12 +30,12 @@ export function Gestures({ given, ...reads }: Reads & { given: Given }) {
       isRunning = true;
       const went: Went = await deed.run(false).catch((error) => {
         console.error("A gesture came to nothing:", error);
-        return { isDone: false, why: "This can't be done." };
+        return { isDone: false, why: "Action unavailable. Check its settings in Studio." };
       });
       isRunning = false;
       if (went.isDone || isOver || !fingers.layer) return;
       marks = new Marks(fingers.layer, fingers);
-      marks.say(went.why ?? "This wasn't done.", true, STAYS);
+      marks.say(went.why ?? "Action failed. Check the connection.", true, STAYS);
     };
     const does = ({ fingers: count, way }: Gesture) => {
       const ways: Partial<Record<Gesture["way"], Actions>> | undefined = given[count];

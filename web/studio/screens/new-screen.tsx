@@ -69,9 +69,9 @@ export function NewScreen({ starts, widgets, known, displays, taken, onClose, on
     setSaid("");
     const made = await makeNew({ start, title, size: { width, height }, widgets, taken, onAway });
     if ("why" in made) {
-      if (!isOpen.current) return say(`“${title}” isn't made: ${made.why}`);
+      if (!isOpen.current) return say(`Couldn't create “${title}”. ${made.why}`);
       end();
-      return setSaid(`It isn't made: ${made.why}`);
+      return setSaid(`Couldn't create the screen. ${made.why}`);
     }
     // One that went meanwhile isn't in the list any more, which says "No display yet" then.
     const isWell = await onDone(made.id, title, displays.find((one) => one.id === display)?.id);
@@ -93,7 +93,7 @@ export function NewScreen({ starts, widgets, known, displays, taken, onClose, on
             {isAway ? "Close" : "Cancel"}
           </Button>
           <Button kind="main" type="submit" form={form} disabled={isBusy || !monitors || isGone || why !== undefined}>
-            Make it
+            Create screen
           </Button>
         </>
       }
@@ -102,10 +102,10 @@ export function NewScreen({ starts, widgets, known, displays, taken, onClose, on
         <Field label="Name">
           <Text ref={name} name="title" maxLength={LONGEST} placeholder="New screen" />
         </Field>
-        <Sizes legend="What it is for" sizes={sizes} value={on} onValue={setChosen} own={own} onOwn={setOwn} />
+        <Sizes legend="Screen size" sizes={sizes} value={on} onValue={setChosen} own={own} onOwn={setOwn} />
         <Starts {...{ starts, widgets, known }} width={wide} height={high} value={from} onValue={setFrom} />
         {displays.length > 0 && (
-          <Field label="Show it on">
+          <Field label="Show on">
             <Choice
               value={display}
               options={[
@@ -118,9 +118,7 @@ export function NewScreen({ starts, widgets, known, displays, taken, onClose, on
         )}
         {(isGone || found || isAway || said) && (
           <div className={styles.notes}>
-            {isGone && (
-              <Note kind="alert">What you chose isn't there any more. Choose something else to start with.</Note>
-            )}
+            {isGone && <Note kind="alert">This template is no longer available. Choose another.</Note>}
             {found && !("why" in found) && <ArrangeNotes found={found} widgets={widgets} />}
             {why && <Note kind="alert">{why}</Note>}
             {isAway && <Note kind="alert">{awayWith("the screen")}</Note>}

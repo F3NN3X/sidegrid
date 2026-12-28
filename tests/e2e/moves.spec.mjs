@@ -87,7 +87,7 @@ test("what a window didn't get saved goes along, and what is typed is asked abou
   for (const page of [studio, settings]) await giveToken(page, run().token);
   const left = studio.locator('button[data-card="left"]');
   await expect(left).toBeVisible();
-  await expect(settings.getByRole("navigation", { name: "Groups of settings" })).toBeVisible();
+  await expect(settings.getByRole("navigation", { name: "Settings categories" })).toBeVisible();
 
   // It is still there when the other window has gone, and its change came after that.
   const port = await move();
@@ -100,7 +100,7 @@ test("what a window didn't get saved goes along, and what is typed is asked abou
   await studio.unroute("**/api/files/screens/**");
   await giveToken(studio, run().token);
   // It was sent, and nobody knows whether it was saved: so it is asked.
-  await studio.getByRole("button", { name: "Put it back" }).click();
+  await studio.getByRole("button", { name: "Restore" }).click();
   const cards = async () => (await ask("GET", "files/screens/more")).pages[0].cards.map(({ id }) => id);
   await expect.poll(cards).toEqual(["right"]);
 
@@ -112,7 +112,7 @@ test("what a window didn't get saved goes along, and what is typed is asked abou
   await form.getByLabel("Address").fill("obs.example");
   const next = await move();
   const question = studio.getByRole("dialog", { name: "Leave without saving?" });
-  await expect(question).toContainText("Sidegrid is at another port now");
+  await expect(question).toContainText("Sidegrid changed ports");
   await question.getByRole("button", { name: "Stay" }).click();
   await expect(form.getByLabel("Address")).toHaveValue("obs.example");
   expect(isAt(port)(new URL(studio.url()))).toBe(true);
@@ -127,8 +127,8 @@ test("what a window didn't get saved goes along, and what is typed is asked abou
 const TYPED = "127.0.0.1:10";
 const question = (page, says) => page.getByRole("dialog", { name: "Leave without saving?" }).filter({ hasText: says });
 const answer = (page, says, name) => question(page, says).getByRole("button", { name, exact: true }).click();
-const MOVES = "for 10 seconds at most";
-const OVER = "can't be saved here any more";
+const MOVES = "within 10 seconds";
+const OVER = "You can no longer save here";
 
 /** A studio with an address typed in, that nobody has saved. */
 async function typing(context) {
@@ -139,7 +139,7 @@ async function typing(context) {
   await page.goto(`http://studio.localhost:${run().port}/studio/#sources/agents`);
   await giveToken(page, run().token);
   await page.getByRole("button", { name: "Sources", exact: true }).click();
-  await page.getByRole("button", { name: "Change where Rust Panel is" }).click();
+  await page.getByRole("button", { name: "Change Rust Panel address" }).click();
   const form = page.getByRole("form", { name: "Rust Panel" });
   await form.getByLabel("Address").fill(TYPED);
   return { page, form };
@@ -155,12 +155,12 @@ test("the user hears that the time to save is over, and nothing that is typed go
   await answer(page, MOVES, "Stay");
   await answer(page, OVER, "Stay");
   await form.getByRole("button", { name: "Save" }).click();
-  await expect(form.getByRole("alert")).toContainText("Not saved: the server doesn't answer.");
+  await expect(form.getByRole("alert")).toContainText("Server not responding. Changes weren't saved.");
   await expect(form.getByLabel("Address")).toHaveValue(TYPED);
   expect(isAt(port)(new URL(page.url()))).toBe(true);
   expect(await isThere()).toBe(NOWHERE);
   await form.getByRole("button", { name: "Close" }).click();
-  await answer(page, "What you typed isn't saved.", "Leave");
+  await answer(page, "You have unsaved changes.", "Leave without saving");
   await page.waitForURL(isAt(next));
 
   // In time it is saved, and the form closes only then.
@@ -180,10 +180,10 @@ test("a question about the move that another one took the place of is asked agai
   const next = await move();
   await expect(question(page, MOVES)).toBeVisible();
   await page.goBack();
-  await answer(page, "What you typed isn't saved.", "Stay");
-  await expect(question(page, "Sidegrid is at another port now")).toBeVisible();
+  await answer(page, "You have unsaved changes.", "Stay");
+  await expect(question(page, "Sidegrid changed ports")).toBeVisible();
   await expect(form.getByLabel("Address")).toHaveValue("127.0.0.1:11");
   await page.goBack();
-  await answer(page, "What you typed isn't saved.", "Leave");
+  await answer(page, "You have unsaved changes.", "Leave without saving");
   await page.waitForURL(isAt(next));
 });

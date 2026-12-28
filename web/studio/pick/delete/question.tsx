@@ -42,12 +42,12 @@ export function DeleteQuestion({ title, around, uses, say, more, onYes, onNo }: 
       )}
       {unsure.length > 0 && (
         <Note kind="alert">
-          These can't be read now, so nobody knows if they have it:
+          Couldn't check usage in these items.
           <Uses uses={unsure} />
         </Note>
       )}
       {more && <p>{more}</p>}
-      <p>You can take it back here, as long as this window is open.</p>
+      <p>You can undo this until you close this window.</p>
     </Dialog>
   );
 }

@@ -114,7 +114,7 @@ impl Check<'_> {
             self.sink.error(
                 Rule::Meaning,
                 at,
-                format!("\"{auto}\" is to name a row, and this is no choice of one row of a list"),
+                format!("\"{auto}\" requires a single list row selection"),
                 "add \"from\": the list, and leave out \"many\"; or write \"auto\": true",
             );
         }
@@ -123,7 +123,7 @@ impl Check<'_> {
             self.sink.error(
                 Rule::Meaning,
                 at,
-                format!("\"{auto}\" is no value of a source, and Auto follows one"),
+                format!("Auto requires a source value. \"{auto}\" is unavailable"),
                 "name a value that holds the key of a row, such as gpu.id",
             );
         } else if let Some(info) = self.chosen_name(auto, at) {

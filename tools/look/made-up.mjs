@@ -65,10 +65,10 @@ export const programs = {
     ],
   },
   "/api/starts": {
-    lacks: { "long-0123456789ab": "There is no such program on this PC now." },
+    lacks: { "long-0123456789ab": "Program not found. Check the file path." },
     starts: [
       ["started", "Desk"],
-      ["failed", "Desk", { say: "This program only runs as administrator, and Sidegrid starts nothing that way." }],
+      ["failed", "Desk", { say: "This program requires administrator rights. Choose a different program." }],
       ["tried", undefined],
       ["off", LONG],
       ["unknown", "Tablet", { title: undefined, program: "somebodys-tool-ba9876543210" }],

@@ -53,7 +53,7 @@ impl Check<'_> {
             self.sink.error(
                 Rule::Meaning,
                 at,
-                "the sound of a microphone is only for a card: rules, alerts, badges and the island can't have it",
+                "microphone audio is available only on cards. Rules, alerts, badges and the island cannot use it",
                 "show it in a widget on a page",
             );
             return None;
@@ -104,7 +104,7 @@ impl Check<'_> {
         self.sink.error(
             Rule::Meaning,
             at,
-            "the sound of a microphone can't be chosen as a value",
+            "microphone audio is unavailable as a value",
             "choose another one, or a widget that is made for a microphone",
         );
         None
@@ -347,9 +347,8 @@ impl Check<'_> {
             ));
         };
         let names_one = scene.around.in_package && connection != "*";
-        let names_one = names_one.then(|| {
-            Miss::Say("a ready-made screen names no connection: write * where it would be".into())
-        });
+        let names_one = names_one
+            .then(|| Miss::Say("replace the connection name with * in a screen template".into()));
         let package = format!("{publisher}.{short}");
         let Some(known) = scene.uses(&package) else {
             return match names_one {
@@ -762,7 +761,7 @@ impl Check<'_> {
         } else {
             (
                 format!(
-                    "\"{name}\" is what one display does, and rules, alerts and the island can't ask for that"
+                    "\"{name}\" is display-specific. Rules, alerts and the island cannot use it"
                 ),
                 "ask for another value, or ask for this one in a card".to_string(),
             )

@@ -30,7 +30,7 @@ function kindOf(card: Card, edit: Editing): string {
 function widgetOf(card: Card, edit: Editing): string {
   if (packageOf(edit, card.widget)?.isMissing) return "Not installed";
   const title = edit.around.widgets.get(card.widget)?.doc?.title;
-  return title ?? "Not there now";
+  return title ?? "Unavailable";
 }
 
 /** Every card of the page, the hidden ones too. One can be chosen, several too, locked and hidden. */
@@ -85,7 +85,7 @@ export function CardList({ edit, side, onClose }: { edit: Editing; side: Side; o
           <Button kind="bare" icon="close" tip="Close" onClick={onClose} />
         </header>
         {cards.length === 0 && (
-          <p className={styles.none}>{isLayer ? "Nothing is pinned yet." : "Nothing is on this page yet."}</p>
+          <p className={styles.none}>{isLayer ? "No pinned items yet." : "This page is empty."}</p>
         )}
         <ul ref={list} onKeyDown={onKeyDown}>
           {cards.map((card) => {

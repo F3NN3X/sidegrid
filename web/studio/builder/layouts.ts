@@ -7,7 +7,7 @@ import { MOST } from "../pick/part/limits.ts";
 import type { Found } from "../pick/value/found.ts";
 
 export const VIEW = "view";
-export const calledOf = (id: string) => (id === VIEW ? "The usual one" : inWords(id));
+export const calledOf = (id: string) => (id === VIEW ? "Default" : inWords(id));
 export const arrangementsOf = ({ layouts = {} }: Widget) => [VIEW, ...Object.keys(layouts)];
 /** Of a part that stands in it: `view`, or the name of another one. Undefined: it is none of them. */
 export const arrangementOf = (at: string) => /^(view)(?:\/|$)|^layouts\/([^/]+)/.exec(at)?.slice(1).find(Boolean);
@@ -51,9 +51,8 @@ const covers = (a: Pick, b: Pick) =>
 
 /** Why there can't be one more. Undefined: there can. */
 export function whyFull({ layouts = {}, pick = [] }: Widget): string | undefined {
-  if (Object.keys(layouts).length >= MOST.arrangements)
-    return `A widget has at most ${MOST.arrangements} beside the usual one.`;
-  return pick.length >= MOST.picks ? `It can be said at most ${MOST.picks} times when one is used.` : undefined;
+  if (Object.keys(layouts).length >= MOST.arrangements) return `Limit of ${MOST.arrangements} additional layouts.`;
+  return pick.length >= MOST.picks ? `Limit of ${MOST.picks} layout conditions.` : undefined;
 }
 
 /** A new one as a copy of another, with when it is used. It stands before the first that would never leave it a card. */

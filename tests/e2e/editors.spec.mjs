@@ -55,9 +55,9 @@ test("another PC is let in by its code, edits, and is out at once", async ({ pag
   await page.goto(`http://studio.localhost:${port}/studio/?window=settings#network`);
   await giveToken(page, token);
   await page
-    .getByRole("group", { name: "Other PCs may edit" })
+    .getByRole("group", { name: "Allow editing from other PCs" })
     .getByRole("checkbox")
-    .or(page.getByRole("group", { name: "Other PCs may edit" }).getByRole("switch"))
+    .or(page.getByRole("group", { name: "Allow editing from other PCs" }).getByRole("switch"))
     .check();
   await expect.poll(async () => (await read("/api/files/settings")).network.edit).toBe(true);
 
@@ -72,10 +72,10 @@ test("another PC is let in by its code, edits, and is out at once", async ({ pag
     await page.getByRole("button", { name: "Add a display" }).click();
     await page.getByRole("menuitem", { name: "A browser or another device" }).click();
     await page.getByLabel("Code").fill(typed);
-    await page.getByLabel("What it is").selectOption({ label: "A PC that may edit" });
+    await page.getByLabel("Device type").selectOption({ label: "PC with editing access" });
     await page.getByLabel("Name").fill("Laptop");
-    await page.getByRole("button", { name: "Let in" }).click();
-    await expect(page.getByRole("button", { name: "Send away Laptop" })).toBeVisible();
+    await page.getByRole("button", { name: "Pair" }).click();
+    await expect(page.getByRole("button", { name: "Revoke access for Laptop" })).toBeVisible();
   };
   await letIn();
   const sections = other.getByRole("navigation", { name: "Sections" }).getByRole("button");
@@ -107,9 +107,9 @@ test("another PC is let in by its code, edits, and is out at once", async ({ pag
 
   // Switched off while something is typed: nothing of it gets to the server, and nothing is lost.
   await letEdit(false);
-  await expect(other.getByRole("heading", { name: "Other PCs may not edit now" })).toBeVisible();
+  await expect(other.getByRole("heading", { name: "Remote editing disabled" })).toBeVisible();
   await letEdit(true);
-  await expect(other.getByRole("heading", { name: "Other PCs may not edit now" })).toHaveCount(0);
+  await expect(other.getByRole("heading", { name: "Remote editing disabled" })).toHaveCount(0);
   await expect(nameOf(other)).toHaveValue("Mine now");
 
   await other.route("**/api/files/screens/desk", (route) => route.abort());
@@ -117,8 +117,8 @@ test("another PC is let in by its code, edits, and is out at once", async ({ pag
   await nameOf(other).press("Enter");
   await page.goto(server.studio("screens"));
   await giveToken(page, token);
-  await page.getByRole("button", { name: "Send away Laptop" }).click();
-  await expect(other.getByRole("heading", { name: "This PC was sent away" })).toBeVisible();
+  await page.getByRole("button", { name: "Revoke access for Laptop" }).click();
+  await expect(other.getByRole("heading", { name: "Editing access revoked" })).toBeVisible();
   await other.unroute("**/api/files/screens/desk");
   expect((await read("/api/files/screens/desk")).pages[0].title).toBe("Mine now");
   await letIn();

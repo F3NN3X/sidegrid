@@ -54,7 +54,7 @@ test("the rail opens from the page at the key that is pressed, and is still pull
   await page.mouse.click(...(await keyAt(seen, 1)));
   await expect(title).toHaveText("Second");
   await details.getByLabel("Name", { exact: true }).fill("Evening");
-  await expect(page.getByRole("navigation", { name: "Pages of the screen" })).toContainText("Evening");
+  await expect(page.getByRole("navigation", { name: "Screen pages" })).toContainText("Evening");
   await details.getByRole("button", { name: "Go to the page" }).click();
   await expect(page).toHaveURL(/#edit\/desk\/two$/);
   await expect(title).toHaveText("Evening");

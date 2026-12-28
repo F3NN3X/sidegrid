@@ -28,7 +28,7 @@ const MOST: u64 = 200 * 1024 * 1024;
 const OLDEST: Duration = Duration::from_secs(30 * 86_400);
 /// How exactly it is known when one was asked for last.
 const DAY: Duration = Duration::from_secs(86_400);
-const NOT_ONE: &str = "What is at this address is no picture that can be used: a PNG, JPEG or WebP, at most 8192 pixels a side.";
+const NOT_ONE: &str = "Use a PNG, JPEG or WebP image up to 8192 pixels per side.";
 
 /// What stands before the picture in its file, on a line of its own.
 #[derive(Default, Serialize, Deserialize)]

@@ -304,10 +304,10 @@ fn nothing_private_leaves_and_somebody_else_can_use_it() {
     assert!(!has("widgets/widget-3"), "its script has an address");
     let said = told["left"].to_string();
     for what in [
-        "Which connection",
+        "Connection selection",
         "Addresses",
-        "What looks like a key",
-        "Your own names",
+        "Possible access keys",
+        "Custom value names",
         "“Told”",
     ] {
         assert!(said.contains(what), "{what}: {said}");
@@ -458,8 +458,8 @@ fn a_file_by_itself_is_looked_at_like_a_package() {
         "no view.js",
     );
     refused(br#"{"version":21,"profiles":[]}"#, "InfoPanel Studio");
-    refused(br#"{"format":1,"displays":[]}"#, "settings");
-    refused(b"{\"format\":1,", "damaged");
+    refused(br#"{"format":1,"displays":[]}"#, "Settings file");
+    refused(b"{\"format\":1,", "incomplete JSON");
     for old in ["themely.json", "canvas.json", "pack/manifest.json"] {
         let mut archive = zip::ZipWriter::new(Cursor::new(Vec::new()));
         let options = zip::write::SimpleFileOptions::default();
@@ -548,7 +548,9 @@ fn a_widget_by_itself_goes_and_is_somebody_elses_own_then() {
         assert!(files.keys().any(|name| name.ends_with(&part)), "{part}");
     }
     let script = packages.give(&widget("mine/told"), "TOWER-PC");
-    assert!(matches!(script, Err(Not::Say(say)) if say.contains("Its script has an address")));
+    assert!(
+        matches!(script, Err(Not::Say(say)) if say.contains("Script may contain personal data"))
+    );
     let of_others = packages.give(&widget("acme.nas/box"), "TOWER-PC");
     assert!(matches!(of_others, Err(Not::Missing)));
 

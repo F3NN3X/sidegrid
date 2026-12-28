@@ -67,10 +67,8 @@ function Control({ setting, value, onValue, onList, isInList = false }: ControlP
   if (!fits(setting, value))
     return (
       <div className={styles.other}>
-        <small>
-          What was chosen here is of another version and doesn't fit any more. It is kept until you put it back.
-        </small>
-        <Button onClick={() => onValue(undefined)}>Put it back</Button>
+        <small>This option is incompatible with this version. Choose another or reset it.</small>
+        <Button onClick={() => onValue(undefined)}>Reset</Button>
       </div>
     );
   switch (setting.type) {

@@ -12,14 +12,14 @@ export function State({ edit, card }: { edit: Editing; card: Card }) {
     <Group>
       {card.off && (
         <Note>
-          <p>It is hidden: it is on no display, and others can have its place.</p>
-          <Button onClick={() => hide(edit, [card])}>Show it</Button>
+          <p>Hidden on all displays. Other widgets can use this space.</p>
+          <Button onClick={() => hide(edit, [card])}>Show</Button>
         </Note>
       )}
       {card.locked && (
         <Note>
-          <p>It is locked: it isn't moved, sized or removed by accident.</p>
-          <Button onClick={() => lock(edit, [card])}>Unlock it</Button>
+          <p>Locked against moving, resizing and removal.</p>
+          <Button onClick={() => lock(edit, [card])}>Unlock</Button>
         </Note>
       )}
     </Group>

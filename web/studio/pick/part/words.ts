@@ -43,7 +43,7 @@ export function calledHere(widget: Widget, names: Names, fields: Fields, said: s
   if (first === "item") return own(fields, rest.join("."))?.label ?? lastOf(name);
   if (first === "my") return `${inWords(next)}, as it remembers`;
   if (first === "this") return names.about(name)?.label ?? lastOf(name);
-  if (name === "n") return "Its number in the list";
+  if (name === "n") return "List position";
   if (name === "connections") return "The servers it shows";
   return undefined;
 }

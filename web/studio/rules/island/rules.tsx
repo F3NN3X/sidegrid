@@ -69,7 +69,7 @@ export function RulesPart(props: Props) {
     next.current = { rule: (rules[at + 1] ?? rules[at - 1])?.id, part: "open" };
     onOpen(undefined);
     onIsland(removeRule(rule.id));
-    say("The rule is deleted. Ctrl+Z takes it back.");
+    say("Rule deleted. Press Ctrl+Z to undo.");
   };
   const make = (value: string) => {
     const title = tell.name(value).slice(0, 60);
@@ -91,7 +91,7 @@ export function RulesPart(props: Props) {
   return (
     <div ref={box} className={styles.fields}>
       {rules.length > 0 && (
-        <ol className={styles.rules} aria-label="Rules of the island">
+        <ol className={styles.rules} aria-label="Island rules">
           {rules.map((rule, i) => (
             <Row
               key={rule.id}
@@ -120,8 +120,8 @@ export function RulesPart(props: Props) {
       )}
       {others.length > 0 && (
         <>
-          <h4 className={styles.sub}>Ready to switch on</h4>
-          <ul className={styles.ready} aria-label="Rules that are ready">
+          <h4 className={styles.sub}>Ready to enable</h4>
+          <ul className={styles.ready} aria-label="Rule templates">
             {others.map(({ rule, about, also }) => (
               <li key={rule.id}>
                 <span>
@@ -136,7 +136,7 @@ export function RulesPart(props: Props) {
                     next.current = { rule: rule.id, part: "use" };
                     onIsland(addWithOther({ rule, about, also }));
                     onLooked({ at: "rule", rule: rule.id, isOpen: rule.open !== undefined });
-                    say(`${rule.title} is on the island now.`);
+                    say(`Added ${rule.title} to the island.`);
                   }}
                 />
               </li>
@@ -150,9 +150,9 @@ export function RulesPart(props: Props) {
         ) : (
           <>
             <NotOfDisplay>
-              <ValueButton label="A rule of your own" chosen="" onChoose={make} />
+              <ValueButton label="Custom rule" chosen="" onChoose={make} />
             </NotOfDisplay>
-            <small>Choose the value it is about. It is off until you switch it on.</small>
+            <small>Choose a value, then enable the rule.</small>
           </>
         )}
       </div>
@@ -201,7 +201,7 @@ function Row(props: RowProps) {
           <small>
             <Dot state={word?.color ?? "none"} />
             <span>
-              {(word?.words ?? ["Asking the server"]).map((line) => (
+              {(word?.words ?? ["Contacting server…"]).map((line) => (
                 <span key={line}>{line}</span>
               ))}
             </span>
@@ -209,8 +209,8 @@ function Row(props: RowProps) {
         </button>
         <span className={styles.does}>
           {word?.lacks && <Button onClick={() => go("sources")}>Go to Data sources</Button>}
-          <Button icon="eye" tip="In the picture above" aria-label={`Show ${title}`} onClick={props.onShow}>
-            Show it
+          <Button icon="eye" tip="In preview" aria-label={`Show ${title}`} onClick={props.onShow}>
+            Preview
           </Button>
           <Switch
             data-part="use"
@@ -229,7 +229,7 @@ function Row(props: RowProps) {
             <Button
               data-part="up"
               icon="up"
-              tip="Earlier: it comes before those under it"
+              tip="Higher rules take priority"
               disabled={place === 1}
               onClick={() => props.onStep(-1)}
             >

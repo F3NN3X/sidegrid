@@ -16,14 +16,14 @@ import type { Shown } from "./values.ts";
 
 const USUAL = "";
 const DECIMALS = [
-  { value: USUAL, title: "As it comes" },
+  { value: USUAL, title: "Default" },
   ...["0", "1", "2", "3", "4"].map((n) => ({ value: n, title: n })),
 ];
 /** From which number on it has another colour. */
 const LEVELS = [
-  { key: "lit", title: "Stands out from" },
+  { key: "lit", title: "Highlight from" },
   { key: "warning", title: "Warning from" },
-  { key: "danger", title: "Wrong from" },
+  { key: "danger", title: "Critical from" },
 ] as const;
 
 /** With the ends of its scale as the numbers they are now, where those are other values. */
@@ -61,7 +61,7 @@ export function ValueFields({ shown: { info, isNamed }, change = {}, onChange }:
       <NumberField value={change[key]} placeholder={placeholder} onValue={(next) => set(key, next, { as: key })} />
     </Line>
   );
-  const end = (bound: unknown) => (typeof bound === "number" ? String(bound) : "By itself");
+  const end = (bound: unknown) => (typeof bound === "number" ? String(bound) : "Automatic");
   return (
     <>
       {(isNamed || change.label !== undefined) && (
@@ -82,7 +82,7 @@ export function ValueFields({ shown: { info, isNamed }, change = {}, onChange }:
           onChange={({ target }) => set("unit", target.value || undefined, { as: "unit", isTyped: true })}
         />
       </Line>
-      {number("times", "Multiplied by", "1")}
+      {number("times", "Multiplier", "1")}
       <Line isWide label="Decimals" onReset={back("decimals")}>
         <Choice
           options={DECIMALS}
@@ -90,8 +90,8 @@ export function ValueFields({ shown: { info, isNamed }, change = {}, onChange }:
           onChange={({ target }) => set("decimals", target.value === USUAL ? undefined : Number(target.value))}
         />
       </Line>
-      {number("min", "Lowest", end(info.min))}
-      {number("max", "Highest", info.unit === "%" && info.max === undefined ? "100" : end(info.max))}
+      {number("min", "Minimum", end(info.min))}
+      {number("max", "Maximum", info.unit === "%" && info.max === undefined ? "100" : end(info.max))}
       <Line label="Colours" isTall onReset={back("levels")}>
         <LevelFields info={info} change={change} onChange={onChange} />
       </Line>
@@ -112,12 +112,12 @@ function LevelFields({ info, change, onChange }: { info: Info; change: ValueChan
         <Line key={key} label={title}>
           <NumberField
             value={levels?.[key]}
-            placeholder={levels ? "Never" : "By itself"}
+            placeholder={levels ? "Never" : "Automatic"}
             onValue={(next) => set(key, next, { as: key })}
           />
         </Line>
       ))}
-      <Line label="Low is what's bad">
+      <Line label="Lower values are worse">
         <Switch
           checked={levels?.low === true}
           disabled={!hasAny(levels)}

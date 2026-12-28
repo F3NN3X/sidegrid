@@ -15,7 +15,7 @@ const NONE = {} as Widget;
 const nothing = () => {};
 /** Its size is never looked for, and what is on it says nothing of a card. */
 const TOLD: Told = {
-  failed: (error) => console.error("Something over the page can't be drawn:", error),
+  failed: (error) => console.error("Can't show page overlay. Check pinned items.", error),
   reshaped: nothing,
   learnt: nothing,
   added: nothing,

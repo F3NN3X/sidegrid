@@ -108,7 +108,7 @@ fn a_font_from_google_is_fetched_once_and_only_when_it_is_one() {
     let heard = google.asked.lock().expect("kept").clone();
     assert_eq!(heard, Vec::<String>::new(), "it isn't in the list");
     for (gives, why) in [
-        (Gives::Page, "no font"),
+        (Gives::Page, "Invalid font"),
         (Gives::TooMuch, "too large"),
         (Gives::Elsewhere, "redirects"),
     ] {

@@ -90,7 +90,7 @@ fn api_of(connection: &Connection, by_person: bool) -> Result<(Api, String), No>
     let typed = connection.text(ACCOUNT).unwrap_or_default().to_string();
     if typed.is_empty() {
         return Err(No::Stays(
-            "Fill in your profile's address, or sign in at Steam.",
+            "Enter your Steam profile address or sign in to Steam.",
         ));
     }
     Ok((Api::new(key, by_person), typed))

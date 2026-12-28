@@ -20,10 +20,9 @@ const STARTED: &str = "started";
 /// Pressed again within this time it is the same press: it is done once, and nothing waits.
 const ONCE: Duration = Duration::from_secs(2);
 
-const OFF: &str = "Starting programs is switched off, in Settings under Safety.";
-const UNKNOWN: &str =
-    "This program isn't allowed on this PC. Choose it at this key, in the studio.";
-const TRIED: &str = "Only written down: Settings has starting programs on trial, under Safety.";
+const OFF: &str = "Program launches disabled. Check Settings › Safety.";
+const UNKNOWN: &str = "Program not approved on this PC. Review the button in Studio.";
+const TRIED: &str = "Test mode. Logged without launching. See Settings › Safety.";
 
 type Went = Result<(), String>;
 

@@ -37,15 +37,14 @@ export function TwiceNote({ twice: { window, page }, onClose, onMeant }: Props) 
       {asks ? (
         <Ask by={by} yes="Close the window" busy={isBusy} onYes={() => void close()} onNo={() => setAsks(false)}>
           “{window.title}” is on no monitor then. Its settings stay.
-          {window.panel &&
-            ` Its touchscreen stays with it: to have it for “${page.title}”, set up touch there and take it over.`}
+          {window.panel && ` To move touch to “${page.title}”, run touch setup there and reassign the touchscreen.`}
         </Ask>
       ) : (
         <Buttons>
           <Button ref={by} onClick={() => setAsks(true)}>
             Close the window of “{window.title}”
           </Button>
-          <Button onClick={onMeant}>It is meant so</Button>
+          <Button onClick={onMeant}>Keep both</Button>
         </Buttons>
       )}
     </Note>

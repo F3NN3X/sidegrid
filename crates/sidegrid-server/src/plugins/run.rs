@@ -15,10 +15,10 @@ use tokio::time::timeout;
 
 /// All that an ask gets before the script runs has to be there in this time.
 const GETTING: Duration = Duration::from_secs(60);
-const MISTAKE: &str =
-    "The plugin made a mistake, so there is nothing of it now. Sidegrid's log says more.";
+const MISTAKE: &str = "Plugin error. Check Sidegrid's log for details.";
 
-const NOT_SHUT_IN: &str = "Its script can't be shut in on this PC now, so Sidegrid doesn't run it. Sidegrid's log says why.";
+const NOT_SHUT_IN: &str =
+    "Can't isolate the script on this PC. Sidegrid blocked it. Check the log.";
 
 /// Why an ask came to nothing.
 pub struct Wrong {

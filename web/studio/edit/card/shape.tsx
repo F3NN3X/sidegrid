@@ -8,15 +8,15 @@ import { Line } from "../../form/line.tsx";
 import { orNone, put } from "./changes.ts";
 import { DIFFER, type DressProps } from "./dress.tsx";
 
-const THEME = { value: "theme", title: "As the theme" };
-const OWN = { value: "own", title: "Your own" };
+const THEME = { value: "theme", title: "Theme default" };
+const OWN = { value: "own", title: "Custom" };
 const GRAPHS = [
   THEME,
-  { value: "area", title: "Line, filled below" },
+  { value: "area", title: "Area chart" },
   { value: "line", title: "Line" },
   { value: "steps", title: "Steps" },
   { value: "bars", title: "Columns" },
-  { value: "segments", title: "Columns of short pieces" },
+  { value: "segments", title: "Segmented columns" },
   { value: "dots", title: "Dots" },
   { value: "hand", title: "Drawn by hand" },
 ];
@@ -42,11 +42,11 @@ interface Sized {
   times?: number;
 }
 const SIZED = {
-  thick: { label: "Thickness of bars", size: "How thick", first: 1, min: 30, max: 200, step: 5, unit: "%", times: 100 },
-  corners: { label: "Corners", size: "How round", first: 16, max: 60, unit: "px" },
-  pad: { label: "Room inside", size: "How much room", first: 14, max: 48, unit: "px" },
-  edge: { label: "Edge", size: "How wide", first: 2, max: 12, unit: "px" },
-  blur: { label: "Blur behind it", size: "How much blur", first: 12, max: 24, unit: "px" },
+  thick: { label: "Bar thickness", size: "Thickness", first: 1, min: 30, max: 200, step: 5, unit: "%", times: 100 },
+  corners: { label: "Corners", size: "Corner radius", first: 16, max: 60, unit: "px" },
+  pad: { label: "Padding", size: "Spacing", first: 14, max: 48, unit: "px" },
+  edge: { label: "Edge", size: "Width", first: 2, max: 12, unit: "px" },
+  blur: { label: "Background blur", size: "Blur amount", first: 12, max: 24, unit: "px" },
 } satisfies Record<string, Sized>;
 
 /** The chart of a list, such as that of a forecast, has its own lines. */
@@ -94,7 +94,7 @@ export function Shape({ edit, card, widget, setCard, box, differs = new Set() }:
   const sized = (key: keyof typeof SIZED, blocked?: string, note?: string) => {
     const { label, size, first, unit, times = 1, ...ends }: Sized = SIZED[key];
     const value = look[key];
-    const options = key === "corners" ? [THEME, OWN, { value: "pill", title: "As round as can be" }] : [THEME, OWN];
+    const options = key === "corners" ? [THEME, OWN, { value: "pill", title: "Fully rounded" }] : [THEME, OWN];
     const chosen = value === undefined ? THEME.value : value === "pill" ? value : OWN.value;
     const slide = (to: number) => set(key, to / times, `look ${key}`);
     const { hint, onReset } = about(key);
@@ -122,20 +122,20 @@ export function Shape({ edit, card, widget, setCard, box, differs = new Set() }:
   const isStopped = box !== undefined && (look.pad ?? 0) > most;
   const others = [...differs].filter((one) => one.startsWith("look.")).length;
   return (
-    <Fold id="card.shape" title="Shape and drawing" changed={Object.keys(look).length + others}>
+    <Fold id="card.shape" title="Shape and style" changed={Object.keys(look).length + others}>
       {draws(widget, "graph") && words("graph", "Graphs", GRAPHS)}
       {draws(widget, "bar") && words("bar", "Bars", BARS)}
       {draws(widget, "thick") && sized("thick")}
-      {sized("corners", can.corners ? undefined : "This theme draws the corners itself.")}
-      {sized("pad", undefined, isStopped ? `This card is small, so it stops at ${most} px.` : undefined)}
+      {sized("corners", can.corners ? undefined : "Theme controls the corners.")}
+      {sized("pad", undefined, isStopped ? `Maximum for this card · ${most} px.` : undefined)}
       {sized("edge", can.edge ? undefined : "This theme draws a frame instead.")}
       {sized(
         "blur",
         card.surface === "none" ? "A card without a surface has none." : undefined,
         "It is seen where the card is see-through.",
       )}
-      {words("glow", "Glow round the card", GLOWS)}
-      {draws(widget, "numberGlow") && words("numberGlow", "Glow round numbers", GLOWS)}
+      {words("glow", "Card glow", GLOWS)}
+      {draws(widget, "numberGlow") && words("numberGlow", "Number glow", GLOWS)}
     </Fold>
   );
 }

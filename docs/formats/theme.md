@@ -12,7 +12,7 @@ The colours of Classic and two of its styles.
 {
   "format": 1,
   "title": "Classic",
-  "about": "Calm and clear. What other themes leave out comes from here.",
+  "about": "The default theme. Supplies styles missing from other themes.",
   "colors": {
     "screen": "#0f1115",
     "card": "#181b21",

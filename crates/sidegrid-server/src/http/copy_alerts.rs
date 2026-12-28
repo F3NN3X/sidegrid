@@ -73,7 +73,7 @@ pub fn add(
     }));
     let mut say = Vec::new();
     if !off.is_empty() {
-        say.push(format!("Switched off at first, under Rules: {off}."));
+        say.push(format!("Disabled by default in Rules: {off}."));
     }
     if !open.is_empty() {
         say.push(format!(

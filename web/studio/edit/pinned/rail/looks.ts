@@ -13,10 +13,10 @@ interface Look {
 }
 
 export const READY: readonly Look[] = [
-  { id: "theme", title: "As the theme" },
+  { id: "theme", title: "Theme default" },
   { id: "large", title: "Large with names", style: { icons: "L", names: "L" }, labels: true },
-  { id: "icons", title: "Only icons", style: { icons: "L", current: "color", gap: "wide" }, labels: false },
-  { id: "small", title: "Small and close", style: { icons: "S", names: "S", gap: "close" }, labels: false },
+  { id: "icons", title: "Icons only", style: { icons: "L", current: "color", gap: "wide" }, labels: false },
+  { id: "small", title: "Compact", style: { icons: "S", names: "S", gap: "close" }, labels: false },
 ];
 
 const hasLabels = (one: RailItem) => "pages" in one || "title" in one;

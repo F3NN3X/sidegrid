@@ -106,11 +106,11 @@ export function SettingsWindow() {
   return (
     <Beside title="Settings" tools={tools} save={save}>
       <div className={styles.window}>
-        <nav className={styles.list} aria-label="Groups of settings">
+        <nav className={styles.list} aria-label="Settings categories">
           <Text
             ref={field}
             type="search"
-            aria-label="Search the settings"
+            aria-label="Search settings"
             aria-keyshortcuts="Control+F"
             placeholder="Search"
             value={typed}
@@ -213,8 +213,8 @@ function OneRow({ row, doc, isMarked, onValue }: OneProps) {
 function Found({ rows, typed, onChoose }: { rows: Row[]; typed: string; onChoose: (row: Row) => void }) {
   if (rows.length === 0)
     return (
-      <Empty icon="search" title={`Nothing here is about “${typed.trim()}”`}>
-        <p>What belongs to one screen, one display or one source is in the studio, where that is.</p>
+      <Empty icon="search" title={`No settings match “${typed.trim()}”`}>
+        <p>For individual screens, displays or data sources, open their settings in Studio.</p>
       </Empty>
     );
   return (
@@ -267,22 +267,22 @@ function Why({ state }: { state: State<Settings> }) {
     try {
       const answer = await ask("/api/settings/back", { method: "POST" });
       setWhy(answer.ok ? undefined : await whyNot(answer));
-      if (answer.ok) say("The last good settings are back.");
+      if (answer.ok) say("Previous working settings restored.");
     } catch {
-      setWhy("The server doesn't answer.");
+      setWhy("Server not responding. Check that Sidegrid is running.");
     }
     files.again();
   };
-  const again = <Button onClick={back}>Put the last good ones back</Button>;
-  const folder = inApp && <Button onClick={() => openFolder("data")}>Show the folder</Button>;
+  const again = <Button onClick={back}>Restore last working settings</Button>;
+  const folder = inApp && <Button onClick={() => openFolder("data")}>Open folder</Button>;
   if (state.is === "broken" && isLater)
     return (
       <Note kind="alert">
         <p>
-          <b>A later Sidegrid saved the settings</b>, and this version can't read all of them. It goes on with what it
-          knows, and changes nothing in them.
+          <b>A newer version of Sidegrid saved these settings</b>, and this version can't read all of them. It goes on
+          with what it knows, and changes nothing in them.
         </p>
-        <p>Update Sidegrid, or put back a backup from before the update.</p>
+        <p>Update Sidegrid or restore a backup made before the update.</p>
         <Buttons>{folder}</Buttons>
       </Note>
     );
@@ -310,7 +310,7 @@ function Why({ state }: { state: State<Settings> }) {
       <Note kind="alert">
         <p>{trouble}</p>
         {state.is === "gone" && wrong && <p>{wrong}</p>}
-        {state.is === "gone" && inApp && <Button onClick={restartServer}>Start the server again</Button>}
+        {state.is === "gone" && inApp && <Button onClick={restartServer}>Restart server</Button>}
       </Note>
     );
   // Whatever is chosen since says that the user goes on without it.

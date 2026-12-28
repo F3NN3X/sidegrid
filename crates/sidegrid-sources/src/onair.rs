@@ -59,10 +59,8 @@ impl Which {
 
     fn away(self) -> &'static str {
         match self {
-            Self::Obs => {
-                "OBS doesn't answer. It may not be running, or its websocket server is off."
-            }
-            Self::Meld => "Meld Studio doesn't answer. It may not be running.",
+            Self::Obs => "Start OBS and enable its WebSocket server.",
+            Self::Meld => "Meld Studio isn't responding. Check that it's running.",
         }
     }
 
@@ -183,7 +181,7 @@ impl Air {
             .find(|which| command.with["program"] == which.id());
         let what = command.name.strip_prefix("onair.").unwrap_or_default();
         let which = which.filter(|which| which.can(what));
-        let which = which.ok_or("The program that is shown can't do this.")?;
+        let which = which.ok_or("The selected app doesn't support this action.")?;
         let mut with = command.with.clone();
         if let Some(with) = with.as_object_mut() {
             with.remove("program");

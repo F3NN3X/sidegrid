@@ -70,7 +70,7 @@ export function Browse(props: Props) {
   const all = useMemo(() => found(listed, typed, sort, mine, ids), [listed, typed, sort, mine, ids]);
   const again = (
     <Button disabled={isAsking} onClick={onAgain}>
-      {isAsking ? "Asking Themely…" : "Look again"}
+      {isAsking ? "Connecting to Themely…" : "Check again"}
     </Button>
   );
 
@@ -97,9 +97,9 @@ export function Browse(props: Props) {
     return (
       <div className={styles.browse}>
         {children}
-        <Empty icon="marketplace" title={market.say ? "Nothing from Themely now" : "Themely has nothing yet"}>
-          <p>{market.say ?? "Packages that others made will be here."}</p>
-          <p>What is installed goes on as it is.</p>
+        <Empty icon="marketplace" title={market.say ? "Themely unavailable" : "No packages yet"}>
+          <p>{market.say ?? "Published packages will appear here."}</p>
+          <p>Installed packages still work.</p>
           {again}
         </Empty>
       </div>
@@ -112,14 +112,13 @@ export function Browse(props: Props) {
       {market.say && (
         <Note kind="alert">
           <p>{market.say}</p>
-          {market.asked !== undefined && <p>{`What you see is from ${when(market.asked)}.`}</p>}
+          {market.asked !== undefined && <p>{`Showing results from ${when(market.asked)}.`}</p>}
         </Note>
       )}
       {market.old && (
         <Note kind="alert">
           <p>
-            This list from Themely is past its date, so nothing can be installed from it until there is a newer one.
-            What is installed goes on.
+            This list has expired. Reconnect to Themely to refresh it before installing. Installed packages still work.
           </p>
         </Note>
       )}
@@ -133,14 +132,14 @@ export function Browse(props: Props) {
         />
         {isIn && (
           <Segments
-            label="Which packages"
+            label="Filter packages"
             options={LISTS}
             value={of}
             onValue={(next) => onAsked({ ...asked, of: next })}
           />
         )}
         <Choice
-          aria-label="In which order"
+          aria-label="Sort by"
           value={sort}
           options={sorts}
           onChange={({ target }) => onAsked({ ...asked, sorts: { ...asked.sorts, [of]: target.value as Sort } })}
@@ -150,12 +149,8 @@ export function Browse(props: Props) {
       {all.length > 0 ? (
         <Tiles label="Packages" all={all} mine={mine} account={account} chosen={chosen} onChoose={onChoose} />
       ) : typed.trim() && !(own && listed.length === 0) ? (
-        <Empty icon="search" title="No package is about that">
-          <p>
-            {own
-              ? "Only this list of yours is looked through."
-              : "Names, authors, tags and descriptions are looked through."}
-          </p>
+        <Empty icon="search" title="No matching packages">
+          <p>{own ? "Searching your current list only." : "Search by name, author, tag or description."}</p>
           <Button
             onClick={() => {
               onAsked({ ...asked, typed: "", of: "all" });
@@ -168,7 +163,7 @@ export function Browse(props: Props) {
       ) : own ? (
         <NoneOwn {...{ own, account, market, isAsking, onSignIn }} />
       ) : (
-        <Empty icon={none?.icon ?? "marketplace"} title="Nothing of this kind yet">
+        <Empty icon={none?.icon ?? "marketplace"} title="No packages in this category yet">
           <Button onClick={() => go("marketplace")}>Show all</Button>
         </Empty>
       )}

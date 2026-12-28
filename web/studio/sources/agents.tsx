@@ -22,29 +22,29 @@ const EVERY = 5000;
 const ANSWERS: Record<WireAgentAnswer["answer"], string> = {
   allow: "Allowed",
   deny: "Denied",
-  none: "Nobody answered",
-  gone: "The agent didn't wait for it",
+  none: "No response",
+  gone: "Request expired",
 };
 
 function wordsOf(file: WireAgentFile, on: boolean): string {
   if (file.old)
     return file.state === "with"
-      ? "InfoPanel Studio has lines in it, beside ours."
+      ? "Both InfoPanel Studio and Sidegrid have entries here."
       : file.state === "other"
-        ? "InfoPanel Studio has lines in it. Ours are in it too, but not as they would be written now."
+        ? "InfoPanel Studio entries found. Sidegrid entries are out of date."
         : `InfoPanel Studio has lines in it${on ? ", and ours are not." : "."}`;
   switch (file.state) {
     case "missing":
-      return "It isn't on this PC.";
+      return "Not installed on this PC.";
     case "closed":
       // What it says tells why, and lines of ours can be in it.
       return "";
     case "without":
-      return on ? "These lines are not in it." : "These lines would be added. Nothing else in it changes.";
+      return on ? "These lines are not in it." : "Only the following lines will be added.";
     case "with":
       return "These lines are in it.";
     case "other":
-      return "Lines of Sidegrid are in it.";
+      return "Sidegrid entries found.";
   }
 }
 
@@ -74,12 +74,12 @@ function Old({ file }: { file: WireAgentFile }) {
         </p>
       )}
       <div className={styles.both}>
-        <section aria-label="What goes">
-          <h4>These lines of InfoPanel Studio go</h4>
+        <section aria-label="Lines to remove">
+          <h4>Remove these InfoPanel Studio entries</h4>
           <Lines lines={goes} />
         </section>
-        <section aria-label="What comes">
-          <h4>These lines come</h4>
+        <section aria-label="Lines to add">
+          <h4>Add these entries</h4>
           <Lines lines={comes} />
         </section>
       </div>
@@ -93,7 +93,7 @@ function Back({ file, on }: { file: WireAgentFile; on: boolean }) {
   const { gone } = file.copy;
   return (
     <details className={styles.file}>
-      <summary>{gone ? "The file from before" : "Going back to InfoPanel Studio"}</summary>
+      <summary>{gone ? "Original file" : "Going back to InfoPanel Studio"}</summary>
       {gone ? (
         <p>
           InfoPanel Studio isn't on this PC any more, so its lines would do nothing. The file as it was with them is
@@ -104,7 +104,7 @@ function Back({ file, on }: { file: WireAgentFile; on: boolean }) {
           <ol className={styles.steps}>
             {on && (
               <li>
-                Press <b>Switch off and take the lines out</b> here.
+                Press <b>Disable and remove entries</b> here.
               </li>
             )}
             <li>
@@ -136,15 +136,15 @@ function TakeOver(props: { files: WireAgentFile[]; on: boolean; busy: boolean; t
   return (
     <section
       className={part.card}
-      aria-label="Take over from InfoPanel Studio"
-      data-help="coding-agents/take-over-from-infopanel-studio"
+      aria-label="Replace InfoPanel Studio entries"
+      data-help="coding-agents/replace-infopanel-studio-entries"
     >
       <h3>
-        {isGone ? "InfoPanel Studio is gone, but its lines are still there" : "InfoPanel Studio hears your agents"}
+        {isGone ? "InfoPanel Studio was removed but its entries remain" : "InfoPanel Studio receives agent activity"}
       </h3>
       <p>
         {isGone
-          ? "Your agents still try to start a program of InfoPanel Studio that isn't on this PC any more. "
+          ? "Your agents still try to launch a missing InfoPanel Studio program. "
           : "Its lines are in the settings of your agents. "}
         Sidegrid can take over: the lines of InfoPanel Studio (its last version, 1.4, was already called Sidegrid) are
         taken out, and ours are written in their place. You see both below. Nothing else in the files changes, and a
@@ -152,20 +152,21 @@ function TakeOver(props: { files: WireAgentFile[]; on: boolean; busy: boolean; t
       </p>
       {!isGone && (
         <p>
-          <b>InfoPanel Studio then hears nothing of your agents any more.</b> If you go on using it, switch{" "}
+          <b>InfoPanel Studio will stop receiving agent events.</b> If you go on using it, switch{" "}
           <b>Connect coding agents</b> off in its settings too, or it may write its lines again after an update.
         </p>
       )}
       <Buttons>
         <Button kind="main" disabled={busy} onClick={() => turn(true)}>
-          Take over from InfoPanel Studio
+          Replace InfoPanel Studio entries
         </Button>
       </Buttons>
       {!on && !isGone && (
         <details className={styles.file}>
-          <summary>Keep the lines of InfoPanel Studio instead</summary>
+          <summary>Keep InfoPanel Studio entries</summary>
           <p>
-            Then both hear your agents. What is under “These lines come” is written beside the lines of InfoPanel Studio
+            Then both hear your agents. What is under “Add these entries” is written beside the lines of InfoPanel
+            Studio
             {hasLine ? (
               <>
                 , but not <code>statusLine.command</code>: the line below Claude Code's prompt stays with InfoPanel
@@ -176,7 +177,7 @@ function TakeOver(props: { files: WireAgentFile[]; on: boolean; busy: boolean; t
             )}
           </p>
           <Button disabled={busy} onClick={() => turn(false)}>
-            Write them beside those of InfoPanel Studio
+            Add alongside InfoPanel Studio
           </Button>
         </details>
       )}
@@ -210,7 +211,7 @@ function CodexLimits(props: { limits: WireAgentsLimits; busy: boolean; turn: (on
   if (!file && !on) return null;
   return (
     <article className={part.card}>
-      <h3>Codex' limits when you don't use it here</h3>
+      <h3>Check Codex usage limits when idle</h3>
       <p>
         Codex only writes your limits down while you use it on this PC, so they can be old. Sidegrid can ask Codex for
         them. For that it starts {file ? <code>{file}</code> : "Codex"} without a window, asks it for your limits and
@@ -220,7 +221,7 @@ function CodexLimits(props: { limits: WireAgentsLimits; busy: boolean; turn: (on
       </p>
       <div>
         <Button disabled={props.busy} onClick={() => props.turn(!on)}>
-          {on ? "Stop asking for Codex' limits" : "Start Codex and ask for its limits"}
+          {on ? "Stop checking Codex limits" : "Start Codex to check limits"}
         </Button>
       </div>
       {on && say && <p>{say}</p>}
@@ -283,7 +284,7 @@ export function Agents() {
       if (answer.ok) setKnown((await answer.json()) as WireAgents);
       else await look(true);
     } catch {
-      setSaid("The server doesn't answer.");
+      setSaid("Server not responding. Check that Sidegrid is running.");
     }
     setBusy(false);
   };
@@ -307,20 +308,20 @@ export function Agents() {
             what you or they write.
           </p>
           <Buttons>
-            {!known.files && <Button onClick={() => look(true)}>Show the lines</Button>}
+            {!known.files && <Button onClick={() => look(true)}>Preview changes</Button>}
             {!on && !hasOld && is("without") && (
               <Button kind="main" disabled={busy} onClick={() => turn({ on: true, seen })}>
-                Write these lines and switch on
+                Apply changes and enable
               </Button>
             )}
             {on && is("without", "other") && (
               <Button kind={hasOld ? "plain" : "main"} disabled={busy} onClick={() => turn({ on: true, seen })}>
-                Write the lines again
+                Reapply changes
               </Button>
             )}
             {(on || is("other")) && (
               <Button disabled={busy} onClick={() => turn({ on: false })}>
-                {on ? "Switch off and take the lines out" : "Take the lines out"}
+                {on ? "Disable and remove entries" : "Remove entries"}
               </Button>
             )}
           </Buttons>
@@ -329,8 +330,8 @@ export function Agents() {
         <TakeOver files={files} on={on} busy={busy} turn={(instead) => turn({ on: true, seen, instead })} />
         {on && (
           <Note>
-            <p>An agent that runs already may only notice when it is started again.</p>
-            {hasCodex && <p>Codex doesn't start the program before you say so once: type /hooks in it.</p>}
+            <p>Restart running agents to apply changes.</p>
+            {hasCodex && <p>In Codex, run /hooks to approve Sidegrid once.</p>}
           </Note>
         )}
         {files.map((file) => (

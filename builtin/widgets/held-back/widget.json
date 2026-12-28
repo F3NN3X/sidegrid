@@ -1,19 +1,19 @@
 {
   "format": 1,
-  "title": "What holds it back",
+  "title": "Game bottleneck",
   "icon": "bolt",
-  "about": "What keeps the game from being faster: the processor, the graphics card, its memory, heat or power.",
+  "about": "What limits game performance, including CPU, GPU, memory, temperature and power.",
   "size": { "min": { "width": 180, "height": 80 }, "usual": { "width": 360, "height": 240 } },
   "needs": { "any": ["game.running", { "value": "game.running", "is": false }] },
-  "idle": "Nothing to tell it from",
-  "hint": "Needs a program that reads the sensors: Rust Panel or InfoPanel 2",
+  "idle": "Insufficient sensor data",
+  "hint": "Start Rust Panel or connect InfoPanel 2 for sensor readings",
   "settings": [
     { "type": "switch", "id": "temp", "title": "Temperature of the graphics card", "default": false },
     {
       "type": "choice",
       "id": "gpu",
-      "title": "Graphics card is the limit from",
-      "hint": "Worked out from these when your sensor program doesn't say it.",
+      "title": "GPU load threshold",
+      "hint": "Used when your sensor app doesn't report the cause.",
       "default": 92.9999,
       "options": [
         { "value": 49.9999, "title": "50 %" },
@@ -32,8 +32,8 @@
     {
       "type": "choice",
       "id": "cpu",
-      "title": "Processor is the limit from",
-      "hint": "Its busiest core, while the graphics card has room.",
+      "title": "CPU load threshold",
+      "hint": "Uses the busiest CPU core when the GPU has spare capacity.",
       "default": 84.9999,
       "options": [
         { "value": 49.9999, "title": "50 %" },
@@ -52,7 +52,7 @@
     {
       "type": "choice",
       "id": "memory",
-      "title": "Graphics memory is full from",
+      "title": "GPU memory threshold",
       "default": 94.9999,
       "options": [
         { "value": 49.9999, "title": "50 %" },
@@ -71,8 +71,8 @@
     {
       "type": "number",
       "id": "lasts",
-      "title": "Counts once it has lasted",
-      "hint": "What holds the game back is said only when it stays the same for so long. 0 says it at once.",
+      "title": "Minimum duration",
+      "hint": "Show a cause only if it persists this long. Use 0 to show it immediately.",
       "unit": "s",
       "min": 0,
       "max": 30,
@@ -83,11 +83,11 @@
       "type": "switch",
       "id": "strip",
       "title": "The last 5 minutes",
-      "hint": "As a strip, from when the card is first shown.",
+      "hint": "History strip starts when the card appears.",
       "default": false
     }
   ],
-  "presets": [{ "id": "strip", "title": "With the last 5 minutes", "settings": { "strip": true, "lasts": 5 } }],
+  "presets": [{ "id": "strip", "title": "Last 5 minutes", "settings": { "strip": true, "lasts": 5 } }],
   "my": { "verdict": "" },
   "decides": {
     "verdict": {
@@ -149,7 +149,7 @@
       {
         "col": [
           {
-            "heading": "What holds it back",
+            "heading": "Game bottleneck",
             "icon": "bolt",
             "note": "{game.fps}",
             "id": "heading",

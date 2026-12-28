@@ -47,8 +47,8 @@ it("keeps Classic's where a theme says what can't be drawn, and says so", () => 
   expect(styles.get("card")?.box).toMatchObject({ fill: "card", corners: 4 });
   expect(palette.accent).toBe("#5aa9ff");
   expect(said).toEqual([
-    "The colour accent isn't known, so it is Classic's.",
-    "The fill of card isn't known, so it is as Classic has it.",
+    "Unknown colour accent. Using Classic's colour.",
+    "Unknown fill for card. Using Classic's setting.",
     'There is no part "card:hologram".',
   ]);
 });
@@ -69,5 +69,5 @@ it("says which of the user's colours is none, and draws on", () => {
   const colors = { "": { accent: "my-nothing", text: "danger" } };
   const { palette, said } = of({}, { changes: { format: 1, theme: "mine/mine", colors } });
   expect([palette.accent, palette.text]).toEqual(["#ff0000", palette.danger]);
-  expect(said).toEqual(["Your colour accent isn't known here, so it is as the theme has it."]);
+  expect(said).toEqual(["Unknown colour accent. Using the theme default."]);
 });

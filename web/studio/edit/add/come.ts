@@ -22,12 +22,12 @@ export function useComing(id: string, edit: Editing | undefined) {
     const page = on === undefined ? whole?.pages.at(-1) : screen.pages.find((one) => one.id === on);
     const asks = whole && { screen: whole, around: edit.around, drawn: edit.drawn };
     const at = asks && page && roomOn(asks, boxesOn({ ...asks, page, drawn: edit.drawn }), page, thing.widget);
-    if (!page || !at) return say(`There is no room for ${thing.title} on this page any more.`);
+    if (!page || !at) return say(`No room for ${thing.title}. Free space or add a page.`);
     file.change(on === undefined ? onNewPage({ ...thing, at }) : addCard(page.id, { ...thing, at }));
     const now = file.state().doc?.pages.find((one) => one.id === page.id);
     const card = now?.cards.at(-1);
-    if (!card || now === page) return say(`${thing.title} couldn't be put on this page.`);
-    say(`${thing.title} is on ${page.title}. Ctrl+Z takes it back.`);
+    if (!card || now === page) return say(`Couldn't add ${thing.title}. Try another page.`);
+    say(`Added ${thing.title} to ${page.title}. Press Ctrl+Z to undo.`);
     if (page.id !== edit.page.id) edit.show(page.id);
     made.current = card.id;
     edit.choose(card.id);

@@ -65,7 +65,7 @@ export async function move(to: WireMove) {
     // The live connection says it too, when there is one.
     moved({ to: now.port });
   } catch {
-    put({ isMoving: false, why: "The server doesn't answer, so nothing was changed." });
+    put({ isMoving: false, why: "Server not responding. Nothing changed. Try again." });
   }
 }
 

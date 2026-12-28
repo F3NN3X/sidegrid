@@ -35,14 +35,14 @@ test("a connection is added, asks for its key again at another address, and goes
   await form.getByRole("button", { name: "Save" }).click();
   await expect(form.getByRole("alert")).toContainText("http://");
   await form.getByLabel("Address").fill(await nowhere());
-  await form.getByRole("button", { name: "Try" }).click();
-  await expect(form.getByRole("alert")).toContainText("OBS doesn't answer");
+  await form.getByRole("button", { name: "Test" }).click();
+  await expect(form.getByRole("alert")).toContainText("Start OBS and enable its WebSocket server");
   await form.getByRole("button", { name: "Save" }).click();
   await expect(form).toBeHidden();
   // It isn't running on this PC, so there is nothing to do.
-  await expect(row).toContainText("OBS doesn't answer");
+  await expect(row).toContainText("Start OBS and enable its WebSocket server");
   await expect(row).toContainText("Not running");
-  const quiet = page.getByRole("list", { name: "Gives nothing now" });
+  const quiet = page.getByRole("list", { name: "No data" });
   await expect(quiet.getByRole("listitem", { name: "OBS Studio" })).toBeVisible();
 
   // Anywhere on its card, and with the keys. It is marked for as long as its form is there.
@@ -68,9 +68,9 @@ test("a connection is added, asks for its key again at another address, and goes
   const elsewhere = { for: "obs", address: await nowhere() };
   const own = new URL("/api/connections/obs-studio", server.display()).href;
   expect((await page.request.put(own, { headers, data: elsewhere })).status()).toBe(204);
-  await expect(form.getByRole("alert")).toContainText("changed somewhere else");
+  await expect(form.getByRole("alert")).toContainText("Changed elsewhere");
   await form.getByRole("button", { name: "Save" }).click();
-  await expect(form.getByRole("alert").first()).toContainText("changed somewhere else");
+  await expect(form.getByRole("alert").first()).toContainText("Changed elsewhere");
   await expect(form).toBeVisible();
 
   await form.getByRole("button", { name: "Remove" }).click();
@@ -90,10 +90,10 @@ test("Enter searches for a place and saves nothing", async ({ page }) => {
   await page.route("**/api/places?*", (route) => route.fulfill({ json: { places } }));
   await page.goto(server.studio("sources/connections"));
   await giveToken(page, token);
-  await page.getByRole("button", { name: "Weather place" }).click();
-  const form = page.getByRole("form", { name: "Weather place" });
-  await form.getByLabel("Place").fill("Oslo");
-  await form.getByLabel("Place").press("Enter");
+  await page.getByRole("button", { name: "Weather location" }).click();
+  const form = page.getByRole("form", { name: "Weather location" });
+  await form.getByLabel("Location").fill("Oslo");
+  await form.getByLabel("Location").press("Enter");
   await expect(form.getByRole("button", { name: "Oslo, Norway" })).toBeVisible();
   await expect(form.getByRole("alert")).toBeHidden();
   expect(saves).toEqual([]);
@@ -106,8 +106,8 @@ test("an address that adds one opens its form, and the cards can be narrowed dow
   await expect(page).toHaveURL(/#sources$/);
   const card = page.getByRole("listitem", { name: "Twitch" });
   await expect(card).toHaveAttribute("aria-current", "true");
-  const shown = page.getByRole("group", { name: "Which are shown" });
-  await shown.getByRole("button", { name: /^Needs you/ }).click();
+  const shown = page.getByRole("group", { name: "Filter" });
+  await shown.getByRole("button", { name: /^Needs attention/ }).click();
   await expect(card).toBeHidden();
   // The form stays: it isn't left.
   await expect(page.getByRole("form", { name: "Twitch" })).toBeVisible();
@@ -150,7 +150,7 @@ test("signing in shows where to go, and waits for it", async ({ page }) => {
   expect(said.status()).toBe(400);
   // Nothing of what came is in the address of what the browser shows.
   expect(said.url()).toBe(new URL("/sign-in/done", server.display()).href);
-  await expect(row).toContainText("You said no on Google's page.");
+  await expect(row).toContainText("Google sign-in cancelled. Sign in again to connect.");
   await expect(link).toBeHidden();
 
   // Again: what was typed is kept, though nobody is signed in.
@@ -178,11 +178,11 @@ test("a server's own certificate is only accepted by hand", async ({ page }) => 
   await page.getByRole("button", { name: "Box" }).click();
   const form = page.getByRole("form", { name: "Box" });
   await form.getByLabel("Address").fill("https://box.example");
-  await form.getByRole("button", { name: "Try" }).click();
+  await form.getByRole("button", { name: "Test" }).click();
   await expect(form).toContainText("0A:0A:0A");
   await expect(form.getByRole("checkbox")).not.toBeChecked();
   await form.getByRole("checkbox").check();
-  await form.getByRole("button", { name: "Try" }).click();
+  await form.getByRole("button", { name: "Test" }).click();
   await expect(form.getByRole("alert")).toContainText("It works.");
   await form.getByRole("button", { name: "Save" }).click();
   await expect(form).toBeHidden();

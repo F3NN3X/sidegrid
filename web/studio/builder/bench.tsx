@@ -87,7 +87,7 @@ function followed({ at, widget, under, id }: Kept, now: Widget): Kept | undefine
 const PLAIN: AsDisplay = { effects: "none" };
 const NOTHING: readonly Seen[] = [];
 const DETAILS = 'aside[aria-label="Details"]';
-const FILE = 'section[aria-label="Its file"] textarea';
+const FILE = 'section[aria-label="Widget file"] textarea';
 const VALUES = 'nav input[type="search"]';
 const STEPS: readonly (Step & ShortcutId)[] = ["earlier", "later", "out", "into"];
 const lineIn = (at: string) => document.querySelector<HTMLElement>(`nav [data-line="${CSS.escape(at)}"]`);
@@ -293,7 +293,7 @@ export function Bench(props: BenchProps) {
   useOffers([
     ...(steps.canUndo ? [{ title: "Undo", run: steps.undo }] : []),
     ...(steps.canRedo ? [{ title: "Redo", run: steps.redo }] : []),
-    { title: isFile ? "Back to its parts" : "Show its file as text", run: isFile ? () => onFile(false) : toFile },
+    { title: isFile ? "Show parts" : "View file as text", run: isFile ? () => onFile(false) : toFile },
   ]);
   // Also while something is typed.
   useKeys((event) => {
@@ -383,7 +383,7 @@ export function Bench(props: BenchProps) {
       />
       <span className={top.space} />
       {tools}
-      <p className={panel.saved} role="status" aria-label="How it is saved">
+      <p className={panel.saved} role="status" aria-label="Save options">
         <Dot state={saved.color} />
         <span>{saved.words}</span>
       </p>
@@ -391,19 +391,19 @@ export function Bench(props: BenchProps) {
         <Button
           kind="main"
           disabled={!work.canUndo && !isFile}
-          tip={`A widget of your own with what you changed (${keysOf("save")})`}
+          tip={`Save a copy with your changes (${keysOf("save")})`}
           onClick={save}
         >
-          Save as your own
+          Save a copy
         </Button>
       )}
       <Button
         data-file
         aria-pressed={isFile}
-        tip={`Its file as text, beside the sizes (${keysOf("file")})`}
+        tip={`Edit file as text beside previews (${keysOf("file")})`}
         onClick={() => (isFile ? onFile(false) : toFile())}
       >
-        As text
+        Text view
       </Button>
       <Button kind="bare" icon="undo" tip={`Undo (${keysOf("undo")})`} disabled={!steps.canUndo} onClick={steps.undo} />
       <Button kind="bare" icon="redo" tip={`Redo (${keysOf("redo")})`} disabled={!steps.canRedo} onClick={steps.redo} />
@@ -429,7 +429,7 @@ export function Bench(props: BenchProps) {
             {!widget.script && (
               <div className={styles.head}>
                 <Segments
-                  label="What is listed"
+                  label="List contents"
                   options={[
                     { value: "parts", title: "Parts" },
                     { value: "values", title: "Values" },
@@ -481,21 +481,21 @@ export function Bench(props: BenchProps) {
                     <Group>
                       {isAway && (
                         <Note>
-                          <p>{`It is in the arrangement “${calledOf(own)}”, which isn't shown now.`}</p>
-                          <Button onClick={() => showArrangement(own)}>Show it</Button>
+                          <p>{`This part belongs to the hidden layout “${calledOf(own)}”.`}</p>
+                          <Button onClick={() => showArrangement(own)}>Show layout</Button>
                         </Note>
                       )}
                       <Buttons>
                         <Button
                           icon="copy"
-                          tip={`A copy beside it (${keysOf("copyPart")})`}
+                          tip={`Duplicate part (${keysOf("copyPart")})`}
                           onClick={() => copyIt(part.at)}
                         >
                           Copy
                         </Button>
                         <Button
                           icon="trash"
-                          tip={`With all that is in it (${keysOf("deletePart")})`}
+                          tip={`Delete part and contents (${keysOf("deletePart")})`}
                           onClick={() => takeAway(part.at)}
                         >
                           Delete
@@ -503,13 +503,13 @@ export function Bench(props: BenchProps) {
                         <Button
                           kind="bare"
                           icon="up"
-                          tip={`Earlier (${keysOf("earlier")})`}
+                          tip={`Move up (${keysOf("earlier")})`}
                           onClick={() => step(part.at, "earlier")}
                         />
                         <Button
                           kind="bare"
                           icon="down"
-                          tip={`Later (${keysOf("later")})`}
+                          tip={`Move down (${keysOf("later")})`}
                           onClick={() => step(part.at, "later")}
                         />
                       </Buttons>
@@ -548,15 +548,15 @@ export function Bench(props: BenchProps) {
                   {isMine && !isTold && pages.length > 0 && (
                     <div className={panel.note} role="note">
                       <Icon name="info" />
-                      <p>{`It is on ${pages.join(" and ")}. What you change is seen there at once.`}</p>
-                      <Button onClick={() => setTold(true)}>All right</Button>
+                      <p>{`Changes appear immediately on ${pages.join(" and ")}.`}</p>
+                      <Button onClick={() => setTold(true)}>OK</Button>
                     </div>
                   )}
                   {isTyped && !isFile && (
                     <div className={panel.note} role="note">
                       <Icon name="alert" />
-                      <p>What you typed in its file isn't saved.</p>
-                      <Button onClick={toFile}>Go to it</Button>
+                      <p>File edits haven't been saved.</p>
+                      <Button onClick={toFile}>View file</Button>
                     </div>
                   )}
                 </>
@@ -571,9 +571,9 @@ export function Bench(props: BenchProps) {
               )}
               {screens.length > 0 && (
                 <div className={canvas.wears}>
-                  <small>In the theme of</small>
+                  <small>Preview theme</small>
                   <Choice
-                    aria-label="In the theme of"
+                    aria-label="Preview theme"
                     value={on}
                     options={screens.map(({ id, title }) => ({ value: id, title }))}
                     onChange={({ target }) => setWearer(target.value)}

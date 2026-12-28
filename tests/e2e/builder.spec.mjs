@@ -40,7 +40,7 @@ test("a part of Sidegrid's widget is changed, saved as one's own, and is on the 
   studio.on("request", (one) => one.method() !== "GET" && /files\/widgets/.test(one.url()) && saves.push(one.url()));
   await studio.goto(pc.server.studio("builder/sidegrid/cpu/desk/cpu"));
   await giveToken(studio, token);
-  const tree = studio.getByRole("tree", { name: "Parts of the widget" });
+  const tree = studio.getByRole("tree", { name: "Widget parts" });
   const details = studio.getByRole("complementary", { name: "Details" });
   await expect(studio.locator("main figure")).toHaveCount(3);
 
@@ -64,8 +64,8 @@ test("a part of Sidegrid's widget is changed, saved as one's own, and is on the 
   // Nothing of it is anywhere else before it is saved.
   expect(saves).toEqual([]);
   await expect(shown).not.toContainText("My engine");
-  await studio.getByRole("button", { name: "Save as your own" }).click();
-  await studio.getByLabel("Its name").fill("Engine");
+  await studio.getByRole("button", { name: "Save a copy" }).click();
+  await studio.getByLabel("Name").fill("Engine");
   await studio.keyboard.press("Enter");
   await expect(studio).toHaveURL(/#builder\/mine\/engine\/desk\/cpu$/);
   await expect(shown).toContainText("My engine");
@@ -104,10 +104,10 @@ test("a widget of a package is saved as one's own, and goes on reading the plugi
 
   await page.goto(pc.server.studio("builder/f3nn3x.everything/plugged"));
   await giveToken(page, token);
-  await page.getByLabel("What it shows, in a sentence").fill("The box as I like it.");
+  await page.getByLabel("Short description").fill("The box as I like it.");
   await page.keyboard.press("Control+s");
-  await expect(page.getByRole("dialog")).toContainText("the values of Everything, so that has to stay installed");
-  await page.getByLabel("Its name").fill("My box");
+  await expect(page.getByRole("dialog")).toContainText("Keep Everything installed to continue receiving data");
+  await page.getByRole("dialog").getByLabel("Name").fill("My box");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/#builder\/mine\/my-box$/);
   const own = await (await pc.ask("GET", "api/files/widgets/my-box")).json();
@@ -142,14 +142,14 @@ test("a small gauge with a setting of its own is built part by part, and a card 
   await studio.goto(pc.server.studio("builder/mine/my-gauge/shelf/own"));
   await giveToken(studio, token);
   const own = async () => (await pc.ask("GET", "api/files/widgets/my-gauge")).json();
-  const tree = studio.getByRole("tree", { name: "Parts of the widget" });
+  const tree = studio.getByRole("tree", { name: "Widget parts" });
   const details = studio.getByRole("complementary", { name: "Details" });
   const line = (name) => tree.getByRole("treeitem", { name });
 
   // A gauge under the text, and an icon under that.
   const addPart = async (name) => {
     await studio.getByRole("navigation").getByRole("button", { name: "Add", exact: true }).click();
-    await studio.getByRole("group", { name: "Kinds of parts" }).getByRole("button", { name }).click();
+    await studio.getByRole("group", { name: "Part types" }).getByRole("button", { name }).click();
   };
   await addPart(/^Gauge/);
   await expect(line(/^Gauge/)).toHaveAttribute("aria-selected", "true");
@@ -206,7 +206,7 @@ test("a small gauge with a setting of its own is built part by part, and a card 
 
   // Each card chooses the value of the gauge.
   await line(/^Gauge/).click();
-  await details.getByRole("button", { name: "Let each card choose this: Value" }).click();
+  await details.getByRole("button", { name: "Customise per card: Value" }).click();
   await expect
     .poll(async () => (await own()).settings?.[0])
     .toMatchObject({ type: "value", title: "Value", default: "cpu.load" });
@@ -226,7 +226,7 @@ test("a small gauge with a setting of its own is built part by part, and a card 
   await giveToken(studio, token);
   await details.getByRole("button", { name: "Remove Value" }).click();
   await expect(studio.getByRole("dialog")).toContainText("Shelf (First)");
-  await studio.getByRole("dialog").getByRole("button", { name: "Delete it" }).click();
+  await studio.getByRole("dialog").getByRole("button", { name: "Delete setting" }).click();
   await expect(shown).toContainText("42");
   expect((await own()).settings).toBeUndefined();
   const [left] = (await (await pc.ask("GET", "api/files/screens/shelf")).json()).pages[0].cards;
@@ -252,7 +252,7 @@ test("a gauge is made from nothing, put on a page, and its card chooses what it 
   await studio.goto(pc.server.studio("widgets"));
   await giveToken(studio, token);
   await studio.getByRole("button", { name: "New widget" }).click();
-  await studio.getByRole("textbox", { name: "Its name" }).fill("Engine room");
+  await studio.getByRole("textbox", { name: "Name" }).fill("Engine room");
   await studio.getByRole("radio", { name: /^A gauge with a graph/ }).check();
   expect((await (await pc.ask("GET", "api/files/widgets")).json()).files.map(({ id }) => id)).not.toContain(
     "engine-room",
@@ -266,13 +266,13 @@ test("a gauge is made from nothing, put on a page, and its card chooses what it 
   // A setting of its own.
   const details = studio.getByRole("complementary", { name: "Details" });
   await studio.getByRole("treeitem", { name: /^Gauge/ }).click();
-  await details.getByRole("button", { name: "Let each card choose this: Value" }).click();
+  await details.getByRole("button", { name: "Customise per card: Value" }).click();
   await expect.poll(async () => (await own()).settings?.[0]?.title).toBe("Value");
 
   // On a page, and there the card chooses it.
   await studio.goto(pc.server.studio("widgets/open/mine%2Fengine-room"));
   await giveToken(studio, token);
-  await details.getByRole("button", { name: "Put it on a page" }).click();
+  await details.getByRole("button", { name: "Add to page" }).click();
   await studio.getByRole("dialog").getByLabel("Screen").selectOption({ label: "Wall" });
   await studio.getByRole("list", { name: "Pages" }).getByRole("button", { name: /First/ }).click();
   const shown = display.locator(".card");
@@ -287,8 +287,8 @@ test("a gauge is made from nothing, put on a page, and its card chooses what it 
   // Its file: what can't be read isn't saved, and stays when the user goes away and comes back.
   await studio.goto(pc.server.studio("builder/mine/engine-room"));
   await giveToken(studio, token);
-  await studio.getByRole("button", { name: "As text" }).click();
-  const file = studio.getByLabel("The widget's file");
+  await studio.getByRole("button", { name: "Text view" }).click();
+  const file = studio.getByRole("textbox", { name: "Widget file" });
   const before = await own();
   const text = await file.inputValue();
   expect(JSON.parse(text)).toEqual(before);
@@ -296,10 +296,10 @@ test("a gauge is made from nothing, put on a page, and its card chooses what it 
   await expect(studio.getByRole("list", { name: "Mistakes" })).toContainText("Line 5");
   await studio.keyboard.press("Control+s");
   await studio.getByRole("button", { name: "Widgets", exact: true }).first().click();
-  await studio.getByRole("button", { name: "Leave", exact: true }).click();
+  await studio.getByRole("button", { name: "Leave without saving", exact: true }).click();
   await expect(studio.getByRole("button", { name: "New widget" })).toBeVisible();
   await studio.goBack();
-  await expect(studio.getByRole("note").filter({ hasText: "isn't saved" })).toBeVisible();
+  await expect(studio.getByRole("note").filter({ hasText: "haven't been saved" })).toBeVisible();
   // Another window changes something else meanwhile.
   const { headers } = await pc.ask("GET", "api/files/widgets/engine-room");
   await pc.ask(
@@ -308,7 +308,7 @@ test("a gauge is made from nothing, put on a page, and its card chooses what it 
     { ...before, about: "Theirs" },
     { "if-match": headers.get("etag") },
   );
-  await studio.getByRole("button", { name: "Go to it" }).click();
+  await studio.getByRole("button", { name: "View file" }).click();
   await expect(studio.getByText("The file was changed meanwhile")).toBeVisible();
   expect(await file.inputValue()).toContain('"title": "Boiler"');
   expect(await own()).toEqual({ ...before, about: "Theirs" });
@@ -330,7 +330,7 @@ test("a gauge is made from nothing, put on a page, and its card chooses what it 
   );
   await expect(studio.getByText("The file was changed meanwhile")).toBeVisible();
   await studio.keyboard.press("Control+s");
-  await studio.getByRole("button", { name: "Save mine over it" }).click();
+  await studio.getByRole("button", { name: "Overwrite" }).click();
   // Only that place: what else they changed stays.
   await expect.poll(own).toEqual({ ...before, about: "Mine", icon: "gpu" });
 });
@@ -348,9 +348,9 @@ test("the script of a widget is changed as text, only when it can be read, and u
   const shown = studio.locator('main [data-size-of="page"]');
   await expect(shown).toContainText("First");
   await studio.keyboard.press("Control+e");
-  const file = studio.getByLabel("The widget's script");
+  const file = studio.getByLabel("Widget script");
   await expect(file).toHaveValue(first);
-  await expect(studio.getByRole("region", { name: "What it may read" })).toContainText("cpu.load");
+  await expect(studio.getByRole("region", { name: "Read permissions" })).toContainText("cpu.load");
   const saved = () => readFileSync(join(folder, "view.js"), "utf8");
   await file.fill(`\n${first.replace("});", "}")}`);
   await expect(studio.getByRole("list", { name: "Mistakes" })).toContainText(/Line [23]/);
@@ -375,7 +375,7 @@ test("the script of a widget is changed as text, only when it can be read, and u
   });
   await file.fill(first.replace("First", "Third"));
   await studio.keyboard.press("Control+s");
-  const status = studio.getByRole("status", { name: "How it is saved" });
+  const status = studio.getByRole("status", { name: "Save options" });
   await expect(status).toHaveText("Saving");
   await studio.keyboard.press("Control+e");
   await expect(file).toBeHidden();

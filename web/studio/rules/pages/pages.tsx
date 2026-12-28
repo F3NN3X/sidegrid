@@ -36,8 +36,8 @@ export function PagesTab({ rest: [id, page] }: SectionProps) {
   if (screens && id) return <Opened key={id} id={id} asked={page} screens={screens} />;
   if (screens?.length !== 0) return <Instead />;
   return (
-    <Instead title="You have no screen yet">
-      <p>A rule shows a page of a screen when something is so. Make a screen first.</p>
+    <Instead title="No screens yet">
+      <p>Create a screen first. Rules can then switch pages automatically.</p>
       <Button onClick={() => go("screens")}>Go to Screens</Button>
     </Instead>
   );
@@ -66,7 +66,7 @@ function Opened({ id, asked, screens }: { id: string; asked: string | undefined;
   const { doc: screen, is, why } = state;
   const drawn = useDrawn(screen, USUAL);
   useUndo(file, state);
-  if (is === "missing") return <Instead title="This screen isn't there any more" />;
+  if (is === "missing") return <Instead title="Screen unavailable" />;
   if (is === "broken") return <Instead title="This screen can't be opened">{why && <p>{why}</p>}</Instead>;
   if (!screen || !drawn) return <Instead />;
   const page = screen.pages.find((one) => one.id === asked);
@@ -80,7 +80,7 @@ function Opened({ id, asked, screens }: { id: string; asked: string | undefined;
         list={
           <>
             <Tabs on="pages" />
-            <h2 className={styles.pages}>On which screen</h2>
+            <h2 className={styles.pages}>Screen</h2>
             {screens.map((one) => (
               <Entry
                 key={one.id}
@@ -89,7 +89,7 @@ function Opened({ id, asked, screens }: { id: string; asked: string | undefined;
                 onChoose={() => go("rules", "pages", one.id)}
               />
             ))}
-            <h2 className={styles.pages}>Which rules</h2>
+            <h2 className={styles.pages}>Filter rules</h2>
             <Entry
               icon="rules"
               title="All rules"
@@ -114,15 +114,15 @@ function Opened({ id, asked, screens }: { id: string; asked: string | undefined;
             <h2>{page ? page.title : "All rules"}</h2>
             <p>
               {page
-                ? "What shows this page by itself. The numbers are the places in the list of the whole screen."
-                : "They are read from the top, and the first one that is true shows its page."}
+                ? "Rules that open this page. Numbers show their positions in the screen's rule list."
+                : "The first matching rule determines which page appears."}
             </p>
           </header>
           {trouble && <Note kind="alert">{trouble}</Note>}
           <Rules key={page?.id ?? ""} {...{ id, file, screen, is, drawn }} only={page?.id} />
           <p className={styles.last}>
             {page && count(page.id) === 0
-              ? "No rule shows this page yet. It is there when somebody goes to it."
+              ? "No rules open this page. You can still open it manually."
               : "When none is true any more, a display goes back to the page it was on. After a touch the rules wait, 5 minutes if you set nothing else for the display."}
           </p>
         </div>
@@ -159,7 +159,7 @@ function Line({ id, state, file, screen, page, screens }: LineProps) {
   ];
   return (
     <InTop>
-      <At title={screen.title} about="Rules of this screen" items={items} />
+      <At title={screen.title} about="Screen rules" items={items} />
       <span className={styles.space} />
       {state.hasOld && <Old onTake={() => file.takeOld()} onDrop={() => file.dropOld()} what="screen" />}
       <Saved

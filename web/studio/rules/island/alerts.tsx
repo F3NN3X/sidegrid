@@ -33,9 +33,9 @@ export function AlertsPart({ island, onIsland, alerts, isAllOff }: Props) {
     onIsland(setOne(key, value), as === undefined ? undefined : { as });
   return (
     <div className={styles.fields}>
-      {alerts?.length === 0 && <p className={styles.dim}>No alert comes here yet.</p>}
+      {alerts?.length === 0 && <p className={styles.dim}>No alerts assigned yet.</p>}
       {alerts && alerts.length > 0 && (
-        <ul className={styles.alerts} aria-label="Alerts that come here">
+        <ul className={styles.alerts} aria-label="Assigned alerts">
           {alerts.map(({ id, title, severity, off }) => (
             <li key={id}>
               <button type="button" onClick={() => go("rules", "alerts", id)}>
@@ -48,11 +48,11 @@ export function AlertsPart({ island, onIsland, alerts, isAllOff }: Props) {
         </ul>
       )}
       <div>
-        <Button onClick={() => go("rules", "alerts")}>{alerts?.length === 0 ? "Make an alert" : "All alerts"}</Button>
+        <Button onClick={() => go("rules", "alerts")}>{alerts?.length === 0 ? "Create alert" : "All alerts"}</Button>
       </div>
       <Line
-        label="One that waits for somebody closes after, in seconds"
-        hint="Then it is a small mark until it is over. 0: it stays open."
+        label="Collapse pending alerts after (seconds)"
+        hint="Shows a badge until cleared. Enter 0 to keep open."
         onReset={isUsual(island, "close") ? undefined : () => set("close", undefined)}
       >
         <NumberField
@@ -62,7 +62,7 @@ export function AlertsPart({ island, onIsland, alerts, isAllOff }: Props) {
           onValue={(next) => next !== undefined && set("close", next, "close")}
         />
       </Line>
-      <Line label="Several of one kind become one" hint="With how many there are, such as messages of one program.">
+      <Line label="Group similar alerts" hint="Show a count for each group, such as messages from one program.">
         <Switch checked={group} onChange={({ target }) => set("group", target.checked)} />
       </Line>
     </div>

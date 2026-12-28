@@ -52,7 +52,7 @@ function PageKey({ edit, rail, page }: { edit: Editing; rail: string; page: Page
           <Draft
             value={title}
             maxLength={LONGEST_TITLE}
-            wrong={(typed) => (typed.trim() ? undefined : "A page has a name.")}
+            wrong={(typed) => (typed.trim() ? undefined : "Enter a page name.")}
             onValue={(next) => file.change(renamePage(id, next), { as: `${id} title`, isTyped: true })}
           />
         </Line>
@@ -69,11 +69,11 @@ function PageKey({ edit, rail, page }: { edit: Editing; rail: string; page: Page
             }
           />
         </Line>
-        <Line label={pageOver(page, edit.screen.pages) ? "In the group's keys" : "On the rail"}>
+        <Line label={pageOver(page, edit.screen.pages) ? "In the group's buttons" : "On the rail"}>
           <Switch checked={isOn} onChange={({ target }) => file.change(railPage(id, target.checked))} />
         </Line>
         {isOn && (
-          <Line isTall label="A mark while">
+          <Line isTall label="Show badge when">
             <ConditionChooser
               value={badge}
               none={`${title} has no mark.`}
@@ -89,7 +89,7 @@ function PageKey({ edit, rail, page }: { edit: Editing; rail: string; page: Page
           The shape of the keys, and whether their names are shown, is the same for all pages.
         </small>
         <Buttons>
-          <Button onClick={() => toPart(rail, ALL_PAGES)}>How all of them look</Button>
+          <Button onClick={() => toPart(rail, ALL_PAGES)}>Button style</Button>
           <Button onClick={toPage}>Go to the page</Button>
         </Buttons>
       </Group>
@@ -111,8 +111,8 @@ function About({ edit, rail, item }: { edit: Editing; rail: string; item: RailIt
     <>
       <small className={styles.about}>
         {item.which === "together"
-          ? "Each page of the group that is shown has a key here. A page in no group has none."
-          : "Each page has a key here, in the order over the page, and of a group only its first one. A new one gets its own by itself."}
+          ? "Each page of the current group has a button here. Pages in no group have none."
+          : "Each page has a button here, in page order. A group has one for its first page. New pages get a button automatically."}
       </small>
       <Line isTall label="Which pages">
         <Segments
@@ -158,7 +158,7 @@ export function RailPart({ edit, card, part }: Props) {
   return (
     <Details
       title={title}
-      about={page ? "Page, on the rail" : item && isKey(item) ? "Key, on the rail" : "On the rail"}
+      about={page ? "Page, on the rail" : item && isKey(item) ? "Button, on the rail" : "On the rail"}
       help="pinned/the-page-rail"
       back={{ title: rail, onBack: () => toPart(id) }}
       onClose={() => choose(undefined)}

@@ -182,8 +182,8 @@ test("a display wears its pages' themes, changes them without building a card ag
   // What a theme can't be is left out, and nothing of it runs or asks anybody for anything.
   await page.getByRole("button", { name: "Odd" }).click();
   await expect(page.locator('[data-card="cpu-3"] .body[data-fitted]')).toHaveCount(1);
-  await expect.poll(() => said.some((line) => line.includes("fake.woff2 is no font"))).toBe(true);
-  await expect.poll(() => said.some((line) => line.includes("bad.png is no picture"))).toBe(true);
+  await expect.poll(() => said.some((line) => line.includes("Invalid font fake.woff2"))).toBe(true);
+  await expect.poll(() => said.some((line) => line.includes("Invalid image bad.png"))).toBe(true);
   for (const name of Object.keys(wicked))
     expect(said.filter((line) => line.includes(`The drawing ${name} isn't drawn`)).length, name).toBeGreaterThan(0);
   const drawn = await page.locator(".back").evaluate((node) => {
@@ -307,7 +307,7 @@ test("a theme or a screen that isn't what it should be leaves no display blank",
   // What nobody thought of is said, and the next screen is drawn again.
   isBroken = true;
   await put({ ...screen, theme: "mine/odd", title: "Broken" });
-  await expect(page.getByText("This page can't be drawn.")).toBeVisible();
+  await expect(page.getByText("Can't show page. Check the screen in Studio.")).toBeVisible();
   isBroken = false;
   await put({ ...screen, theme: "sidegrid/classic" });
   await expect(fitted).toHaveCount(1);

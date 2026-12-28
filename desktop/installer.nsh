@@ -3,7 +3,7 @@
 ; has the same name and place: it would open. That one is closed by the installer's own part.
 ; What --quit ends with when the app runs as administrator and the installer doesn't: it can't be asked to quit then.
 !define SIDEGRID_OUT_OF_REACH 5
-!define SIDEGRID_IS_ADMIN "${PRODUCTNAME} runs as administrator, so it can't be closed from here: choose Quit at its icon by the clock, and then Retry."
+!define SIDEGRID_IS_ADMIN "${PRODUCTNAME} is running as administrator, so Setup can't close it. Right-click its icon in the system tray, choose Quit, then choose Retry."
 !macro SIDEGRID_QUIT
   ${If} ${FileExists} "$INSTDIR\sidegrid-server.exe"
   ${AndIf} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
@@ -28,7 +28,7 @@
 
 ; InfoPanel Studio 1.4 is where this one goes, so its program makes room. Its screens don't. The installer's own page then asks whether to
 ; uninstall it first, and that is its own uninstaller, whose box for the data takes all of it: so what is chosen there is not to.
-!define INFOPANEL_STUDIO_GOES "InfoPanel Studio is on this PC (its last version, 1.4, was already called Sidegrid). Sidegrid comes in its place, so its program goes.$\r$\n$\r$\nWhat you made with it stays where it is, and nothing in it is changed. To go back later, uninstall Sidegrid first, and then install InfoPanel Studio 1.4 again.$\r$\n$\r$\nThe installer asks whether to uninstall it first. That isn't needed. If you do, leave its box for the application data empty: with it, everything you made is deleted."
+!define INFOPANEL_STUDIO_GOES "Sidegrid replaces InfoPanel Studio 1.4, also called Sidegrid. Your existing files stay on this PC. To go back later, uninstall Sidegrid and reinstall InfoPanel Studio 1.4.$\r$\n$\r$\nYou can skip uninstalling the old app. If you uninstall it first, leave Delete the application data unchecked. Selecting it permanently deletes your previous work."
 !define MUI_CUSTOMFUNCTION_GUIINIT SidegridTold
 ; This is put in where everything it needs is there already.
 !macro NSIS_HOOK_PREFINISHPAGE
@@ -44,10 +44,10 @@
   FunctionEnd
 !macroend
 
-!define SIDEGRID_LINES_STAY "Lines of ${PRODUCTNAME} are still in the settings of Claude Code or Codex.$\r$\n$\r$\nClose both. If InfoPanel Studio is on this PC, switch the coding agents off there first. Then choose Retry.$\r$\n$\r$\nCancel goes on without that. Then take out the lines that have sidegrid-hook in them yourself: they are in .claude\settings.json and .codex\hooks.json, in your user folder."
+!define SIDEGRID_LINES_STAY "Some ${PRODUCTNAME} entries remain in Claude Code or Codex settings.$\r$\n$\r$\nClose both apps. If InfoPanel Studio is installed, disable its coding agents. Choose Retry.$\r$\n$\r$\nCancel continues uninstalling without removing the entries. Remove lines containing sidegrid-hook from .claude\settings.json and .codex\hooks.json in your user folder."
 
 ; The box for the data is below this text, and only says "Delete the application data".
-!define MUI_UNCONFIRMPAGE_TEXT_TOP "This takes Sidegrid off this PC. Your screens, widgets, settings and backups stay, unless you tick the box below: then all of them are deleted too, for good. What you made with InfoPanel Studio stays in any case."
+!define MUI_UNCONFIRMPAGE_TEXT_TOP "Uninstall Sidegrid? Screens, widgets, settings and backups stay on this PC unless you select Delete the application data. That option permanently deletes them. InfoPanel Studio files stay on this PC."
 
 ; A program that is in use is waited for, or everything stays as it was: half of a version is worse than the old one.
 AllowSkipFiles off
@@ -81,7 +81,7 @@ Var SidegridDeletes
   ${If} $UpdateMode <> 1
   ${AndIf} ${FileExists} "$INSTDIR\sidegrid-server.exe"
     ${Do}
-      DetailPrint "Taking Sidegrid out of the settings of the coding agents"
+      DetailPrint "Removing Sidegrid entries from coding agent settings"
       nsExec::ExecToLog '"$INSTDIR\sidegrid-server.exe" --forget-agents'
       Pop $0
       ${If} $0 == 0
@@ -90,10 +90,10 @@ Var SidegridDeletes
       MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "${SIDEGRID_LINES_STAY}" /SD IDCANCEL IDRETRY +2
       ${ExitDo}
     ${Loop}
-    DetailPrint "Removing what Windows keeps for the scripts of packages"
+    DetailPrint "Removing Windows data for package scripts"
     nsExec::ExecToLog '"$INSTDIR\sidegrid-server.exe" --forget-scripts'
     Pop $0
-    DetailPrint "Taking the sidegrid command out of the terminal"
+    DetailPrint "Removing the sidegrid command from PATH"
     ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --forget-terminal'
   ${EndIf}
   ; Our own program takes away what is ours, and nothing beside it. Of a link in there only the link goes.
@@ -103,7 +103,7 @@ Var SidegridDeletes
     nsExec::ExecToLog '"$INSTDIR\sidegrid-server.exe" --forget-data'
     Pop $0
     ${If} $0 != 0
-      MessageBox MB_OK|MB_ICONEXCLAMATION "Not everything could be deleted. What is left is in $LOCALAPPDATA\${BUNDLEID}\v2.$\r$\n$\r$\nLeave what is beside that folder: it is InfoPanel Studio's." /SD IDOK
+      MessageBox MB_OK|MB_ICONEXCLAMATION "Some files remain in $LOCALAPPDATA\${BUNDLEID}\v2.$\r$\n$\r$\nCheck this folder. The surrounding files belong to InfoPanel Studio. Leave them in place." /SD IDOK
     ${EndIf}
   ${EndIf}
 !macroend

@@ -47,7 +47,7 @@ fn unusable(why: &str) -> Refused {
     Refused::Unusable(why.into())
 }
 
-const BROKEN: &str = "This picture can't be read. It may be damaged, or not all of it is here.";
+const BROKEN: &str = "Can't read this picture. Choose a complete, undamaged copy.";
 
 /// Why one of this size isn't read.
 fn fits(width: u32, height: u32) -> Result<(), Refused> {
@@ -118,7 +118,7 @@ fn read(parts: &Parts, ending: &str, size: Size) -> Result<Read, Refused> {
     let broken = |_| unusable(BROKEN);
     if parts.is_moving {
         return Err(unusable(
-            "This picture moves, and a picture on a display stands still. Save it as MP4 or WebM.",
+            "Animated pictures aren't supported. Save as MP4 or WebM.",
         ));
     }
     let input = Cursor::new(&parts.bytes);
@@ -136,9 +136,7 @@ fn read(parts: &Parts, ending: &str, size: Size) -> Result<Read, Refused> {
     let (width, height) = decoder.dimensions();
     fits(width, height)?;
     if decoder.total_bytes() > MOST_READ {
-        return Err(unusable(
-            "This picture has too many colours for its size. Save it with 8 bits a colour.",
-        ));
+        return Err(unusable("Export the image with 8 bits per colour channel."));
     }
     // Those of a grey picture or of one for print don't fit what is written.
     let colours =

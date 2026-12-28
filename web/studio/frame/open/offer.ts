@@ -4,7 +4,7 @@ import type { WireError, WireOffer } from "../../../formats/types.ts";
 import { ask, send } from "../../server.ts";
 import { say } from "../messages.tsx";
 
-const GONE = "The server doesn't answer.";
+const GONE = "Server not responding. Check that Sidegrid is running.";
 /** With these the server still has what was chosen, so the user can say yes again. */
 const AGAIN = ["busy", "full", "read-only", "halfway", "failed", "gone"];
 
@@ -90,7 +90,7 @@ export function useOffer(after?: () => void, onInstalled?: (offer: WireOffer) =>
   const choose = async (doing: () => Promise<Response>, tried?: string) => {
     cancel();
     const mine = last.current;
-    const answer = await act("Looking at it…", doing);
+    const answer = await act("Checking file…", doing);
     if (!(answer instanceof Response)) return;
     const chosen = (await answer.json()) as WireOffer;
     if (tried !== undefined && tried !== chosen.version && chosen.ask === "no") chosen.ask = "yes";

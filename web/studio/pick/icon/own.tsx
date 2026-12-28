@@ -25,7 +25,7 @@ export function useOwnIcons(isAsked: boolean): Library {
       return { files: [...of("icon"), ...of("picture")] };
     };
     read()
-      .catch(() => ({ why: "The server doesn't answer." }))
+      .catch(() => ({ why: "Server not responding. Check that Sidegrid is running." }))
       .then((found) => !isOver && setLibrary(found));
     return () => {
       isOver = true;

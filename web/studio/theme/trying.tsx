@@ -16,9 +16,9 @@ interface Props {
 /** Stands over the page as long as a theme is only tried. */
 export function Trying({ title, where, keepsBack, onBack, onKeep, onLeave }: Props) {
   return (
-    <section className={styles.trying} aria-label="Trying a theme">
+    <section className={styles.trying} aria-label="Theme preview">
       <p>
-        <b>{`Trying ${title}`}</b>
+        <b>{`Previewing ${title}`}</b>
         <small>{`On ${where === "screen" ? "the whole screen" : "this page"}. Your displays don't show it yet.`}</small>
       </p>
       {keepsBack !== undefined && (
@@ -29,7 +29,7 @@ export function Trying({ title, where, keepsBack, onBack, onKeep, onLeave }: Pro
       <span>
         <Button onClick={onLeave}>Go back</Button>
         <Button kind="main" disabled={!onKeep} onClick={onKeep}>
-          Keep it
+          Apply theme
         </Button>
       </span>
     </section>

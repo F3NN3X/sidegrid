@@ -2,10 +2,10 @@
   "format": 1,
   "keep": 180,
   "title": "Twitch",
-  "about": "Whether your Twitch channel is live, and how many watch.",
+  "about": "Twitch live status and viewer count.",
   "connection": {
     "title": "Twitch",
-    "about": "Whether you are live, how many watch, and your chat. Sidegrid only reads.",
+    "about": "Read-only access to live status, viewer count and chat.",
     "signIn": "code",
     "one": true,
     "fields": [
@@ -13,7 +13,7 @@
         "type": "text",
         "id": "channel",
         "title": "Channel",
-        "hint": "Whose stream and chat to show. Left empty: your own."
+        "hint": "Leave blank to show your own stream and chat."
       }
     ]
   },

@@ -1,8 +1,8 @@
 # Widgets
 
-A widget shows values on a card, or does something when it is touched. These are all that come with Sidegrid, by kind, with what you can choose for each.
+Widgets show values or respond to touch. This guide lists built-in widgets by category and the settings available for each.
 
-See them drawn with your own values under [Widgets](studio:widgets). To put one on a page, press **Put it on a page** there, or see [Edit](edit.md#add-a-widget). What every card has beside this, such as a title and colours, is in [Change a widget](edit.md#change-a-widget).
+Preview widgets with live data in [Widgets](studio:widgets). Select **Add to page** or follow [Add a widget](edit.md#add-a-widget). For titles, colours and other shared settings, see [Change a widget](edit.md#change-a-widget).
 
 ## A widget of your own
 
@@ -14,14 +14,14 @@ A package can bring widgets that aren't in this list. Choose one under [Widgets]
 
 ## Music and mixers
 
-- **Now playing without its track bar:** turn off **Track bar**. The times go too, and the moving sound stays. A live stream has no end, so its bar goes by itself, in some players after about half a minute.
-- **A mixer without faders:** turn off **Faders** in Wave Link mixer or Volumes. The sound level takes their room.
-- **How loud it is now, as a number:** set **The number shows** to **How loud it is now**, in Wave Link mixer, Volumes or One sound. It is in dB: 0 is as loud as sound gets. It says Quiet when nothing is heard, and Muted when it is muted. Windows doesn't say how loud an app is, so an app shows its volume.
+- In Now playing, turn off **Playback progress** to hide the bar and times. The visualiser stays visible. For live streams the bar hides automatically, sometimes after about 30 seconds.
+- Turn off **Faders** in Wave Link mixer or Volumes to expand the meters.
+- Set **Number display** to **Live level** in Wave Link mixer, Volumes or One sound. The maximum is 0 dB. Quiet and Muted replace the number when appropriate. Apps show set volume because Windows doesn't report their live levels.
 
 ## Status bar and Stream Deck
 
-- **A bar with round ends, or against the edge of the screen:** set **Shape** of Status bar to **Capsule** or **Flush with the edge of the screen**. For the second, put the card at that edge.
-- **Other Stream Deck keys:** under **Keys** of the widget Stream Deck you choose the frame, the space between them, the corners, the gloss and what a press looks like. **As the theme** leaves that to the theme.
+- **Rounded bar or bar at the screen edge:** set **Shape** of Status bar to **Capsule** or **Flush with screen edge**. For the second, place the card at that edge.
+- **Stream Deck key style:** under **Keys** in the Stream Deck widget, choose the frame, key spacing, corners, gloss and press effect. **Theme default** follows the theme.
 
 <!-- made: widgets -->
 
@@ -29,88 +29,88 @@ A package can bring widgets that aren't in this list. Choose one under [Widgets]
 
 ### Lowest and highest
 
-What values are now, with their lowest, average and highest of the last day.
+Current readings with lows, averages and highs over the last 24 hours where available. Some readings start when the page opens.
 
 You choose: Values, View.
 
 ### Status bar
 
-A thin bar, lying or standing, with what you choose at its start, in its middle and at its end.
+A horizontal or vertical bar with custom content at the start, centre and end.
 
-You choose: Start, Middle, End, Values show, Names above the values, Dividers, Shape, Graph below, Seconds in the time.
+You choose: Start, Middle, End, Values show, Names above the values, Dividers, Shape, Graph below, Show seconds.
 
 ### Status tracker
 
-How values have been lately, one block for each stretch of time, green when all was well.
+Recent status by time interval. Green blocks indicate normal readings.
 
 You choose: Values, Minutes.
 
 ### Value
 
-One value, any way you like: a number, a gauge, a bar, a graph or a line.
+One reading as a number, gauge, bar, graph or line.
 
-You choose: Value, Name, Show as, Picture, Name inside the gauge, The value stands, Minutes in the graph.
+You choose: Value, Name, Show as, Picture, Name inside the gauge, Value position, Graph duration (minutes).
 
 ### Values
 
-Several values of your choice, as tiles, as rows, or as tiles with a graph.
+Multiple readings in rows, tiles or tiles with a graph.
 
-You choose: Values, View, Tiles in a row, Bars, At most, Minutes in the graph, How much it changed in the last minutes.
+You choose: Values, View, Tiles per row, Bars, Maximum, Graph duration (minutes), Change over time (minutes).
 
 
 ## This PC
 
 ### At a glance
 
-Load, temperature and network speed as one tile each.
+Separate tiles for load, temperature and network speed.
 
 ### Batteries
 
-How full the batteries of your mouse, keyboard and other devices are. Six views.
+Battery levels for devices such as mice and keyboards. Six views.
 
-You choose: View, Device, Icon, Charge, Percent, Name, Status, Charging bolt, Heading, Devices, Leave out the chosen ones, Show devices that aren't connected, Order.
+You choose: View, Device, Icon, Charge, Percent, Name, Status, Charging bolt, Heading, Devices, Exclude selected devices, Show disconnected devices, Sort by.
 
 ### Cores
 
-The load, speed, power or voltage of every processor core, as a field of colour or as numbers.
+CPU load, speed, power or voltage per core, as a heatmap or numbers.
 
-You choose: Processor, Show, Numbers, Colours of the field, Average and busiest core.
+You choose: Processor, Show, Numbers, Heatmap colours, Average and busiest core.
 
 ### CPU
 
-How busy the processor is, with its temperature, power, speed and every core.
+CPU load, temperature, power and speed with per-core readings.
 
-You choose: Processor, Cores, Cores show, Colours of the field, Temperature is a warning from, Temperature is danger from.
+You choose: Processor, Cores, Cores show, Heatmap colours, Warning temperature, Danger temperature.
 
 ### Drive health
 
-What each drive has left, how warm it is, how long it has been on and how much was written.
+Remaining drive life, temperature, power-on hours and data written.
 
-You choose: View, Drive, More of the drive.
+You choose: View, Drive, Drive details.
 
 ### Drive speed
 
-How fast the drives read and write now, all together and each by itself, or one of them.
+Current read and write speeds for all drives combined, each drive or a single drive.
 
 You choose: Drive.
 
 ### Drives
 
-How full each drive is and how much is free. As a list, as bars, as blocks, or one drive by itself.
+Used and free space by drive, as a list, bars, blocks or a single drive.
 
-You choose: View, Drive, Drives, Order, How it is formatted, and its size, How much is used, Icons.
+You choose: View, Drive, Drives, Sort by, File system and capacity, Used space, Icons.
 
 ### Fans
 
-How fast each fan turns. The icons turn with them.
+Fan speeds with rotating icons.
 
-You choose: View, Fastest a fan turns, Turn the icons.
+You choose: View, Maximum fan speed, Animate icons.
 
 ### GPU
 
-How busy the graphics card is, with its memory, temperatures, power, speed and fan. As figures or as rings.
+GPU load, memory, temperatures, power, speed and fan readings.
 
-You choose: View, Graphics card, Outer ring, Inner ring, Temperature is a warning from, Temperature is danger from.
+You choose: View, Graphics card, Outer ring, Inner ring, Warning temperature, Danger temperature.
 
 ### Heart rate
 
@@ -126,45 +126,45 @@ You choose: Minutes.
 
 ### Memory
 
-How full the memory is, with a graph and the page file.
+Memory usage, history and page file activity.
 
 You choose: View.
 
 ### Network
 
-How fast this PC downloads and uploads, with a graph and the totals since it started.
+Current download and upload speeds, history and totals since startup.
 
 You choose: Adapter, Graph, Download and upload.
 
 ### Network adapters
 
-Each network adapter of this PC with its speed and its addresses, which can be left out.
+Network speed and optional addresses for each adapter.
 
-You choose: Show those that aren't connected, Hide addresses, Which hardware it is.
+You choose: Show disconnected adapters, Hide addresses, Hardware details.
 
 ### Power
 
-What the processor and the graphics card draw together, and each one's part of it.
+Combined and individual CPU and GPU power use.
 
-You choose: What your power supply gives, Lowest, average and highest.
+You choose: Power supply rating, Lowest, average and highest.
 
 ### Processes
 
-The programs that use the most of the processor or the memory, with what each one takes.
+Programs using the most CPU or memory, with usage per program.
 
-You choose: View, Order, Each row shows, How many at most, Count of all processes, Processor share is a warning from.
+You choose: View, Sort by, Each row shows, Maximum rows, Total processes, CPU warning threshold.
 
 ### System
 
-Processor, graphics card, memory, drives and network in one card: those you choose, in your order.
+Choose CPU, GPU, memory, drive and network readings for one card and set their order.
 
-You choose: View, Show, Processor, Graphics card, More of the graphics card, Rings, Cores, Colours of the field, Graphs, Minutes in the graphs, Average and highest, On a small card, Drives, Drive, The drive shows, Network adapter, Network shows, Temperature is a warning from, Temperature is danger from, Name of CPU, Name of GPU, Name of Memory, Name of GPU memory, Name of Drives, Name of Network.
+You choose: View, Show, Processor, Graphics card, GPU details, Rings, Cores, Heatmap colours, Graphs, Graph duration (minutes), Average and highest, On a small card, Drives, Drive, The drive shows, Network adapter, Network shows, Warning temperature, Danger temperature, CPU label, GPU label, Memory label, GPU memory label, Drives label, Network label.
 
 ### Temperatures
 
-Every temperature Sidegrid knows of this PC, the hottest first. As bars or as gauges.
+All available PC temperatures as bars or gauges, hottest first.
 
-You choose: View, Order, Use each part's own limit, Fans, Temperature is a warning from, Temperature is danger from.
+You choose: View, Sort by, Use each part's own limit, Fans, Warning temperature, Danger temperature.
 
 ### Uptime
 
@@ -177,88 +177,94 @@ You choose: Seconds.
 
 ### Current track
 
-The track that is playing, over its cover: only to look at. With keys and presets: Now playing.
+Track title over cover art. Use Now playing for controls and presets.
 
 ### Meter bridge
 
-How loud each output and microphone of this PC is, live: several beside or below each other, or one of them large. As bars, LED cells, needles, rings or the last seconds.
+Live meters for one or more PC outputs and microphones.
 
-You choose: View, Style, Colours, Device, Show, Devices, Always the output in use too, Name, Numbers of the scale, Loudest and average in dB, Volume, Say when it is muted, Meter from, Amber from, Red from, Meter follows, Loudest stays, Cells, L and R beside them, Each side in dB, Light when it is too loud, Say whether there is sound.
+You choose: View, Style, Colours, Device, Show, Devices, Include active output, Name, Scale labels, Peak and average (dB), Volume, Show mute status, Meter minimum, Amber threshold, Red threshold, Meter response, Peak hold, Cells, Left and right labels, Each side in dB, Peak indicator, Show audio activity.
 
 ### Now playing
 
-The track with its cover, how far it is, and keys for the music: a player for touch. Seven presets.
+Track details, cover art, playback progress and touch controls.
 
-You choose: Preset, Cover, Artist, Album, Track bar, Behind it, Cover behind it, Picture, Blur, Covered, Strength of its colours, Which part is seen, Moves slowly, Colours, Progress, Style of the sound, Colours of the sound, Progress under the sound, Times, How long is left, Keys, Name of the player, Small moving bars by the title, Shape of the bars, Smooth line, Glow, Outputs, Microphone, Bars, Marks where it was loudest, Sensitivity, Make quiet sound larger, Bars from, Bars up to, Lift high pitches, Time to rise, Time to fall.
+You choose: Preset, Cover, Artist, Album, Playback progress, Background, Cover background, Picture, Blur, Covered, Colour intensity, Crop position, Slow movement, Colours, Progress, Visualiser style, Visualiser colours, Progress below visualiser, Times, Time remaining, Buttons, Player name, Animated bars beside title, Bar shape, Smooth line, Glow, Outputs, Microphone, Bars, Peak markers, Sensitivity, Amplify quiet sounds, Bar minimum, Bar maximum, Boost high frequencies, Rise time, Fall time.
 
-### One sound
+### Single volume control
 
-One output, microphone, app, Wave Link channel or mix: a large fader, a key that mutes it or leaves only it on, or keys for the output to use.
+Large fader and mute or solo control for one output, microphone, app or Wave Link source.
 
-You choose: View, Sound of, The key, How many it muted, Channel, Wave Link channel, Wave Link mix, Outputs, Name, Icon, Volume in percent, The number shows, Fader, Not filled up to the knob, Numbers beside it, Cells when it lies.
+You choose: View, Audio source, Button action, Muted count, Channel, Wave Link channel, Wave Link mix, Outputs, Name, Icon, Volume in percent, Number display, Fader, Unfilled fader track, Fader labels, Horizontal segments.
 
 ### Sound
 
-The sound that is playing, by pitch, as large as the card, in nine styles. Of the output that plays, of up to four that you choose, or of a microphone.
+Full-card frequency visualiser for the active or selected audio source.
 
-You choose: View, Style, Shape, Colours, Outputs, Microphone, Bars, Heading with name and peak, Marks where it was loudest, Colour of the marks, Room between the bars, Smooth line, Thickness of the line, Grows from, Glow, How solid, Height in silence, Soft edges, Pitches under it, Sensitivity, Make quiet sound larger, Bars from, Bars up to, Lift high pitches, Time to rise, Time to fall, Names of the outputs, The track above it.
+You choose: View, Style, Shape, Colours, Outputs, Microphone, Bars, Heading with name and peak, Peak markers, Marker colour, Bar spacing, Smooth line, Line thickness, Grows from, Glow, Opacity, Height in silence, Soft edges, Frequency labels, Sensitivity, Amplify quiet sounds, Bar minimum, Bar maximum, Boost high frequencies, Rise time, Fall time, Output names, Track above visualiser.
 
 ### Volumes
 
-The volume of this PC's outputs, microphones and apps, to change and mute with a finger. In rows or as upright faders.
+Adjust or mute PC outputs, microphones and apps by touch.
 
-You choose: View, Show, Your channels, Also those that aren't in your list, Names, Faders, Volume in percent, The number shows, Mute with a touch, Sound level, Behind each, Style of the faders, Icons, Icon by what an app is, Line under the name, Say whether it is live or muted, Sound level in dB, Not filled up to the knob, Numbers beside the faders, Width of a channel, Cells of the faders, Style of the meters, Colours of the meters, Amber from, Red from, Numbers on the meters, Light when it is too loud, Meter follows, Loudest stays, Meter from, Meter up to, Meter scale.
+You choose: View, Show, Your channels, Include unlisted items, Names, Faders, Volume in percent, Number display, Tap to mute, Sound level, Channel background, Fader style, Icons, Icon by app type, Subtitle, Show live or muted status, Sound level in dB, Unfilled fader track, Fader labels, Channel width, Fader segments, Meter style, Meter colours, Amber threshold, Red threshold, Meter labels, Peak indicator, Meter response, Peak hold, Meter minimum, Meter maximum, Meter scale.
 
 ### Wave Link levels
 
-How loud each Wave Link channel is, live: only to look at. With faders and mute: Wave Link mixer.
+Live Wave Link channel meters. Use Wave Link mixer for faders and mute controls.
 
-You choose: Leave out.
+You choose: Exclude.
 
 ### Wave Link mixer
 
-The channels, mixes and microphones of Elgato Wave Link, each with a fader, a mute key and its sound level. In rows or as upright faders.
+Faders, mute controls and meters for Wave Link channels, mixes and microphones.
 
-You choose: View, Show, Your channels, Your mixes, Also those that aren't in your lists, Names, Faders, Volume in, The number shows, Mute with a touch, Sound level, Behind each, Style of the faders, Key that leaves only this one on, Icons, Line under the name, Say whether it is live or muted, Loudest in dB, Not filled up to the knob, Numbers beside the faders, Width of a channel, Cells of the faders, Style of the meters, Colours of the meters, Amber from, Red from, Numbers on the meters, Light when it is too loud, Meter follows, Loudest stays, Meter from, Meter up to, Meter scale.
+You choose: View, Show, Your channels, Your mixes, Include unlisted items, Names, Faders, Volume unit, Number display, Tap to mute, Sound level, Channel background, Fader style, Solo button, Icons, Subtitle, Show live or muted status, Peak level (dB), Unfilled fader track, Fader labels, Channel width, Fader segments, Meter style, Meter colours, Amber threshold, Red threshold, Meter labels, Peak indicator, Meter response, Peak hold, Meter minimum, Meter maximum, Meter scale.
 
 
 ## Games
 
 ### Achievements
 
-How many achievements of the game you have, and the latest one.
+Unlocked achievements and your latest achievement for the current game.
 
 You choose: View.
 
 ### Frame rate
 
-How many frames a second the game makes, with its lows, the time of a frame and a graph. As figures or as a gauge.
+Game frame rate, lows, frame times and history.
 
-You choose: View, Graph under the gauge, The graph shows, Minutes in the graph, A line in the graph at, Also show.
+You choose: View, Graph under the gauge, The graph shows, Graph duration (minutes), Reference line, Also show.
 
 ### Frame time
 
-How long the frames of the game take, with lines at the frame rates you choose: every frame of the last 10 seconds, or one reading a second for longer. A spike is a stutter.
+Game frame times with reference lines for target frame rates.
 
-You choose: The graph shows, A line at, Another line at, A line of your own at, Minutes in the graph.
+You choose: The graph shows, A line at, Another line at, Custom threshold (ms), Graph duration (minutes).
 
 ### Frame times, sorted
 
-How many of the frames took how long. Bars far to the right are stutters.
+Frame time distribution. Bars on the right show slower frames.
 
-You choose: Frames of, Lines at.
+You choose: Time range, Reference lines.
 
 ### Friends
 
-Your Steam friends, with what they play and when they were last online.
+Steam friends, current games and last online times.
 
-You choose: View, First letters of the name, Only who is playing, Only who is online, Last online, How many there are, Order.
+You choose: View, Initials, In game only, Online only, Last online, Friend count, Sort by.
 
 ### Game
 
-The game you play on Steam, or played last, with the time in it and the achievements.
+Your current or last Steam game, playtime and achievements.
 
 You choose: Picture behind the text, Which picture, Also show.
+
+### Game bottleneck
+
+What limits game performance, including CPU, GPU, memory, temperature and power.
+
+You choose: Temperature of the graphics card, GPU load threshold, CPU load threshold, GPU memory threshold, Minimum duration, The last 5 minutes.
 
 ### Game news
 
@@ -266,164 +272,158 @@ The latest headlines about the games you play.
 
 ### Game spotlight
 
-The game you play, over its own picture. Six presets.
+Current game over its artwork, with six presets.
 
-You choose: Preset, Picture behind, The picture moves slowly, Game's logo, Progress of the music, Style of the sound, Colours of the sound, Figures, News, Also show.
+You choose: Preset, Background image, Slow background movement, Game logo, Track progress, Visualiser style, Visualiser colours, Figures, News, Also show.
 
 ### Last two weeks
 
-The games you played in the last two weeks, and how much of the time each one took.
+Playtime by game over the last two weeks.
 
-You choose: Average session, Time in all, for each game.
+You choose: Average session, Total time per game.
 
 ### Steam library
 
-How many games you have, how long you played, what you played lately, and the news about it.
+Your games, total playtime, recent activity and news.
 
 You choose: News, Bars.
 
 ### Steam profile
 
-Your picture, status and level on Steam, and how many friends are there.
-
-### What holds it back
-
-What keeps the game from being faster: the processor, the graphics card, its memory, heat or power.
-
-You choose: Temperature of the graphics card, Graphics card is the limit from, Processor is the limit from, Graphics memory is full from, Counts once it has lasted, The last 5 minutes.
+Steam avatar, status, level and friend count.
 
 
 ## Time and weather
 
 ### Agenda
 
-Your appointments of the next two weeks, the first one on top.
+Appointments for the next two weeks, earliest first.
 
 ### Calendar
 
-Today's date, the days of this month with the week number, and your next appointment. Or months to page through, or this week.
+This month's dates, week numbers and next appointment, with optional month navigation.
 
 You choose: View.
 
 ### Clock
 
-The time and the date, here or in another time zone. As figures, with hands, on one line, or with the date in front.
+Local time and date or another time zone, in digital and analogue styles.
 
 You choose: Face, Seconds, Blinking colon, Time zone.
 
 ### Day planner
 
-Your appointments on a time scale, with a line for now. Or as a departure board, with the time left until each.
+Appointments on a timeline with a current-time marker or a departure board.
 
 You choose: View, Look ahead, Direction.
 
 ### Time rings
 
-How far the day and the year or the week are, as rings around the time, with your next appointment and a value you choose.
+Rings show daily and weekly or yearly progress around the clock, plus your next appointment.
 
 You choose: Second ring, Third ring, Inner ring.
 
 ### Timer
 
-A timer to start with a touch, and focus rounds with breaks between them.
+Tap to start a countdown or alternating focus and break sessions.
 
-You choose: Keys, Focus rounds, Minutes of focus, Minutes of break, When it ends.
+You choose: Buttons, Focus rounds, Focus (minutes), Break (minutes), End time.
 
 ### Weather
 
-The weather now, the next hours and the coming days, with wind, rain, UV index without clouds and the sun. Eight views.
+Current weather and hourly and daily forecasts with wind, rain and clear-sky UV index.
 
-You choose: View, Days, Hours, Also show, Colours, Moving sky, Show, How strong, How fast, Wind, Clouds and fog, Lightning.
+You choose: View, Days, Hours, Also show, Colours, Moving sky, Show, Intensity, Speed, Wind, Clouds and fog, Lightning.
 
 
 ## Streaming
 
 ### Chat
 
-The newest messages of your stream chat, with who is who and those that name you picked out.
+Recent stream chat with author names and highlighted mentions.
 
-You choose: Chat, Pick out messages with, Messages at most, Name colours, Newest at the foot.
+You choose: Chat, Highlight messages containing, Maximum messages, Name colours, Newest at bottom.
 
 ### On air
 
-Whether OBS or Meld Studio is live, recording or neither, large enough for the whole room, and for how long.
+Large OBS or Meld Studio live and recording indicators with elapsed time.
 
-You choose: Program, Time so far, With seconds, Light beside it.
+You choose: Program, Elapsed time, With seconds, Status light.
 
 ### Stream control
 
-OBS or Meld Studio under your finger: its scenes, going live, recording, the microphone and the replay, with how long you have been on and who watches.
+Control scenes, streaming, recording and microphone settings in OBS or Meld Studio.
 
 You choose: Program, Your scenes, Microphone, Microphone level, Save the replay.
 
 ### Stream Deck
 
-The keys of your Stream Deck, to press from the screen, page by page.
+Use your Stream Deck keys and switch deck pages from this screen.
 
-You choose: Deck, Titles, Pages, Swipe to change page, Frame, Space between keys, Corners, Gloss, When pressed.
+You choose: Deck, Titles, Pages, Swipe to change page, Frame, Key spacing, Corners, Gloss, When pressed.
 
 ### Stream stats
 
-How your stream does: who watches on Twitch and YouTube, and the speed, frame rate and lost frames from OBS. Meld Studio says only that you are live.
+Twitch and YouTube viewers, stream bitrate, frame rate and dropped frames. Bitrate and frames need OBS.
 
-You choose: Program, Viewers, Viewers as one number, Over time, Minutes in the graphs.
+You choose: Program, Viewers, Combined viewers, Over time, Graph duration (minutes).
 
 
 ## Agents, alerts and services
 
 ### Alerts
 
-The alerts and Windows' notifications that are there now and those that were, the newest first. As a list, as an inbox with keys for errors and warnings, or only the newest.
+Current and past alerts and Windows notifications, newest first.
 
-You choose: View, Also those that are over, At most.
+You choose: View, Include past alerts, Maximum.
 
 ### Coding agents
 
-Claude Code and Codex: what each session does, how much of the limits is used, and the tokens with what they went to. Four views.
+Claude Code and Codex sessions, limits and token usage.
 
-You choose: View, Agents, Limits, Sessions, Tokens by day, Models and projects, Limits as, Limits show, When a limit will be full, What today's tokens were, Days as.
+You choose: View, Agents, Limits, Sessions, Tokens by day, Models and projects, Limit style, Limit display, Estimated time to limit, Today's token breakdown, Daily view.
 
 ### Data sources
 
-Everything Sidegrid gets its values from, and whether it answers.
+Data sources and connection status.
 
 You choose: View.
 
 ### Ping
 
-How long a host takes to answer, such as your router or a website, and how many tries are lost.
+Response times and missed replies for a host such as a router or website.
 
 
-## Keys, pictures and pages
+## Buttons, pictures and pages
 
 ### Buttons
 
-Your own keys for touch: open a page, play music, press a Stream Deck key, switch OBS or Meld Studio. A key can do more when held, or open more keys.
+Touch buttons for pages, music, Stream Deck keys and streaming controls.
 
-You choose: Keys, Keys in a row.
+You choose: Buttons, Buttons per row.
 
 ### Countdown
 
-How long until a day you choose, or how long it has been since.
+Count down to a date or show time since it passed.
 
 You choose: What, When, View, When it's over, Seconds.
 
-### Page keys
+### Page buttons
 
-A key for each of your pages, with the one that is shown marked.
+One button per page with the current page highlighted.
 
-You choose: Pages, Names, Keys in a row.
+You choose: Pages, Names, Buttons per row.
 
 ### Picture
 
-A picture of your own, or one from the internet.
+Show a local or online picture.
 
-You choose: Picture, How it fits, Position, Caption.
+You choose: Picture, Image fit, Position, Caption.
 
 ### Web page
 
-A page from the internet in a closed frame.
+Embed a website or an allowed local page.
 
-You choose: Address, Load it again.
+You choose: Address, Reload interval.
 
 <!-- end -->

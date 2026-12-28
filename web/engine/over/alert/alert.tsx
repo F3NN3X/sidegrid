@@ -136,7 +136,7 @@ export function Alert({ alert: told, isCalm, isUnder, ...reads }: Given) {
               </span>
             )}
             <small aria-hidden="true">
-              {test && <b>Try-out</b>}
+              {test && <b>Test</b>}
               <Age since={since} clock={source.clock} />
               {count !== undefined && <span>×{count}</span>}
               {waiting !== undefined && <span>{waiting} waiting</span>}

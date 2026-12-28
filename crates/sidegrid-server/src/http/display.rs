@@ -221,7 +221,7 @@ pub async fn touch(State(shared): App, Extension(caller): Who, uri: Uri, body: B
     match shared.logic.act(Some(&display), act).await {
         // The user can delete one that this one opens.
         Err(No::Missing) if is_screen => {
-            let say = "The screen this opens isn't there any more.";
+            let say = "Screen missing. Select another screen.";
             Err(Wrong::new(StatusCode::NOT_FOUND, "missing", say))
         }
         done => {
@@ -271,7 +271,7 @@ fn finger_of(
     }
     let by = asked.connection.as_ref().map(|c| c.to_string());
     let by = by.filter(|by| shared.values.connections.is_of(by, caller));
-    let say = "This page has no live connection to hold the key with.";
+    let say = "Reconnect the display before holding a key.";
     let by = by.ok_or_else(|| Wrong::new(StatusCode::CONFLICT, "connection", say))?;
     Ok(Some((finger.to_string(), by)))
 }
@@ -302,9 +302,9 @@ pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body:
         }
         if !is_on(&shared, &caller, &command) {
             let say = if command.starts_with("deck.") {
-                "This display may not press Stream Deck keys. Turn it on in Sidegrid, under Screens, at this display."
+                "Enable Press Stream Deck keys for this display in Screens."
             } else {
-                "This is switched off, in the settings or for this display."
+                "Disabled. Check Settings and this display's permissions."
             };
             return Err(Wrong::new(StatusCode::FORBIDDEN, "off", say));
         }
@@ -379,16 +379,18 @@ impl From<NotDone> for Wrong {
             NotDone::Unknown => return Self::missing(),
             NotDone::Wrong(say) => return Self::new(Is::UNPROCESSABLE_ENTITY, "with", say),
             NotDone::Failed(say) => return Self::new(Is::BAD_GATEWAY, "failed", say),
-            NotDone::Confirm(how) if how == "twice" => (
+            NotDone::Confirm(how) if how == "twice" => {
+                (Is::PRECONDITION_REQUIRED, "twice", "Tap again to confirm.")
+            }
+            NotDone::Confirm(_) => (
                 Is::PRECONDITION_REQUIRED,
-                "twice",
-                "This has to be touched twice.",
+                "hold",
+                "Press and hold to confirm.",
             ),
-            NotDone::Confirm(_) => (Is::PRECONDITION_REQUIRED, "hold", "This has to be held."),
             NotDone::Stopped => (
                 Is::SERVICE_UNAVAILABLE,
                 "stopped",
-                "What does this isn't there now.",
+                "Action unavailable. Check the connection and installed packages.",
             ),
         };
         Self::new(status, code, say)

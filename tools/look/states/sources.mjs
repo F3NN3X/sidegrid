@@ -91,11 +91,10 @@ const unsure = [{ kind: "screens", id: "mine/hall", title: "Hall" }];
 /** As the settings have it. It is only shown: nothing here asks it. */
 const RUST_PANEL = "http://127.0.0.1:39210";
 const FAR = "http://192.0.2.20:39210";
-const NO_DRIVER =
-  "InfoPanel 2 has no temperature, clock and power of the processor, and no fans of the board: it isn't allowed to read them. Turn on “Read all sensors” in InfoPanel.";
+const NO_DRIVER = "Enable “Read all sensors” in InfoPanel 2 for CPU temperature, speed, power and motherboard fans.";
 const says = (words) => (p) => p.getByText(words);
-const alone = (p) => p.getByRole("region", { name: "Sensors of this PC" });
-const isThere = text("Clear its history");
+const alone = (p) => p.getByRole("region", { name: "Local PC sensors" });
+const isThere = text("Clear history");
 
 const HOOK = "C:/Users/you/AppData/Local/Programs/Sidegrid/sidegrid-hook.exe";
 const OLD_HOOK = "C:/Users/you/AppData/Local/Programs/Old/sidegrid-agent.exe";
@@ -173,8 +172,8 @@ export const states = [
     },
     until: says("Rust Panel 1.2 gives"),
     act: async (p) => {
-      await button(alone(p), "Change where Rust Panel is").click();
-      await button(p.getByRole("form"), "Try").click();
+      await button(alone(p), "Change Rust Panel address").click();
+      await button(p.getByRole("form"), "Test").click();
       await text("Rust Panel 1.2 answers, with 312 readings.")(p).waitFor();
     },
   },
@@ -187,7 +186,7 @@ export const states = [
           "sensor-api": {
             state: "stopped",
             code: "pair",
-            say: "Rust Panel doesn't let this PC in any more. Get a new code there.",
+            say: "Access revoked. Get a new code in Rust Panel.",
           },
         }),
       },
@@ -245,9 +244,9 @@ export const states = [
       "/api/sensor-programs": { programs: [main] },
       "/api/files/settings": { format: 1, pc: { gpu: "Radeon Graphics", adapter: "Old card" } },
     },
-    until: text("Which one Auto means"),
+    until: text("Automatic device selection"),
     act: async (p) => {
-      await text("Which one Auto means")(p).click();
+      await text("Automatic device selection")(p).click();
       await p.getByLabel("Graphics card").waitFor();
     },
   },
@@ -260,7 +259,7 @@ export const states = [
     until: text("Club"),
     act: async (p) => {
       await button(p, "Club").click();
-      await p.getByLabel("An appointment is near, in minutes before it", { exact: true }).waitFor();
+      await p.getByLabel("Upcoming appointment window (minutes)", { exact: true }).waitFor();
     },
   },
   {
@@ -270,7 +269,7 @@ export const states = [
       "/api/values": called,
       "/api/files/settings": { format: 1, sources: { names: { pc: "The tower" }, hidden: ["pc"] } },
     },
-    until: text("Offer its values"),
+    until: text("Show in value picker"),
   },
   {
     // As calm with this many as with a few.
@@ -306,28 +305,28 @@ export const states = [
             ...connections[0],
             state: "wrong",
             away: true,
-            say: "OBS doesn't answer. It may not be running, or its websocket server is off.",
+            say: "Start OBS and enable its WebSocket server.",
           },
           connections[3],
         ],
       },
       "/api/sensor-programs": { programs: [main] },
     },
-    until: text("Gives nothing now"),
+    until: text("No data"),
   },
   {
     name: "source",
     until: text("Clock"),
     act: async (p) => {
       await button(p, "Clock").click();
-      await text("Offer its values")(p).waitFor();
+      await text("Show in value picker")(p).waitFor();
     },
   },
   {
     name: "needs",
     answers: { "/api/connections": { connections } },
     until: text("Work"),
-    act: (p) => p.getByRole("button", { name: /^Needs you/ }).click(),
+    act: (p) => p.getByRole("button", { name: /^Needs attention/ }).click(),
   },
   { name: "empty", until: text("Not connected yet") },
   {
@@ -373,9 +372,9 @@ export const states = [
   {
     name: "agents",
     at: "sources/agents",
-    until: text("Show the lines"),
+    until: text("Preview changes"),
     act: async (p) => {
-      await button(p, "Show the lines").click();
+      await button(p, "Preview changes").click();
       await p.getByRole("article").first().waitFor();
     },
   },
@@ -383,8 +382,8 @@ export const states = [
     name: "agents-from-1x",
     at: "sources/agents",
     answers: agents(false, [claudeFile(), codexFile()]),
-    until: text("InfoPanel Studio hears your agents"),
-    act: (p) => p.getByText("Keep the lines of InfoPanel Studio instead").click(),
+    until: text("InfoPanel Studio receives agent activity"),
+    act: (p) => p.getByText("Keep InfoPanel Studio entries").click(),
   },
   {
     name: "agents-1x-gone",
@@ -402,13 +401,13 @@ export const states = [
         say: "C:\\Users\\you\\.codex\\hooks.json is in two places on this PC at once (a hard link). Changing it here would part them, so it stays as it is. To undo the link, copy the file, delete this one, and give the copy its name. Or take the lines of Sidegrid out in an editor: those with sidegrid-hook.exe in them.",
       }),
     ]),
-    until: text("InfoPanel Studio is gone, but its lines are still there"),
+    until: text("InfoPanel Studio was removed but its entries remain"),
   },
   {
     name: "agents-beside-1x",
     at: "sources/agents",
     answers: agents(true, [claudeFile({ state: "other" }), codexFile({ state: "with" })]),
-    until: text("InfoPanel Studio hears your agents"),
+    until: text("InfoPanel Studio receives agent activity"),
   },
   {
     name: "agents-taken-over",
@@ -425,7 +424,7 @@ export const states = [
     until: text("Going back to InfoPanel Studio"),
     act: async (p) => {
       await p.getByText("Going back to InfoPanel Studio").click();
-      await p.getByText("The file from before").click();
+      await p.getByText("Original file").click();
     },
   },
   {
@@ -491,7 +490,7 @@ export const states = [
     at: "sources/values",
     until: (p) => p.getByRole("table"),
     act: async (p) => {
-      await button(p, "Clear the history").click();
+      await button(p, "Clear all history").click();
       await p.getByRole("dialog").waitFor();
     },
   },
@@ -509,7 +508,7 @@ export const states = [
     act: async (p) => {
       await button(p, "Stream Deck").click();
       await p.getByRole("form", { name: "Stream Deck" }).waitFor();
-      await button(p.getByRole("form", { name: "Sidegrid 1" }), "Forget").click();
+      await button(p.getByRole("form", { name: "Sidegrid 1" }), "Delete deck").click();
     },
   },
   {

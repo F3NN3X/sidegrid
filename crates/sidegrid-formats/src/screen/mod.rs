@@ -130,8 +130,8 @@ impl<'r> Run<'r> {
                 self.sink.error(
                     Rule::Meaning,
                     &join(&at, "cards"),
-                    format!("the cards \"{a}\" and \"{b}\" lie on each other"),
-                    "move one, or switch it off with \"off\": true",
+                    format!("cards \"{a}\" and \"{b}\" overlap"),
+                    "move a card or disable it with \"off\": true",
                 );
             }
         }
@@ -159,7 +159,7 @@ impl<'r> Run<'r> {
                 self.sink.error(
                     Rule::Meaning,
                     &at,
-                    format!("the page \"{id}\" is under itself"),
+                    format!("page \"{id}\" cannot be its own parent"),
                     "remove \"under\", or name another page",
                 );
             } else if let Some(above) = over(under) {
@@ -167,9 +167,9 @@ impl<'r> Run<'r> {
                     Rule::Meaning,
                     &at,
                     format!(
-                        "\"{id}\" is under \"{under}\", and that page is under \"{above}\" itself: there is only one level"
+                        "only one page level is allowed. \"{id}\" is under \"{under}\", which is under \"{above}\""
                     ),
-                    format!("remove \"under\" from one of the two, or put \"{id}\" under a page that is under none"),
+                    format!("remove \"under\" from either page or move \"{id}\" to a top-level page"),
                 );
             }
         }
@@ -215,7 +215,7 @@ impl<'r> Run<'r> {
             self.sink.error(
                 Rule::Meaning,
                 "grid",
-                format!("a cell is {across:.1} × {down:.1} px, and it has to be at least {MIN_CELL} px each way"),
+                format!("cell size is {across:.1} × {down:.1} px. Minimum width and height are {MIN_CELL} px"),
                 "lower \"gap\" or \"pad\", or use fewer columns and rows",
             );
         }
@@ -396,10 +396,10 @@ impl<'r> Run<'r> {
                 Rule::Roles,
                 &join(&join(at, "colors"), &name),
                 format!(
-                    "{} is no colour of {package}/{id}, so the card keeps the theme's",
+                    "unknown colour {} in {package}/{id}. Using the theme colour",
                     own[&name]
                 ),
-                "write it as #rrggbb, or name a role, or a colour the theme has under its own name",
+                "use #rrggbb, a colour role or a named theme colour",
             );
         }
     }
@@ -457,7 +457,7 @@ impl<'r> Run<'r> {
                 Rule::Names,
                 at,
                 "a package cannot use the user's own pictures",
-                "use a file of the screen's own, in files/",
+                "use a file from this screen's files/ folder",
             );
         } else if name.contains("://") {
             match outside::picture(name) {
@@ -485,7 +485,7 @@ impl<'r> Run<'r> {
                     Rule::Names,
                     "",
                     "only the user's own screens can use their own widgets, themes, screens and pictures",
-                    "use parts of Sidegrid or of a package it needs",
+                    "use built-in items or items from a required package",
                 );
             } else if around.needs.is_some_and(|needs| !needs.contains(&id)) {
                 self.sink.error(
@@ -500,9 +500,7 @@ impl<'r> Run<'r> {
                 self.sink.warning(
                     Rule::Names,
                     "",
-                    format!(
-                        "what the screen uses of {id} is not checked: that package was not given"
-                    ),
+                    format!("skipped validation of references to {id}. Package unavailable"),
                     "give its folder with --with",
                 );
             }

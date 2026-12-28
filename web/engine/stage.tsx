@@ -123,7 +123,7 @@ interface Given {
 const NOTHING: Item[] = [];
 const NONE: WireLit[] = [];
 const NO_ASKS: WireLiveAsk[] = [];
-const LOST = "The connection was lost, so this wasn't done.";
+const LOST = "Connection lost. Reconnect and try again.";
 const SILENT: Says & { lit?: WireLit[] } = {};
 const LESS = "(prefers-reduced-motion: reduce)";
 
@@ -178,7 +178,7 @@ export class Stage extends Component<Given, { error?: unknown; of: unknown[] }> 
     if (this.state.error === undefined) return <Whole {...this.props} />;
     return (
       <div className="host" style={{ display: "grid", placeContent: "center" }}>
-        This page can't be drawn.
+        Can't show page. Check the screen in Studio.
       </div>
     );
   }

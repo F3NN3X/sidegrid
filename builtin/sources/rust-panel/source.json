@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Rust Panel",
-  "about": "Where Rust Panel is on another PC, with the key that it gave for a code. Which program the sensors come from is in the settings.",
+  "about": "Remote Rust Panel address and pairing key. Choose the sensor source in Settings.",
   "connection": {
     "title": "Rust Panel",
     "address": "yours",

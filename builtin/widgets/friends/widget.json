@@ -1,12 +1,12 @@
 {
   "format": 1,
   "title": "Friends",
-  "about": "Your Steam friends, with what they play and when they were last online.",
+  "about": "Steam friends, current games and last online times.",
   "icon": "users",
   "size": { "min": { "width": 180, "height": 100 }, "usual": { "width": 380, "height": 240 } },
   "needs": "steam.name",
-  "idle": "Nothing from Steam",
-  "hint": "Sign in to Steam under Data sources, or see there what is wrong",
+  "idle": "Steam data unavailable",
+  "hint": "Sign in to Steam or check the connection in Data sources",
   "alarms": false,
   "settings": [
     {
@@ -16,28 +16,28 @@
       "default": "list",
       "options": [
         { "value": "list", "title": "List" },
-        { "value": "tabs", "title": "List, with keys for who is shown" },
+        { "value": "tabs", "title": "List with filters" },
         { "value": "table", "title": "Table" }
       ]
     },
     {
       "type": "switch",
       "id": "badges",
-      "title": "First letters of the name",
+      "title": "Initials",
       "if": { "value": "set.view", "not": "table" },
       "default": false
     },
     {
       "type": "switch",
       "id": "playing",
-      "title": "Only who is playing",
+      "title": "In game only",
       "if": { "value": "set.view", "not": "tabs" },
       "default": false
     },
     {
       "type": "switch",
       "id": "online",
-      "title": "Only who is online",
+      "title": "Online only",
       "if": { "all": ["!set.playing", { "value": "set.view", "not": "tabs" }] },
       "default": false
     },
@@ -48,18 +48,18 @@
       "if": { "any": [{ "value": "set.view", "is": "tabs" }, { "all": ["!set.playing", "!set.online"] }] },
       "default": true
     },
-    { "type": "switch", "id": "counts", "title": "How many there are", "default": false },
+    { "type": "switch", "id": "counts", "title": "Friend count", "default": false },
     {
       "type": "choice",
       "id": "order",
-      "title": "Order",
+      "title": "Sort by",
       "default": "",
-      "options": [{ "value": "", "title": "Who is playing first" }, { "value": "item.name", "title": "By name" }]
+      "options": [{ "value": "", "title": "In game first" }, { "value": "item.name", "title": "By name" }]
     }
   ],
   "presets": [
     { "id": "table", "title": "Table", "settings": { "view": "table" } },
-    { "id": "tabs", "title": "Keys for all, online and playing", "settings": { "view": "tabs", "badges": true } }
+    { "id": "tabs", "title": "Filters for all, online and in game", "settings": { "view": "tabs", "badges": true } }
   ],
   "pick": [
     { "if": { "value": "set.view", "is": "table" }, "use": "table" },
@@ -89,7 +89,7 @@
         },
         "sort": "set.order",
         "grow": 1,
-        "empty": "Nobody to show now",
+        "empty": "No matching friends",
         "if": { "value": "steam.total", "above": -1 },
         "as": {
           "row": [
@@ -141,7 +141,7 @@
         "col": [
           { "text": "No friends to show", "size": "M", "lines": 2, "align": "center" },
           {
-            "text": "Steam tells them when everybody may see your friends list",
+            "text": "Check who can see your Steam friends list",
             "style": "label",
             "lines": 3,
             "align": "center",
@@ -207,7 +207,7 @@
           },
           "sort": "set.order",
           "grow": 1,
-          "empty": "Nobody to show now",
+          "empty": "No matching friends",
           "if": { "value": "steam.total", "above": -1 },
           "as": {
             "row": [
@@ -259,7 +259,7 @@
           "col": [
             { "text": "No friends to show", "size": "M", "lines": 2, "align": "center" },
             {
-              "text": "Steam tells them when everybody may see your friends list",
+              "text": "Check who can see your Steam friends list",
               "style": "label",
               "lines": 3,
               "align": "center",
@@ -293,7 +293,7 @@
           },
           "sort": "set.order",
           "grow": 1,
-          "empty": "Nobody to show now",
+          "empty": "No matching friends",
           "if": { "value": "steam.total", "above": -1 },
           "columns": [
             {
@@ -340,7 +340,7 @@
           "col": [
             { "text": "No friends to show", "size": "M", "lines": 2, "align": "center" },
             {
-              "text": "Steam tells them when everybody may see your friends list",
+              "text": "Check who can see your Steam friends list",
               "style": "label",
               "lines": 3,
               "align": "center",

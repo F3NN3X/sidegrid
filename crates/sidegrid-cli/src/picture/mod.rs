@@ -107,9 +107,8 @@ impl Made {
                     self.findings.extend(report::findings(job, &told));
                 }
                 Drawn::Hung(at) => {
-                    let problem =
-                        format!("it never came to an end and was stopped. It hung at: {at}");
-                    let fix = "make it simpler: something in it is too much to draw";
+                    let problem = format!("Preview timed out at {at}.");
+                    let fix = "simplify the drawing and retry";
                     self.findings.push(report::without(job, &problem, fix));
                 }
                 Drawn::Failed(why) => {
@@ -125,7 +124,7 @@ impl Made {
     fn is_there(&self) -> Result<(), String> {
         if self.files.is_empty() && self.failed.len() == self.findings.len() {
             let why = self.failed.first().map_or("", String::as_str);
-            return Err(format!("Edge draws nothing here: {why}"));
+            return Err(format!("Edge couldn't render the preview. {why}"));
         }
         Ok(())
     }
@@ -143,7 +142,7 @@ fn chosen(package: &Package, only: Option<&str>) -> Result<Vec<(Kind, String)>, 
     if found.is_empty() {
         let places: Vec<_> = all.iter().map(place).collect();
         return Err(format!(
-            "there is no {only} in it. It has: {}",
+            "No {only} found. Available items: {}",
             places.join(", ")
         ));
     }
@@ -162,7 +161,7 @@ pub fn picture(
     let package = Package::read(root, id, beside);
     let wanted = chosen(&package, only)?;
     if wanted.is_empty() {
-        return Err("there is no theme, widget or screen in it to draw".to_string());
+        return Err("Choose a package containing a theme, widget or screen.".to_string());
     }
     let (page, edge) = begin()?;
     let place = Place::take(out)?;
@@ -271,9 +270,7 @@ fn widgets(package: &Package, only: Option<&str>) -> Result<Vec<String>, String>
         .filter_map(|(kind, name)| (kind == Kind::Widget).then_some(name))
         .collect();
     if wanted.is_empty() {
-        return Err(
-            "--in and --sweep are for widgets, and there is none in it to draw".to_string(),
-        );
+        return Err("Use --in and --sweep with a package that contains a widget.".to_string());
     }
     Ok(wanted)
 }

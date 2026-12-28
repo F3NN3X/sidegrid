@@ -38,8 +38,8 @@ const WAKING: Duration = Duration::from_secs(20);
 /// What is published of each host.
 const FIELDS: [&str; 6] = ["name", "ms", "mean", "jitter", "lost", "state"];
 
-const NO_HOST: &str = "This is not the name or the address of a host.";
-const TOO_MANY: &str = "Only the first eight hosts are tried.";
+const NO_HOST: &str = "Enter a valid hostname or IP address.";
+const TOO_MANY: &str = "Only the first eight hosts are checked.";
 const BUSY: &str = "Too many tries in a minute. Try again later.";
 
 pub struct Ping<W: Ways = Windows>(Arc<W>);
@@ -127,8 +127,8 @@ fn word(said: Said) -> &'static str {
 fn say(said: Said) -> &'static str {
     match said {
         Said::Answer(_) => "",
-        Said::Nothing => "It doesn't answer on this port. It may be off, or nothing listens there.",
-        Said::NoName => "There is no host by this name.",
+        Said::Nothing => "No response. Check that the host is on and the port is open.",
+        Said::NoName => "Host not found. Check the name.",
         Said::Unknown => "This name couldn't be looked up.",
         Said::NoNetwork => "This PC has no working network right now.",
     }

@@ -21,12 +21,12 @@ interface Props {
 const GROUPS = [
   { title: "Yours", has: (name: string) => name.startsWith("mine/") },
   { title: "From packages", has: (name: string) => /^[^/]+\./.test(name) },
-  { title: "Of Sidegrid", has: (name: string) => name.startsWith("sidegrid/") },
+  { title: "Built-in", has: (name: string) => name.startsWith("sidegrid/") },
 ];
 
 function Broken({ name }: { name: string }) {
   const mistake = useMistake(name);
-  const more = mistake ? `Its file has a mistake: ${mistake}.` : "Another program has its file.";
+  const more = mistake ? `File error. ${mistake}.` : "File in use. Close it in the other app and try again.";
   return <p>{`${name.slice(name.indexOf("/") + 1)} can't be used now. ${more}`}</p>;
 }
 

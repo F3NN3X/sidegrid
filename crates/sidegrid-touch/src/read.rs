@@ -9,10 +9,10 @@ use touch_core::hid::{self, Kind, ReportDescriptor};
 use touch_core::touch::Layout;
 use touch_core::{CalPoint, GestureConfig, Output, PanelConfig, Pipeline, PointerKind, Rotation};
 
-pub(crate) const NONE: &str = "What is plugged in there doesn't say that it is a touchscreen.";
-const POINTS: &str = "The four points it was set right with don't fit. Set them again.";
-const NOISE: &str = "The touchscreen sends nothing that can be read.";
-const FAILED: &str = "Reading the touchscreen failed. It is tried again in a minute.";
+pub(crate) const NONE: &str = "Device not recognised as a touchscreen. Check the USB device.";
+const POINTS: &str = "Calibration points don't match. Repeat four-point calibration.";
+const NOISE: &str = "Unreadable touchscreen data. Check the driver.";
+const FAILED: &str = "Couldn't read touch input. Retrying in one minute.";
 
 /// The longest it waits for a report, and so the longest until it hears that it is to end.
 const WAIT: Duration = Duration::from_millis(100);

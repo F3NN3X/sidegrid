@@ -126,7 +126,7 @@ const at = (name, more) => ({
   ...more,
 });
 const one = (name, id, more) =>
-  at(name, { at: `rules/alerts/${id}`, until: (p) => p.getByText("How it looks", { exact: true }), ...more });
+  at(name, { at: `rules/alerts/${id}`, until: (p) => p.getByText("Appearance", { exact: true }), ...more });
 /** It is where it can be seen, and what is in it was drawn. */
 const unfold = (title) => async (p) => {
   await p.getByText(title, { exact: true }).click();
@@ -146,7 +146,7 @@ export const states = [
   }),
   at("broken", {
     answers: { "/api/files/alerts": { refuses: { code: "broken", say: "The file of the alerts can't be read." } } },
-    until: (p) => p.getByText("can't be opened"),
+    until: (p) => p.getByText("Can't open alerts"),
   }),
   at("new", { ...none, act: begin }),
   at("new-value", {
@@ -154,16 +154,16 @@ export const states = [
     async act(p) {
       await begin(p);
       await button(p, "Choose a value").click();
-      await p.getByRole("combobox", { name: "Search the values" }).fill("graphics card temp");
+      await p.getByRole("combobox", { name: "Search values" }).fill("graphics card temp");
       await p.keyboard.press("Enter");
-      await button(p, "Until it is under another number").click();
+      await button(p, "Clear below").click();
     },
   }),
   at("new-notice", {
     ...none,
     async act(p) {
       await begin(p);
-      await p.getByRole("button", { name: /^A notification of Windows/ }).click();
+      await p.getByRole("button", { name: /^Windows notification/ }).click();
     },
   }),
   one("one", "hot", { act: (p) => p.getByText("2 times").waitFor() }),
@@ -176,7 +176,7 @@ export const states = [
     },
     act: (p) => p.getByText("2 times").waitFor(),
   }),
-  one("one-look", "hot", { act: unfold("How it looks") }),
+  one("one-look", "hot", { act: unfold("Appearance") }),
   one("one-more", "all", { act: unfold("More") }),
   one("one-notice", "mail", { answers: { ...answers(usual), ...displays, ...allowed } }),
   one("one-notice-every", "mail", {
@@ -185,7 +185,7 @@ export const states = [
   one("odd", "newer", { answers: { ...answers(odd), ...displays } }),
   one("odd-gone", "gone", { answers: { ...answers(odd), ...displays } }),
   one("odd-no-history", "agents", { answers: { ...answers(odd), ...displays } }),
-  at("all-look", { act: unfold("How alerts look") }),
+  at("all-look", { act: unfold("Alert appearance") }),
   at("all-quiet", {
     answers: { ...answers(usual, {}, { quiet: { from: "22:00", to: "07:00" } }), ...displays },
     act: unfold("Quiet hours"),

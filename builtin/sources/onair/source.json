@@ -2,7 +2,7 @@
   "format": 1,
   "keep": 12,
   "title": "On air",
-  "about": "OBS or Meld Studio, whichever is on air, else the one that records, else the one that is connected.",
+  "about": "Uses the live app first, then the recording app, then the connected app (OBS or Meld Studio).",
   "values": {
     "onair.auto.program": {
       "label": "Program",
@@ -47,7 +47,7 @@
       "type": "time"
     },
     "onair.auto.bitrate": {
-      "label": "Stream speed",
+      "label": "Stream bitrate",
       "unit": "bit/s",
       "min": 0,
       "max": "auto",
@@ -58,7 +58,7 @@
       "unit": "fps"
     },
     "onair.auto.dropped": {
-      "label": "Frames lost",
+      "label": "Dropped frames",
       "unit": "%",
       "min": 0,
       "max": 100,
@@ -121,7 +121,7 @@
       }
     },
     "onair.obs.connected": {
-      "label": "Is running in OBS",
+      "label": "OBS running",
       "type": "bool"
     },
     "onair.obs.streaming": {
@@ -155,7 +155,7 @@
       "type": "time"
     },
     "onair.obs.bitrate": {
-      "label": "Stream speed in OBS",
+      "label": "OBS bitrate",
       "unit": "bit/s",
       "min": 0,
       "max": "auto",
@@ -166,7 +166,7 @@
       "unit": "fps"
     },
     "onair.obs.dropped": {
-      "label": "Frames lost in OBS",
+      "label": "OBS dropped frames",
       "unit": "%",
       "min": 0,
       "max": 100,
@@ -229,7 +229,7 @@
       }
     },
     "onair.meld.connected": {
-      "label": "Is running in Meld Studio",
+      "label": "Meld Studio running",
       "type": "bool"
     },
     "onair.meld.streaming": {
@@ -263,7 +263,7 @@
       "type": "time"
     },
     "onair.meld.bitrate": {
-      "label": "Stream speed in Meld Studio",
+      "label": "Meld Studio bitrate",
       "unit": "bit/s",
       "min": 0,
       "max": "auto",
@@ -274,7 +274,7 @@
       "unit": "fps"
     },
     "onair.meld.dropped": {
-      "label": "Frames lost in Meld Studio",
+      "label": "Meld Studio dropped frames",
       "unit": "%",
       "min": 0,
       "max": 100,
@@ -372,7 +372,7 @@
       }
     },
     "onair.pause": {
-      "title": "Pause or go on recording",
+      "title": "Pause or resume recording",
       "with": {
         "program": {
           "type": "text",

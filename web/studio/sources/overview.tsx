@@ -61,9 +61,9 @@ function useAway(): ReadonlySet<string> {
 
 type Filter = "all" | Exclude<Group, "quiet">;
 const GROUPS: readonly { value: Group; title: string; lead?: string }[] = [
-  { value: "needs", title: "Needs you" },
+  { value: "needs", title: "Needs attention" },
   { value: "connected", title: "Connected" },
-  { value: "quiet", title: "Gives nothing now" },
+  { value: "quiet", title: "No data" },
   {
     value: "free",
     title: "Not connected yet",
@@ -147,14 +147,14 @@ export function Overview({ list, known, said, chosen, onChoose, onSensors }: Pro
       {known.note && <Note kind="alert">{known.note}</Note>}
       {said && <Note kind="alert">{said}</Note>}
       <div className={part.tools}>
-        <Search label="Search the sources" placeholder="Search by name" value={typed} onValue={setTyped} />
+        <Search label="Search sources" placeholder="Search by name" value={typed} onValue={setTyped} />
         <Chips<Filter>
-          label="Which are shown"
+          label="Filter"
           value={filter}
           onValue={setFilter}
           options={[
             { value: "all", title: "All", count: cards.length + Number(ofSensors !== undefined) },
-            { value: "needs", title: "Needs you", count: countOf("needs") },
+            { value: "needs", title: "Needs attention", count: countOf("needs") },
             { value: "connected", title: "Connected", count: countOf("connected") },
             { value: "free", title: "Not connected", count: countOf("free") },
           ]}
@@ -171,12 +171,12 @@ export function Overview({ list, known, said, chosen, onChoose, onSensors }: Pro
       {hasSensorsShown && states[SENSORS]?.state === "ok" && <WhichAuto />}
       {isEmpty &&
         (typed ? (
-          <Empty icon="search" title="Nothing is called that">
-            <p>A server or a service that isn't here can come with a plugin, in Marketplace.</p>
+          <Empty icon="search" title="No matches">
+            <p>Find more data source packages in Marketplace.</p>
             <Button onClick={() => setTyped("")}>Show all</Button>
           </Empty>
         ) : (
-          <Empty icon="check" title={filter === "needs" ? "Nothing needs you now" : "There is none of these"}>
+          <Empty icon="check" title={filter === "needs" ? "No issues found" : "No matching sources"}>
             <Button onClick={() => setFilter("all")}>Show all</Button>
           </Empty>
         ))}

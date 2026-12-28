@@ -48,7 +48,7 @@ function things(shortcuts: () => void): Thing[] {
     action("New widget", () => go("builder", "new")),
     action("Open a file…", chooseFile),
     ...offersNow().map(({ title, run }) => action(title, run)),
-    ...(isEditor ? [] : [action("Go through the first start again", () => go("first-run"))]),
+    ...(isEditor ? [] : [action("Restart setup", () => go("first-run"))]),
     action("Keyboard shortcuts", shortcuts),
   ];
 }
@@ -90,7 +90,7 @@ function connectionsOf(around: Around, kinds: readonly WireConnectionKind[]): Th
       kind: "Connection" as const,
       title: one.name,
       about: kind?.title,
-      more: `connect ${kind?.title ?? ""}`,
+      more: `connect pair add account ${kind?.title ?? ""}`,
       run: () => go("sources", "connections", "open", one.id),
     };
   });

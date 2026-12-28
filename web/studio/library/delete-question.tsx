@@ -30,22 +30,21 @@ export function DeleteQuestion({ files, unsure, isAgain, isBusy, onYes, onNo }: 
       onClose={onNo}
       foot={
         <>
-          <Button onClick={onNo}>Keep</Button>
+          <Button onClick={onNo}>Cancel</Button>
           <Button kind="bad" disabled={isBusy} onClick={onYes}>
             Delete
           </Button>
         </>
       }
     >
-      {isAgain && <Note kind="alert">What uses it has changed in the meantime. This is how it is now.</Note>}
+      {isAgain && <Note kind="alert">Usage changed. Review the updated list before deleting.</Note>}
       {used.length > 0 && (
         <p>
-          {used.length === 1 ? "It is used here." : "They are used here."}{" "}
           {fonts === used.length
-            ? "The text there is drawn in the theme's own font until you choose another."
+            ? "Text will use the theme font until you choose another."
             : fonts > 0
-              ? "Places with one of the fonts are drawn in the theme's own, and the others stay empty, until you choose something else for them."
-              : "Those places stay empty until you choose something else for them."}
+              ? "Deleted fonts revert to the theme font. Other missing assets leave blank spaces until replaced."
+              : "These areas will stay blank until you choose replacements."}
         </p>
       )}
       {used.map((file) => (

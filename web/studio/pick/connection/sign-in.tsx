@@ -20,7 +20,7 @@ export async function signIn(id: string | undefined, body: WireTypedConnection):
     if (!begun.ok) return { id: own, said: await whyNot(begun) };
     return { id: own, toDo: (await begun.json()) as WireSignIn };
   } catch {
-    return { id: own, said: "The server doesn't answer." };
+    return { id: own, said: "Server not responding. Check that Sidegrid is running." };
   }
 }
 

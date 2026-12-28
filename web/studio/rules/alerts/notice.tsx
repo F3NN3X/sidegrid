@@ -68,7 +68,7 @@ export function Access() {
   const live = theLive();
   const state = useSyncExternalStore(live.onStates, () => live.sources().notices);
   return state?.state === "stopped" ? (
-    <Note kind="alert">{state.say ?? "Windows' notifications can't be read."}</Note>
+    <Note kind="alert">{state.say ?? "Can't read Windows notifications. Check Windows permissions."}</Note>
   ) : null;
 }
 
@@ -78,8 +78,8 @@ function Every({ every, setEvery, isThere }: Pick<ReturnType<typeof useAllowed>,
     return (
       <div className={styles.every}>
         <span>
-          <b>Every program</b>
-          <small>Sidegrid reads the notifications of all of them, those you install later too.</small>
+          <b>All programs</b>
+          <small>Includes notifications from programs you install later.</small>
         </span>
         <Button onClick={() => setEvery(false)}>Only those I allow</Button>
       </div>
@@ -87,14 +87,11 @@ function Every({ every, setEvery, isThere }: Pick<ReturnType<typeof useAllowed>,
   return (
     <div className={styles.every}>
       <span>
-        <b>Every program</b>
-        <small>
-          Then what any program says in a notification can be read on your displays, such as private messages and codes
-          to sign in.
-        </small>
+        <b>All programs</b>
+        <small>Anyone who sees a display could read private messages and sign-in codes.</small>
       </span>
-      <Hold onHeld={() => setEvery(true)} disabled={!isThere} again="Press again to allow every program">
-        Hold to allow
+      <Hold onHeld={() => setEvery(true)} disabled={!isThere} again="Press again to allow all programs">
+        Hold to allow all
       </Hold>
     </div>
   );
@@ -164,16 +161,13 @@ export function Programs({ alert, waiting, onChange }: ProgramsProps) {
   return (
     <div className={styles.programs}>
       {apps.length === 0 && !saved.every && (
-        <Note>
-          Sidegrid reads no notification of Windows' until you say of which programs. What such a notification says can
-          then be read on your displays.
-        </Note>
+        <Note>Choose which apps can share Windows notifications. Their messages may appear on displays.</Note>
       )}
       {(saved.apps.length > 0 || saved.every) && <Access />}
       {notice && (
         <div>
           <Segments
-            label="Which programs"
+            label="Programs"
             options={[
               {
                 value: "these",
@@ -187,7 +181,7 @@ export function Programs({ alert, waiting, onChange }: ProgramsProps) {
           />
         </div>
       )}
-      {isAny && !saved.every && <small>Also those you allow later, for another alert too.</small>}
+      {isAny && !saved.every && <small>Includes apps approved later for other alerts.</small>}
       {apps.length + more.length > 0 && (
         <ul aria-label="Programs">
           {[...apps, ...more].map((name) => (
@@ -203,20 +197,26 @@ export function Programs({ alert, waiting, onChange }: ProgramsProps) {
               ) : (
                 <span>{name}</span>
               )}
-              {has(waits, name) && notice && isFor(notice, name) && <small>Read once you add the alert</small>}
+              {has(waits, name) && notice && isFor(notice, name) && (
+                <small>Starts reading when you add the alert</small>
+              )}
               {has(apps, name) || saved.every ? (
                 has(apps, name) && (
                   <Button
                     kind="bare"
                     icon="close"
-                    tip={`Read nothing of ${name} any more, for no alert`}
+                    tip={`Stop reading ${name} notifications for all alerts`}
                     onClick={() => forbid(name)}
                   />
                 )
               ) : (
                 <>
                   <small>Not read</small>
-                  <Button aria-label={`Let Sidegrid read ${name}`} disabled={!isThere} onClick={() => allow(name)}>
+                  <Button
+                    aria-label={`Allow notifications from ${name}`}
+                    disabled={!isThere}
+                    onClick={() => allow(name)}
+                  >
                     Allow
                   </Button>
                 </>
@@ -228,9 +228,9 @@ export function Programs({ alert, waiting, onChange }: ProgramsProps) {
       {(notice || !saved.every) && (
         <form onSubmit={add}>
           <Field
-            label={!saved.every ? "Another program" : isAny ? "A program to leave out" : "A program to choose"}
+            label={!saved.every ? "Another program" : isAny ? "Exclude program" : "Select program"}
             hint={[
-              "Its name as it stands over its notifications in Windows.",
+              "Enter the name shown above Windows notifications.",
               ...(others.length > 0 && !saved.every
                 ? [
                     `${listed.format(others)} ${others.length > 1 ? "show" : "shows"} every allowed program, so this one too.`,
@@ -246,7 +246,7 @@ export function Programs({ alert, waiting, onChange }: ProgramsProps) {
               onChange={({ target }) => setTyped(target.value)}
             />
             <Button type="submit" disabled={typed.trim() === ""}>
-              {!saved.every ? "Allow" : isAny ? "Leave out" : "Choose"}
+              {!saved.every ? "Allow" : isAny ? "Exclude" : "Choose"}
             </Button>
           </Field>
           <datalist id={known}>
@@ -270,11 +270,11 @@ interface FieldsProps extends Pick<ProgramsProps, "waiting"> {
 /** Which notifications it is about. */
 export function NoticeFields({ alert, waiting, onChange }: FieldsProps) {
   return (
-    <div className={alerts.fields} data-help="alerts/a-notification-of-windows">
-      <Line isTall label="Warn me of a notification of">
+    <div className={alerts.fields} data-help="alerts/windows-notifications">
+      <Line isTall label="Notifications from">
         <Programs {...{ alert, waiting, onChange }} />
       </Line>
-      <Line isTall label="Only when it says" hint="A word in its title or its text. Left empty: any.">
+      <Line isTall label="Contains" hint="Match title or message. Leave blank to match any text.">
         <Text
           value={alert.notice?.has ?? ""}
           maxLength={120}

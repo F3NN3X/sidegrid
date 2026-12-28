@@ -37,7 +37,7 @@ export function HistoryTab() {
   const shown = all?.filter((row) => (tries || !row.test) && (how === "all" || row.severity === how)) ?? [];
   const isThere = new Set(doc?.alerts.map(({ id }) => id));
   const save = () => {
-    const head = ["Alert", "How serious", "What it said", "Began", "Ended", "Seen", "How it ended", "Try-out"];
+    const head = ["Alert", "Severity", "Message", "Began", "Ended", "Seen", "End reason", "Test"];
     const stamp = (at: number | undefined) => (at === undefined ? "" : stampOf(at));
     const rows = shown.map((row) => [
       row.title,
@@ -60,7 +60,7 @@ export function HistoryTab() {
         <span className={styles.space} />
         <Button
           icon="download"
-          tip="The file has all that these alerts said, also what a notification said"
+          tip="The CSV includes alert messages and notification text. Check for private information before sharing."
           disabled={shown.length === 0}
           onClick={save}
         >
@@ -69,30 +69,30 @@ export function HistoryTab() {
       </Top>
       <Layout list={<Tabs on="history" />}>
         {said === "gone" ? (
-          <Empty icon="alert" title="The server doesn't answer">
-            <p>It is asked again and again.</p>
+          <Empty icon="alert" title="Server not responding">
+            <p>Retrying automatically.</p>
           </Empty>
         ) : !all ? (
           <Waiting />
         ) : all.length === 0 ? (
-          <Empty icon="clock" title="No alert has come yet">
-            <p>Each one that comes stands here, with how it ended.</p>
-            <Button onClick={() => go("rules", "alerts")}>To the alerts</Button>
+          <Empty icon="clock" title="No alerts yet">
+            <p>Alerts and how they ended will appear here.</p>
+            <Button onClick={() => go("rules", "alerts")}>View alerts</Button>
           </Empty>
         ) : (
           <div className={styles.middle} data-help="alerts/what-there-was">
             <header>
               <h2>History</h2>
-              <p>The last 200 alerts that came, the newest first.</p>
+              <p>Last 200 alerts, newest first.</p>
             </header>
             <div className={styles.filters}>
-              <Segments label="How serious" options={HOW} value={how} onValue={setHow} />
-              <Field label="With try-outs" across>
+              <Segments label="Severity" options={HOW} value={how} onValue={setHow} />
+              <Field label="Include tests" across>
                 <Switch checked={tries} onChange={({ target }) => setTries(target.checked)} />
               </Field>
             </div>
             {shown.length === 0 ? (
-              <p className={styles.dim}>None of these.</p>
+              <p className={styles.dim}>No matching alerts.</p>
             ) : (
               <ul className={styles.list} aria-label="History">
                 {shown.map((row) => (
@@ -120,7 +120,7 @@ interface RowProps {
 function Row({ row, isThere, words, timeOf }: RowProps) {
   const { alert, title, severity, text, started, test } = row;
   const said = words(text);
-  const how = [endedOf(row, timeOf), test && "A try-out"].filter(Boolean).join(" · ");
+  const how = [endedOf(row, timeOf), test && "Test alert"].filter(Boolean).join(" · ");
   const inside = (
     <>
       <Dot state={colorOf(severity)} />

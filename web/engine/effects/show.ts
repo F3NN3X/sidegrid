@@ -330,7 +330,7 @@ export class Show {
     if (!judged) return;
     if (!judged.isOver) this.#pace.well(at);
     else if (!this.#pace.slower(at) && judged.isOwn && judged.most)
-      this.#stop(judged.most, "the effects take too much time, and it the most", "rests");
+      this.#stop(judged.most, "it used the most time when effects exceeded their limit", "rests");
   }
 
   #stop(one: Running, why: string, is: "stopped" | "rests" = "stopped") {
@@ -357,4 +357,4 @@ export class Show {
     return this.#images.get(name);
   };
 }
-const FLASHES = "it flashes more than people can bear";
+const FLASHES = "it exceeded the flashing limit";

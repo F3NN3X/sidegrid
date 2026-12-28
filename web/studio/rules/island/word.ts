@@ -49,11 +49,11 @@ function onDisplay(rule: IslandRule, { id, island: now }: WireRulesDisplay, not:
   if (own.done) return { color: "none", words: `Still true, and was shown for its ${rule.seconds} seconds${last}` };
   if (around.without.includes(id)) return but("the island is switched off for this display");
   if (!now.on) return but("the page there has no island");
-  if (now.hidden) return but("somebody has hidden the island there");
+  if (now.hidden) return but("the island is hidden on this display");
   if (own.at !== undefined && own.at > Date.now()) return but(`not for ${rule.for ?? 0} seconds yet`);
-  if (shows?.from === "alert") return but("an alert comes first");
+  if (shows?.from === "alert") return but("an alert has priority");
   const first = (island.rules ?? []).findIndex(({ id }) => id === shows?.id);
-  return first < 0 ? but("it isn't there yet") : but(`rule ${first + 1} comes first`);
+  return first < 0 ? but("it isn't there yet") : but(`rule ${first + 1} has priority`);
 }
 
 /** Undefined: nobody has said yet. */
@@ -65,13 +65,13 @@ export function wordOf(rule: IslandRule, around: Around): Word | undefined {
   if (!stands) return undefined;
   const said = stands.island.find((one) => one.rule.id === rule.id);
   if (!said || !same(said.rule, rule))
-    return is === "saved" || is === "saving" ? undefined : one("warn", "Not on the displays yet");
-  if (said.never === "page") return one("warn", "Never true: it asks for something that only a widget knows");
-  if (said.never) return one("warn", "Never true: Sidegrid can't read it. It can be of another version");
+    return is === "saved" || is === "saving" ? undefined : one("warn", "Waiting for displays");
+  if (said.never === "page") return one("warn", "This condition needs widget-only data. Choose another value.");
+  if (said.never) return one("warn", "Unsupported condition. Check for updates.");
   const lacking = said.lacks?.find((value) => !OFTEN_EMPTY.includes(value) || !isRead(value));
   const lacks = lacking === undefined || said.holds ? undefined : true;
   const not = lacks
-    ? `Not true now: nobody says what “${nameOf(lacking as string)}” is`
+    ? `No data for “${nameOf(lacking as string)}”. Check Data sources`
     : isMoment(rule)
       ? "Waits until it changes"
       : "Not true now";

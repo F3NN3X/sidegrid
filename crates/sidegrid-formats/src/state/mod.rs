@@ -56,7 +56,7 @@ pub fn check_state(root: &Path) -> Report {
                 sink.error(
                     Rule::Inside,
                     "",
-                    "the file is a link, and it is not read",
+                    "link skipped. Use a regular file",
                     "put the real file here",
                 );
             }
@@ -163,7 +163,7 @@ fn repeats(noun: &str, list: &[(String, String)], sink: &mut Sink) {
                 Rule::Meaning,
                 at,
                 format!("\"{word}\" is in the {noun} twice, first at {first}"),
-                "take one of them out",
+                "remove the duplicate",
             );
         }
     }

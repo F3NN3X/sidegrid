@@ -13,7 +13,7 @@ export interface Size {
 }
 const USUAL: Size[] = [
   { title: "Full HD", width: 1920, height: 1080 },
-  { title: "Upright", width: 1080, height: 1920 },
+  { title: "Portrait", width: 1080, height: 1920 },
   { title: "Wide", width: 1920, height: 480 },
 ];
 /** One that is typed. */
@@ -112,7 +112,7 @@ export function Sizes({ legend, sizes, value, onValue, own, onOwn }: Props) {
               <Shape {...own} />
             </span>
             <span className={styles.words}>
-              <b>Another size</b>
+              <b>Custom size</b>
               <small>A tablet, or a panel</small>
             </span>
           </label>

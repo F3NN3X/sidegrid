@@ -63,10 +63,10 @@ function Beside(props: {
         <Group>
           <Buttons>
             {source && <ToValues of={source.id} count={count} />}
-            {kind.decks && <Button onClick={() => go("sources", "decks")}>Show its decks</Button>}
+            {kind.decks && <Button onClick={() => go("sources", "decks")}>View decks</Button>}
             {!kind.one && (
-              <Button icon="plus" aria-label={`Another ${kind.title}`} onClick={onAnother}>
-                Another one
+              <Button icon="plus" aria-label={`Add another ${kind.title}`} onClick={onAnother}>
+                Add another
               </Button>
             )}
           </Buttons>

@@ -1,12 +1,12 @@
 {
   "format": 1,
   "title": "GPU",
-  "about": "How busy the graphics card is, with its memory, temperatures, power, speed and fan. As figures or as rings.",
+  "about": "GPU load, memory, temperatures, power, speed and fan readings.",
   "icon": "gpu",
   "size": { "min": { "width": 220, "height": 130 }, "usual": { "width": 440, "height": 300 } },
   "needs": { "all": ["gpus", "gpu.id"] },
   "idle": "No graphics card readings",
-  "hint": "Needs a program that reads the sensors: Rust Panel or InfoPanel 2",
+  "hint": "Start Rust Panel or connect InfoPanel 2 for sensor readings",
   "settings": [
     {
       "type": "choice",
@@ -19,7 +19,7 @@
       "type": "choice",
       "id": "device",
       "title": "Graphics card",
-      "hint": "Auto is the one that does the work.",
+      "hint": "Auto selects the busiest graphics card.",
       "from": "gpus",
       "auto": "gpu.id",
       "default": "auto"
@@ -55,7 +55,7 @@
     {
       "type": "number",
       "id": "warm",
-      "title": "Temperature is a warning from",
+      "title": "Warning temperature",
       "min": 0,
       "max": 150,
       "default": 75,
@@ -65,7 +65,7 @@
     {
       "type": "number",
       "id": "hot",
-      "title": "Temperature is danger from",
+      "title": "Danger temperature",
       "min": 0,
       "max": 150,
       "default": 88,
@@ -158,10 +158,10 @@
               },
               {
                 "stat": "gpus.{set.device}.power-share",
-                "label": "Of power limit",
+                "label": "Power limit usage",
                 "if": { "value": "gpus.{set.device}.power-share", "above": -1 },
                 "id": "gpu-limit",
-                "optional": "Of power limit",
+                "optional": "Power limit usage",
                 "drop": 12
               }
             ],

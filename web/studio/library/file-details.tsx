@@ -71,7 +71,7 @@ export function FileDetails({ files, same, isBusy, onChoose, onDelete }: Props) 
         {file.uses.length > 0 ? <Uses uses={file.uses} open /> : <p className={styles.facts}>Nothing uses it.</p>}
       </Group>
       {same.length > 0 && (
-        <Group title="The same file">
+        <Group title="Duplicate file">
           <p className={styles.facts}>{count(same.length, "other file")} with the very same content.</p>
           <Buttons>
             {same.map(({ name }) => (

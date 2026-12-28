@@ -87,7 +87,7 @@ pub fn why_not(bytes: &[u8]) -> String {
         _ if is(b"wOFF") => "a font in an old format. Save it as WOFF2, TTF or OTF",
         _ if is(b"ttcf") => "a collection of fonts. Save each as a TTF of its own",
         _ => {
-            return "This is nothing the library can have: a picture is PNG, JPEG, WebP or SVG, a video MP4 or WebM, and a font WOFF2, TTF or OTF.".into();
+            return "Choose PNG, JPEG, WebP or SVG for images, MP4 or WebM for video, or WOFF2, TTF or OTF for fonts.".into();
         }
     };
     format!("This is {what}.")

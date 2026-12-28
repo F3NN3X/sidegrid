@@ -73,7 +73,7 @@ function checkAttribute(node: Element, name: string, value: string, palette: Pal
     // An icon is in the colour of the text beside it, whatever its file says: the checker writes it so, and lets no other drawing have it.
     if (value === "currentColor") return;
     const color = paint(value, "own", palette);
-    if (!color) throw new Refused(`${value.slice(0, 40)} is no colour`);
+    if (!color) throw new Refused(`invalid colour ${value.slice(0, 40)}`);
     node.setAttribute(name, color);
   } else if (REFERS.has(name) || /url|[:;]|\/\//i.test(value))
     throw new Refused(`it has ${name}="${value.slice(0, 40)}"`);

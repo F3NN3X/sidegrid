@@ -55,16 +55,16 @@ const pick = async (p, what, name) => {
   await p.getByRole("menuitemradio", { name }).click();
   await settle(p);
 };
-const VALUES = "Try it with other values";
-const SIZE = "Look at it in another size";
+const VALUES = "Preview with other data";
+const SIZE = "Preview another size";
 const asked = (name) => async (p) => {
   await pick(p, SIZE, name);
-  await button(p, "Arrange for this size…").click();
+  await button(p, "Create copy at this size…").click();
   await p.waitForTimeout(3000);
 };
 const typed = async (p, width, height) => {
   await button(p, SIZE).click();
-  await p.getByRole("menuitemradio", { name: "Another size…" }).click();
+  await p.getByRole("menuitemradio", { name: "Custom size…" }).click();
   await p.getByLabel("Width (px)").fill(String(width));
   await p.getByLabel("Height (px)").fill(String(height));
   await button(p, "Show it").click();
@@ -84,23 +84,23 @@ const state = (name, more) => ({ name, at, until: drawn, answers: { "/api/monito
 /** Makes the copy, on its first page. Each on a screen of its own name. */
 const made = (width, height) => async (p) => {
   await typed(p, width, height);
-  await button(p, "Arrange for this size…").click();
+  await button(p, "Create copy at this size…").click();
   await p
     .getByRole("dialog")
     .getByLabel("Name", { exact: true })
     .fill(`Made ${width} ${height} ${Date.now() % 1000}`);
-  await button(p, "Make the copy").click();
+  await button(p, "Create copy").click();
   await p.getByRole("dialog").waitFor({ state: "hidden" });
   await settle(p);
 };
 
 export const states = [
   state("as-now", { files: { "screens/bar": bar }, act: settle }),
-  state("nothing", { act: (p) => pick(p, VALUES, "Nothing there") }),
+  state("nothing", { act: (p) => pick(p, VALUES, "No data") }),
   state("long", { act: (p) => pick(p, VALUES, "Very long names") }),
-  state("top", { act: (p) => pick(p, VALUES, "Everything at its top") }),
+  state("top", { act: (p) => pick(p, VALUES, "Maximum values") }),
   state("wide", { act: (p) => pick(p, SIZE, /^16:9/) }),
-  state("upright", { act: (p) => pick(p, SIZE, /^Upright/) }),
+  state("upright", { act: (p) => pick(p, SIZE, /^Portrait/) }),
   state("tablet", {
     async act(p) {
       await typed(p, 800, 480);
@@ -116,23 +116,23 @@ export const states = [
     },
   }),
   state("ask-wide", { act: asked(/^16:9/) }),
-  state("ask-upright", { act: asked(/^Upright/) }),
+  state("ask-upright", { act: asked(/^Portrait/) }),
   state("ask-tablet", {
     async act(p) {
       await typed(p, 800, 480);
-      await button(p, "Arrange for this size…").click();
+      await button(p, "Create copy at this size…").click();
       await p.waitForTimeout(3000);
     },
   }),
   state("ask-tiny", {
     async act(p) {
       await typed(p, 320, 240);
-      await button(p, "Arrange for this size…").click();
+      await button(p, "Create copy at this size…").click();
       await p.waitForTimeout(3000);
     },
   }),
-  state("ask-pinned", { at: "edit/pinned/main", files: { "screens/pinned": pinnedToo }, act: asked(/^Upright/) }),
-  state("ask-much", { at: "edit/many/page-0", files: { "screens/many": many }, act: asked(/^Upright/) }),
+  state("ask-pinned", { at: "edit/pinned/main", files: { "screens/pinned": pinnedToo }, act: asked(/^Portrait/) }),
+  state("ask-much", { at: "edit/many/page-0", files: { "screens/many": many }, act: asked(/^Portrait/) }),
   state("made-wide", { act: made(1920, 1080) }),
   state("made-upright", { act: made(1080, 1920) }),
   state("made-tablet", { act: made(800, 480) }),

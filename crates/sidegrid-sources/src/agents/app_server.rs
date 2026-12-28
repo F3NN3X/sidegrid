@@ -16,13 +16,12 @@ const ARGS: [&str; 3] = ["-c", "features.plugins=false", "app-server"];
 /// How long all of it may take: Codex may have to renew its sign-in first.
 const LONGEST: Duration = Duration::from_secs(30);
 
-const NO_PROGRAM: &str = "The Codex that you let Sidegrid start isn't there any more. Stop asking for its limits, and start it again.";
-const NO_LOGIN: &str = "Codex isn't signed in with a ChatGPT account, so it has no limits to tell. Sign in there first.";
-const TOO_OLD: &str = "This Codex can't tell its limits. Update Codex.";
-const OTHER_FORM: &str =
-    "Codex' answer about the limits has another form than Sidegrid knows, so none of it is shown.";
-const NO_ANSWER: &str =
-    "Codex didn't answer when it was asked for the limits. It is tried again later.";
+const NO_PROGRAM: &str =
+    "Codex isn't available. Select Stop checking Codex limits, then Start Codex to check limits.";
+const NO_LOGIN: &str = "Sign in to Codex with a ChatGPT account to see limits.";
+const TOO_OLD: &str = "Update Codex to view usage limits.";
+const OTHER_FORM: &str = "Unsupported Codex response. Check Sidegrid for updates.";
+const NO_ANSWER: &str = "Codex timed out. Retrying usage limits later.";
 
 /// Where Codex' own installers put it, below the user's folder: the one for Windows, and npm's in its two shapes.
 fn usual(home: &Path) -> Vec<PathBuf> {
@@ -120,7 +119,7 @@ fn refused(error: &Value) -> Not {
         Not::Never(TOO_OLD)
     } else {
         Not::Now(format!(
-            "Codex can't tell the limits now ({code}). It is tried again later."
+            "Codex limits unavailable ({code}). Retrying later."
         ))
     }
 }
@@ -169,7 +168,7 @@ pub async fn ask(program: PathBuf) -> Result<Vec<Limit>, Not> {
         }
         Helper::start(&program, &ARGS).map_err(|e| {
             Not::Now(format!(
-                "Codex can't be started ({}). It is tried again later.",
+                "Couldn't start Codex ({}). Retrying later.",
                 e.kind()
             ))
         })

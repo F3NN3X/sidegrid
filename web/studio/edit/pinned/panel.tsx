@@ -38,12 +38,12 @@ export function OnPage({ edit, title }: { edit: Editing; title: string }) {
     const over = file.state().doc?.pinned?.filter(isOver) ?? [];
     if (over.length === 0) return;
     const names = over.map((item) => titleOf(item as unknown as Card, edit)).join(", ");
-    say(`${page.title} has widgets there, so this lies over the pages now: ${names}. Ctrl+Z takes it back.`);
+    say(`${page.title} has widgets there, so this lies over the pages now: ${names}. Press Ctrl+Z to undo.`);
   };
   return (
     <Group title={title}>
       {pinned.length > 0 && (
-        <Line label="What is pinned">
+        <Line label="Pinned items">
           <Switch checked={page.pinned !== false} onChange={({ target }) => setLayer(target.checked)} />
         </Line>
       )}
@@ -59,7 +59,7 @@ export function OnPage({ edit, title }: { edit: Editing; title: string }) {
       )}
       {!isLayer && (
         <Buttons>
-          {rail && !rail.off && <Button onClick={() => toPart(rail.id)}>Change the page rail</Button>}
+          {rail && !rail.off && <Button onClick={() => toPart(rail.id)}>Edit page rail</Button>}
           {otherRailsOf(screen).map(
             (one) =>
               !one.off && (
@@ -69,7 +69,7 @@ export function OnPage({ edit, title }: { edit: Editing; title: string }) {
               ),
           )}
           <Button icon="pin" onClick={() => toLayer(true)}>
-            {pinned.length > 0 ? "Change what is pinned" : "Pin something to every page"}
+            {pinned.length > 0 ? "Edit pinned items" : "Pin to every page"}
           </Button>
         </Buttons>
       )}
@@ -87,10 +87,10 @@ export function LayerPanel({ edit }: { edit: Editing }) {
     <Details
       title="Pinned"
       help="pinned"
-      about={items.length === 0 ? "Nothing yet" : items.length === 1 ? "1 thing" : `${items.length} things`}
+      about={items.length === 0 ? "Nothing yet" : items.length === 1 ? "1 item" : `${items.length} items`}
     >
       <Group>
-        <p className={styles.about}>What is pinned stays on the display while the pages change.</p>
+        <p className={styles.about}>Pinned items stay visible when you switch pages.</p>
         {items.length > 0 && (
           <div className={styles.items}>
             {items.map((item) => (
@@ -176,7 +176,7 @@ function WholeRail({ edit, card }: { edit: Editing; card: Card }) {
         <Group>
           <Note>
             <p>
-              {`${page.title} is in no group, so this rail isn't there now. To make a group, pull a page onto another one in the row of pages, or choose Put in a group in its menu.`}
+              {`${page.title} is in no group, so this rail is hidden. To create a group, drag a page onto another one, or choose Add to group in its menu.`}
             </p>
           </Note>
         </Group>

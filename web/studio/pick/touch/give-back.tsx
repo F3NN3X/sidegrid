@@ -14,8 +14,8 @@ const AGAIN = 2000;
 /** What the display shows while Windows asks. Nothing is read then, so the touchscreen is free. */
 const SHOWS = {
   step: "back",
-  say: "Windows gets the touchscreen back",
-  about: "Answer the question of Windows on this PC.",
+  say: "Restore the Windows driver",
+  about: "Respond to the Windows prompt on this PC.",
 };
 
 type Went = "asks" | "busy" | "goes-on" | "done" | "restart" | "left" | "none" | "no";
@@ -61,15 +61,15 @@ export function GiveBack({ display, touchscreen, file, onClose }: Props) {
     } catch (why) {
       const isElsewhere = why instanceof Elsewhere;
       if (isElsewhere) setSaid(`${why.message} Close it there first. Nothing was changed.`);
-      else setSaid(typeof why === "string" ? why : "The server doesn't answer. Nothing was changed.");
+      else setSaid(typeof why === "string" ? why : "Server not responding. Nothing changed. Try again.");
       setWent("asks");
     }
   };
   const isOver = went === "done" || went === "restart" || went === "left" || went === "none" || went === "goes-on";
   return (
     <Dialog
-      title="Give it back to Windows"
-      help="touch/give-it-back-to-windows"
+      title="Restore Windows driver"
+      help="touch/restore-the-windows-driver"
       onClose={() => isBusy || onClose()}
       foot={
         isOver ? (
@@ -83,7 +83,7 @@ export function GiveBack({ display, touchscreen, file, onClose }: Props) {
             </Button>
             {inApp && (
               <Button kind="main" onClick={() => void give()} disabled={isBusy}>
-                {went === "no" ? "Ask again" : "Give it back"}
+                {went === "no" ? "Retry" : "Restore driver"}
               </Button>
             )}
           </>
@@ -119,7 +119,7 @@ export function GiveBack({ display, touchscreen, file, onClose }: Props) {
         {went === "restart" && (
           <p role="status">
             Windows has {name} again after the next restart of this PC.
-            {display !== undefined && " After that, take it off the display here."}
+            {display !== undefined && " Then remove touch setup from this display."}
           </p>
         )}
         {went === "left" && (
@@ -132,8 +132,7 @@ export function GiveBack({ display, touchscreen, file, onClose }: Props) {
       </div>
       {went === "no" && (
         <Note kind="alert">
-          You answered No, or the question went away by itself, so nothing was changed. Sidegrid goes on reading it. To
-          give it back after all, press “Ask again” and answer Yes.
+          Permission denied or prompt expired. Sidegrid still handles touch. Select Retry to request permission again.
         </Note>
       )}
       {(went === "done" || went === "left") && (
@@ -142,7 +141,7 @@ export function GiveBack({ display, touchscreen, file, onClose }: Props) {
           in Windows for “Calibrate the screen for pen or touch input”, open it, and press Setup.
         </Note>
       )}
-      {!inApp && <Note>This works only in the Sidegrid app, and not in a browser.</Note>}
+      {!inApp && <Note>Open the Sidegrid desktop app to do this.</Note>}
       {said && <Note kind="alert">{said}</Note>}
     </Dialog>
   );

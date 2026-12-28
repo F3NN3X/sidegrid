@@ -64,10 +64,10 @@ const LONGEST = 200;
 const NOW: Record<Now, { state: State; words: string }> = {
   yes: { state: "ok", words: "True now" },
   no: { state: "none", words: "Not true now" },
-  unknown: { state: "none", words: "Not known now" },
+  unknown: { state: "none", words: "Unknown" },
 };
 /** Of something in a list there is one for each: none of them is the one that is told here. */
-const OF_EACH = { state: "none", words: "It differs for each one in the list" } as const;
+const OF_EACH = { state: "none", words: "Varies by list item" } as const;
 const isOfEach = (condition: Condition) => /"!?(item\.|n")|\{item\.|\{n\}/.test(JSON.stringify(condition));
 
 /** Whether it is true now, by the live values. */
@@ -184,7 +184,7 @@ function Against(props: {
     const odd = at < 0 ? [{ value: "-1", title: value === "" ? "Choose one" : tell.word(of, value) }] : [];
     return (
       <Choice
-        aria-label="Word"
+        aria-label="Text"
         options={[...odd, ...options.map(({ title }, i) => ({ value: String(i), title }))]}
         value={String(at)}
         onChange={({ target }) => {
@@ -233,14 +233,14 @@ function Against(props: {
   const words = [...new Set([...Object.keys(map), ...Object.keys(states)])];
   if (words.length === 0) {
     const field = (onBlur?: () => void) => (
-      <Template {...{ value, onBlur }} aria-label="Word" maxLength={LONGEST} onValue={(next) => onValue(next, TYPED)} />
+      <Template {...{ value, onBlur }} aria-label="Text" maxLength={LONGEST} onValue={(next) => onValue(next, TYPED)} />
     );
     return of === IN_FRONT ? <Running field={field} value={value} onValue={onValue} /> : field();
   }
   const all = [...(words.includes(value) ? [] : [value]), ...words];
   return (
     <Choice
-      aria-label="Word"
+      aria-label="Text"
       options={all.map((word) => ({ value: word, title: word === "" ? "Choose one" : tell.word(of, word) }))}
       value={value}
       onChange={({ target }) => onValue(target.value)}
@@ -338,8 +338,8 @@ function Words(props: {
               }}
               kind="bare"
               icon="close"
-              tip="Take this one away"
-              aria-label={`Take ${tell.word(of, one)} away`}
+              tip="Remove condition"
+              aria-label={`Remove ${tell.word(of, one)}`}
               onClick={() => {
                 focusAfter(i);
                 onValue(all.toSpliced(i, 1));
@@ -392,7 +392,7 @@ function Sentence({ condition, tell, isMoment, onChange }: PartProps) {
       </span>
       <Choice
         className={styles.ask}
-        aria-label="What is asked"
+        aria-label="Condition"
         options={all.map((one) => ({ value: one, title: wordsOf(one, sort) }))}
         value={own}
         onChange={({ target }) =>
@@ -406,7 +406,7 @@ function Sentence({ condition, tell, isMoment, onChange }: PartProps) {
       {not !== undefined && <Words {...{ of: value, sort, tell }} value={not} isNot onValue={put("not")} />}
       {/* In a browser that is the one in front itself, and another PC isn't told. */}
       {inApp && value === IN_FRONT && has === undefined && (
-        <small className={styles.hint}>Bring the program to the front once, and it is first in this list.</small>
+        <small className={styles.hint}>Switch to the program to move it to the top of this list.</small>
       )}
       {has !== undefined && (
         <span className={styles.text}>
@@ -414,7 +414,7 @@ function Sentence({ condition, tell, isMoment, onChange }: PartProps) {
             <Against of={value} value={has} tell={tell} onValue={put("has")} />
           ) : (
             <Template
-              aria-label="Word"
+              aria-label="Text"
               value={String(has)}
               maxLength={LONGEST}
               onValue={(next) => put("has")(next, TYPED)}
@@ -430,8 +430,8 @@ function Sentence({ condition, tell, isMoment, onChange }: PartProps) {
 /** A group in a group is as deep as it is drawn. What is deeper is told in words. */
 const DEEPEST = 1;
 const WAYS: { value: Way; title: string }[] = [
-  { value: "all", title: "All of these" },
-  { value: "any", title: "One of these" },
+  { value: "all", title: "Match all" },
+  { value: "any", title: "Match any" },
 ];
 
 const capital = (words: string) => `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
@@ -492,7 +492,7 @@ function Several({ condition, tell, isMoment, depth, onLast, onChange }: DeepPro
     <div className={depth > 0 ? `${styles.several} ${styles.inner}` : styles.several}>
       {(parts.length > 1 || depth > 0) && (
         <Segments
-          label="How many have to be true"
+          label="Required matches"
           options={WAYS}
           value={way}
           onValue={(next) =>
@@ -531,8 +531,8 @@ function Several({ condition, tell, isMoment, depth, onLast, onChange }: DeepPro
                   }}
                   kind="bare"
                   icon="close"
-                  tip="Take it away"
-                  aria-label={`Take away: ${inWords(part, tell)}`}
+                  tip="Remove"
+                  aria-label={`Remove ${inWords(part, tell)}`}
                   onClick={() => remove(part, at)}
                 />
               </p>
@@ -542,7 +542,7 @@ function Several({ condition, tell, isMoment, depth, onLast, onChange }: DeepPro
       </ul>
       <div className={styles.add}>
         <ValueButton
-          label={depth > 0 ? "Another one here" : "Another one"}
+          label={depth > 0 ? "Add condition here" : "Add condition"}
           chosen=""
           onChoose={(value) => add(firstOf(value, tell))}
         />
@@ -626,7 +626,7 @@ function Whole(props: Props & { box: RefObject<HTMLDivElement | null> }) {
                 onChange(() => undefined);
               }}
             >
-              Take it away
+              Remove
             </Button>
           )}
         </p>

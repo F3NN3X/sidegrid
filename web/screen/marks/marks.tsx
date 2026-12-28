@@ -174,6 +174,6 @@ export function Marks({
   if (!page.waits || !hasRules(own)) return null;
   const hour12 = own.units.clock === "12";
   const at = new Date(page.waits).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12 });
-  const words = `Rules wait until ${at}. Hold to end it`;
+  const words = `Rules paused until ${at}. Hold to resume`;
   return <Mark key="waits" {...given} what="waits" words={words} small={at} isSeen={isQuiet} done={endWait} />;
 }

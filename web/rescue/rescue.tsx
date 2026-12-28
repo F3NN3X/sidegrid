@@ -61,7 +61,7 @@ export function Rescue() {
   if (!told)
     return (
       <Page>
-        <p className={styles.dim}>Looking what is wrong…</p>
+        <p className={styles.dim}>Checking for problems…</p>
       </Page>
     );
   /** What is done is over when the app tells how it is then, or takes this window away. */
@@ -111,12 +111,12 @@ export function Rescue() {
         </Button>
         {kind === "missing" && (
           <a className={styles.link} href="https://sidegrid.themely.dev" target="_blank" rel="noreferrer">
-            Get Sidegrid again
+            Download Sidegrid
           </a>
         )}
         <span className={styles.dim} role="status">
-          {isBusy && "Trying…"}
-          {asked?.is === "same" && "It was tried, and is as it was."}
+          {isBusy && "Retrying…"}
+          {asked?.is === "same" && "The problem persists. Check the log below."}
         </span>
       </Buttons>
       {asked?.is === "no" && asked.what !== "settings" && asked.what !== "address" && (
@@ -126,7 +126,7 @@ export function Rescue() {
       {areSettingsFirst && settings}
       {(kind === "ends" || kind === "window") && <div className={styles.card}>{theLog}</div>}
       {isOfVersion && <Newer />}
-      <p className={styles.dim}>Sidegrid opens by itself as soon as it can.</p>
+      <p className={styles.dim}>Sidegrid will open automatically when ready.</p>
       <More>
         {!isOfVersion && <Newer />}
         {!areSettingsFirst && settings}
@@ -139,13 +139,16 @@ export function Rescue() {
         />
         {kind !== "ends" && kind !== "window" && theLog}
         <section className={styles.part}>
-          <h3>Everything of yours</h3>
+          <h3>Data folder</h3>
           <code data-copy>{told.folder}</code>
-          <Button onClick={() => openFolder("data")}>Show the folder</Button>
+          <Button onClick={() => openFolder("data")}>Open folder</Button>
         </section>
         <section className={styles.part}>
           <h3>Reset everything</h3>
-          <small>Only when nothing else helps. What is there now goes into a backup first.</small>
+          <small>
+            Use only if nothing else helps. Reset removes screens, widgets, themes, library files, settings, displays
+            and connections. Sidegrid creates a backup first.
+          </small>
           <ResetEverything reset={reset} />
         </section>
       </More>
@@ -157,7 +160,7 @@ const Page = ({ children }: { children: ReactNode }) => (
   <div className={styles.window}>
     <Line>
       <div className={top.own}>
-        <h1>What is wrong</h1>
+        <h1>Troubleshoot Sidegrid</h1>
       </div>
     </Line>
     <main className={styles.page}>
@@ -172,7 +175,7 @@ function Newer() {
   return (
     <section className={styles.part}>
       <h3>A newer version</h3>
-      <small>It can put right what is wrong here.</small>
+      <small>An update may fix this problem.</small>
       <UpdateRow label="A newer version" />
     </section>
   );
@@ -215,11 +218,11 @@ function Port({ told, isMain, isBusy, onPort }: PortProps) {
       }}
     >
       <Field
-        label={told.free ? "Another port. This one is free" : "Another port"}
+        label={told.free ? "Available port" : "New port"}
         hint={
           <>
-            Your displays then need the new address, and are let in again by their code. Bookmarks need it too.
-            {told.lost?.good && " The last good settings are used with it."}
+            Update the address on your displays and pair them again.
+            {told.lost?.good && " Uses the last working settings."}
           </>
         }
       >
@@ -253,13 +256,10 @@ function Address({ address, isBusy, why, onAddress }: AddressProps) {
         if (!isBusy && (found || !typed.trim())) onAddress(found);
       }}
     >
-      <Field
-        label="Address of the sensor program"
-        hint="Rust Panel. Left empty, Sidegrid finds it on this PC by itself."
-      >
+      <Field label="Sensor app address" hint="Leave blank to detect Rust Panel on this PC.">
         <Text
           value={typed}
-          placeholder="Found by itself"
+          placeholder="Auto-detect"
           maxLength={300}
           aria-invalid={wrong !== undefined}
           onChange={({ target }) => {
@@ -301,12 +301,12 @@ function Lost({ lost: { why, now, good }, isBusy, why: no, onBack }: LostProps) 
           The last good ones are from {WHEN.format(new Date(good.when))}, in <code data-copy>{good.file}</code>.
         </p>
       ) : (
-        <p>There are no earlier ones, so everything is as usual.</p>
+        <p>No previous settings found. Using defaults.</p>
       )}
       {no && <p role="alert">{no}</p>}
       {good && (
         <Button disabled={isBusy} onClick={onBack}>
-          Use the last good settings
+          Restore last working settings
         </Button>
       )}
     </Note>
@@ -323,7 +323,7 @@ function Log() {
   const [lines, setLines] = useState<string[]>();
   const box = useRef<HTMLElement>(null);
   const look = useCallback(async () => {
-    const read = await log(which).catch(() => ["The log can't be read."]);
+    const read = await log(which).catch(() => ["Can't read the log. Check access to the data folder."]);
     setLines(read ?? []);
   }, [which]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the newest is seen each time there are others.
@@ -337,15 +337,15 @@ function Log() {
   }, [look]);
   return (
     <section className={styles.part}>
-      <h3>The log</h3>
+      <h3>Log</h3>
       <Buttons>
-        <Segments label="Whose log" options={LOGS} value={which} onValue={setWhich} />
-        <Button onClick={() => openFolder("logs")}>Show the folder</Button>
+        <Segments label="Log source" options={LOGS} value={which} onValue={setWhich} />
+        <Button onClick={() => openFolder("logs")}>Open folder</Button>
       </Buttons>
       {lines && (
         // biome-ignore lint/a11y/noNoninteractiveTabindex: it is scrolled with the keys.
-        <section ref={box} className={styles.log} tabIndex={0} aria-label="What is in the log" data-copy>
-          {lines.join("\n") || "Nothing was written down yet."}
+        <section ref={box} className={styles.log} tabIndex={0} aria-label="Log contents" data-copy>
+          {lines.join("\n") || "No entries yet."}
         </section>
       )}
     </section>

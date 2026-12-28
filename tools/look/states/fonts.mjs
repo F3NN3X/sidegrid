@@ -54,9 +54,9 @@ const files = {
   "screens/fonts-gone": screen("Gone", "sidegrid/classic", { font: "long-gone" }),
 };
 const details = (p) => p.getByRole("complementary", { name: "Details" });
-const drawn = (p) => details(p).getByText("Font of all text").first();
+const drawn = (p) => details(p).getByText("Default font").first();
 const rest = (p) => p.waitForTimeout(1500);
-const own = (p) => details(p).getByRole("button", { name: "Font of all text" });
+const own = (p) => details(p).getByRole("button", { name: "Default font" });
 const open = async (p) => {
   await rest(p);
   await own(p).last().click();
@@ -83,7 +83,7 @@ export const states = [
     until: drawn,
     async act(p) {
       await rest(p);
-      await details(p).getByLabel("One part").selectOption("number");
+      await details(p).getByLabel("Part").selectOption("number");
       await details(p)
         .getByRole("button", { name: /^Font / })
         .click();
@@ -117,7 +117,7 @@ export const states = [
     until: drawn,
     async act(p) {
       await wanted(p);
-      await button(p, "Get it from Google").click();
+      await button(p, "Download from Google").click();
       await p.getByText(/could not be reached/).waitFor();
     },
   },

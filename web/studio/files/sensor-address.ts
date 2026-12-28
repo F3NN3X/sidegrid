@@ -2,7 +2,7 @@
 import type { Settings } from "../../formats/types.ts";
 import { orNone, put } from "./fields.ts";
 
-export const NO_ADDRESS = "Write where the program is, such as 192.168.1.20:39210, and nothing else.";
+export const NO_ADDRESS = "Enter the app's host and port only, for example 192.168.1.20:39210.";
 
 export const addressIn = (doc: Settings | undefined) => doc?.network?.data?.address;
 /** Without one Sidegrid looks for a program on this PC by itself. */

@@ -70,12 +70,12 @@ test("a chosen font is seen before it is used, and a display has it from here wi
   const details = studio.getByRole("complementary", { name: "Details" });
   const dialog = studio.getByRole("dialog");
   const tryIt = async () => {
-    await details.getByRole("button", { name: "Font of all text" }).first().click();
+    await details.getByRole("button", { name: "Default font" }).first().click();
     await dialog.getByRole("radio", { name: "Google" }).click();
     await dialog.getByLabel("Search fonts").fill("rajdh");
     await dialog.getByRole("radio", { name: /^Rajdhani,/ }).click();
     await expect(dialog).toContainText("asks Google for this one font");
-    await dialog.getByRole("button", { name: "Get it from Google" }).click();
+    await dialog.getByRole("button", { name: "Download from Google" }).click();
     await expect
       .poll(() =>
         dialog
@@ -92,7 +92,7 @@ test("a chosen font is seen before it is used, and a display has it from here wi
   await expect.poll(async () => (await fonts()).length).toBe(0);
 
   await tryIt();
-  await dialog.getByRole("button", { name: "Use it" }).click();
+  await dialog.getByRole("button", { name: "Use font" }).click();
   await expect.poll(family).toContain("sidegrid-");
   expect(times).toBe(2);
 

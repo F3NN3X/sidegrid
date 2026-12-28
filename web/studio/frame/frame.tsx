@@ -67,7 +67,7 @@ function Broken({ section, again }: { section: Section; again: () => void }) {
       <Top title={section.title} />
       <Layout>
         <Empty icon="alert" title={`${section.title} can't be shown`}>
-          <p>Your displays go on. If it doesn't help to try again, start Sidegrid again.</p>
+          <p>Displays are still running. Try again or restart Sidegrid.</p>
           <Button onClick={again}>Try again</Button>
         </Empty>
       </Layout>

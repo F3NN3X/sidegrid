@@ -12,11 +12,11 @@ import { inApp, settingsChanged } from "../frame/app.ts";
 import styles from "./first-run.module.css";
 
 const TIPS: { icon: IconName; words: string; only?: "display" | "tray" }[] = [
-  { icon: "tag", words: "Bookmark the display's page in its browser: it opens again from there.", only: "display" },
-  { icon: "search", words: "Ctrl+K finds screens, pages, widgets, values and themes, and what can be done." },
+  { icon: "tag", words: "Bookmark the display's page in its browser to reopen it.", only: "display" },
+  { icon: "search", words: "Press Ctrl+K to find screens, pages, widgets, values, themes and commands." },
   {
     icon: "power",
-    words: "Sidegrid stays in the tray when you close this window, and your displays go on.",
+    words: "Closing this window keeps Sidegrid in the system tray and your displays running.",
     only: "tray",
   },
 ];
@@ -33,7 +33,7 @@ function WithWindows() {
     <>
       <Line
         label="Start with Windows"
-        hint="It starts in the tray when you sign in, so your displays come on by themselves."
+        hint="Sidegrid starts in the system tray when you sign in and reconnects your displays."
       >
         <Switch
           checked={state.doc?.start?.login === true}
@@ -56,13 +56,12 @@ interface Props {
 
 /** Says only what is so. */
 function wordsOf({ made, display, isWindow }: Omit<Props, "around">): string {
-  if (!made) return "You have made no screen here. In Screens you make one whenever you like.";
-  if (!display) return `“${made.title}” is made. In Screens you add a display that shows it.`;
-  if (display.screen !== MINE + made.id)
-    return `“${made.title}” is made. ${display.title} doesn't show it yet: choose it in Screens.`;
+  if (!made) return "No screen created. Create one later in Screens.";
+  if (!display) return `Created “${made.title}”. Add a display in Screens to show it.`;
+  if (display.screen !== MINE + made.id) return `Created “${made.title}”. Select it for ${display.title} in Screens.`;
   if (display.connections === 0)
-    return `“${made.title}” is made. ${display.title} shows it as soon as its ${isWindow ? "window" : "page"} is open.`;
-  return `“${made.title}” is live on ${display.title}. What you change in Edit is there at once.`;
+    return `Created “${made.title}”. ${display.title} shows it once its ${isWindow ? "window" : "page"} is open.`;
+  return `“${made.title}” is live on ${display.title}. Edits appear immediately.`;
 }
 
 export function Ready({ around, made, display, isWindow }: Props) {

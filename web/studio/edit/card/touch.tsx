@@ -13,15 +13,15 @@ import { put } from "./changes.ts";
 import type { SetCard } from "./panel.tsx";
 
 const TOUCHES = [
-  { key: "tap", label: "When tapped", none: "What the widget does by itself." },
-  { key: "hold", label: "When held", none: "Nothing more than the widget does by itself." },
+  { key: "tap", label: "On tap", none: "Default widget action." },
+  { key: "hold", label: "On hold", none: "Default widget action only." },
 ] as const;
 const WAYS = [
-  { way: "left", label: "When swiped to the left", none: "What it does on this display anyway: it can turn the page." },
+  { way: "left", label: "Swipe left", none: "Use the display's default swipe action, including page changes." },
   {
     way: "right",
-    label: "When swiped to the right",
-    none: "What it does on this display anyway: it can turn the page.",
+    label: "Swipe right",
+    none: "Use the display's default swipe action, including page changes.",
   },
 ] as const;
 
@@ -43,7 +43,7 @@ function Swiped({ card: { swipe }, setCard }: { card: Card; setCard: SetCard }) 
           <ActionChooser
             label={label}
             value={swipe?.[way]}
-            none={swipe ? "Nothing. A swipe that begins here doesn't turn the page." : none}
+            none={swipe ? "No action. Swiping here won't change pages." : none}
             onChange={(change, how) =>
               setCard(
                 (now) => {
@@ -58,11 +58,11 @@ function Swiped({ card: { swipe }, setCard }: { card: Card; setCard: SetCard }) 
       ))}
       {(isSure(swipe?.left) || isSure(swipe?.right)) && (
         <Note>
-          <p>What has to be held or touched twice can't be done with a swipe.</p>
+          <p>Swipes can't trigger hold or double-tap actions.</p>
         </Note>
       )}
       {swipe && (
-        <Line isTall label="Only while">
+        <Line isTall label="Only when">
           <ConditionChooser
             value={swipe.if}
             none="Always."

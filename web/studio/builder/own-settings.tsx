@@ -37,12 +37,12 @@ import type { More, Work } from "./work.ts";
 
 type SetSetting = (to: (now: Setting) => Setting, how?: How) => void;
 const TYPED = (as: string): How => ({ as, isTyped: true });
-const isNamed = (typed: string) => (typed.trim() ? undefined : "It needs a name");
+const isNamed = (typed: string) => (typed.trim() ? undefined : "Enter a widget name");
 const UNITS = "% °C W V A Hz rpm fps B iB B/s bit/s s ms m/s mm hPa usd dB".split(" ") as Unit[];
 const ONLY: readonly { value: string; title: string; only: ValueSetting["only"] }[] = [
   { value: "", title: "Any value", only: undefined },
   { value: "number", title: "Numbers", only: ["number"] },
-  { value: "text", title: "Texts and words", only: ["text", "word"] },
+  { value: "text", title: "Text", only: ["text", "word"] },
   { value: "bool", title: "On or off", only: ["bool"] },
   { value: "time", title: "Times", only: ["time"] },
   { value: "list", title: "Lists", only: ["list"] },
@@ -68,7 +68,7 @@ function SettingList({ settings, onChange, onSet, isInList, uses }: ListProps) {
   const isFull = settings.length >= most;
   return (
     <Ordered
-      label={isInList ? "What each one has" : "Settings"}
+      label={isInList ? "Item fields" : "Settings"}
       items={settings}
       isChanged={(a, b) => (a as Setting).id === (b as Setting).id}
       least={isInList ? LEAST.fields : 0}
@@ -86,7 +86,7 @@ function SettingList({ settings, onChange, onSet, isInList, uses }: ListProps) {
           <MenuButton
             icon="plus"
             disabled={isFull}
-            label="Kinds of settings"
+            label="Setting types"
             items={kinds.map(({ type, title }) => ({
               id: type,
               title,
@@ -127,7 +127,7 @@ function Editor({ setting, set, isInList }: { setting: Setting; set: SetSetting;
           onValue={(next) => field("title", next, TYPED("title"))}
         />
       </Line>
-      <Line label="A sentence more" isTall>
+      <Line label="Hint" isTall>
         <Draft
           value={hint ?? ""}
           maxLength={LONGEST.hint}
@@ -155,9 +155,9 @@ function Editor({ setting, set, isInList }: { setting: Setting; set: SetSetting;
       )}
       {type === "number" && (
         <>
-          {number("min", "Lowest", setting.min)}
-          {number("max", "Highest", setting.max)}
-          {number("step", "One step", setting.step, { min: 0.001 })}
+          {number("min", "Minimum", setting.min)}
+          {number("max", "Maximum", setting.max)}
+          {number("step", "Step size", setting.step, { min: 0.001 })}
           <Line label="Unit" isWide>
             <Choice
               options={[{ value: "", title: "None" }, ...UNITS.map((one) => ({ value: one, title: one }))]}
@@ -167,12 +167,12 @@ function Editor({ setting, set, isInList }: { setting: Setting; set: SetSetting;
           </Line>
         </>
       )}
-      {type === "text" && number("max", "At most so many letters", setting.max, { min: 1, max: MOST.letters })}
-      {type === "values" && number("max", "At most so many", setting.max, { min: 1, max: MOST.values })}
+      {type === "text" && number("max", "Maximum characters", setting.max, { min: 1, max: MOST.letters })}
+      {type === "values" && number("max", "Maximum items", setting.max, { min: 1, max: MOST.values })}
       {type === "list" && (
         <>
-          {number("max", "At most so many", setting.max, { min: 1, max: MOST.items })}
-          <Line label="What each one has" isTall>
+          {number("max", "Maximum items", setting.max, { min: 1, max: MOST.items })}
+          <Line label="Item fields" isTall>
             <SettingList
               isInList
               settings={setting.fields as unknown as Setting[]}
@@ -199,7 +199,7 @@ function Editor({ setting, set, isInList }: { setting: Setting; set: SetSetting;
       )}
       {type !== "picture" && (
         <FormField
-          setting={{ ...setting, title: "At first", hint: isInList ? undefined : "What it is until a card chooses." }}
+          setting={{ ...setting, title: "Default", hint: isInList ? undefined : "Used until a card overrides it." }}
           value={defaultOf(setting)}
           onChange={(_, becomes, how) => {
             set((now) => {
@@ -213,10 +213,10 @@ function Editor({ setting, set, isInList }: { setting: Setting; set: SetSetting;
         />
       )}
       {!isInList && (
-        <Line label="Only offered while" isTall>
+        <Line label="Show when" isTall>
           <ConditionChooser
             value={setting.if}
-            none="It is always offered."
+            none="Always available."
             onChange={(to, how) =>
               set((now) => {
                 const next = to(now.if);
@@ -240,7 +240,7 @@ function Options({ setting, set }: { setting: Extract<Setting, { type: "choice" 
     }, how);
   return (
     <>
-      <Line label="Several may be chosen">
+      <Line label="Allow multiple selections">
         <Switch
           checked={many}
           onChange={({ target }) =>
@@ -254,11 +254,11 @@ function Options({ setting, set }: { setting: Extract<Setting, { type: "choice" 
           }
         />
       </Line>
-      {from && <small className={styles.about}>{`It offers what is in the list ${from}.`}</small>}
+      {from && <small className={styles.about}>{`Options from ${from}.`}</small>}
       {options && (
-        <Line label="What there is to choose" isTall>
+        <Line label="Options" isTall>
           <Ordered
-            label="What there is to choose"
+            label="Options"
             items={options}
             isChanged={(a, b) => (a as SettingOption).value === (b as SettingOption).value}
             least={LEAST.options}
@@ -268,7 +268,7 @@ function Options({ setting, set }: { setting: Extract<Setting, { type: "choice" 
               const { value, title } = one as SettingOption;
               return (
                 <Draft
-                  aria-label="Its name"
+                  aria-label="Name"
                   value={title}
                   maxLength={LONGEST.option}
                   wrong={isNamed}
@@ -328,7 +328,7 @@ function withoutFields(widget: Widget, before: Setting | undefined, to: (now: Se
       : [];
   });
   return says.length > 0
-    ? { says, title: `Take “${gone[0]?.title}” out of “${before.title}”?`, yes: "Take it out" }
+    ? { says, title: `Take “${gone[0]?.title}” out of “${before.title}”?`, yes: "Remove option" }
     : {};
 }
 
@@ -347,8 +347,8 @@ export function OwnSettings({ work, onChoose }: Pick<Props, "work" | "onChoose">
       names.length > 0 && `It is used by: ${names.join(", ")}. There it is from now on what it was at first.`,
       gone.parts > 0 &&
         `${gone.parts === 1 ? "One part goes along, as nothing would show it" : `${gone.parts} parts go along, as nothing would show them`} without the setting.`,
-      inPresets > 0 && `${inPresets} of its presets say something by it, and don't any more.`,
-      widget.script && "Its script can read it too. That isn't looked at here.",
+      inPresets > 0 && `${inPresets} of its presets use it and will lose that value.`,
+      widget.script && "Scripts may also use this setting. Check the script before deleting.",
     ].filter((one) => typeof one === "string");
     change(
       (now) => {
@@ -356,7 +356,7 @@ export function OwnSettings({ work, onChoose }: Pick<Props, "work" | "onChoose">
         return isNot(next) ? undefined : next.widget;
       },
       { isWhole: true },
-      { says, title: `Delete the setting “${title}”?`, yes: "Delete it" },
+      { says, title: `Delete the setting “${title}”?`, yes: "Delete setting" },
     );
   };
   const onChange = (to: ListChange) => {
@@ -370,9 +370,9 @@ export function OwnSettings({ work, onChoose }: Pick<Props, "work" | "onChoose">
     });
   };
   return (
-    <Group title="Its settings">
+    <Group title="Widget settings">
       <small className={styles.about}>
-        What each card can choose for itself. At a part, “Let each card choose this” makes one that it follows.
+        What each card can choose for itself. At a part, “Customise per card” makes one that it follows.
       </small>
       <SettingList
         settings={settings}
@@ -428,11 +428,11 @@ export function Presets({ work, chosen, onChosen }: Omit<Props, "onChoose">) {
       how,
     );
   return (
-    <Group title="Its presets">
+    <Group title="Presets">
       <small className={styles.about}>
         {isAny
-          ? "Choices that go well together, to take with one press. A new one is what is chosen under “Try its settings” now."
-          : "Choices that go well together. Choose something under “Try its settings” first, and make a preset of it here."}
+          ? "Save the current choices in Preview settings as a preset."
+          : "Choose options in Preview settings, then save them together as a preset."}
       </small>
       <Ordered
         label="Presets"
@@ -456,12 +456,12 @@ export function Presets({ work, chosen, onChosen }: Omit<Props, "onChoose">) {
                 />
               </Line>
               <Buttons>
-                <Button onClick={() => onChosen((now) => wear(settings, presets, one as Preset, now))}>Try it</Button>
+                <Button onClick={() => onChosen((now) => wear(settings, presets, one as Preset, now))}>Preview</Button>
                 <Button
                   disabled={!isAny}
                   onClick={() => setOne(id, (now, widget) => ({ ...now, settings: ofPreset(widget, chosen) }))}
                 >
-                  Make it what is chosen now
+                  Replace with current settings
                 </Button>
               </Buttons>
             </>
@@ -478,7 +478,7 @@ export function Presets({ work, chosen, onChosen }: Omit<Props, "onChoose">) {
                 open();
               }}
             >
-              Make a preset
+              Create preset
             </Button>
             {presets.length >= MOST.presets && <Full>{`A widget has at most ${MOST.presets} presets.`}</Full>}
           </>

@@ -117,7 +117,7 @@ fn a_script_gets_no_answer_with_the_key_in_it_and_none_that_takes_too_much() {
     studio.value(&format!("pkg.acme.box.{id}.seen"), &|v| *v == "nothing");
     let say = studio.until(&id, "ok");
     assert!(
-        say.contains("repeats the key") && !say.contains(KEY),
+        say.contains("contained the access key") && !say.contains(KEY),
         "{say}"
     );
     // One of them is fine, and two are too much for one ask.

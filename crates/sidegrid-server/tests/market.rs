@@ -448,7 +448,7 @@ fn with_anything_wrong_on_the_way_nothing_goes_in() {
     assert!(
         market["say"]
             .as_str()
-            .is_some_and(|say| say.contains("old one")),
+            .is_some_and(|say| say.contains("outdated")),
         "{market}"
     );
     assert_eq!(version(&market), "0.1.1");
@@ -628,7 +628,10 @@ fn an_account_gets_what_it_bought_and_its_token_goes_nowhere_else() {
     let path = "/api/market-account";
     let (status, told) = shop.studio.ask("DELETE", path, &Value::Null);
     let say = told["error"]["say"].as_str().unwrap_or_default();
-    assert!(status == 422 && say.contains("may be back"), "{told}");
+    assert!(
+        status == 422 && say.contains("couldn't save this change"),
+        "{told}"
+    );
     drop(held);
     assert_eq!(shop.account("GET", "")["state"], "out");
     let out = shop.account("DELETE", "");

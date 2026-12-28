@@ -60,6 +60,6 @@ test("search leads to a connection and a page by Enter, and asks before what is 
   await question.getByRole("button", { name: "Stay" }).click();
   await expect(field).toHaveValue("something typed?");
   await find("evening", "Evening");
-  await question.getByRole("button", { name: "Leave" }).click();
+  await question.getByRole("button", { name: "Leave without saving" }).click();
   await expect(studio).toHaveURL(/#edit\/desk\/two$/);
 });

@@ -36,7 +36,7 @@ export function Ways({ title, handling: { file, busy, choose } }: { title: strin
           <input ref={file} type="file" accept=".sidegrid" onChange={chooseFile} disabled={busy !== ""} />
         </label>
         <Button aria-expanded={isFolder} aria-controls={form} onClick={() => setFolder(!isFolder)}>
-          From a folder
+          Install from folder…
         </Button>
       </div>
       {isFolder && (
@@ -46,15 +46,9 @@ export function Ways({ title, handling: { file, busy, choose } }: { title: strin
           data-help="own-packages/from-a-file-or-a-folder"
           onSubmit={chooseFolder}
         >
-          <Text
-            name="folder"
-            aria-label="Folder of a package"
-            placeholder="The folder of a package"
-            required
-            autoFocus
-          />
+          <Text name="folder" aria-label="Package folder" placeholder="Package folder" required autoFocus />
           <Button type="submit" disabled={busy !== ""}>
-            Look
+            Review
           </Button>
         </form>
       )}

@@ -7,18 +7,20 @@ import { UpdateQuestion } from "./question.tsx";
 import { lookForUpdate, type Update, useUpdate } from "./state.ts";
 
 function about({ installed, doing, found, looked, silence, channel, percent }: Update, when: When): string {
-  if (!installed) return "This copy wasn't put here by the installer, so it isn't updated.";
-  if (doing === "looking") return "Looking for a newer one…";
+  if (!installed) return "This copy of Sidegrid can't update automatically. Use the installer to get updates.";
+  if (doing === "looking") return "Checking for updates…";
   if (found) {
-    const is = `Version ${found.version} is here`;
-    if (doing === "fetching") return `${is}. Fetching it${typeof percent === "number" ? `: ${percent} %` : "…"}`;
-    return found.ready ? `${is} and can be installed.` : `${is}.`;
+    const is = `Version ${found.version} is available`;
+    if (doing === "fetching") return `${is}. Downloading${typeof percent === "number" ? ` ${percent}%` : "…"}`;
+    return found.ready ? `${is} and ready to install.` : `${is}.`;
   }
-  if (silence === "no-list")
-    return `Nobody names a ${channel === "beta" ? "beta" : "finished version"} now. There may be none yet.`;
+  if (silence === "no-list") return `No ${channel === "beta" ? "beta" : "stable"} releases listed. Check again later.`;
   const at = looked && when(looked);
-  if (silence) return at ? `It was the newest on ${at}. Nobody has answered since.` : "Nobody has answered yet.";
-  return at ? `This is the newest. Looked ${at}.` : "Nobody has looked for a newer one yet.";
+  if (silence)
+    return at
+      ? `Couldn't check for updates. Last successful check ${at}. Try again.`
+      : "Couldn't reach the update server. Try again.";
+  return at ? `You're up to date. Last checked ${at}.` : "No checks yet.";
 }
 
 /** Which version this is and whether there is a newer one, with what leads to it. Nothing in a browser. */
@@ -32,11 +34,11 @@ export function UpdateRow({ label }: { label: string }) {
   const actions = installed && (
     <>
       <Button disabled={doing !== "nothing"} onClick={lookForUpdate}>
-        Look now
+        Check now
       </Button>
       {found && (
         <Button kind="main" onClick={() => setAsking(true)}>
-          What is new
+          What's new
         </Button>
       )}
     </>

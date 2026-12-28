@@ -209,7 +209,7 @@ fn create(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let url: Url = format!("{SCHEME}://localhost/").parse()?;
     // An engine of its own: that of the others can be what is broken.
     let window = windows::builder(app, LABEL, WebviewUrl::CustomProtocol(url), "rescue")
-        .title(format!("What is wrong - {}", app.package_info().name))
+        .title(format!("Troubleshooting - {}", app.package_info().name))
         .min_inner_size(SIZE.width, SIZE.height)
         .on_navigation(|to| to.origin().ascii_serialization() == ORIGIN)
         .build()?;
@@ -301,7 +301,7 @@ async fn apart<T: Send + 'static>(
         // It stopped somewhere in the middle.
         Err(No {
             halfway: true,
-            ..No::from("Something went wrong. The log says what.".to_string())
+            ..No::from("Something failed. Check the log for details.".to_string())
         })
     })
 }
@@ -382,7 +382,8 @@ fn go_on(app: &AppHandle) {
 pub async fn rescue_port(app: AppHandle, port: i64) -> Result<(), No> {
     apart(move || {
         if listen::given_port().is_some() {
-            let say = "Whoever started Sidegrid gave it its port (SIDEGRID_PORT), so another one in the settings doesn't count.";
+            let say =
+                "SIDEGRID_PORT overrides Settings. Change the startup port and restart Sidegrid.";
             return Err(No::from(say.to_string()));
         }
         let port = usable_port(port)?;

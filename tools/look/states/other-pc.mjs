@@ -57,15 +57,15 @@ const shows = async (p) => {
 export const states = [
   { name: "code", elsewhere: "new", files, until: text("Edit from this PC"), act: shows },
   { name: "screens", at: "screens", ...inside, until: text("Your screens") },
-  { name: "display", at: "screens/display/desk", ...inside, until: text("Edit its screen") },
-  { name: "edit", at: "edit/elsewhere", ...inside, until: text("Shown by itself") },
-  { name: "web-page", at: "edit/outside", ...inside, until: text("Shown by itself"), act: choose("web") },
-  { name: "own-page", at: "edit/outside", ...inside, until: text("Shown by itself"), act: choose("own") },
+  { name: "display", at: "screens/display/desk", ...inside, until: text("Edit screen") },
+  { name: "edit", at: "edit/elsewhere", ...inside, until: text("Automatic display") },
+  { name: "web-page", at: "edit/outside", ...inside, until: text("Automatic display"), act: choose("web") },
+  { name: "own-page", at: "edit/outside", ...inside, until: text("Automatic display"), act: choose("own") },
   {
     name: "address",
     at: "edit/elsewhere",
     ...inside,
-    until: text("Shown by itself"),
+    until: text("Automatic display"),
     async act(p) {
       await p.getByRole("radio", { name: "Picture", exact: true }).click();
       await p.getByRole("dialog").getByRole("radio", { name: "Address" }).click();
@@ -75,7 +75,7 @@ export const states = [
     name: "add",
     at: "edit/elsewhere",
     ...inside,
-    until: text("Shown by itself"),
+    until: text("Automatic display"),
     async act(p) {
       await button(p, "Add").click();
       await p.getByLabel("Search the widgets").fill("page");
@@ -94,7 +94,7 @@ export const states = [
       await p.route("**/api/displays", (route) =>
         route.fulfill({ status: 403, json: { error: { code: "edit-off", say: "No." } } }),
       );
-      await text("Other PCs may not edit now")(p).waitFor();
+      await text("Remote editing disabled")(p).waitFor();
     },
   },
 ];

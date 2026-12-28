@@ -53,7 +53,7 @@ const LONGEST_NO_CONNECTION: Duration = Duration::from_secs(900);
 const FORGET_AFTER: Duration = Duration::from_secs(7200);
 
 /// Why a typed address isn't asked by http when it is a public one.
-const OPEN: &str = "This link isn't encrypted. Use the one that starts with https.";
+const OPEN: &str = "Use the encrypted link starting with https://.";
 
 /// Who sent the address.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -136,7 +136,7 @@ impl std::fmt::Display for Fail {
             }
             Self::Refused(why) => f.write_str(why),
             Self::Error(why) => f.write_str(why),
-            Self::Certificate(_) => f.write_str("its certificate is not known"),
+            Self::Certificate(_) => f.write_str("untrusted certificate"),
         }
     }
 }
@@ -517,7 +517,7 @@ impl Net {
             return Err(Fail::Refused("it is not an http or https address"));
         }
         if plain && reach == Reach::Public && !self.relaxed {
-            return Err(Fail::Refused("a service is reached only by https"));
+            return Err(Fail::Refused("HTTPS required for this service"));
         }
         Ok(())
     }
@@ -600,7 +600,7 @@ impl Net {
     async fn allowed(&self, url: &Url, reach: Reach) -> Result<Vec<IpAddr>, Fail> {
         // A redirect can bring them too, and they would be sent.
         if reach == Reach::Public && (!url.username().is_empty() || url.password().is_some()) {
-            return Err(Fail::Refused("it has a name or a password in it"));
+            return Err(Fail::Refused("remove credentials from the address"));
         }
         let mut ips = match url.host() {
             Some(url::Host::Ipv4(ip)) => vec![IpAddr::V4(ip)],

@@ -1,18 +1,18 @@
 {
   "format": 1,
   "title": "Stream stats",
-  "about": "How your stream does: who watches on Twitch and YouTube, and the speed, frame rate and lost frames from OBS. Meld Studio says only that you are live.",
+  "about": "Twitch and YouTube viewers, stream bitrate, frame rate and dropped frames. Bitrate and frames need OBS.",
   "icon": "chart",
   "size": { "min": { "width": 300, "height": 130 }, "usual": { "width": 480, "height": 320 } },
   "needs": { "any": ["onair.{set.program}.streaming", "twitch.live", "youtube.live"] },
   "idle": "Not live now",
-  "hint": "OBS, Meld Studio, Twitch and YouTube are connected under Data sources",
+  "hint": "Connect OBS, Meld Studio, Twitch or YouTube in Data sources",
   "settings": [
     {
       "type": "choice",
       "id": "program",
       "title": "Program",
-      "hint": "Automatic is the one that is on air, else the one that records, else the one that is connected.",
+      "hint": "Auto prefers the live app, then the recording app, then the connected app.",
       "default": "auto",
       "options": [
         { "value": "auto", "title": "Automatic" },
@@ -30,7 +30,7 @@
     {
       "type": "switch",
       "id": "sum",
-      "title": "Viewers as one number",
+      "title": "Combined viewers",
       "hint": "Twitch and YouTube together.",
       "if": "set.viewers",
       "default": false
@@ -40,12 +40,12 @@
       "id": "trend",
       "title": "Over time",
       "default": true,
-      "hint": "The viewers and the speed as graphs."
+      "hint": "Graph viewer count and bitrate."
     },
     {
       "type": "number",
       "id": "minutes",
-      "title": "Minutes in the graphs",
+      "title": "Graph duration (minutes)",
       "if": "set.trend",
       "step": 5,
       "min": 5,
@@ -148,7 +148,7 @@
         "if": "onair.{set.program}.streaming"
       },
       {
-        "text": "Live, and no numbers yet",
+        "text": "Live · waiting for data",
         "align": "center",
         "lines": 2,
         "grow": 1,
@@ -177,13 +177,13 @@
           {
             "col": [
               {
-                "text": "Speed, last hour",
+                "text": "Bitrate, last hour",
                 "style": "label",
                 "size": "XS",
                 "if": { "value": "set.minutes", "is": 60 }
               },
               {
-                "text": "Speed, last {set.minutes} minutes",
+                "text": "Bitrate, last {set.minutes} minutes",
                 "style": "label",
                 "size": "XS",
                 "if": { "value": "set.minutes", "not": 60 }

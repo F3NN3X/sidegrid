@@ -43,7 +43,7 @@ export interface Does {
   hold?: () => Deed | undefined;
 }
 
-const HOW = { hold: "Hold to do this", twice: "Touch again to do this" };
+const HOW = { hold: "Press and hold", twice: "Tap again to confirm" };
 
 export class Key implements Touched {
   does: Does = {};
@@ -154,14 +154,14 @@ export class Key implements Touched {
       went = await deed.run(isSure);
     } catch (error) {
       console.error("A touch came to nothing:", error);
-      went = { isDone: false, why: "This can't be done." };
+      went = { isDone: false, why: "Action unavailable. Check its settings in Studio." };
     }
     clearTimeout(soon);
     if (turn === this.#turn) this.#isRunning = false;
     if (isGone()) return;
     this.#marks.clear();
     if (went.asks) this.#wait({ ...deed, run: went.again ?? deed.run }, went.asks);
-    else if (!went.isDone) this.#marks.show("failed", { say: went.why ?? "This wasn't done." });
+    else if (!went.isDone) this.#marks.show("failed", { say: went.why ?? "Action failed. Check the connection." });
     else if (deed.isSent) this.#marks.show("done");
   }
 
@@ -173,7 +173,7 @@ export class Key implements Touched {
       const { isDone, why } = await send(command, last);
       const isPress = command.finger === undefined || command.finger === "down";
       if (!isDone && isPress && !this.#isOver && turn === this.#turn)
-        this.#marks.show("failed", { say: why ?? "This wasn't done." });
+        this.#marks.show("failed", { say: why ?? "Action failed. Check the connection." });
       return isDone;
     };
     const down = () => {

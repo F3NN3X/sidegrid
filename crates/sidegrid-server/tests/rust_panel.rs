@@ -173,7 +173,7 @@ fn a_code_becomes_a_key_for_one_address_that_nobody_sees() {
     choose(&far);
     studio.value("cpu.load", &|v| *v == 37);
     let (_, tried) = studio.ask("POST", "/api/sensor-try", &json!({ "address": far }));
-    assert_eq!(tried["say"], "Rust Panel 2.0 answers, with 1 reading.");
+    assert_eq!(tried["say"], "Rust Panel 2.0 connected · 1 reading.");
     // Another program and back again: it is still there.
     choose("http://infopanel-2.localhost");
     studio.value("cpu.load", &Value::is_null);

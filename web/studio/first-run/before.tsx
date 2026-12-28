@@ -12,25 +12,22 @@ export function Before({ earlier: { folder, program, instead } }: { earlier: Ear
     </a>
   );
   const back = () => {
-    if (program) return "To go back to it, open it from the Start menu: it is still installed.";
+    if (program) return "InfoPanel Studio is still installed. Open it from the Start menu.";
     if (!instead) return <>To go back to it, install {last}: it opens what is in that folder.</>;
     return (
       <>
-        Sidegrid came in the place of its program. To go back, uninstall Sidegrid first, in Windows under Settings ›
-        Apps, and then install {last}: it opens what is in that folder.
+        Sidegrid replaced the previous app. To reopen those files, uninstall Sidegrid in Windows Settings › Apps, then
+        reinstall {last}.
       </>
     );
   };
   return (
     <Note>
       <p>
-        <b>What you made in InfoPanel Studio was left alone.</b> Its last version, 1.4, was already called Sidegrid, but
-        this is another program, and it doesn't open that. It is still in <code>{folder}</code>
+        <b>Your InfoPanel Studio files haven't changed.</b> Version 1.4 also used the name Sidegrid. This app cannot
+        open those files. You can find them in <code>{folder}</code>.
       </p>
-      <p>
-        Its lines in the settings of Claude Code and Codex stay too. Sidegrid can take those over, but only when you ask
-        for it, in Data sources under Coding agents.
-      </p>
+      <p>Claude Code and Codex still use the previous settings. To switch, open Data sources › Coding agents.</p>
       <p>{back()}</p>
     </Note>
   );

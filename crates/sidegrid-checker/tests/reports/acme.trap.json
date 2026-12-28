@@ -18,7 +18,7 @@
     {
       "id": "code",
       "title": "Its own code",
-      "detail": "Runs its own code, shut in. It reaches nothing but what is listed here."
+      "detail": "Runs isolated code with access only to the resources listed here."
     },
     {
       "id": "package:acme.other",

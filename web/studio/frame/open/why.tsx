@@ -8,7 +8,7 @@ export function Why({ said }: { said: Said }) {
       <p>{said.say}</p>
       {said.problems.length > 0 && (
         <details>
-          <summary>What is wrong</summary>
+          <summary>Problem details</summary>
           <ul>
             {[...new Set(said.problems)].map((problem) => (
               <li key={problem}>{problem}</li>

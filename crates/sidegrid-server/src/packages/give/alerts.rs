@@ -154,7 +154,7 @@ impl Making<'_> {
             let title = text(alert, "title").unwrap_or_default();
             let where_ = match alert.get("screens") {
                 Some(_) => "On this screen.",
-                None => "On every screen of whoever adds it.",
+                None => "On all the recipient's screens.",
             };
             let more = match alert.get("notice") {
                 Some(notice) => {

@@ -1,46 +1,47 @@
-# What is new in Sidegrid
+# What's new in Sidegrid
 
 ## Next
 
-- A new widget, Heart rate: your heart rate from a Bluetooth strap or watch, as a large number with a gauge, a graph and the lowest, average and highest. It needs Rust Panel and its Heart rate plugin. Sidegrid keeps no history of your heart rate: the graph starts when the card is first shown. A widget from a package asks before it may show it, and a remote never reads it.
-- Whoever makes widgets: the same readings are `heart.rate`, `heart.lowest`, `heart.average`, `heart.highest` and `heart.connected`, and there is the unit `bpm`.
-- The island can show a countdown of its screen: its name and the time left. Switch on "Countdown" under Rules › Island. When it is over, the island says so once, for half a minute.
-- The widget Stream Deck has settings for its keys: frame, space between keys, corners, gloss and what a press looks like. As they start, the keys look as before.
-- Status bar has two more shapes: "Capsule", with round ends, and "Flush with the edge of the screen". Both are presets too.
-- Whoever makes widgets: a widget can have a `shape`, a `row` or `col` a `tile` with its frame, corners, gloss and press, and the `gap` of a `repeat` can be a value.
-- Sidegrid no longer asks Anthropic for Claude's limits with the login of Claude Code. The button for it is gone, and a setting of it does nothing any more. Anthropic's rules don't let other programs use that login. The limits that Claude Code tells while you use it are shown as before, and so are Codex' limits.
-- When Sidegrid runs as administrator and you start it once more without that, it says so and what to do. Before, a second Sidegrid started, and both could want the same displays.
-- The installer says so too when Sidegrid runs as administrator and it can't close it. It waits until you have quit it, or changes nothing.
-- An update is no longer undone because one of the new programs is in use right after it.
-- When an update fails and one of the programs from before can't be put back, the others are put back all the same. That one is tried again at each start.
+- Clearer wording throughout Sidegrid: Studio, Settings, Help, widgets, messages and the installer. Updates now say **Check now** and **Download and install**.
+- Some widgets have new names: What holds it back is now **Game bottleneck**, One sound is **Single volume control**, and Page keys is **Page buttons**. Your screens stay as they are.
+- The new **Heart rate** widget shows your heart rate from a Bluetooth strap or watch, with a gauge, a graph, and the lowest, average and highest. It needs Rust Panel and its Heart rate plugin. Sidegrid keeps no history of your heart rate. Widgets from packages ask before they can show it, and remotes can't read it.
+- The island can show the next countdown on its screen and the time left. Turn on **Countdown** under Rules › Island. When a countdown ends, the island shows it once for 30 seconds.
+- The Stream Deck widget has new key settings: frame, key spacing, corners, gloss and press effect. Existing keys look the same until you change them.
+- Status bar has two new shapes, also as presets: **Capsule** and **Flush with screen edge**.
+- Sidegrid no longer uses Claude Code's sign-in to ask Anthropic for usage limits, because Anthropic's rules don't allow it. Limits that Claude Code reports while you use it are still shown, and so are Codex limits.
+- If Sidegrid is already running as administrator, starting it again without administrator rights now explains what to do instead of starting a second copy. The installer explains it too.
+- Updates no longer fail because a new program file is in use right after installation.
+- If a failed update can't restore every program file, Sidegrid restores the others and tries the remaining ones at each start.
+- Widget authors can read `heart.rate`, `heart.lowest`, `heart.average`, `heart.highest` and `heart.connected`, and use the unit `bpm`.
+- Widget authors can set a widget's `shape`, give a `row` or `col` a `tile` with its own frame, corners, gloss and press effect, and use a value for the `gap` of a `repeat`.
 
 ## 2026.1228.3-beta.1, 28 December 2026
 
-- "Width of a channel" in the upright mixers, Wave Link mixer and Volumes, makes the sound level wider or narrower at every step, as far as its channel has room. Before, it did nothing on a card with room to spare. At 58, where it starts, all is as it was. The preset "Mixer desk" has 104, so its sound level is wider now on a wide card.
-- Whoever makes widgets: an upright `meter` can have a `wide`. 58 is its usual width.
+- In Wave Link mixer and Volumes, **Channel width** now adjusts the vertical meter even when the card has spare space. The default of 58 is unchanged. **Mixer desk** uses 104, so its meters are wider on large cards.
+- Widget authors can set `wide` on a vertical `meter`. The default is 58.
 
 ## 2026.1228.2-beta.1, 28 December 2026
 
-- Now playing has a switch "Track bar", in every preset. Off, the bar and the times are gone and the rest has their room. The moving sound stays.
-- A live stream has no length, so its bar and "How long is left" go by themselves. Where a player gives the time since the stream began as its length, that takes about 20 to 30 seconds.
-- Wave Link mixer and Volumes have a switch "Faders". Off, the sound level takes their room, in rows and upright.
-- "The number shows" in Wave Link mixer, Volumes and One sound: the volume that is set, or how loud it is now, in dB. It changes three times a second at most, and says Quiet or Muted in words. An app shows its volume, as Windows doesn't say how loud it is.
-- Wave Link mixer has a preset "Levels": upright, without faders, with how loud each is now.
-- In the rows of a mixer on a small card, the fader is no longer squeezed by the sound level beside it.
-- Whoever makes widgets: a `number` with `"live": true` is for how loud something is now. It is written so that it can be read.
-- An alert says what is wrong. One that watches several values names those that are over their limit, such as "Memory 82 % · GPU 78 °C", where it said only its own name before. On the island an alert about one value says its name and the number.
-- While an alert is there, what it says follows: when memory falls and the processor goes over, it says so. It is still the same alert, and the history keeps what it said when it came.
-- Alerts have the icon of what they are about, such as a processor, memory or a drive, on the island, on its small mark and on a card. A small triangle or a square on its corner beside it says how serious it is, also without its colour.
-- An alert over several values that you have seen comes again when another of them goes over its limit, once that has lasted as long as the alert asks for. One that goes back and forth over its limit doesn't bring it again.
-- An alert about the load of the processor or about memory names the program that uses the most, such as "Most: Example 6.2 GB". That is on a card, a banner and the full screen, on every display that shows the alert like that.
-- An alert for a notification of Windows that has no text of its own says the program and the title of the notification.
-- In the text of an alert "What is wrong" puts in the value with its name, and under the text stands what it says now.
-- The widget Alerts, and the list of those that are over, name what is wrong for an alert about several values.
-- Whoever makes plugins: a value can have a `short` name for tight places, and an `icon`. An alert shows both.
-- A display can go from Sidegrid's own window to Rust Panel and back, with a button in either program. The one that shows it closes first, so there are never two. Its screen and settings stay. It needs a Rust Panel that knows this too, and no code or address: the two find each other.
-- Screens says which displays Rust Panel shows. "Show it with Sidegrid instead" is under "Where it is".
-- When you add a display on a monitor where Rust Panel shows one already, Screens says so first, and can show that one with Sidegrid instead.
-- "On a monitor of this PC" for a display that Rust Panel shows closes its panel there first. Before, both showed it for some seconds.
+- Every Now playing preset now includes **Playback progress**. Turn it off to hide the progress bar and times. The audio visualiser stays visible.
+- Live streams hide the progress bar and remaining time. Detection takes 20–30 seconds if the player reports elapsed time as duration.
+- Turn off **Faders** in Wave Link mixer or Volumes to expand the meters in either layout.
+- In Wave Link mixer, Volumes and One sound, **Number display** shows the set volume or live level in dB. It updates up to three times per second and shows Quiet or Muted when appropriate. Apps show set volume because Windows doesn't report live app levels.
+- The new **Levels** preset in Wave Link mixer shows vertical live meters without faders.
+- On small mixer cards, horizontal meters no longer squeeze the faders.
+- Widget authors can use `"live": true` on a `number` for a readable live audio level.
+- Alerts now identify readings over the limit, such as “Memory 82% · GPU 78 °C”. The island shows the name and reading for single-value alerts.
+- Active alerts update as readings change. History keeps the original message.
+- Alert icons identify the affected component on cards and the island. A triangle or square indicates severity without relying on colour.
+- Acknowledged alerts return when a different reading exceeds its limit for the required time. Repeated crossings by the same reading don't trigger a repeat.
+- CPU and memory alerts now name the app using the most resources in card, banner and full-screen views.
+- Windows notification alerts without a custom message show the app name and notification title.
+- In alert messages, **Problem** inserts the value name and reading. A preview appears below the field.
+- The Alerts widget and history now identify which readings triggered multi-value alerts.
+- Plugin authors can provide a `short` name and an `icon` for compact alerts.
+- Switch a display between Sidegrid and a compatible version of Rust Panel without a code or address. The current view closes first. Your screen and settings stay the same.
+- Screens identifies Rust Panel displays. Under **Location**, select **Switch to Sidegrid**.
+- When Rust Panel already uses a monitor, Screens offers to move its display to Sidegrid.
+- Choosing **Monitor on this PC** closes the Rust Panel view first to prevent overlapping windows.
 
 ## 2026.1228.1-beta.1, 28 December 2026
 

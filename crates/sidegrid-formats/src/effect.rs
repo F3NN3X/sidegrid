@@ -48,7 +48,7 @@ pub fn check(
                 Rule::Stop,
                 "",
                 format!("the effect does not load: {why}"),
-                "fix it where it says; it is an ES module with no imports",
+                "fix the reported line. Use an ES module without imports",
             );
             return;
         }
@@ -75,7 +75,7 @@ pub fn check(
                 Rule::Stop,
                 "",
                 format!("the effect does not load: {why}"),
-                "fix it where it says; it is an ES module with no imports",
+                "fix the reported line. Use an ES module without imports",
             );
             return;
         }
@@ -175,7 +175,7 @@ fn report(outcome: &Value, pictures: &BTreeSet<String>, sink: &mut Sink) {
         sink.warning(
             Rule::Roles,
             "",
-            format!("the colour \"{colour}\" is not a role or one of the theme's own colors"),
+            format!("unknown colour role or theme colour \"{colour}\""),
             "use a role name, or a name of your own that starts with my- and is under colors",
         );
     }

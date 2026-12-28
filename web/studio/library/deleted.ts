@@ -43,10 +43,10 @@ export async function remove(files: File[]): Promise<Went> {
       else if (answer.status !== 404) {
         const { code, say } = ((await answer.json()) as WireError).error;
         if (code === "used" || code === "stale") went.again.push(name);
-        else went.why = `${name} isn't deleted: ${say}`;
+        else went.why = `Couldn't delete ${name}. ${say}`;
       }
     } catch {
-      went.why = "The server doesn't answer, so not everything is deleted.";
+      went.why = "Server not responding. Check which files remain before retrying.";
       break;
     }
   }
@@ -65,9 +65,9 @@ export async function takeBack({ id, files }: Batch) {
       if (answer.ok) continue;
       // Another window had it back.
       if (answer.status === 404 && fileOf(file.name)) continue;
-      why = answer.status === 404 ? "It isn't in the trash any more." : await whyNot(answer);
+      why = answer.status === 404 ? "File no longer in the trash. Undo unavailable." : await whyNot(answer);
     } catch {
-      why = "The server doesn't answer.";
+      why = "Server not responding. Check that Sidegrid is running.";
     }
     stays.push(file);
   }

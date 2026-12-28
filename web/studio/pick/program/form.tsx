@@ -62,7 +62,7 @@ export function ProgramForm({ own, from, onAllowed, onClose }: Props) {
   /** On to the yes, when this can be started at all. */
   const goOn = async () => {
     setWhy(undefined);
-    if (given.length > MOST.with) return setWhy(`A program is given ${MOST.with} arguments at the most.`);
+    if (given.length > MOST.with) return setWhy(`Limit of ${MOST.with} arguments per program.`);
     setBusy(true);
     const wrong = await lookAt(run);
     setBusy(false);
@@ -83,7 +83,7 @@ export function ProgramForm({ own, from, onAllowed, onClose }: Props) {
     // Nobody is told of a yes that nothing knows of.
     const trouble = troubleOf(file.state());
     made.takeBack();
-    setWhy(trouble ?? "It couldn't be saved, so it isn't allowed.");
+    setWhy(trouble ?? "Couldn't save approval. Program blocked. Try again.");
   };
   if (isSeen)
     return (
@@ -99,12 +99,12 @@ export function ProgramForm({ own, from, onAllowed, onClose }: Props) {
               Back
             </Button>
             <Button kind="main" disabled={isBusy} onClick={() => void allow()}>
-              Allow it
+              Allow program
             </Button>
           </>
         }
       >
-        <p>This is all of what is started, on this PC and as you, by whoever touches a key for it:</p>
+        <p>Anyone using this button can run the following command as you on this PC.</p>
         <Exact run={run} with={given} />
         <small className={styles.none}>
           No display can change any of it.
@@ -117,7 +117,7 @@ export function ProgramForm({ own, from, onAllowed, onClose }: Props) {
     <Dialog
       help="programs/starting-a-program"
       key="what"
-      title={own ? `Change ${own.title}` : "Allow a program"}
+      title={own ? `Edit ${own.title}` : "Allow a program"}
       onClose={onClose}
       foot={
         <>
@@ -127,13 +127,13 @@ export function ProgramForm({ own, from, onAllowed, onClose }: Props) {
             disabled={isBusy || isFull || !settings.doc || title.trim() === "" || run === ""}
             onClick={() => void (isSame ? allow() : goOn())}
           >
-            {isSame ? "Save the name" : "Go on"}
+            {isSame ? "Save name" : "Continue"}
           </Button>
         </>
       }
     >
       <Field
-        label="The program"
+        label="Program file"
         hint="A file that ends in .exe. In Windows, right-click it, choose Copy as path, and put that here."
       >
         <Text
@@ -146,11 +146,11 @@ export function ProgramForm({ own, from, onAllowed, onClose }: Props) {
           }}
         />
       </Field>
-      <Field label="Name" hint="What it is called in your list.">
+      <Field label="Name" hint="Display name in your list.">
         <Text value={title} maxLength={MOST.title} onChange={({ target }) => setNamed(target.value)} />
       </Field>
       <Field
-        label="Started with"
+        label="Arguments"
         hint="Nothing, or one argument on each line. Each is given as it stands there, spaces and quotes too."
       >
         <Area value={typed} onChange={({ target }) => setTyped(target.value)} />

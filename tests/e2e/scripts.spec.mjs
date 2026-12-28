@@ -14,7 +14,7 @@ const GOOD = view('return { text: "load " + Math.round(w.get("cpu.load")) };');
 /** What each of them does, and what its card says. */
 const BAD = {
   brackets: ["[".repeat(2e5), "can't be used: "],
-  endless: [view("for (;;);"), "rests for 5 minutes: it is too slow."],
+  endless: [view("for (;;);"), "paused for 5 minutes: it is too slow."],
   deep: [view("const down = (n) => down(n + 1) + 1; return { text: down(0) };"), "it failed: stack overflow."],
   // All of it at once: bit by bit, a slow PC would say first that it takes too long.
   hoards: [view("return { text: new ArrayBuffer(16e6) };"), "it takes too much memory."],
@@ -22,7 +22,7 @@ const BAD = {
   many: [view('return { col: Array(1000).fill({ text: "a" }) };'), "view.col can't have 1000 parts."],
   nested: [
     view('let all = { text: "a" }; for (let i = 0; i < 40; i++) all = { col: [all] }; return all;'),
-    "its elements lie too deep in each other.",
+    "element nesting exceeds the limit.",
   ],
   // It changes what the language brings, for everything that comes after it.
   changes: [
@@ -38,7 +38,7 @@ const BAD = {
     view('return { col: [{ iframe: "https://out.test" }] };'),
     'view.col[0] is no element there is: it has "iframe".',
   ],
-  field: [view('return { text: "a", onclick: "alert(1)" };'), 'view has "onclick", which there isn\'t.'],
+  field: [view('return { text: "a", onclick: "alert(1)" };'), 'view contains unknown field "onclick".'],
   page: [view('return { web: "https://out.test" };'), "view is a web page, and a script can't show one."],
   value: [view('return { number: "mem.load" };'), 'view.number shows mem.load, which isn\'t in "reads".'],
   inText: [view('return { text: "{cpu.load} {mem.load}" };'), 'view.text shows mem.load, which isn\'t in "reads".'],
@@ -51,17 +51,14 @@ const BAD = {
     view('return { button: "Go", tap: { do: "timer.start", with: { minutes: 1 } } };'),
     "view.tap.do sends timer.start, which no action in the widget's file does.",
   ],
-  color: [
-    drawing('g.rect(0, 0, 9, 9, { fill: "#ff0000" });'),
-    'it draws with "#ff0000", which is no role of a colour.',
-  ],
+  color: [drawing('g.rect(0, 0, 9, 9, { fill: "#ff0000" });'), 'unknown colour role "#ff0000".'],
   overdraws: [
     drawing('for (let i = 0; i < 1999; i++) g.rect(0, 0, box.w, box.h, { fill: "lit" });'),
     'the drawing "one" draws too much.',
   ],
   nothing: [view("return null;"), "view has to be an element."],
   // The language itself is busy with it, and asks nobody whether there is time.
-  deaf: [view('return { text: String("a".repeat(3e6).indexOf("a".repeat(1e5) + "b")) };'), "it doesn't answer."],
+  deaf: [view('return { text: String("a".repeat(3e6).indexOf("a".repeat(1e5) + "b")) };'), "it stopped responding"],
 };
 
 const widget = (more = {}) => ({
@@ -149,7 +146,7 @@ test("what a script does wrong is said on its card, and the page, the others and
   const now = await settings.json();
   const etag = { "if-match": settings.headers.get("etag") };
   await pc.ask("PUT", "api/files/settings", { ...now, safety: { ...now.safety, scripts: false } }, etag);
-  await expect(page.locator('[data-card="good"] .trouble')).toHaveText("Scripts are switched off in Sidegrid.");
+  await expect(page.locator('[data-card="good"] .trouble')).toHaveText("Scripts disabled. Check Settings › Safety.");
   await expect.poll(() => page.workers().length).toBe(0);
   expect(failed).toEqual([]);
 });

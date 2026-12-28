@@ -62,16 +62,16 @@ function Starts({ around }: { around: Around }) {
     setWhy(undefined);
     const made = await makeNew(widget, around, onAway);
     if (!isOpen.current)
-      return say("why" in made ? `${title} isn't made: ${made.why}` : `${title} is made. You find it in Widgets.`);
+      return say("why" in made ? `Couldn't create ${title}. ${made.why}` : `Created ${title}. Find it in Widgets.`);
     end();
-    if ("why" in made) return setWhy(`It isn't made: ${made.why}`);
-    say(`${title} is made. From now on every change is saved at once.`);
+    if ("why" in made) return setWhy(`Couldn't create widget. ${made.why}`);
+    say(`Created ${title}. Changes now save automatically.`);
     go("builder", ...made.name.split("/"));
   };
   return (
     <form className={styles.new} onSubmit={(event) => void submit(event)}>
       <div className={styles.name}>
-        <Field label="Its name">
+        <Field label="Name">
           <Text
             autoFocus
             value={typed}
@@ -82,7 +82,7 @@ function Starts({ around }: { around: Around }) {
         </Field>
       </div>
       <fieldset className={styles.starts}>
-        <legend>It begins as</legend>
+        <legend>Start with</legend>
         {offered.map(({ start: { id, title, about }, screen, widgets }) => (
           <label key={id} className={styles.start}>
             <input type="radio" name="start" checked={id === on?.start.id} onChange={() => choose(id)} />
@@ -104,7 +104,7 @@ function Starts({ around }: { around: Around }) {
           Cancel
         </Button>
         <Button kind="main" type="submit" disabled={isBusy}>
-          {isBusy ? "Making it" : "Make it"}
+          {isBusy ? "Creating…" : "Create widget"}
         </Button>
       </Buttons>
     </form>

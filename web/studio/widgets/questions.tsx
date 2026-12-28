@@ -41,22 +41,22 @@ export function CopyQuestion({ name: from, title: was, around, onMade, onClose }
   return (
     <Dialog
       help="own-widgets/begin"
-      title={isMine ? `Copy ${was}` : "Make your own"}
+      title={isMine ? `Copy ${was}` : "Customise a copy"}
       onClose={onClose}
       foot={
         <>
           <Button onClick={onClose}>Cancel</Button>
           <Button kind="main" disabled={!name || isBusy} onClick={() => void make()}>
-            {isBusy ? "Making it" : "Make it"}
+            {isBusy ? "Creating copy…" : "Create copy"}
           </Button>
         </>
       }
     >
       <p>
-        {`You get a copy of ${was} that is ${isMine ? "a widget by itself" : "yours"}. Screens that have ${was} keep it as it is.`}
-        {plugin && ` The copy goes on showing the values of ${plugin}, so that has to stay installed.`}
+        {`Creates a separate, editable copy of ${was}. Existing screens keep the original.`}
+        {plugin && ` This copy still needs ${plugin} for data. Keep the package installed.`}
       </p>
-      <Field label="Its name">
+      <Field label="Name">
         <Text
           value={title}
           maxLength={LONGEST}

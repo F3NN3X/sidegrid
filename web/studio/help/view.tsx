@@ -51,8 +51,8 @@ export default function View({ tools }: { tools: ReactNode }) {
         <search>
           <Text
             type="search"
-            aria-label="Search in Help"
-            placeholder="Search in Help"
+            aria-label="Search Help"
+            placeholder="Search Help"
             value={typed}
             onChange={({ target }) => {
               type(target.value);
@@ -68,7 +68,7 @@ export default function View({ tools }: { tools: ReactNode }) {
       <section
         ref={page}
         className={styles.page}
-        aria-label={asked ? "What was found" : (article?.title ?? "All articles")}
+        aria-label={asked ? "Search results" : (article?.title ?? "All articles")}
         tabIndex={-1}
         onScroll={({ currentTarget }) => readTo(currentTarget.scrollTop)}
       >
@@ -100,14 +100,14 @@ function Found({ asked }: { asked: string }) {
   const hits = useMemo(() => search(parts, asked), [parts, asked]);
   if (hits.length === 0)
     return (
-      <Empty icon="search" title={`Nothing in Help is about “${asked}”`}>
-        <p>Try one word of it, or look through the list of all articles.</p>
+      <Empty icon="search" title={`No results for “${asked}”`}>
+        <p>Try one keyword or browse all articles.</p>
       </Empty>
     );
   return (
     <>
       <p className={styles.count} role="status">
-        {hits.length === 1 ? "1 place" : `${hits.length} places`}
+        {hits.length === 1 ? "1 match" : `${hits.length} matches`}
       </p>
       <ul className={styles.found}>
         {hits.map(({ to, title, heading, around: [before, word, after] }) => (

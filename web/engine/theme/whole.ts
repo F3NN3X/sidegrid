@@ -108,12 +108,12 @@ export function recolored(under: Colors, over: Colors): { colors: Colors; lost: 
 function colorsOf({ classic, theme, palette: id, changes }: Given, said: string[]): Colors {
   const { colors, palettes, palette: standard } = theme?.theme ?? classic;
   const chosen = palettes?.find((one) => one.id === id);
-  if (id && id !== standard && !chosen) said.push(`There is no palette "${id}", so it has its standard one.`);
+  if (id && id !== standard && !chosen) said.push(`Palette "${id}" missing. Using the default palette.`);
   let raw: Colors = { ...colors, ...chosen?.colors };
   const known = writtenIn(raw);
   for (const name of CORE) {
     if (known[name]) continue;
-    said.push(`The colour ${name} isn't known, so it is Classic's.`);
+    said.push(`Unknown colour ${name}. Using Classic's colour.`);
     raw = { ...raw, [name]: classic.colors[name] };
   }
   for (const name of Object.keys(raw))
@@ -127,7 +127,7 @@ function colorsOf({ classic, theme, palette: id, changes }: Given, said: string[
   const mine = own(changes?.colors, chosen ? chosen.id : "");
   if (!mine) return raw;
   const { colors: changed, lost } = recolored(raw, mine);
-  for (const name of lost) said.push(`Your colour ${name} isn't known here, so it is as the theme has it.`);
+  for (const name of lost) said.push(`Unknown colour ${name}. Using the theme default.`);
   return changed;
 }
 
@@ -158,7 +158,7 @@ function fine<T extends Box | TextStyle>(
   if (!given) return undefined;
   const entries = Object.entries(given).filter(([field]) => {
     if (is(field)) return true;
-    say?.(`The ${field} of ${key} isn't known, so it is as Classic has it.`);
+    say?.(`Unknown ${field} for ${key}. Using Classic's setting.`);
     return false;
   });
   return Object.fromEntries(entries) as T;
@@ -287,7 +287,7 @@ export function wholeOf(given: Given): Whole {
   const elements = elementsOf(classic.elements, theme?.theme.elements, changes?.elements);
   const { fill = "screen", drawing = [] } = theme?.theme.background ?? classic.background ?? {};
   const back = filling(fill, "own", palette);
-  if (!back) say("The background isn't known, so it is the screen's colour.");
+  if (!back) say("Unsupported background. Using the screen colour.");
   const { drawings = {}, icons = {}, effects = {}, images = [], version = "", options = {} } = theme ?? {};
   const made = theme?.theme.effects;
   return {

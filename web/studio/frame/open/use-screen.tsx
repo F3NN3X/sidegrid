@@ -77,7 +77,7 @@ const either = new Intl.ListFormat("en", { type: "disjunction" });
 const aboutOf = ({ screens, notice }: Alert) =>
   [
     screens ? "On this screen." : "On all your screens.",
-    notice && "It shows notifications of Windows, so it is added switched off.",
+    notice && "Disabled by default because it shows Windows notifications.",
   ]
     .filter(Boolean)
     .join(" ");
@@ -142,7 +142,7 @@ export function UseScreen({ name, isNext, onDone }: Props) {
     });
     setBusy(false);
     if (not && not.code !== "alerts") return setWhy(not.say);
-    say([`“${screen.title}” is one of your screens now.`, not?.say ?? more].filter(Boolean).join(" "));
+    say([`Added “${screen.title}” to Screens.`, not?.say ?? more].filter(Boolean).join(" "));
     onDone();
     go("edit", id);
   };
@@ -198,7 +198,7 @@ export function UseScreen({ name, isNext, onDone }: Props) {
       {alerts.length > 0 && (
         <div className={styles.alerts}>
           <Tick checked={isWithAlerts} onChange={({ target }) => setWithAlerts(target.checked)}>
-            Add its alerts to mine too
+            Include alerts
           </Tick>
           <ul>
             {alerts.map((alert) => (
@@ -208,7 +208,7 @@ export function UseScreen({ name, isNext, onDone }: Props) {
               </li>
             ))}
           </ul>
-          <small>One that needs something you don't have is added switched off too. You find them under Rules.</small>
+          <small>Alerts with missing requirements start disabled. Review them in Rules.</small>
         </div>
       )}
       {why && (

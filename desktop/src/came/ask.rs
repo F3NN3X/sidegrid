@@ -190,12 +190,12 @@ pub fn failed(why: &str, was_open: bool) -> Then {
     };
     let text = format!("{why}\n\nNothing was changed: all of it is still in {name}.{again}");
     let pressed = show(&Dialog {
-        head: "Your screens couldn't be brought over yet",
+        head: "Couldn't import your screens",
         text: &text,
         buttons: &[
             "Try again",
-            "Begin without them\nSidegrid starts empty, and doesn't ask again. A backup that you make in Sidegrid Preview can be put back here.",
-            "Close\nSidegrid asks again when you open it.",
+            "Start without importing\nSidegrid will start empty and won't ask again. You can restore a Sidegrid Preview backup later.",
+            "Close\nTry again next time Sidegrid opens.",
         ],
         icon: TD_WARNING_ICON,
         flags: TDF_USE_COMMAND_LINKS | TDF_ALLOW_DIALOG_CANCELLATION,

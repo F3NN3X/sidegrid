@@ -105,7 +105,7 @@ pub async fn copy(
                 Refused::Unusable(why) => why,
                 _ => "Make them yourself under Rules.".into(),
             };
-            let say = format!("Its alerts weren't added. {why}");
+            let say = format!("Alerts weren't added. {why}");
             Err(Wrong::new(StatusCode::CONFLICT, "alerts", say))
         }
     }

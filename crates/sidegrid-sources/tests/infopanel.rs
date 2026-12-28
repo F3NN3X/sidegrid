@@ -222,7 +222,7 @@ async fn infopanel_2_fills_what_rust_panel_does_and_is_found_again_at_another_po
         Some(State::Ok { note }) => note.unwrap_or_default(),
         _ => String::new(),
     };
-    assert!(note.contains("left out"), "{note}");
+    assert!(note.contains("omitted"), "{note}");
 
     // The list was asked for once, whatever number of answers came. A new sensor has it asked for again.
     let lists = || {
@@ -391,7 +391,7 @@ async fn what_takes_the_driver_is_empty_without_it() {
     let running = start();
     until(
         "a word on that",
-        || matches!(last(), Some(State::Ok { note: Some(note) }) if note.contains("doesn't say")),
+        || matches!(last(), Some(State::Ok { note: Some(note) }) if note.contains("Sensor status unavailable")),
     )
     .await;
     assert!(is_empty());

@@ -93,7 +93,7 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
         <Group>
           <Note>
             <p>{NO_CHANGE}</p>
-            <p>You can move this card, or take it away.</p>
+            <p>Move or remove this card.</p>
           </Note>
         </Group>
       </Details>
@@ -158,7 +158,7 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
               // It knows the cards of pages only.
               onClick={() => go("builder", ...card.widget.split("/"), ...(edit.isLayer ? [] : [edit.id, id]))}
             >
-              Change this widget
+              Edit widget
             </Button>
           )}
         </Group>
@@ -201,7 +201,7 @@ function Presets({ widget, ...props }: ComponentProps<typeof Pictures> & { widge
   return (
     <>
       <Pictures {...props} known={isEmpty ? props.known : undefined} />
-      {isEmpty && <p className={styles.example}>Example values</p>}
+      {isEmpty && <p className={styles.example}>Sample data</p>}
     </>
   );
 }
@@ -218,7 +218,7 @@ function Unknown({ ids, setCard }: { ids: string[]; setCard: SetCard }) {
     <Group>
       <Note>
         <p>{`This widget doesn't know ${ids.map((id) => `“${id}”`).join(", ")}. It can be of another version, and is kept.`}</p>
-        <Button onClick={drop}>Take it away</Button>
+        <Button onClick={drop}>Remove</Button>
       </Note>
     </Group>
   );
@@ -257,14 +257,16 @@ function Heading({ card, widget, setCard, box }: HeadingProps) {
       <Line
         isWide
         label="Title"
-        hint={isUntitled ? "Not shown: the card has no room for it." : undefined}
+        hint={isUntitled ? "Hidden because the card is too small." : undefined}
         onReset={title === undefined ? undefined : back("title")}
       >
         <Draft
           value={title ?? ""}
           placeholder={title === "" ? "None" : (usual ?? "None")}
           maxLength={LONGEST}
-          wrong={(typed) => (typed === "" || typed.trim() ? undefined : "A title has more than spaces. Empty is none.")}
+          wrong={(typed) =>
+            typed === "" || typed.trim() ? undefined : "Enter a title or clear the field. Spaces alone aren't valid."
+          }
           // The last letter gone, it has none. The way back is behind the label.
           onValue={(next) => setCard((now) => put(now, "title", next), { as: "title", isTyped: true })}
         />
@@ -272,7 +274,7 @@ function Heading({ card, widget, setCard, box }: HeadingProps) {
       <Line isWide label="Icon" onReset={icon === undefined ? undefined : back("icon")}>
         <IconChoice
           value={icon ?? ""}
-          none="The widget's own"
+          none="Widget default"
           letters={title || widget?.title || ""}
           onValue={(next, isTyped) =>
             setCard((now) => put(now, "icon", next || undefined), { as: isTyped ? "icon" : undefined, isTyped })

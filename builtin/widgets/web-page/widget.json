@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Web page",
-  "about": "A page from the internet in a closed frame.",
+  "about": "Embed a website or an allowed local page.",
   "icon": "globe",
   "size": {
     "min": {
@@ -18,13 +18,13 @@
       "type": "text",
       "id": "url",
       "title": "Address",
-      "hint": "It starts with https://. A link to a YouTube video shows the video. Some sites refuse to be shown like this.",
+      "hint": "Enter an HTTPS URL or allowed local address. YouTube links show the video. Some sites block embedding.",
       "default": ""
     },
     {
       "type": "choice",
       "id": "minutes",
-      "title": "Load it again",
+      "title": "Reload interval",
       "options": [
         {
           "value": 0,
@@ -48,7 +48,7 @@
   ],
   "needs": "set.url",
   "idle": "No address yet",
-  "hint": "Type one in the studio",
+  "hint": "Enter a web address in Studio",
   "view": {
     "web": "{set.url}",
     "minutes": "set.minutes",

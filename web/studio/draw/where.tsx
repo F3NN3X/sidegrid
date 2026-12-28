@@ -53,15 +53,15 @@ export function At({ title, about, items, takesFocus }: Props) {
 export function Old({ what, onTake, onDrop }: { what: string; onTake: () => void; onDrop: () => void }) {
   return (
     <div className={styles.old} role="alert">
-      <span>Unsaved work from before</span>
+      <span>Previous unsaved changes</span>
       <Button
-        tip={`It is put on this ${what} as it is now, where nobody changed it since. Ctrl+Z takes it back`}
+        tip={`Restores your changes to this ${what} where nothing changed since. Press Ctrl+Z to undo`}
         onClick={onTake}
       >
-        Put it back
+        Restore
       </Button>
       <Button kind="bare" onClick={onDrop}>
-        Drop it
+        Discard
       </Button>
     </div>
   );

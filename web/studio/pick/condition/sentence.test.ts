@@ -86,19 +86,19 @@ it("says it as people do", () => {
   expect(said({ ...cpu, above: 80 })).toBe("Processor load is over 80 %");
   expect(said({ ...cpu, below: "cpu.max" })).toBe("Processor load is under Its limit");
   expect(said({ ...cpu, above: 20, below: 80 })).toBe("Processor load is between 20 % and 80 %");
-  expect(said({ ...cpu, missing: true })).toBe("Processor load isn't known");
+  expect(said({ ...cpu, missing: true })).toBe("Processor load is unknown");
   expect(said({ ...cpu, changes: true })).toBe("Processor load changes");
   expect(said("game.running")).toBe("A game: yes");
   expect(said("!game.running")).toBe("A game: no");
   expect(said("game.on")).toBe("A game is running");
   expect(said("!game.on")).toBe("A game isn't running");
   expect(said({ value: "ping.state", is: ["no", "off"] })).toBe("The host answers: no or off");
-  expect(said("obs.scenes")).toBe("Scenes has something in it");
+  expect(said("obs.scenes")).toBe("Scenes has items");
   expect(said({ ...title, is: ["A", "B"] })).toBe("Title is A or B");
   expect(said({ ...title, not: ["A", "B"] })).toBe("Title isn't A nor B");
   expect(said({ ...title, has: "live" })).toBe("Title contains live");
   expect(said({ all: ["game.running", { any: ["!media.title", { ...cpu, above: 5 }] }] })).toBe(
-    "A game: yes and (Title says nothing or Processor load is over 5 %)",
+    "A game: yes and (Title has no text or Processor load is over 5 %)",
   );
 });
 

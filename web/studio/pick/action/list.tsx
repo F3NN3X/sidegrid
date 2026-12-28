@@ -86,7 +86,7 @@ export function CommandList({ by, chosen, onChoose, onClose }: Props) {
         id={undefined}
         type="search"
         role="combobox"
-        aria-label="Search what can be done"
+        aria-label="Search actions"
         aria-expanded="true"
         aria-controls={id}
         aria-activedescendant={found[on] && `${id}-${on}`}
@@ -105,7 +105,7 @@ export function CommandList({ by, chosen, onChoose, onClose }: Props) {
         ref={list}
         id={id}
         role="listbox"
-        aria-label="What can be done"
+        aria-label="Actions"
         tabIndex={-1}
         className={styles.list}
         // The search keeps the focus, and with it the keys.
@@ -137,7 +137,7 @@ export function CommandList({ by, chosen, onChoose, onClose }: Props) {
           </Fragment>
         ))}
       </div>
-      {found.length === 0 && <p className={styles.none}>Nothing is called this.</p>}
+      {found.length === 0 && <p className={styles.none}>No matching actions.</p>}
     </Pop>
   );
 }

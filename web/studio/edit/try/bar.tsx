@@ -35,8 +35,8 @@ export function TryButtons({ edit, looked, menus }: { edit: Editing; looked: Loo
         ref={menus.values}
         kind="bare"
         icon="sources"
-        tip="Try it with other values"
-        label="Values to try it with"
+        tip="Preview with other data"
+        label="Preview data"
         aria-pressed={trying !== "now"}
         items={values}
       />
@@ -44,8 +44,8 @@ export function TryButtons({ edit, looked, menus }: { edit: Editing; looked: Loo
         ref={menus.size}
         kind="bare"
         icon="monitor"
-        tip="Look at it in another size"
-        label="Size to look at it in"
+        tip="Preview another size"
+        label="Preview size"
         aria-pressed={shape !== undefined}
         onPointerEnter={look}
         onFocus={look}
@@ -90,7 +90,7 @@ export function TryLines({ edit, looked, small, menus }: LinesProps) {
                   onTrying("now");
                 }}
               >
-                Values of now
+                Live data
               </Button>
             </div>
           )}
@@ -98,9 +98,9 @@ export function TryLines({ edit, looked, small, menus }: LinesProps) {
             <div className={styles.line}>
               <Icon name="monitor" />
               <span data-tip={tooSmall}>
-                <b>{sizeOf(shape)}</b> · {tooSmall ?? "every widget has room enough"}
+                <b>{sizeOf(shape)}</b> · {tooSmall ?? "all widgets fit"}
               </span>
-              <Button onClick={() => setAsked(true)}>Arrange for this size…</Button>
+              <Button onClick={() => setAsked(true)}>Create copy at this size…</Button>
               <Button
                 kind="bare"
                 onClick={(event) => {
@@ -108,7 +108,7 @@ export function TryLines({ edit, looked, small, menus }: LinesProps) {
                   onShape(undefined);
                 }}
               >
-                Its own size
+                Original size
               </Button>
             </div>
           )}

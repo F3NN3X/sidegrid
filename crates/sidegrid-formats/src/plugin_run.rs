@@ -37,7 +37,7 @@ const ROWS: usize = 3;
 impl Example {
     /// A line for each value, and one for each of the first rows of a list.
     pub fn to_text(&self) -> String {
-        let mut text = format!("What the plugin gives for {}:\n", self.file);
+        let mut text = format!("Plugin results for {}:\n", self.file);
         if self.values.is_empty() {
             text.push_str("  nothing\n");
         }
@@ -89,7 +89,7 @@ pub fn run(root: &Path, doc: &Value, helper: &Helper) -> (Vec<Sink>, Vec<Example
             Level::Note,
             Rule::Complete,
             "",
-            "there is no dev/answer.json, so the asks were not run",
+            "checks skipped because dev/answer.json is missing",
             "add one with made-up answers, to try the plugin without its server",
         );
         sinks.push(sink);
@@ -212,7 +212,7 @@ fn read_script(root: &Path, doc: &Value, helper: &Helper, sink: &mut Sink) -> Op
                 Rule::Format,
                 "",
                 format!("plugin.js does not load: {why}"),
-                "fix it where it says; it is an ES module with no imports",
+                "fix the reported line. Use an ES module without imports",
             );
             return None;
         }
@@ -512,7 +512,7 @@ impl Trial<'_> {
             self.script_sink.error(
                 Rule::Meaning,
                 ask,
-                "the function has to return an object: a value for each name",
+                "return an object with one value per name",
                 "return { \"cpu\": 12, … }",
             );
             return;
@@ -580,9 +580,7 @@ fn answer_of(
         Some(value) => Ok(value.clone()),
         None => {
             missing.insert(path.to_string());
-            Err(Trouble::Refused(format!(
-                "the answers have nothing for \"{path}\""
-            )))
+            Err(Trouble::Refused(format!("no result for \"{path}\"")))
         }
     }
 }
@@ -612,7 +610,10 @@ impl Fit<'_> {
             self.sink.error(
                 Rule::Meaning,
                 at,
-                format!("is {}, and plugin.json says {kind}", describe(got)),
+                format!(
+                    "expected {kind} as declared in plugin.json, got {}",
+                    describe(got)
+                ),
                 format!("return {} here", wanted(kind)),
             );
             return;
@@ -643,7 +644,7 @@ impl Fit<'_> {
                 Rule::Meaning,
                 at,
                 format!("is {n}%, outside {min} to {max}"),
-                "a percentage is 0 to 100: multiply a share by 100, or change \"min\" and \"max\"",
+                "percentages range from 0 to 100. Multiply fractions by 100 or adjust \"min\" and \"max\"",
             );
         }
     }
@@ -655,7 +656,7 @@ impl Fit<'_> {
             self.sink.error(
                 Rule::Meaning,
                 at,
-                format!("is {t}, which is not a time in milliseconds since 1970 (it is not between the years 2000 and 2100)"),
+                format!("invalid timestamp {t}. Expected milliseconds since 1970 for a date between 2000 and 2100"),
                 "multiply seconds by 1000",
             );
         }
@@ -671,7 +672,7 @@ impl Fit<'_> {
             self.sink.warning(
                 Rule::Meaning,
                 at,
-                format!("is \"{word}\", which has no entry under \"states\""),
+                format!("unknown state \"{word}\""),
                 "add it to \"states\", so it has a colour",
             );
         }
@@ -687,7 +688,7 @@ impl Fit<'_> {
                 self.sink.error(
                     Rule::Meaning,
                     &here,
-                    format!("is {}, and a list holds objects", describe(item)),
+                    format!("expected a list item object, got {}", describe(item)),
                     "make each item an object",
                 );
                 continue;
@@ -696,7 +697,7 @@ impl Fit<'_> {
                 None => self.sink.error(
                     Rule::Meaning,
                     &here,
-                    format!("has no \"{key}\", which names each item of the list"),
+                    format!("missing item identifier \"{key}\""),
                     format!("give every item a \"{key}\""),
                 ),
                 Some(k) => {
@@ -705,7 +706,7 @@ impl Fit<'_> {
                         self.sink.error(
                             Rule::Meaning,
                             &here,
-                            format!("has the same \"{key}\" as item {first} once it is made safe to be a name: \"{plain}\""),
+                            format!("duplicate \"{key}\" after formatting. Item {first} also uses \"{plain}\""),
                             format!("make each \"{key}\" different"),
                         );
                     }
@@ -727,7 +728,7 @@ impl Fit<'_> {
                         self.sink.error(
                             Rule::Names,
                             &join(&here, name),
-                            format!("is a field of the list that plugin.json does not declare: \"{name}\""),
+                            format!("undeclared list field \"{name}\" in plugin.json"),
                             fix,
                         );
                     }

@@ -10,7 +10,7 @@ import { PAGE } from "./let-in.tsx";
 export type Monitor = WireMonitors["monitors"][number];
 
 const EVERY = 3000;
-export const NOT_SAVED = "The displays can't be saved now. What is in the way is said under Screens.";
+export const NOT_SAVED = "Can't save displays. Open Screens for details.";
 
 /** The monitors that are on now. Undefined: nobody knows yet. */
 export function useMonitorsNow(): readonly Monitor[] | undefined {
@@ -124,6 +124,6 @@ export async function newAddress(id: string): Promise<{ address: string } | { wh
     if (!answer.ok) return { why: await whyNot(answer) };
     return { address: `${PAGE}#${((await answer.json()) as WireNewKey).key}` };
   } catch {
-    return { why: "The server doesn't answer. Try it again." };
+    return { why: "Server not responding. Try again." };
   }
 }

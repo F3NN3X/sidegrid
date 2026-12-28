@@ -60,9 +60,11 @@ pub async fn trade(
     let said = said.map_err(|_| "Google can't be reached. Sign in again.")?;
     let answer = said.json();
     match (said.status, text(&answer, "error")) {
-        (200, _) => tokens(&answer, None).ok_or("Google's answer can't be used. Sign in again."),
-        (_, "invalid_client") => Err("Google doesn't take the client ID or the client secret."),
-        _ => Err("Google didn't take the sign-in. Try again."),
+        (200, _) => tokens(&answer, None).ok_or("Unexpected Google response. Sign in again."),
+        (_, "invalid_client") => {
+            Err("Google rejected the client ID or secret. Check both in your Google project.")
+        }
+        _ => Err("Google sign-in failed. Try again."),
     }
 }
 

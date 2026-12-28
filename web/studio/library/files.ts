@@ -18,7 +18,7 @@ export async function readAgain(): Promise<void> {
     const next = answer.ok ? { now: (await answer.json()) as WireLibrary } : { why: await whyNot(answer) };
     if (mine === last) library.set({ now: library.get().now, ...next });
   } catch {
-    if (mine === last) library.set({ ...library.get(), why: "The server doesn't answer." });
+    if (mine === last) library.set({ ...library.get(), why: "Server not responding. Check that Sidegrid is running." });
   }
 }
 

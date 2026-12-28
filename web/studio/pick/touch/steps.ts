@@ -8,9 +8,9 @@ export type Touchscreen = WireTouchscreens["touchscreens"][number];
 export type Touch = WireTouchSetupNow["touches"][number];
 export type Step = "windows" | "which" | "driver" | "circles" | "points" | "try" | "done";
 export const STEPS: { step: Step; title: string }[] = [
-  { step: "windows", title: "Does it work already?" },
-  { step: "which", title: "Which touchscreen" },
-  { step: "driver", title: "Its driver" },
+  { step: "windows", title: "Test touch" },
+  { step: "which", title: "Select touchscreen" },
+  { step: "driver", title: "Driver" },
   { step: "circles", title: "Touch two circles" },
   { step: "points", title: "Touch four circles" },
   { step: "try", title: "Try it" },
@@ -226,16 +226,16 @@ export const mistaken = ({ wrong }: Now, free: readonly Touchscreen[]) =>
 export const gone = ({ seen }: Now, free: readonly Touchscreen[]) => without(seen, free);
 
 const WRONG = {
-  many: "More than one finger was on it. Touch with one finger only.",
+  many: "Use one finger at a time.",
   windows: "That touch came from Windows, and not from the touchscreen that Sidegrid reads. It doesn't count here.",
-  same: "That is where you touched before. Touch the circle that is shown now.",
-  beside: "That was far from the circle. Touch the middle of it.",
-  circles: "The two touches don't fit the circles. Start with the first one again.",
-  points: "The four touches don't fit each other. Start with the first one again.",
-  held: "It came down on the button and didn't press it. Tap it shortly.",
+  same: "Tap the current circle, not the previous position.",
+  beside: "Tap the centre of the circle.",
+  circles: "Calibration failed. Tap the first circle again.",
+  points: "Calibration failed. Repeat all four taps.",
+  held: "Tap the button briefly, then lift your finger.",
   heldOnPage:
     "It came down on the button and didn't press it. Tap it shortly. In Rust Panel, Interactive has to be on.",
-  missed: "It came down beside the button. If that happens again, set the four circles again.",
+  missed: "Touch missed the button. If this continues, recalibrate using four circles.",
 };
 
 /** What a touch on the display makes of it. `isPage`: another program can be what shows the display, and not a window of ours. */
@@ -338,7 +338,7 @@ export function resume(
 /** How it is with the page and the touchscreen, as the server said last. */
 export type How = Partial<Pick<WireTouchSetupNow, "state" | "why" | "off">>;
 
-const HERE = "Go on in the studio.";
+const HERE = "Continue in Studio.";
 /** What the display shows, and what the studio says in the same words. */
 export function shown(
   now: Now,
@@ -352,11 +352,10 @@ export function shown(
   const base = { step: name, ...(isOne ? reads && { panel: reads } : { ports }) };
   if (off && isRead) {
     const say = howIs({ state: "off" }) as string;
-    return { ...base, step: `${name} off`, say, about: "This waits until it is turned on again in the settings." };
+    return { ...base, step: `${name} off`, say, about: "Turn touch back on in Settings to continue." };
   }
   if (isRead && state && state !== "connected") {
-    const about =
-      state === "missing" ? "Plug its USB cable in again, in the same socket, or go on in the studio." : HERE;
+    const about = state === "missing" ? "Reconnect the USB cable to the same port or continue in Studio." : HERE;
     // Another name: nothing is there to touch, so a touch right after it is back counts for nothing.
     return { ...base, step: `${name} ${state}`, say: howIs({ state, why }) as string, about };
   }
@@ -386,6 +385,6 @@ export function shown(
         button: true,
       };
     case "done":
-      return { ...base, say: "Touch works", about: "Press Done in the studio." };
+      return { ...base, say: "Touch works", about: "Select Done in Studio." };
   }
 }

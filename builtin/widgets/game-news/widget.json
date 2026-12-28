@@ -5,8 +5,8 @@
   "icon": "news",
   "size": { "min": { "width": 200, "height": 100 }, "usual": { "width": 380, "height": 260 } },
   "needs": "steam.name",
-  "idle": "Nothing from Steam",
-  "hint": "Sign in to Steam under Data sources, or see there what is wrong",
+  "idle": "Steam data unavailable",
+  "hint": "Sign in to Steam or check the connection in Data sources",
   "view": {
     "col": [
       { "heading": "Game news", "icon": "news", "id": "heading", "optional": "Heading", "drop": 3 },
@@ -33,7 +33,7 @@
         "col": [
           { "text": "No news yet", "size": "M", "lines": 2, "align": "center" },
           {
-            "text": "News about the games you played lately shows here",
+            "text": "Play a game to see its latest news here",
             "style": "label",
             "lines": 3,
             "align": "center",

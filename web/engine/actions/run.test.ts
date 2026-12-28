@@ -4,7 +4,7 @@ import type { Scope } from "../scope";
 import type { Went } from "../source";
 import { deedOf } from "./run";
 
-const CHANGED = { isDone: false, why: "What this is for has just changed." };
+const CHANGED = { isDone: false, why: "Target changed. Check it before retrying." };
 
 /** A card that knows only these values, and what it sent. `does` is what comes of a command. */
 function card(values: Record<string, unknown>, does: (command: WireDo) => Went | undefined = () => undefined) {

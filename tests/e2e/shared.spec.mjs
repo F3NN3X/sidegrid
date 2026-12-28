@@ -94,7 +94,7 @@ async function exportOf(page) {
 /** Saves what the dialog has, and gives its bytes. */
 async function save(page, give) {
   const saved = page.waitForEvent("download");
-  await give.getByRole("button", { name: "Save the file" }).click();
+  await give.getByRole("button", { name: "Save file" }).click();
   const bytes = readFileSync(await (await saved).path());
   await expect(give).toBeHidden();
   return bytes.toString("base64");
@@ -134,8 +134,8 @@ test("what can't go stays here and is said, and what somebody got can be passed 
   await giveToken(page, fromToken);
   let give = await exportOf(page);
   const left = give.getByRole("region", { name: "Left out" });
-  await expect(left).toContainText("Keys of the rail", { timeout: 60_000 });
-  await expect(left).toContainText("The picture large.pngIt is larger than 20 MB");
+  await expect(left).toContainText("Rail buttons with excluded actions", { timeout: 60_000 });
+  await expect(left).toContainText("The picture large.pngExceeds the 20 MB limit per package file.");
   // Another name is no other content.
   await give.getByLabel("Name").fill("Tower");
   const bytes = await save(page, give);
@@ -170,9 +170,9 @@ test("what can't go stays here and is said, and what somebody got can be passed 
   await page.reload();
   await giveToken(page, again);
   give = await exportOf(page);
-  await expect(give.getByRole("alert")).toContainText("This can't be exported as it is");
-  await give.getByText("What is wrong").click();
-  await expect(give.getByRole("alert")).toContainText("lie on each other");
+  await expect(give.getByRole("alert")).toContainText("Export failed");
+  await give.getByText("Problem details").click();
+  await expect(give.getByRole("alert")).toContainText("overlap");
 });
 
 test("a screen goes to somebody else, and asks for a connection of theirs", async ({ page }) => {
@@ -186,7 +186,7 @@ test("a screen goes to somebody else, and asks for a connection of theirs", asyn
   await expect(give.getByRole("region", { name: "In the file" })).toContainText("Desk");
   await expect(give.getByRole("region", { name: "Left out" })).toContainText("AddressesOn Main › Clock");
   const saved = page.waitForEvent("download");
-  await give.getByRole("button", { name: "Save the file" }).click();
+  await give.getByRole("button", { name: "Save file" }).click();
   const download = await saved;
   expect(download.suggestedFilename()).toBe("desk.sidegrid");
   const bytes = readFileSync(await download.path()).toString("base64");
@@ -205,11 +205,11 @@ test("a screen goes to somebody else, and asks for a connection of theirs", asyn
   await expect(open.getByRole("region", { name: "Install Desk" })).toContainText("1 screen");
   await open.getByRole("button", { name: "Install", exact: true }).click();
   const done = page.getByRole("dialog", { name: "Desk is installed" });
-  await expect(done).toContainText("For Weather you have no connection yet: Weather place.");
-  await done.getByRole("button", { name: "Connect: Weather place" }).click();
+  await expect(done).toContainText("For Weather you have no connection yet: Weather location.");
+  await done.getByRole("button", { name: "Connect: Weather location" }).click();
   await expect(done).toBeHidden();
   // The address only leads there, and is another one as soon as the form is open.
-  await expect(page.getByRole("form", { name: "Weather place" })).toBeVisible();
+  await expect(page.getByRole("form", { name: "Weather location" })).toBeVisible();
 
   await page.evaluate(() => {
     location.hash = "marketplace/installed";

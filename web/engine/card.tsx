@@ -131,7 +131,9 @@ class Guard extends Component<Guarded, Failed> {
   render() {
     const { error } = this.state;
     if (error === undefined) return this.props.children(this.failed);
-    return <Trouble say={error instanceof CardError ? error.message : "This card can't be drawn."} />;
+    return (
+      <Trouble say={error instanceof CardError ? error.message : "Can't show this card. Check the widget in Studio."} />
+    );
   }
 }
 
@@ -221,7 +223,7 @@ function Idle({ widget: { idle, hint, title }, scope }: { widget: Widget; scope:
 
 function Body({ failed, ...given }: Given & { box: Room; shape: string; failed: (error: unknown) => void }) {
   const { card, widget, gone } = given;
-  if (gone || !widget) throw new CardError(gone ?? `${card.widget} is gone.`);
+  if (gone || !widget) throw new CardError(gone ?? `Missing widget ${card.widget}. Check Widgets in Studio.`);
   const whole = { ...given, widget };
   const named = { ...whole, ...useNames(whole), failed };
   return widget.script ? <Scripted {...named} /> : <Shown {...named} />;
@@ -232,7 +234,7 @@ const NOTHING: Spec = { text: "" };
 /** A card whose view comes from a script: what that said last, or why it says nothing. */
 function Scripted(given: Named) {
   const { card, widget, code = "", names, my, shared, box } = given;
-  if (!canRun()) throw new CardError("This browser is too old for the script of this widget.");
+  if (!canRun()) throw new CardError("Update your browser to run this widget's script.");
   const [said, say] = useState<Said>({ isNeeded: true });
   const [script, setScript] = useState<Script>();
   const { width, height } = box;

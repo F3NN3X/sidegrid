@@ -24,14 +24,14 @@ export function DisplayElsewhere({ display, screens, onShow, onEdit, onClose }: 
         {onEdit && (
           <Buttons>
             <Button icon="edit" onClick={onEdit}>
-              Edit its screen
+              Edit screen
             </Button>
           </Buttons>
         )}
         <Field label="Screen">
           <Choice
             value={display.screen ?? ""}
-            options={[{ value: "", title: "As displays without their own" }, ...screens]}
+            options={[{ value: "", title: "Default screen" }, ...screens]}
             onChange={(event) => onShow(event.target.value || undefined)}
           />
         </Field>

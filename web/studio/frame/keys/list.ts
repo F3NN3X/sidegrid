@@ -18,14 +18,14 @@ const UNDOES: readonly Where[] = ["edit", "builder", "theme", "rules"];
 const ARROWS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
 
 export const SHORTCUTS = {
-  close: { keys: ["Escape"], does: "Close what is on top", in: ["all"], any: true },
+  close: { keys: ["Escape"], does: "Close the top window or menu", in: ["all"], any: true },
   search: { keys: ["Ctrl+K"], does: "Search", in: ["all"] },
   shortcuts: { keys: ["?"], does: "Show the shortcuts", in: ["all"] },
-  help: { keys: ["F1"], does: "Open Help for where you are", in: ["all"] },
+  help: { keys: ["F1"], does: "Open Help for this section", in: ["all"] },
   settings: { keys: ["Ctrl+,"], does: "Open Settings", in: ["all"] },
   part: {
     keys: ["F6", "Shift+F6"],
-    does: "Go to the next part of the window, or back",
+    does: "Move between window sections",
     in: ["all"],
     as: "F6 or Shift+F6",
   },
@@ -33,53 +33,53 @@ export const SHORTCUTS = {
   redo: { keys: ["Ctrl+Y", "Ctrl+Shift+Z"], does: "Redo", in: UNDOES },
 
   add: { keys: ["/"], does: "Add widgets and values", in: ["edit"] },
-  unchoose: { keys: ["Escape"], does: "Choose nothing", in: ["edit"], any: true },
+  unchoose: { keys: ["Escape"], does: "Deselect all", in: ["edit"], any: true },
   round: { keys: ["Tab"], does: "Go from widget to widget", in: ["edit"], any: true },
   more: {
     keys: ["Ctrl+Enter", "Shift+Enter", "Ctrl+Space", "Shift+Space"],
-    does: "Choose one more, or one less",
+    does: "Toggle selection",
     in: ["edit"],
     as: "Ctrl or Shift with Enter",
   },
-  selectAll: { keys: ["Ctrl+A"], does: "Choose all on the page", in: ["edit"] },
+  selectAll: { keys: ["Ctrl+A"], does: "Select all on page", in: ["edit"] },
   copy: { keys: ["Ctrl+C"], does: "Copy", in: ["edit"] },
   paste: { keys: ["Ctrl+V"], does: "Paste", in: ["edit"] },
   duplicate: { keys: ["Ctrl+D"], does: "Duplicate", in: ["edit"] },
-  hide: { keys: ["Ctrl+H"], does: "Hide, or show again", in: ["edit"] },
-  lock: { keys: ["Ctrl+L"], does: "Lock, or unlock", in: ["edit"] },
+  hide: { keys: ["Ctrl+H"], does: "Show or hide", in: ["edit"] },
+  lock: { keys: ["Ctrl+L"], does: "Lock or unlock", in: ["edit"] },
   remove: { keys: ["Delete", "Backspace"], does: "Remove", in: ["edit"], any: true },
-  move: { keys: ARROWS, does: "Move the chosen widget", in: ["edit"], as: "Arrows" },
+  move: { keys: ARROWS, does: "Move selected widget", in: ["edit"], as: "Arrows" },
   resize: {
     keys: ARROWS.map((arrow) => `Shift+${arrow}`),
-    does: "Make it larger or smaller",
+    does: "Resize",
     in: ["edit"],
     as: "Shift+Arrows",
   },
-  drop: { keys: ["Enter"], does: "Let go of a widget where the arrows hold it", in: ["edit"], any: true },
-  keep: { keys: ["Escape"], does: "Leave it where it was", in: ["edit"], any: true },
+  drop: { keys: ["Enter"], does: "Drop widget here", in: ["edit"], any: true },
+  keep: { keys: ["Escape"], does: "Cancel move", in: ["edit"], any: true },
   renamePage: { keys: ["F2"], does: "Rename the page", in: ["edit"], any: true },
   pageLeft: { keys: ["Ctrl+ArrowLeft"], does: "Move the page left", in: ["edit"] },
   pageRight: { keys: ["Ctrl+ArrowRight"], does: "Move the page right", in: ["edit"] },
-  pan: { keys: ["Space"], does: "Move the view while it is down", in: ["edit"], any: true },
-  fit: { keys: ["Ctrl+0"], does: "As large as there is room for", in: ["edit"] },
+  pan: { keys: ["Space"], does: "Hold to pan", in: ["edit"], any: true },
+  fit: { keys: ["Ctrl+0"], does: "Zoom to fit", in: ["edit"] },
   zoomIn: { keys: ["+", "Ctrl++"], does: "Zoom in", in: ["edit"], as: "+" },
   zoomOut: { keys: ["-", "Ctrl+-"], does: "Zoom out", in: ["edit"], as: "-" },
 
-  save: { keys: ["Ctrl+S"], does: "Save as yours", in: ["builder"] },
-  file: { keys: ["Ctrl+E"], does: "Its file as text, or its parts again", in: ["builder"] },
+  save: { keys: ["Ctrl+S"], does: "Save a copy", in: ["builder"] },
+  file: { keys: ["Ctrl+E"], does: "Switch between text and parts", in: ["builder"] },
   findValue: { keys: ["/"], does: "Find a value", in: ["builder"] },
   addPart: { keys: ["Insert"], does: "Add a part", in: ["builder"] },
-  copyPart: { keys: ["Ctrl+D"], does: "A copy of the part beside it", in: ["builder"] },
+  copyPart: { keys: ["Ctrl+D"], does: "Duplicate part", in: ["builder"] },
   deletePart: { keys: ["Delete"], does: "Delete the part", in: ["builder"] },
   earlier: { keys: ["Alt+ArrowUp"], does: "Move the part up in the list", in: ["builder"] },
   later: { keys: ["Alt+ArrowDown"], does: "Move the part down in the list", in: ["builder"] },
-  out: { keys: ["Alt+ArrowLeft"], does: "Move the part out of what it lies in", in: ["builder"] },
-  into: { keys: ["Alt+ArrowRight"], does: "Put the part together with the one beside it", in: ["builder"] },
+  out: { keys: ["Alt+ArrowLeft"], does: "Move part out of its container", in: ["builder"] },
+  into: { keys: ["Alt+ArrowRight"], does: "Group with adjacent part", in: ["builder"] },
   back: { keys: ["Escape"], does: "Go back a step", in: ["builder", "marketplace", "theme"] },
 
-  allFiles: { keys: ["Ctrl+A"], does: "Choose all", in: ["library"] },
-  deleteFiles: { keys: ["Delete"], does: "Delete what is chosen", in: ["library"], any: true },
-  noFiles: { keys: ["Escape"], does: "Choose nothing", in: ["library"], any: true },
+  allFiles: { keys: ["Ctrl+A"], does: "Select all", in: ["library"] },
+  deleteFiles: { keys: ["Delete"], does: "Delete selection", in: ["library"], any: true },
+  noFiles: { keys: ["Escape"], does: "Deselect all", in: ["library"], any: true },
 } as const satisfies Record<string, Shortcut>;
 
 export type ShortcutId = keyof typeof SHORTCUTS;
@@ -128,6 +128,6 @@ export const isPlain = ({ ctrlKey, altKey, metaKey }: Omit<Held, "shiftKey">) =>
 
 /** What is done with the pointer, shown with the rest. */
 export const PRESSES: readonly { keys: string; does: string; in: readonly Where[] }[] = [
-  { keys: "Ctrl or Shift with a press", does: "Choose several", in: ["edit"] },
+  { keys: "Ctrl or Shift with a press", does: "Select multiple", in: ["edit"] },
   { keys: "Ctrl with the wheel", does: "Zoom", in: ["edit"] },
 ];

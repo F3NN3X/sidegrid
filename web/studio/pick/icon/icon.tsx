@@ -195,7 +195,7 @@ function IconList({ by, chosen, none, letters, onChoose, onClose }: ListProps) {
         <div className={styles.head}>
           {letters !== undefined && (
             <Segments
-              label="Where it is from"
+              label="Source"
               options={[
                 { value: "set", title: "Icons" },
                 { value: "own", title: "Yours" },
@@ -231,8 +231,8 @@ function IconList({ by, chosen, none, letters, onChoose, onClose }: ListProps) {
               (from === "own" && !files
                 ? "One moment."
                 : isEmpty
-                  ? "Your library has no icon or picture yet."
-                  : "Nothing is called this.")}
+                  ? "Add icons or pictures to your library first."
+                  : "No matching icons.")}
           </Grid>
         )}
       </div>

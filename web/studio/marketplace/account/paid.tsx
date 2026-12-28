@@ -33,7 +33,7 @@ export function Paid({ one, account, isHere, isWanted, onSignIn }: Props) {
       </Note>
       {buying === one.id && (
         <Note kind="status">
-          <p>Buy it on the page that opened in your browser. After that you can install it here.</p>
+          <p>Complete your purchase in the browser, then return here to install.</p>
         </Note>
       )}
       {why && (
@@ -54,7 +54,7 @@ export function Paid({ one, account, isHere, isWanted, onSignIn }: Props) {
             {`Buy on Themely for ${price}`}
           </Button>
           <Button disabled={isBusy} onClick={() => (isIn ? void look(true) : onSignIn())}>
-            {isBusy ? "Asking Themely…" : "I bought it already"}
+            {isBusy ? "Connecting to Themely…" : "Already purchased"}
           </Button>
         </Buttons>
       )}

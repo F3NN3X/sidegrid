@@ -66,12 +66,12 @@ pub(super) fn find(
     };
     if state != Use::Yes {
         let (why, fix) = match state {
-            Use::Changed => ("its files were changed", "look at it under Packages"),
+            Use::Changed => ("its files were changed", "check it in Marketplace"),
             Use::Later => ("another program holds its files", "try again later"),
-            Use::Pulled => ("Themely took it back", "look at it under Packages"),
+            Use::Pulled => ("Themely took it back", "check it in Marketplace"),
             Use::Unvouched => (
-                "Themely doesn't vouch for it any more",
-                "look at it under Packages",
+                "Themely no longer verifies this package",
+                "check it in Marketplace",
             ),
             _ => ("it is not installed", "install it"),
         };

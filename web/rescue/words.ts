@@ -17,33 +17,32 @@ export function wordsOf({ kind, say, port, program, folder }: Told): Words {
       // Its server's file says nothing to anybody.
       if (say.startsWith("Sidegrid Preview "))
         return {
-          title: "Sidegrid Preview has Sidegrid's port",
+          title: "Sidegrid Preview is using this port",
           what: sentence(say),
-          helps: "Don't take another port for this: every display would have to be let in again.",
+          helps: "Close Sidegrid Preview first. Changing ports requires pairing displays again.",
         };
       return say.startsWith("Windows")
         ? {
-            title: "Windows keeps Sidegrid's port for itself",
+            title: "Windows reserved Sidegrid's port",
             what: `Your displays and Sidegrid's windows reach it by port ${port}, and Windows doesn't give that one out now.`,
-            helps: "Take another port. After a restart of the PC this one can be free again too.",
+            helps: "Select a different port or restart this PC and try again.",
           }
         : {
-            title: "Another program has Sidegrid's port",
+            title: "Port in use by another app",
             what: `Your displays and Sidegrid's windows reach it by port ${port}, and ${program ?? "another program"} has that one now.`,
             helps: `Close ${program ?? "that program"} and try again. Or take another port, if you need both.`,
           };
     case "missing":
       return {
         title: "A part of Sidegrid is missing",
-        what: `${sentence(say)} A virus scanner can have put it away.`,
-        helps:
-          "Look there first, and let the file come back. Or install Sidegrid again, over this one. Your screens and settings stay.",
+        what: `${sentence(say)} Antivirus software may have quarantined it.`,
+        helps: "Check your antivirus history or reinstall Sidegrid from a trusted installer.",
       };
     case "folder":
       return {
-        title: "Sidegrid can't use its folder",
-        what: `Everything of yours is in ${folder}. Windows says: ${say.split(`${folder}: `).pop()}`,
-        helps: "Look whether that drive is there, and whether Windows lets you open the folder. Then try again.",
+        title: "Can't access the Sidegrid data folder",
+        what: `Your data folder is ${folder}. Windows says: ${say.split(`${folder}: `).pop()}`,
+        helps: "Check that the drive is connected and you have permission to open this folder.",
       };
     case "window":
       return {
@@ -53,11 +52,11 @@ export function wordsOf({ kind, say, port, program, folder }: Told): Words {
       };
     case "ends":
       return {
-        title: "Sidegrid's server doesn't stay",
+        title: "Sidegrid server keeps stopping",
         what: say.startsWith("the server ")
           ? `${sentence(say)} Your displays wait for it.`
           : `Your displays wait for it. The last it said: ${say}`,
-        helps: "Try again first. If it is as before, the log says more.",
+        helps: "Retry. If the server stops again, check the log.",
       };
   }
 }

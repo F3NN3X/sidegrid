@@ -10,7 +10,7 @@ export const WORDS: Record<WireConnection["state"], string> = {
   off: "Off",
   key: "Enter the key again.",
   out: "Sign in.",
-  wrong: "Doesn't work",
+  wrong: "Error",
 };
 export const DOTS: Record<WireConnection["state"], State> = {
   ok: "ok",
@@ -21,10 +21,10 @@ export const DOTS: Record<WireConnection["state"], State> = {
   wrong: "bad",
 };
 const NOT_RUNNING = "Not running";
-const STOPPED = "Gives nothing";
-const GONE = "It isn't there now.";
+const STOPPED = "No data";
+const GONE = "Currently unavailable.";
 /** Where the sentence stands under it. */
-const SHORT = { ...WORDS, key: "Needs its key", out: "Signed out" };
+const SHORT = { ...WORDS, key: "Key required", out: "Signed out" };
 
 /** needs: the user has to do something first. quiet: it gives nothing now, and nothing has to be done about it. */
 export type Group = "needs" | "connected" | "quiet" | "free";
@@ -148,11 +148,11 @@ function ofSource(source: WireSource, { counts, states, away }: Asked): Shown {
     };
   if (away?.has(id)) return { ...one, group: "quiet", state: "none", word: NOT_RUNNING };
   if (state?.state === "ok") {
-    const about = [valuesIn(counts.get(id) ?? 0), hidden && "hidden where one is chosen"].filter(Boolean).join(" · ");
-    return { ...one, group: "connected", state: "ok", word: "Works", about, help: state.note };
+    const about = [valuesIn(counts.get(id) ?? 0), hidden && "hidden in the value picker"].filter(Boolean).join(" · ");
+    return { ...one, group: "connected", state: "ok", word: "Available", about, help: state.note };
   }
   if (reader) return { ...one, group: "connected", state: "none", word: "Waiting" };
-  return { ...one, group: "quiet", state: "none", word: "Not here", about: "Nothing reads it on this PC" };
+  return { ...one, group: "quiet", state: "none", word: "Unavailable", about: "No local reader available" };
 }
 
 const ofKind = ({ for: of, title }: WireConnectionKind): Shown => ({

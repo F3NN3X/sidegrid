@@ -21,7 +21,7 @@ export function HelpWindow() {
   }, []);
   return (
     <Beside title="Help">
-      <Articles tools={<Button kind="bare" icon="dock" tip="Back beside the studio" onClick={putBack} />} />
+      <Articles tools={<Button kind="bare" icon="dock" tip="Dock Help beside Studio" onClick={putBack} />} />
     </Beside>
   );
 }

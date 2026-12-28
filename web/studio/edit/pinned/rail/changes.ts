@@ -15,7 +15,7 @@ export const isKey = (item: RailItem): item is RailKey => "title" in item;
 export const isPages = (item: RailItem): item is RailPages => "pages" in item;
 export const isWidget = (item: RailItem): item is RailWidget => "widget" in item;
 
-export const pagesTitle = ({ which }: RailPages): string => (which === "together" ? "Pages of the group" : "The pages");
+export const pagesTitle = ({ which }: RailPages): string => (which === "together" ? "Pages in group" : "Pages");
 
 /** What one is known by as long as it is there. All spaces are alike. */
 export const knownBy = (item: RailItem): string => ("id" in item ? item.id : isPages(item) ? ALL_PAGES : "a space");

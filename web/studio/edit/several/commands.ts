@@ -30,13 +30,13 @@ import {
 type Cards = readonly Card[];
 const idsOf = (cards: Cards) => cards.map(({ id }) => id);
 const them = (cards: Cards) => (cards.length === 1 ? "it" : "them");
-const BACK = "Ctrl+Z takes it back.";
+const BACK = "Press Ctrl+Z to undo.";
 
 /** What was copied, for as long as the window is there: it can be put on another screen too. */
 let held: { cards: Cards; from: Pick<Screen, "grid" | "size"> } | undefined;
 export const isHeld = () => held !== undefined;
 
-const GONE = "The page isn't as it was any more, so nothing was done.";
+const GONE = "Page changed elsewhere. Review it and try again.";
 
 /**
  * Does it, and says so. Whether it was done: somebody else can have changed the page since it was said what this does. `already`: what is
@@ -132,9 +132,9 @@ function sized(edit: Editing, cards: Cards, from: Pick<Screen, "grid" | "size">)
 }
 
 export function paste(edit: Editing) {
-  if (!held) return say("Nothing is copied yet. Choose a widget and press Ctrl+C.");
+  if (!held) return say("Select a widget and press Ctrl+C before pasting.");
   const cards = edit.isLayer ? held.cards : asPageCards(edit, held.cards);
-  if (cards.length === 0) return say("A page rail can only be pinned. Go to Pinned, and put it there.");
+  if (cards.length === 0) return say("Add the page rail under Pinned.");
   bring(edit, sized(edit, cards, held.from));
 }
 

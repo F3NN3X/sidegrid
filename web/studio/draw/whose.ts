@@ -4,7 +4,7 @@ import type { Around } from "./around.ts";
 export function whoseIs(name: string, { packages }: Pick<Around, "packages">): string {
   const [from = ""] = name.split("/");
   if (from === "mine") return "Yours";
-  if (from === "sidegrid") return "Of Sidegrid";
+  if (from === "sidegrid") return "Built-in";
   // Such a package is called as what is in it.
   if (from.startsWith("shared.")) return "From a file you opened";
   return `From ${packages[from] ?? from}`;

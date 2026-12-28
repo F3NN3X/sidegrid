@@ -78,7 +78,7 @@ async fn read(context: &Context, room: &Room, saved: &Connection) {
         match done {
             Ok(End::NotShown) => continue,
             Ok(End::Lost) => {
-                room.trouble(From::Twitch, "Twitch's chat was lost. It is tried again.");
+                room.trouble(From::Twitch, "Twitch chat disconnected. Reconnecting…");
             }
             Err(Not::Said(say)) => room.trouble(From::Twitch, &say),
             Ok(End::Refused) | Err(_) => {}
@@ -114,7 +114,7 @@ async fn listen(
     room.call(From::Twitch, Some(channel.clone()));
     let token = context.token("twitch", id, refused.as_ref()).await?;
     *refused = None;
-    let bad = |_| Not::Said("Twitch's chat can't be asked.".into());
+    let bad = |_| Not::Said("Can't load Twitch chat. Check the Twitch connection.".into());
     let url = Url::parse(CHAT).map_err(bad)?;
     let socket = Net::shared().map_err(Not::Said)?.socket(&url).await;
     let mut socket = socket.map_err(|fail| Not::Said(fail.of("Twitch's chat")))?;

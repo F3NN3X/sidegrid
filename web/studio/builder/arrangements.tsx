@@ -70,7 +70,7 @@ export function Arrangements({ work, arranged, isOnPage, shown, onShow }: Props)
   return (
     <Group title="Arrangements">
       <small className={styles.about}>
-        How its parts lie, for cards of another size. A change to one of them doesn't reach the others.
+        Layouts for different card sizes. Editing one layout doesn't change the others.
       </small>
       <ul className={styles.arrangements}>
         {all.map((id) => {
@@ -82,12 +82,12 @@ export function Arrangements({ work, arranged, isOnPage, shown, onShow }: Props)
                 <b>{calledOf(id)}</b>
                 <small>
                   {shown === id
-                    ? "Every size shows it now"
+                    ? "Used at every size"
                     : by.length > 0
                       ? `Used now by: ${by.join(", ")}`
                       : isPicked
-                        ? "No size here uses it now"
-                        : "Only on a card that chose it"}
+                        ? "Unused at these sizes"
+                        : "Only on cards that select it"}
                 </small>
               </span>
               <Button aria-pressed={shown === id} onClick={() => onShow(shown === id ? undefined : id)}>
@@ -108,10 +108,10 @@ export function Arrangements({ work, arranged, isOnPage, shown, onShow }: Props)
       {pick.length > 0 && (
         <>
           <small className={styles.about}>
-            When each is used. The first that fits counts, and otherwise the usual one:
+            The first matching layout wins. If none match, the default layout applies.
           </small>
           <Ordered
-            label="When each is used"
+            label="Layout conditions"
             items={pick}
             say={(one) => ({ title: calledOf((one as Pick).use), about: whenOf(one as Pick) })}
             isChanged={(a, b) => (a as Pick).use === (b as Pick).use}
@@ -129,7 +129,7 @@ export function Arrangements({ work, arranged, isOnPage, shown, onShow }: Props)
       )}
       <Buttons>
         <Button icon="plus" disabled={full !== undefined} onClick={() => setAdding(true)}>
-          Add an arrangement
+          Add layout
         </Button>
       </Buttons>
       {full && <Full>{full}</Full>}
@@ -175,16 +175,20 @@ function When<T extends Omit<Pick, "use">>({ widget, pick, onChange }: WhenProps
   );
   return (
     <>
-      {side("width", "Narrower than, in px")}
-      {side("height", "Lower than, in px")}
-      <Line label="While a setting says so" isTall hint="Only by a setting: a value that changes would make it jump.">
+      {side("width", "Width below (px)")}
+      {side("height", "Height below (px)")}
+      <Line
+        label="When a setting matches"
+        isTall
+        hint="Use a setting. Live values could cause frequent layout changes."
+      >
         <Offered value={offered}>
           {offered.length === 0 && !pick.if ? (
-            <small className={styles.about}>It has no setting that can say so.</small>
+            <small className={styles.about}>No compatible settings.</small>
           ) : (
             <ConditionChooser
               value={pick.if}
-              none="Whatever its settings are."
+              none="Any settings."
               onChange={(to) => {
                 const next = to(pick.if);
                 if (next !== GONE) onChange(put(pick, "if", next as T["if"]));
@@ -223,23 +227,23 @@ function NewArrangement(props: { work: Work; from: string; onMade: (id: string) 
   };
   return (
     <Dialog
-      title="Add an arrangement"
+      title="Add layout"
       onClose={onClose}
       foot={
         <>
           <Button onClick={onClose}>Cancel</Button>
           <Button kind="main" disabled={!title.trim() || !isSaid} onClick={make}>
-            Add it
+            Add layout
           </Button>
         </>
       }
     >
       <p>{`It begins as a copy of “${calledOf(from)}”. What you change in it then changes only there.`}</p>
-      <Field label="Its name">
+      <Field label="Name">
         <Text value={title} maxLength={LONGEST - 20} onChange={({ target }) => setTitle(target.value)} />
       </Field>
       <When widget={work.widget} pick={when} onChange={setWhen} />
-      {!isSaid && <Note kind="alert">Say when it is used: below a size, or by a setting.</Note>}
+      {!isSaid && <Note kind="alert">Choose a size limit or a setting to trigger this layout.</Note>}
     </Dialog>
   );
 }

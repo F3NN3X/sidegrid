@@ -38,7 +38,7 @@ test("a page pulled onto another one is in a group with it, with keys there, and
 
   await studio.goto(server.studio("edit/desk/main"));
   await giveToken(studio, token);
-  const nav = studio.getByRole("navigation", { name: "Pages of the screen" });
+  const nav = studio.getByRole("navigation", { name: "Screen pages" });
   const tab = (name) => nav.getByRole("button", { name, exact: true });
   const pull = async (from, to, at = 0.5) => {
     await tab(from).hover();
@@ -50,17 +50,17 @@ test("a page pulled onto another one is in a group with it, with keys there, and
 
   // Given up, nothing is done.
   await pull("Storage", "Homelab");
-  await expect(nav).toContainText("Make a group with Homelab");
+  await expect(nav).toContainText("Create group with Homelab");
   await studio.keyboard.press("Escape");
   await studio.mouse.up();
-  await expect(nav).not.toContainText("Make a group with Homelab");
+  await expect(nav).not.toContainText("Create group with Homelab");
   expect(await saved()).toEqual({ ...screen, ...SAVED });
 
   await pull("Storage", "Homelab");
   await studio.mouse.up();
   const group = nav.getByRole("group", { name: "Group Homelab, 2 pages" });
   await expect(group.getByRole("button")).toHaveText(["Homelab", "Storage"]);
-  const note = studio.getByRole("region", { name: "Keys of the group" });
+  const note = studio.getByRole("region", { name: "Group buttons" });
   await expect(note.getByRole("radio", { name: "Right" })).toBeChecked();
   await expect.poll(pages).toEqual(["main", "lab", "lab/nas", "vms"]);
   const { pages: now, pinned } = await saved();
@@ -78,18 +78,18 @@ test("a page pulled onto another one is in a group with it, with keys there, and
   await studio.mouse.up();
   await expect(note).toContainText("Storage is in the group Homelab now.");
   await tab("Storage").click({ button: "right" });
-  await studio.getByRole("menuitem", { name: "Take out of the group" }).click();
+  await studio.getByRole("menuitem", { name: "Remove from group" }).click();
   await expect(note).toBeHidden();
   for (let i = 0; i < 2; i++) await studio.keyboard.press("Control+z");
   await expect.poll(saved).toEqual({ ...screen, ...SAVED });
 
   // Several at once from the menu, and without keys. Those don't come again with the next page.
   await tab("Homelab").click({ button: "right" });
-  await studio.getByRole("menuitem", { name: "Put in a group…" }).click();
-  const dialog = studio.getByRole("dialog", { name: "Put in a group" });
+  await studio.getByRole("menuitem", { name: "Add to group…" }).click();
+  const dialog = studio.getByRole("dialog", { name: "Add to group" });
   await dialog.getByRole("checkbox", { name: "Storage" }).check();
-  await dialog.getByRole("button", { name: "Make the group" }).click();
-  await note.getByRole("radio", { name: "No keys" }).click();
+  await dialog.getByRole("button", { name: "Create group" }).click();
+  await note.getByRole("radio", { name: "No buttons" }).click();
   await note.getByRole("button", { name: "Close" }).click();
   await pull("Servers", "Homelab");
   await studio.mouse.up();
@@ -100,7 +100,7 @@ test("a page pulled onto another one is in a group with it, with keys there, and
   // Out of it again: in the panel of the group, and by pulling.
   await tab("Homelab").click();
   const details = studio.getByRole("complementary", { name: "Details" });
-  await details.getByRole("button", { name: "Take out Storage" }).click();
+  await details.getByRole("button", { name: "Remove from group Storage" }).click();
   await expect.poll(pages).toEqual(["main", "lab", "lab/vms", "nas"]);
   await pull("Servers", "Main", 0.1);
   await studio.mouse.up();
@@ -109,7 +109,7 @@ test("a page pulled onto another one is in a group with it, with keys there, and
 
   // The same is found by search.
   await studio.keyboard.press("Control+k");
-  await studio.getByRole("combobox", { name: /^Search for/ }).fill("Put this page in a group");
-  await studio.getByRole("option", { name: /^Put this page in a group/ }).click();
+  await studio.getByRole("combobox", { name: /^Search screens/ }).fill("Add page to group");
+  await studio.getByRole("option", { name: /^Add page to group/ }).click();
   await expect(dialog).toBeVisible();
 });

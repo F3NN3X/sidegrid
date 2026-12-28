@@ -29,7 +29,7 @@ test("F1 opens the article for where the user is, and takes nothing away", async
   await studio.goto(server.studio("sources/connections"));
   await giveToken(studio, token);
   const help = studio.getByRole("complementary", { name: "Help" });
-  const search = studio.getByRole("searchbox", { name: "Search the sources" });
+  const search = studio.getByRole("searchbox", { name: "Search sources" });
   await search.fill("tw");
   await studio.keyboard.press("F1");
   await expect(help.getByRole("region", { name: "What you can connect" })).toBeFocused();
@@ -65,7 +65,7 @@ test("a link in Help asks before it takes a dialog away that is filled in", asyn
   const token = await server.start();
   await studio.goto(server.studio("screens"));
   await giveToken(studio, token);
-  const link = studio.getByRole("dialog", { name: "Help" }).getByRole("link", { name: "the first start" });
+  const link = studio.getByRole("dialog", { name: "Help" }).getByRole("link", { name: "initial setup" });
   const question = studio.getByRole("dialog", { name: "Leave without saving?" });
   await studio.getByRole("button", { name: "New screen" }).click();
   const form = studio.getByRole("dialog", { name: "New screen" });
@@ -75,7 +75,7 @@ test("a link in Help asks before it takes a dialog away that is filled in", asyn
   await question.getByRole("button", { name: "Stay" }).click();
   await expect(form.getByLabel("Name")).toHaveValue("Kitchen");
   // Made, there is nothing to lose any more.
-  await form.getByRole("button", { name: "Make it" }).click();
+  await form.getByRole("button", { name: "Create screen" }).click();
   await expect(studio).toHaveURL(/#edit\/kitchen/);
   await expect(question).toBeHidden();
 
@@ -88,6 +88,6 @@ test("a link in Help asks before it takes a dialog away that is filled in", asyn
   await studio.evaluate(() => {
     location.hash = "sources";
   });
-  await question.getByRole("button", { name: "Leave" }).click();
+  await question.getByRole("button", { name: "Leave without saving" }).click();
   await expect(studio).toHaveURL(/#sources/);
 });

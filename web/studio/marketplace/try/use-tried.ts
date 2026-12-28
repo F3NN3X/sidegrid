@@ -26,7 +26,7 @@ async function got(id: string, signal: AbortSignal): Promise<Trying> {
     if (answer.ok) return { is: "here", tried: (await answer.json()) as WireMarketTry };
     return { is: "not", say: (await whyNot(answer)).say };
   } catch {
-    return { is: "not", say: "The server doesn't answer." };
+    return { is: "not", say: "Server not responding. Check that Sidegrid is running." };
   }
 }
 

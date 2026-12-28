@@ -45,9 +45,9 @@ export function StatusPanel({ displays }: { displays: ReturnType<typeof useDispl
       {said && <Note kind="alert">{said}</Note>}
       {trouble && <Note kind="alert">{trouble}</Note>}
       {displays === "gone" ? (
-        <p>The server doesn't answer. It is asked again and again.</p>
+        <p>Server not responding. Retrying automatically.</p>
       ) : (
-        live.length === 0 && <p>No display is connected now.</p>
+        live.length === 0 && <p>No displays connected.</p>
       )}
       {live.map((display) => (
         <OnDisplay
@@ -86,7 +86,7 @@ function OnDisplay({ display, own, file, onNow }: Props) {
     <section className={styles.part} aria-label={title}>
       <h3>{title}</h3>
       {pages.length > 1 && (
-        <Field label="Page" hint={own?.page && "It always shows this one, as set in Screens."} across>
+        <Field label="Page" hint={own?.page && "Fixed page selected in Screens."} across>
           <Choice
             value={page}
             disabled={own?.page !== undefined || display.locked}
@@ -123,10 +123,10 @@ function OnDisplay({ display, own, file, onNow }: Props) {
         <Button
           icon="redo"
           onClick={async () => {
-            if (await onNow({ display: id, reload: true })) say(`${title} loads again.`);
+            if (await onNow({ display: id, reload: true })) say(`Reloading ${title}.`);
           }}
         >
-          Load again
+          Reload
         </Button>
       </Buttons>
     </section>
@@ -147,14 +147,14 @@ function Alerts({ onFail }: { onFail: (why: string) => void }) {
       <h3>Alerts</h3>
       {muted !== undefined && (
         <p role="status">
-          {isForever ? "Muted until you end it" : `Muted until ${written(muted, { type: "time", format: "short" })}`}
+          {isForever ? "Muted until you unmute" : `Muted until ${written(muted, { type: "time", format: "short" })}`}
         </p>
       )}
       <Buttons>
         {muted === undefined ? (
           <Button onClick={() => quiet(60)}>Mute for an hour</Button>
         ) : (
-          <Button onClick={() => quiet(false)}>End the mute</Button>
+          <Button onClick={() => quiet(false)}>Unmute</Button>
         )}
       </Buttons>
     </section>
@@ -164,10 +164,14 @@ function Alerts({ onFail }: { onFail: (why: string) => void }) {
 /** Those that want to be seen come first. */
 const RANK: Record<WireSourceState["state"], number> = { stopped: 0, waiting: 1, ok: 2 };
 const DOTS: Record<WireSourceState["state"], State> = { stopped: "warn", waiting: "none", ok: "ok" };
-const WORDS: Record<WireSourceState["state"], string> = { stopped: "Not there", waiting: "Waiting", ok: "Answers" };
+const WORDS: Record<WireSourceState["state"], string> = {
+  stopped: "Unavailable",
+  waiting: "Waiting",
+  ok: "Responding",
+};
 
 function wordsOf(reader: string | undefined, state: WireSourceState | undefined): string {
-  if (!reader) return "Nothing reads it on this PC";
+  if (!reader) return "No local reader available";
   return state ? (state.say ?? state.note ?? WORDS[state.state]) : WORDS.waiting;
 }
 

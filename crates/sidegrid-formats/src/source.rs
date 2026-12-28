@@ -15,9 +15,7 @@ pub fn check(doc: &Value, sink: &mut Sink) {
             sink.error(
                 Rule::Names,
                 &join("values", name),
-                format!(
-                    "a value cannot start with \"{first}\": that word says where a name comes from"
-                ),
+                format!("\"{first}\" is reserved for source names. Choose another prefix"),
                 "start it with another word",
             );
         }
@@ -91,8 +89,8 @@ fn value(def: &Value, at: &str, declared: &Declared<'_>, sink: &mut Sink) {
                     sink.error(
                         Rule::Meaning,
                         &join(&join(&join(at, "fields"), name), "history"),
-                        "a list inside a list keeps no readings",
-                        "keep them in a list of its own, or leave \"history\" out",
+                        "nested lists cannot store reading history",
+                        "use a separate list or remove \"history\"",
                     );
                 }
                 value(

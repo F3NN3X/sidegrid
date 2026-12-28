@@ -1,97 +1,97 @@
 # What stays on every page
 
-Some things should stay while the pages change: a rail with a key for each page, what is playing, a clock. You pin those once, and they are on every page of the screen.
+Some things should stay while the pages change: a rail with a button for each page, what is playing, a clock. Pin them once and they are on every page of the screen.
 
 ## Pin something
 
-1. In [Edit](studio:edit), press **Pinned** beside the pages, or what is pinned already. The page lies pale behind it.
-2. Press **Add**, and choose **Page rail**, **Second rail**, **Now playing**, **Agents** or **Status bar**, or any widget.
-3. Pull it to the edge where you want it, or choose the edge on the right under **Pinned to**.
+1. In [Edit](studio:edit), select **Pinned** beside the pages, or the pinned items. The page shows faded behind them.
+2. Select **Add**, and choose **Page rail**, **Second rail**, **Now playing**, **Agents** or **Status bar**, or any widget.
+3. Drag it to an edge, or choose the edge on the right under **Pinned to**.
 
-A widget that is on a page already is pinned with the right mouse button: **Pin to every page…**. The same button on something pinned puts it back on the page.
+To pin a widget already on a page, right-click it and choose **Pin to every page…**. The same menu on a pinned item returns it to the page.
 
 On the right you choose the rest:
 
 - **Make room** takes its place off the page. **Float on top** lies over it.
-- **Hidden until it's swiped in** is there when it floats at an edge. A finger that swipes in from that edge brings it.
+- **Swipe to reveal** is there when it floats at an edge. Swiping in from that edge shows it.
 - **Shown on** says whether it is on all pages or only on some.
 
-To leave a page without all of this, go to **Page**, press beside the widgets, and turn off **What is pinned**.
+To hide all of this on one page, go to **Page**, select the empty area beside the widgets, and turn off **What is pinned**.
 
 ## The page rail
 
-Most screens that are ready to start with have a rail already. Press it in [Edit](studio:edit), also while you change a page: a press on one of its keys opens that key, and a press beside them opens the whole rail. **What is on it** lists its keys in their order, from the top or from the left. The arrows move one, the cross takes it away, and a press opens it. The arrow over what is open goes back to the list.
+Most templates include a page rail. In [Edit](studio:edit), select a button to edit it or select the space beside the buttons to edit the rail. The list follows their order from the top or left. Use the arrows to reorder items, the cross to remove one and the back arrow to return.
 
-- **The pages** has a key for each page under it, and a new page gets its own by itself. Of a [group](#groups-of-pages) only the first page has one. The eye leaves a page off the rail. The arrows move the page itself, so also in the row over the canvas. Open a page for its name, its icon and its mark, and **The pages** for how all of their keys look. A page without a key is still there: a swipe comes to it, and so do **Next page** and **Previous page** of a key or a remote.
-- **Add to the rail** has the rest: a key of your own, a small widget, a space, and keys that are ready to use.
-- **A space** pushes what comes after it to the other end.
+- **Pages** adds a button for each page automatically. Each [group](#groups-of-pages) shares one button. Hide a button with the eye icon. Reordering pages also changes their order above the canvas. Edit a page for its name, icon and badge. Select **Pages** for shared styling. Swipes and page commands can still reach hidden pages.
+- **Add to the rail** has the rest: your own button, a small widget, a spacer and preset buttons.
+- **Spacer** pushes following items to the end.
 
-A key has a name, an icon, and what it does **When tapped** and **When held**. Under **A mark while** you choose when it has a dot, such as while the page is locked. With **Half as wide** two keys that follow each other stand side by side, and one alone is in the middle. On a rail that is narrower than about 100 px a finger couldn't tell them apart, so there they stand under each other.
+Each button has a name, icon, tap action and hold action. **Show badge when** sets the condition for a dot. Half-width buttons appear in pairs. A single button is centred. Below about 100 px, buttons stack to keep them easy to tap.
 
 ## Groups of pages
 
-A group is a page with others under it, such as Homelab with Servers and Storage. On the page rail it has one key, and keys of its own switch between its pages.
+A group is a page with others under it, such as Homelab with Servers and Storage. It has one button on the page rail, and its own buttons switch between its pages.
 
-In the row of pages in [Edit](studio:edit), pull a page onto another one. The two are a group now, and the keys to switch between them come by themselves, on the edge opposite your rail.
+In the page row in [Edit](studio:edit), drag a page onto another one. They become a group, and its buttons appear on the edge opposite your rail.
 
-A note under the row says where the keys are. There you choose another edge, or **No keys**. `Ctrl+Z` takes the group and its keys back in one step.
+A note under the row says where the buttons are. Choose another edge there, or **No buttons**. `Ctrl+Z` undoes the group and its buttons in one step.
 
 ### Put more pages in it
 
-- Pull a page anywhere into the group. Pulled out of it, the page stands by itself again.
-- For several at once, press the right mouse button on a page, choose **Put in a group…**, and tick them.
-- **New page in this group**, in the same menu, makes an empty one there.
+- Drag a page anywhere into the group. Dragged out, the page stands alone again.
+- To add several, right-click a page, choose **Add to group…**, and check them.
+- **New page in this group**, in the same menu, adds an empty one.
 - Without a mouse, `Ctrl+K` finds the same.
 
-While you pull, a line shows that the page comes between two others, and a frame that it comes into a group. A few words at the pointer say the same.
+While you drag, a line shows that the page goes between two others, and a frame that it joins a group. A label at the pointer says the same.
 
 ### Change the group
 
-Press its first page, and then beside the widgets. Under **Pages of the group** you move them, take one out, add more, and choose where the keys are. The eye leaves a page off the group's keys. **Change these keys** opens the rail they are on.
+Select its first page, then the empty area beside the widgets. Under **Pages in group** you move or remove pages, add more and choose where the buttons are. The eye icon hides a page's group button. **Edit buttons** opens their rail.
 
-- The first page gives the group its name and its key on the page rail. That key stays marked while any page of the group is shown.
-- A page you put in a group has its key there, also when it was hidden before. When you take it out, it has a key on the page rail again.
-- The pages stand behind the first one, so a swipe, **Next page** and **Previous page** come to them from there. Where the first page is moved, they go along.
+- The first page names the group and has its button on the page rail. That button stays marked while any page of the group is shown.
+- A page in a group has its button there, also if it was hidden before. Removed from the group, it has a button on the page rail again.
+- Grouped pages follow the first one, so a swipe, **Next page** and **Previous page** reach them from there. They move with the first page.
 - There is one step only. When you put the first page of a group into another group, all of its pages come along.
 - When the first page is removed, the others stay, and stand by themselves again.
 
-The keys come once, and are for all groups of the screen. When something is pinned opposite your rail already, they come to an edge that is free, and the note says so. With **No keys** they are hidden and don't come again by themselves, until you choose an edge. When other things are on their rail too, such as a key of your own, **No keys** leaves those there, and you move that rail under **Pinned**.
+All page groups share one set of buttons. If the opposite edge is occupied, Sidegrid chooses a free edge. **No buttons** hides group buttons until you select an edge again. Other rail items remain. Move the rail under **Pinned**.
 
 ## A second rail
 
-The keys of the groups are on a rail like any other, and you can also begin one yourself, such as with keys of your own.
+Group buttons are on a rail like any other, and you can add one yourself, such as with custom buttons.
 
-1. Press **Pinned**, then **Add**, and then **Second rail**. It is there once the screen has a rail, and comes to the edge opposite that.
-2. Choose what it begins with.
+1. Select **Pinned**, then **Add**, then **Second rail**. It is available once the screen has a rail, and goes to the opposite edge.
+2. Choose the **Second rail contents**.
 
-- **The pages of the group** has a key for each page of the group that is shown. On a page in no group, a rail with nothing else on it isn't there, and the page has its room.
-- **Keys of my own** begins with three keys, which you can change.
-- **Empty** begins with one key.
+- **Pages in group** has a button for each page of the current group. On a page in no group, a rail with nothing else on it is hidden.
+- **Custom buttons** starts with three buttons, which you can change.
+- **Empty** starts with one button.
 
-It is changed as the page rail is: press it, or one of its keys.
+Edit it like the page rail: select it, or one of its buttons.
 
 ## How a rail looks
 
-Choose a rail, and look under **How it looks**. The four pictures at the top are ready to take, and each only fills in what is below it. **As the theme** takes it all back, but for the names, which stay as they are.
+Choose a rail and open **Appearance**. The four presets at the top fill in the settings below. **Theme default** resets them all, except the names.
 
-- **Icons** and **Names** say how large those are. With small icons the keys are shorter too.
-- **Shown page** is how the key of the page that is shown is marked: filled, outlined, with a line at its side, or only by its colour.
-- **Between the keys** is the space there, and **Where the keys stand** counts when there is more room than they need. A **Space** on the rail takes that room first.
-- **Corners of the rail** and **Corners of the keys** say how round they are. Where a theme draws them itself, such as cut ones, they stay as they are.
+- **Icons** and **Names** set their size. With small icons the buttons are shorter too.
+- **Current page** sets how its button is marked: filled, outlined, a side indicator or colour only.
+- **Button spacing** and **Button alignment** apply when there is extra room. A spacer on the rail takes that room first.
+- **Rail corners** and **Button corners** set how round they are. Where the theme controls the corners, they stay as they are.
 
 The colours are always the theme's.
 
-## A rail with the pages, a key and a clock
+## A rail with the pages, a button and a clock
 
-1. Press **Add to the rail**, and choose **Mute the microphone**. With more than one microphone each has its own there: **Mute** and its name.
-2. Add **A space**, and then **Clock**. The clock is at the far end.
-3. Press a page in the list. Under **A mark while**, press **Choose a value** and take **Agents waiting for an answer**. The page has a dot while a coding agent waits for you.
+1. Select **Add to the rail**, and choose **Mute the microphone**. With several microphones, each has its own entry: **Mute** and its name.
+2. Add a **Spacer**, and then **Clock**. The clock is at the far end.
+3. Select a page in the list. Under **Show badge when**, select **Choose a value** and choose **Agents waiting for an answer**. The page shows a dot while a coding agent waits for you.
 
 > [!NOTE]
-> **Screens** opens your screens of this size to choose from. It has those there are when you add it: for a new one, open the key and add it under **When tapped**.
+> **Screens** opens a list of your screens of this size. It contains those that exist when you add it: for a new one, edit the button and add it under **On tap**.
 
 ## The same on other screens
 
-Press beside what is pinned, and then **Use on every screen of this size…**. You choose which screens, and what was pinned there goes for it.
+Select the empty area beside the pinned items, then **Use on every screen of this size…**. Choose the screens. Their pinned items are replaced.
 
 What only comes when something happens is better on [the island](island.md).

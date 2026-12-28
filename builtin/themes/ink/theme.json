@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Ink",
-  "about": "A page from a fine magazine in black: serif numerals, a hairline round each card, hairline bars and rings, small spaced capitals, and no colour until something is wrong.",
+  "about": "Black magazine-style pages with serif numbers, thin card outlines and fine bars.",
   "colors": {
     "screen": "#0A0A0B",
     "card": "#0D0D0F",

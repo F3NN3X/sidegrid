@@ -141,8 +141,8 @@ export const states = [
   ...["value", "values", "mix", "forecast", "glance", "system", "buttons", "gone"].map((of) => at(of)),
   at("mix", { name: "more", act: unfold("More settings"), open: down }),
   at("system", { name: "levels", act: unfold("More settings"), open: down }),
-  at("forecast", { name: "arrangement", act: unfold("What is on it", "Arrangement"), open: down }),
-  at("full", { act: unfold("Look of the card") }),
+  at("forecast", { name: "arrangement", act: unfold("Content", "Arrangement"), open: down }),
+  at("full", { act: unfold("Card appearance") }),
   at("opens"),
   at("refused", {
     answers: { "/api/outside-picture": { refuses: { status: 502, code: "picture", say: "It is no picture." } } },
@@ -150,28 +150,28 @@ export const states = [
   at("system", {
     name: "shape",
     async act(p) {
-      await unfold("Shape and drawing")(p);
+      await unfold("Shape and style")(p);
       await label(p).getByLabel("Corners", { exact: true }).selectOption("own");
-      await label(p).getByLabel("Glow round the card", { exact: true }).selectOption("soft");
+      await label(p).getByLabel("Card glow", { exact: true }).selectOption("soft");
     },
     open: down,
   }),
   at("full", {
     name: "limits",
     async act(p) {
-      await unfold("Units, limits")(p);
+      await unfold("Value units, limits")(p);
       await label(p).getByRole("list", { name: "Values on the card" }).getByRole("button").first().click();
     },
     open: down,
   }),
-  at("system", { name: "names", act: unfold("Units, limits"), open: down }),
+  at("system", { name: "names", act: unfold("Value units, limits"), open: down }),
   // Its highest is lower than its lowest, so the checker refuses it.
   at("full", {
     name: "wrong",
     async act(p) {
-      await unfold("Units, limits")(p);
+      await unfold("Value units, limits")(p);
       await label(p).getByRole("list", { name: "Values on the card" }).getByRole("button").first().click();
-      await label(p).getByLabel("Highest").fill("5");
+      await label(p).getByLabel("Maximum").fill("5");
       await p.keyboard.press("Enter");
       await label(p).getByRole("alert").waitFor();
     },
@@ -189,7 +189,7 @@ export const states = [
     name: "touch-page",
     async act(p) {
       await unfold("Tap, hold and swipe")(p);
-      await steps(p, "When tapped")
+      await steps(p, "On tap")
         .getByRole("button", { name: /Opens Mix/ })
         .first()
         .click();
@@ -199,7 +199,7 @@ export const states = [
     name: "touch-command",
     async act(p) {
       await unfold("Tap, hold and swipe")(p);
-      await steps(p, "When tapped")
+      await steps(p, "On tap")
         .getByRole("button", { name: /Start or stop/ })
         .first()
         .click();
@@ -210,7 +210,7 @@ export const states = [
     name: "touch-commands",
     async act(p) {
       await unfold("Tap, hold and swipe")(p);
-      await steps(p, "When tapped")
+      await steps(p, "On tap")
         .getByRole("button", { name: /Start or stop/ })
         .first()
         .click();
@@ -226,7 +226,7 @@ export const states = [
       answers: programs,
       async act(p) {
         await unfold("Tap, hold and swipe")(p);
-        await steps(p, "When tapped").getByRole("button", { name: step }).first().click();
+        await steps(p, "On tap").getByRole("button", { name: step }).first().click();
       },
       open: down,
     }),
@@ -236,7 +236,7 @@ export const states = [
     answers: programs,
     async act(p) {
       await unfold("Tap, hold and swipe")(p);
-      await button(label(p), "And then").first().click();
+      await button(label(p), "Next action").first().click();
       await p.getByRole("menuitem", { name: "Start a program" }).click();
       await p.getByRole("list", { name: "Known on this PC" }).waitFor();
     },
@@ -244,21 +244,21 @@ export const states = [
   at("touch", {
     name: "touch-kinds",
     act: unfold("Tap, hold and swipe"),
-    open: (p) => button(label(p), "And then").first().click(),
+    open: (p) => button(label(p), "Next action").first().click(),
   }),
   at("touch", {
     name: "touch-keys",
     async act(p) {
       await unfold("Tap, hold and swipe")(p);
-      await steps(p, "When held")
+      await steps(p, "On hold")
         .getByRole("button", { name: /Opens 3 more/ })
         .first()
         .click();
-      await steps(p, "Keys")
+      await steps(p, "Buttons")
         .getByRole("button", { name: /^Louder/ })
         .first()
         .click();
-      await steps(p, "When touched").getByRole("button").first().click();
+      await steps(p, "On tap").getByRole("button").first().click();
     },
     open: down,
   }),
@@ -266,16 +266,16 @@ export const states = [
     name: "touch-deep",
     async act(p) {
       await unfold("Tap, hold and swipe")(p);
-      await steps(p, "When held")
+      await steps(p, "On hold")
         .getByRole("button", { name: /Opens 3 more/ })
         .first()
         .click();
-      await steps(p, "Keys")
-        .getByRole("button", { name: /^Opens 1 more key/ })
+      await steps(p, "Buttons")
+        .getByRole("button", { name: /^Opens 1 more button/ })
         .first()
         .click();
-      await steps(p, "When touched")
-        .getByRole("button", { name: /^Opens 1 more key/ })
+      await steps(p, "On tap")
+        .getByRole("button", { name: /^Opens 1 more button/ })
         .first()
         .click();
     },
@@ -285,7 +285,7 @@ export const states = [
     name: "touch-swipe",
     async act(p) {
       await unfold("Tap, hold and swipe")(p);
-      await steps(p, "When swiped to the left").scrollIntoViewIfNeeded();
+      await steps(p, "Swipe left").scrollIntoViewIfNeeded();
     },
   }),
   at("clock", { name: "touch-none", at: "edit/cards/system", act: unfold("Tap, hold and swipe") }),
@@ -301,11 +301,11 @@ export const states = [
     name: "icons-own",
     async open(p) {
       await iconOf(p).click();
-      await p.getByRole("radio", { name: "Yours" }).click();
+      await p.getByRole("radio", { name: "My widgets" }).click();
       await p.waitForFunction(() => document.querySelectorAll("[role=option] img").length > 5);
     },
   }),
-  at("empty", { until: text("Nothing is on this page yet."), act: undefined }),
+  at("empty", { until: text("This page is empty. Add a widget."), act: undefined }),
   at("clock", {
     at: "edit/cards/gone",
     async act(p) {

@@ -151,7 +151,7 @@ export function PickerPanel({ edit, desk, picker, isBeside, hasMoved, onLeave, o
     if (after === before || !on || !card) return;
     setFull(undefined);
     if (thing.value && now.current.edit.around.widgets.get(thing.widget)?.doc?.presets)
-      say(`${thing.title} is on the page. Choose on the right how it looks.`);
+      say(`Added ${thing.title}. Adjust its appearance on the right.`);
     goOn(card.id, on, { isPressed, isValue: thing.value !== undefined });
   };
   const putIn = (card: Card, value: Found, isPressed: boolean) => {
@@ -275,14 +275,14 @@ export function PickerPanel({ edit, desk, picker, isBeside, hasMoved, onLeave, o
             <Button
               kind="bare"
               icon="pin"
-              tip={isPinned ? "Let it lie over the screen" : "Keep it beside the screen"}
+              tip={isPinned ? "Float over screen" : "Dock beside screen"}
               aria-pressed={isPinned}
               onClick={() => pin(!isPinned)}
             />
             <Button kind="bare" icon="close" tip={`Close (${keysOf("close")})`} onClick={close} />
           </header>
           <Segments
-            label="What to add"
+            label="Add to page"
             options={[
               { value: "widgets", title: counted("Widgets", count) },
               { value: "values", title: counted("Values", asked ? found.length : undefined) },
@@ -295,14 +295,14 @@ export function PickerPanel({ edit, desk, picker, isBeside, hasMoved, onLeave, o
               <p>
                 {onNew || !withPage
                   ? `There is no room for ${full.title} on this page. Drag it onto a card to put it there.`
-                  : `${full.title} needs more room than a page of this screen has.`}
+                  : `${full.title} is too large for this screen. Resize the screen first.`}
               </p>
-              {onNew && <Button onClick={() => addWithPage(full, onNew)}>Put it on a new page</Button>}
+              {onNew && <Button onClick={() => addWithPage(full, onNew)}>Add to new page</Button>}
             </Note>
           )}
           {tab === "values" && takesOne && (
             <Segments
-              label="Where a value goes"
+              label="Value destination"
               options={[
                 { value: "page", title: isLayer ? "Pinned" : "On the page" },
                 { value: "card", title: `Into ${titleOf(takesOne, edit)}` },
@@ -327,7 +327,7 @@ export function PickerPanel({ edit, desk, picker, isBeside, hasMoved, onLeave, o
               onAsk={ask}
               none={
                 <div className={styles.nothing}>
-                  <p>No widget is about that.</p>
+                  <p>No matching widgets.</p>
                   {elsewhere("values", "value", found.length)}
                 </div>
               }

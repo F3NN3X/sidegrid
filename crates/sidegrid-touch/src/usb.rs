@@ -67,7 +67,7 @@ fn with_parts(all: &mut Vec<Found>) -> Result<(), nusb::Error> {
 
 fn cannot(why: impl Display) -> NotOpen {
     NotOpen::Wrong(format!(
-        "The touchscreen can't be opened. Another program may be reading it. ({why})"
+        "Close other apps using the touchscreen and retry. Details: {why}"
     ))
 }
 
@@ -140,11 +140,12 @@ impl Touchscreens for Usb {
         let (own, others): (Vec<_>, Vec<_>) = all.into_iter().partition(|one| one.port == port);
         let own = own.first().ok_or(NotOpen::Missing)?;
         if own.is_part {
-            let say = "Only a part of this touchscreen has the driver WinUSB, and Sidegrid can only read one that has it as a whole.";
+            let say =
+                "Incomplete WinUSB installation. Check touch setup for the correct USB device.";
             return Err(NotOpen::Wrong(say.into()));
         }
         if !own.is_ready {
-            let say = "Windows reads this touchscreen itself, so Sidegrid can't.";
+            let say = "Windows manages this touchscreen. Sidegrid can't read it directly.";
             return Err(NotOpen::Wrong(say.into()));
         }
         let (iface, said) = described(port)?;

@@ -43,8 +43,8 @@ pub fn check(
             Level::Note,
             Rule::Names,
             "source",
-            format!("{id} can't be used now, so what is read of it is not checked"),
-            "install the package again, or name another source",
+            format!("cannot validate readings from unavailable source {id}"),
+            "reinstall the package or choose another source",
         );
     } else if let Some(id) = named.filter(|id| !scope.has_source(id)) {
         sink.error(
@@ -73,7 +73,7 @@ pub fn check(
         check.sink.error(
             Rule::Complete,
             "needs",
-            "\"needs\" has nothing to show while it doesn't hold",
+            "add content to show when the \"needs\" condition is false",
             "add \"idle\": what to say then",
         );
     }

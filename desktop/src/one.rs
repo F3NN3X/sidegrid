@@ -109,7 +109,7 @@ impl Only {
 pub fn say_out_of_reach(app: &str) {
     let wide = |text: &str| text.encode_utf16().chain([0]).collect::<Vec<u16>>();
     let say = format!(
-        "{app} already runs as administrator: open it from its icon by the clock, or choose Quit there and start it again."
+        "{app} is already running as administrator. Open it from its icon in the system tray, or right-click the icon, choose Quit and start it again."
     );
     let (say, app) = (wide(&say), wide(app));
     // SAFETY: the texts end with a zero and outlive the call.

@@ -24,7 +24,7 @@ function go(one: Going & { used: number }, now: () => number): boolean {
     one.used += now() - start;
     const longest = one.late ? LONGEST : ALONE;
     if (one.used <= longest) return true;
-    if (!one.late) throw new Error(`it takes longer than ${longest} ms`);
+    if (!one.late) throw new Error(`it exceeds the ${longest} ms limit`);
     one.late();
     return false;
   } catch (error) {
@@ -40,7 +40,7 @@ function go(one: Going & { used: number }, now: () => number): boolean {
 export function inStep(all: Going[], settle: () => void, now = () => performance.now()) {
   let going = all.map((one) => ({ ...one, used: 0 }));
   for (let step = 0; going.length > 0; step++) {
-    if (step === MOST) for (const one of going) one.failed(new Error("it doesn't come to an end"));
+    if (step === MOST) for (const one of going) one.failed(new Error("execution timed out"));
     if (step === MOST) return;
     if (step % 2 === 1) settle();
     going = going.filter((one) => go(one, now));

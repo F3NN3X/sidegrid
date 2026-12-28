@@ -222,7 +222,7 @@ impl Keeper {
                     std::thread::sleep(LOOK);
                 }
                 Err(TryLockError::WouldBlock) => {
-                    let say = "The server is just starting. Try it again in a moment.";
+                    let say = "Server starting. Try again shortly.";
                     return Err(No::from(say.to_string()));
                 }
             }
@@ -234,7 +234,7 @@ impl Keeper {
                 Ok(held) => break held,
                 Err(Taken::Running) if began.elapsed() < PATIENCE => std::thread::sleep(LOOK),
                 Err(Taken::Running) => {
-                    let say = "Another server of Sidegrid has the folder.";
+                    let say = "Another Sidegrid server is using this folder. Close it and retry.";
                     return Err(No::from(say.to_string()));
                 }
                 Err(Taken::Cannot(why)) => return Err(No::from(why)),

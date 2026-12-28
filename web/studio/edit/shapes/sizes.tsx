@@ -22,7 +22,7 @@ export interface Shape {
 
 const USUAL: Shape[] = [
   { title: "16:9", width: 1920, height: 1080 },
-  { title: "Upright", width: 1080, height: 1920 },
+  { title: "Portrait", width: 1080, height: 1920 },
 ];
 /** As small and as large as a screen can be. */
 const [LEAST, MOST] = [100, 16_384];
@@ -70,12 +70,12 @@ export function useShapes({ id, screen, around }: Editing, shape: Shape | undefi
     })),
     {
       id: "another",
-      title: "Another size…",
+      title: "Custom size…",
       on: shape !== undefined && !all.some(isOf),
       onChoose: () => setTyped(true),
     },
     "line",
-    { id: "resize", title: "Change the size of this screen…", onChoose: () => setResized(true) },
+    { id: "resize", title: "Resize screen…", onChoose: () => setResized(true) },
   ];
   const dialog = isResized ? (
     <ResizeScreen
@@ -120,13 +120,13 @@ function Typed({ first, onClose, onDone }: { first: Shape; onClose: () => void; 
   );
   return (
     <Dialog
-      title="Another size"
+      title="Custom size"
       onClose={onClose}
       foot={
         <>
           <Button onClick={onClose}>Cancel</Button>
           <Button kind="main" type="submit" form={form}>
-            Show it
+            Preview
           </Button>
         </>
       }

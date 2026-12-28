@@ -17,14 +17,14 @@ import { isDown } from "../items.ts";
 import { isPages } from "./changes.ts";
 import { lookOn, READY, wornLook } from "./looks.ts";
 
-const THEME = { value: "theme", title: "As the theme" };
+const THEME = { value: "theme", title: "Theme default" };
 const SIZES = [THEME, { value: "S", title: "Small" }, { value: "M", title: "Medium" }, { value: "L", title: "Large" }];
 const MARKS = [
   THEME,
   { value: "filled", title: "Filled" },
   { value: "outlined", title: "Outlined" },
-  { value: "line", title: "A line at its side" },
-  { value: "color", title: "Only by its colour" },
+  { value: "line", title: "Side indicator" },
+  { value: "color", title: "Colour only" },
 ];
 const SPACES = [
   THEME,
@@ -34,12 +34,12 @@ const SPACES = [
 ];
 const STANDS = [
   THEME,
-  { value: "start", title: "At the start" },
-  { value: "middle", title: "In the middle" },
-  { value: "end", title: "At the end" },
-  { value: "spread", title: "Spread over the rail" },
+  { value: "start", title: "Start" },
+  { value: "middle", title: "Centre" },
+  { value: "end", title: "End" },
+  { value: "spread", title: "Space evenly" },
 ];
-const CORNERS = [THEME, { value: "own", title: "Your own" }, { value: "pill", title: "As round as can be" }];
+const CORNERS = [THEME, { value: "own", title: "Custom" }, { value: "pill", title: "Fully rounded" }];
 /** The most of a corner, and what one begins with, in px. */
 const [MOST, FIRST] = [60, 12];
 /** So many keys are on the pictures. */
@@ -129,9 +129,9 @@ export function RailLook({ edit, item }: { edit: Editing; item: Pinned }) {
   const hasNames = rail.some((one) => "labels" in one && one.labels);
   const hasSpace = rail.some((one) => "space" in one);
   return (
-    <Group title="How it looks" help="pinned/how-a-rail-looks">
+    <Group title="Appearance" help="pinned/how-a-rail-looks">
       <Pictures
-        label="Ready looks"
+        label="Presets"
         name={`mine/${edit.id}`}
         options={looks}
         value={wornLook(item)}
@@ -139,17 +139,12 @@ export function RailLook({ edit, item }: { edit: Editing; item: Pinned }) {
         isWhole
       />
       {choice("icons", "Icons", SIZES)}
-      {choice("names", "Names", SIZES, hasNames ? undefined : "No key shows its name now.")}
-      {choice("current", "Shown page", MARKS)}
-      {choice("gap", "Between the keys", SPACES)}
-      {choice(
-        "stand",
-        "Where the keys stand",
-        STANDS,
-        hasSpace ? "The space on this rail says where they stand." : undefined,
-      )}
-      {corners("corners", "Corners of the rail", "How round", worn ? takes(worn.whole, item.surface).corners : true)}
-      {corners("keyCorners", "Corners of the keys", "How round they are", worn ? takesOnKeys(worn.whole) : true)}
+      {choice("names", "Names", SIZES, hasNames ? undefined : "No button shows its name.")}
+      {choice("current", "Current page", MARKS)}
+      {choice("gap", "Button spacing", SPACES)}
+      {choice("stand", "Button alignment", STANDS, hasSpace ? "The spacer controls alignment." : undefined)}
+      {corners("corners", "Rail corners", "Corner radius", worn ? takes(worn.whole, item.surface).corners : true)}
+      {corners("keyCorners", "Button corners", "Corner radius", worn ? takesOnKeys(worn.whole) : true)}
     </Group>
   );
 }

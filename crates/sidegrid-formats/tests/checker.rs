@@ -253,7 +253,7 @@ fn a_package_may_do_what_its_files_say() {
     let (said, _) = top.expect("a question that is sent").told();
     assert_eq!(
         said,
-        "Asks with POST api/report with data. Its maker says that this changes nothing there."
+        "Sends POST requests to api/report with data. The publisher says this won't change server data."
     );
 }
 
@@ -688,7 +688,7 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
             Widget,
             vec![(g("grow"), Some(json!("big")))],
             "view.col[1].row[0].grow",
-            "has to be a number",
+            "expected a number",
         ),
         mistake(
             Widget,
@@ -733,13 +733,13 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
             Everything,
             vec![("/settings/4/auto", Some(json!("set.device")))],
             "settings[4].auto",
-            "is no value of a source",
+            "requires a source value",
         ),
         mistake(
             Everything,
             vec![("/settings/3/auto", Some(json!("lab.item")))],
             "settings[3].auto",
-            "no choice of one row of a list",
+            "requires a single list row selection",
         ),
         mistake(
             Everything,
@@ -782,7 +782,7 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
             Widget,
             vec![("/view/col/2/trend", Some(json!("cpu.name")))],
             "view.col[2].trend",
-            "keeps its history",
+            "requires history",
         ),
         mistake(
             Widget,
@@ -1016,7 +1016,7 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
             Everything,
             vec![("/settings/1/default", Some(json!("five")))],
             "settings[1].default",
-            "has to be a number",
+            "expected a number",
         ),
         mistake(
             Everything,
@@ -1107,7 +1107,7 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
             Everything,
             vec![("/pick/1/if", Some(json!({ "value": "set.show" })))],
             "pick[1].if",
-            "can't read one",
+            "pick cannot read",
         ),
         mistake(
             Everything,
@@ -1186,7 +1186,7 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
                 Some(json!([{ "name": "body", "file": "nope.woff2" }])),
             )],
             "fonts",
-            "no credits",
+            "without credits",
         ),
         mistake(
             Theme,
@@ -1291,7 +1291,7 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
                 Some(json!({ "label": "x", "type": "text" })),
             )],
             "values.this.name",
-            "cannot start with \"this\"",
+            "\"this\" is reserved",
         ),
         mistake(
             Widget,
@@ -1321,7 +1321,7 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
                 ),
             )],
             "values.cpus.fields.parts.fields.load.history",
-            "keeps no readings",
+            "cannot store reading history",
         ),
         mistake(
             Source,
@@ -1468,7 +1468,7 @@ fn a_plugin_that_does_not_fit_itself_is_told_so() {
             "plugin/plugin.json",
             vec![("/asks/account/connection", None)],
             "asks.account",
-            "several kinds of connection",
+            "which connection type",
         ),
         slip(
             "plugin/plugin.json",
@@ -1511,7 +1511,7 @@ fn a_plugin_that_does_not_fit_itself_is_told_so() {
             "id: disk.serial,",
             "serial: disk.serial,",
             "slow.disks[0]",
-            "has no \"id\"",
+            "missing item identifier \"id\"",
         ),
         slip(
             "dev/answer-box.json",
@@ -1529,7 +1529,7 @@ fn a_plugin_that_does_not_fit_itself_is_told_so() {
             "dev/answer-box.json",
             vec![("/answers/api~1overview/since", Some(json!(1_700_000_000)))],
             "status.since",
-            "in milliseconds since 1970",
+            "milliseconds since 1970",
         ),
         slip(
             "widgets/plugged/widget.json",
@@ -1920,12 +1920,12 @@ fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
         (
             vec![(format!("{main}/2/at"), Some(json!([6, 0, 8, 3])))],
             "pages[0].cards[2].at",
-            "the grid has 12 columns",
+            "in a grid of 12 columns",
         ),
         (
             vec![(format!("{main}/2/at"), Some(json!([0, 0, 6, 3])))],
             "pages[0].cards",
-            "lie on each other",
+            "overlap",
         ),
         (
             vec![(format!("{main}/2/widget"), Some(json!("sidegrid/glanc")))],
@@ -1940,7 +1940,7 @@ fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
         (
             vec![(format!("{main}/2/connection"), Some(json!("home")))],
             "pages[0].cards[2].connection",
-            "names no connection",
+            "omit the connection name",
         ),
         (
             vec![(format!("{main}/0/tap"), Some(json!({ "page": "extr" })))],
@@ -1953,7 +1953,7 @@ fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
                 Some(json!("pkg.f3nn3x.everything.home.cpu")),
             )],
             "rules[0].when",
-            "names no connection",
+            "replace the connection name with *",
         ),
         (
             vec![("/pinned/1/at".into(), Some(json!([0, 0, 2, 2])))],
@@ -1981,12 +1981,12 @@ fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
         (
             vec![("/pages/1/under".into(), Some(json!("extra")))],
             "pages[1].under",
-            "is under itself",
+            "cannot be its own parent",
         ),
         (
             vec![("/pages/0/under".into(), Some(json!("extra")))],
             "pages[1].under",
-            "there is only one level",
+            "only one page level",
         ),
         (
             vec![("/background/picture".into(), Some(json!("files/nope.webp")))],
@@ -2064,12 +2064,12 @@ fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
                 ("/grid/gap".into(), Some(json!(20))),
             ],
             "grid",
-            "at least 8 px",
+            "Minimum width and height are 8 px",
         ),
         (
             vec![("/pinned/2/pages".into(), Some(json!(["main"])))],
             "pinned[2]",
-            "is under the pinned",
+            "overlaps pinned item",
         ),
         (
             vec![(format!("{main}/0/values/cpu.load/min"), Some(json!(100)))],
@@ -2089,12 +2089,12 @@ fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
         (
             vec![("/island/idle".into(), Some(json!(["time"])))],
             "island.values",
-            "does not ask for them",
+            "does not include \"values\"",
         ),
         (
             vec![("/island/rules/0/when".into(), Some(json!("!screen.locked")))],
             "island.rules[0].when",
-            "is what one display does",
+            "is display-specific",
         ),
         (
             vec![(
@@ -2110,7 +2110,7 @@ fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
                 Some(json!("audio.microphone.input-a")),
             )],
             "island.values[0].value",
-            "only for a card",
+            "only on cards",
         ),
         (
             vec![(
@@ -2118,7 +2118,7 @@ fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
                 Some(json!({ "spectrum": "audio.microphone.input-a" })),
             )],
             "island.rules[0].open",
-            "only for a card",
+            "only on cards",
         ),
         (
             vec![(
@@ -2126,7 +2126,7 @@ fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
                 Some(json!({ "value": "audio.microphone.input-a", "above": 5 })),
             )],
             "pages[0].badge",
-            "only for a card",
+            "only on cards",
         ),
         (
             vec![(
@@ -2134,7 +2134,7 @@ fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
                 Some(json!({ "value": "audio.microphone.input-a", "above": 5 })),
             )],
             "rules[0].when.value",
-            "only for a card",
+            "only on cards",
         ),
         (
             vec![("/island/rules/0/when".into(), Some(json!("gam.running")))],
@@ -2147,7 +2147,7 @@ fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
                 Some(json!({ "value": "game.running", "changes": true })),
             )],
             "island.rules[0]",
-            "doesn't say how long",
+            "set a display duration",
         ),
         (
             vec![(
@@ -2379,7 +2379,7 @@ fn the_state_files_are_clean_and_what_they_get_wrong_is_found() {
             "alerts",
             vec![("/alerts/2/until", Some(json!("cpu.load")))],
             "alerts[2].until",
-            "has no \"when\"",
+            "requires a value condition",
         ),
         (
             "alerts",
@@ -2397,7 +2397,7 @@ fn the_state_files_are_clean_and_what_they_get_wrong_is_found() {
             "alerts",
             vec![("/alerts/0/until/below", Some(json!("screen.brightness")))],
             "alerts[0].until.below",
-            "is what one display does",
+            "is display-specific",
         ),
         (
             "alerts",
@@ -2415,7 +2415,7 @@ fn the_state_files_are_clean_and_what_they_get_wrong_is_found() {
             "alerts",
             vec![("/quiet/to", Some(json!("22:00")))],
             "quiet",
-            "same time",
+            "identical start and end",
         ),
         (
             "alerts",
@@ -2433,7 +2433,7 @@ fn the_state_files_are_clean_and_what_they_get_wrong_is_found() {
             "connections",
             vec![("/connections/0/fields/password", Some(json!("abc")))],
             "connections[0].fields.password",
-            "written in this file",
+            "secret value",
         ),
         (
             "connections",

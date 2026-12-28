@@ -1,21 +1,21 @@
 import type { WireBackupCounts, WireBackupFile } from "../../../formats/types.ts";
 
 export const WHY: Record<WireBackupFile["why"], string> = {
-  you: "You made it",
+  you: "Manual backup",
   update: "Before an update",
-  restore: "Before another one was put back",
-  reset: "Before everything was reset",
-  file: "From a file",
-  unknown: "It doesn't say why it was made",
+  restore: "Before restore",
+  reset: "Before reset",
+  file: "Imported",
+  unknown: "Unknown backup type",
 };
 
 /** What is counted, in the order it is shown. */
 export const PARTS: { key: Exclude<keyof WireBackupCounts, "settings">; one: string; title: string }[] = [
   { key: "screens", one: "screen", title: "Screens" },
-  { key: "widgets", one: "widget", title: "Widgets of your own" },
-  { key: "themes", one: "theme", title: "Themes of your own" },
+  { key: "widgets", one: "widget", title: "Custom widgets" },
+  { key: "themes", one: "theme", title: "Custom themes" },
   { key: "changes", one: "changed theme", title: "Changes to themes" },
-  { key: "files", one: "library file", title: "Files in the library" },
+  { key: "files", one: "library file", title: "Library files" },
   { key: "displays", one: "display", title: "Displays" },
   { key: "connections", one: "connection", title: "Connections" },
   { key: "alerts", one: "alert", title: "Alerts" },

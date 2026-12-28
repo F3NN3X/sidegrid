@@ -51,12 +51,12 @@ export function useThemeDeletion(onDeleted?: (name: string) => void): {
     if ("why" in back) return;
     if (back.isBeside)
       say(`${one.title} is back beside another of that name. Screens that wore it wear the other one.`);
-    else say(`${one.title} is back.`);
+    else say(`Restored ${one.title}.`);
   };
   return {
     remove: async (name, title, around) => {
       const [seen, changed] = await Promise.all([withScreensNow(around), isChanged(name)]);
-      if (!seen) return setFailed(`${title} isn't deleted. The server doesn't answer.`);
+      if (!seen) return setFailed(`Couldn't delete ${title}. Check the server and try again.`);
       const one = { name, title, seen, isChanged: changed };
       if (changed || placesOfTheme(seen, name).length > 0 || unsureOf(seen).length > 0) setAsked(one);
       else await run(one);
@@ -66,8 +66,8 @@ export function useThemeDeletion(onDeleted?: (name: string) => void): {
         title={asked.title}
         around={asked.seen}
         uses={placesOfTheme(asked.seen, asked.name).map(asUse)}
-        say="These wear it. They are drawn in Classic, here and on the displays, until it is back or you choose another theme."
-        more={asked.isChanged ? "What you changed in it goes too, and comes back with it." : undefined}
+        say="These screens will use Classic until you restore this theme."
+        more={asked.isChanged ? "Deleting the theme also removes your edits. Undo restores both." : undefined}
         onYes={() => void run(asked)}
         onNo={() => setAsked(undefined)}
       />

@@ -43,7 +43,7 @@ fn was_done(done: &Value, bytes: &[u8], one: &One) -> Result<(), NotDone> {
         .take(LONGEST)
         .collect();
     Err(NotDone::Failed(match why.is_empty() {
-        true => "The server says that it wasn't done.".into(),
+        true => "Server rejected the request. Check permissions.".into(),
         false => why,
     }))
 }

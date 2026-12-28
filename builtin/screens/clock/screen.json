@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Quiet clock",
-  "about": "The time and the date, the weather, and what comes next in your calendar. Nothing else.",
+  "about": "Time, date, weather and your next appointment.",
   "size": { "width": 1920, "height": 1080 },
   "grid": { "columns": 24, "rows": 12, "gap": 16, "pad": 40 },
   "theme": "sidegrid/classic",
@@ -38,7 +38,7 @@
     "rules": [
       {
         "id": "ready-timer-done",
-        "title": "Time is up",
+        "title": "Time's up",
         "when": { "value": "timer.state", "is": "done" },
         "show": "Time's up",
         "icon": "bell",

@@ -158,11 +158,11 @@ fn a_screen_with_something_private_in_every_part_can_be_given_and_opened() {
         page
     );
     for what in [
-        "Keys of the rail",
-        "The island's own font",
+        "Rail buttons with excluded actions",
+        "Island font",
         "The picture large.png",
-        "larger than 20 MB",
-        "What a touch does with something of this PC",
+        "Exceeds the 20 MB limit",
+        "Touch actions for local devices",
     ] {
         assert!(left(&told).contains(what), "{what}: {}", left(&told));
     }
@@ -181,7 +181,7 @@ fn a_screen_with_something_private_in_every_part_can_be_given_and_opened() {
 
     // One page of it.
     let (told, one) = super::given::give(&packages, &screen(Some("two")));
-    assert!(left(&told).contains("The rules that show a page"), "{told}");
+    assert!(left(&told).contains("Page rules"), "{told}");
     let one = doc(&unpacked(&one), "screen.json");
     let keys = &one["pages"][0]["cards"][0]["settings"]["pages"];
     assert_eq!(keys.as_array().map(Vec::len), Some(1), "{keys}");

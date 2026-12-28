@@ -37,37 +37,37 @@ export function ByHand({ own, panel, its, file, onFour }: Props) {
   const isForgotten = before !== undefined && !points && before.port === panel.port && before.usb === panel.usb;
   const usb = its?.usb ?? panel.usb;
   return (
-    <Fold id="display.panel" title="By hand" help="touch/by-hand">
-      <Line label="Turned">
+    <Fold id="display.panel" title="Manual adjustment" help="touch/manual-adjustment">
+      <Line label="Rotation">
         <Segments
-          label="Turned"
+          label="Rotation"
           options={TURNS}
           value={String(panel.turn ?? 0)}
           onValue={(turn) => put({ turn: Number(turn) as TouchPanel["turn"] })}
         />
       </Line>
-      <Line label="Left and right are swapped">
+      <Line label="Mirror horizontally">
         <Switch checked={panel.flipX === true} onChange={({ target }) => put({ flipX: target.checked || undefined })} />
       </Line>
-      <Line label="Top and bottom are swapped">
+      <Line label="Mirror vertically">
         <Switch checked={panel.flipY === true} onChange={({ target }) => put({ flipY: target.checked || undefined })} />
       </Line>
       {points && (
         <span className={styles.lead}>
-          Four circles say exactly where a touch is. They were touched as it lies now, so a change here forgets them.
+          Changing orientation clears the four-point calibration. Calibrate again after rotating or mirroring.
         </span>
       )}
       {isForgotten && (
         <Note kind="status">
-          <span>The four circles are forgotten. If touches land beside the finger, touch them again.</span>
+          <span>Calibration cleared. If touches are off target, calibrate again.</span>
           <Button onClick={() => file.change(set(own.id, { panel: before }))}>Undo</Button>
         </Note>
       )}
       <Buttons>
         <Button disabled={!onFour} onClick={onFour}>
-          Only the four circles
+          Four-point calibration only
         </Button>
-        {points && <Button onClick={() => put({})}>Forget the four circles</Button>}
+        {points && <Button onClick={() => put({})}>Clear calibration</Button>}
       </Buttons>
       <span className={styles.lead}>
         {usb && `USB ID ${idOf({ usb })}, `}socket {socketOf(panel)}

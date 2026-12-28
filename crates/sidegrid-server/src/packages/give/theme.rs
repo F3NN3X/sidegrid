@@ -184,7 +184,7 @@ impl Making<'_> {
             return None;
         }
         let Some(theme) = theme else {
-            let why = "It isn't there any more, or it can't be read. Classic is in its place.";
+            let why = "Missing or unreadable. Using Classic.";
             made.say(format!("The theme {name}"), why);
             return Some(CLASSIC.into());
         };
@@ -302,7 +302,7 @@ impl Making<'_> {
 
     /// The files of a font of the user's library that others may have, those first that are needed most. What stays here is said.
     fn free(&self, made: &mut Made, font: &str) -> Vec<Face> {
-        const WHY: &str = "Nothing in it says that others may have it.";
+        const WHY: &str = "No redistribution permission found.";
         let all = self.store.font(font).unwrap_or_default();
         let called = called(&all, font);
         if all.is_empty() {
@@ -339,7 +339,7 @@ impl Making<'_> {
         let called = called(&faces, font);
         let over = faces.split_off(most.min(faces.len()));
         if !over.is_empty() {
-            let why = "The theme has as many files of fonts as it can have.";
+            let why = "Theme font file limit reached.";
             made.say(format!("{called}, {}", weights(&over)), why);
         }
         let mut given = Given::default();
@@ -389,7 +389,7 @@ impl Making<'_> {
     fn why_not(&self, inside: &str, name: &str, bytes: &[u8]) -> Option<&'static str> {
         let stem = name.rsplit_once('.').map_or(name, |(stem, _)| stem);
         if self.own.find(stem, false, &self.parts).is_some() {
-            return Some("Its name has something of yours in it.");
+            return Some("File name may contain personal data.");
         }
         let text = String::from_utf8_lossy(bytes);
         let is_private = match name.rsplit('.').next() {
@@ -409,7 +409,7 @@ impl Making<'_> {
         let why = if inside == "effects" {
             "Its script has an address, a key or something else of yours in it."
         } else {
-            "It has something of yours written in it."
+            "File contents may include personal data."
         };
         is_private.then_some(why)
     }
@@ -456,7 +456,7 @@ impl Making<'_> {
                 Some(why) => Err(why.to_string()),
                 None if is_own && inside == "images" => match bare(&bytes) {
                     Ok((ending, bytes)) if is_called(own, ending) => Ok(bytes),
-                    Ok(_) => Err("It isn't what its name says.".into()),
+                    Ok(_) => Err("File contents don't match the file type.".into()),
                     Err(why) => Err(why),
                 },
                 None => Ok(bytes),

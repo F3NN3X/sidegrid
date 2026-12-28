@@ -496,7 +496,7 @@ async function drawGiven(about: string | undefined): Promise<Said[]> {
     await watched(hosts);
   }
   const effects = [...new Set(heard)].flatMap((line) => {
-    const [, of] = /^[^ ]+: ((?:The effect "|The effects can't).*)$/.exec(line) ?? [];
+    const [, of] = /^[^ ]+: ((?:The effect "|Effect "|The effects can't).*)$/.exec(line) ?? [];
     return of ? [{ what: "effect" as const, of }] : [];
   });
   // Its effects are drawn, though the engine counts them among what isn't yet.
@@ -521,7 +521,7 @@ async function watched(hosts: Element[]) {
     await frame();
     const [now, at] = [canvases(), performance.now()];
     if (now.length !== known.length || now.some((one, i) => one !== known[i])) [known, since] = [now, at];
-    const isOver = known.length === 0 && heard.some((line) => line.includes("The effect"));
+    const isOver = known.length === 0 && heard.some((line) => /The effect|Effect "/.test(line));
     if (isOff() || isOver || at - since > (known.length > 0 ? WATCHED : PATIENCE)) return;
   }
 }

@@ -21,12 +21,12 @@ export async function openHere(asked: Asked, onLetIn: (id: string) => void): Pro
     if (!letIn.ok) return whyNot(letIn);
     onLetIn(((await letIn.json()) as WireLetIn).id);
     const paired = await fetch("/api/pair", { headers: { Authorization: `Bearer ${secret}` } });
-    if (paired.status !== 200) return "Its page can't be opened now. Try it again.";
+    if (paired.status !== 200) return "Couldn't open the display page. Try again.";
     const { key } = (await paired.json()) as WirePaired;
     // In the app that is the user's own browser.
     window.open(`${PAGE}#${key}`, "_blank", "noopener");
     return undefined;
   } catch {
-    return "The server doesn't answer. Try it again.";
+    return "Server not responding. Try again.";
   }
 }

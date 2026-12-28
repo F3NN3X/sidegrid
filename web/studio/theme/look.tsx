@@ -19,7 +19,7 @@ import { PARTS, type PartName } from "./parts.ts";
 
 const AS_IS = "as-is";
 const NONE = "none";
-const NAMES: Record<string, string> = { ...ROLES, screen: "Behind the cards", level: "How high the value is" };
+const NAMES: Record<string, string> = { ...ROLES, screen: "Page background", level: "Value level" };
 
 /** `accent/40` is Accent, 40 %. */
 function colorName(color: string): string {
@@ -40,7 +40,7 @@ function ColorChoice({ mine, names, hasNone, onValue }: ColorProps) {
   const now = mine === undefined ? AS_IS : mine === null ? NONE : typeof mine === "string" ? mine : "own";
   const known = [AS_IS, NONE, ...names];
   const options = [
-    { value: AS_IS, title: "As the theme" },
+    { value: AS_IS, title: "Theme default" },
     ...(hasNone || now === NONE ? [{ value: NONE, title: "None" }] : []),
     ...(now === "own" ? [{ value: now, title: "Several" }] : []),
     ...(!known.includes(now) && now !== "own" ? [{ value: now, title: colorName(now) }] : []),
@@ -89,9 +89,9 @@ function Ready<T>({
   const found = Object.keys(ready).find((name) => JSON.stringify(ready[name]) === JSON.stringify(mine));
   const now = mine === undefined ? AS_IS : mine === null ? NONE : (found ?? "own");
   const options = [
-    { value: AS_IS, title: "As the theme" },
+    { value: AS_IS, title: "Theme default" },
     { value: NONE, title: "None" },
-    ...(now === "own" ? [{ value: now, title: "Of your own" }] : []),
+    ...(now === "own" ? [{ value: now, title: "Custom" }] : []),
     ...Object.keys(ready).map((name) => ({ value: name, title: inWords(name) })),
   ];
   const choose = (to: string) => to !== "own" && onValue(to === AS_IS ? undefined : to === NONE ? null : ready[to]);
@@ -102,14 +102,14 @@ const WEIGHTS = [
   { value: 300, title: "Light" },
   { value: 400, title: "Normal" },
   { value: 500, title: "Medium" },
-  { value: 600, title: "Half bold" },
+  { value: 600, title: "Semibold" },
   { value: 700, title: "Bold" },
   { value: 800, title: "Heavy" },
 ];
 const CASES = [
   { value: "normal", title: "As written" },
   { value: "upper", title: "Capitals" },
-  { value: "lower", title: "Small letters" },
+  { value: "lower", title: "Lowercase" },
 ];
 
 /** Whether text of this part has to move to be read where it stands, and to which colour. */
@@ -161,7 +161,7 @@ export function Look({ theming, part, onClose }: Props) {
             isWide
             label="Colour"
             onReset={back("text", "fill")}
-            hint={moved && `This is hard to read where it stands, so it is drawn as ${moved}.`}
+            hint={moved && `Low contrast. Using ${moved} for readability.`}
           >
             <ColorChoice mine={mine.text?.fill} names={colors} onValue={(to) => set("text", "fill", to ?? undefined)} />
           </Line>
@@ -172,7 +172,7 @@ export function Look({ theming, part, onClose }: Props) {
                 <Choice
                   value={String(mine.text?.weight ?? AS_IS)}
                   options={[
-                    { value: AS_IS, title: "As the theme" },
+                    { value: AS_IS, title: "Theme default" },
                     ...WEIGHTS.map(({ value, title }) => ({ value: String(value), title })),
                   ]}
                   onChange={({ target }) =>
@@ -180,16 +180,16 @@ export function Look({ theming, part, onClose }: Props) {
                   }
                 />
               </Line>
-              <Line isWide label="Letters" onReset={back("text", "case")}>
+              <Line isWide label="Letter case" onReset={back("text", "case")}>
                 <Choice
                   value={mine.text?.case ?? AS_IS}
-                  options={[{ value: AS_IS, title: "As the theme" }, ...CASES]}
+                  options={[{ value: AS_IS, title: "Theme default" }, ...CASES]}
                   onChange={({ target }) =>
                     set("text", "case", target.value === AS_IS ? undefined : (target.value as TextStyle["case"]))
                   }
                 />
               </Line>
-              <Line label="Between letters" onReset={back("text", "spacing")}>
+              <Line label="Letter spacing" onReset={back("text", "spacing")}>
                 <Slider
                   value={Math.round(number(text.spacing, 0) * 100)}
                   min={-5}
@@ -231,7 +231,7 @@ export function Look({ theming, part, onClose }: Props) {
             />
           </Line>
           {line && (
-            <Line label="Width of the edge">
+            <Line label="Border width">
               <Slider
                 value={number(line.width, 1)}
                 max={8}
@@ -244,14 +244,14 @@ export function Look({ theming, part, onClose }: Props) {
           <Line isWide label="Corners" onReset={back("box", "corners")}>
             <Choice
               value={mine.box?.corners === undefined ? AS_IS : corner.kind}
-              options={[{ value: AS_IS, title: "As the theme" }, ...KINDS]}
+              options={[{ value: AS_IS, title: "Theme default" }, ...KINDS]}
               onChange={({ target }) =>
                 target.value === AS_IS ? set("box", "corners", undefined) : putCorner(target.value, corner.size || 12)
               }
             />
           </Line>
           {mine.box?.corners !== undefined && corner.kind !== "square" && (
-            <Line label="Size of the corners">
+            <Line label="Corner radius">
               <Slider
                 value={corner.size}
                 min={1}
@@ -263,7 +263,7 @@ export function Look({ theming, part, onClose }: Props) {
             </Line>
           )}
           {part === "card" && (
-            <Line label="Room inside" onReset={back("box", "pad")}>
+            <Line label="Padding" onReset={back("box", "pad")}>
               <Slider
                 value={pad}
                 max={40}

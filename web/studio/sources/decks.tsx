@@ -165,20 +165,20 @@ function OneDeck({ deck, keys, live, onAct }: { deck: Deck; keys: Key[]; live: L
           </Button>
         </div>
         {typeof asked === "object" ? (
-          <Ask by={rename} yes="Rename" onYes={() => change(asked)} onNo={() => setAsked(undefined)}>
+          <Ask by={rename} yes="Rename and delete keys" onYes={() => change(asked)} onNo={() => setAsked(undefined)}>
             <p>
-              Rename {deck.name} to {asked.name}? The Stream Deck app gets a new deck for it, and the keys on this one
-              are lost.
+              Renaming {deck.name} to {asked.name} creates a new deck in the Stream Deck app and deletes the current
+              keys. Continue?
             </p>
           </Ask>
         ) : asked ? (
           <Ask
             by={forget}
-            yes="Forget"
+            yes="Delete deck"
             onYes={() => void onAct(() => ask(own, { method: "DELETE" }))}
             onNo={() => setAsked(undefined)}
           >
-            <p>Forget {deck.name}? It goes in the Stream Deck app too, with the keys on it.</p>
+            <p>Delete {deck.name} and all its keys from the Stream Deck app too?</p>
           </Ask>
         ) : (
           <div className={styles.foot}>
@@ -187,7 +187,7 @@ function OneDeck({ deck, keys, live, onAct }: { deck: Deck; keys: Key[]; live: L
               {WORDS[deck.state]}
             </p>
             <Button ref={forget} kind="bare" onClick={() => setAsked("forget")}>
-              Forget
+              Delete deck
             </Button>
           </div>
         )}
@@ -233,7 +233,7 @@ export function Decks({ connection, onChange }: { connection: WireConnection; on
       const answer = await asked();
       if (!answer.ok) setSaid(await whyNot(answer));
     } catch {
-      setSaid("The server doesn't answer.");
+      setSaid("Server not responding. Check that Sidegrid is running.");
     }
     onChange();
   };

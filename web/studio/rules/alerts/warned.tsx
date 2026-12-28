@@ -51,7 +51,7 @@ function Graph({ name, begins, ends, ago }: GraphProps) {
   const said = (all: readonly number[]) => all.map((limit) => written(limit, info)).join(" and ");
   return (
     <figure className={styles.graph}>
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Its value in the last five minutes">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Value over the last five minutes">
         {heights.map((y, i) => (
           <path
             // biome-ignore lint/suspicious/noArrayIndexKey: two limits can be the same number.
@@ -66,10 +66,10 @@ function Graph({ name, begins, ends, ago }: GraphProps) {
         <path d={path} />
       </svg>
       <figcaption>
-        <span>{isKept ? "The last five minutes" : "From when you opened this"}</span>
-        {begins.length > 0 && <span data-line="begins">{`It comes at ${said(begins)}`}</span>}
-        {ends.length > 0 && <span data-line="ends">{`Over at ${said(ends)}`}</span>}
-        {ago.length > 0 && <span data-line="came">It would have come</span>}
+        <span>{isKept ? "The last five minutes" : "Since opening this view"}</span>
+        {begins.length > 0 && <span data-line="begins">{`Triggers at ${said(begins)}`}</span>}
+        {ends.length > 0 && <span data-line="ends">{`Clears at ${said(ends)}`}</span>}
+        {ago.length > 0 && <span data-line="came">Estimated alerts</span>}
       </figcaption>
     </figure>
   );
@@ -99,14 +99,14 @@ export function Warned({ alert }: { alert: Alert }) {
       )}
       <p role="status">
         {isWaiting
-          ? "Once there is a number, it stands here how often it would have warned you."
+          ? "Enter a number to estimate how often this alert would trigger."
           : past
             ? pastOf(alert, past, nameOf)
-            : "Looking how often it would have warned you"}
+            : "Checking past readings…"}
       </p>
       {lacking && (
         <p className={styles.lacks}>
-          <span>{`Nobody says what “${nameOf(lacking)}” is now. Until somebody does, it can't warn you.`}</span>
+          <span>{`No data for “${nameOf(lacking)}”. Check Data sources before relying on this alert.`}</span>
           <Button onClick={() => go("sources")}>Go to Data sources</Button>
         </p>
       )}

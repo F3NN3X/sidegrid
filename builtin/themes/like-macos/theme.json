@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Like macOS",
-  "about": "In the manner of macOS: panes of frosted glass over a wallpaper of soft dunes, titles in the accent, bold numerals, thick rings and small, precise controls. Dark and light.",
+  "about": "macOS-style translucent panels over a sand dune background with accent-coloured titles.",
   "colors": {
     "screen": "#141a33",
     "card": "#2C2C31",

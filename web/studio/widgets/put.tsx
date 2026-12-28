@@ -45,10 +45,10 @@ export function PutQuestion({ thing, around, screens, first, onClose }: Props) {
     else go("edit", chosen);
   };
   return (
-    <Dialog title={`Put ${thing.title} on a page`} onClose={onClose} foot={<Button onClick={onClose}>Cancel</Button>}>
+    <Dialog title={`Add ${thing.title} to a page`} onClose={onClose} foot={<Button onClick={onClose}>Cancel</Button>}>
       {screens.length === 0 ? (
         <>
-          <p>You have no screen yet. Make one first, and then put it there.</p>
+          <p>Create a screen first, then add this widget.</p>
           <Buttons>
             <Button onClick={() => go("screens")}>Go to Screens</Button>
           </Buttons>
@@ -64,7 +64,7 @@ export function PutQuestion({ thing, around, screens, first, onClose }: Props) {
           </Field>
           {screen && pages.every(({ hasRoom }) => !hasRoom) && (
             <Note kind="alert">
-              <p>{`${thing.title} needs more room than a page of this screen has.`}</p>
+              <p>{`${thing.title} is too large for this screen. Choose a larger screen.`}</p>
             </Note>
           )}
           <ul className={styles.pages} aria-label="Pages">

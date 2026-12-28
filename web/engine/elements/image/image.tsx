@@ -88,7 +88,7 @@ export function ImageElement({ spec, scope }: { spec: Image; scope: Scope }) {
         <span className="view">
           <img alt="" draggable={false} />
           <span className="letters" />
-          <span className="refused">This picture can't be shown</span>
+          <span className="refused">Picture unavailable. Check Library in Studio.</span>
         </span>
         {style === "record" && <span className="arm" />}
       </span>

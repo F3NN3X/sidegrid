@@ -37,7 +37,7 @@ import styles from "./island.module.css";
 import type { Fields } from "./island.tsx";
 
 const KINDS = [
-  { value: "list", title: "Something to read" },
+  { value: "list", title: "Text" },
   { value: "line", title: "A line" },
   { value: "hidden", title: "Nothing" },
 ] as const;
@@ -48,7 +48,7 @@ const WORDS: { id: Exclude<Word, "values">; title: string }[] = [
 ];
 const LEVELS = [
   { key: "warning", title: "Warning from" },
-  { key: "danger", title: "Danger from" },
+  { key: "danger", title: "Danger threshold" },
 ] as const;
 /** As long as the name of a value can be here. */
 const LONGEST = 12;
@@ -66,7 +66,7 @@ export function IdlePart({ island, onIsland }: Fields) {
   return (
     <>
       <div className={styles.fields}>
-        <Line isTall label="It shows">
+        <Line isTall label="Content">
           <Segments
             options={KINDS}
             value={words ? "list" : (island.idle as "line" | "hidden")}
@@ -79,7 +79,7 @@ export function IdlePart({ island, onIsland }: Fields) {
         {words && (
           <>
             <Ticks
-              label="What there is to read"
+              label="Text to display"
               items={WORDS}
               chosen={words.filter((word) => word !== "values")}
               keepsOne={!words.includes("values")}
@@ -113,7 +113,7 @@ export function IdlePart({ island, onIsland }: Fields) {
                       label="Add a value"
                       chosen=""
                       onChoose={(value) => {
-                        if (values.some((one) => one.value === value)) say(`${nameOf(value)} is there already.`);
+                        if (values.some((one) => one.value === value)) say(`${nameOf(value)} already added.`);
                         else onIsland(addValue(value));
                       }}
                     />
@@ -127,19 +127,15 @@ export function IdlePart({ island, onIsland }: Fields) {
       {(words || hasClock) && (
         <Fold
           id="island.idle"
-          title="Taking turns, and the clock"
+          title="Rotate values beside clock"
           changed={(["every", "showSeconds", "clock"] as const).filter((key) => !isUsual(island, key)).length}
         >
           {words && (
-            <Line
-              label="Each in turn beside the time, for"
-              hint="0: side by side."
-              onReset={every === 0 ? undefined : () => turns(0)}
-            >
+            <Line label="Time per value" hint="0: side by side." onReset={every === 0 ? undefined : () => turns(0)}>
               <Slider value={every} max={60} unit="s" onDrag={turns} onValue={turns} />
             </Line>
           )}
-          <Line isWide label="Seconds in the clock">
+          <Line isWide label="Show seconds">
             <Choice
               options={[
                 { value: USUAL, title: "As in Settings" },
@@ -152,7 +148,7 @@ export function IdlePart({ island, onIsland }: Fields) {
               }
             />
           </Line>
-          <Line isWide label="Hours of the clock">
+          <Line isWide label="Clock format">
             <Choice
               options={[
                 { value: USUAL, title: "As in Settings" },
@@ -208,7 +204,7 @@ function ValueFields({
           onChange={({ target }) => onValue(put(item, "label", target.value || undefined), "label")}
         />
       </Line>
-      <Line isWide label="Icon in place of the name">
+      <Line isWide label="Replace name with icon">
         <IconChoice
           value={icon ?? ""}
           none="None"
@@ -224,13 +220,13 @@ function ValueFields({
             <Line key={key} label={title}>
               <NumberField
                 value={shown(levels?.[key])}
-                placeholder={levels ? "Never" : "By itself"}
+                placeholder={levels ? "Never" : "Automatic"}
                 onValue={(next) => set(key, kept(next), key)}
               />
             </Line>
           ))}
           <Line
-            label="Low is what's bad"
+            label="Lower values are worse"
             onReset={own === undefined ? undefined : () => onValue(put(item, "levels", undefined))}
           >
             <Switch

@@ -60,7 +60,6 @@ export function Player({ file: { name, version } }: { file: File }) {
     return answer.ok ? answer.blob() : undefined;
   };
   const got = useBytes(read, `${version} ${name}`);
-  if (isBroken || got === null)
-    return <p>This video can't be played here. It may be made in a way Sidegrid doesn't know.</p>;
+  if (isBroken || got === null) return <p>Can't play this video. Try another MP4 or WebM encoding.</p>;
   return got && <video className={styles.player} src={got.url} controls muted loop onError={() => setBroken(true)} />;
 }

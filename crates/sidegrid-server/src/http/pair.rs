@@ -30,28 +30,28 @@ impl From<NotIn> for Wrong {
             NotIn::NoEditors => (
                 Is::CONFLICT,
                 "edit-off",
-                "Switch on \"Other PCs may edit\" first, in Settings under Network.",
+                "Enable Allow editing from other PCs in Settings › Network first.",
             ),
             NotIn::Pairing(Refused::Failed) => return Self::failed(),
             NotIn::Most => (
                 Is::CONFLICT,
                 "most",
-                "There are as many remotes as there can be.",
+                "Remote limit reached. Unpair one before adding another.",
             ),
             NotIn::Pairing(Refused::Full) => (
                 Is::TOO_MANY_REQUESTS,
                 "full",
-                "Too many wait to be paired. Try again in a few minutes.",
+                "Too many pairing requests. Try again in a few minutes.",
             ),
             NotIn::Pairing(Refused::Code) => (
                 Is::NOT_FOUND,
                 "code",
-                "Nothing shows this code, or it is too old. Look at the display again.",
+                "Invalid or expired code. Enter the latest code on the display.",
             ),
             NotIn::Pairing(Refused::Paused) => (
                 Is::TOO_MANY_REQUESTS,
                 "wait",
-                "Too many codes were wrong. Try again in a minute.",
+                "Too many incorrect codes. Try again in a minute.",
             ),
         };
         Self::new(status, code, say)
@@ -75,7 +75,7 @@ pub async fn fetch(State(shared): App, headers: HeaderMap) -> Answer {
             Ok(json(StatusCode::OK, &paired))
         }
         Fetched::Ended => {
-            let say = "This code is no good any more. Ask for another one.";
+            let say = "Code expired. Request a new one.";
             Err(Wrong::new(StatusCode::NOT_FOUND, "ended", say))
         }
     }
@@ -180,9 +180,9 @@ pub async fn let_read(State(shared): App, Path(id): Path<String>, body: Bytes) -
                 "what a remote may read isn't in the file: {why:?}"
             ));
             let say = if reads {
-                "The file of the remotes could not be written, so it still reads no values."
+                "Couldn't save remote permissions. Reading values remains disabled. Check file access."
             } else {
-                "It reads no values now, but the file of the remotes could not be written. If that stays so, it reads them again when Sidegrid starts again."
+                "Reading values is blocked for now. The change couldn't be saved and access may return after restart. Check remote permissions again."
             };
             let status = StatusCode::INTERNAL_SERVER_ERROR;
             Err(Wrong::new(status, "not-written", say))
@@ -204,7 +204,7 @@ async fn away(
         Err(NotAway::Missing) => Err(Wrong::missing()),
         Err(NotAway::NotWritten(why)) => {
             crate::log::say(&format!("who was sent away is still in the file: {why:?}"));
-            let say = "It is sent away, but the file with its key could not be written. If that stays so, it is back when Sidegrid starts again.";
+            let say = "Disconnected. The key couldn't be removed, so it may reconnect after restart. Check file access and unpair again.";
             let status = StatusCode::INTERNAL_SERVER_ERROR;
             Err(Wrong::new(status, "not-written", say))
         }

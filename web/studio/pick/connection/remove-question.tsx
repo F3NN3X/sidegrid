@@ -31,25 +31,25 @@ export function RemoveQuestion({ connection, kind, by, onKeep, onGone }: Props) 
       if (answer.ok) return onGone(answer.status === 200 ? ((await answer.json()) as WireRemovedConnection).say : "");
       setSaid(await whyNot(answer));
     } catch {
-      setSaid("The server doesn't answer.");
+      setSaid("Server not responding. Check that Sidegrid is running.");
     }
     setRemoving(false);
   };
   return (
     <Ask by={by} yes={removing ? "Removing…" : "Remove"} busy={removing} onYes={remove} onNo={onKeep}>
       <p>
-        Remove {connection.title}? {connection.for === "steam" && "What it has kept of what you played goes too. "}
-        {kind?.decks && "Its decks stay in the Stream Deck app. "}
+        Remove {connection.title}? {connection.for === "steam" && "Also deletes saved play history. "}
+        {kind?.decks && "Decks remain in the Stream Deck app. "}
       </p>
       {uses.length > 0 && (
         <>
-          <p>It is used here. Those places stay, and have no values then.</p>
+          <p>These items will stop receiving data.</p>
           <Uses uses={uses} />
         </>
       )}
       {unsure.length > 0 && (
         <>
-          <p>These can't be read now, so nobody knows if they use it:</p>
+          <p>Couldn't check usage in these items.</p>
           <Uses uses={unsure} />
         </>
       )}

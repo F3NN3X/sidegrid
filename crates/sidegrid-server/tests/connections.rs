@@ -67,10 +67,13 @@ fn from_add_to_values_without_a_restart_and_no_key_is_seen_again() {
     let mut obs = json!({ "for": "obs", "address": obs_at, "secrets": { "password": PASSWORD } });
 
     // Trying says what is wrong, and saves nothing.
-    assert_eq!(studio.attempt(&place), (true, "It works.".into()));
+    assert_eq!(
+        studio.attempt(&place),
+        (true, "Connection successful.".into())
+    );
     assert!(studio.attempt(&calendar).0);
     let (ok, say) = studio.attempt(&gone);
-    assert!(!ok && say.contains("nothing at this address"), "{say}");
+    assert!(!ok && say.contains("page missing"), "{say}");
     assert_eq!(studio.attempt(&gone), (false, say), "asked again");
     assert!(studio.attempt(&obs).0);
     obs["secrets"]["password"] = WRONG_PASSWORD.into();
@@ -112,7 +115,7 @@ fn from_add_to_values_without_a_restart_and_no_key_is_seen_again() {
     let same = json!({ "for": "calendar", "title": "Work" });
     services.is_away.store(true, Ordering::SeqCst);
     change(&work_at, &same);
-    assert!(studio.until(&work, "wrong").contains("nothing at this"));
+    assert!(studio.until(&work, "wrong").contains("page missing"));
     studio.value("calendar.next", &|v| v == "Standup");
     services.is_away.store(false, Ordering::SeqCst);
     change(&work_at, &same);

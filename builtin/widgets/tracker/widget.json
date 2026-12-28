@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Status tracker",
-  "about": "How values have been lately, one block for each stretch of time, green when all was well.",
+  "about": "Recent status by time interval. Green blocks indicate normal readings.",
   "icon": "check",
   "size": { "min": { "width": 200, "height": 100 }, "usual": { "width": 420, "height": 240 } },
   "settings": [
@@ -18,12 +18,12 @@
           "default": "",
           "only": ["number", "word", "bool", "text"]
         },
-        { "type": "text", "id": "name", "title": "Name", "hint": "Empty takes the value's own.", "default": "" },
+        { "type": "text", "id": "name", "title": "Name", "hint": "Leave blank to use the value name.", "default": "" },
         {
           "type": "text",
           "id": "well",
-          "title": "The word that means well",
-          "hint": "For a value that is a word, or on and off. A number goes by its limits.",
+          "title": "Healthy state",
+          "hint": "For text and on/off values. Numbers use thresholds.",
           "default": ""
         }
       ],
@@ -70,7 +70,7 @@
           "gap": 8
         },
         {
-          "text": "Say which word means well",
+          "text": "Enter the healthy state",
           "style": "label",
           "size": "XS",
           "if": { "all": ["!item.well", { "value": "{item.value}", "has": "" }] }

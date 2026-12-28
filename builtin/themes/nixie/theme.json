@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Nixie",
-  "about": "Numerals that glow orange inside smoked glass. Rings are the dots of a counting tube, on a dark mesh of warm metal.",
+  "about": "Orange digits behind smoked glass, with rings of illuminated dots.",
   "colors": {
     "screen": "#0A0705",
     "card": "#150E0B",

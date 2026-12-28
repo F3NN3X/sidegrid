@@ -36,7 +36,7 @@ export function useWorn(choice: ThemeChoice, { own }: Drawn): { worn?: Worn; why
     const ask = async () => {
       try {
         const is = await sourceOf("mine").theme(JSON.parse(asked));
-        if (!isOver) setAnswer({ use, is: is ?? { why: "This theme isn't there now." } });
+        if (!isOver) setAnswer({ use, is: is ?? { why: "Theme unavailable." } });
       } catch {
         // Nobody could say now.
         if (!isOver) timer = setTimeout(ask, AGAIN);

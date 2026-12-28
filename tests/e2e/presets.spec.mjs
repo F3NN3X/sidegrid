@@ -119,8 +119,8 @@ test("Edit says when the pictures have example values, and when a title has no r
   await page.goto(server.studio("edit/notes"));
   await giveToken(page, token);
   await page.locator('button[data-card="music"]').click();
-  await expect(page.getByText("Example values", { exact: true })).toBeVisible();
-  const note = page.getByText("Not shown: the card has no room for it.");
+  await expect(page.getByText("Sample data", { exact: true })).toBeVisible();
+  const note = page.getByText("Hidden because the card is too small.");
   await expect(note).toHaveCount(0);
   await page.locator('button[data-card="month"]').click();
   await expect(note).toBeVisible();
@@ -182,7 +182,7 @@ test("a cover behind it is as it was, or as the card says, or as faint as the te
   await expect.poll(async () => (await seen("follows"))?.isMoved).toBe(true);
 
   // One place for it: what a card has of its own stands beside only where it has any.
-  const own = page.getByText("Picture behind it");
+  const own = page.getByText("Background picture");
   await page.locator('button[data-card="light"]').click();
   await expect(page.getByRole("region", { name: "Background" }).getByText("Covered", { exact: true })).toBeVisible();
   await expect(own).toHaveCount(0);
@@ -197,7 +197,7 @@ test("a cover behind it is as it was, or as the card says, or as faint as the te
 
   // Switched off while it moves, it lies as it did before.
   await page.locator('button[data-card="light"]').click();
-  const moves = page.getByRole("region", { name: "Background" }).getByRole("switch", { name: /^Moves slowly/ });
+  const moves = page.getByRole("region", { name: "Background" }).getByRole("switch", { name: /^Slow movement/ });
   const layer = page.locator('.host:not([role=radiogroup] .host) .card[data-card="light"] .backdrop');
   await moves.click();
   await expect(layer).toHaveAttribute("data-drift", "");

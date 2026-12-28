@@ -37,15 +37,15 @@ const WORDS: Record<Ask, string> = {
   is: "is",
   not: "isn't",
   has: "contains",
-  missing: "isn't known",
+  missing: "is unknown",
   changes: "changes",
 };
 const OTHERS: Partial<Record<Sort, Partial<Record<Ask, string>>>> = {
   // Many of them are called what is so then: "A game is running".
   switch: { on: "yes", off: "no" },
   number: { on: "isn't 0", off: "is 0 or not known" },
-  text: { on: "says something", off: "says nothing" },
-  list: { on: "has something in it", off: "is empty" },
+  text: { on: "has text", off: "has no text" },
+  list: { on: "has items", off: "is empty" },
   thing: { on: "is there", off: "isn't there" },
   any: { on: "is on or there", off: "is off or not there" },
 };
@@ -224,7 +224,7 @@ export function inWords(condition: unknown, tell: Tell, isInside = false): strin
     if (off !== undefined) return what === "on" ? name : off;
     return `${name}${sort === "switch" ? ":" : ""} ${wordsOf(what, sort)}`;
   }
-  if (!isReadable(condition)) return `something of another version: ${JSON.stringify(condition)}`;
+  if (!isReadable(condition)) return `Unsupported condition. Check for updates. Details: ${JSON.stringify(condition)}`;
   const { value, ...rest } = condition as Comparison;
   const word = (one: unknown) => (isScalar(one) ? tell.word(value, one) : JSON.stringify(one));
   const bound = (one: unknown) => (typeof one === "string" ? tell.name(one) : word(one));

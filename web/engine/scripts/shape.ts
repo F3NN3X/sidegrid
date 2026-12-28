@@ -107,12 +107,12 @@ function fields(value: Thing, shape: Shape, path: Path, walk: Walk) {
   const keys = Object.keys(value);
   for (const key of shape.required ?? [])
     if (!Object.hasOwn(value, key)) throw new Wrong(`${at(path)} has no "${key}"`);
-  if (keys.length < (shape.minProperties ?? 0)) throw new Wrong(`${at(path)} has too little in it`);
+  if (keys.length < (shape.minProperties ?? 0)) throw new Wrong(`${at(path)} has too few items`);
   for (const key of keys) {
     if (shape.propertyNames) hold(key, shape.propertyNames, [...path, key], walk);
     const more = shape.additionalProperties;
     const field = own(shape.properties, key) ?? (typeof more === "object" ? more : undefined);
-    if (!field) throw new Wrong(`${at(path)} has "${short(key)}", which there isn't`);
+    if (!field) throw new Wrong(`${at(path)} contains unknown field "${short(key)}"`);
     hold(value[key], field, [...path, key], walk, { holder: value });
   }
 }
@@ -132,7 +132,7 @@ class Old extends Wrong {}
 function notOld(value: unknown, is: string, path: Path) {
   if (!isThing(value)) return;
   for (const [old, now] of Object.entries(own(BEFORE, is) ?? {}))
-    if (Object.hasOwn(value, old)) throw new Old(`${at(path)} has "${old}", which is called "${now}" now`);
+    if (Object.hasOwn(value, old)) throw new Old(`${at(path)} uses "${old}". Replace it with "${now}"`);
 }
 
 /** The first of them that fits, and what is wrong with the one that came nearest. */
@@ -166,7 +166,7 @@ function element(value: unknown, path: Path, walk: Walk) {
   walk.elements.push({ name, is: value, path });
   if (walk.elements.length > MOST_ELEMENTS) throw new Wrong(`it has more than ${MOST_ELEMENTS} elements`);
   // Each lies in a field of the one round it, and most in a list there.
-  if (path.length > DEEPEST * 2) throw new Wrong("its elements lie too deep in each other");
+  if (path.length > DEEPEST * 2) throw new Wrong("element nesting exceeds the limit");
   const kind = KINDS.get(name) as string;
   notOld(value, kind, path);
   fields(value, shapes[kind], path, walk);

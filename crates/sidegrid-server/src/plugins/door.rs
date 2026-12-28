@@ -26,16 +26,14 @@ const HELD_BACK: Duration = Duration::from_secs(20);
 pub const LONGEST: usize = 8 * 1024;
 /// So many pictures are fetched for a connection at once. They wait for each other, and none of its asks or commands for them.
 const PICTURES: usize = 3;
-const MOVED: &str = "Where it connects to was changed just now. Try again.";
+const MOVED: &str = "Connection settings changed. Try again.";
 
 /// Said of a connection whose server answers with a key of it.
-pub const REPEATS: &str = "The server repeats the key in an answer, so the plugin isn't given that answer. A password that is an ordinary word can look like that: choose another one.";
+pub const REPEATS: &str = "Response blocked because it contained the access key. Check server settings. An ordinary word as password can cause this: choose another.";
 
 const NOT_TAKEN: &str = "It doesn't take the name and the password. Correct them here. With the same ones Sidegrid tries again in half an hour, and later each time, so that the server doesn't lock you out.";
-const UNANSWERED: &str =
-    "It didn't answer when Sidegrid signed in. Sidegrid tries again by itself.";
-const UNREADY: &str =
-    "It can't sign anybody in now: the server isn't ready. Sidegrid tries again by itself.";
+const UNANSWERED: &str = "Sign-in timed out. Retrying automatically.";
+const UNREADY: &str = "Server not ready for sign-in. Retrying automatically.";
 const UNSURE: &str = "The server sent Sidegrid on to another page, probably because it had signed it out. Sidegrid has signed in again. Look whether it was done, and try again if it wasn't.";
 
 /// Why there is no answer.
@@ -67,13 +65,9 @@ impl No {
     pub fn plain(&self) -> String {
         match self {
             Self::Net(fail) => fail.plain(),
-            Self::Limit => {
-                "The service allows no more for now. It is asked again by itself.".into()
-            }
-            Self::Path(_) => "Something it needs to ask isn't filled in.".into(),
-            Self::Form => {
-                "It answers with something that can't be used. Look at the address.".into()
-            }
+            Self::Limit => "Rate limit reached. Retrying automatically.".into(),
+            Self::Path(_) => "Complete the required connection fields.".into(),
+            Self::Form => "Unexpected response. Check the server address.".into(),
             Self::Key => REPEATS.into(),
             Self::Over => "It isn't read now.".into(),
             Self::SignIn => NOT_TAKEN.into(),
@@ -220,7 +214,7 @@ impl SignIn<'_> {
         from.extend(secrets.filter_map(|id| Some((id.to_string(), self.part(id)?.into()))));
         let path = says["path"].as_str().unwrap_or_default();
         let to = fill_path(path, &Value::Object(self.fields.clone()), base);
-        let (_, url) = to.map_err(|_| "Something it needs to sign in isn't filled in.")?;
+        let (_, url) = to.map_err(|_| "Complete the missing sign-in fields.")?;
         Ok(Some(Session::new(url, says, &from)))
     }
 

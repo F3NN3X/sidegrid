@@ -43,12 +43,12 @@ const SOON: Duration = Duration::from_secs(3);
 /// So long it is said why something didn't work.
 const LATELY: Duration = Duration::from_secs(5 * 60);
 
-const LATE: &str = "The code ran out. Get a new one.";
-const REFUSED: &str = "You said no on Themely's page.";
-const NOT_TAKEN: &str = "Themely didn't take the sign-in. Get a new code.";
+const LATE: &str = "Code expired. Request a new one.";
+const REFUSED: &str = "Themely sign-in cancelled. Sign in again to connect.";
+const NOT_TAKEN: &str = "Themely sign-in failed. Request a new code.";
 const NOT_SAVED: &str = "The sign-in couldn't be saved. Get a new code.";
-const NO_CODE: &str = "Themely gives out no code right now. Try again later.";
-const STAYS: &str = "You are signed out, but that couldn't be saved, so the sign-in may be back after Sidegrid is started again. Sign out again then.";
+const NO_CODE: &str = "Can't get a Themely code. Try again later.";
+const STAYS: &str = "Signed out for now. Sidegrid couldn't save this change. After restarting, check your account and sign out again if needed.";
 const ELSEWHERE: &str = "Themely named a page that isn't its own, so Sidegrid doesn't open it. You aren't signed in. Try again later.";
 
 #[derive(Clone, PartialEq)]

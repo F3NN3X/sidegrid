@@ -45,7 +45,7 @@ export type Lands =
   | { kind: "no"; at: At; why: string };
 
 /** What is pinned keeps its cells on its pages. */
-const PINNED = "Something pinned is there";
+const PINNED = "Blocked by a pinned item";
 /** This near to an edge of a card, as a share of its size, it is about that edge. */
 const NEAR = 0.28;
 
@@ -149,7 +149,7 @@ function share(ground: Ground, card: string | undefined, on: Lying, side: Side, 
     if (ground.works(card, at) && ground.works(on.id, rest))
       return { kind: "share", at, on: on.id, others: [{ id: on.id, at: rest }] };
   }
-  return { kind: "no", at: on.at, why: "There isn't room enough for both" };
+  return { kind: "no", at: on.at, why: "Not enough space for both widgets" };
 }
 
 interface Dropped {
@@ -170,7 +170,7 @@ export function drop(ground: Ground, at: Point, how: Dropped): Lands {
   const isOut = [{ id: how.card, at: lands.at }, ...lands.others].some((one) =>
     goesOut(ground, one.at, ground.cards.find(({ id }) => id === one.id)?.at),
   );
-  return isOut ? { kind: "no", at: lands.at, why: "It would stick out of the page" } : lands;
+  return isOut ? { kind: "no", at: lands.at, why: "Outside page bounds" } : lands;
 }
 
 function landing(ground: Ground, at: Point, { card, size, over, into }: Dropped): Lands {
@@ -187,11 +187,11 @@ function landing(ground: Ground, at: Point, { card, size, over, into }: Dropped)
     const isFree = held && ![...others.map((one) => one.at), ...pinned].some((one) => meets(one, held));
     const free = isFree && works(card, held) ? held : roomAt(ground, card, point, size);
     if (free) return { kind: "free", at: free, others: [] };
-    return { kind: "no", at: cell, why: "There isn't room enough for it" };
+    return { kind: "no", at: cell, why: "Not enough space" };
   }
   const side = sideAt(on.at, point);
   const taken = into?.(on.id);
-  if (on.isLocked && !taken) return { kind: "no", at: on.at, why: "The one there is locked" };
+  if (on.isLocked && !taken) return { kind: "no", at: on.at, why: "Target widget locked" };
   const shared = side && !on.isLocked && share(ground, card, on, side, isFlat(side) ? size[0] : size[1]);
   if (shared && (shared.kind === "share" || !taken)) return shared;
   if (taken && "why" in taken) return { kind: "no", at: on.at, why: taken.why };
@@ -289,7 +289,7 @@ export function seek(ground: Ground, card: Lying, to: Side, held?: Held): Held |
     else if (isNew) return { point, lands };
     point = next(ground, card.id, point, to);
   }
-  return why ?? "That is as far as it goes";
+  return why ?? "Limit reached";
 }
 
 export interface Pulled {
@@ -314,12 +314,12 @@ function pulledBy(ground: Ground, { id, at: was }: Lying, side: Side, by: number
   const [from, to] = spanOf(was, isAcross);
   const [edge, line] = isEnd ? [to, to + by] : [from, from + by];
   const [low, high] = isEnd ? [from, line] : [line, to];
-  if (high <= low) return "It can't be smaller";
+  if (high <= low) return "Minimum size reached";
   // One that sticks out can come back, but nothing goes further out, or out as a whole.
   const most = (isAcross ? ground.columns : ground.rows) - (isEnd ? 0 : 1);
   if ((line < 0 && line < edge) || (line > most && line > edge)) return "The page ends here";
   const at = withSpan(was, isAcross, low, high);
-  if (high - low < to - from && !works(id, at)) return "It can't be smaller";
+  if (high - low < to - from && !works(id, at)) return "Minimum size reached";
   if (pinned.some((one) => meets(one, at))) return ground.why ?? PINNED;
 
   const [start, end] = spanOf(was, !isAcross);
@@ -331,13 +331,13 @@ function pulledBy(ground: Ground, { id, at: was }: Lying, side: Side, by: number
     const touches = (isEnd ? first : last) === edge && a >= start && b <= end;
     if (!touches && !meets(other.at, at)) continue;
     if (other.isLocked) {
-      if (meets(other.at, at)) return "The one beside it is locked";
+      if (meets(other.at, at)) return "Adjacent widget locked";
       continue;
     }
     const [begins, ends] = isEnd ? [line, last] : [first, line];
     const next = withSpan(other.at, isAcross, begins, ends);
     if (ends <= begins || (ends - begins < last - first && !works(other.id, next)))
-      return "The one beside it can't be smaller";
+      return "Adjacent widget at minimum size";
     if (pinned.some((one) => meets(one, next))) return ground.why ?? PINNED;
     others.push({ id: other.id, at: next });
   }
@@ -391,9 +391,9 @@ export function dropAll(ground: Ground, ids: readonly string[], by: Point): AllL
   const to = own.map(({ id, at }) => ({ id, at: goneBy(at, go) }));
   const no = (why: string): AllLand => ({ kind: "no", to, why });
   if (own.some((one) => one.isLocked)) return no("One of them is locked");
-  if (pinned.some((one) => to.some(({ at }) => meets(one, at)))) return no("Something pinned is there");
+  if (pinned.some((one) => to.some(({ at }) => meets(one, at)))) return no("Blocked by a pinned item");
   const inWay = others.filter((one) => to.some(({ at }) => meets(one.at, at)));
-  if (inWay.some((one) => one.isLocked)) return no("One that is there is locked");
+  if (inWay.some((one) => one.isLocked)) return no("Blocked by a locked widget");
   const rest = others.filter((one) => !inWay.includes(one));
   /** Where they and what was in their way would lie, when that is right for all. */
   const landsWith = (by: Point): AllLand | undefined => {
@@ -411,7 +411,7 @@ export function dropAll(ground: Ground, ids: readonly string[], by: Point): AllL
   return (
     landsWith({ x: 0 - go.x, y: 0 - go.y }) ??
     (past ? landsWith(past) : undefined) ??
-    no("There isn't room for all of them")
+    no("Not enough space for all widgets")
   );
 }
 
@@ -431,7 +431,7 @@ export function seekAll(
   for (let next = by; ; ) {
     next = { x: next.x + STEP[to].x, y: next.y + STEP[to].y };
     const far = isFlat(to) ? next.x : next.y;
-    if (own.length === 0 || far < least || far > most) return why ?? "That is as far as it goes";
+    if (own.length === 0 || far < least || far > most) return why ?? "Limit reached";
     const lands = dropAll(ground, ids, next);
     if (lands.kind !== "no") return { by: next, lands };
     why ??= lands.why;

@@ -96,7 +96,7 @@ pub fn read_file(file: &Path) -> Result<Reading, NotLooked> {
     // A file that went or can't be read any more would be the package's fault above.
     if !unpacked.is_unchanged() {
         return Err(not_looked(
-            "what was unpacked changed or could not be read while it was checked",
+            "extracted files changed or became unreadable during validation",
         ));
     }
     Ok(Reading {
@@ -169,7 +169,7 @@ impl Reading {
         let scripts = if self.not_run.is_empty() {
             "It has no scripts.".to_string()
         } else {
-            format!("Its scripts were not run: {}", self.not_run.join(", "))
+            format!("Scripts did not run: {}", self.not_run.join(", "))
         };
         format!("{}{scripts}\n", report.to_text())
     }

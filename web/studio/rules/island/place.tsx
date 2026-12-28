@@ -18,8 +18,8 @@ const SHAPES = [
   { value: "notch", title: "Grows from the edge" },
 ] as const;
 const ROOMS = [
-  { value: "over", title: "Over the page" },
-  { value: "own", title: "In space of its own" },
+  { value: "over", title: "Overlay" },
+  { value: "own", title: "Reserve space" },
 ] as const;
 const SIZES = [
   { value: "S", title: "Small" },
@@ -47,21 +47,17 @@ export function PlacePart({ island, onIsland }: Fields) {
     <>
       <div className={styles.fields}>
         <div className={styles.place}>
-          <Line isTall label="On which edge" onReset={reset("edge")}>
+          <Line isTall label="Edge" onReset={reset("edge")}>
             <Segments options={EDGES} value={edge} onValue={(next) => set("edge", next)} />
           </Line>
-          <Line isTall label="Its shape" onReset={reset("shape")}>
+          <Line isTall label="Shape" onReset={reset("shape")}>
             <Segments options={SHAPES} value={shape} onValue={(next) => set("shape", next)} />
           </Line>
           <Line isTall label="How large" onReset={reset("size")}>
             <Segments options={SIZES} value={size} onValue={(next) => set("size", next)} />
           </Line>
         </div>
-        <Line
-          isTall
-          label="Over the page, or beside it"
-          hint="In space of its own, the page is smaller and nothing lies under the island."
-        >
+        <Line isTall label="Placement" hint="Reserving space shrinks the page so the island doesn't cover content.">
           <Segments
             options={ROOMS}
             value={island.reserve ? "own" : "over"}
@@ -69,8 +65,8 @@ export function PlacePart({ island, onIsland }: Fields) {
           />
         </Line>
       </div>
-      <Fold id="island.place" title="More about its place" changed={own}>
-        <Line label="Larger or smaller" onReset={reset("scale")}>
+      <Fold id="island.place" title="Position options" changed={own}>
+        <Line label="Size" onReset={reset("scale")}>
           <Slider
             value={Math.round(scale * 100)}
             min={80}
@@ -82,7 +78,7 @@ export function PlacePart({ island, onIsland }: Fields) {
           />
         </Line>
         {isFloating && (
-          <Line label="Away from the edge" onReset={reset("inset")}>
+          <Line label="Edge offset" onReset={reset("inset")}>
             <Slider value={inset} max={64} unit="px" onDrag={px} onValue={px} />
           </Line>
         )}

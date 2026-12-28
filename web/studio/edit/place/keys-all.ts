@@ -56,7 +56,7 @@ export function useHeldAll({ now, putAll, hide }: Placer) {
       return;
     }
     event.preventDefault();
-    if (isKey(event, "resize")) return say("Choose one widget to make it larger or smaller.");
+    if (isKey(event, "resize")) return say("Select one widget to resize.");
     const found = seekAll(ground, ids, to, own?.by);
     if (typeof found === "string") return say(`${found}.`);
     const isNext = Math.abs(found.by.x) + Math.abs(found.by.y) === 1;

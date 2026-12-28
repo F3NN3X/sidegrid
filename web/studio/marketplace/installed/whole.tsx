@@ -72,13 +72,13 @@ function useUses(id: string, isAsked: boolean) {
 
 function UsedBy({ told }: { told: WireUses | null | undefined }) {
   if (told === undefined) return <p>One moment</p>;
-  if (told === null) return <p>What uses it can't be told now.</p>;
+  if (told === null) return <p>Can't check usage right now. Try again.</p>;
   return (
     <>
-      {told.uses.length > 0 ? <Uses uses={told.uses} open /> : <p>Nothing of yours uses it.</p>}
+      {told.uses.length > 0 ? <Uses uses={told.uses} open /> : <p>Not in use.</p>}
       {told.unsure.length > 0 && (
         <>
-          <p>These can't be read now, so nobody knows whether they use it:</p>
+          <p>Couldn't check usage in these items.</p>
           <Uses uses={told.unsure} />
         </>
       )}
@@ -152,14 +152,12 @@ export function useWhole({
     <Ask by={button} yes="Remove" busy={busy} onYes={remove} onNo={() => setAsked(false)}>
       <p>Remove {own.title}?</p>
       {uses && uses.uses.length > 0 && (
-        <p>
-          What uses it keeps its settings, and is empty where it shows something of this until it is installed again.
-        </p>
+        <p>Items using this package keep their settings but appear blank until you reinstall it.</p>
       )}
-      {screens > 0 && <p>Copies you made of its screens stay yours.</p>}
+      {screens > 0 && <p>Your screen copies stay available.</p>}
       {own.kept && (
         <Tick checked={data} onChange={(event) => setData(event.target.checked)}>
-          Also remove what it kept, and its connections with their keys
+          Also delete package data, connections and saved keys
         </Tick>
       )}
     </Ask>
@@ -169,11 +167,11 @@ export function useWhole({
       {own.say && <p>{own.say}</p>}
       {paid && update?.state !== "account" && <p>{paid}</p>}
       {update?.say && update.state !== "unbought" && !(own.state === "changed" && update.state === "changed") && (
-        <p>{update.version ? `Version ${update.version} is there. ${update.say}` : update.say}</p>
+        <p>{update.version ? `Version ${update.version} available. ${update.say}` : update.say}</p>
       )}
       {update?.state === "failed" && update.version && (
         <div>
-          <Button aria-label={`Try again to update ${own.title}`} disabled={!onAgain} onClick={onAgain}>
+          <Button aria-label={`Retry update for ${own.title}`} disabled={!onAgain} onClick={onAgain}>
             Try again
           </Button>
         </div>
@@ -181,7 +179,7 @@ export function useWhole({
       {own.state === "changed" && (
         <div>
           <Button onClick={onLook} disabled={busy}>
-            Look at it
+            Review
           </Button>
         </div>
       )}
@@ -195,7 +193,7 @@ export function useWhole({
       ))}
       {own.needs.length > lacks.length && (
         <details className={styles.does}>
-          <summary>What it needs</summary>
+          <summary>Requirements</summary>
           <ul className={styles.needs}>
             {own.needs.map(({ id, title, version, state }) => (
               <li key={id}>{`${title} ${version} or newer${state === "ok" ? ", which is here" : ""}`}</li>
@@ -206,7 +204,7 @@ export function useWhole({
       <Rights own={own} />
       {own.may.length > 0 && (
         <details className={styles.does}>
-          <summary>What it may do</summary>
+          <summary>Permissions</summary>
           <MayList may={own.may} />
         </details>
       )}
@@ -215,7 +213,7 @@ export function useWhole({
         open={asked || isOpen}
         onToggle={(event) => asked || setOpen(event.currentTarget.open)}
       >
-        <summary>What uses it</summary>
+        <summary>Used in</summary>
         {(asked || isOpen) && <UsedBy told={uses} />}
       </details>
     </>

@@ -170,7 +170,7 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
     add(
         "code".into(),
         "Its own code",
-        "Runs its own code, shut in. It reaches nothing but what is listed here.".into(),
+        "Runs isolated code with access only to the resources listed here.".into(),
     );
     let connections: Vec<&Value> = plugin
         .get("connections")
@@ -308,7 +308,7 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
             format!("pattern:{path}#{hash}"),
             "Pictures it chooses",
             format!(
-                "Gets any picture at {path} from {}. It chooses what stands for the *.",
+                "Can load any picture at {path} from {}. The package chooses the part marked *.",
                 titles.join(" or ")
             ),
         );
@@ -326,7 +326,7 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
             let names: Vec<_> = names.filter_map(Value::as_str).collect();
             add(
                 format!("watch:{name}#{hash}"),
-                "What your pages show",
+                "Page contents",
                 format!(
                     "Is told which of its own values your pages show now: {}.",
                     names.join(", ")
@@ -349,7 +349,7 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
                 format!("post:{name}.{key}#{hash}"),
                 "A question that is sent",
                 format!(
-                    "Asks with POST {path}{}. Its maker says that this changes nothing there.",
+                    "Sends POST requests to {path}{}. The publisher says this won't change server data.",
                     with_data(request)
                 ),
             );

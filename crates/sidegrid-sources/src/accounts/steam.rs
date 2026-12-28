@@ -134,7 +134,7 @@ pub fn page(ticket: &Ticket) -> Result<String, String> {
 
 /// Whose account an answer is about, when it is one to what was asked. Anybody can write such an answer: Steam is still to be asked.
 fn claimed(ticket: &Ticket, answer: &[(String, String)]) -> Result<String, &'static str> {
-    const NOT_OURS: &str = "Steam's answer isn't to this sign-in. Try again.";
+    const NOT_OURS: &str = "Steam response didn't match this sign-in. Start again.";
     let one = |name: &str| {
         let found = answer.iter().find(|(n, _)| n == name);
         found.map(|(_, value)| value.as_str())
@@ -145,7 +145,7 @@ fn claimed(ticket: &Ticket, answer: &[(String, String)]) -> Result<String, &'sta
         return Err(NOT_OURS);
     }
     if one("openid.mode") == Some("cancel") {
-        return Err("You said no on Steam's page.");
+        return Err("Steam sign-in cancelled. Sign in again to connect.");
     }
     let signed: Vec<_> = one("openid.signed")
         .unwrap_or_default()

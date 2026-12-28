@@ -74,7 +74,7 @@ const drawn = (p) =>
     .locator("label", { has: p.getByText("This PC", { exact: true }) })
     .locator(".host")
     .waitFor();
-const earlier = (p) => p.getByText("was left alone").waitFor();
+const earlier = (p) => p.getByText("haven't changed").waitFor();
 const bar = (p) => p.getByRole("radio", { name: "Example bar" }).check();
 
 const replaced = {
@@ -85,7 +85,7 @@ const replaced = {
 const came = (name, network, program, before) => ({
   name,
   isInApp: true,
-  until: (p) => p.getByRole("heading", { name: "What you made in the preview is here" }),
+  until: (p) => p.getByRole("heading", { name: "Your preview data was copied" }),
   answers: {
     ...answers,
     "/api/first-start": {
@@ -123,7 +123,7 @@ export const states = [
     0,
     async (p) => {
       const file = { name: "a.zip", mimeType: "", buffer: Buffer.from("a") };
-      await p.getByLabel("The file of a backup").setInputFiles(file);
+      await p.getByLabel("Backup file").setInputFiles(file);
       await p.getByRole("dialog").waitFor();
     },
     {
@@ -133,7 +133,7 @@ export const states = [
   ),
   state("values", 1, (p) => text("Processor load")(p).waitFor()),
   state("values-none", 1, (p) => text("Start Rust Panel on this PC.")(p).waitFor(), noSensors),
-  state("values-form", 1, (p) => button(p, "Change where Rust Panel is").click()),
+  state("values-form", 1, (p) => button(p, "Change Rust Panel address").click()),
   state("display", 2, bar),
   state("display-main", 2),
   // The bar has a window already: that display is taken.
@@ -145,13 +145,13 @@ export const states = [
   // No window can be on it: its page is opened in the browser, as in a browser.
   state("display-no-window", 2, bar, { "/api/monitors": unnamed }),
   state("display-waits", 2, bar, { "/api/displays": display(0), "/api/monitors": unnamed }),
-  state("display-on", 2, (p) => text("It is on.")(p).waitFor(), {
+  state("display-on", 2, (p) => text("Display active.")(p).waitFor(), {
     "/api/displays": display(1),
     "/api/monitors": unnamed,
   }),
-  state("display-refused", 2, (p) => button(p, "Open it").click(), {
+  state("display-refused", 2, (p) => button(p, "Open in browser").click(), {
     "/api/monitors": unnamed,
-    "/api/pair": { refuses: { code: "full", say: "Too many wait to be paired. Try again in a few minutes." } },
+    "/api/pair": { refuses: { code: "full", say: "Too many pairing requests. Try again in a few minutes." } },
   }),
   state("display-other", 2, (p) => p.getByRole("radio", { name: "Another device" }).click()),
   state(
@@ -159,7 +159,7 @@ export const states = [
     2,
     async (p) => {
       await p.getByRole("radio", { name: "Another device" }).click();
-      await button(p, "Let it in").click();
+      await button(p, "Pair device").click();
     },
     { "/api/files/settings": { format: 1, network: { others: true } } },
   ),
@@ -172,14 +172,14 @@ export const states = [
   }),
   state("display-later", 2, async (p) => {
     await p.getByRole("radio", { name: "Not now" }).click();
-    await p.getByRole("radio", { name: "Another size" }).check();
+    await p.getByRole("radio", { name: "Custom size" }).check();
   }),
   { ...state("start", 3), open: drawn },
   state("start-none", 3, (p) => p.getByRole("radio", { name: "Quiet clock" }).focus(), noSensors),
   state("start-gone", 3, async (p) => {
     await drawn(p);
     await p.route("**/api/files/screens/**", (route) => route.abort());
-    await button(p, "Make it").click();
+    await button(p, "Create screen").click();
     await p.getByRole("alert").waitFor();
   }),
   state(
@@ -192,7 +192,7 @@ export const states = [
         made = /screens\/([^/]+)\/copy$/.exec(request.url())?.[1] ?? made;
       });
       await p.route("**/api/displays", (route) => route.fulfill({ json: display(1, { screen: `mine/${made}` }) }));
-      await button(p, "Make it").click();
+      await button(p, "Create screen").click();
       await p.getByText("“This PC” is live on Example bar.").waitFor();
       await p.locator(".host").first().waitFor();
     },

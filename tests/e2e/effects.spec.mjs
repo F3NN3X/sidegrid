@@ -15,7 +15,7 @@ const each = (inside) => `export default (fx) => fx.frame((t, dt, g) => { ${insi
 /** What each of them does, and what is said of it. */
 const BAD = {
   // It can be the PC that has no time, so it is tried again.
-  Endless: [each("for (;;);"), "rests for 5 minutes: it is too slow"],
+  Endless: [each("for (;;);"), "paused for 5 minutes: it is too slow"],
   Throws: [each("nothing.here;"), "was stopped: it failed: 'nothing' is not defined"],
   Hoards: [
     "export default (fx) => { const all = []; fx.frame(() => { for (;;) all.push([all.length, 1, 2, 3]); }); };",
@@ -27,12 +27,12 @@ const BAD = {
   ],
   Flashes: [
     each("if (Math.floor(t / 60) % 2) g.rect(0, 0, fx.size.w, fx.size.h, { fill: 'text' });"),
-    "was stopped: it flashes more than people can bear",
+    "was stopped: it exceeded the flashing limit",
   ],
   // The language itself is busy with it, and asks nobody whether there is time.
   Deaf: [
     "const hay = 'a'.repeat(3e6), needle = 'a'.repeat(1e5) + 'b'; export default (fx) => fx.frame(() => hay.indexOf(needle));",
-    "was stopped: it doesn't answer",
+    "was stopped: it stopped responding",
   ],
 };
 const GOOD = each("g.rect(20, 20, 200, 60, { fill: 'accent' });");
@@ -41,7 +41,7 @@ const HIDDEN = {
   // On a page that is dark itself. Over a light picture it is seen.
   Black: [
     "export default (fx) => { let n = 0; fx.frame((t, dt, g) => n++ % 2 && g.rect(0, 0, fx.size.w, fx.size.h, { fill: '#000000' })); };",
-    "was stopped: it flashes more than people can bear.",
+    "was stopped: it exceeded the flashing limit.",
   ],
   // Ten changes in a second, half of them on each side of the moment the page in little is moved, and then nothing until the next.
   Timed: [
@@ -53,12 +53,12 @@ const HIDDEN = {
         if (near < 450 && Math.floor(near / 90) % 2) g.rect(0, 0, fx.size.w, fx.size.h, { fill: "text" });
       });
     };`,
-    "was stopped: it flashes more than people can bear.",
+    "was stopped: it exceeded the flashing limit.",
   ],
   // Good at first.
   Late: [
     "const hay = 'a'.repeat(3e6), needle = 'a'.repeat(1e5) + 'b'; export default (fx) => fx.frame((t) => t > 2000 && hay.indexOf(needle));",
-    "was stopped: it doesn't answer.",
+    "was stopped: it stopped responding.",
   ],
   // Busy in every third frame, for about as long on any PC: more than its share, and far from the half second that is no answer. A PC that
   // has much else to do takes several times as long for it, and then it can be no answer after all: either way it is off.
@@ -71,8 +71,8 @@ const HIDDEN = {
         if (n++ % 3 === 0) hay.indexOf("a".repeat(size) + "b");
       });
     };`,
-    "rests for 5 minutes: the effects take too much time, and it the most.",
-    "was stopped: it doesn't answer.",
+    "paused for 5 minutes: it used the most time when effects exceeded their limit.",
+    "was stopped: it stopped responding.",
   ],
 };
 /** Says what it has found, and draws when that is nothing. */
@@ -178,18 +178,20 @@ test("effects are drawn shut in, one that does harm is stopped by name, and noth
   await put({ ...screen, theme: "mine/anime" });
   await expect.poll(() => drawn(page, "behind")).toBeGreaterThan(100);
   await picture("anime");
-  expect(said.filter((line) => line.includes("The effect "))).toEqual([]);
+  expect(said.filter((line) => /ffect "/.test(line))).toEqual([]);
 
   // What does harm, all at once: each is over, the values go on, and the good one is drawn.
   await put({ ...screen, theme: "mine/bad" });
   for (const [name, [, why]] of Object.entries(BAD))
     await expect
-      .poll(() => said.filter((line) => line.startsWith(`mine/bad: The effect "${name}" `)), { timeout: 30_000 })
-      .toEqual([`mine/bad: The effect "${name}" ${why}.`]);
+      .poll(() => said.filter((line) => line.startsWith("mine/bad: ") && line.includes(`ffect "${name}" `)), {
+        timeout: 30_000,
+      })
+      .toEqual([`mine/bad: ${why.startsWith("was ") ? "The effect" : "Effect"} "${name}" ${why}.`]);
   pc.now.load = 63;
   await expect(load).toHaveText("63");
   await expect.poll(() => drawn(page, "over")).toBe(200 * 60);
-  expect(said.filter((line) => line.includes("The effect "))).toHaveLength(Object.keys(BAD).length);
+  expect(said.filter((line) => /ffect "/.test(line))).toHaveLength(Object.keys(BAD).length);
 
   // What looks round finds nothing.
   await put({ ...screen, theme: "mine/looks" });
@@ -271,8 +273,8 @@ for (const [name, [, ...whys]] of Object.entries(HIDDEN))
     await expect
       .poll(() => said.filter((line) => line.startsWith(`mine/${id}: `)), { timeout: 120_000 })
       .toHaveLength(1);
-    expect(whys.map((why) => `mine/${id}: The effect "${name}" ${why}`)).toContain(
-      said.find((line) => line.startsWith(`mine/${id}: `)),
-    );
+    expect(
+      whys.map((why) => `mine/${id}: ${why.startsWith("was ") ? "The effect" : "Effect"} "${name}" ${why}`),
+    ).toContain(said.find((line) => line.startsWith(`mine/${id}: `)));
     await expect.poll(() => drawn(page, "over"), { timeout: 30_000 }).toBe(200 * 60);
   });

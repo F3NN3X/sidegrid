@@ -292,7 +292,7 @@ export class Script implements Owner {
   }
 
   #rests(why: string, ms: number) {
-    this.#fault(why, `rests for ${Math.ceil(ms / MINUTE)} minutes`);
+    this.#fault(why, `paused for ${Math.ceil(ms / MINUTE)} minutes`);
     this.#resting = setTimeout(() => this.#given.scripts.add(this), ms);
   }
 

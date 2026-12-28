@@ -2,7 +2,7 @@
   "format": 1,
   "keep": 12,
   "title": "OBS",
-  "about": "OBS Studio: whether you are on air, with the scenes and the speed of the stream.",
+  "about": "OBS Studio stream status, scenes and bitrate.",
   "connection": {
     "title": "OBS Studio",
     "address": "yours",
@@ -14,13 +14,13 @@
         "type": "secret",
         "id": "password",
         "title": "Password",
-        "hint": "Left empty when OBS asks for none."
+        "hint": "Leave blank if OBS doesn't require a password."
       },
       {
         "type": "text",
         "id": "mic",
         "title": "Microphone",
-        "hint": "What the microphone is called in OBS, to see and switch its mute."
+        "hint": "Enter the microphone name from OBS to see and control mute status."
       }
     ],
     "setup": [
@@ -65,7 +65,7 @@
       "type": "time"
     },
     "obs.bitrate": {
-      "label": "Stream speed",
+      "label": "Stream bitrate",
       "unit": "bit/s",
       "min": 0,
       "max": "auto",
@@ -76,7 +76,7 @@
       "unit": "fps"
     },
     "obs.dropped": {
-      "label": "Frames lost",
+      "label": "Dropped frames",
       "unit": "%",
       "min": 0,
       "max": 100,
@@ -149,7 +149,7 @@
       "title": "Start or stop recording"
     },
     "obs.pause": {
-      "title": "Pause or go on recording"
+      "title": "Pause or resume recording"
     },
     "obs.stream": {
       "title": "Start or stop the stream",

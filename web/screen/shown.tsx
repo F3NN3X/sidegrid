@@ -178,7 +178,7 @@ function Veil({ power: { brightness }, isShut }: { power: WireLivePower; isShut:
 
 function Note({ lost: { since, isGone } }: { lost: Lost }) {
   const at = new Date(since).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-  return <p>{isGone ? `Sidegrid isn't running. Last seen at ${at}.` : "Not connected."}</p>;
+  return <p>{isGone ? `No connection to Sidegrid. Last seen at ${at}.` : "Not connected."}</p>;
 }
 
 /** Pictures a second, when nothing else is set. */

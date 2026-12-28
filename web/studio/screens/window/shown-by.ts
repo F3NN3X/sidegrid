@@ -55,7 +55,7 @@ export async function showHere(what: WireShowHere): Promise<string> {
     const answer = await ask("/api/shown-by/sidegrid", { method: "POST", body: JSON.stringify(what) });
     return answer.ok ? "" : await whyNot(answer);
   } catch {
-    return "The server doesn't answer. Try it again.";
+    return "Server not responding. Try again.";
   }
 }
 

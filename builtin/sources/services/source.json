@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Services",
-  "about": "Where Sidegrid gets its values from, and whether each one answers.",
+  "about": "Data sources and their connection status.",
   "values": {
     "services": {
       "label": "Services",
@@ -25,12 +25,12 @@
             "off": "off"
           },
           "map": {
-            "ok": "Answers",
+            "ok": "Responding",
             "info": "Waiting",
             "warning": "Trouble",
-            "danger": "Something is wrong",
+            "danger": "Service error",
             "on": "On",
-            "off": "Not there"
+            "off": "Unavailable"
           }
         },
         "note": {
@@ -39,7 +39,7 @@
       }
     },
     "services.ok": {
-      "label": "Services that answer",
+      "label": "Responsive services",
       "format": "int"
     }
   }

@@ -44,7 +44,7 @@ export default function OpenFields(props: RuleProps) {
       <p className={styles.dim}>A tap doesn't open it. Begin with one of these, and change what you like.</p>
       <Buttons>
         <Button onClick={() => begin({ text: rule.show, style: "title", lines: 3 } as Element)}>
-          What it says, larger
+          Enlarged message
         </Button>
         {STARTS.map(({ rule: one }) => (
           <Button key={one.id} onClick={() => begin(one.open as Element)}>{`As “${one.title}”`}</Button>
@@ -109,14 +109,14 @@ function Parts({ rule, name, open, onRule, onLooked }: RuleProps & { open: Eleme
             onLooked({ isOpen: false });
           }}
         >
-          Don't open any more
+          Disable expansion
         </Button>
       </div>
       <div className={styles.parts}>
         <div className={styles.tree}>
           <Tree
             {...{ widget, seen }}
-            label="Parts of what is open"
+            label="Expanded contents"
             chosen={at}
             onChoose={(at) => setChosen({ at, widget })}
             onEnter={nothing}
@@ -134,7 +134,7 @@ function Parts({ rule, name, open, onRule, onLooked }: RuleProps & { open: Eleme
                   <Button
                     kind="bare"
                     icon="trash"
-                    tip="Delete it, with all that is in it"
+                    tip="Delete part and contents"
                     onClick={() =>
                       arrange((now, find) => {
                         const own = find(at);

@@ -42,16 +42,16 @@ function Add({ edit, rail, onAdd }: { edit: Editing; rail: readonly RailItem[]; 
     ...(rail.some(isPages)
       ? []
       : [
-          { id: "pages", title: "The pages", onChoose: () => onAdd({ pages: true }) },
+          { id: "pages", title: "Pages", onChoose: () => onAdd({ pages: true }) },
           {
             id: "together",
-            title: "The pages of the group",
+            title: "Pages in group",
             onChoose: () => onAdd({ pages: true, which: "together" }),
           },
         ]),
-    { id: "key", title: "A key", onChoose: () => onAdd(newKey(page.id)) },
+    { id: "key", title: "Button", onChoose: () => onAdd(newKey(page.id)) },
     { id: "widget", title: "A widget…", onChoose: () => choose(true) },
-    { id: "space", title: "A space", onChoose: () => onAdd({ space: true }) },
+    { id: "space", title: "Spacer", onChoose: () => onAdd({ space: true }) },
     "line",
     ...readyFor({ screen, page: page.id, inputs, screens }).map(({ title, item }, i) => ({
       id: `ready ${i}`,
@@ -79,7 +79,7 @@ function Add({ edit, rail, onAdd }: { edit: Editing; rail: readonly RailItem[]; 
 }
 
 const hasMark = ({ rail, badge }: Page, isIn: boolean) =>
-  rail === false ? (isIn ? "No key in the group" : "Not on the rail") : badge === undefined ? undefined : "Has a mark";
+  rail === false ? (isIn ? "No group button" : "Not on the rail") : badge === undefined ? undefined : "Badge enabled";
 
 /** The key of each page, under what all of them have in common. Those `under` a page stand a step in below it. */
 function PageKeys({ edit, id, under }: { edit: Editing; id: string; under?: Page }) {
@@ -87,7 +87,7 @@ function PageKeys({ edit, id, under }: { edit: Editing; id: string; under?: Page
   return (
     <div className={styles.keys}>
       <Ordered
-        label={under ? `Pages of the group ${under.title}` : "Pages"}
+        label={under ? `Pages in group ${under.title}` : "Pages"}
         items={listed(screen.pages, under?.id)}
         nameOf={(page) => (page as Page).id}
         say={(one) => {
@@ -138,14 +138,14 @@ export function RailItems({ edit, id }: { edit: Editing; id: string }) {
       return {
         id,
         title: pagesTitle(item),
-        about: item.which === "together" ? undefined : "How their keys look",
+        about: item.which === "together" ? undefined : "Button appearance",
         sign: <Icon name="screens" />,
       };
     if (isKey(item))
       return { id, title: item.title, about: actionInWords(item.tap, around), sign: <IconSign icon={item.icon} /> };
     if (isWidget(item))
       return { id, title: titleOf(item as unknown as Card, edit), about: "Widget", sign: <Icon name="widgets" /> };
-    return { title: "Space", about: "What follows is at the end" };
+    return { title: "Space", about: "Pushes the rest to the end" };
   };
   const add = (one: RailItem) => {
     const had = rail.length;
@@ -155,9 +155,9 @@ export function RailItems({ edit, id }: { edit: Editing; id: string }) {
     if (made && !("space" in made)) toPart(id, knownBy(made));
   };
   return (
-    <Group title="What is on it">
+    <Group title="Rail contents">
       <Ordered
-        label="What is on the rail"
+        label="Rail contents"
         items={rail}
         {...{ say, isChanged }}
         onOpen={(one) => toPart(id, knownBy(one as RailItem))}

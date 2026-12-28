@@ -17,14 +17,14 @@ const WORDS: Record<Own, { icon: IconName; are: string; none: string; how: strin
     icon: "download",
     are: "your downloads",
     none: "No downloads yet",
-    how: "What you install while you are signed in is here, and what you download on Themely.",
+    how: "Includes packages installed while signed in and downloads from Themely.",
     gone: "Nothing you downloaded is on Themely now",
   },
   bought: {
     icon: "marketplace",
-    are: "what you bought",
-    none: "Nothing bought yet",
-    how: "What costs something is bought on Themely, in your browser. It is here then.",
+    are: "your purchases",
+    none: "No purchases yet",
+    how: "Buy packages on Themely in your browser. Purchases appear here.",
     gone: "Nothing you bought is on Themely now",
   },
 };
@@ -44,7 +44,7 @@ export function NoneOwn({ own, account, market, isAsking, onSignIn }: Props) {
   const ids = idsOf(own, account);
   if (own !== "bought" && account?.noLibrary)
     return (
-      <Empty icon={icon} title={`Sign in once more to see ${are}`}>
+      <Empty icon={icon} title={`Sign in again to see ${are}`}>
         <p>
           You are signed in, but from before Sidegrid could ask Themely for them. After this one time they are here.
         </p>
@@ -55,10 +55,10 @@ export function NoneOwn({ own, account, market, isAsking, onSignIn }: Props) {
     );
   if (!ids)
     return isAsking ? (
-      <Empty icon={icon} title="Asking Themely…" />
+      <Empty icon={icon} title="Connecting to Themely…" />
     ) : (
-      <Empty icon="alert" title={`Themely doesn't say ${are} now`}>
-        <p>Look again later. What is installed goes on as it is.</p>
+      <Empty icon="alert" title={`Can't load ${are} from Themely`}>
+        <p>Try again later. Installed packages still work.</p>
       </Empty>
     );
   if (ids.length === 0)
@@ -70,12 +70,12 @@ export function NoneOwn({ own, account, market, isAsking, onSignIn }: Props) {
   if (!market.packages.some(({ id }) => ids.includes(id)))
     return (
       <Empty icon={icon} title={gone}>
-        <p>What was withdrawn, or isn't public any more, isn't shown. What is installed goes on as it is.</p>
+        <p>Withdrawn and private packages aren't shown. Installed packages still work.</p>
       </Empty>
     );
   return (
-    <Empty icon={icon} title={`Nothing of this kind among ${are}`}>
-      <Button onClick={() => go("marketplace")}>Show every kind</Button>
+    <Empty icon={icon} title={`No packages of this type in ${are}`}>
+      <Button onClick={() => go("marketplace")}>Show all types</Button>
     </Empty>
   );
 }

@@ -31,7 +31,7 @@ export interface DressProps {
 }
 
 const NONE: ReadonlySet<string> = new Set();
-export const DIFFER = "Not the same on all of them";
+export const DIFFER = "Mixed values";
 
 function Colors({ edit, card: { colors = {} }, setCard, differs = NONE }: DressProps) {
   const palette = usePalette(edit);
@@ -64,14 +64,14 @@ function Colors({ edit, card: { colors = {} }, setCard, differs = NONE }: DressP
       })}
       <MenuButton
         icon="plus"
-        label="Another colour"
+        label="Custom colour"
         items={others.map((role) => ({
           id: role,
           title: ROLES[role],
           onChoose: () => set(role, HEX.test(palette?.[role] ?? "") ? palette?.[role] : "#808080"),
         }))}
       >
-        Another colour
+        Custom colour
       </MenuButton>
     </>
   );
@@ -95,7 +95,7 @@ export function Dress(props: DressProps) {
   const see = (through: number) => set("opacity", 100 - through === usual ? undefined : 100 - through, "opacity");
   const size = (percent: number) => set("scale", percent === 100 ? undefined : percent / 100, "scale");
   return (
-    <Fold id="card.look" title="Look of the card" changed={own + Object.keys(colors).length + others}>
+    <Fold id="card.look" title="Card appearance" changed={own + Object.keys(colors).length + others}>
       <Line label="Surface" hint={differs.has("surface") && DIFFER}>
         <Segments
           options={SURFACES}
@@ -115,7 +115,7 @@ export function Dress(props: DressProps) {
       <Line
         label="Content size"
         {...about("scale", scale !== undefined)}
-        hint={differs.has("scale") ? DIFFER : (scale ?? 1) > 1 && "Only as far as the card has room for it."}
+        hint={differs.has("scale") ? DIFFER : (scale ?? 1) > 1 && "Limited by available card space."}
       >
         <Slider
           value={Math.round((scale ?? 1) * 100)}
@@ -127,7 +127,7 @@ export function Dress(props: DressProps) {
           onValue={size}
         />
       </Line>
-      <Line label="Effects of the theme" hint={differs.has("effects") && DIFFER}>
+      <Line label="Theme effects" hint={differs.has("effects") && DIFFER}>
         <Switch
           checked={effects !== false}
           onChange={({ target }) => set("effects", target.checked ? undefined : false)}

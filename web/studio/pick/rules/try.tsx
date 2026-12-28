@@ -9,10 +9,10 @@ export async function tryOut(display: string, show?: { screen: string; page: str
   try {
     const answer = await send("POST", "/api/rules/try", { display, show });
     if (answer.ok) return undefined;
-    if (answer.status === 404) return "The display doesn't have this page now. It may show another screen.";
+    if (answer.status === 404) return "Page unavailable. Check which screen this display shows.";
     return await whyNot(answer);
   } catch {
-    return "The server doesn't answer.";
+    return "Server not responding. Check that Sidegrid is running.";
   }
 }
 
@@ -35,15 +35,15 @@ export function TryButton(props: {
     return (
       <span data-tip={tip}>
         <Button aria-label={label} disabled={!only} onClick={() => only && onTry(only)}>
-          Try it
+          Test
         </Button>
       </span>
     );
   }
   const items = all.map((one): MenuItem => ({ id: one.id, title: one.title, onChoose: () => onTry(one) }));
   return (
-    <MenuButton label="On which display" items={items} aria-label={label} tip="Show its page for a moment">
-      Try it
+    <MenuButton label="Display" items={items} aria-label={label} tip="Preview page">
+      Test
     </MenuButton>
   );
 }
@@ -65,7 +65,7 @@ export function TriedNotes({
       : [
           <Note key={id} kind="status">
             <p>{`${title} shows ${page} because you try it out. It goes back by itself after half a minute.`}</p>
-            <Button onClick={() => onEnd(id)}>Go back now</Button>
+            <Button onClick={() => onEnd(id)}>End preview</Button>
           </Note>,
         ];
   });

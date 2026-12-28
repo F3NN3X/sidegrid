@@ -129,7 +129,7 @@ test("a page in a frame can't reach the page around it, open a window or move it
     expect(listed.of("/other").length + listed.of("/moved").length).toBe(0);
     // One that nobody listed, our own, and one that leads there.
     const card = (id) => page.locator(`[data-card="${id}"]`);
-    await expect(card("other")).toContainText("Only pages over https");
+    await expect(card("other")).toContainText("Use HTTPS or allow the local address");
     await expect(card("own")).toContainText("doesn't show its own pages");
     await expect.poll(() => listed.of("/away").length).toBe(1);
     expect(page.frames().filter((frame) => frame.url().startsWith(ours)).length).toBe(1);
@@ -216,7 +216,7 @@ test("a video of YouTube has its own origin, and reaches no more than any other 
     // What it may do isn't for a page it goes on to.
     const video = page.frames().find((frame) => frame.url().endsWith(ID));
     await video.evaluate(() => location.assign("https://example.com/next")).catch(() => {});
-    await expect(page.locator('[data-card="video"]')).toContainText("went on to another page");
+    await expect(page.locator('[data-card="video"]')).toContainText("Video closed after redirecting");
     await expect(page.locator('[data-card="video"] iframe')).toHaveCount(0);
   } finally {
     await server.remove();
@@ -348,7 +348,7 @@ test("a clip and a camera play with a ticket while they are seen, and one that i
     await page.getByRole("button", { name: "Sound" }).click();
     expect(await player.evaluate((node) => node.muted)).toBe(false);
     await expect(page.locator('[data-card="camera"] img.plays[data-there]')).toBeVisible();
-    await expect(page.locator('[data-card="nothing"]')).toContainText("nothing to see here");
+    await expect(page.locator('[data-card="nothing"]')).toContainText("No content available");
     expect(open.size).toBe(1);
     expect(asked.every(([, key]) => key === undefined)).toBe(true);
 

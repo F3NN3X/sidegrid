@@ -17,7 +17,7 @@ export function Choice({ options, className, ...rest }: Props) {
   return (
     <span className={[styles.choice, className].filter(Boolean).join(" ")}>
       <select {...useField()} {...rest}>
-        {isGone && <option value={chosen}>{chosen ? `${chosen} isn't there any more` : "Nothing chosen"}</option>}
+        {isGone && <option value={chosen}>{chosen ? `${chosen} unavailable. Choose another.` : "No selection"}</option>}
         {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.title}

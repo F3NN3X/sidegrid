@@ -12,9 +12,9 @@ import part from "./part.module.css";
 
 /** Each with the list that has all of them, and what Auto takes. */
 const PARTS: { part: Part; label: string; all: string; auto: string }[] = [
-  { part: "cpu", label: "Processor", all: "cpus", auto: "Auto: the first" },
-  { part: "gpu", label: "Graphics card", all: "gpus", auto: "Auto: the one that works the most" },
-  { part: "adapter", label: "Network adapter", all: "net.adapters", auto: "Auto: the one that moves the most" },
+  { part: "cpu", label: "Processor", all: "cpus", auto: "Auto · first available" },
+  { part: "gpu", label: "Graphics card", all: "gpus", auto: "Auto · busiest" },
+  { part: "adapter", label: "Network adapter", all: "net.adapters", auto: "Auto · most traffic" },
 ];
 
 /** What those in a list are called, each once: a part is chosen by its name. */
@@ -43,7 +43,7 @@ function One({ part, label, all, auto }: (typeof PARTS)[number]) {
   const isGone = chosen !== undefined && !names.some((name) => name.toLowerCase() === chosen.toLowerCase());
   const options = [
     { value: "", title: auto },
-    ...(isGone ? [{ value: chosen, title: `${chosen}, not there now` }] : []),
+    ...(isGone ? [{ value: chosen, title: `${chosen}, unavailable` }] : []),
     ...names.map((name) => ({ value: name.toLowerCase() === chosen?.toLowerCase() ? chosen : name, title: name })),
   ];
   return (
@@ -63,11 +63,9 @@ export function WhichAuto() {
   const { file: _, ...settings } = useFile("settings");
   const trouble = troubleOf(settings);
   return (
-    <section aria-label="Which one Auto means" className={part.auto}>
-      <Fold id="which-auto" title="Which one Auto means">
-        <p className={part.lead}>
-          A widget with Auto shows this one, and so do the values of one processor, graphics card or network adapter.
-        </p>
+    <section aria-label="Automatic device selection" className={part.auto}>
+      <Fold id="which-auto" title="Automatic device selection">
+        <p className={part.lead}>Widgets and values set to Auto use these devices.</p>
         {PARTS.map((one) => (
           <One key={one.part} {...one} />
         ))}

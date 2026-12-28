@@ -375,7 +375,7 @@ test("without the four circles it is through all the same", () => {
 test("while the settings let nothing be read, the display says so and no touch counts for a step", () => {
   const now = steps.begin(undefined, [ONE]);
   const { step, say, at } = steps.shown(now, { off: true });
-  expect([step === steps.shown(now).step, say, at]).toEqual([false, "Reading touchscreens over USB is off", undefined]);
+  expect([step === steps.shown(now).step, say, at]).toEqual([false, "USB touch disabled", undefined]);
 });
 
 test("a set-up that was closed doesn't take back what was swapped by hand since", () => {

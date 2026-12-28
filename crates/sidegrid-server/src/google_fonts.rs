@@ -60,7 +60,7 @@ fn files(styles: &str) -> Vec<(u16, String)> {
 }
 
 async fn get(host: &str, path: &str, accept: &str, largest: usize) -> Result<Vec<u8>, String> {
-    let url = Url::parse(&format!("{host}{path}")).map_err(|_| "This is no address.")?;
+    let url = Url::parse(&format!("{host}{path}")).map_err(|_| "Enter a valid address.")?;
     let net = Net::outside()?;
     match net
         .get_now(&url, Reach::Public, accept, None, largest)
@@ -69,7 +69,7 @@ async fn get(host: &str, path: &str, accept: &str, largest: usize) -> Result<Vec
         Ok(Answer::New(got)) => Ok(got.body),
         Ok(Answer::Same { .. }) => Err("Google sent nothing.".into()),
         Err(fail) => Err(format!(
-            "The font didn't come from Google: {fail}. Nothing was changed."
+            "Google Fonts download failed. Retry. Nothing changed. Details: {fail}."
         )),
     }
 }
@@ -103,20 +103,18 @@ async fn all(family: &str) -> Result<Vec<Face>, String> {
         let packed = packed.await.map_err(|_| "Something went wrong.")?;
         found.push((
             weight,
-            packed.map_err(
-                |_| "What came from Google is no font that can be read. Nothing was kept.",
-            )?,
+            packed.map_err(|_| "Invalid font received. Nothing saved. Choose another font.")?,
         ));
     }
     if found.is_empty() {
-        return Err("Google has no file for this font any more. Nothing was changed.".into());
+        return Err("This font is no longer available from Google. Choose another.".into());
     }
     Ok(found)
 }
 
 /// Every weight of this font, the usual one first. Nothing is kept yet. Or why there is none.
 pub async fn fetch(family: &str) -> Result<Vec<Face>, String> {
-    let late = |_| "Google took too long. Nothing was changed.".to_string();
+    let late = |_| "Google Fonts timed out. Retry. Nothing changed.".to_string();
     tokio::time::timeout(TIMEOUT, all(family))
         .await
         .map_err(late)?

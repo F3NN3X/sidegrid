@@ -15,7 +15,7 @@ use std::sync::Arc;
 /// Why it can't save, copy, delete or bring back such a widget.
 const WIDGET: &str = "A widget with a script or a web page in it can only be changed or copied on the PC that runs Sidegrid.";
 /// Why it can't give a card such a widget, or have it show something else.
-const CARD: &str = "This card has a widget with a script or a web page in it. It can be moved here, and all else about it is done on the PC that runs Sidegrid.";
+const CARD: &str = "This widget uses a script or web page. You can move it here. Make other changes on the PC running Sidegrid.";
 const OUTSIDE: &str = "A new web page or a picture from the internet can only be added on the PC that runs Sidegrid. Pictures of the library work here.";
 
 /// The one that asks for its address by a setting, and fills nothing into it. That address is looked at like any other.
@@ -230,8 +230,7 @@ pub async fn may_add(shared: &Arc<Shared>, caller: &Caller, bytes: usize) -> Res
     if free.is_ok_and(|free| free >= KEEPS_FREE + bytes as u64) {
         return Ok(());
     }
-    let say =
-        "The disk of the PC that runs Sidegrid is almost full, so nothing can be added from here.";
+    let say = "Free space on the PC running Sidegrid before adding files.";
     Err(Wrong::new(StatusCode::INSUFFICIENT_STORAGE, "full", say))
 }
 

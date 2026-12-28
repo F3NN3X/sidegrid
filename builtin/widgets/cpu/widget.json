@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "CPU",
-  "about": "How busy the processor is, with its temperature, power, speed and every core.",
+  "about": "CPU load, temperature, power and speed with per-core readings.",
   "icon": "cpu",
   "size": { "min": { "width": 220, "height": 130 }, "usual": { "width": 440, "height": 300 } },
   "settings": [
@@ -9,7 +9,7 @@
       "type": "choice",
       "id": "device",
       "title": "Processor",
-      "hint": "Auto is the one that does the work.",
+      "hint": "Auto uses the processor chosen under Data sources, or the first one.",
       "from": "cpus",
       "auto": "cpu.id",
       "default": "auto"
@@ -21,7 +21,7 @@
       "default": "bars",
       "options": [
         { "value": "bars", "title": "Bars" },
-        { "value": "field", "title": "Field of colour" },
+        { "value": "field", "title": "Heatmap" },
         { "value": "off", "title": "Off" }
       ]
     },
@@ -36,11 +36,11 @@
     {
       "type": "choice",
       "id": "ramp",
-      "title": "Colours of the field",
-      "hint": "From little to much.",
+      "title": "Heatmap colours",
+      "hint": "From low to high.",
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "thermal", "title": "Thermal" },
         { "value": "viridis", "title": "Viridis" },
         { "value": "magma", "title": "Magma" },
@@ -53,7 +53,7 @@
     {
       "type": "number",
       "id": "warm",
-      "title": "Temperature is a warning from",
+      "title": "Warning temperature",
       "min": 0,
       "max": 150,
       "default": 75,
@@ -63,7 +63,7 @@
     {
       "type": "number",
       "id": "hot",
-      "title": "Temperature is danger from",
+      "title": "Danger temperature",
       "min": 0,
       "max": 150,
       "default": 88,
@@ -72,7 +72,7 @@
     }
   ],
   "presets": [
-    { "id": "field", "title": "Cores as a field", "settings": { "cores": "field" } },
+    { "id": "field", "title": "Core heatmap", "settings": { "cores": "field" } },
     { "id": "plain", "title": "Without cores", "settings": { "cores": "off" } },
     { "id": "thermal", "title": "Cores from blue to red", "settings": { "cores": "field", "ramp": "thermal" } }
   ],
@@ -211,7 +211,7 @@
       {
         "col": [
           { "text": "No processor readings", "size": "M", "lines": 2, "align": "center" },
-          { "text": "Needs a program that reads the sensors: Rust Panel or InfoPanel 2", "style": "label", "lines": 3, "align": "center" }
+          { "text": "Start Rust Panel or connect InfoPanel 2 for sensor readings", "style": "label", "lines": 3, "align": "center" }
         ],
         "gap": 4,
         "justify": "center",
@@ -238,7 +238,7 @@
         {
           "col": [
             { "text": "No processor readings", "size": "M", "lines": 2, "align": "center" },
-            { "text": "Needs a program that reads the sensors: Rust Panel or InfoPanel 2", "style": "label", "lines": 3, "align": "center" }
+            { "text": "Start Rust Panel or connect InfoPanel 2 for sensor readings", "style": "label", "lines": 3, "align": "center" }
           ],
           "gap": 4,
           "justify": "center",

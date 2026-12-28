@@ -191,8 +191,8 @@ const updates = {
   stopped: 0,
   asked: market.asked,
   packages: [
-    { id: "acme.box", state: "asks", version: "1.3.0", say: "It asks for something first, so it waits for your yes." },
-    { id: "acme.tile", state: "own", say: "Themely hasn't signed it as it is here, so it doesn't update by itself." },
+    { id: "acme.box", state: "asks", version: "1.3.0", say: "Update paused. Review the new permissions." },
+    { id: "acme.tile", state: "own", say: "Installed files don't match the signed release. Automatic updates paused." },
     { id: "acme.wall", state: "newest" },
     {
       id: "acme.rack",
@@ -356,9 +356,9 @@ const settle = (p) => p.waitForTimeout(1200);
 const shownAs = (name) => (p) => p.getByRole("radio", { name, exact: true }).click();
 const asDetails = shownAs("Details");
 const inFolder = async (p, folder) => {
-  await button(p, "From a folder").click();
-  await p.getByLabel("Folder of a package").fill(folder);
-  await button(p, "Look").click();
+  await button(p, "Install from folder…").click();
+  await p.getByLabel("Package folder").fill(folder);
+  await button(p, "Review").click();
 };
 
 /** Forty of them, as somebody has who tries much: each has something to be drawn, and some wait for the user. */
@@ -411,7 +411,7 @@ const much = {
     ...updates,
     done: [],
     packages: [
-      { id: "acme.p4", state: "asks", version: "1.5.0", say: "It asks for something first, so it waits for your yes." },
+      { id: "acme.p4", state: "asks", version: "1.5.0", say: "Update paused. Review the new permissions." },
       { id: "acme.p6", state: "newer", version: "1.9.0" },
     ],
   },
@@ -441,8 +441,8 @@ export const states = [
   { name: "taken-back", ...one("wall") },
   { name: "bare", ...one("bare") },
   { name: "can-try", ...one("steel") },
-  trying("try-coming", "waits", text("Getting Steel"), { files: { "screens/desk": page } }),
-  trying("try-not", { refuses: { status: 503, code: "away", say: away } }, text("Steel can't be tried now")),
+  trying("try-coming", "waits", text("Downloading Steel"), { files: { "screens/desk": page } }),
+  trying("try-not", { refuses: { status: 503, code: "away", say: away } }, text("Preview unavailable for Steel")),
   trying("try-theme", tried(), drawn, { act: settle }),
   trying("try-theme-back", tried(), drawn, {
     act: async (p) => {
@@ -452,15 +452,15 @@ export const states = [
   }),
   trying("try-keep-newer", tried(), drawn, {
     act: async (p) => {
-      await button(p, "Keep it").click();
+      await button(p, "Apply theme").click();
       await p.getByText("You tried 1.3.0. This is 1.3.1.").waitFor();
     },
   }),
   trying("try-widget", tried({ themes: [] }), drawn, { act: settle }),
   trying("try-widget-now", tried(), drawn, {
     act: async (p) => {
-      await p.getByLabel("What of it").selectOption({ label: "Widget Plate" });
-      await p.getByRole("radio", { name: "Values of now" }).click();
+      await p.getByLabel("Item to preview").selectOption({ label: "Widget Plate" });
+      await p.getByRole("radio", { name: "Live data" }).click();
       await settle(p);
     },
   }),
@@ -477,7 +477,7 @@ export const states = [
     name: "installed-paid-back",
     at: "marketplace/installed/acme.holo",
     answers: withHolo({ back: ["acme.holo"] }),
-    until: (p) => p.getByText("You were paid back"),
+    until: (p) => p.getByText("Refunded"),
   },
   {
     name: "account-buy",
@@ -491,7 +491,7 @@ export const states = [
   { name: "account-code", ...opened(waiting, "Sign in to Themely") },
   {
     name: "account-no",
-    ...opened({ state: "out", library: undefined, say: "The code ran out. Get a new one." }, "Sign in to Themely"),
+    ...opened({ state: "out", library: undefined, say: "Code expired. Request a new one." }, "Sign in to Themely"),
   },
   {
     name: "account",
@@ -511,8 +511,8 @@ export const states = [
   },
   { name: "downloads", ...list("My downloads", {}) },
   { name: "downloads-none", ...list("My downloads", lists([], [])) },
-  { name: "bought", ...list("Bought", { packages: ["acme.holo", "acme.long"] }) },
-  { name: "bought-none", ...list("Bought", {}) },
+  { name: "bought", ...list("Purchases", { packages: ["acme.holo", "acme.long"] }) },
+  { name: "bought-none", ...list("Purchases", {}) },
   { name: "unfit", ...one("later") },
   { name: "long", ...one("long") },
   {
@@ -521,7 +521,7 @@ export const states = [
     until: text("Hall"),
     act: async (p) => {
       await choose("acme.hall")(p);
-      await button(p, "Show the picture large").click();
+      await button(p, "Enlarge image").click();
       await button(p, "Next").click();
     },
   },
@@ -535,7 +535,7 @@ export const states = [
     name: "kind-none",
     at: "marketplace/plugin",
     answers: { ...there, "/api/market": { ...market, packages: [market.packages[1]] } },
-    until: text("Nothing of this kind yet"),
+    until: text("No packages in this category yet"),
   },
   { name: "away", answers: { ...there, "/api/market": { ...market, say: away } }, until: text(away) },
   {
@@ -546,7 +546,7 @@ export const states = [
   {
     name: "nothing-yet",
     answers: { ...there, "/api/market": { packages: [], old: false } },
-    until: text("Themely has nothing yet"),
+    until: text("No packages yet"),
   },
   { name: "old", answers: old, until: text("Hall"), act: choose("acme.hall") },
   { name: "sent-missing", at: "marketplace/acme.nas", answers: there, until: text("Hall") },
@@ -585,10 +585,10 @@ export const states = [
     name: "installed-updates",
     at: INSTALLED,
     answers: there,
-    until: text("What was updated"),
+    until: text("Update history"),
     act: async (p) => {
       await asDetails(p);
-      await p.getByText("What was updated").click();
+      await p.getByText("Update history").click();
     },
   },
   {
@@ -601,7 +601,7 @@ export const states = [
     name: "installed-looking",
     at: INSTALLED,
     answers: { ...there, ...isFine, [UPDATES]: { ...fine, looking: true, current: false } },
-    until: text("Looking for newer versions…"),
+    until: text("Checking for updates…"),
   },
   {
     name: "installed-away",
@@ -622,7 +622,7 @@ export const states = [
         ],
       },
     },
-    until: text("Off, not vouched for"),
+    until: text("Disabled · unverified"),
     act: asDetails,
   },
   {
@@ -635,7 +635,7 @@ export const states = [
     name: "installed-newer",
     at: "marketplace/installed",
     answers: there,
-    until: text("Update asks first"),
+    until: text("Approval required"),
     act: choose("acme.box"),
   },
   {
@@ -655,8 +655,8 @@ export const states = [
     until: text("Wall"),
     act: async (p) => {
       await asDetails(p);
-      await p.getByText("What it may do").first().click();
-      await p.getByText("What uses it").first().click();
+      await p.getByText("Permissions").first().click();
+      await p.getByText("Used in").first().click();
       await button(p.getByRole("row", { name: "Tile" }), "Remove Tile").click();
     },
   },
@@ -692,7 +692,7 @@ export const states = [
   }),
   forTheForty("installed-much-kind", async (p) => {
     await p.getByRole("radio", { name: "Themes 10" }).click();
-    await p.getByLabel("In which order").selectOption("kind");
+    await p.getByLabel("Sort by").selectOption("kind");
   }),
   {
     name: "installed-single",
@@ -705,7 +705,7 @@ export const states = [
     at: INSTALLED,
     answers: { "/api/packages": { packages } },
     until: text("Wall"),
-    act: (p) => p.getByLabel("Search what is installed").fill("nothing like that"),
+    act: (p) => p.getByLabel("Search installed packages").fill("nothing like that"),
   },
   {
     name: "question",

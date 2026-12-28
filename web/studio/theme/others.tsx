@@ -41,9 +41,9 @@ export interface Left {
 }
 
 function whyOf({ is, why, findings, checked }: ReturnType<Doc<Screen>["state"]>): string {
-  if (is === "gone") return "The server doesn't answer.";
+  if (is === "gone") return "Server not responding. Check that Sidegrid is running.";
   const wrong = is === "refused" && findings.find(({ level }) => level === "error");
-  if (!wrong) return why ?? "It couldn't be saved now.";
+  if (!wrong) return why ?? "Couldn't save. Try again.";
   const place = checked && placeOf(wrong.at, checked).words;
   return `There is a mistake in it${place ? ` (${place})` : ""}, and it can't be saved before that is put right in Edit: ${sentence(wrong.problem)}`;
 }
@@ -90,7 +90,7 @@ export function Others({ theming: { id: own, around, choice, title }, onPut, onC
       setChosen(failed);
       setWhy([
         ...(isOn.length > 0 && failed.length > 0 ? [`${title} is on ${listed(isOn)} now.`] : []),
-        ...failed.map((id) => `${titleOf(id)} stays as it was. ${whyNot(id)}`),
+        ...failed.map((id) => `${titleOf(id)} unchanged. ${whyNot(id)}`),
       ]);
     }
     for (const end of ends) end();
@@ -98,7 +98,7 @@ export function Others({ theming: { id: own, around, choice, title }, onPut, onC
   };
   return (
     <Dialog
-      title="Put on other screens"
+      title="Apply to other screens"
       // What became of it is said here.
       onClose={() => isBusy || onClose()}
       foot={
@@ -107,13 +107,13 @@ export function Others({ theming: { id: own, around, choice, title }, onPut, onC
             Cancel
           </Button>
           <Button kind="main" disabled={chosen.length === 0 || isBusy} onClick={put}>
-            {isBusy ? "Saving" : "Put it on"}
+            {isBusy ? "Saving" : "Apply theme"}
           </Button>
         </>
       }
     >
       {others.length === 0 ? (
-        <p>You have no other screen yet.</p>
+        <p>No other screens yet.</p>
       ) : (
         <>
           <p>{`These get ${title} with the palette and the options it has here. A background of their own stays.`}</p>
@@ -131,7 +131,7 @@ export function Others({ theming: { id: own, around, choice, title }, onPut, onC
                   }
                 >
                   {doc.title}
-                  {isOn && <small>Wears it as it is here</small>}
+                  {isOn && <small>Uses these theme settings</small>}
                   {!isOn && pages.length > 0 && (
                     <small>{`${listed(pages)} ${pages.length === 1 ? "keeps its own theme" : "keep their own themes"}`}</small>
                   )}

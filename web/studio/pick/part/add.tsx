@@ -86,14 +86,14 @@ export function AddDialog({ widget, around, worn, on, chosen, root, onAdd, onClo
     <Dialog title="Add a part" isWide onClose={onClose}>
       {goals.length > 1 && (
         <Segments
-          label="Where it goes"
+          label="Position"
           options={goals.map((one, i) => ({ value: String(i), title: inWords(widget, one) }))}
           value={number}
           onValue={setNumber}
         />
       )}
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset is for a form. */}
-      <div ref={tiles} className={styles.parts} role="group" aria-label="Kinds of parts" onKeyDown={onKeyDown}>
+      <div ref={tiles} className={styles.parts} role="group" aria-label="Part types" onKeyDown={onKeyDown}>
         {offered.map(({ kind, title, about, sample }) => (
           <button
             key={kind}

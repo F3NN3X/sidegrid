@@ -45,7 +45,7 @@ function useAdded(onAdded: (names: string[]) => void) {
     if (added.length === 0) return;
     const fresh = added.length - had;
     const what = added.length === 1 ? added[0] : count(added.length, "file");
-    if (fresh === 0) say(`${what} ${added.length === 1 ? "is" : "are"} here already.`);
+    if (fresh === 0) say(`Already in library · ${what}`);
     else say(had > 0 ? `${count(fresh, "file")} added. The others are here already.` : `${what} added.`);
     onAdded(added);
   }, [left, added, had, onAdded]);
@@ -183,7 +183,7 @@ export default function Library({ rest: [asked = ALL.id, tag] }: SectionProps) {
       {ofGroup(ALL)}
       {KINDS.map(ofGroup)}
       {files.some(OTHER.has) && ofGroup(OTHER)}
-      <h2 className={styles.head}>Tidy up</h2>
+      <h2 className={styles.head}>Clean up</h2>
       {TIDY.map(ofGroup)}
       <h2 className={styles.head}>Made by you</h2>
       {OWN.map((one) => entry(one, own[one.id]?.length ?? 0))}
@@ -236,7 +236,7 @@ export default function Library({ rest: [asked = ALL.id, tag] }: SectionProps) {
       );
     if (files.length === 0 && group === ALL && !things)
       return (
-        <Empty icon="library" title="Nothing is here yet">
+        <Empty icon="library" title="Your library is empty">
           <p>Your pictures, videos, icons and fonts, for every screen. Drop them here, or choose them.</p>
           <p>{hint}</p>
           {addButton("main")}
@@ -244,8 +244,8 @@ export default function Library({ rest: [asked = ALL.id, tag] }: SectionProps) {
       );
     if (isNone)
       return words.length > 0 ? (
-        <Empty icon="search" title="Nothing is called that">
-          <p>Names and tags are looked through.</p>
+        <Empty icon="search" title="No matches">
+          <p>Search includes names and tags.</p>
           <Button onClick={() => setSearch("")}>Show all</Button>
         </Empty>
       ) : (
@@ -308,7 +308,9 @@ export default function Library({ rest: [asked = ALL.id, tag] }: SectionProps) {
                 />
               </span>
               {spare.length > 0 && (
-                <Button onClick={() => choose(spare.map(({ name }) => name))}>Select all but one of each</Button>
+                <Button onClick={() => choose(spare.map(({ name }) => name))}>
+                  Select all except one copy per file
+                </Button>
               )}
               {!things && picked.length > 1 && <span className={styles.count}>{picked.length} selected</span>}
             </div>
@@ -318,7 +320,7 @@ export default function Library({ rest: [asked = ALL.id, tag] }: SectionProps) {
       </Layout>
       {themes.question}
       {templates.question}
-      {isOver && <DropHere title="Drop them to add them">{hint}</DropHere>}
+      {isOver && <DropHere title="Drop to add files">{hint}</DropHere>}
       {toGo.length > 0 && question && library && (
         <DeleteQuestion
           files={toGo}

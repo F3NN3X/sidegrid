@@ -5,14 +5,14 @@ import { lettersOf, Sample } from "./sample.tsx";
 
 const NAMES: Record<string, string> = {
   100: "Thin",
-  200: "Very light",
+  200: "Extra light",
   300: "Light",
   400: "Normal",
   500: "Medium",
-  600: "Half bold",
+  600: "Semibold",
   700: "Bold",
-  800: "Heavy",
-  900: "Very heavy",
+  800: "Extra bold",
+  900: "Black",
 };
 
 /** Such as `Light, Normal and Bold`. */
@@ -32,20 +32,20 @@ export function lacksInWords(lacks: string): string | undefined {
   if (all.length === 0) return undefined;
   const groups = [
     { name: "digits", has: /\d/, of: 10 },
-    { name: "capital letters", has: /[A-Z]/, of: 26 },
-    { name: "small letters", has: /[a-z]/, of: 26 },
+    { name: "uppercase letters", has: /[A-Z]/, of: 26 },
+    { name: "lowercase letters", has: /[a-z]/, of: 26 },
   ].map((one) => ({ ...one, left: all.filter((letter) => one.has.test(letter)) }));
   const whole = groups.filter(({ left, of }) => left.length === of);
   const single = all.filter((letter) => !whole.some(({ has }) => has.test(letter)));
   const words = [...whole.map(({ name }) => name), ...single.slice(0, 12)];
   const more = single.length > 12 ? ` and ${single.length - 12} more` : "";
-  return `It has no ${words.join(", ")}${more}. Those are drawn in the usual font.`;
+  return `Missing ${words.join(", ")}${more}. The default font supplies them.`;
 }
 
 /** What is to say of a font of the library: how it looks, what it has, and whose it is. */
 export function Facts({ font: { id, title, about } }: { font: OwnFont }) {
   const lacks = lacksInWords(about.lacks);
-  const from = about.google ? "From Google, kept on this PC." : "Your own.";
+  const from = about.google ? "Downloaded from Google and saved locally." : "Your own.";
   return (
     <div className={styles.facts}>
       <p className={styles.sample}>
@@ -72,9 +72,9 @@ function Licence({ about: { licence, by, free, faces } }: Pick<OwnFont, "about">
   return (
     <p>
       <small>
-        {licence ? `Its licence: ${licence}. ` : "It says nothing of a licence. "}
+        {licence ? `Its licence: ${licence}. ` : "No licence information. "}
         {by && `${by.replace(/\.$/, "")}. `}
-        {free ? "It goes along when you export what uses it." : stays}
+        {free ? "Included when you export items that use it." : stays}
       </small>
     </p>
   );

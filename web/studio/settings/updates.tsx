@@ -7,8 +7,8 @@ import type { Row } from "./rows.ts";
 export const Updates = ({ row }: { row: Row }) => <UpdateRow label={row.title} />;
 
 const KINDS = [
-  { value: "stable", title: "Finished" },
-  { value: "beta", title: "Beta too" },
+  { value: "stable", title: "Stable" },
+  { value: "beta", title: "Include betas" },
 ];
 
 /** What isn't chosen goes by the version there is (desktop/src/updater.rs). So what is chosen is always written. */

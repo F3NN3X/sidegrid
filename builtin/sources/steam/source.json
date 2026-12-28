@@ -5,7 +5,7 @@
   "about": "Your Steam profile, friends, current game, achievements and library.",
   "connection": {
     "title": "Steam",
-    "about": "Your profile, your friends, your games and what you play now. A Steam key can't be limited to that. You can take it back at steamcommunity.com/dev/apikey.",
+    "about": "Sidegrid reads your Steam profile, friends and games. Your API key permits more than this. Revoke it at steamcommunity.com/dev/apikey.",
     "signIn": "account",
     "one": true,
     "fields": [
@@ -19,7 +19,7 @@
         "type": "text",
         "id": "account",
         "title": "Your profile",
-        "hint": "Its address, such as steamcommunity.com/id/you. Or sign in at Steam."
+        "hint": "Enter your Steam profile URL, such as steamcommunity.com/id/you, or sign in to Steam."
       }
     ],
     "setup": [
@@ -87,7 +87,7 @@
       "format": "int"
     },
     "steam.total": {
-      "label": "Friends in all",
+      "label": "Total friends",
       "format": "int"
     },
     "steam.playing": {
@@ -107,7 +107,7 @@
       "type": "text"
     },
     "steam.status": {
-      "label": "What Steam says about the game",
+      "label": "Playing now or last played",
       "type": "text"
     },
     "steam.session": {
@@ -120,7 +120,7 @@
       "format": "hours"
     },
     "steam.started": {
-      "label": "When this session began",
+      "label": "Session start",
       "type": "time",
       "format": "clock"
     },
@@ -153,7 +153,7 @@
       "format": "int"
     },
     "steam.achievements": {
-      "label": "Achievements done",
+      "label": "Completed achievements",
       "unit": "%",
       "min": 0,
       "max": 100
@@ -210,12 +210,12 @@
       }
     },
     "steam.recent.time": {
-      "label": "Played in two weeks",
+      "label": "Playtime in last two weeks",
       "unit": "s",
       "format": "hours"
     },
     "steam.recent.sessions": {
-      "label": "Sessions in two weeks",
+      "label": "Sessions in last two weeks",
       "format": "int"
     },
     "steam.games": {
@@ -223,7 +223,7 @@
       "format": "int"
     },
     "steam.lifetime": {
-      "label": "Played in all",
+      "label": "Total playtime",
       "unit": "s",
       "format": "hours"
     }

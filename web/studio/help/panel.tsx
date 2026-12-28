@@ -52,7 +52,7 @@ export function Articles({ tools }: { tools: ReactNode }) {
       <div className={styles.bar}>{tools}</div>
       {isGone && (
         <Empty icon="alert" title="Help can't be opened now">
-          <p>Its articles come from the server, which doesn't answer. After that they are here without it too.</p>
+          <p>Help articles require the server. Check Settings › Network and try again.</p>
           <Button onClick={again}>Try again</Button>
         </Empty>
       )}
@@ -62,7 +62,7 @@ export function Articles({ tools }: { tools: ReactNode }) {
 
 const tools = (
   <>
-    <Button kind="bare" icon="window" tip="In a window of its own" onClick={tearOff} />
+    <Button kind="bare" icon="window" tip="Open Help in new window" onClick={tearOff} />
     <Button kind="bare" icon="close" tip="Close Help" onClick={closeHelp} />
   </>
 );
@@ -86,7 +86,7 @@ export function HelpPanel() {
       <aside className={styles.card} aria-label="Help">
         <Articles tools={tools} />
       </aside>
-      <Edge side={{ ...side, setOpen }} at="right" label="Width of Help" />
+      <Edge side={{ ...side, setOpen }} at="right" label="Help pane width" />
     </div>
   );
 }

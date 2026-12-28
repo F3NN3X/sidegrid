@@ -73,11 +73,11 @@ export const OWN: OwnGroup[] = [
     id: "templates",
     title: "Templates",
     icon: "template",
-    none: "A template is a screen of yours that new screens can start from.",
+    none: "Reuse your screens as starting points for new ones.",
     of: templates,
   },
-  { id: "themes", title: "Themes", icon: "palette", none: "A theme you made yourself is here.", of: themes },
-  { id: "widgets", title: "Widgets", icon: "widgets", none: "A widget you made yourself is here.", of: widgets },
+  { id: "themes", title: "Themes", icon: "palette", none: "Your custom themes appear here.", of: themes },
+  { id: "widgets", title: "Widgets", icon: "widgets", none: "Your custom widgets appear here.", of: widgets },
 ];
 
 /** Drawn again only when something of the part is another one. */

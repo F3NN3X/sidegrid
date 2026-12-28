@@ -17,7 +17,7 @@ interface State {
   last?: string;
 }
 
-export const GONE = "The server doesn't answer.";
+export const GONE = "Server not responding. Check that Sidegrid is running.";
 /** More than that no backup is (LIMITS in store/backup.rs). */
 const LARGEST = 4_000_000_000;
 
@@ -49,7 +49,7 @@ export function useBackups(): State {
 
 /** Does one thing, and gives why it wasn't done. */
 async function during(doing: NonNullable<State["doing"]>, work: () => Promise<string | undefined>) {
-  if (state.doing) return "Something else is still being done.";
+  if (state.doing) return "Another operation is in progress. Wait and try again.";
   put({ doing });
   const why = await work().catch(() => GONE);
   put({ doing: undefined });
@@ -73,7 +73,7 @@ export const make = () =>
 /** From a file. The server looks at all of it, and nothing is put back. */
 export const bring = (file: File) =>
   during("bring", async () => {
-    if (file.size > LARGEST) return "This file is larger than a backup can be: 4 GB.";
+    if (file.size > LARGEST) return "Backup exceeds the 4 GB limit. Choose a smaller file.";
     return isNew(await ask("/api/backup-file", { method: "POST", body: file }));
   });
 
@@ -94,8 +94,7 @@ export const saveElsewhere = (backup: WireBackupFile) =>
     return undefined;
   });
 
-const UNKNOWN =
-  "The server stopped answering, so it isn't known yet whether the backup is back. It is all back or not at all: look at your screens when the server is there again.";
+const UNKNOWN = "Server disconnected during restore. Check your screens and backups before retrying.";
 
 /** The user has seen what is in it and what isn't. */
 export const restore = (backup: WireBackupFile) =>

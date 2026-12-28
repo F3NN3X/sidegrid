@@ -617,9 +617,8 @@ impl Run<'_> {
             if kind == Root::Mine && given.is_none_or(|known| known.plugin.is_none()) {
                 let notes = sink.findings.iter_mut();
                 for note in notes.filter(|f| f.level == Level::Note && f.at == "source") {
-                    note.problem = format!(
-                        "what the widget reads of {from} is not checked: that package was not given"
-                    );
+                    note.problem =
+                        format!("skipped validation of readings from {from}. Package unavailable");
                     note.fix = "give its folder with --with".into();
                 }
             }
@@ -910,7 +909,7 @@ impl Run<'_> {
         sink.error(
             Rule::Inside,
             "",
-            format!("the folder cannot be read, so nothing in it was checked: {why}"),
+            format!("Couldn't check folder. Check read access. Details: {why}"),
             "check that it can be opened",
         );
         self.take(sink);

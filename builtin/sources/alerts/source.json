@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Alerts",
-  "about": "The notifications and warnings of this PC.",
+  "about": "Alerts and Windows notifications on this PC.",
   "values": {
     "alerts": {
       "label": "Alerts",
@@ -42,7 +42,7 @@
       "private": true
     },
     "alerts.history": {
-      "label": "Alerts there were",
+      "label": "Alert history",
       "type": "list",
       "key": "id",
       "fields": {

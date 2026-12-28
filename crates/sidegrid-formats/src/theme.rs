@@ -136,7 +136,7 @@ fn run(
         theme.sink.warning(
             Rule::Credit,
             if has_fonts { "fonts" } else { "" },
-            format!("this theme uses {what} made by others, and the package names no credits"),
+            format!("theme uses third-party {what} without credits"),
             "add \"credits\" to sidegrid.json, each with its licence",
         );
     }
@@ -290,7 +290,7 @@ fn expand(values: &BTreeMap<String, Candidates>, name: &str) -> Result<Vec<Strin
         };
         if candidates.choices.is_empty() {
             return Err(format!(
-                "the option \"{id}\" has no choices, so any text could end up in this name"
+                "define choices for \"{id}\" to restrict the text used in this name"
             ));
         }
         for value in candidates.all() {

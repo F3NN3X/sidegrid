@@ -113,7 +113,7 @@ fn path<'de, D: Deserializer<'de>>(from: D) -> Result<String, D::Error> {
     if is_path(&text) {
         return Ok(text);
     }
-    Err(D::Error::custom("a file in it is somewhere else"))
+    Err(D::Error::custom("file path points outside the package"))
 }
 
 /// Those that can be read.
@@ -130,9 +130,9 @@ impl Listed {
     fn wrong(&self) -> Option<&'static str> {
         let has = |version: &str| self.versions.iter().any(|own| own.version == version);
         if !is_package(&self.id) {
-            Some("a package in it has a name that is none")
+            Some("invalid package name")
         } else if self.pulled.iter().any(|own| has(&own.version)) {
-            Some("a version in it is there and pulled")
+            Some("a version is listed as both available and withdrawn")
         } else {
             None
         }
@@ -188,7 +188,7 @@ impl Catalog {
         let mut ids: Vec<_> = own.packages.iter().map(|one| &one.id).collect();
         ids.sort();
         let is_twice = ids.windows(2).any(|two| two[0] == two[1]);
-        let twice = is_twice.then_some("a package is in it twice");
+        let twice = is_twice.then_some("duplicate package entry");
         match twice.or_else(|| own.packages.iter().find_map(Listed::wrong)) {
             Some(why) => Err(Wrong::Damaged {
                 what,

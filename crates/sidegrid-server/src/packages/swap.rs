@@ -33,7 +33,8 @@ const OLD: &str = "sidegrid-old-";
 /// How long another program may hold a folder: a virus scanner looks into one that was just unpacked.
 pub const PATIENCE: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 5 });
 const AGAIN: Duration = Duration::from_millis(50);
-const BY_HAND: &str = "It was in the way of a package, and Sidegrid didn't install it.";
+const BY_HAND: &str =
+    "A folder that Sidegrid didn't install was where a package goes, so it was moved aside.";
 
 /// What is to be so of one package.
 #[derive(Clone)]

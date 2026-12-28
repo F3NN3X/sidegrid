@@ -12,7 +12,7 @@ export function wordsOf(
   isTaken = false,
 ): [State, string] {
   if (!paired && isWindow) return ["none", "Window not open"];
-  if (!paired) return ["none", left === undefined ? "Not let in" : "Has to be let in again"];
+  if (!paired) return ["none", left === undefined ? "Not paired" : "Pair again"];
   if (connections === 0 && isTaken) return ["warn", "Not open in Rust Panel"];
   return connections === 0 ? ["none", "Not connected"] : ["ok", "Connected"];
 }
@@ -90,7 +90,7 @@ export function DisplayCard({
         {isTwice && (
           <span className={styles.twice}>
             <Dot state="warn" />
-            <span>Twice on one monitor</span>
+            <span>Two displays on one monitor</span>
           </span>
         )}
         {touch?.short && (

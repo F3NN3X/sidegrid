@@ -27,9 +27,8 @@ const SOON: Duration = Duration::from_secs(30);
 const APART: Duration = Duration::from_secs(3);
 /// So many different lines one connection writes in the log.
 const MOST_LINES: usize = 200;
-const LEFT_OUT: &str = "Some of what it brings can't be used. Sidegrid's log says which.";
-const TOO_MUCH: &str =
-    "It brings more than Sidegrid holds for one connection, so some of it is left out.";
+const LEFT_OUT: &str = "Some readings are unsupported. See the log for details.";
+const TOO_MUCH: &str = "Connection data limit reached. Some readings omitted.";
 
 /// One ask, and when it is due.
 struct Due {

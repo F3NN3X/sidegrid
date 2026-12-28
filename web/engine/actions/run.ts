@@ -76,13 +76,13 @@ export function ready(
 ): () => Promise<Went> {
   const not = (why: string) => async (): Promise<Went> => ({ isDone: false, why });
   const name = scope.command(command);
-  if (name === undefined) return not("This is for one connection, and here are several.");
+  if (name === undefined) return not("Select one connection for this action.");
   const known = scope.about(name);
   const kinds = known?.with;
   const all: Record<string, Word> = {};
   for (const [key, word] of Object.entries(given ?? {})) {
     const filled = fill(word, scope);
-    if (filled === undefined) return not("What this needs isn't known now.");
+    if (filled === undefined) return not("Required data unavailable. Check Data sources.");
     all[key] = as(filled, kinds && own(kinds, key));
   }
   if (value !== undefined && (!known || (kinds && own(kinds, "value"))))
@@ -124,7 +124,7 @@ async function step(action: Action, scope: Scope, isSure: boolean, isOnly: boole
       });
     return rememberIn({ words: action.remember, scope, remember }, isOnly)
       ? DONE
-      : not("What this needs isn't known now.");
+      : not("Required data unavailable. Check Data sources.");
   }
   if ("keys" in action) {
     scope.opened.show({ keys: action.keys, scope, title });
@@ -132,7 +132,7 @@ async function step(action: Action, scope: Scope, isSure: boolean, isOnly: boole
   }
   if ("do" in action) return send(action.do, action.with, scope, { isSure });
   const to = fill("page" in action ? action.page : action.screen, scope);
-  if (typeof to !== "string" || to === "") return not("What this opens isn't known now.");
+  if (typeof to !== "string" || to === "") return not("Destination unavailable. Check the action in Studio.");
   return source.touch({ [Object.keys(action)[0]]: to, key: true });
 }
 
@@ -159,7 +159,7 @@ export function deedOf(
     run: async (isSure) => {
       // While the finger was there, or before the second touch, the card can have gone on to another program. Asked only once: what one
       // of these does can change what the next is given.
-      if (meantBy(all, scope) !== was) return not("What this is for has just changed.");
+      if (meantBy(all, scope) !== was) return not("Target changed. Check it before retrying.");
       for (const [i, one] of all.entries()) {
         const now = i === 0 ? was : meantBy(all.slice(i), scope);
         const went = await step(one, scope, isSure, all.length === 1, title);
@@ -167,7 +167,7 @@ export function deedOf(
         // Those before it were done, and aren't done a second time.
         if (went.asks)
           return { ...went, again: (isSure) => (deedOf(all.slice(i), scope, title, now) as Deed).run(isSure) };
-        return i < all.length - 1 && went.why ? { ...went, why: `${went.why} The rest wasn't done either.` } : went;
+        return i < all.length - 1 && went.why ? { ...went, why: `${went.why} Remaining actions skipped.` } : went;
       }
       return DONE;
     },

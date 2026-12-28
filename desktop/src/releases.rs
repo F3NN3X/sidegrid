@@ -77,7 +77,7 @@ fn is_for_this(update: &Update) -> bool {
     cfg!(feature = "trial") || is_signed_as_its(&update.signature, &update.version)
 }
 
-const OF_ANOTHER: &str = "what came is signed by us, but isn't an installer of this app";
+const OF_ANOTHER: &str = "incorrect installer for Sidegrid";
 
 /// A stand-in on this PC, in a build that only tries updates.
 #[cfg(feature = "trial")]
@@ -177,7 +177,9 @@ fn together<T>(answers: Vec<Heard<Option<T>>>) -> Result<Vec<T>, Silence> {
     }
     let silences: Vec<_> = silences.into_iter().filter_map(Result::err).collect();
     for (_, why) in &silences {
-        log::say(&format!("nobody says whether there is an update: {why}"));
+        log::say(&format!(
+            "Couldn't check for updates. Try again later. Details: {why}"
+        ));
     }
     let has_none = !silences.is_empty() && silences.iter().all(|(is, _)| *is == Silence::NoList);
     Err(if has_none {
@@ -221,7 +223,9 @@ pub struct Missed {
 
 impl From<Error> for Missed {
     fn from(e: Error) -> Self {
-        log::say(&format!("the update can't be fetched: {e}"));
+        log::say(&format!(
+            "Download failed. Check the connection and retry. Details: {e}"
+        ));
         let is_false = matches!(
             e,
             Error::Minisign(_)
@@ -231,12 +235,12 @@ impl From<Error> for Missed {
                 | Error::MissingSignedVersion
         );
         let why = match e {
-            _ if is_false => "what came isn't signed by us as this version".to_string(),
+            _ if is_false => "can't verify this update version".to_string(),
             Error::Reqwest(e) if e.is_redirect() => "its address sends somewhere else".to_string(),
-            Error::Reqwest(e) if e.is_connect() => "there is no connection to it".to_string(),
-            Error::Reqwest(e) if e.is_timeout() => "nothing came any more".to_string(),
+            Error::Reqwest(e) if e.is_connect() => "connection failed".to_string(),
+            Error::Reqwest(e) if e.is_timeout() => "download stalled".to_string(),
             Error::Reqwest(e) if e.is_body() || e.is_decode() => {
-                "the connection broke off".to_string()
+                "connection interrupted".to_string()
             }
             Error::Network(why) => why,
             e => e.to_string(),
@@ -265,7 +269,7 @@ pub async fn fetch(
         done.map(Some)
     });
     let too_large = || Missed {
-        why: "it is far too large for Sidegrid".to_string(),
+        why: "download exceeds the size limit".to_string(),
         is_false: true,
     };
     let bytes = bytes.await.ok_or_else(too_large)??;
@@ -307,7 +311,7 @@ pub fn open_later(file: &Path, said: serde_json::Value) -> Result<File, String> 
     let list = places().first().map(|place| place.lists.clone());
     let updater = updater(app.updater_builder(), &list.unwrap_or_default()).map_err(words)?;
     let update = updater.restore_update(said).map_err(words)?;
-    open(file, &update.ok_or("it isn't newer than this version")?)
+    open(file, &update.ok_or("version already installed or older")?)
 }
 
 /// Writes it all the way on the disk: the PC can go off while it is installed.

@@ -60,7 +60,7 @@ const EVERY = 3000;
 const [NEAR, FAR] = [1500, 5000];
 const FIRST = "fit";
 const ORDERS: { value: Order; title: string }[] = [
-  { value: "own", title: "My order" },
+  { value: "own", title: "Custom order" },
   { value: "name", title: "By name" },
 ];
 const VIEWS = [
@@ -195,16 +195,16 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
   const titleOf = (display: string) => displays?.find((one) => one.id === display)?.title ?? "The display";
   const show = async (display: string, screen: string | undefined) => {
     const how = await giveTo(display, screen);
-    if (how === "gone") say(`${titleOf(display)} isn't there any more.`);
+    if (how === "gone") say(`${titleOf(display)} is no longer available.`);
     else if (how === "shown" && screen) say(`${titleOf(display)} shows “${nameOf(screen)}”.`);
   };
   /** Says how it went, also when nobody looks at the screens any more. */
   const onMade = async (id: string, title: string, display?: string): Promise<boolean> => {
     const how = display && (await giveTo(display, `${MINE}${id}`));
-    if (!display || !how) say(`“${title}” is made.`);
-    else if (how === "shown") say(`“${title}” is made, and ${titleOf(display)} shows it.`);
-    else if (how === "gone") say(`“${title}” is made. ${titleOf(display)} isn't there any more.`);
-    else say(`“${title}” is made. ${titleOf(display)} can't show it now: choose it under Screens.`);
+    if (!display || !how) say(`Created “${title}”.`);
+    else if (how === "shown") say(`Created “${title}” on ${titleOf(display)}.`);
+    else if (how === "gone") say(`Created “${title}”. ${titleOf(display)} is no longer available.`);
+    else say(`Created “${title}”. Select it for ${titleOf(display)} in Screens.`);
     return how !== "not";
   };
   const reorder = (one: string, to: string | undefined) =>
@@ -232,7 +232,7 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
     void readRemotes();
     return !why;
   };
-  const sendDisplayAway = ({ id, title }: Pick<WireDisplay, "id" | "title">, done = `${title} is sent away.`) =>
+  const sendDisplayAway = ({ id, title }: Pick<WireDisplay, "id" | "title">, done = `Unpaired ${title}.`) =>
     act(sendAway(`/api/displays/${id}/key`), done);
   const deletion = useScreenDeletion({
     onSaid: setSaid,
@@ -259,13 +259,13 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
   const duplicate = async ({ id: from, title }: Own) => {
     const waits = await files.save("screens", from);
     if (waits) {
-      const why = waits.is === "refused" ? "its last changes have mistakes." : "its last changes can't be saved now.";
-      return setSaid(`“${title}” isn't duplicated: ${why}`);
+      const why = waits.is === "refused" ? "recent changes contain errors." : "recent changes couldn't be saved.";
+      return setSaid(`Couldn't duplicate “${title}”. ${why}`);
     }
     const next = `${title.slice(0, LONGEST - 5)} copy`;
     const to = idFor(next, taken);
     const made = copy(to, `${MINE}${from}`, next).then((not) => not?.say);
-    if (await act(made, `“${next}” is made.`)) go("screens", "screen", to);
+    if (await act(made, `Created “${next}”.`)) go("screens", "screen", to);
   };
   const onDisplays = (one: string): MenuItem[] =>
     displays.map((display) => ({
@@ -285,11 +285,11 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
     return [
       { id: "edit", title: "Edit", icon: "edit", onChoose: () => go("edit", one.id) },
       { id: "copy", title: "Duplicate", icon: "copy", onChoose: () => void duplicate(one) },
-      { id: "size", title: "Change the size…", icon: "monitor", off: !one.doc, onChoose: () => setSizing(one.id) },
+      { id: "size", title: "Resize…", icon: "monitor", off: !one.doc, onChoose: () => setSizing(one.id) },
       ...(displays.length > 0 ? (["line"] as const) : []),
       ...onDisplays(one.id).map((item) => (item === "line" ? item : { ...item, title: `Show on ${item.title}` })),
       ...(canOrder ? (["line"] as const) : []),
-      ...(canOrder ? [move("Move before", all[at - 1]), move("Move behind", all[at + 1])] : []),
+      ...(canOrder ? [move("Move before", all[at - 1]), move("Move after", all[at + 1])] : []),
       "line",
       { id: "delete", title: "Delete", icon: "trash", bad: true, onChoose: () => void deletion.remove(one, around) },
     ];
@@ -363,7 +363,9 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
         onMoved={onMoved}
         onShow={onShow}
         onEdit={onEdit}
-        onSendAway={() => void sendDisplayAway(display)}
+        onSendAway={() =>
+          void sendDisplayAway(display, its.kind === "window" ? `Closed the window for ${display.title}.` : undefined)
+        }
         onLetIn={() => setLetting(display.id)}
         onClose={close}
       />
@@ -420,13 +422,13 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
           <section>
             <div className={styles.head}>
               <h2>Displays</h2>
-              {!isEditor && live > 0 && <Button onClick={() => void showName()}>Show their names on them</Button>}
+              {!isEditor && live > 0 && <Button onClick={() => void showName()}>Identify displays</Button>}
             </div>
             {displays.length === 0 ? (
               <Empty icon="monitor" title="No display yet">
                 <p>
                   {isEditor
-                    ? "Displays are added on the PC that runs Sidegrid."
+                    ? "Add displays on the PC running Sidegrid."
                     : "A display is a monitor of this PC, a page in Rust Panel, or a browser, such as one on a tablet. Press “Add a display”, and choose where it is."}
                 </p>
               </Empty>
@@ -437,7 +439,7 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
                   <div key={nameOfTwo(one)} className={styles.left}>
                     <TwiceNote
                       twice={one}
-                      onClose={() => sendDisplayAway(one.window, `The window of ${one.window.title} is closed.`)}
+                      onClose={() => sendDisplayAway(one.window, `Closed the window for ${one.window.title}.`)}
                       onMeant={() => twice.dismiss(one)}
                     />
                   </div>
@@ -475,10 +477,10 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
                 </div>
                 {!isEditor && (
                   <div className={styles.usual}>
-                    <Field label="A display without a screen of its own shows" across>
+                    <Field label="Default screen for unassigned displays" across>
                       <Choice
                         value={usual}
-                        options={[{ value: FIRST, title: "The first screen there is" }, ...choices]}
+                        options={[{ value: FIRST, title: "First available screen" }, ...choices]}
                         onChange={({ target: { value } }) =>
                           settings.file.change((now) => ({ ...now, screen: value === FIRST ? undefined : value }))
                         }
@@ -503,18 +505,18 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
                   />
                   <Choice
                     className={styles.order}
-                    aria-label="Order"
+                    aria-label="Sort by"
                     value={layout.order}
                     options={ORDERS}
                     onChange={(event) => layout.setOrder(event.target.value as Order)}
                   />
-                  <Segments label="Laid out as" options={VIEWS} value={layout.view} onValue={layout.setView} />
+                  <Segments label="View" options={VIEWS} value={layout.view} onValue={layout.setView} />
                 </>
               )}
             </div>
             {own.length === 0 ? (
-              <Empty icon="screens" title="You have no screen yet">
-                <p>A screen has the pages that a display shows. Make one in the size of what it is for.</p>
+              <Empty icon="screens" title="No screens yet">
+                <p>Create a screen to organise pages and widgets for your display.</p>
               </Empty>
             ) : found.length === 0 ? (
               <p className={styles.about}>No screen is called “{typed.trim()}”.</p>
@@ -542,7 +544,7 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
               isOn={hasEditors}
               letIn={letInOn}
               onSendAway={({ id, title }) =>
-                void act(sendAway(`/api/remotes/${id}`), `${title} is sent away, and can't edit any more.`)
+                void act(sendAway(`/api/remotes/${id}`), `Revoked editing access for ${title}.`)
               }
             />
           )}
@@ -557,10 +559,9 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
                 )}
               </div>
               <p className={styles.remotes}>
-                A Stream Deck or another remote controls the displays you have: it turns and locks pages, changes the
-                screen, the brightness and the island, has displays load again, and mutes, tries or clears alerts. It is
-                told what your displays, pages, screens and alerts are called, what each display shows, and how many
-                alerts and agents wait. It reads values only when you let it.
+                Remotes can change screens and brightness, switch or lock pages, control the island, reload displays and
+                manage alerts. They receive screen, display, page and alert names, current assignments and pending alert
+                and agent counts. Reading values requires separate permission.
               </p>
               {remotes.length > 0 && (
                 <Rows label="Remotes">
@@ -571,17 +572,15 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
                       state={remote.connected ? "ok" : "none"}
                       about={
                         remote.left === undefined
-                          ? `${remote.connected ? "Connected" : "Not connected"}, let in on ${letInOn(remote.since)}`
-                          : `Has to be let in again: Sidegrid left port ${remote.left}, where its key was good. Give it the address with port ${location.port}, and let it in by its code under the same name`
+                          ? `${remote.connected ? "Connected" : "Disconnected"}, paired on ${letInOn(remote.since)}`
+                          : `Pair again. Replace port ${remote.left} with ${location.port} in the remote's address. Enter its code using the same name.`
                       }
                       actions={
                         <Button
-                          aria-label={`Send away ${remote.title}`}
-                          onClick={() =>
-                            void act(sendAway(`/api/remotes/${remote.id}`), `${remote.title} is sent away.`)
-                          }
+                          aria-label={`Unpair ${remote.title}`}
+                          onClick={() => void act(sendAway(`/api/remotes/${remote.id}`), `Unpaired ${remote.title}.`)}
                         >
-                          Send away
+                          Unpair
                         </Button>
                       }
                     >
@@ -592,7 +591,7 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
                             onChange={({ target: { checked } }) =>
                               void act(
                                 letRead(remote.id, checked),
-                                `${remote.title} ${checked ? "may read values" : "reads no values any more"}.`,
+                                `${remote.title} ${checked ? "can now read values" : "can no longer read values"}.`,
                               )
                             }
                           />

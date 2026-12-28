@@ -135,7 +135,7 @@ impl History {
             beside.push(end);
             let _ = std::fs::remove_file(beside);
         }
-        let why = format!("The history was damaged ({why}), so a new one was started.");
+        let why = format!("Started fresh history because previous data was damaged ({why}).");
         let moved = self.store.put_aside(&file, &why, ASIDE);
         moved.map_err(|e| format!("its file is damaged, and can't be put aside ({e})"))
     }
@@ -143,7 +143,9 @@ impl History {
     /// The user hears of it in the status, and the log once.
     fn say(&self, done: Result<(), Trouble>) {
         let why = done.err().map(|trouble| match trouble {
-            Trouble::Broken(why) | Trouble::Not(why) => format!("No history is kept now: {why}."),
+            Trouble::Broken(why) | Trouble::Not(why) => {
+                format!("History recording stopped. Check available disk space. Details: {why}.")
+            }
         });
         if let Some(why) = &why
             && !self.store.notes().contains(why)
@@ -152,7 +154,7 @@ impl History {
         }
         self.store.note("history", why.as_deref());
         let too_many = lock(&self.recent).too_many;
-        let too_many = too_many.then_some("There are more values than can have a history.");
+        let too_many = too_many.then_some("History limit reached. Some values have no history.");
         self.store.note("history-names", too_many);
     }
 
@@ -326,7 +328,7 @@ impl Writer {
                 // The log has why already.
                 if catch_unwind(AssertUnwindSafe(write)).is_err() {
                     history.close();
-                    let why = "The history stopped by a mistake of its own, and starts again.";
+                    let why = "History recording failed. Restarting automatically.";
                     history.store.note("history", Some(why));
                 }
                 if end {

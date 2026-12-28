@@ -193,8 +193,8 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
           <Note>
             <p>
               {market.say
-                ? `Themely can't be asked for ${brought} now.`
-                : `Themely doesn't have ${brought}, or has none that wasn't taken back.`}{" "}
+                ? `Couldn't check Themely for ${brought}. Try again.`
+                : `No active release of ${brought} on Themely.`}{" "}
               When you have its file, install that: what you have of it is as before then, with all its settings.
             </p>
             <Button onClick={() => go("marketplace", INSTALLED)}>Install from a file</Button>
@@ -228,7 +228,7 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
 
   const shop = () => (
     <>
-      <Top title="Marketplace" about={isInstalled ? "What is installed" : "What others made"}>
+      <Top title="Marketplace" about={isInstalled ? "Installed" : "Browse"}>
         <AccountButton account={account} onOpen={() => setSigning({})} />
       </Top>
       <Layout list={list} details={details()} detailsOf={opened ? `${INSTALLED} ${opened.id}` : listed?.id}>

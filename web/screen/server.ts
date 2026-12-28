@@ -85,7 +85,7 @@ export async function pair(
         waits = undefined;
       } else await pause(LOOK);
     } catch {
-      trouble("The server doesn't answer.");
+      trouble("Server not responding. Check the PC running Sidegrid.");
       await pause(LATER);
     }
   }

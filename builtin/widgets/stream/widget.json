@@ -2,7 +2,7 @@
   "format": 1,
   "title": "Stream control",
   "icon": "scene",
-  "about": "OBS or Meld Studio under your finger: its scenes, going live, recording, the microphone and the replay, with how long you have been on and who watches.",
+  "about": "Control scenes, streaming, recording and microphone settings in OBS or Meld Studio.",
   "size": {
     "min": { "width": 220, "height": 120 },
     "usual": { "width": 520, "height": 340 }
@@ -15,7 +15,7 @@
       "type": "choice",
       "id": "program",
       "title": "Program",
-      "hint": "Automatic is the one that is on air, else the one that records, else the one that is connected.",
+      "hint": "Auto prefers the live app, then the recording app, then the connected app.",
       "default": "auto",
       "options": [
         { "value": "auto", "title": "Automatic" },
@@ -27,7 +27,7 @@
       "type": "list",
       "id": "scenes",
       "title": "Your scenes",
-      "hint": "An icon, a colour and a line for the scenes you choose. They stay in the order the program has them.",
+      "hint": "Customise scene icons, colours and subtitles. Scene order follows the app.",
       "key": "scene",
       "max": 40,
       "fields": [
@@ -43,7 +43,7 @@
           "type": "number",
           "id": "color",
           "title": "Colour",
-          "hint": "A dot in one of the theme's six colours. 0 is none.",
+          "hint": "Choose a theme colour from 1 to 6. Use 0 for no dot.",
           "min": 0,
           "max": 6,
           "step": 1,
@@ -52,7 +52,7 @@
         {
           "type": "text",
           "id": "note",
-          "title": "Line under the name",
+          "title": "Subtitle",
           "default": "",
           "max": 60
         }
@@ -63,7 +63,7 @@
       "type": "switch",
       "id": "mic",
       "title": "Microphone",
-      "hint": "Its name in the program is set under Data sources.",
+      "hint": "Set the microphone name in Data sources.",
       "default": true
     },
     {
@@ -73,7 +73,7 @@
       "if": "set.mic",
       "default": "now",
       "options": [
-        { "value": "now", "title": "How loud it is" },
+        { "value": "now", "title": "Live level" },
         { "value": "minute", "title": "The last minute" }
       ]
     },
@@ -81,7 +81,7 @@
       "type": "switch",
       "id": "replay",
       "title": "Save the replay",
-      "hint": "Only from OBS, where the replay buffer is turned on.",
+      "hint": "Requires the OBS replay buffer.",
       "default": true
     }
   ],

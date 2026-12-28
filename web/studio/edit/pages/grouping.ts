@@ -24,7 +24,7 @@ import {
 } from "./groups.ts";
 import { tellKeys } from "./keys-note.tsx";
 
-const BACK = "Ctrl+Z takes it back.";
+const BACK = "Press Ctrl+Z to undo.";
 const joined = new Intl.ListFormat("en", { type: "conjunction" });
 /** As many names as are read at a glance. */
 const FEW = 3;
@@ -57,11 +57,11 @@ function toldOf(before: Screen, after: Screen): string {
   const isOne = gone.length === 1;
   const parts = [
     group && `${namesOf(come)} ${isAre(come)} in the group ${group.title} now.`,
-    group && !groupRailOf(after) && `There is no room for its keys: a screen has ${MOST} pinned things at most.`,
-    again.length > 0 && `${namesOf(again)} ${again.length === 1 ? "has its key" : "have their keys"} again.`,
+    group && !groupRailOf(after) && `No room for its buttons. A screen can have ${MOST} pinned items.`,
+    again.length > 0 && `${namesOf(again)} ${again.length === 1 ? "has its button" : "have their buttons"} again.`,
     isOne || gone.length === 0
-      ? isOne && `${namesOf(gone)} stands by itself again${rail && !rail.off ? ", with a key on the page rail" : ""}.`
-      : `${namesOf(gone)} stand by themselves again${rail && !rail.off ? ", with keys on the page rail" : ""}.`,
+      ? isOne && `${namesOf(gone)} left the group${rail && !rail.off ? " and has a button on the page rail" : ""}.`
+      : `${namesOf(gone)} left the group${rail && !rail.off ? " and have buttons on the page rail" : ""}.`,
   ];
   return parts.filter(Boolean).join(" ");
 }

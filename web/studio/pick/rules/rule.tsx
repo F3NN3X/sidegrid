@@ -76,7 +76,7 @@ export function RuleCard(props: Props) {
           data-part="grip"
           className={styles.grip}
           aria-label={`Rule ${place} of ${screen.rules?.length}. The arrow keys move it`}
-          data-tip="Pull it to another place, or use the arrow keys"
+          data-tip="Drag to reorder or use the arrow keys"
           onPointerDown={props.onDrag}
           onKeyDown={(event) => {
             const by = { ArrowUp: -1, ArrowDown: 1 }[event.key] as 1 | -1 | undefined;
@@ -107,7 +107,7 @@ export function RuleCard(props: Props) {
           <small>
             <Dot state={word?.color ?? "none"} />
             <span>
-              {(word?.words ?? ["Asking the server"]).map((line) => (
+              {(word?.words ?? ["Contacting server…"]).map((line) => (
                 <span key={line}>{line}</span>
               ))}
             </span>
@@ -147,7 +147,7 @@ export function RuleCard(props: Props) {
             </Line>
           )}
           <Line
-            label="Once that has been so for, in seconds"
+            label="Condition duration (seconds)"
             onReset={rule.for === undefined ? undefined : () => change((now) => put(now, "for", undefined))}
           >
             <NumberField
@@ -187,7 +187,7 @@ function When({ rule, onChange }: { rule: Rule; onChange: OnRule }) {
         isPart
         onChange={set}
       />
-      {isAway && <Button onClick={() => setAway(false)}>Keep it as it is</Button>}
+      {isAway && <Button onClick={() => setAway(false)}>Keep current value</Button>}
     </Line>
   );
 }

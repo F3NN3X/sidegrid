@@ -74,10 +74,10 @@ function CommandStep({ step, onValue }: { step: { do: string; with?: Words }; on
   const words = step.with ?? {};
   const { confirm } = about?.command ?? {};
   const lack = !about
-    ? "Nobody can do this now. Its package is gone, or it is of another version. It is kept."
+    ? "Action unavailable. Check the package and its version in Marketplace."
     : own
-      ? own.lack && `${own.lack}. A touch does nothing until it is.`
-      : "Its connection isn't there any more. A touch does nothing.";
+      ? own.lack && `${own.lack}. Touch is disabled until this is resolved.`
+      : "Connection missing. Reconnect in Data sources to enable touch.";
   return (
     <>
       <Line label="What" isTall hint={own && `For ${own.of}`}>
@@ -191,13 +191,13 @@ function KeysStep(props: { keys: readonly unknown[]; depth: number; onValue: Say
   const { keys, depth, onValue } = props;
   const around = useFormAround();
   const say = (one: unknown, at: number) => {
-    if (!isKey(one)) return { title: `Key ${at + 1}`, about: "Of another version" };
+    if (!isKey(one)) return { title: `Button ${at + 1}`, about: "Unsupported version" };
     const does = actionInWords(one.tap, around);
     return one.title ? { title: one.title, about: does } : { title: does };
   };
   return (
     <Ordered
-      label="Keys"
+      label="Buttons"
       items={keys}
       say={say}
       // One key has to be there. All of them go with the step.
@@ -224,9 +224,9 @@ function KeysStep(props: { keys: readonly unknown[]; depth: number; onValue: Say
                 onValue={(icon) => set("icon", icon || undefined)}
               />
             </Line>
-            <Line isTall label="When touched">
+            <Line isTall label="On tap">
               <ActionChooser
-                label="When touched"
+                label="On tap"
                 value={one.tap}
                 depth={depth + 1}
                 isNeeded
@@ -301,13 +301,13 @@ function AddStep({ title, depth, onAdd }: { title: string; depth: number; onAdd:
   const [first] = Object.keys(memory);
   const items = [
     { id: "page", title: "Go to a page", off: !pages[0], onChoose: () => onAdd({ page: pages[0].id }) },
-    { id: "do", title: "Do something", onChoose: () => setBy(button.current ?? undefined) },
+    { id: "do", title: "Run action", onChoose: () => setBy(button.current ?? undefined) },
     { id: "program", title: "Start a program", onChoose: () => setStarting(true) },
     ...(depth === 0
       ? [
           {
             id: "keys",
-            title: "Open more keys",
+            title: "Open more buttons",
             off: !pages[0],
             onChoose: () => onAdd({ keys: [{ tap: { page: pages[0].id } }] }),
           },
@@ -401,7 +401,7 @@ export function ActionChooser({ label, value, none, isNeeded, depth = 0, onChang
         {(open) =>
           steps.length < MOST.steps && (
             <AddStep
-              title={steps.length === 0 ? "Choose what it does" : "And then"}
+              title={steps.length === 0 ? "Choose action" : "Next action"}
               depth={depth}
               onAdd={(step) => {
                 onChange(changed((all) => [...all, step]));

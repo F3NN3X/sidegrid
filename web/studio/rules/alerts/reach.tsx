@@ -47,7 +47,7 @@ export function Readers({ alert: { screens } }: { alert: Alert }) {
   const words = [
     on?.length
       ? `Whoever sees ${listed.format(on)} can read it.`
-      : "No display that is on shows one of its screens, so nobody sees it now.",
+      : "No active display shows a selected screen. This alert won't be visible.",
     off?.length ? `When it is on, ${listed.format(off)} too.` : "",
   ];
   return <p className={styles.readers}>{words.join(" ")}</p>;
@@ -62,7 +62,7 @@ function PageField({ alert, onChange }: Props) {
   // By its id a page is that of the screen that is shown, whichever has one.
   const pages = new Map(its.flatMap(({ doc }) => doc.pages.map((page) => [page.id, page.title ?? page.id])));
   const options = [
-    { value: "", title: "None: it stays where it is" },
+    { value: "", title: "Stay on current page" },
     ...[...pages].map(([id, title]) => ({ value: pageOf(id), title: `${title}, on a screen that has it` })),
     ...all.flatMap(({ id, title, doc }) =>
       doc.pages.map((page) => ({ value: pageOf(page.id, id), title: `${page.title ?? page.id} of ${title}, on any` })),
@@ -73,7 +73,7 @@ function PageField({ alert, onChange }: Props) {
     options.push({ value, title: `“${go.page}”, which isn't there now` });
   return (
     <>
-      <Line isTall label="Page the display goes to" onReset={go && (() => onChange(setPage(undefined)))}>
+      <Line isTall label="Open page" onReset={go && (() => onChange(setPage(undefined)))}>
         <Choice
           options={options}
           value={value}
@@ -84,7 +84,7 @@ function PageField({ alert, onChange }: Props) {
         />
       </Line>
       {go && (
-        <Line label="Goes back when it is over or seen">
+        <Line label="Return when cleared or acknowledged">
           <Switch checked={go.back === true} onChange={({ target }) => onChange(setBack(target.checked))} />
         </Line>
       )}
@@ -113,7 +113,7 @@ function CardsField({ alert, onChange }: Props) {
   return (
     <Line
       isTall
-      label="Cards that light up"
+      label="Highlight cards"
       onReset={
         highlight &&
         (() => {
@@ -126,7 +126,7 @@ function CardsField({ alert, onChange }: Props) {
         <Segments
           options={[
             { value: "none", title: "None" },
-            ...(notice ? [] : [{ value: "auto", title: "Those with its value" }]),
+            ...(notice ? [] : [{ value: "auto", title: "Matching value" }]),
             { value: "these", title: "These" },
           ]}
           value={value as string}
@@ -156,7 +156,7 @@ function ScreensField({ alert, onChange }: Props) {
   const { screens } = alert;
   const all = useScreens(alert);
   return (
-    <Line isTall label="On which screens" onReset={screens && (() => onChange(setScreens([])))}>
+    <Line isTall label="Screens" onReset={screens && (() => onChange(setScreens([])))}>
       <div className={styles.fields}>
         <Segments
           options={[
@@ -190,8 +190,8 @@ export function MoreFields({ alert, onChange }: Props) {
   return (
     <>
       <Line
-        label="Doesn't come again for, in seconds"
-        hint="Counted from when it is over."
+        label="Repeat delay (seconds)"
+        hint="Starts when the alert clears."
         onReset={again === undefined ? undefined : () => onChange((now) => put(now, "again", undefined))}
       >
         <NumberField

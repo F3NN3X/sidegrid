@@ -28,11 +28,11 @@ function onDisplay(
   const isTouched = waits !== undefined && waits > Date.now();
   if (display.rule === rule.id) {
     const shown = (words: string): One => ({ color: "ok", words, isShown: true });
-    if (display.tried) return shown("Decides now, under the page that is tried out");
-    if (display.alert) return shown("Decides now, under the page an alert has opened");
+    if (display.tried) return shown("Active beneath the preview");
+    if (display.alert) return shown("Active beneath the alert page");
     if (holds) return shown("Shown now");
-    if (display.locked) return shown("Still shown, because the page is locked there");
-    if (isTouched) return shown(`Still shown until ${timeOf(waits)}, because somebody touched it`);
+    if (display.locked) return shown("Still visible because the page is locked");
+    if (isTouched) return shown(`Touch paused rules until ${timeOf(waits)}`);
     return shown("Shown now");
   }
   if (!holds) return { color: "none", words: not };
@@ -42,14 +42,14 @@ function onDisplay(
   if (display.starts) return but("Sidegrid has just started and waits for its data sources");
   if (display.locked) return but("the page is locked there");
   // Before what the rule itself waits for: until then nothing comes of that.
-  if (isTouched) return but(`somebody touched the display. Rules go on at ${timeOf(waits)}`);
+  if (isTouched) return but(`the display was touched. Rules resume at ${timeOf(waits)}`);
   const held = holding.find(({ id }) => id === rule.id);
   if (!held || held.at > Date.now()) return but(`not for ${rule.for ?? HELD} seconds yet`);
   const { rules = [], pages } = screen;
   const isReady = (one: Rule) =>
     pages.some(({ id }) => id === one.page) && holding.some(({ id, at }) => id === one.id && at <= Date.now());
   const first = rules.findIndex(isReady);
-  if (first >= 0 && first < rules.indexOf(rule)) return but(`rule ${first + 1} comes first`);
+  if (first >= 0 && first < rules.indexOf(rule)) return but(`rule ${first + 1} has priority`);
   return but("another page was opened there since");
 }
 
@@ -69,17 +69,16 @@ export function wordOf(
 ): Word | undefined {
   const { stands, screen, is, nameOf, timeOf } = around;
   const one = (color: Color, words: string): Word => ({ color, words: [words] });
-  if (!screen.pages.some(({ id }) => id === rule.page))
-    return one("warn", "Its page isn't there any more, so it shows nothing");
+  if (!screen.pages.some(({ id }) => id === rule.page)) return one("warn", "Page missing. Select another page.");
   if (rule.off) return one("none", "Off");
   if (!stands) return undefined;
   const said = stands.rules.find((one) => one.rule.id === rule.id);
   if (!said || !same(said.rule, rule))
-    return is === "saved" || is === "saving" ? undefined : one("warn", "Not on the displays yet");
-  if (said.never === "page") return one("warn", "Never true: it asks for something that only a display knows");
-  if (said.never) return one("warn", "Never true: Sidegrid can't read it. It can be of another version");
+    return is === "saved" || is === "saving" ? undefined : one("warn", "Waiting for displays");
+  if (said.never === "page") return one("warn", "This condition requires display data. Choose another value.");
+  if (said.never) return one("warn", "Unsupported condition. Check for updates.");
   const [lacking] = said.lacks ?? [];
-  const not = lacking ? `Not true now: nobody says what “${nameOf(lacking)}” is` : "Not true now";
+  const not = lacking ? `Missing value “${nameOf(lacking)}”. Check Data sources.` : "Not true now";
   const on = stands.displays.filter(({ connections }) => connections > 0);
   if (on.length === 0) return said.holds ? one("ok", "True now, but no display shows this screen") : one("none", not);
   const all = on.map((display) => ({

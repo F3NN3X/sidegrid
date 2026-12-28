@@ -108,18 +108,16 @@ impl fmt::Display for Not {
             "If you are making it yourself, type its folder in the Marketplace instead.";
         match self {
             Self::Away(_) => f.write_str("Themely can't be reached now. Try again later."),
-            Self::Often | Self::Wait => {
-                f.write_str("Themely asks Sidegrid to wait. Try again later.")
-            }
+            Self::Often | Self::Wait => f.write_str("Themely rate limit reached. Try again later."),
             Self::Limit(title) => write!(
                 f,
                 "You have downloaded {title} as often as Themely allows for one purchase, and waiting doesn't change that. What is installed stays and works. Ask Themely when you need it again."
             ),
             Self::Wrong(why) => write!(f, "{why} Nothing was installed or changed."),
-            Self::Old => f.write_str(
-                "The list from Themely is past its date, so nothing is installed from it. It is asked for again each time you look.",
-            ),
-            Self::Missing => f.write_str("Themely doesn't have this any more."),
+            Self::Old => {
+                f.write_str("Catalogue expired. Select Check now in Marketplace before installing.")
+            }
+            Self::Missing => f.write_str("Package unavailable on Themely. Choose another."),
             Self::SignIn(title) => write!(
                 f,
                 "{title} costs something. Sign in to Themely first, so Sidegrid knows that it's yours."
@@ -131,19 +129,22 @@ impl fmt::Display for Not {
             Self::Buy(title) => write!(f, "{title} isn't bought with this account on Themely."),
             Self::Back(title) => write!(
                 f,
-                "You were paid back for {title}, so it can't be installed or updated. What is installed stays and works."
+                "{title} was refunded. Installed copies still work, but you can't install or update it."
             ),
             Self::Pulled(why) => {
                 let why = why.trim_end_matches('.');
-                write!(f, "Themely took this version back, so it can't be installed: {why}.")
+                write!(
+                    f,
+                    "Themely withdrew this version. Choose another. Details: {why}."
+                )
             }
             Self::Unsigned { is_known: true } => write!(
                 f,
-                "This package has a plugin, and Themely hasn't signed it, so its file can't be installed. {FOLDER}"
+                "Unsigned plugin. The package file can't be installed. {FOLDER}"
             ),
             Self::Unsigned { is_known: false } => write!(
                 f,
-                "This package has a plugin, and Themely can't be asked now whether it signed it, so its file can't be installed. Try again later. {FOLDER}"
+                "Can't verify the plugin signature with Themely. Try again later. {FOLDER}"
             ),
             Self::Say(say) => f.write_str(say),
             Self::Package(_) | Self::Failed => f.write_str("Something went wrong."),
@@ -215,7 +216,7 @@ fn is_good(seen: Option<&Arc<Seen>>, all: &[Named]) -> Result<(), Not> {
             return Err(match off.state {
                 State::Pulled => Not::Pulled(off.why),
                 State::Unvouched => Not::Say(format!(
-                    "Themely doesn't vouch for this any more, so nothing was installed. {} Choose it again.",
+                    "Package verification failed. Nothing installed. {} Select the package again.",
                     off.why
                 )),
             });

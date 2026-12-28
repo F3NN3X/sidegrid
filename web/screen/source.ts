@@ -152,7 +152,7 @@ async function video(ask: Ask, path: string | undefined, stop: AbortSignal): Pro
 /** Asks for something that is worn. It fails when the server is busy or not well, and will be again. With 422 it says why there is none. */
 async function worn(ask: Ask, path: string, options?: RequestInit): Promise<Response | undefined> {
   const answer = await ask(`/api/${path}`, options);
-  if (answer.status >= 500 || answer.status === 429) throw new Error(`the server says ${answer.status}`);
+  if (answer.status >= 500 || answer.status === 429) throw new Error(`server returned HTTP ${answer.status}`);
   return answer.ok || answer.status === 422 ? answer : undefined;
 }
 /** A name as a path. Dots alone would lead out of it. */
@@ -179,7 +179,7 @@ export function drawnWith(ask: Ask, beside: string): Pick<Source, Asked> {
     async history(name, minutes) {
       const answer = await ask(`/api/history?${new URLSearchParams({ name, span: String(minutes) })}`);
       // The server is busy or not well, and will be again.
-      if (answer.status >= 500 || answer.status === 429) throw new Error(`the server says ${answer.status}`);
+      if (answer.status >= 500 || answer.status === 429) throw new Error(`server returned HTTP ${answer.status}`);
       return answer.ok ? ((await answer.json()) as WireHistory) : undefined;
     },
     file: (name, stop) => file(ask, address(name, beside), stop),
@@ -227,7 +227,7 @@ function sender(live: Live) {
     if (status !== "open") for (const one of open) one.abort("lost");
   });
   return async (path: string, body: unknown, patience = ANSWERS, isLast = false): Promise<Went> => {
-    if (live.status() !== "open") return { isDone: false, why: "Not connected, so this wasn't sent." };
+    if (live.status() !== "open") return { isDone: false, why: "Disconnected. Reconnect before sending." };
     const mine = new AbortController();
     // The up of a key is said also when the link ends.
     if (!isLast) open.add(mine);
@@ -239,9 +239,9 @@ function sender(live: Live) {
       return { isDone: false, why: say, asks: code === "hold" || code === "twice" ? code : undefined };
     } catch {
       const { aborted, reason } = mine.signal;
-      if (!aborted) return { isDone: false, why: "Sidegrid doesn't answer, so this wasn't done." };
-      const why = reason === "lost" ? "The connection was lost" : "No answer came";
-      return { isDone: false, why: `${why}. Nobody knows if this was done.` };
+      if (!aborted) return { isDone: false, why: "Sidegrid isn't responding. Check the connection." };
+      const why = reason === "lost" ? "The connection was lost" : "No response";
+      return { isDone: false, why: `${why}. Check whether the action took effect before retrying.` };
     } finally {
       clearTimeout(timer);
       open.delete(mine);

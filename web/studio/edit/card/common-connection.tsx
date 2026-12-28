@@ -62,14 +62,14 @@ export function CommonConnection({ edit, cards }: { edit: Editing; cards: readon
   };
   if (lines.length === 0) return null;
   return (
-    <Group title="Connection of these widgets">
+    <Group title="Shared connection">
       {lines.map(({ key, source, own, all }) => {
         const [first, ...others] = own.map(shownOn);
         const value = others.every((one) => one === first) ? (first as string) : DIFFERENT;
         const options = all.map(({ id, name }) => ({ value: id, title: name }));
         // Without one said, a source of Sidegrid's own shows its first.
-        if (!source.startsWith("pkg.")) options.unshift({ value: "", title: "The first one" });
-        if (value === DIFFERENT) options.unshift({ value: DIFFERENT, title: "Different ones" });
+        if (!source.startsWith("pkg.")) options.unshift({ value: "", title: "First available" });
+        if (value === DIFFERENT) options.unshift({ value: DIFFERENT, title: "Mixed" });
         const title =
           around.packages[source.slice("pkg.".length)] ?? around.sources.find(({ id }) => id === source)?.title;
         const ids = own.map(({ id }) => id);

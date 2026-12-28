@@ -53,14 +53,14 @@ export function ChoosePages({ edit, page, onClose }: Props) {
   const about = (one: Page): string | undefined => {
     const over = pageOver(one, pages);
     const isIn = chosen.includes(one.id);
-    if (over?.id === first) return isIn ? undefined : "Stands by itself then";
+    if (over?.id === first) return isIn ? undefined : "Leaves group";
     if (over) return `In the group ${over.title} now`;
     const { length } = pagesUnder(one, pages);
     return length === 0 ? undefined : `With the ${length === 1 ? "page" : `${length} pages`} of its group`;
   };
   return (
     <Dialog
-      title={isGrouped(page, pages) ? "Pages of the group" : "Put in a group"}
+      title={isGrouped(page, pages) ? "Pages in group" : "Add to group"}
       help="pinned/groups-of-pages"
       onClose={() => onClose(false)}
       foot={
@@ -71,7 +71,7 @@ export function ChoosePages({ edit, page, onClose }: Props) {
             disabled={!next || next === screen}
             onClick={() => onClose(choosePages(edit, first, chosen))}
           >
-            {isNew ? "Make the group" : "Change the group"}
+            {isNew ? "Create group" : "Edit group"}
           </Button>
         </>
       }
@@ -113,7 +113,7 @@ export function ChoosePages({ edit, page, onClose }: Props) {
           })}
       </fieldset>
       <p className={styles.about}>
-        {`${top.title} is the first page, and gives the group its name. ${hasRail ? "On the page rail only that page has a key, and the group has" : "The group has"} keys of its own to switch between its pages.`}
+        {`${top.title} is the first page, and gives the group its name. ${hasRail ? "On the page rail only that page has a button, and the group has" : "The group has"} buttons of its own to switch between its pages.`}
       </p>
     </Dialog>
   );

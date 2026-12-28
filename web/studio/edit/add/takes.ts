@@ -48,7 +48,7 @@ function inList(setting: ListSetting, chosen: Chosen | undefined, value: Dropped
 }
 
 const HAS = { why: "It shows this value already" };
-const FULL = { why: "It has as many values as it can" };
+const FULL = { why: "Value limit reached" };
 
 function inOne(
   all: readonly Setting[],

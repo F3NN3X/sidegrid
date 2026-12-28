@@ -27,7 +27,7 @@ export function PutBack({ backup, inside, now, onClose }: Props) {
     setWhy(undefined);
     const wrong = await restore(backup);
     if (wrong) return setWhy(wrong);
-    say("The backup is back. How it was before is a backup too, in the list.");
+    say("Backup restored. Your previous data is saved in the backup list.");
     onClose();
   };
   // What is in neither is no news.
@@ -35,7 +35,7 @@ export function PutBack({ backup, inside, now, onClose }: Props) {
   return (
     <Dialog
       help="files-and-backups/put-one-back"
-      title="Put this backup back?"
+      title="Restore this backup?"
       onClose={() => isBusy || onClose()}
       foot={
         <>
@@ -43,7 +43,7 @@ export function PutBack({ backup, inside, now, onClose }: Props) {
             Cancel
           </Button>
           <Button kind="main" disabled={doing !== undefined} onClick={go}>
-            {isBusy ? "One moment" : "Put it back"}
+            {isBusy ? "One moment" : "Restore"}
           </Button>
         </>
       }
@@ -53,15 +53,15 @@ export function PutBack({ backup, inside, now, onClose }: Props) {
         {backup.program && `, with Sidegrid ${backup.program}`}.
       </p>
       <p>
-        <b>All you have of these now is replaced</b>, also what isn't in the backup. Before that, Sidegrid makes a
-        backup of how it is now, so you can go back.
+        <b>Restoring replaces all current items in these categories</b>, including items missing from this backup.
+        Sidegrid backs up your current data first.
       </p>
       <table className={styles.counts}>
         <thead>
           <tr>
             <td />
-            <th scope="col">Comes back</th>
-            <th scope="col">Is replaced</th>
+            <th scope="col">Restored</th>
+            <th scope="col">Replaced</th>
           </tr>
         </thead>
         <tbody>
@@ -74,15 +74,14 @@ export function PutBack({ backup, inside, now, onClose }: Props) {
           ))}
           <tr>
             <th scope="row">Settings, except Safety</th>
-            <td>{inside.settings ? "As they were" : "The usual ones"}</td>
-            <td>{now && !now.settings ? "The usual ones" : "As they are"}</td>
+            <td>{inside.settings ? "From backup" : "Defaults"}</td>
+            <td>{now && !now.settings ? "Defaults" : "Current settings"}</td>
           </tr>
         </tbody>
       </table>
       <p>
-        With the library go its tags, with the connections the names and limits you gave to values, and with the alerts
-        their quiet hours and look. Files in the data folder that Sidegrid doesn't know are in no backup: those in{" "}
-        <code>mine</code> are moved to <code>state/set-aside</code>, and deleted after 30 days.
+        This includes library tags, custom value names and limits, alert appearance and quiet hours. Files Sidegrid does
+        not recognise in <code>mine</code> move to <code>state/set-aside</code> for 30 days before deletion.
       </p>
       <NotInIt backup={backup} />
       {why && (
@@ -98,41 +97,37 @@ export function PutBack({ backup, inside, now, onClose }: Props) {
 function NotInIt({ backup: { why, packages, left, more } }: { backup: WireBackupFile }) {
   const missing = packages.filter(({ here }) => !here).map(({ title }) => title);
   return (
-    <section className={styles.not} aria-label="What isn't in it">
-      <h3>What isn't in it</h3>
+    <section className={styles.not} aria-label="Excluded from restore">
+      <h3>Excluded from restore</h3>
       <ul>
         <li>
-          Passwords and keys. A connection that has one on this PC keeps it, if it goes to the same place. Any other one
-          asks for it.
+          Connections keep credentials saved on this PC only if the address matches. Re-enter other passwords and keys.
         </li>
-        <li>The way in for your displays. Those that are let in now stay so, and any other one needs a code again.</li>
-        <li>What is allowed on this PC. Safety stays as it is here, and another PC may edit only if it may now.</li>
+        <li>Displays paired on this PC stay paired. Pair other displays again with a code.</li>
+        <li>Safety settings and editing access for other PCs stay unchanged.</li>
         {why === "file" && (
           <>
+            <li>Imported backups keep this PC's network, startup, update and notification permissions unchanged.</li>
             <li>
-              Who gets in, and what starts by itself. Network, Start, updates and the programs whose notifications are
-              read stay as they are here.
+              Existing displays keep permission settings for Stream Deck keys and agent responses. New displays start
+              with both permissions off.
             </li>
-            <li>
-              What a display may do. Whether it may press Stream Deck keys or answer an agent stays as it is here, and
-              is off for a display that is new here.
-            </li>
-            <li>Certificates you accepted on another PC. You are asked again.</li>
+            <li>Certificates trusted on another PC need approval again.</li>
           </>
         )}
         <li>
-          Installed packages. Those on this PC stay.
+          Installed packages on this PC stay installed.
           {missing.length > 0 && (
             <>
               {" "}
-              Not here, and to be installed again in Marketplace: <b>{missing.join(", ")}</b>.
+              Reinstall these missing packages in Marketplace: <b>{missing.join(", ")}</b>.
             </>
           )}
         </li>
-        <li>The history of values. It stays as it is.</li>
+        <li>Value history stays unchanged.</li>
         {left.length > 0 && (
           <li>
-            Files that couldn't be packed:
+            Files excluded from backup
             <ul>
               {left.map((name) => (
                 <li key={name}>

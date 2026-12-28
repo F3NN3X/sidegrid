@@ -18,7 +18,7 @@ export const KEYS: Record<string, Side> = {
   ArrowUp: "above",
   ArrowDown: "below",
 };
-const FAR = "That is as far as it goes.";
+const FAR = "Movement limit reached.";
 
 /** What the chosen card does with a key, and how to let go of what the keys hold. */
 export function useHeld({ now, put, hide }: Placer) {

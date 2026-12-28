@@ -106,7 +106,7 @@ function together({ elements }: Walk, rules: Rules) {
       throw new Wrong(`${at(path)} draws "${short(is.draw)}", which isn't in "draws"`);
     if ((name === "row" || name === "col") && !is.box && NEEDS_TILE.some((key) => Object.hasOwn(is, key)))
       throw new Wrong(`${at(path)} needs "box": "tile" to be touched or given a backdrop`);
-    if (is.id !== undefined && ids.has(is.id)) throw new Wrong(`${at(path)} has an id that is there already`);
+    if (is.id !== undefined && ids.has(is.id)) throw new Wrong(`${at(path)} uses a duplicate ID`);
     ids.add(is.id);
   }
 }
@@ -143,7 +143,7 @@ export function readPlaces(answer: unknown, name: string, rules: Rules): Shaped 
     const path = [name, i];
     if (!isThing(place)) throw new Wrong(`${at(path)} has to be a place`);
     const odd = Object.keys(place).find((key) => !FIELDS.includes(key));
-    if (odd !== undefined) throw new Wrong(`${at(path)} has "${short(odd)}", which there isn't`);
+    if (odd !== undefined) throw new Wrong(`${at(path)} contains unsupported field "${short(odd)}"`);
     const box = ["x", "y", "w", "h"].map((key) => {
       const px = place[key];
       if (typeof px !== "number" || !Number.isFinite(px)) throw new Wrong(`${at(path)}.${key} has to be a number`);

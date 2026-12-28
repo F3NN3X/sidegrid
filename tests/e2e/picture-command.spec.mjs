@@ -142,7 +142,7 @@ test("the command draws a package in Edge, and names the mistakes that are seen 
       "hard to read: A label: contrast 1.6",
       '"What a script says is also much too long for a card like thi…" is cut',
       "it never came, and the picture is without it: files/gone.png",
-      'The effect "Endless" rests for 5 minutes: it is too slow.',
+      'Effect "Endless" paused for 5 minutes: it is too slow.',
     ])
       expect(stdout).toContain(line);
     expect(stdout).not.toMatch(/widgets\/good.*Classic/);

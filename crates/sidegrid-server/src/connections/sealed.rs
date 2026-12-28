@@ -79,7 +79,9 @@ impl Sealed {
         let json = serde_json::to_vec(self).map_err(|e| Refused::Failed(e.to_string()))?;
         if json.len() > LARGEST {
             // It would be put aside the next time, with all that is in it.
-            return Err(Refused::Failed("There are too many keys to keep.".into()));
+            return Err(Refused::Failed(
+                "Key storage full. Remove unused connections.".into(),
+            ));
         }
         store.write_own_file(FILE, &json)
     }
@@ -125,7 +127,9 @@ impl Sealed {
         let sealed = win::seal(secret.expose().as_bytes(), is_for.text(field).as_bytes());
         let sealed = sealed.map_err(|e| {
             let number = e.raw_os_error().unwrap_or_default();
-            Refused::Failed(format!("Windows can't seal the key ({number})."))
+            Refused::Failed(format!(
+                "Windows couldn't encrypt the key ({number}). Try again in your Windows account."
+            ))
         })?;
         self.secrets
             .retain(|e| e.connection != is_for.connection || e.field != field);

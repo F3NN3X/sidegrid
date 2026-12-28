@@ -1,18 +1,18 @@
 # Coming from InfoPanel Studio
 
-This is for you who have InfoPanel Studio (its last version, 1.4, was already called Sidegrid). Sidegrid is the program that comes after it, written from scratch. It doesn't open what you made with InfoPanel Studio, so read [what it means for your screens](#your-screens-from-infopanel-studio) before you install it.
+Sidegrid replaces InfoPanel Studio, also named Sidegrid in version 1.4. It can't open InfoPanel Studio files. Before installing, read [what happens to your screens](#your-screens-from-infopanel-studio).
 
 InfoPanel, without Studio, is another program, by somebody else. Sidegrid can read the sensors of its version 2, and nothing of 1.x.
 
 ## What is new
 
-- **Its own window on a monitor.** A monitor of this PC can be a display without a second program or a browser. See [On a monitor of this PC](displays.md#on-a-monitor-of-this-pc).
+- **A window on its own monitor.** A monitor of this PC can be a display without a second program or a browser. See [Monitor on this PC](displays.md#monitor-on-this-pc).
 - **Weather and Steam without plugins.** You connect them in Sidegrid, in the same list as OBS, Twitch and your calendars. See [What you can connect](connections.md).
-- **Windows notifications without a plugin.** Sidegrid reads them itself, from the programs you allow. See [A notification of Windows](alerts.md#a-notification-of-windows).
+- **Windows notifications without a plugin.** Sidegrid reads them itself, from the programs you allow. See [Windows notifications](alerts.md#windows-notifications).
 - **Answer a coding agent from any display you choose**, not only on this PC. It is off until you switch it on. See [Answer from a display](coding-agents.md#answer-from-a-display).
 - **Try before you install.** A free theme or widget can be seen on your own page first. See [Try one first](packages.md#try-one-first).
 - **More kinds of packages.** The Marketplace can bring screens and new data sources, besides widgets and themes. See [The Marketplace](packages.md).
-- **Scripts of widgets and themes are shut in**, without your files and without the network. See [Settings](settings.md).
+- **Widget and theme scripts are isolated**, without access to your files or the network. See [Settings](settings.md).
 
 ## What is gone or different
 
@@ -34,12 +34,12 @@ The sensors come from Rust Panel or [InfoPanel 2](values.md#from-infopanel-2), o
 
 ## Your screens from InfoPanel Studio
 
-Nothing is carried over by itself. Sidegrid comes in the place of InfoPanel Studio 1.4, because Windows knows both as Sidegrid. What you made with 1.4 stays on your disk, in `%LOCALAPPDATA%\dev.themely.sidegrid`, and Sidegrid changes none of it: it keeps its own things in the folder `v2` there.
+Windows treats both apps as Sidegrid, so installation replaces version 1.4. Your old files stay in `%LOCALAPPDATA%\dev.themely.sidegrid`. The new app uses its own `v2` subfolder and doesn't import those files.
 
 > [!WARNING]
 > Don't uninstall InfoPanel Studio before you install Sidegrid. If you do, leave the box for the application data empty: with it, everything you made is deleted.
 
-If you used coding agents in InfoPanel Studio, its lines stay in their settings until you [take them over](coding-agents.md#take-over-from-infopanel-studio).
+If you used coding agents in InfoPanel Studio, its lines stay in their settings until you [take them over](coding-agents.md#replace-infopanel-studio-entries).
 
 ## Go back to InfoPanel Studio
 

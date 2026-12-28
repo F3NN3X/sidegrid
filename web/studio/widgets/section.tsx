@@ -54,9 +54,9 @@ type From = Origin | "all";
 const PLAIN = { theme: "sidegrid/classic" };
 /** Why the widgets of a package can't be used, where it isn't that the package is missing. */
 const LACKS: Partial<Record<Around["lacks"][string], string>> = {
-  changed: "Its files aren't what you said yes to when it was installed.",
-  pulled: "Themely took this version back.",
-  unvouched: "Themely doesn't vouch for it any more.",
+  changed: "Package files changed after installation.",
+  pulled: "Themely withdrew this version.",
+  unvouched: "Themely no longer verifies this package.",
 };
 
 /** What is asked: about a new one of the user's own, or about one that goes. `seen`: what there was when that was asked. */
@@ -126,7 +126,7 @@ function All({ around, asked: address, brought, gone }: AllProps) {
   const doc = own && around.widgets.get(own.name)?.doc;
   const copied = (name: string, title: string) => {
     ask(undefined);
-    say(`${title} is yours now.`);
+    say(`Added ${title} to your widgets.`);
     // Wherever the user was, that is where it is seen.
     setTyped("");
     setFrom("all");
@@ -148,7 +148,7 @@ function All({ around, asked: address, brought, gone }: AllProps) {
   const askDelete = async (name: string, title: string, isSure = false) => {
     const seen = await withScreensNow(around);
     if (!seen) {
-      setFailed(`${title} isn't deleted. The server doesn't answer.`);
+      setFailed(`Couldn't delete ${title}. Check the server and try again.`);
       return middle.current?.closest("main")?.scrollTo(0, 0);
     }
     const isUsed = placesOfWidget(seen, name).length > 0 || unsureOf(seen).length > 0;
@@ -166,8 +166,8 @@ function All({ around, asked: address, brought, gone }: AllProps) {
     const back = await takeBack(one);
     if ("why" in back) return setFailed(back.why);
     setFailed(undefined);
-    if (back.isBeside) say(`${one.title} is back beside another of that name. Cards that had it show the other one.`);
-    else say(`${one.title} is back.`);
+    if (back.isBeside) say(`Restored ${one.title}. Existing cards still show the other widget with this name.`);
+    else say(`Restored ${one.title}.`);
   };
 
   const brokenOwn = broken.filter((name) => originOf(name) === "mine");
@@ -199,7 +199,7 @@ function All({ around, asked: address, brought, gone }: AllProps) {
         list={
           <>
             {entry("All widgets", listed.length)}
-            <h2 className={styles.head}>Kinds</h2>
+            <h2 className={styles.head}>Categories</h2>
             {kinds.map((title) => entry(title, listed.filter((one) => one.kind === title).length, title))}
           </>
         }
@@ -229,7 +229,7 @@ function All({ around, asked: address, brought, gone }: AllProps) {
           )}
           {showsBroken && (from === "all" || from === "mine") && brokenOwn.length > 0 && (
             <Note kind="alert">
-              <b>These of yours can't be used now:</b>
+              <b>Unavailable custom widgets</b>
               <ul className={styles.broken}>
                 {brokenOwn.map((name) => (
                   <BrokenOwn key={name} {...{ name, around }} onDelete={() => void askDelete(name, idOf(name))} />
@@ -239,13 +239,13 @@ function All({ around, asked: address, brought, gone }: AllProps) {
           )}
           {showsBroken && kind === undefined && (from === "all" || from === "package") && lacks.length > 0 && (
             <Note kind="alert">
-              <b>The widgets of these packages can't be used now:</b>
+              <b>Unavailable package widgets</b>
               <ul className={styles.broken}>
                 {lacks.map(([id, lack]) => (
                   <li key={id}>
                     <span>
                       <b>{around.packages[id] ?? id}</b>
-                      <small>{LACKS[lack] ?? "Its files aren't here, or it was never installed."}</small>
+                      <small>{LACKS[lack] ?? "Package missing. Install it from Marketplace."}</small>
                     </span>
                   </li>
                 ))}
@@ -263,21 +263,21 @@ function All({ around, asked: address, brought, gone }: AllProps) {
             tools={
               <>
                 <Segments
-                  label="Whose widgets"
+                  label="Widget source"
                   options={[
                     { value: "all", title: "All" },
-                    { value: "sidegrid", title: "Sidegrid's" },
-                    { value: "package", title: "Packages'", off: !has("package") && lacks.length === 0 },
-                    { value: "mine", title: "Yours", off: !has("mine") && brokenOwn.length === 0 },
+                    { value: "sidegrid", title: "Built-in" },
+                    { value: "package", title: "Packages", off: !has("package") && lacks.length === 0 },
+                    { value: "mine", title: "My widgets", off: !has("mine") && brokenOwn.length === 0 },
                   ]}
                   value={from}
                   onValue={setFrom}
                 />
                 {screens.length > 0 && (
                   <div className={styles.wears}>
-                    <small>In the theme of</small>
+                    <small>Preview theme</small>
                     <Choice
-                      aria-label="In the theme of"
+                      aria-label="Preview theme"
                       value={on}
                       options={screens.map(({ id, title }) => ({ value: id, title }))}
                       onChange={({ target }) => setWearer(target.value)}
@@ -287,7 +287,7 @@ function All({ around, asked: address, brought, gone }: AllProps) {
               </>
             }
             none={
-              <Empty icon="search" title={typed.trim() ? "No widget is about that" : "None of these is here"}>
+              <Empty icon="search" title={typed.trim() ? "No matching widgets" : "No widgets in this category"}>
                 <Button
                   onClick={() => {
                     setTyped("");
@@ -316,7 +316,7 @@ function All({ around, asked: address, brought, gone }: AllProps) {
           title={question.title}
           around={question.seen}
           uses={placesOfWidget(question.seen, question.name).map(asUse)}
-          say="These have it. Its cards stay there and show nothing until it is back."
+          say="Cards on these pages will be blank until the widget is restored."
           onYes={() => void deleteIt(question.name, question.title, question.seen)}
           onNo={() => ask(undefined)}
         />

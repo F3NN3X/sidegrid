@@ -51,7 +51,7 @@ export async function openHelp(to = "") {
   // Without the server the app can't make a window, and the panel is there.
   if (await openHelpWindow(to)) return;
   if (isStudio) openPanel(to);
-  else say("Help can't be opened now: the server doesn't answer. Network has Start again.");
+  else say("Help unavailable. Open Settings › Network and select Restart server.");
 }
 
 /** The focus goes back to where it was, unless the user is somewhere else already. */
@@ -73,8 +73,7 @@ export async function tearOff() {
 
 /** And from there back beside the section. The window stays until the studio is there to take it. */
 export async function putBack() {
-  if (!(await studioIsThere()))
-    return say("The studio can't be shown yet. It comes as soon as the server answers: press this again then.");
+  if (!(await studioIsThere())) return say("Studio will open when the server reconnects.");
   keep(APART, "");
   keep(BACK, `at ${shown()}`);
   leaveToStudio();

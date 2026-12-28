@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Calendar",
-  "about": "Today's date, the days of this month with the week number, and your next appointment. Or months to page through, or this week.",
+  "about": "This month's dates, week numbers and next appointment, with optional month navigation.",
   "icon": "calendar",
   "size": {
     "min": {
@@ -23,14 +23,14 @@
       "default": "month",
       "options": [
         { "value": "month", "title": "This month" },
-        { "value": "pages", "title": "Months to page through" },
+        { "value": "pages", "title": "Browse months" },
         { "value": "week", "title": "This week" }
       ],
-      "hint": "On a small card months to page through are only today."
+      "hint": "Small cards show only today's date in this mode."
     }
   ],
   "presets": [
-    { "id": "pages", "title": "Months to page through", "settings": { "view": "pages" } },
+    { "id": "pages", "title": "Browse months", "settings": { "view": "pages" } },
     { "id": "week", "title": "This week", "settings": { "view": "week" } }
   ],
   "pick": [
@@ -147,7 +147,7 @@
             "if": "calendar.next"
           },
           {
-            "text": "Nothing more coming",
+            "text": "No more appointments",
             "style": "label",
             "if": {
               "all": [
@@ -160,7 +160,7 @@
             }
           },
           {
-            "text": "No calendar to show. Add one under Data sources, or see there what is wrong",
+            "text": "No calendar available. Add or check a calendar in Data sources.",
             "style": "label",
             "lines": 3,
             "if": {
@@ -235,7 +235,7 @@
               "if": "calendar.next"
             },
             {
-              "text": "Nothing more coming",
+              "text": "No more appointments",
               "style": "label",
               "if": {
                 "all": [
@@ -248,7 +248,7 @@
               }
             },
             {
-              "text": "No calendar to show. Add one under Data sources, or see there what is wrong",
+              "text": "No calendar available. Add or check a calendar in Data sources.",
               "style": "label",
               "lines": 3,
               "if": {
@@ -320,7 +320,7 @@
                 "align": "center",
                 "if": "item.events",
                 "id": "marks",
-                "optional": "Marks on days with appointments",
+                "optional": "Mark appointment days",
                 "drop": 1
               }
             ],
@@ -343,12 +343,12 @@
               "if": "calendar.next"
             },
             {
-              "text": "Nothing more coming",
+              "text": "No more appointments",
               "style": "label",
               "if": { "all": [{ "value": "calendar.events", "not": "" }, "!calendar.next"] }
             },
             {
-              "text": "No calendar to show. Add one under Data sources, or see there what is wrong",
+              "text": "No calendar available. Add or check a calendar in Data sources.",
               "style": "label",
               "lines": 3,
               "if": { "value": "calendar.events", "missing": true }
@@ -411,12 +411,12 @@
               "if": "calendar.next"
             },
             {
-              "text": "Nothing more coming",
+              "text": "No more appointments",
               "style": "label",
               "if": { "all": [{ "value": "calendar.events", "not": "" }, "!calendar.next"] }
             },
             {
-              "text": "No calendar to show. Add one under Data sources, or see there what is wrong",
+              "text": "No calendar available. Add or check a calendar in Data sources.",
               "style": "label",
               "lines": 3,
               "if": { "value": "calendar.events", "missing": true }
@@ -534,12 +534,12 @@
               "if": "calendar.next"
             },
             {
-              "text": "Nothing more coming",
+              "text": "No more appointments",
               "style": "label",
               "if": { "all": [{ "value": "calendar.events", "not": "" }, "!calendar.next"] }
             },
             {
-              "text": "No calendar to show. Add one under Data sources, or see there what is wrong",
+              "text": "No calendar available. Add or check a calendar in Data sources.",
               "style": "label",
               "lines": 3,
               "if": { "value": "calendar.events", "missing": true }

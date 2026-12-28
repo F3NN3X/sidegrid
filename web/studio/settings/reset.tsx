@@ -6,8 +6,7 @@ import { send } from "../server.ts";
 import { Part } from "./part.tsx";
 import type { Row } from "./rows.ts";
 
-const UNKNOWN =
-  "The server stopped answering, so it isn't known yet whether everything is reset. It is all reset or not at all: look at your screens when the server is there again.";
+const UNKNOWN = "Server disconnected during reset. Check your screens after reconnecting before you retry.";
 
 async function reset(accept: boolean): Promise<NotDone | undefined> {
   try {
@@ -28,7 +27,7 @@ export const Reset = ({ row }: { row: Row }) => (
       reset={reset}
       onDone={() => {
         files.again();
-        say("Everything is reset. What was there is in a backup.");
+        say("Reset complete. A backup was created first.");
       }}
     />
   </Part>

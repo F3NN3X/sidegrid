@@ -29,8 +29,8 @@ export function Open({ now, timeOf, onFail }: Pick<Props, "now" | "timeOf" | "on
   const words = useWords();
   if (!now?.open.length) return null;
   return (
-    <section className={styles.open} aria-label="Wrong now">
-      <h3>Wrong now</h3>
+    <section className={styles.open} aria-label="Active alerts">
+      <h3>Active alerts</h3>
       <ul>
         {now.open.map(({ id, title, severity, text, since, test }) => {
           const said = words(text);
@@ -40,7 +40,7 @@ export function Open({ now, timeOf, onFail }: Pick<Props, "now" | "timeOf" | "on
               <span>
                 <b>{title}</b>
                 {said !== title && <span>{said}</span>}
-                <small>{`${test ? "Only shown to try it, at" : "Since"} ${timeOf(since)}`}</small>
+                <small>{`${test ? "Test at" : "Since"} ${timeOf(since)}`}</small>
               </span>
               <Button aria-label={`Seen: ${title}`} onClick={async () => onFail(await saySeen(id))}>
                 Seen
@@ -67,20 +67,20 @@ export function AllSwitch({ doc, file, now, timeOf, onFail }: Omit<Props, "wordO
           items={[
             { id: "hour", title: "For an hour", onChoose: () => quiet(60) },
             { id: "day", title: "For a day", onChoose: () => quiet(24 * 60) },
-            { id: "always", title: "Until I end it", onChoose: () => quiet(true) },
+            { id: "always", title: "Until unmuted", onChoose: () => quiet(true) },
           ]}
         >
           Mute
         </MenuButton>
       ) : (
         <>
-          <span role="status">{isForever ? "Muted until you end it" : `Muted until ${timeOf(muted)}`}</span>
-          <Button onClick={() => quiet(false)}>End it</Button>
+          <span role="status">{isForever ? "Muted until you unmute" : `Muted until ${timeOf(muted)}`}</span>
+          <Button onClick={() => quiet(false)}>Unmute</Button>
         </>
       )}
       <Switch
-        aria-label="Use alerts"
-        data-tip={doc.off ? "All alerts are off" : "Switch all alerts off"}
+        aria-label="Enable alerts"
+        data-tip={doc.off ? "All alerts are off" : "Disable all alerts"}
         checked={!doc.off}
         onChange={({ target }) => file.change((all) => put(all, "off", target.checked ? undefined : true))}
       />
@@ -118,7 +118,7 @@ export function List({ doc, file, wordOf }: Pick<Props, "doc" | "file" | "wordOf
               <span>{sentence(alert)}</span>
               <small>
                 <Dot state={word?.color ?? "none"} />
-                <span>{word?.words ?? "Asking the server"}</span>
+                <span>{word?.words ?? "Contacting server…"}</span>
               </small>
             </button>
             <Switch

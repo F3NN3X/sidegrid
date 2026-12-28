@@ -27,11 +27,11 @@ interface Box {
 
 const USUAL = "";
 const LONG = [
-  { value: USUAL, title: "As the widget has it" },
-  { value: "more", title: "Say how many more" },
-  { value: "turn", title: "Turn the pages" },
-  { value: "scroll", title: "Scroll with a finger" },
-  { value: "cut", title: "Leave out the rest" },
+  { value: USUAL, title: "Widget default" },
+  { value: "more", title: "Show remaining count" },
+  { value: "turn", title: "Paginate" },
+  { value: "scroll", title: "Swipe to scroll" },
+  { value: "cut", title: "Hide extra items" },
 ];
 
 /** What is on the card and what isn't, and what a long list does. */
@@ -46,7 +46,7 @@ export function Parts({ card, widget, setCard, box }: Props & { box: Box }) {
   const { parts, gone, hasList } = useRead(read);
   if (parts.length === 0 && gone.length === 0 && !hasList && overflow === undefined) return null;
   // One that isn't among them stays left out until the user takes it back.
-  const lost = gone.map((id) => ({ title: `${id} isn't there any more`, ids: [id], isShown: false }));
+  const lost = gone.map((id) => ({ title: `${id} unavailable`, ids: [id], isShown: false }));
   const show = (ids: readonly string[], isOn: boolean) =>
     setCard((now) => {
       const others = (now.hide ?? []).filter((one) => !ids.includes(one));
@@ -55,7 +55,7 @@ export function Parts({ card, widget, setCard, box }: Props & { box: Box }) {
   const all = [...parts, ...lost];
   const changed = all.filter(({ isShown }) => !isShown).length + (overflow === undefined ? 0 : 1);
   return (
-    <Fold id="card.parts" title="What is on it" changed={changed}>
+    <Fold id="card.parts" title="Content" changed={changed}>
       {all.length > 0 && (
         <div className={styles.parts}>
           {all.map(({ title, ids, isShown }) => (
@@ -66,7 +66,7 @@ export function Parts({ card, widget, setCard, box }: Props & { box: Box }) {
         </div>
       )}
       {(hasList || overflow !== undefined) && (
-        <Line isWide label="A long list">
+        <Line isWide label="Long lists">
           <Choice
             options={LONG}
             value={overflow ?? USUAL}
@@ -84,7 +84,7 @@ export function Parts({ card, widget, setCard, box }: Props & { box: Box }) {
 export function Values({ card, widget, setCard, box }: Props & { box: Box }) {
   const changed = Object.keys(card.values ?? {}).length;
   return (
-    <Fold id="card.values" title="Units, limits and names of values" changed={changed}>
+    <Fold id="card.values" title="Value units, limits and names" changed={changed}>
       <List {...{ card, widget, setCard, box }} />
     </Fold>
   );
@@ -98,7 +98,7 @@ function List({ card, widget, setCard, box }: Parameters<typeof Values>[0]) {
     [card, widget, width, height, names],
   );
   const all = useRead(read);
-  if (all.length === 0) return <small className={styles.none}>There is no number on it now.</small>;
+  if (all.length === 0) return <small className={styles.none}>No numbers to format.</small>;
   return (
     <Ordered
       label="Values on the card"

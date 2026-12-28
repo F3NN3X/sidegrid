@@ -319,8 +319,11 @@ fn install(
         note.kept = true;
         write_note(root, note).map_err(words)?;
     }
-    let _open =
-        open(note).map_err(|why| Some(format!("What was fetched isn't what was signed: {why}")))?;
+    let _open = open(note).map_err(|why| {
+        Some(format!(
+            "Update verification failed. Download the update again. Details: {why}"
+        ))
+    })?;
     let mut installer = Command::new(&note.installer);
     installer.args(["/P", "/UPDATE"]).stdin(Stdio::null());
     let ended = installer.status().map_err(words)?;

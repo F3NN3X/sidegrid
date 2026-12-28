@@ -23,8 +23,8 @@ import { RemoveQuestion } from "./remove-question.tsx";
 import { type Begun, signIn, ToDo, useToDo } from "./sign-in.tsx";
 
 /** What sealing does, and what it doesn't. */
-const KEPT = "Kept encrypted for your Windows user. Other programs you run could still open it.";
-const GONE = "The server doesn't answer.";
+const KEPT = "Encrypted for your Windows account. Other apps running as you may still read it.";
+const GONE = "Server not responding. Check that Sidegrid is running.";
 /** What is typed in it, among what isn't saved. */
 export const FORM = "connection";
 
@@ -69,15 +69,15 @@ function Certificate({ shown, before }: { shown: string; before?: string }) {
     <div className={styles.certificate}>
       <b>
         {before
-          ? "This server shows another certificate than the one you accepted."
-          : "This server shows a certificate that nobody vouches for."}
+          ? "This server's certificate has changed. Verify it before reconnecting."
+          : "Sidegrid can't verify this server's certificate."}
       </b>
       <p>
-        That is usual for a server at home. Its SHA-256 fingerprint is <code>{fingerprint(shown)}</code>
+        Server certificate fingerprint (SHA-256) <code>{fingerprint(shown)}</code>
       </p>
-      <p>Compare it with what the server itself says. If it isn't the same, somebody else may be answering.</p>
+      <p>Compare this fingerprint with the one on the server. If they differ, don't accept the certificate.</p>
       <Tick name="certificate" value={shown}>
-        It is the same. Accept this certificate, and no other.
+        Fingerprints match. Trust this certificate only.
       </Tick>
     </div>
   );
@@ -153,7 +153,7 @@ function Search({ now, onChoose }: { now?: string; onChoose: (place: Place) => v
       const { places } = answer.ok ? ((await answer.json()) as WirePlaces) : { places: [] };
       if (own !== last.current) return;
       if (why) return setSaid(why);
-      if (places.length === 0) setSaid("There is no place with this name.");
+      if (places.length === 0) setSaid("No matching location. Check the spelling.");
       setFound(places);
     } catch {
       if (own === last.current) setSaid(GONE);
@@ -168,7 +168,7 @@ function Search({ now, onChoose }: { now?: string; onChoose: (place: Place) => v
 
   return (
     <>
-      <Field label="Place" hint="The name is sent to Open-Meteo to find it.">
+      <Field label="Location" hint="Open-Meteo receives the location name to find matches.">
         <Text
           value={name}
           onChange={(event) => setName(event.target.value)}
@@ -364,10 +364,10 @@ export function ConnectionForm(props: {
         <Group>
           {toDo && <ToDo toDo={toDo} />}
           {props.note && <Note>{props.note}</Note>}
-          {doing === "trying" && <Note kind="status">Trying…</Note>}
+          {doing === "trying" && <Note kind="status">Testing…</Note>}
           {said && <Note kind="alert">{said}</Note>}
           {!busy && saved && saved.version !== version && (
-            <Note kind="alert">This was changed somewhere else in the meantime. Close it and open it again.</Note>
+            <Note kind="alert">Changed elsewhere. Close and reopen to see the latest version.</Note>
           )}
           <Buttons>
             {(!hasTokens || saved) && (
@@ -382,7 +382,7 @@ export function ConnectionForm(props: {
             )}
             {!hasTokens && !kind.decks && (
               <Button disabled={busy} onClick={(event) => attempt(event.currentTarget.form)}>
-                Try
+                Test
               </Button>
             )}
           </Buttons>

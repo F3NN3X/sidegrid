@@ -30,18 +30,18 @@ export function LaterFiles() {
   };
   return (
     <Dialog
-      title="A later Sidegrid saved these files"
+      title="A newer version of Sidegrid saved these files"
       onClose={close}
       foot={
         <>
           <Button onClick={close}>Close</Button>
           <Button kind="main" onClick={backups}>
-            Show the backups
+            View backups
           </Button>
         </>
       }
     >
-      <p>This version can't read them, so what is in them is missing here:</p>
+      <p>These files are hidden because this version can't read them.</p>
       <ul>
         {files.map(({ file, by }) => (
           <li key={file}>

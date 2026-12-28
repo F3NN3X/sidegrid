@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Alerts",
-  "about": "The alerts and Windows' notifications that are there now and those that were, the newest first. As a list, as an inbox with keys for errors and warnings, or only the newest.",
+  "about": "Current and past alerts and Windows notifications, newest first.",
   "icon": "bell",
   "size": {
     "min": {
@@ -29,7 +29,7 @@
     ]
   },
   "idle": "No alerts now",
-  "hint": "Windows' notifications show here when one of your alerts is for them",
+  "hint": "Create a Windows notification alert to see notifications here",
   "my": { "show": "all" },
   "rest": 120,
   "settings": [
@@ -45,15 +45,15 @@
         },
         {
           "value": "newest",
-          "title": "Only the newest"
+          "title": "Latest only"
         },
-        { "value": "inbox", "title": "Inbox, with keys for errors and warnings" }
+        { "value": "inbox", "title": "Inbox with error and warning filters" }
       ]
     },
     {
       "type": "switch",
       "id": "history",
-      "title": "Also those that are over",
+      "title": "Include past alerts",
       "default": true,
       "if": {
         "value": "set.view",
@@ -63,7 +63,7 @@
     {
       "type": "number",
       "id": "limit",
-      "title": "At most",
+      "title": "Maximum",
       "min": 1,
       "max": 50,
       "default": 50,
@@ -76,7 +76,7 @@
   "presets": [
     {
       "id": "newest",
-      "title": "Only the newest",
+      "title": "Latest only",
       "settings": {
         "view": "newest"
       }
@@ -108,7 +108,7 @@
         "repeat": "alerts",
         "sort": "-item.since",
         "grow": 1,
-        "empty": "Nothing now",
+        "empty": "No active alerts",
         "limit": "set.limit",
         "gap": 8,
         "as": {
@@ -224,7 +224,7 @@
           "repeat": "alerts",
           "sort": "-item.since",
           "grow": 1,
-          "empty": "Nothing now",
+          "empty": "No active alerts",
           "limit": 1,
           "overflow": "cut",
           "fill": true,
@@ -313,7 +313,7 @@
           },
           "sort": "-item.since",
           "grow": 1,
-          "empty": "Nothing now",
+          "empty": "No active alerts",
           "limit": "set.limit",
           "gap": 8,
           "as": {

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Now playing",
-  "about": "The track with its cover, how far it is, and keys for the music: a player for touch. Seven presets.",
+  "about": "Track details, cover art, playback progress and touch controls.",
   "icon": "music",
   "needs": "media.title",
   "idle": "Nothing is playing",
@@ -63,30 +63,30 @@
     {
       "type": "switch",
       "id": "track",
-      "title": "Track bar",
-      "hint": "How far the track is, and its times. A live stream has none by itself.",
+      "title": "Playback progress",
+      "hint": "Show the progress bar and times. Hidden for live streams.",
       "default": true
     },
     {
       "type": "choice",
       "id": "ground",
-      "title": "Behind it",
-      "hint": "As the preset: the cover, faint, for Over the cover, and nothing for the others.",
+      "title": "Background",
+      "hint": "Over the cover uses faded cover art. Other presets have no background.",
       "group": "Background",
       "default": "preset",
       "options": [
-        { "value": "preset", "title": "As the preset" },
+        { "value": "preset", "title": "Preset default" },
         { "value": "none", "title": "Nothing" },
-        { "value": "cover", "title": "The cover" },
-        { "value": "colors", "title": "The colours of the cover" },
-        { "value": "picture", "title": "A picture of your own" }
+        { "value": "cover", "title": "Cover art" },
+        { "value": "colors", "title": "Cover colours" },
+        { "value": "picture", "title": "Custom picture" }
       ]
     },
     {
       "type": "switch",
       "id": "behind",
-      "title": "Cover behind it",
-      "hint": "Of an earlier version. With The cover above you can blur it too.",
+      "title": "Cover background",
+      "hint": "Older setting. Select Cover art above for blur options.",
       "if": {
         "all": ["set.behind", { "value": "set.ground", "is": "preset" }, { "value": "set.look", "not": "cover" }]
       },
@@ -126,7 +126,7 @@
       "type": "number",
       "id": "covered",
       "title": "Covered",
-      "hint": "How much of it the card hides. It hides more by itself where the text couldn't be read.",
+      "hint": "Overlay strength. Increases automatically to keep text readable.",
       "if": { "value": "set.ground", "is": ["cover", "colors", "picture"] },
       "group": "Background",
       "min": 0,
@@ -137,8 +137,8 @@
     {
       "type": "number",
       "id": "strength",
-      "title": "Strength of its colours",
-      "hint": "0 is grey, and 100 is as it is.",
+      "title": "Colour intensity",
+      "hint": "0 is greyscale. 100 keeps the original colours.",
       "if": { "value": "set.ground", "is": ["cover", "colors", "picture"] },
       "group": "Background",
       "min": 0,
@@ -150,8 +150,8 @@
     {
       "type": "number",
       "id": "part",
-      "title": "Which part is seen",
-      "hint": "Where it is cut off: 0 is its top or its left, and 100 its bottom or its right.",
+      "title": "Crop position",
+      "hint": "0 aligns top or left. 100 aligns bottom or right.",
       "if": { "value": "set.ground", "is": ["cover", "picture"] },
       "group": "Background",
       "min": 0,
@@ -162,7 +162,7 @@
     {
       "type": "switch",
       "id": "drift",
-      "title": "Moves slowly",
+      "title": "Slow movement",
       "hint": "While music plays.",
       "if": { "value": "set.ground", "is": ["cover", "picture"] },
       "group": "Background",
@@ -173,7 +173,7 @@
       "id": "colors",
       "title": "Colours",
       "default": "none",
-      "options": [{ "value": "none", "title": "Of the theme" }, { "value": "media.tint", "title": "Of the cover" }]
+      "options": [{ "value": "none", "title": "Theme colours" }, { "value": "media.tint", "title": "Cover colours" }]
     },
     {
       "type": "choice",
@@ -192,7 +192,7 @@
     {
       "type": "choice",
       "id": "style",
-      "title": "Style of the sound",
+      "title": "Visualiser style",
       "if": {
         "any": [
           { "value": "set.look", "is": "sound" },
@@ -201,7 +201,7 @@
       },
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "bars", "title": "Bars" },
         { "value": "segments", "title": "Segments" },
         { "value": "dots", "title": "Dots" },
@@ -210,14 +210,14 @@
         { "value": "wave", "title": "Waves" },
         { "value": "radial", "title": "Round" },
         { "value": "blob", "title": "Blob" },
-        { "value": "scroll", "title": "The last seconds" }
+        { "value": "scroll", "title": "Recent audio" }
       ]
     },
     {
       "type": "choice",
       "id": "coloring",
-      "title": "Colours of the sound",
-      "hint": "Your own: under Look of the card give What stands out, Second line and Third line another colour.",
+      "title": "Visualiser colours",
+      "hint": "For custom colours, open Card appearance and change Accent, Second line and Third line.",
       "if": {
         "any": [
           { "value": "set.look", "is": "sound" },
@@ -226,12 +226,12 @@
       },
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "one", "title": "One colour" },
         { "value": "across", "title": "Gradient, left to right" },
-        { "value": "up", "title": "Gradient, from the foot up" },
+        { "value": "up", "title": "Gradient, bottom to top" },
         { "value": "round", "title": "Gradient, from the middle" },
-        { "value": "levels", "title": "By loudness: good, warning, wrong" },
+        { "value": "levels", "title": "By level · normal, warning, danger" },
         { "value": "ramp", "title": "By loudness: your three colours" },
         { "value": "thermal", "title": "By loudness: thermal" },
         { "value": "viridis", "title": "By loudness: viridis" },
@@ -244,7 +244,7 @@
     {
       "type": "switch",
       "id": "timeline",
-      "title": "Progress under the sound",
+      "title": "Progress below visualiser",
       "if": {
         "all": [
           "!set.timeline",
@@ -258,24 +258,24 @@
         ]
       },
       "default": true,
-      "hint": "Of an earlier version. Track bar takes the times away too."
+      "hint": "Older setting. Playback progress also controls the time labels."
     },
     { "type": "switch", "id": "times", "title": "Times", "if": "set.track", "default": true },
     {
       "type": "switch",
       "id": "left",
-      "title": "How long is left",
-      "hint": "In the place of how long the track is.",
+      "title": "Time remaining",
+      "hint": "Replaces total duration.",
       "if": { "all": ["set.track", "set.times"] },
       "default": false
     },
-    { "type": "switch", "id": "keys", "title": "Keys", "default": true },
-    { "type": "switch", "id": "player", "title": "Name of the player", "default": false },
-    { "type": "switch", "id": "beat", "title": "Small moving bars by the title", "default": false },
+    { "type": "switch", "id": "keys", "title": "Buttons", "default": true },
+    { "type": "switch", "id": "player", "title": "Player name", "default": false },
+    { "type": "switch", "id": "beat", "title": "Animated bars beside title", "default": false },
     {
       "type": "choice",
       "id": "ends",
-      "title": "Shape of the bars",
+      "title": "Bar shape",
       "if": {
         "all": [
           {
@@ -289,9 +289,9 @@
       },
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "square", "title": "Square" },
-        { "value": "round", "title": "Round where it grows" },
+        { "value": "round", "title": "Rounded tip" },
         { "value": "pill", "title": "Round at both ends" }
       ]
     },
@@ -324,7 +324,7 @@
       },
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "none", "title": "None" },
         { "value": "soft", "title": "Soft" },
         { "value": "strong", "title": "Strong" }
@@ -334,7 +334,7 @@
       "type": "choice",
       "id": "devices",
       "title": "Outputs",
-      "hint": "None chosen: the one that plays. At most four, one below the other.",
+      "hint": "Leave blank for the active output. Stack up to four outputs.",
       "many": true,
       "if": {
         "all": [
@@ -368,7 +368,7 @@
       "type": "number",
       "id": "bands",
       "title": "Bars",
-      "hint": "0: as many as there is room for.",
+      "hint": "0 fits as many as possible.",
       "step": 1,
       "if": {
         "all": [
@@ -388,7 +388,7 @@
     {
       "type": "switch",
       "id": "marks",
-      "title": "Marks where it was loudest",
+      "title": "Peak markers",
       "if": {
         "any": [
           { "value": "set.look", "is": "sound" },
@@ -415,7 +415,7 @@
     {
       "type": "switch",
       "id": "boost",
-      "title": "Make quiet sound larger",
+      "title": "Amplify quiet sounds",
       "if": {
         "any": [
           { "value": "set.look", "is": "sound" },
@@ -427,7 +427,7 @@
     {
       "type": "number",
       "id": "floor",
-      "title": "Bars from",
+      "title": "Bar minimum",
       "unit": "dB",
       "if": {
         "any": [
@@ -442,7 +442,7 @@
     {
       "type": "number",
       "id": "top",
-      "title": "Bars up to",
+      "title": "Bar maximum",
       "unit": "dB",
       "if": {
         "any": [
@@ -457,8 +457,8 @@
     {
       "type": "number",
       "id": "tilt",
-      "title": "Lift high pitches",
-      "hint": "dB for each octave. Music looks even with 3.",
+      "title": "Boost high frequencies",
+      "hint": "Gain per octave in dB. Try 3 for music.",
       "step": 0.5,
       "unit": "dB",
       "if": {
@@ -474,7 +474,7 @@
     {
       "type": "number",
       "id": "rise",
-      "title": "Time to rise",
+      "title": "Rise time",
       "step": 0.01,
       "unit": "s",
       "if": {
@@ -490,7 +490,7 @@
     {
       "type": "number",
       "id": "fall",
-      "title": "Time to fall",
+      "title": "Fall time",
       "step": 0.05,
       "unit": "s",
       "if": {
@@ -756,7 +756,7 @@
             "fill": true,
             "overflow": "cut",
             "gap": 6,
-            "empty": "That output isn't there now",
+            "empty": "Output unavailable",
             "drop": 3,
             "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
             "as": {
@@ -962,7 +962,7 @@
               "fill": true,
               "overflow": "cut",
               "gap": 6,
-              "empty": "That output isn't there now",
+              "empty": "Output unavailable",
               "drop": 3,
               "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
               "as": {
@@ -1173,7 +1173,7 @@
               "fill": true,
               "overflow": "cut",
               "gap": 6,
-              "empty": "That output isn't there now",
+              "empty": "Output unavailable",
               "drop": 3,
               "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
               "as": {
@@ -1354,7 +1354,7 @@
           "fill": true,
           "overflow": "cut",
           "gap": 6,
-          "empty": "That output isn't there now",
+          "empty": "Output unavailable",
           "drop": 4,
           "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
           "as": {
@@ -1522,7 +1522,7 @@
               "fill": true,
               "overflow": "cut",
               "gap": 6,
-              "empty": "That output isn't there now",
+              "empty": "Output unavailable",
               "drop": 3,
               "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
               "as": {
@@ -1751,7 +1751,7 @@
               "fill": true,
               "overflow": "cut",
               "gap": 6,
-              "empty": "That output isn't there now",
+              "empty": "Output unavailable",
               "drop": 3,
               "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
               "as": {
@@ -1943,7 +1943,7 @@
           "fill": true,
           "overflow": "cut",
           "gap": 6,
-          "empty": "That output isn't there now",
+          "empty": "Output unavailable",
           "drop": 4,
           "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
           "as": {
@@ -2126,7 +2126,7 @@
               "fill": true,
               "overflow": "cut",
               "gap": 6,
-              "empty": "That output isn't there now",
+              "empty": "Output unavailable",
               "drop": 3,
               "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
               "as": {
@@ -2345,7 +2345,7 @@
           "fill": true,
           "overflow": "cut",
           "gap": 6,
-          "empty": "That output isn't there now",
+          "empty": "Output unavailable",
           "drop": 3,
           "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
           "as": {
@@ -2519,7 +2519,7 @@
           "fill": true,
           "overflow": "cut",
           "gap": 6,
-          "empty": "That output isn't there now",
+          "empty": "Output unavailable",
           "drop": 3,
           "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
           "as": {
@@ -2799,7 +2799,7 @@
                   "fill": true,
                   "overflow": "cut",
                   "gap": 6,
-                  "empty": "That output isn't there now",
+                  "empty": "Output unavailable",
                   "drop": 3,
                   "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
                   "as": {
@@ -2924,7 +2924,7 @@
           "fill": true,
           "overflow": "cut",
           "gap": 6,
-          "empty": "That output isn't there now",
+          "empty": "Output unavailable",
           "grow": 1,
           "if": { "all": [{ "value": "set.look", "not": "wave" }, "set.devices", "!set.microphone"] },
           "as": {
@@ -3092,7 +3092,7 @@
           "fill": true,
           "overflow": "cut",
           "gap": 6,
-          "empty": "That output isn't there now",
+          "empty": "Output unavailable",
           "grow": 1,
           "if": { "all": [{ "value": "set.look", "not": "wave" }, "set.devices", "!set.microphone"] },
           "as": {
@@ -3297,7 +3297,7 @@
           "fill": true,
           "overflow": "cut",
           "gap": 6,
-          "empty": "That output isn't there now",
+          "empty": "Output unavailable",
           "drop": 3,
           "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
           "as": {
@@ -3456,7 +3456,7 @@
               "fill": true,
               "overflow": "cut",
               "gap": 6,
-              "empty": "That output isn't there now",
+              "empty": "Output unavailable",
               "grow": 1,
               "if": { "all": [{ "value": "set.look", "not": "wave" }, "set.devices", "!set.microphone"] },
               "as": {
@@ -3634,7 +3634,7 @@
           "fill": true,
           "overflow": "cut",
           "gap": 6,
-          "empty": "That output isn't there now",
+          "empty": "Output unavailable",
           "drop": 4,
           "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
           "as": {

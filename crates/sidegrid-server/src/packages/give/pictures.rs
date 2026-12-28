@@ -52,11 +52,11 @@ impl<'a> Pictures<'a> {
         })?;
         let (ending, bytes) = bare(&bytes)?;
         if bytes.len() as u64 > LARGEST_IN_PACKAGE {
-            return Err("It is larger than 20 MB, and no file in a package can be.".into());
+            return Err("Exceeds the 20 MB limit per package file.".into());
         }
         let all: usize = self.files.values().map(Vec::len).sum();
         if self.had + all + bytes.len() > MOST {
-            return Err("With it the file would be larger than one can be.".into());
+            return Err("Would exceed the package size limit.".into());
         }
         Ok((ending, bytes))
     }

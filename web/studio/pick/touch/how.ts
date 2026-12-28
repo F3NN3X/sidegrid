@@ -26,23 +26,23 @@ export function howOf(
   if (isReplaced(panel, now.touchscreens))
     return {
       state: "bad",
-      short: "Another touchscreen is there",
+      short: "Different touchscreen detected",
       words: "Another touchscreen is plugged in where the one of this display was. Set up touch again.",
     };
   if (isStopped(kept(`touch.${id}`), panel))
-    return { state: "warn", short: "Touch isn't set up to the end", words: "The set-up isn't finished." };
+    return { state: "warn", short: "Touch setup incomplete", words: "Finish touch setup." };
   const its = now.touchscreens.find((one) => one.port === panel.port);
   const read = now.displays.find((one) => one.id === id);
   const said = (state: "missing" | "wrong" | "connected") =>
     howIs({ ...read, state }, (since, isToday) => when(since, isToday ? "time" : "moment")) as string;
   if (!its) return { state: "bad", short: "Touchscreen not found", words: said("missing") };
-  const driver = { state: "warn", short: "Touch needs its driver" } as const;
+  const driver = { state: "warn", short: "Driver required" } as const;
   if (its.part)
     return {
       ...driver,
-      words: "Only a part of the touchscreen has the driver WinUSB, so Sidegrid can't read it.",
+      words: "Incomplete WinUSB setup. Check the selected USB device.",
     };
-  if (!its.ready) return { ...driver, words: "Windows has the touchscreen, so Sidegrid can't read it." };
+  if (!its.ready) return { ...driver, words: "Windows manages this touchscreen. Sidegrid can't read it directly." };
   if (!read)
     return {
       state: "none",

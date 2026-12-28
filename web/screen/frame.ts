@@ -12,12 +12,12 @@ export function frameOf(address: string, listed: string[], here: URL | Location)
   try {
     url = new URL(address);
   } catch {
-    return { why: "This isn't a web address. It starts with https://." };
+    return { why: "Enter a valid URL starting with https://." };
   }
-  if (url.username || url.password) return { why: "The address has a name in front of an @." };
+  if (url.username || url.password) return { why: "Remove the username and password from the URL." };
   if (url.host === here.host) return { why: "Sidegrid doesn't show its own pages here." };
   if (listed.includes(url.origin)) return { src: url.href };
   if (url.protocol !== "https:" || isOwn(url.hostname))
-    return { why: "Only pages over https are shown, and those that settings.json lists." };
+    return { why: "Use HTTPS or allow the local address in Settings › Network." };
   return { src: url.href };
 }

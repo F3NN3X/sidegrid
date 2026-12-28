@@ -52,7 +52,7 @@ export function KeyFields({ item, setOne }: { item: RailKey; setOne: SetOne<Rail
         <Draft
           value={title}
           maxLength={LONGEST}
-          wrong={(typed) => (typed.trim() ? undefined : "A key has a name. It can be left off the rail.")}
+          wrong={(typed) => (typed.trim() ? undefined : "Enter a name. You can hide it on the rail.")}
           onValue={(next) => setOne((now) => ({ ...now, title: next }), { as: "name", isTyped: true })}
         />
       </Line>
@@ -73,7 +73,7 @@ export function KeyFields({ item, setOne }: { item: RailKey; setOne: SetOne<Rail
         />
       </Line>
       <Line
-        label="Half as wide"
+        label="Half width"
         hint={
           half && "Two of them stand side by side. On a rail narrower than about 100 px they stand under each other."
         }
@@ -83,12 +83,12 @@ export function KeyFields({ item, setOne }: { item: RailKey; setOne: SetOne<Rail
           onChange={({ target }) => setOne((now) => put(now, "half", target.checked || undefined))}
         />
       </Line>
-      <Does item={item} on="tap" label="When tapped" setOne={setOne} />
-      <Does item={item} on="hold" label="When held" none="Nothing more." setOne={setOne} />
-      <Line isTall label="A mark while">
+      <Does item={item} on="tap" label="On tap" setOne={setOne} />
+      <Does item={item} on="hold" label="On hold" none="Nothing more." setOne={setOne} />
+      <Line isTall label="Show badge when">
         <ConditionChooser
           value={badge}
-          none="It has no mark."
+          none="No badge."
           onChange={(change, how) =>
             setOne(
               (now) => {

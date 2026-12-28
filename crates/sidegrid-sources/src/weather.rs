@@ -88,7 +88,8 @@ pub async fn find_places(name: &str, language: &str) -> Result<Vec<Value>, Strin
     else {
         return Ok(vec![]);
     };
-    let v: Value = serde_json::from_slice(&got.body).map_err(|_| "Unreadable place list.")?;
+    let v: Value = serde_json::from_slice(&got.body)
+        .map_err(|_| "Can't read location results. Search again.")?;
     Ok(v["results"]
         .as_array()
         .into_iter()
@@ -130,8 +131,8 @@ struct Cached {
 }
 
 const NO_PLACE: &str = "Search for the place again, and choose it from the list.";
-const BUSY: &str = "Too much was asked of the weather services. It goes on by itself later.";
-const UNREADABLE: &str = "The weather service answers with something that can't be read.";
+const BUSY: &str = "Weather request limit reached. Retrying later.";
+const UNREADABLE: &str = "Invalid weather response. Try again later.";
 
 /// Asks once for a place that isn't saved.
 pub(crate) async fn attempt(connection: &Connection) -> Result<(), String> {
@@ -311,7 +312,7 @@ impl Cached {
                 note: self
                     .suns_missing()
                     .any(|(on, _)| self.sun_waits.get(&on).is_some_and(|w| w.1))
-                    .then(|| "The times of the sun could not be fetched.".into()),
+                    .then(|| "Sunrise and sunset times unavailable. Try again later.".into()),
             }
         }
     }

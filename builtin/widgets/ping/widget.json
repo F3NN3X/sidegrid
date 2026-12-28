@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Ping",
-  "about": "How long a host takes to answer, such as your router or a website, and how many tries are lost.",
+  "about": "Response times and missed replies for a host such as a router or website.",
   "icon": "globe",
   "size": { "min": { "width": 160, "height": 90 }, "usual": { "width": 380, "height": 270 } },
   "source": "ping",
@@ -42,7 +42,7 @@
         ],
         "gap": 12,
         "id": "more",
-        "optional": "Average, jitter and lost",
+        "optional": "Average, jitter and loss",
         "drop": 1
       },
       { "trend": "this.ms", "grow": 1, "id": "graph", "optional": "Graph", "drop": 4 }

@@ -91,8 +91,8 @@ export function Starts({ starts, widgets, known, width, height, legend = "Start 
           <span className={styles.picture}>
             <Icon name="plus" />
           </span>
-          <b>Empty</b>
-          <small>A page to put your own widgets on.</small>
+          <b>Blank</b>
+          <small>Start with an empty page and add widgets.</small>
         </label>
         {sorted.map((one) => (
           <Tile

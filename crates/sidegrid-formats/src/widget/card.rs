@@ -100,7 +100,7 @@ pub(crate) fn card(
         check.sink.warning(
             Rule::Meaning,
             &join(at, "overflow"),
-            "the widget shows no list, so there is nothing to overflow",
+            "overflow requires a list",
             "remove \"overflow\"",
         );
     }
@@ -110,7 +110,7 @@ pub(crate) fn card(
         check.sink.warning(
             Rule::Meaning,
             &join(at, "backdrop"),
-            "the widget has no picture of its own, so there is nothing to cover",
+            "cover requires a widget image",
             "add \"picture\", or remove \"backdrop\"",
         );
     }
@@ -185,7 +185,7 @@ impl Check<'_> {
             self.sink.error(
                 Rule::Meaning,
                 &join(at, key),
-                "a ready-made screen names no connection: the app asks when it is added",
+                "omit the connection name. Sidegrid asks for it when adding the template",
                 format!("remove \"{key}\", or write \"connections\": \"all\""),
             );
         }

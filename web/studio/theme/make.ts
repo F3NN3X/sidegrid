@@ -6,7 +6,7 @@ import { countOf } from "./changes.ts";
 import { idFor } from "./choice.ts";
 
 const MINE = "mine/";
-const GONE = "Sidegrid doesn't answer now. Try again in a moment.";
+const GONE = "Sidegrid isn't responding. Try again in a moment.";
 
 /** What was made, by the name a screen has for it. Or why it wasn't. `lacks`: it is there, but not all of it. */
 export type Made = { name: string; lacks?: string } | { why: string };

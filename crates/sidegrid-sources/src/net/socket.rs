@@ -35,7 +35,7 @@ pub struct Closed;
 impl Net {
     pub async fn socket(&self, url: &Url) -> Result<Socket, Fail> {
         if url.scheme() != "wss" {
-            return Err(Fail::Refused("a service is reached only by https"));
+            return Err(Fail::Refused("HTTPS required for this service"));
         }
         let opened = timeout(OPENING, self.open(url)).await;
         opened.unwrap_or_else(|_| Err(Fail::Error("it did not answer in time".into())))

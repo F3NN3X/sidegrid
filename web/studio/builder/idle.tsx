@@ -33,11 +33,11 @@ export function Nothing({ work: { widget, change }, onShow }: Props) {
     </Line>
   );
   return (
-    <Group title="When there is nothing">
-      <Line label="It waits until" isTall>
+    <Group title="Empty state">
+      <Line label="Wait for" isTall>
         <ConditionChooser
           value={needs}
-          none="It waits for nothing, and always shows its parts."
+          none="Always show widget parts."
           onChange={(to, how) =>
             change((now) => {
               const next = to(now.needs);
@@ -51,9 +51,9 @@ export function Nothing({ work: { widget, change }, onShow }: Props) {
       </Line>
       {(needs || idle || hint) && (
         <>
-          {say("idle", "What it says until then", "While you are in this field, the sizes show it.")}
-          {say("hint", "What to do about it", "A smaller line under it. It can be empty.")}
-          {!needs && <small className={styles.about}>It is only said once the widget waits for something.</small>}
+          {say("idle", "Waiting message", "Focus this field to preview the message at each size.")}
+          {say("hint", "Suggested action", "Optional text below the message.")}
+          {!needs && <small className={styles.about}>Only shown while waiting for data.</small>}
         </>
       )}
     </Group>

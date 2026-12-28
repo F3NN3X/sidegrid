@@ -2,11 +2,11 @@
   "format": 1,
   "title": "Frame rate",
   "icon": "game",
-  "about": "How many frames a second the game makes, with its lows, the time of a frame and a graph. As figures or as a gauge.",
+  "about": "Game frame rate, lows, frame times and history.",
   "size": { "min": { "width": 140, "height": 80 }, "usual": { "width": 360, "height": 220 } },
   "needs": { "any": ["game.running", { "value": "game.running", "is": false }] },
   "idle": "No frame rate to show",
-  "hint": "Needs a program that reads the sensors: Rust Panel or InfoPanel 2",
+  "hint": "Start Rust Panel or connect InfoPanel 2 for sensor readings",
   "settings": [
     {
       "type": "choice",
@@ -33,7 +33,7 @@
     {
       "type": "number",
       "id": "minutes",
-      "title": "Minutes in the graph",
+      "title": "Graph duration (minutes)",
       "min": 1,
       "max": 30,
       "default": 1,
@@ -42,8 +42,8 @@
     {
       "type": "number",
       "id": "line",
-      "title": "A line in the graph at",
-      "hint": "Such as what your display can show. 0 is no line.",
+      "title": "Reference line",
+      "hint": "Enter a target frame rate. Use 0 to hide the line.",
       "min": 0,
       "max": 1000,
       "default": 0,
@@ -63,12 +63,12 @@
       "default": [],
       "options": [
         { "value": "rates", "title": "Average, lowest and highest" },
-        { "value": "latency", "title": "Time until it is on the display" },
+        { "value": "latency", "title": "Display latency" },
         { "value": "api", "title": "Graphics interface" },
         { "value": "resolution", "title": "Resolution" },
         { "value": "hz", "title": "Refresh rate" }
       ],
-      "hint": "Where there is room for it."
+      "hint": "When space allows."
     }
   ],
   "presets": [
@@ -76,7 +76,7 @@
     { "id": "gauge-graph", "title": "Gauge with a graph", "settings": { "view": "gauge", "graph": true } },
     {
       "id": "facts",
-      "title": "With all about the game",
+      "title": "Game details",
       "settings": { "also": ["rates", "latency", "api", "resolution", "hz"] }
     }
   ],
@@ -129,7 +129,7 @@
                   },
                   {
                     "stat": "game.latency",
-                    "label": "To the display",
+                    "label": "Latency",
                     "if": {
                       "all": [{ "value": "set.also", "has": "latency" }, { "value": "game.latency", "above": -1 }]
                     },
@@ -156,7 +156,7 @@
               },
               {
                 "stat": "game.fps.min",
-                "label": "Lowest",
+                "label": "Minimum",
                 "over": true,
                 "size": "S",
                 "grow": 1,
@@ -164,7 +164,7 @@
               },
               {
                 "stat": "game.fps.max",
-                "label": "Highest",
+                "label": "Maximum",
                 "over": true,
                 "size": "S",
                 "grow": 1,
@@ -385,7 +385,7 @@
                     },
                     {
                       "stat": "game.latency",
-                      "label": "To the display",
+                      "label": "Latency",
                       "if": {
                         "all": [{ "value": "set.also", "has": "latency" }, { "value": "game.latency", "above": -1 }]
                       },
@@ -422,7 +422,7 @@
                 },
                 {
                   "stat": "game.fps.min",
-                  "label": "Lowest",
+                  "label": "Minimum",
                   "over": true,
                   "size": "S",
                   "grow": 1,
@@ -430,7 +430,7 @@
                 },
                 {
                   "stat": "game.fps.max",
-                  "label": "Highest",
+                  "label": "Maximum",
                   "over": true,
                   "size": "S",
                   "grow": 1,

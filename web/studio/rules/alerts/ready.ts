@@ -51,9 +51,9 @@ export const READY: readonly Ready[] = [
   },
   {
     id: "fps",
-    title: "Few pictures a second",
+    title: "Low frame rate",
     make: always({
-      title: "Few pictures a second",
+      title: "Low frame rate",
       severity: "info",
       when: { all: ["game.running", { value: "game.fps", below: 30 }] },
       for: 5,
@@ -65,9 +65,9 @@ export const READY: readonly Ready[] = [
   },
   {
     id: "network",
-    title: "The network is gone",
+    title: "Network disconnected",
     make: always({
-      title: "The network is gone",
+      title: "Network disconnected",
       severity: "warning",
       when: { value: "ping.state", is: ["no-answer", "no-network"] },
       for: 20,
@@ -76,9 +76,9 @@ export const READY: readonly Ready[] = [
   },
   {
     id: "agents",
-    title: "A coding agent waits",
+    title: "Coding agent waiting",
     make: always({
-      title: "A coding agent waits",
+      title: "Coding agent waiting",
       severity: "info",
       when: { value: "agents.waiting", above: 0 },
       text: "Waiting for an answer: {alert.value}",

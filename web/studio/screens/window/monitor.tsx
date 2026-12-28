@@ -91,25 +91,25 @@ export function OnMonitor({ file, own, onClose, onDone }: Props) {
   };
   return (
     <Dialog
-      title="On a monitor of this PC"
-      help="displays/on-a-monitor-of-this-pc"
+      title="Monitor on this PC"
+      help="displays/monitor-on-this-pc"
       onClose={onClose}
       foot={
         <>
-          {inApp && <Button onClick={() => call("number_monitors")}>Show the numbers</Button>}
+          {inApp && <Button onClick={() => call("number_monitors")}>Identify monitors</Button>}
           <Button onClick={onClose}>Cancel</Button>
           <Button ref={opens} kind="main" type="submit" form={form} disabled={isBusy || !monitor || isTaken || !!none}>
             {doing?.takes === false
               ? "One moment…"
               : (theirs || isUnknown) && !isTaken
-                ? "Open it there anyway"
-                : "Open it there"}
+                ? "Open anyway"
+                : "Open on monitor"}
           </Button>
         </>
       }
     >
       <p className={styles.lead}>
-        Sidegrid opens a window that fills the monitor. It is there again after a restart, and when the monitor was off.
+        Sidegrid reopens this full-screen window after a restart or when the monitor reconnects.
       </p>
       <form
         id={form}
@@ -120,7 +120,7 @@ export function OnMonitor({ file, own, onClose, onDone }: Props) {
         }}
       >
         {!monitors && <Waiting />}
-        {monitors?.length === 0 && <Note>Windows knows of no monitor that is on.</Note>}
+        {monitors?.length === 0 && <Note>No active monitors detected. Check the power and cable.</Note>}
         {monitors && monitors.length > 0 && (
           <Sizes
             legend="Which monitor"

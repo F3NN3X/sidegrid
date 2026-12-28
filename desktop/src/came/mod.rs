@@ -21,7 +21,8 @@ use std::process::Command;
 use std::time::Duration;
 use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
 
-const STILL_OPEN: &str = "Sidegrid Preview is still open, or saves something. Close it from its icon by the clock, and then try again.";
+const STILL_OPEN: &str =
+    "Sidegrid Preview is running or saving. Quit it from the system tray, then retry.";
 
 /// Only the real one that the installer put here, on its own folder: one that somebody built never comes near what is on this PC.
 fn is_at_home() -> bool {
@@ -70,8 +71,8 @@ fn open_again() {
 }
 
 fn bring(from: &Path, root: &Path) -> Result<(), String> {
-    let head = "Bringing over what you made in Sidegrid Preview";
-    let text = "Your screens, settings and backups are copied. Sidegrid Preview keeps its own.";
+    let head = "Importing data from Sidegrid Preview";
+    let text = "Copying screens, settings and backups. Originals stay in Sidegrid Preview.";
     ask::while_busy(head, text, |shown| {
         if !quit::is_over(from) {
             return Err(STILL_OPEN.to_string());
@@ -105,14 +106,14 @@ fn percent(step: Step) -> u64 {
 
 fn words(why: &Why) -> String {
     match why {
-        Why::Ended => "You stopped it.".to_string(),
-        Why::Full(None) => "The disk is full.".to_string(),
+        Why::Ended => "Import cancelled.".to_string(),
+        Why::Full(None) => "Free disk space and try again.".to_string(),
         Why::Full(Some(less)) => {
             let less = less.div_ceil(1024 * 1024);
-            format!("The disk is too full: it needs {less} MB more.")
+            format!("Free at least {less} MB and retry.")
         }
         Why::Cannot(file, e) if disk::passing(e) => format!(
-            "Another program holds {}, or doesn't let it be read.",
+            "Close any app using {} and check read permissions.",
             file.display()
         ),
         Why::Cannot(file, e) => format!("{} can't be copied: {e}.", file.display()),
@@ -209,7 +210,7 @@ pub fn about_port(root: &Path, fault: Fault) -> Fault {
 fn is_the_previews(port: u16) -> Fault {
     let name = PREVIEW.name;
     let say = format!(
-        "{name} is open and has port {port}. Close it from its icon by the clock, and Sidegrid goes on by itself. What you had there was copied at the first start, so you can also uninstall it: leave its box for the application data empty."
+        "{name} is running and uses port {port}. Quit it from its icon in the system tray, and Sidegrid continues automatically. Your data was copied at the first start, so you can also uninstall it. Leave the option to delete application data unselected."
     );
     Fault::new(Kind::Port, say)
 }

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Stream Deck",
-  "about": "The keys of your Stream Deck, to press from the screen, page by page.",
+  "about": "Use your Stream Deck keys and switch deck pages from this screen.",
   "icon": "scene",
   "size": {
     "min": {
@@ -35,14 +35,14 @@
       "id": "pages",
       "title": "Pages",
       "default": true,
-      "hint": "With keys to the next one. Only shows when the deck has more than one."
+      "hint": "Show navigation controls for decks with multiple pages."
     },
     {
       "type": "switch",
       "id": "swipe",
       "title": "Swipe to change page",
       "default": true,
-      "hint": "Off, a swipe over it turns the display's page."
+      "hint": "When off, swipes change the display page."
     },
     {
       "type": "choice",
@@ -51,7 +51,7 @@
       "group": "Keys",
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "none", "title": "None" },
         { "value": "thin", "title": "Thin" },
         { "value": "thick", "title": "Thick" }
@@ -60,7 +60,7 @@
     {
       "type": "number",
       "id": "space",
-      "title": "Space between keys",
+      "title": "Key spacing",
       "group": "Keys",
       "default": 8,
       "min": 0,
@@ -74,11 +74,11 @@
       "group": "Keys",
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": 0, "title": "Square" },
-        { "value": 8, "title": "Slightly round" },
-        { "value": 16, "title": "Round" },
-        { "value": "pill", "title": "As round as possible" }
+        { "value": 8, "title": "Slightly rounded" },
+        { "value": 16, "title": "Rounded" },
+        { "value": "pill", "title": "Fully rounded" }
       ]
     },
     {
@@ -88,11 +88,11 @@
       "group": "Keys",
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "soft", "title": "Soft" },
         { "value": "strong", "title": "Strong" }
       ],
-      "hint": "A shine over each key and its picture."
+      "hint": "Adds a shine over each key and its image."
     },
     {
       "type": "choice",
@@ -101,7 +101,7 @@
       "group": "Keys",
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "dip", "title": "The key shrinks" },
         { "value": "glow", "title": "The key lights up" },
         { "value": "none", "title": "Nothing" }
@@ -211,7 +211,7 @@
       {
         "col": [
           {
-            "text": "This deck is not there now",
+            "text": "Deck unavailable",
             "lines": 3,
             "align": "center"
           }
@@ -249,7 +249,7 @@
       {
         "col": [
           {
-            "text": "Waiting for its keys",
+            "text": "Waiting for keys",
             "lines": 3,
             "align": "center"
           }

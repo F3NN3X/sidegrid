@@ -37,7 +37,7 @@ export function Connection({ edit, card, widget, setCard }: Props) {
   if (!widget?.several && connections === undefined) {
     // Without one said, a source of Sidegrid's own shows its first. A plugin's has to be said.
     const options = all.map(({ id, name }) => ({ value: id, title: name }));
-    if (!isOfPlugin) options.unshift({ value: "", title: "The first one" });
+    if (!isOfPlugin) options.unshift({ value: "", title: "First available" });
     return (
       <Line isWide label="Connection">
         <Choice
@@ -64,21 +64,22 @@ export function Connection({ edit, card, widget, setCard }: Props) {
     <Line label="Connections" isTall>
       <div className={styles.parts}>
         <Tick checked={connections === "all"} onChange={({ target }) => setAll(target.checked)}>
-          All, later ones too
+          All, including future widgets
         </Tick>
-        {[...all, ...gone.map((id) => ({ id, name: isEditor ? id : `${id} isn't there any more` }))].map(
-          ({ id, name }) => (
-            <Tick
-              key={id}
-              checked={chosen.includes(id)}
-              // One of them has to stay.
-              disabled={chosen.length === 1 && chosen[0] === id}
-              onChange={({ target }) => tick(id, target.checked)}
-            >
-              {name}
-            </Tick>
-          ),
-        )}
+        {[
+          ...all,
+          ...gone.map((id) => ({ id, name: isEditor ? id : `${id} unavailable. Choose another connection.` })),
+        ].map(({ id, name }) => (
+          <Tick
+            key={id}
+            checked={chosen.includes(id)}
+            // One of them has to stay.
+            disabled={chosen.length === 1 && chosen[0] === id}
+            onChange={({ target }) => tick(id, target.checked)}
+          >
+            {name}
+          </Tick>
+        ))}
       </div>
     </Line>
   );

@@ -69,7 +69,7 @@ impl Statement {
         let signed = serde_json::to_string(&own).map_err(|e| damaged(&e.to_string()))?;
         keys.check(what, LABEL, signed.as_bytes(), &minisign)?;
         if own.kind != "package" {
-            return Err(damaged("it is about something else than a package"));
+            return Err(damaged("expected a package record"));
         }
         if (own.package_id.as_str(), own.version.as_str()) != (about.id, about.version) {
             return Err(Wrong::Package {

@@ -166,9 +166,9 @@ fn displays(shared: &Shared) -> Vec<String> {
         let screen = told.as_ref().and_then(|told| told.screen.as_ref());
         let shows = screen.map_or_else(|| "no screen".into(), |s| shape(&s.shown.screen));
         let paired = if display["key"].is_string() {
-            "let in"
+            "paired"
         } else {
-            "not let in"
+            "not paired"
         };
         let on = shared.values.connections.of(id);
         format!("  {shows}, {paired}, connected: {on}")
@@ -226,15 +226,15 @@ fn made(shared: &Shared) -> String {
             env!("CARGO_PKG_VERSION"),
             shared.started
         ),
-        format!("At the usual port: {}", yes(spot.port == PORT)),
+        format!("Default port: {}", yes(spot.port == PORT)),
         format!("Other devices can connect: {}", yes(spot.others)),
         format!("Data folder: {data}"),
         format!("Put aside, as it couldn't be used: {}", aside(store)),
         format!("Notes to the user: {}", store.notes().len()),
         format!("More in the log: {}", yes(is_debug)),
-        format!("Own screens: {}", count(store, Kind::Screens)),
-        format!("Own widgets: {}", count(store, Kind::Widgets)),
-        format!("Own themes: {}", count(store, Kind::Themes)),
+        format!("Custom screens: {}", count(store, Kind::Screens)),
+        format!("Custom widgets: {}", count(store, Kind::Widgets)),
+        format!("Custom themes: {}", count(store, Kind::Themes)),
         format!("Packages: {packages}"),
     ];
     let mut list = |title: &str, lines: Vec<String>| {

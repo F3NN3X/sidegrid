@@ -40,7 +40,7 @@ const drop = (p, name, bytes, event = "drop") =>
     [name, Buffer.from(bytes).toString("base64"), event],
   );
 const at = "screens";
-const until = text("Workshop");
+const until = text("Your screens");
 
 const touched = screen("Touched", [
   card("clock", [0, 0, 6, 6], { tap: { do: "pkg.acme.nas.main.restart", with: { box: "one" } } }),
@@ -87,10 +87,10 @@ export const states = [
       await p.getByRole("button", { name: /^Clock, / }).click();
       const details = p.getByRole("complementary", { name: "Details" });
       await details.locator("summary", { hasText: "Tap, hold and swipe" }).click();
-      await details.getByRole("list", { name: "When tapped" }).getByRole("button").first().click();
+      await details.getByRole("list", { name: "On tap" }).getByRole("button").first().click();
     },
     open: async (p) => {
-      await button(p, "Install it in the Marketplace").scrollIntoViewIfNeeded();
+      await button(p, "Install in Marketplace").scrollIntoViewIfNeeded();
     },
   },
   { name: "menu", at: "edit/workshop/main", files: { "screens/workshop": given }, until: drawn, open: file() },
@@ -142,7 +142,7 @@ export const states = [
     act: async (p) => {
       await file("Export this screen…")(p);
       await p.getByRole("alert").waitFor();
-      await text("What is wrong")(p).click();
+      await text("Problem details")(p).click();
     },
   },
   { name: "held-over", at, until, act: (p) => drop(p, "desk.sidegrid", "", "dragover") },
@@ -196,7 +196,7 @@ export const states = [
       };
       await drop(p, "broken.json", JSON.stringify(wrong));
       await p.getByRole("alert").waitFor();
-      await text("What is wrong")(p).click();
+      await text("Problem details")(p).click();
     },
   },
   {
@@ -207,7 +207,7 @@ export const states = [
       const widget = { format: 1, title: "Drawn", icon: "cpu", script: "view.js", reads: ["cpu.load"] };
       await drop(p, "widget.json", JSON.stringify(widget));
       await p.getByRole("alert").waitFor();
-      await text("What is wrong")(p).click();
+      await text("Problem details")(p).click();
     },
   },
   {

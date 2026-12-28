@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Ping",
-  "about": "How long hosts of your choice take to answer, such as your router, a server or a website.",
+  "about": "Measure response times for a router, server or website.",
   "keep": 150,
   "places": {
     "title": "Host to ping",
@@ -17,7 +17,7 @@
         "type": "number",
         "id": "port",
         "title": "Port",
-        "hint": "One that it answers on: 443 for a website, 445 for a shared folder.",
+        "hint": "Enter an open port, such as 443 for a website or 445 for a shared folder.",
         "default": 443,
         "min": 1,
         "max": 65535
@@ -25,7 +25,7 @@
       {
         "type": "number",
         "id": "every",
-        "title": "Seconds between two tries",
+        "title": "Check interval (seconds)",
         "default": 5,
         "min": 2,
         "max": 60,
@@ -39,7 +39,7 @@
       "type": "text"
     },
     "ping.ms": {
-      "label": "Time to answer",
+      "label": "Response time",
       "short": "Ping",
       "icon": "network",
       "unit": "ms",
@@ -53,7 +53,7 @@
       "history": true
     },
     "ping.mean": {
-      "label": "Time to answer, average of the last tries",
+      "label": "Recent average response time",
       "short": "Ping",
       "icon": "network",
       "unit": "ms",
@@ -70,15 +70,15 @@
       "format": "1"
     },
     "ping.lost": {
-      "label": "Tries without an answer",
-      "short": "Lost tries",
+      "label": "Unanswered requests",
+      "short": "Lost requests",
       "icon": "network",
       "unit": "%",
       "min": 0,
       "max": 100
     },
     "ping.state": {
-      "label": "Whether the host answers",
+      "label": "Host reachable",
       "short": "Network",
       "icon": "network",
       "type": "word",
@@ -91,7 +91,7 @@
       },
       "map": {
         "waiting": "Trying",
-        "ok": "Answers",
+        "ok": "Responding",
         "no-answer": "Doesn't answer",
         "not-found": "Name not found",
         "no-network": "This PC has no network"

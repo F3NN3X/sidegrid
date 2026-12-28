@@ -34,7 +34,7 @@ pub(super) fn files(kind: Kind, id: &str) -> Vec<(String, String)> {
     let (publisher, name) = id.split_once('.').unwrap_or(("", id));
     let title = title(id);
     let about = match kind {
-        Kind::Plugin => "Brings values from a service of its own.",
+        Kind::Plugin => "Provides data from a separate service.",
         Kind::Widget => "One widget.",
         Kind::Theme => "One theme.",
         Kind::Screen => "One screen.",

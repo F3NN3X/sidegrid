@@ -171,7 +171,9 @@ export class Drag implements Touched {
     if (this.#isOver) return;
     if (!went.isDone) {
       this.#isSent = true;
-      this.#marks.show("failed", { say: went.why ?? (went.asks ? "This can't be dragged." : "This wasn't done.") });
+      this.#marks.show("failed", {
+        say: went.why ?? (went.asks ? "This can't be dragged." : "Action failed. Check the connection."),
+      });
       if (this.#mine !== undefined) this.#settle();
     } else if (isLast) {
       this.#isSent = true;

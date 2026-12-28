@@ -1,12 +1,12 @@
 {
   "format": 1,
   "title": "System",
-  "about": "Processor, graphics card, memory, drives and network in one card: those you choose, in your order.",
+  "about": "Choose CPU, GPU, memory, drive and network readings for one card and set their order.",
   "icon": "cpu",
   "size": { "min": { "width": 220, "height": 130 }, "usual": { "width": 900, "height": 300 } },
   "needs": { "any": ["cpus", "gpus", "mem.total", "drives", "net.adapters"] },
-  "idle": "No readings of this PC",
-  "hint": "Needs a program that reads the sensors: Rust Panel or InfoPanel 2",
+  "idle": "No PC readings",
+  "hint": "Start Rust Panel or connect InfoPanel 2 for sensor readings",
   "settings": [
     {
       "type": "choice",
@@ -33,13 +33,13 @@
         { "value": "Network", "title": "Network" }
       ],
       "many": true,
-      "hint": "They stand in the order you choose them."
+      "hint": "Shown in selection order."
     },
     {
       "type": "choice",
       "id": "cpu",
       "title": "Processor",
-      "hint": "Auto is the one that does the work.",
+      "hint": "Auto uses the processor chosen under Data sources, or the first one.",
       "from": "cpus",
       "auto": "cpu.id",
       "default": "auto"
@@ -48,7 +48,7 @@
       "type": "choice",
       "id": "gpu",
       "title": "Graphics card",
-      "hint": "Auto is the one that does the work.",
+      "hint": "Auto selects the busiest graphics card.",
       "from": "gpus",
       "auto": "gpu.id",
       "default": "auto"
@@ -56,8 +56,8 @@
     {
       "type": "switch",
       "id": "more",
-      "title": "More of the graphics card",
-      "hint": "Its memory speed and how much of its power limit it uses. Takes the room of the graph on a small card.",
+      "title": "GPU details",
+      "hint": "Show memory speed and power limit usage. Replaces the graph on small cards.",
       "default": false,
       "if": { "value": "set.view", "is": "panel" }
     },
@@ -74,7 +74,7 @@
       "title": "Cores",
       "default": "field",
       "options": [
-        { "value": "field", "title": "Field of colour" },
+        { "value": "field", "title": "Heatmap" },
         { "value": "bars", "title": "Bars" },
         { "value": "off", "title": "Off" }
       ],
@@ -83,11 +83,11 @@
     {
       "type": "choice",
       "id": "ramp",
-      "title": "Colours of the field",
-      "hint": "From little to much.",
+      "title": "Heatmap colours",
+      "hint": "From low to high.",
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "As the theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "thermal", "title": "Thermal" },
         { "value": "viridis", "title": "Viridis" },
         { "value": "magma", "title": "Magma" },
@@ -107,7 +107,7 @@
     {
       "type": "number",
       "id": "minutes",
-      "title": "Minutes in the graphs",
+      "title": "Graph duration (minutes)",
       "min": 1,
       "max": 60,
       "default": 1,
@@ -117,7 +117,7 @@
       "type": "switch",
       "id": "stats",
       "title": "Average and highest",
-      "hint": "Of the last day.",
+      "hint": "Last 24 hours.",
       "default": false,
       "if": { "value": "set.view", "is": "panel" }
     },
@@ -127,13 +127,13 @@
       "title": "On a small card",
       "default": "figures",
       "options": [{ "value": "figures", "title": "Figures" }, { "value": "rings", "title": "Rings" }],
-      "hint": "Rings are of the processor, the graphics card and the memories."
+      "hint": "Rings show CPU, GPU, system memory and graphics memory."
     },
     {
       "type": "choice",
       "id": "drives",
       "title": "Drives",
-      "hint": "None chosen shows all of them.",
+      "hint": "Leave empty to show all drives.",
       "from": "drives",
       "many": true,
       "default": [],
@@ -155,8 +155,8 @@
       "hint": "For Graphs, Gauges and a small card.",
       "default": "busy",
       "options": [
-        { "value": "busy", "title": "How busy it is" },
-        { "value": "load", "title": "How full it is" },
+        { "value": "busy", "title": "Activity" },
+        { "value": "load", "title": "Space used" },
         { "value": "read", "title": "Reading" },
         { "value": "write", "title": "Writing" }
       ]
@@ -165,7 +165,7 @@
       "type": "choice",
       "id": "adapter",
       "title": "Network adapter",
-      "hint": "Auto is the one in use.",
+      "hint": "Auto selects the active adapter.",
       "from": "net.adapters",
       "auto": "net.id",
       "default": "auto"
@@ -182,8 +182,8 @@
     {
       "type": "number",
       "id": "warm",
-      "title": "Temperature is a warning from",
-      "hint": "Of the processor and the graphics card. A drive has lower ones of its own.",
+      "title": "Warning temperature",
+      "hint": "CPU and GPU thresholds. Drives use separate, lower thresholds.",
       "min": 0,
       "max": 150,
       "default": 75,
@@ -193,7 +193,7 @@
     {
       "type": "number",
       "id": "hot",
-      "title": "Temperature is danger from",
+      "title": "Danger temperature",
       "min": 0,
       "max": 150,
       "default": 88,
@@ -203,7 +203,7 @@
     {
       "type": "text",
       "id": "cpu-name",
-      "title": "Name of CPU",
+      "title": "CPU label",
       "default": "CPU",
       "max": 24,
       "if": { "value": "set.sections", "has": "CPU" }
@@ -211,7 +211,7 @@
     {
       "type": "text",
       "id": "gpu-name",
-      "title": "Name of GPU",
+      "title": "GPU label",
       "default": "GPU",
       "max": 24,
       "if": { "value": "set.sections", "has": "GPU" }
@@ -219,7 +219,7 @@
     {
       "type": "text",
       "id": "memory-name",
-      "title": "Name of Memory",
+      "title": "Memory label",
       "default": "Memory",
       "max": 24,
       "if": { "value": "set.sections", "has": "Memory" }
@@ -227,7 +227,7 @@
     {
       "type": "text",
       "id": "vram-name",
-      "title": "Name of GPU memory",
+      "title": "GPU memory label",
       "default": "GPU memory",
       "max": 24,
       "if": { "value": "set.sections", "has": "GPU memory" }
@@ -235,7 +235,7 @@
     {
       "type": "text",
       "id": "drives-name",
-      "title": "Name of Drives",
+      "title": "Drives label",
       "default": "Drives",
       "max": 24,
       "if": { "value": "set.sections", "has": "Drives" }
@@ -243,7 +243,7 @@
     {
       "type": "text",
       "id": "network-name",
-      "title": "Name of Network",
+      "title": "Network label",
       "default": "Network",
       "max": 24,
       "if": { "value": "set.sections", "has": "Network" }
@@ -615,11 +615,11 @@
                 },
                 {
                   "stat": "gpus.{set.gpu}.power-share",
-                  "label": "Of its power limit",
+                  "label": "Power limit usage",
                   "size": "S",
                   "if": { "all": ["set.more", { "value": "gpus.{set.gpu}.power-share", "above": -1 }] },
                   "id": "gpu-power-share",
-                  "optional": "GPU, share of the power limit",
+                  "optional": "GPU power limit usage",
                   "drop": 7
                 },
                 {

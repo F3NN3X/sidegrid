@@ -34,12 +34,12 @@ function Value({ value, from, isAway, isSaid, reads }: ValueProps) {
         <small>{from}</small>
       </span>
       {isAway && !isSaid ? (
-        <Button aria-label={`Nobody gives ${value.label}: see the data sources`} onClick={() => go("sources")}>
-          Not given
+        <Button aria-label={`No data for ${value.label}. Check Data sources.`} onClick={() => go("sources")}>
+          Unavailable
         </Button>
       ) : (
         <span className={now && !isAway ? styles.now : styles.none}>
-          {isAway ? "Not given" : now === "" ? "Nothing now" : now}
+          {isAway ? "Unavailable" : now === "" ? "No data" : now}
         </span>
       )}
     </li>
@@ -58,18 +58,14 @@ export function Shows({ widget, around }: { widget: Shown; around: Around }) {
   const isPlugin = widget.from?.startsWith("pkg.");
   const shown = hasAll ? all : all.slice(0, MANY);
   return (
-    <Group title="What it reads">
+    <Group title="Values used">
       {lacks && (
         <Note>
-          <p>
-            {isPlugin
-              ? `It shows what a connection gives. ${lacks}.`
-              : "Nobody gives what it shows now. The data sources say what helps."}
-          </p>
+          <p>{isPlugin ? `Requires a connection. ${lacks}.` : "No data received. Check Data sources."}</p>
           <Button onClick={() => go("sources")}>Go to Data sources</Button>
         </Note>
       )}
-      {all.length === 0 && !lacks && <p className={styles.none}>No values: it shows what you set on its card.</p>}
+      {all.length === 0 && !lacks && <p className={styles.none}>Uses card settings only.</p>}
       {all.length > 0 && (
         <ul className={styles.values}>
           {shown.map((value) => {

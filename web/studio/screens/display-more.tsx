@@ -61,23 +61,23 @@ const FPS = 60;
 
 /** How fingers are read, with the ends each number has in schemas/touch-tuning.schema.json. */
 const FINGERS = [
-  { key: "slop", label: "A tap may move (px)", min: 0, max: 100 },
-  { key: "hold", label: "A hold takes (ms)", min: 150, max: 3000 },
-  { key: "swipe", label: "A swipe is this far (px)", min: 10, max: 1000 },
-  { key: "flick", label: "A flick is this fast (px a second)", min: 50, max: 5000 },
-  { key: "together", label: "Fingers this close in time are one touch (ms)", min: 0, max: 500 },
+  { key: "slop", label: "Maximum tap movement (px)", min: 0, max: 100 },
+  { key: "hold", label: "Hold duration (ms)", min: 150, max: 3000 },
+  { key: "swipe", label: "Swipe distance (px)", min: 10, max: 1000 },
+  { key: "flick", label: "Flick speed (px/s)", min: 50, max: 5000 },
+  { key: "together", label: "Multi-touch interval (ms)", min: 0, max: 500 },
   {
     key: "predict",
-    label: "A finger is guessed ahead by (ms)",
-    hint: "Only for what is drawn, such as the dots.",
+    label: "Touch prediction (ms)",
+    hint: "Affects only visual feedback, such as touch dots.",
     min: 0,
     max: 60,
   },
 ] as const;
 const SHOWN = [
   { key: "dots", label: "Show dots under fingers" },
-  { key: "strip", label: "Show how a touch was read" },
-  { key: "actions", label: "Show what a touch did" },
+  { key: "strip", label: "Show detected gesture" },
+  { key: "actions", label: "Show touch action" },
 ] as const;
 
 const count = (all: object) => Object.values(all).filter((one) => one !== undefined).length;
@@ -93,7 +93,7 @@ function Fingers({ touch = {}, put }: { touch?: TouchTuning; put: Put }) {
     change({ show: next.length > 0 ? (next as TouchTuning["show"]) : undefined });
   };
   return (
-    <Fold id="display.touch" title="How fingers are read" changed={count(numbers) + show.length}>
+    <Fold id="display.touch" title="Touch detection" changed={count(numbers) + show.length}>
       {FINGERS.map(({ key, ...rest }) => (
         <Amount
           key={key}
@@ -135,25 +135,25 @@ export function More({ own, put, file, pages }: MoreProps) {
       changed={count({ fps, glide, glow, refresh, touch, gestures })}
     >
       <Amount
-        label="Pictures a second, at most"
-        hint="Fewer cost less, and movement is less smooth."
+        label="Frame rate limit (fps)"
+        hint="Lower limits use less power but make motion less smooth."
         value={fps}
         usual={FPS}
         min={5}
         max={240}
         onValue={(fps) => put({ fps })}
       />
-      <Turn label="Gauges glide" value={glide} usual={true} onValue={(glide) => put({ glide })} />
+      <Turn label="Smooth gauges" value={glide} usual={true} onValue={(glide) => put({ glide })} />
       <Turn
         label="Graphs glow"
-        hint="In themes where they do."
+        hint="In supported themes."
         value={glow}
         usual={true}
         onValue={(glow) => put({ glow })}
       />
       <Turn
-        label="Load again every night"
-        hint="Between 4 and 6, when nobody touches it."
+        label="Reload nightly"
+        hint="Between 4 and 6 while idle."
         value={refresh}
         usual={true}
         onValue={(refresh) => put({ refresh })}

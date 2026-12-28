@@ -260,13 +260,13 @@ export function Values({ list, source, onSource, onAbout, chosen, onChoose, clea
 
   const chips: Chip<string>[] = every.flatMap(({ id, title, hidden, values }) => {
     if (values.length === 0) return [];
-    const tip = hidden ? "Hidden where a value is chosen" : undefined;
+    const tip = hidden ? "Hidden in value picker" : undefined;
     return [{ value: id, title, count: hidden ? "Hidden" : values.length, tip }];
   });
   if (chips.length === 0)
     return (
       <Empty icon="sources" title="No values yet">
-        <p>They come as soon as a source answers. Sources says what helps.</p>
+        <p>Values appear when a source connects. Check Sources for connection issues.</p>
       </Empty>
     );
   const hasGroups = lines.some(({ is }) => is === "group");
@@ -276,7 +276,7 @@ export function Values({ list, source, onSource, onAbout, chosen, onChoose, clea
         <h2>{list.sources.find(({ id }) => id === source)?.title ?? "All values"}</h2>
         {source !== undefined && (
           <Button kind="bare" onClick={onAbout}>
-            Name or hide it
+            Rename or hide
           </Button>
         )}
       </header>
@@ -290,7 +290,7 @@ export function Values({ list, source, onSource, onAbout, chosen, onChoose, clea
         />
       </div>
       <div className={styles.tools}>
-        <Search label="Search the values" placeholder="Search by name or source" value={typed} onValue={search}>
+        <Search label="Search values" placeholder="Search by name or source" value={typed} onValue={search}>
           {valuesIn(found.length)}
         </Search>
         {hasGroups && (
@@ -311,7 +311,7 @@ export function Values({ list, source, onSource, onAbout, chosen, onChoose, clea
         )}
       </div>
       {lines.length === 0 ? (
-        <Empty icon="search" title="Nothing is called that">
+        <Empty icon="search" title="No matches">
           <Button onClick={() => search("")}>Show all</Button>
         </Empty>
       ) : (

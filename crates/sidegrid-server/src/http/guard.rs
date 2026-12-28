@@ -98,7 +98,7 @@ impl Guard {
             return Err(Wrong::new(
                 StatusCode::MISDIRECTED_REQUEST,
                 "host",
-                "This is not a name of this PC. It can be added in Settings, Network.",
+                "Unknown hostname. Add it under Settings › Network.",
             ));
         };
         let reads = [Method::GET, Method::HEAD, Method::OPTIONS].contains(method);

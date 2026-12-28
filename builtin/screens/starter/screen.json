@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Starter",
-  "about": "Your PC and what is playing, and a page of its own while a game runs.",
+  "about": "PC status and current track, with a separate page that opens during games.",
   "size": { "width": 1920, "height": 480 },
   "grid": { "columns": 12, "rows": 6, "gap": 8, "pad": 8 },
   "theme": "sidegrid/classic",
@@ -44,7 +44,7 @@
     "rules": [
       {
         "id": "ready-timer-done",
-        "title": "Time is up",
+        "title": "Time's up",
         "when": { "value": "timer.state", "is": "done" },
         "show": "Time's up",
         "icon": "bell",

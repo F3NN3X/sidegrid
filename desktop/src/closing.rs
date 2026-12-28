@@ -135,22 +135,25 @@ pub fn all_saved(app: &AppHandle, by: &str) -> Result<(), String> {
     }
     let name = match window.label() {
         _ if is_here => "this window",
-        "studio" => "the studio",
+        "studio" => "Studio",
         "settings" => "Settings",
         _ => "Help",
     };
     if unsaved.is_none() {
         return Err(format!(
-            "Nobody can say whether everything in {name} is saved, as it doesn't answer. Close it, and try it again."
+            "{name} isn't responding. Check for unsaved changes before closing it and retrying."
         ));
     }
     if is_here {
-        return Err("Something in this window isn't saved. Choose Later, save it or take it back, and install it after that.".to_string());
+        return Err(
+            "Choose Later. Save or discard changes in this window, then install the update."
+                .to_string(),
+        );
     }
     let _ = window
         .eval("dispatchEvent(new CustomEvent('sidegrid-unsaved', { detail: { leads: true } }));");
     Err(format!(
-        "Something in {name} isn't saved. Save it there or take it back, and try it again."
+        "Save or discard changes in {name}, then try again."
     ))
 }
 

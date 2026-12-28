@@ -38,11 +38,11 @@ export function Panel(props: Props) {
   const { screen, page, choice, isTried, where, title, theme, around, why, isLost, changes } = theming;
   const others = othersWith(screen, page.id);
   const name = choice.use;
-  const from = name.startsWith("mine/") ? "Yours" : name.startsWith("sidegrid/") ? "Of Sidegrid" : name.split("/")[0];
+  const from = name.startsWith("mine/") ? "Yours" : name.startsWith("sidegrid/") ? "Built-in" : name.split("/")[0];
   return (
-    <Details title={title} about={isTried ? `${from}, only tried` : from}>
+    <Details title={title} about={isTried ? `${from}, preview only` : from}>
       <Group>
-        <Line label="Is for">
+        <Line label="Apply to">
           <Segments
             options={[
               { value: "screen", title: "Whole screen" },
@@ -54,9 +54,7 @@ export function Panel(props: Props) {
         </Line>
         {where === "screen" && others.length > 0 && (
           <small className={styles.about}>
-            {others.length === 1
-              ? `The page ${others[0]} has a theme of its own, and keeps it.`
-              : `The pages ${listed(others)} have a theme of their own, and keep it.`}
+            {others.length === 1 ? `${others[0]} keeps its own theme.` : `${listed(others)} keep their own themes.`}
           </small>
         )}
         {!theme && (
@@ -66,12 +64,12 @@ export function Panel(props: Props) {
         )}
         {theme && why && (
           <Note kind="alert">
-            <p>{`${title} can't be worn as it is, so the page is drawn in Classic. ${why}`}</p>
+            <p>{`${title} can't be applied, so the page uses Classic. ${why}`}</p>
           </Note>
         )}
         {theme && isLost && (
           <Note kind="alert">
-            <p>{`The file with your changes to ${title} can't be read, so it is drawn without them. It is left as it is.`}</p>
+            <p>{`The file with your changes to ${title} can't be read, so the theme shows without them. The file is unchanged.`}</p>
           </Note>
         )}
       </Group>
@@ -87,7 +85,7 @@ export function Panel(props: Props) {
       {theme && isTried && (
         <Group>
           <Note>
-            <p>Keep it first, and then you can change its colours, boxes and effects.</p>
+            <p>Select Apply theme first. Then you can change its colours, boxes and effects.</p>
           </Note>
         </Group>
       )}
@@ -99,9 +97,9 @@ export function Panel(props: Props) {
             <Button disabled={!changes} onClick={() => onAsk("copy")}>
               Save as theme
             </Button>
-            <Button onClick={() => onAsk("others")}>Put on other screens</Button>
+            <Button onClick={() => onAsk("others")}>Apply to other screens</Button>
             {name.startsWith("mine/") && !isEditor && (
-              <Button onClick={() => onAsk("agent")}>Go on with an agent</Button>
+              <Button onClick={() => onAsk("agent")}>Continue with an agent</Button>
             )}
           </Buttons>
         </Group>
@@ -115,10 +113,10 @@ function Gone({ theming: { choice, title, drawn } }: { theming: Theming }) {
   const [from = "", id] = choice.use.split("/");
   const why =
     from === "mine"
-      ? `${title} isn't there any more. It was deleted, or its folder “${id}” has another name now.`
+      ? `${title} is missing. It was deleted, or its folder “${id}” was renamed.`
       : drawn.own.lacks?.[from]
-        ? `${title} isn't there now, because its package ${from} is missing or can't be used.${isEditor ? "" : " Marketplace says more about it."}`
-        : `${title} isn't there any more: ${from === "sidegrid" ? "Sidegrid" : `its package ${from}`} no longer has it.`;
+        ? `${title} is unavailable because package ${from} is missing or disabled.${isEditor ? "" : " Check Marketplace."}`
+        : `${title} is missing. ${from === "sidegrid" ? "Sidegrid" : `Package ${from}`} no longer includes it.`;
   return (
     <>
       <p>{why}</p>
@@ -133,7 +131,7 @@ function Gone({ theming: { choice, title, drawn } }: { theming: Theming }) {
 function Mistake({ name, title }: { name: string; title: string }) {
   const mistake = useMistake(name);
   return (
-    <p>{`${title} can't be used now, so the page is drawn in Classic. ${mistake ? `Its file has a mistake: ${mistake}.` : "Another program has its file."}`}</p>
+    <p>{`${title} can't be used now, so the page is drawn in Classic. ${mistake ? `Theme file error. ${mistake}.` : "Its file is in use. Close it in the other app and try again."}`}</p>
   );
 }
 
@@ -165,14 +163,14 @@ function Coming({ theming, theme }: { theming: Theming; theme: Theme }) {
                 ...unknown.map((id) => `the option “${inWords(id)}”`),
               ])}. What you chose is kept, in case it comes back. Until then the page is drawn as the theme comes, here and on the displays.`}
             </p>
-            <Button onClick={() => setChoice(without)}>Take it away</Button>
+            <Button onClick={() => setChoice(without)}>Remove</Button>
           </Note>
         </Group>
       )}
       {wrong.length > 0 && (
         <Group>
           <Note kind="alert">
-            <p>Not all of this theme is as it says:</p>
+            <p>Some theme settings are invalid.</p>
             <ul className={styles.wrong}>
               {wrong.map((line) => (
                 <li key={line}>{line}</li>
@@ -285,10 +283,10 @@ function Changes({ theming, theme, onPart }: Props & { theme: Theme }) {
             <p>
               {`${title} no longer has ${listed(waits.map(({ what }) => what))}. What you changed there is kept, and holds again when it is back.`}
             </p>
-            <Button onClick={() => setChanges(dropWaiting(waits))}>Take it away</Button>
+            <Button onClick={() => setChanges(dropWaiting(waits))}>Remove</Button>
           </Note>
         )}
-        <Line isWide label="One part" hint="Or click it on the page.">
+        <Line isWide label="Part" hint="Or click it on the page.">
           <Choice
             value=""
             options={[
@@ -339,10 +337,10 @@ function Changes({ theming, theme, onPart }: Props & { theme: Theme }) {
               icon="undo"
               onClick={() => {
                 setChanges(dropAll);
-                say(`${title} is as it comes again. Ctrl+Z brings your changes back.`);
+                say(`Reset ${title} to defaults. Press Ctrl+Z to undo.`);
               }}
             >
-              {count === 1 ? "Take your change back" : `Take all ${count} changes back`}
+              {count === 1 ? "Reset change" : `Reset all ${count} changes`}
             </Button>
           </Buttons>
         </Group>
@@ -356,7 +354,7 @@ function Files({ theming: { around, choice } }: { theming: Theming }) {
   const files = around.themes.get(choice.use)?.files ?? [];
   if (files.length === 0) return null;
   return (
-    <Fold id="theme.files" title="Its files">
+    <Fold id="theme.files" title="Theme files">
       <ul className={styles.files}>
         {files.map(({ name }) => (
           <li key={name}>{name}</li>

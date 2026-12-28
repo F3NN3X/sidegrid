@@ -60,8 +60,8 @@ export function PictureDialog({ title, value, takes, size, onUse, onClose, child
   };
   /** Undefined: it can be used here. Else why not. */
   const whyNotHere = (name: string) => {
-    if (!hasVideo && /\.(mp4|webm)$/.test(name)) return "This place takes no video. It is in your library now.";
-    return name.endsWith(".woff2") ? "This is a font, and no picture. It is in your library now." : undefined;
+    if (!hasVideo && /\.(mp4|webm)$/.test(name)) return "Video isn't supported here. Added to your library.";
+    return name.endsWith(".woff2") ? "This is a font. Added to your library. Choose a picture instead." : undefined;
   };
   /** All of them go into the library, and the first that can be used here is chosen. */
   const bring = async (list: Iterable<File>) => {
@@ -124,7 +124,7 @@ export function PictureDialog({ title, value, takes, size, onUse, onClose, child
     >
       <div className={children ? styles.both : undefined} data-over={isOver || undefined}>
         <div className={styles.from}>
-          <Segments label="Where it is from" options={sources} value={from} onValue={setFrom} />
+          <Segments label="Source" options={sources} value={from} onValue={setFrom} />
           {from === "library" && (
             <MineList
               {...mine}
@@ -154,7 +154,7 @@ export function PictureDialog({ title, value, takes, size, onUse, onClose, child
             </div>
           )}
           {from === "value" && (
-            <Field label="The value it follows" hint="A cover or the picture of a game: it changes by itself.">
+            <Field label="Picture source" hint="Updates automatically, for example with album covers or game art.">
               <ValueButton
                 chosen={valueIn(picture ?? "") ?? ""}
                 only={["picture"]}
@@ -170,7 +170,7 @@ export function PictureDialog({ title, value, takes, size, onUse, onClose, child
           )}
           {from === "address" && !isEditor && (
             <Field
-              label="Its address"
+              label="Picture URL"
               hint="It starts with https://. Sidegrid fetches it and keeps it, so a display never goes there. It is seen once it is used."
             >
               <Text

@@ -34,7 +34,7 @@ const nameIn =
     return name || (rail ? railTitle(item, screen) : title || around.widgets.get(widget)?.doc?.title || widget);
   };
 
-const AWAY = "the server doesn't answer";
+const AWAY = "The server isn't responding";
 const isSaved = ({ is }: State<Screen>) => is === "saved" || is === "late";
 /** What is wrong with it, or why the server has it not. */
 const whyOf = ({ findings, why }: State<Screen>) => findings.find(({ level }) => level === "error")?.problem ?? why;
@@ -49,7 +49,7 @@ async function putOn(id: string, edit: Editing): Promise<{ why: string } | { lef
   try {
     await file.flush();
     const read = await settled(file, { waits });
-    if (read.is === "refused") return { why: "its last changes have mistakes, so put those right first" };
+    if (read.is === "refused") return { why: "Fix recent edits first" };
     if (!read.doc || !isSaved(read)) return { why: read.why ?? AWAY };
     const { doc } = read;
     const come = edit.screen.pinned?.filter((item) => hasPage(item, doc)) ?? [];
@@ -63,10 +63,7 @@ async function putOn(id: string, edit: Editing): Promise<{ why: string } | { lef
     ];
     if (!next)
       return {
-        why:
-          not.length > 0
-            ? `nothing can be pinned there: ${not.join("; ")}`
-            : "it has none of the pages that this is pinned to",
+        why: not.length > 0 ? `Nothing can be pinned there: ${not.join("; ")}` : "No matching pages",
       };
     const made = file.change(layerFrom(from));
     const now = await settled(file, { waits });
@@ -85,7 +82,7 @@ const sentence = (words: string) => `${words.replace(/\.$/, "")}.`;
 /** What goes there for it, also what is locked. */
 function goes(pinned: readonly Pinned[], nameOf: (item: Pinned) => string): string {
   if (pinned.length === 0) return "Nothing is pinned there";
-  const words = pinned.length === 1 ? "1 pinned thing goes for it" : `${pinned.length} pinned things go for it`;
+  const words = pinned.length === 1 ? "Replaces 1 pinned item" : `Replaces ${pinned.length} pinned items`;
   const locked = pinned.filter((item) => item.locked).map(nameOf);
   return locked.length === 0 ? words : `${words}, though locked: ${locked.join(", ")}`;
 }
@@ -102,26 +99,26 @@ export function Share({ edit, onClose }: { edit: Editing; onClose: () => void })
     const not: string[] = [];
     for (const { id, doc } of own) {
       const put = await putOn(id, edit);
-      if ("why" in put) not.push(sentence(`${doc.title} stays as it was: ${put.why}`));
+      if ("why" in put) not.push(sentence(`${doc.title} unchanged. ${put.why}`));
       else {
         done++;
         if (put.left.length > 0) not.push(`Left out on ${doc.title}: ${put.left.join("; ")}.`);
       }
     }
     const on = done === 1 ? "1 other screen" : `${done} other screens`;
-    const words = done > 0 ? [`The same is pinned on ${on} now. Ctrl+Z on each takes it back.`] : [];
+    const words = done > 0 ? [`Copied the pinned items to ${on}. Press Ctrl+Z on each to undo.`] : [];
     say([...words, ...not].join(" "));
     onClose();
   };
   return (
     <Dialog
-      title="Pin the same on other screens"
+      title="Copy pinned items to other screens"
       onClose={onClose}
       foot={
         <>
           <Button onClick={onClose}>Cancel</Button>
           <Button kind="main" disabled={own.length === 0 || isBusy} onClick={use}>
-            Pin it there
+            Apply to screens
           </Button>
         </>
       }
@@ -145,8 +142,8 @@ export function Share({ edit, onClose }: { edit: Editing; onClose: () => void })
       </fieldset>
       <Note>
         <p>
-          What is pinned only to pages that a screen hasn't got is left out there, and so is a tap or a key that opens
-          such a page.
+          Items pinned only to pages that a screen doesn't have are left out there, as are tap and button actions that
+          open those pages.
         </p>
       </Note>
     </Dialog>

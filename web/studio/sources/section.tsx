@@ -160,7 +160,7 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
         {part === "overview" && (
           <>
             <ToValues of={source.id} count={count} />
-            {source.id === "agents" && <Button onClick={() => go("sources", "agents")}>Set them up</Button>}
+            {source.id === "agents" && <Button onClick={() => go("sources", "agents")}>Set up sources</Button>}
           </>
         )}
       </SourceDetails>
@@ -211,7 +211,7 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
       <Top title="Data sources" about="Where the values come from">
         {part === "values" && (
           <Button icon="trash" onClick={() => setClearing(true)}>
-            Clear the history
+            Clear all history
           </Button>
         )}
       </Top>

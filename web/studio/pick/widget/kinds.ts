@@ -18,7 +18,7 @@ export interface Shown {
 }
 
 export const OWN = "Your own";
-const [ANY, REST] = ["Any value", "Keys, pictures and pages"];
+const [ANY, REST] = ["Any value", "Buttons, pictures and pages"];
 /** What is read, by the ids of the sources. A package is a kind of its own, after these. */
 const KINDS: readonly [string, readonly string[]][] = [
   ["This PC", ["pc", "batteries", "heart", "sensors"]],

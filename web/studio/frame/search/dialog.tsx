@@ -94,12 +94,12 @@ export default function Search({ onClose, onShortcuts }: Props) {
     <Dialog title="Search" isWide onClose={onClose}>
       <Text
         role="combobox"
-        aria-label="Search for a place, a thing or something to do"
+        aria-label="Search screens, widgets, values and commands"
         aria-expanded={shown.length > 0}
         aria-controls={id}
         aria-autocomplete="list"
         aria-activedescendant={shown[on] && `${id}-${on}`}
-        placeholder="A screen, a widget, a value, something to do"
+        placeholder="Search screens, widgets, values or commands"
         autoComplete="off"
         spellCheck={false}
         value={asked}
@@ -115,7 +115,7 @@ export default function Search({ onClose, onShortcuts }: Props) {
           event.preventDefault();
         }}
       />
-      <div id={id} role="listbox" aria-label="Found" className={styles.found}>
+      <div id={id} role="listbox" aria-label="Search results" className={styles.found}>
         {shown.map((thing, i) => (
           // biome-ignore lint/a11y/useKeyWithClickEvents: the keys are heard in the field, which names the one they are on.
           <div
@@ -129,12 +129,12 @@ export default function Search({ onClose, onShortcuts }: Props) {
           >
             <span>{thing.title}</span>
             {thing.about && <small>{thing.about}</small>}
-            <em>{thing.kind}</em>
+            <em>{thing.kind === "Do" ? "Command" : thing.kind}</em>
           </div>
         ))}
       </div>
       <p className={styles.more} role="status">
-        {asked.trim() && shown.length === 0 ? "Nothing is called that." : more > 0 ? `and ${more} more` : ""}
+        {asked.trim() && shown.length === 0 ? "No results. Try another search." : more > 0 ? `and ${more} more` : ""}
       </p>
     </Dialog>
   );

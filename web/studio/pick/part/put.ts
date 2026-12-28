@@ -62,7 +62,7 @@ export function putInto(spec: Spec, { type }: Dropped, name: string, infoOf?: In
   const kind = kindOf(spec) ?? "";
   const types = typesFor(spec);
   if (!types) return { why: "Choose a part that shows a value" };
-  if (!(types as readonly string[]).includes(type)) return { why: "It can't show this kind of value" };
+  if (!(types as readonly string[]).includes(type)) return { why: "Incompatible value type. Choose another part." };
   const text = TEXTS[kind];
   if (text) {
     const now = typeof spec[text] === "string" ? (spec[text] as string) : "";
@@ -74,7 +74,8 @@ export function putInto(spec: Spec, { type }: Dropped, name: string, infoOf?: In
   if (typeof now === "string") return withValue(spec, kind, name, infoOf);
   if (!Array.isArray(now) || kind === "range") return { why: "Choose which of its values it is, in its details" };
   if (now.includes(name)) return { why: "It shows this value already" };
-  if (now.length >= (kind === "rings" ? MOST.rings : MOST.lines)) return { why: "It has as many values as it can" };
+  if (now.length >= (kind === "rings" ? MOST.rings : MOST.lines))
+    return { why: "Value limit reached. Remove a value first." };
   return { ...spec, [kind]: [...now, name] };
 }
 

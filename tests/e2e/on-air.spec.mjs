@@ -50,7 +50,7 @@ test("a key is for the program the card shows, and for none when that is another
     await expect(end).toHaveAttribute("data-doing", "hold");
     display.set({ ...named("auto", "meld", live("auto")), ...live("meld") });
     await expect(on("auto", "Desk in meld")).toBeVisible();
-    await expect(page.locator(".words-of > p")).toHaveText("What this is for has just changed.");
+    await expect(page.locator(".words-of > p")).toHaveText("Target changed. Check it before retrying.");
     await page.mouse.up();
     expect(done()).toEqual([]);
 

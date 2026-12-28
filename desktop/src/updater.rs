@@ -193,7 +193,7 @@ async fn look(app: &AppHandle, by_user: bool) {
                 now.file = found.and_then(|update| file_here(&root, update));
             }
             Err(Silence::Nobody) if by_user => {
-                let say = "Nobody says which versions there are now. Look again later.";
+                let say = "Update list unavailable. Check again later.";
                 now.wrong = Some(Wrong::new(Doing::Looking, say));
             }
             Err(_) => {}
@@ -260,8 +260,11 @@ async fn fetch(app: &AppHandle, by_user: bool) {
         if let Some(found) = &now.found {
             let own = mark(found);
             let why = missed.iter().find(|(of, _)| *of == own);
-            let why = why.map_or("nobody has it", |(_, why)| why.trim_end_matches('.'));
-            let say = format!("Version {} couldn't be fetched: {why}.", found.version);
+            let why = why.map_or("no source has it", |(_, why)| why.trim_end_matches('.'));
+            let say = format!(
+                "Couldn't download version {}. Retry. Details: {why}.",
+                found.version
+            );
             now.wrong = Some(Wrong::new(Doing::Fetching, say));
         }
     });
@@ -527,7 +530,7 @@ fn leave(app: &AppHandle, update: &Update, file: &Path, wanted: &Wanted) -> Resu
         let _ = fs::remove_file(file);
         change(app, |now| now.file = None);
         wrong(format!(
-            "What was fetched isn't what was signed, so it isn't run: {why}"
+            "Verification failed. The installer was blocked. Download again. Details: {why}"
         ))
     })?;
     if !wanted.without_backup {
@@ -546,15 +549,20 @@ fn leave(app: &AppHandle, update: &Update, file: &Path, wanted: &Wanted) -> Resu
     let versions = (update.current_version.as_str(), update.version.as_str());
     let said = update.raw_json.clone();
     let root = app.state::<Keeper>().root().to_path_buf();
-    install::begin(&root, file, versions, said, windows.collect())
-        .map_err(|e| wrong(format!("The installer can't be started: {e}.")))
+    install::begin(&root, file, versions, said, windows.collect()).map_err(|e| {
+        wrong(format!(
+            "Couldn't start installer. Check permissions and retry. Details: {e}."
+        ))
+    })
 }
 
 /// Has the server make it. Without one, which can be what the update puts right, the app makes the same backup itself.
 fn back_up(app: &AppHandle) -> Result<(), Wrong> {
     let no = |why: String, without| Wrong {
         during: Doing::Saving,
-        say: format!("There can be no backup before it, so it isn't installed: {why}"),
+        say: format!(
+            "Installation paused. Backup failed. Resolve the problem and retry. Details: {why}"
+        ),
         without,
     };
     if let Some(run) = app.state::<Keeper>().run() {
