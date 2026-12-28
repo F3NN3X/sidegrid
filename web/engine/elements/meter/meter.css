@@ -278,5 +278,5 @@
 }
 /* A fader with its numbers beside one keeps the room for them and for its handle, or what it usually has. */
 .fader[data-scaled]:has(+ .meter[data-times]) {
-  min-width: max(44px, min(calc(var(--letters) * 2.7 + 34px), 64%));
+  min-width: max(44px, min(calc(var(--letters) * 2.7 + 34px), 61%));
 }

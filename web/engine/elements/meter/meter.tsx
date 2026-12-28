@@ -61,16 +61,17 @@ function begin(node: HTMLElement, spec: Meter, scope: Scope, hasLevels: boolean,
   const [isScaled, wide] = [switchOf(scope, spec.axis), numberOf(scope, spec.wide, 8, 1000)];
   // In a row its share of the room is its width, and in a column its height.
   const share = node.parentElement?.classList.contains("row") ? spec.grow : undefined;
-  let timesHad: number | undefined;
-  /** How much wider than usual it is: its own width, or its share of the row. */
+  let [timesHad, shareHad]: (number | undefined)[] = [];
+  /** How much wider than usual it is: its own width, or its share of the row, which with numbers is never less than usual. */
   const widen = (look: Look) => {
     const times = (wide(look) ?? USUAL) / USUAL;
-    if (times === timesHad) return;
+    const own = share && share * (isScaled(look) ? Math.max(times, 1) : times);
+    if (times === timesHad && own === shareHad) return;
     mark(node, "data-times", times === 1 ? undefined : "");
     node.style.setProperty("--times", String(times));
-    if (share) node.style.setProperty("flex-grow", String(share * times));
+    if (own) node.style.setProperty("flex-grow", String(own));
     if (timesHad !== undefined) scope.reshaped();
-    timesHad = times;
+    [timesHad, shareHad] = [times, own];
   };
   const face = canvas ? new Drawn(canvas) : undefined;
   const segments = new Segments(node, first, upright, () => {

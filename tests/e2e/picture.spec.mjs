@@ -85,6 +85,16 @@ test("the width of a channel is that of its meter, and never more than there is"
       }
       for (const [i, width] of widths.slice(1).entries()) expect(width).toBeGreaterThan(widths[i] + 3);
     }
+  // With numbers on both, there is little to share.
+  for (const [wide, numbers, size] of [
+    [48, false, "480x300"],
+    [60, true, "360x400"],
+    [70, true, "360x400"],
+  ]) {
+    const settings = encodeURIComponent(JSON.stringify({ view: "strips", axis: true, numbers, wide }));
+    const query = `widget=sidegrid/mix&samples=usual&sizes=${size}&settings=${settings}`;
+    expect(await wrong(page, `mix-numbers-${wide}`, query)).toEqual([]);
+  }
 });
 
 /** The themes the checker is tried on, as their packages have them. */
