@@ -12153,16 +12153,16 @@ export interface WireSetupSaid {
   size?: [number, number];
 }
 /**
- * POST /api/shown-by/sidegrid: a window of Sidegrid's takes the place of this panel of Rust Panel.
+ * POST /api/shown-by/sidegrid: a window of Sidegrid's takes the place of a panel of Rust Panel, or of nothing when Rust Panel took the display over and is gone.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireShowHere".
  */
 export interface WireShowHere {
   /**
-   * The panel that shows it now.
+   * The panel that shows it now. Left out: the display goes back to the monitor it was taken from, whatever Rust Panel has. It is asked first.
    */
-  panel: string;
+  panel?: string;
   /**
    * The display.
    */

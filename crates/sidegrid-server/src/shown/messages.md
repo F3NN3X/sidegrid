@@ -36,12 +36,17 @@ nothing before it has asked `whose`: with `page` the key it kept counts, with `w
 
 | Ask | Answer |
 | --- | --- |
-| `shown` | The panels that are open now and show a display of Sidegrid's. `fills`: it covers the whole monitor, and is no window that can be moved. |
-| `let-go` | This panel is closed. Within 10 s. |
+| `shown` | The panels that are on and show a display of Sidegrid's: those that are open, and those that would open without the user doing anything. `fills`: it covers the whole monitor, and is no window that can be moved. |
+| `let-go` | This panel is closed, and doesn't open until the connection ends. Within 10 s. |
 | `taken` | Sidegrid's window is there, so the panel stays off, also after a new start. Comes within 40 s of `let-go`. |
 
 When the connection ends after `let-go` without `taken`, Rust Panel asks `whose`, again as long as it is `busy` or nobody answers: with `page` it
 shows its panel again, with the address it had, and with `window` it stays off.
 
-It asks `whose` also before it opens a panel of a display of Sidegrid's at its own start: the user can have put the display back in a window
-while Rust Panel was away.
+It asks `whose` also before it opens a panel of a display of Sidegrid's at its own start, or when the user turns one on: the user can have put
+the display back in a window while Rust Panel was away. It opens nothing until it hears `page`. On `busy`, or when nobody answers, it asks again,
+however long that takes: no answer is never a yes. With `window` the panel is off. With `nobody` there is no window that it could be over, so it
+may open.
+
+Sidegrid puts such a display back in a window by itself only when Rust Panel has no pipe, or says in `shown` that no panel has it. When there is a
+pipe and nobody answers, it does nothing.

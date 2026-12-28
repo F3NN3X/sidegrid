@@ -25,7 +25,10 @@ pub async fn all(State(shared): App) -> Answer {
 
 pub async fn here(State(shared): App, body: Bytes) -> Answer {
     let WireShowHere { panel, display } = said(&body)?;
-    theirs::take(&shared, &panel, &display).await?;
+    match panel {
+        Some(panel) => theirs::take(&shared, &panel, &display).await?,
+        None => theirs::back(&shared, &display).await?,
+    }
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
@@ -65,6 +68,18 @@ impl From<NotTaken> for Wrong {
             NotTaken::NotOpened => (
                 "not-opened",
                 "The window didn't open, so Rust Panel shows this display again.",
+            ),
+            NotTaken::Silent => (
+                "silent",
+                "Rust Panel is running but doesn't answer, so it can still have this display open. Nothing was changed. Close Rust Panel, or try again.",
+            ),
+            NotTaken::Small => (
+                "small",
+                "Rust Panel has this display in a panel that doesn't fill the monitor. Turn that panel off there first.",
+            ),
+            NotTaken::Changed => (
+                "changed",
+                "This display was changed a moment ago. Look at where it is now, and try again.",
             ),
             NotTaken::Late => (
                 "late",

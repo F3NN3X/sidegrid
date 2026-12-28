@@ -15,7 +15,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 /// What is not told to a display of its own settings.
-const OURS: [&str; 4] = ["key", "monitor", "path", "panel"];
+const OURS: [&str; 5] = ["key", "monitor", "path", "panel", "taken"];
 
 /// Milliseconds until it looks again after it changed something that a rule can read.
 const AGAIN: u64 = 50;

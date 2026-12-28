@@ -500,7 +500,16 @@ fn be_rust_panel(rig: &Rig) -> tokio::task::JoinHandle<bool> {
 }
 
 fn show_here(rig: &Rig, panel: &str) -> sidegrid_server::client::Reply {
-    let body = json!({ "panel": panel, "display": "desk" }).to_string();
+    show(rig, &json!({ "panel": panel, "display": "desk" }))
+}
+
+/// Back to where it was, whoever has it.
+fn show_back(rig: &Rig) -> sidegrid_server::client::Reply {
+    show(rig, &json!({ "display": "desk" }))
+}
+
+fn show(rig: &Rig, body: &Value) -> sidegrid_server::client::Reply {
+    let body = body.to_string();
     let server = &rig.server;
     let headers = [("Authorization", server.token.as_str())];
     let (path, patience) = ("/api/shown-by/sidegrid", 3 * PATIENCE);
@@ -534,6 +543,51 @@ fn sidegrid_takes_a_display_over_from_rust_panel() {
     assert!(rig.seen.has_window());
     assert_eq!(rig.whose(), Whose::Window);
     assert_eq!(rig.status(&old), 401);
+}
+
+#[test]
+fn it_goes_back_only_when_rust_panel_says_that_it_has_no_panel_or_is_gone() {
+    let rig = Rig::start("back", &this());
+    let take = || {
+        rig.has_window();
+        let mut them = rig.call();
+        let Answer::LetGo { key, .. } = rig.ask(&mut them, &let_go(MONITOR)) else {
+            panic!("it wasn't let go");
+        };
+        assert!(rig.ask(&mut them, &taken()) == Answer::Done {});
+        (them, key)
+    };
+    let (them, key) = take();
+    rig.seen.panel(true);
+    // Nothing of its page is connected, and its panel is open all the same.
+    assert_eq!(code(&show_back(&rig)), "busy");
+    drop(them);
+    assert_eq!(rig.whose(), Whose::Page);
+    // It is there and says nothing.
+    let silent = {
+        let _in = rig.runtime.enter();
+        shown_pipe::create(&rig.theirs).expect("a pipe")
+    };
+    assert_eq!(code(&show_back(&rig)), "silent");
+    drop(silent);
+    assert_eq!(rig.display()["kind"], "page");
+    // The display's page is told nothing of the monitor.
+    let token = format!("Bearer {key}");
+    let headers = [("Authorization", token.as_str())];
+    let told = rig.server.ask("GET", "/api/screen", &headers, b"");
+    let told = String::from_utf8_lossy(&told.body).to_string();
+    assert!(told.contains("desk") && !told.contains("ABC1234"), "{told}");
+    // It says that it has a panel, so that goes first.
+    let them = be_rust_panel(&rig);
+    assert_eq!(show_back(&rig).status, 204);
+    assert!(rig.runtime.block_on(them).expect("it ended"));
+
+    // It is gone.
+    drop(take());
+    assert_eq!(rig.whose(), Whose::Page);
+    assert_eq!(show_back(&rig).status, 204);
+    rig.has_window();
+    assert_eq!(code(&show_back(&rig)), "changed");
 }
 
 #[test]

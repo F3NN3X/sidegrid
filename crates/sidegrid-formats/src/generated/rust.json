@@ -17722,12 +17722,12 @@
     },
     "WireShowHere": {
       "title": "WireShowHere",
-      "description": "POST /api/shown-by/sidegrid: a window of Sidegrid's takes the place of this panel of Rust Panel.",
+      "description": "POST /api/shown-by/sidegrid: a window of Sidegrid's takes the place of a panel of Rust Panel, or of nothing when Rust Panel took the display over and is gone.",
       "type": "object",
       "properties": {
         "panel": {
           "type": "string",
-          "description": "The panel that shows it now."
+          "description": "The panel that shows it now. Left out: the display goes back to the monitor it was taken from, whatever Rust Panel has. It is asked first."
         },
         "display": {
           "type": "string",
@@ -17735,7 +17735,6 @@
         }
       },
       "required": [
-        "panel",
         "display"
       ],
       "additionalProperties": false

@@ -35,9 +35,16 @@ test("a display that nothing shows since Rust Panel took it goes back to its mon
   await studio.route("**/api/monitors", (route) => route.fulfill({ json: { monitors: [monitor] } }));
 
   await studio.goto(server.studio("screens"));
+  // Rust Panel can have its panel open also when the page in it isn't connected.
+  const panel = { panel: "one", name: "Desk", display: "desk", monitor: "Example 27", path: PATH, fills: true };
+  let panels = [panel];
+  await studio.route("**/api/shown-by", (route) => route.fulfill({ json: { panels } }));
   await giveToken(studio, token);
   await expect(studio.getByText("Not open in Rust Panel")).toBeVisible();
   await studio.getByRole("button", { name: "Desk, settings" }).click();
+  await expect(studio.getByText("Rust Panel has a panel for this display")).toBeVisible();
+  await expect(studio.getByRole("button", { name: "Show it with Sidegrid" })).toHaveCount(0);
+  panels = [];
   await expect(studio.getByText("Nothing shows this display now")).toContainText("“Example 27”");
   await studio.getByRole("button", { name: "Show it with Sidegrid" }).click();
   await expect(studio.getByText("Nothing shows this display now")).toHaveCount(0);

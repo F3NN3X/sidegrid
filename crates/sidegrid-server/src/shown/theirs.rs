@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio::net::windows::named_pipe::{ClientOptions, NamedPipeClient};
 use tokio::time::sleep;
-use windows_sys::Win32::Foundation::ERROR_PIPE_BUSY;
+use windows_sys::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_PIPE_BUSY};
 
 /// How often, and how soon again, it is tried while it speaks with somebody else.
 const TRIES: u32 = 20;
@@ -34,14 +34,28 @@ pub enum NotTaken {
     NotOpened,
     /// The window is still on its way, and nobody shows it until then.
     Late,
+    /// Rust Panel runs and doesn't answer, so nobody knows whether it shows it.
+    Silent,
+    /// Its panel covers only a part of the monitor.
+    Small,
+    /// The display is another way than it was a moment ago.
+    Changed,
+}
+
+/// Why Rust Panel can't be asked.
+enum Away {
+    /// It doesn't run, or is of a version without a pipe.
+    Gone,
+    /// Somebody is there who doesn't answer, or isn't Rust Panel.
+    Silent,
 }
 
 struct Them(Lines<NamedPipeClient>);
 
 impl Them {
-    /// None when it doesn't run, is of a version without a pipe, or isn't Rust Panel.
-    async fn call(shared: &Arc<Shared>) -> Option<Self> {
-        let name = &shared.shown.pipes.as_ref()?.theirs;
+    async fn call(shared: &Arc<Shared>) -> Result<Self, Away> {
+        let pipes = shared.shown.pipes.as_ref().ok_or(Away::Gone)?;
+        let name = &pipes.theirs;
         let mut tries = 0;
         let pipe = loop {
             match ClientOptions::new().open(name) {
@@ -50,12 +64,19 @@ impl Them {
                     tries += 1;
                     sleep(AGAIN).await;
                 }
-                Err(_) => return None,
+                Err(e) if e.raw_os_error() == Some(ERROR_FILE_NOT_FOUND as i32) => {
+                    return Err(Away::Gone);
+                }
+                Err(_) => return Err(Away::Silent),
             }
         };
-        if !shared.shown.pipes.as_ref()?.is_server(&pipe) {
-            return None;
+        if !pipes.is_server(&pipe) {
+            return Err(Away::Silent);
         }
+        Self::greet(pipe).await.ok_or(Away::Silent)
+    }
+
+    async fn greet(pipe: NamedPipeClient) -> Option<Self> {
         let mut lines = Lines::new(pipe);
         lines.say(&Hello::ours()).await?;
         let hello: Hello = lines.next(ANSWERS).await?;
@@ -91,7 +112,7 @@ fn is_page(displays: &Displays, id: &str) -> bool {
 
 /// The panels that show a display of ours. None as long as Rust Panel doesn't say.
 pub async fn panels(shared: &Arc<Shared>) -> Vec<Panel> {
-    let Some(mut them) = Them::call(shared).await else {
+    let Ok(mut them) = Them::call(shared).await else {
         return Vec::new();
     };
     let mut panels = them.panels().await.unwrap_or_default();
@@ -103,19 +124,63 @@ pub async fn panels(shared: &Arc<Shared>) -> Vec<Panel> {
 /// and shows it again when it isn't ours.
 pub async fn take(shared: &Arc<Shared>, panel: &str, display: &str) -> Result<(), NotTaken> {
     let _turn = shared.shown.turn().ok_or(NotTaken::Busy)?;
-    let mut them = Them::call(shared).await.ok_or(NotTaken::NotThere)?;
+    let them = Them::call(shared).await;
+    let mut them = them.map_err(|_| NotTaken::NotThere)?;
     let is_it = |p: &Panel| p.fills && p.panel == panel && p.display == display;
     let panels = them.panels().await.unwrap_or_default();
     let found = panels.into_iter().find(is_it);
     let found = found.filter(|_| is_page(&shared.displays, display));
-    let monitor = found.ok_or(NotTaken::NotThere)?.monitor;
+    change(shared, them, found.ok_or(NotTaken::NotThere)?).await
+}
+
+/// Puts a display back in a window on the monitor that Rust Panel took it over from. That nothing shows it is no sign that Rust Panel has no panel
+/// open, so it is asked first, and nothing is done while it is there and doesn't answer.
+pub async fn back(shared: &Arc<Shared>, display: &str) -> Result<(), NotTaken> {
+    let _turn = shared.shown.turn().ok_or(NotTaken::Busy)?;
+    match Them::call(shared).await {
+        Err(Away::Gone) => {}
+        Err(Away::Silent) => return Err(NotTaken::Silent),
+        Ok(mut them) => {
+            let panels = them.panels().await.ok_or(NotTaken::Silent)?;
+            if let Some(panel) = panels.into_iter().find(|p| p.display == display) {
+                let is_whole = panel.fills && is_page(&shared.displays, display);
+                return match is_whole {
+                    true => change(shared, them, panel).await,
+                    false => Err(NotTaken::Small),
+                };
+            }
+        }
+    }
+    // No panel opens from here on: Rust Panel asks first whose it is, and isn't told as long as this is under way.
+    let all = shared.displays.all();
+    let own = all.iter().find(|d| d["id"] == display);
+    let own = own.filter(|own| own["kind"] != "window");
+    let own = own.ok_or(NotTaken::Changed)?;
+    let text = |name: &str| own["taken"][name].as_str().map(str::to_string);
+    let title = text("monitor").ok_or(NotTaken::Changed)?;
+    let path = text("path").ok_or(NotTaken::Changed)?;
+    let monitor = Monitor { title, path };
+    if all.iter().any(|d| may_have_window_on(d, &monitor)) {
+        return Err(NotTaken::Full);
+    }
+    let (id, key) = (display.to_string(), own["key"].as_str().map(str::to_string));
+    let written = write(shared, move |shared| {
+        let displays = &shared.displays;
+        displays.page_to_window(&id, &monitor.title, &monitor.path, key.as_deref())
+    });
+    written.await.map(|_| ()).ok_or(NotTaken::Changed)
+}
+
+/// Rust Panel closes this panel, and a window comes. For who has the turn.
+async fn change(shared: &Arc<Shared>, mut them: Them, found: Panel) -> Result<(), NotTaken> {
+    let (panel, display, monitor) = (found.panel, found.display, found.monitor);
     let all = shared.displays.all();
     if all.iter().any(|d| may_have_window_on(d, &monitor)) {
         return Err(NotTaken::Full);
     }
     let let_go = AskThem::LetGo {
-        panel: panel.into(),
-        display: display.into(),
+        panel: panel.clone(),
+        display: display.clone(),
         monitor: monitor.path.clone(),
     };
     match them.ask(&let_go, CLOSES).await {
@@ -123,7 +188,7 @@ pub async fn take(shared: &Arc<Shared>, panel: &str, display: &str) -> Result<()
         Some(TheirAnswer::No(No::Busy)) => return Err(NotTaken::Busy),
         _ => return Err(NotTaken::NotClosed),
     }
-    let (id, path) = (display.to_string(), monitor.path.clone());
+    let (id, path) = (display.clone(), monitor.path.clone());
     let title = monitor.title;
     // What the app said until now can be of a window that it had long ago: it says nothing more once no display is one.
     let before = shared.shown.count();
@@ -137,17 +202,16 @@ pub async fn take(shared: &Arc<Shared>, panel: &str, display: &str) -> Result<()
         now.count > before && windows.any(|one| one.is_seen && one.display == display)
     };
     if shared.shown.until(OPENS, is_there).await {
-        let panel = panel.to_string();
         // When it doesn't hear it, it asks.
         let _ = them.ask(&AskThem::Taken { panel }, ANSWERS).await;
         return Ok(());
     }
     // It goes back, but only once it is sure that the window doesn't come after all.
-    let away = shared.shown.keep_away(display);
+    let away = shared.shown.keep_away(&display);
     if !away.is_closed().await {
         return Err(NotTaken::Late);
     }
-    let (id, path) = (display.to_string(), monitor.path);
+    let (id, path) = (display, monitor.path);
     let back = write(shared, move |shared| {
         shared.displays.window_to_page(&id, &path, key.as_deref())
     });

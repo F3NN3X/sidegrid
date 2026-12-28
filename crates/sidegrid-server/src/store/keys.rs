@@ -7,7 +7,7 @@
 //! A save brings no key either: the studio can undo what ended one, and then has it in its hands once more.
 use super::{Refused, disk, restore, text};
 use crate::displays::to_page;
-use serde_json::Value;
+use serde_json::{Map, Value};
 use std::path::Path;
 
 const DISPLAYS: &str = "state/displays.json";
@@ -71,6 +71,11 @@ pub fn keep(root: &Path, is_from_file: bool) -> Result<(), Refused> {
             continue;
         }
         to_page(display);
+        // Only what this PC says too: which monitor it was on before Rust Panel took it over, for the way back.
+        let is_page = |own: &&Map<String, Value>| own.get("kind").is_some_and(|k| k != "window");
+        if let Some(taken) = own.filter(is_page).and_then(|own| own.get("taken")) {
+            display.insert("taken".into(), taken.clone());
+        }
         if let Some(own) = own.filter(|own| own.get("kind").is_some_and(|kind| kind == "window")) {
             let place = ["kind", "monitor", "path"].map(|name| own.get_key_value(name));
             let place = place.into_iter().flatten();
