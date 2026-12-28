@@ -1,6 +1,6 @@
 //! One look at a display: what its machines are given, and what the display is told of what they say.
 use super::desk::Desk;
-use super::most::{Most, PROGRAMS, field_of};
+use super::most::{Most, field_of};
 use super::time::Time;
 use super::told::{self, Told};
 use crate::store::disk;
@@ -169,7 +169,6 @@ impl Desk {
             .collect();
         let mut alert = json!({ "lit": lit });
         let named = card.filter(|staged| field_of(&staged.alert).is_some());
-        let named = named.filter(|_| self.may.value(PROGRAMS));
         self.asks_programs = named.is_some();
         if let Some(staged) = card {
             alert["show"] = told::shown(

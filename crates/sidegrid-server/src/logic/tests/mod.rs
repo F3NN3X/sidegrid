@@ -549,18 +549,18 @@ fn trying_out_pushes_no_alert_out_of_the_history() {
     assert!(real[0]["seen"].is_number());
 }
 
-/// The one that is named changes only for one that uses clearly more, and only a screen with the list of the programs is told.
+/// The one that is named changes only for one that uses clearly more. Every display with the card is told that one, and may still not read
+/// the list; what is on the island names none, and has nothing read.
 #[test]
 fn a_card_names_the_program_that_uses_the_most() {
     let world = World::new("most", &timer());
-    world.display(&json!({ "screen": "mine/list" }));
+    world.display(&json!({ "screen": "mine/bare" }));
     world.screen("bare", "Bare", &json!([]));
-    world.screen("list", "List", &json!([]));
-    let file = "mine/screens/list/screen.json";
+    world.screen("island", "Island", &json!([]));
+    let file = "mine/screens/island/screen.json";
     let text = std::fs::read_to_string(world.root.join(file)).expect("there");
     let mut screen: Value = serde_json::from_str(&text).expect("JSON");
-    screen["pages"][0]["cards"] =
-        json!([{ "id": "a", "widget": "sidegrid/processes", "at": [0, 0, 2, 2] }]);
+    screen["island"] = json!({});
     world.put(file, &screen);
     let mut full = alert("full", &json!({ "value": "mem.load", "above": 80 }));
     full["text"] = "My own words".into();
@@ -600,11 +600,16 @@ fn a_card_names_the_program_that_uses_the_most() {
             .contains("Beta")
     );
 
-    desk.act(Act::Screen(Some("mine/bare".into())))
-        .expect("done");
-    let told = at(&mut desk, 8);
-    assert_eq!(shows(&told), "mine/bare");
-    assert_eq!(event(&told, "alert")["show"]["alert"], "full");
-    assert_eq!(named(&told), Value::Null, "its screen has no list of them");
+    let sent = event(&told, "alert").to_string();
+    assert!(!sent.contains("Alpha"), "only the one name: {sent}");
+    assert!(!told.may.value("programs"));
+    let list = crate::values::pattern::Pattern::Name("programs".into());
+    assert!(!told.may.ask(&list), "the list itself is not for it");
+
+    world.display(&json!({ "screen": "mine/island" }));
+    let told = desk.saved(Duration::from_secs(8));
+    assert_eq!(shows(&told), "mine/island");
+    assert_eq!(event(&told, "island")["show"]["from"], "alert");
+    assert!(!json!(told.events).to_string().contains("Beta"));
     assert!(!desk.brain.asks_programs());
 }

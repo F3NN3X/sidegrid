@@ -64,7 +64,7 @@ pub struct Desk {
     pub(super) touched: u64,
     /// The alerts it shows now.
     pub(super) shown: Vec<String>,
-    /// It shows one that a program can be named for, and may see the programs.
+    /// It shows one, not on its island, that a program can be named for.
     pub(super) asks_programs: bool,
 }
 

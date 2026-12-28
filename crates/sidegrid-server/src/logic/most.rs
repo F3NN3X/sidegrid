@@ -1,5 +1,5 @@
-//! The program that uses the most of what an alert is about: a line more on a card, for a display whose screen has the list of the
-//! programs. That list is only read while such an alert is on one.
+//! The program that uses the most of what an alert is about: a line more on a card, a banner or the full screen. Like the alert's own
+//! text it goes to every display that shows the alert so, and only that name and its number: not the list. That is only read meanwhile.
 use crate::values::known::Known;
 use serde_json::{Value, json};
 use sidegrid_logic::alerts::Shown;

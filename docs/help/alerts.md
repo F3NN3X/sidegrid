@@ -40,7 +40,7 @@ While the alert is there, this follows: when memory falls and the processor goes
 
 A text of your own is shown as you write it. **Its value** puts the number into it, and **What is wrong** the number with its name.
 
-On a card, a banner and the full screen a line under it names the program that uses the most, when it is about the load of the processor or about memory. It is only there on a screen that has the list of the programs too, such as with the widget **Processes**.
+On a card, a banner and the full screen a line under it names the program that uses the most, when it is about the load of the processor or about memory. It is there on every display that shows the alert like that, so whoever sees one can read the name of that program. The island doesn't name it, and the history doesn't keep it.
 
 The icon is that of what is wrong, such as a processor or a drive, in the colour of how serious it is. A small triangle beside it means a warning, and a small square on its corner a danger.
 

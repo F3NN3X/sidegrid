@@ -14684,7 +14684,7 @@
             },
             "most": {
               "$ref": "#/$defs/WireText",
-              "description": "The program that uses the most of what is wrong. Left out: it isn't about that, nobody knows, or the screen has no list of the programs."
+              "description": "The program that uses the most of what is wrong. Left out: it isn't about that, or nobody knows."
             },
             "look": {
               "type": "object",
