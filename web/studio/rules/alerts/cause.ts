@@ -1,7 +1,8 @@
 // What makes an alert true, and what it says of that when nobody wrote it a text. The server says it on the displays: the same cases
 // (tests/cases/causes.json) hold crates/sidegrid-logic/src/cause.rs to the same answers. Pure.
 import { type Get, holds, namesIn } from "../../../engine/logic/condition.ts";
-import type { Condition } from "../../../formats/types.ts";
+import type { Comparison, Condition } from "../../../formats/types.ts";
+import { denied, wordsOf } from "../../pick/condition/sentence.ts";
 
 /** How many causes the island names. Of the others it says how many there are. */
 const SHORT = 2;
@@ -19,17 +20,32 @@ export interface Called {
 
 interface Cause {
   name: string;
-  /** Limit and change: what it is now says something. State: its name does. */
-  asks: "limit" | "change" | "state";
+  /**
+   * Limit and change: what it is now says something. State: its name does. Off: that says the opposite. Unsaid: it says nothing of it,
+   * as when it is missing, and the alert's title has to.
+   */
+  asks: "limit" | "change" | "state" | "off" | "unsaid";
   /** It only has to be so beside a limit, as in "while a game runs": nothing is wrong with it. */
   isAside: boolean;
 }
 
+const isState = ({ asks }: Cause) => asks !== "limit" && asks !== "change";
+
+/** What is asked of a value that is held against words, or against nothing. */
+function stateOf({ is, not, missing }: Comparison): Cause["asks"] {
+  if (missing) return "unsaid";
+  const every = (against: unknown, fits: (one: unknown) => boolean) => [against].flat().every(fits);
+  if (is !== undefined) return every(is, (one) => one === false) ? "off" : every(is, Boolean) ? "state" : "unsaid";
+  if (not === undefined) return "state";
+  return every(not, (one) => one === true) ? "off" : every(not, (one) => one === false) ? "state" : "unsaid";
+}
+
 function walk(condition: Condition, counts: (part: Condition) => boolean): Cause[] {
-  if (typeof condition === "string") return [{ name: condition.replace(/^!/, ""), asks: "state", isAside: false }];
+  if (typeof condition === "string")
+    return [{ name: condition.replace(/^!/, ""), asks: condition.startsWith("!") ? "off" : "state", isAside: false }];
   if ("value" in condition) {
     const { value: name, above, below, changes } = condition;
-    const asks = above !== undefined || below !== undefined ? "limit" : changes ? "change" : "state";
+    const asks = above !== undefined || below !== undefined ? "limit" : changes ? "change" : stateOf(condition);
     return [{ name, asks, isAside: false }];
   }
   const parts = ("all" in condition ? condition.all : condition.any) as Condition[];
@@ -40,7 +56,7 @@ function walk(condition: Condition, counts: (part: Condition) => boolean): Cause
     else if (cause.asks === "limit") known.asks = "limit";
   }
   if ("all" in condition && found.some(({ asks }) => asks === "limit"))
-    for (const cause of found) cause.isAside ||= cause.asks === "state";
+    for (const cause of found) cause.isAside ||= isState(cause);
   return found;
 }
 
@@ -79,44 +95,54 @@ export function sayOf(
     "";
   const about = wrong.length > 0 ? wrong : watched.filter(({ name }) => name === meant);
 
-  const long = (name: string) => called(name).label ?? name;
-  const short = (name: string) => called(name).short ?? long(name);
-  const isTwice = (of: typeof long, name: string) => about.filter((one) => of(one.name) === of(name)).length > 1;
-  const wordOf = (name: string) => {
-    if (!isTwice(short, name)) return plain(short(name));
-    const label = long(name);
-    if (!isTwice(long, name)) return plain(label);
+  // Its name would say what isn't so.
+  const isUnsaid = ({ name, asks }: Cause) => asks === "unsaid" || (asks === "off" && typeof get(name) !== "boolean");
+  const long = ({ name, asks }: Cause) => {
+    const { label = name } = called(name);
+    return asks === "off" ? (denied(label) ?? `${label}: ${wordsOf("off", "switch")}`) : label;
+  };
+  const short = (cause: Cause) => (cause.asks === "off" ? undefined : called(cause.name).short) ?? long(cause);
+  const isTwice = (of: typeof long, cause: Cause) =>
+    about.filter((one) => !isUnsaid(one) && of(one) === of(cause)).length > 1;
+  const wordOf = (cause: Cause) => {
+    if (!isTwice(short, cause)) return plain(short(cause));
+    const label = long(cause);
+    if (!isTwice(long, cause)) return plain(label);
     // The number stays the same whatever else is wrong.
-    const at = watched.filter((one) => long(one.name) === label).findIndex((one) => one.name === name);
+    const at = watched.filter((one) => long(one) === label).findIndex(({ name }) => name === cause.name);
     return plain(`${label} (${at + 1})`);
   };
-  const list = (most: number, format?: string) =>
-    [
-      ...about
-        .slice(0, most)
-        .map(({ name, asks }) => (asks === "state" ? wordOf(name) : `${wordOf(name)} ${piece(name, format)}`)),
-      ...(about.length > most ? [`+${about.length - most}`] : []),
-    ].join(BETWEEN);
+  /** One that has no words of its own is what the title is for. That isn't said twice, nor under itself. */
+  const list = (most: number, format: string | undefined, isBrief: boolean) => {
+    const unsaid = about.find(isUnsaid);
+    const said = about.flatMap((cause) => {
+      if (isUnsaid(cause)) return isBrief && cause === unsaid ? [plain(title)] : [];
+      return [isState(cause) ? wordOf(cause) : `${wordOf(cause)} ${piece(cause.name, format)}`];
+    });
+    if (said.length === 0) return title;
+    return [...said.slice(0, most), ...(said.length > most ? [`+${said.length - most}`] : [])].join(BETWEEN);
+  };
   const [first] = about;
   const { icon = OF_UNIT[called(first?.name ?? "").unit ?? ""] } = called(first?.name ?? "");
   const withTitle = (words: string) => `${plain(title)}${BETWEEN}${words}`;
 
   const [, own, format] = /^\s*\{([^\s{}:]+)(:[^\s{}]*)?\}\s*$/.exec(text ?? "") ?? [];
   if (text !== undefined && own !== VALUE) {
-    const filled = (most: number) =>
+    const filled = (most: number, isBrief: boolean) =>
       text.replace(/\{([\w.]+)(:[^{}]*)?\}/g, (all, name: string, how?: string) => {
         if (name === "alert.title") return title;
         if (name === VALUE) return piece(meant, how);
-        return name === "alert.cause" ? list(most, how) : all;
+        return name === "alert.cause" ? list(most, how, isBrief) : all;
       });
     // Only a value, such as 87 °C, says nothing where its title isn't.
     const isValue = own !== undefined && !own.startsWith("alert.");
-    const whole = filled(Number.POSITIVE_INFINITY);
-    return { text: whole, brief: isValue ? withTitle(whole) : filled(SHORT), icon };
+    const whole = filled(Number.POSITIVE_INFINITY, false);
+    return { text: whole, brief: isValue ? withTitle(whole) : filled(SHORT, true), icon };
   }
   if (watched.filter(({ isAside }) => !isAside).length > 1) {
-    const names = about.map(({ name }) => wordOf(name)).join(BETWEEN);
-    return { text: list(Number.POSITIVE_INFINITY, format), brief: list(SHORT, format), icon, names };
+    const words = about.filter((cause) => !isUnsaid(cause)).map(wordOf);
+    const names = words.length > 0 ? words.join(BETWEEN) : undefined;
+    return { text: list(Number.POSITIVE_INFINITY, format, false), brief: list(SHORT, format, true), icon, names };
   }
   const asks = first?.asks ?? "state";
   const isSaid = text !== undefined;

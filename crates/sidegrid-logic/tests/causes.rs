@@ -191,6 +191,79 @@ fn one_that_was_seen_comes_again_for_something_else_and_only_once() {
     assert_eq!(m.history().len(), 3, "each time is a line of its own");
 }
 
+/// Two limits of 80 that are over under 70, without a time to wait.
+fn two(text: Option<&str>) -> Machine {
+    let mut alert = json!({
+        "id": "two", "title": "Two", "severity": "danger", "look": { "seconds": 0 },
+        "when": { "any": [{ "value": "a.x", "above": 80 }, { "value": "b.x", "above": 80 }] },
+        "until": { "all": [{ "value": "a.x", "below": 70 }, { "value": "b.x", "below": 70 }] }
+    });
+    if let Some(text) = text {
+        alert["text"] = text.into();
+    }
+    Machine::new(serde_json::from_value(json!({ "format": 1, "alerts": [alert] })).unwrap())
+}
+
+#[test]
+fn a_value_round_its_limit_is_no_news_after_it_was_wrong_once() {
+    let (mut m, mut world, mut began) = (two(None), World::default(), Vec::new());
+    world.set("a.x", 90);
+    for second in (0..120).step_by(5) {
+        let is_over = second % 10 == 5;
+        world.set("b.x", if is_over { 81 } else { 79 });
+        let out = m.look(Clock::new(second * S, 720), &world);
+        if out.events.iter().any(|e| matches!(e, Event::Began(_))) {
+            began.push(second);
+        }
+        // Seen each time while the second one is under its limit again.
+        let id = m.showing().first().map(|shown| shown.id.clone());
+        if let Some(id) = id.filter(|_| !is_over && second > 0) {
+            m.seen(second * S, &id);
+        }
+    }
+    assert_eq!(began, [0], "both were wrong before it was seen");
+}
+
+#[test]
+fn only_what_is_wrong_can_hold_its_text_when_it_is_not_known() {
+    let mut m = two(Some("{alert.cause} in {game.name}"));
+    let mut world = World::default();
+    world.set("a.x", 90);
+    world.set("b.x", 10);
+    world.set("game.name", "Doom");
+    m.look(Clock::new(0, 720), &world);
+    world.set("game.name", Value::Null);
+    world.set("a.x", 10);
+    world.set("b.x", 95);
+    m.look(Clock::new(5 * S, 720), &world);
+    let shown = &m.showing()[0];
+    assert_eq!(shown.text.template, "b.x {b.x} in {game.name}");
+    assert_eq!(shown.causes, ["b.x"]);
+}
+
+#[test]
+fn a_try_out_that_is_edited_still_says_what_is_wrong() {
+    let mut m = two(None);
+    let mut world = World::default();
+    world.set("a.x", 10);
+    world.set("b.x", 95);
+    m.test(Clock::new(0, 720), "two", &world);
+    assert_eq!(m.showing()[0].causes, ["b.x"]);
+    let file = json!({ "format": 1, "alerts": [{
+        "id": "two", "title": "Another name", "severity": "danger",
+        "when": { "any": [{ "value": "a.x", "above": 80 }, { "value": "b.x", "above": 80 }] }
+    }] });
+    m.set(
+        serde_json::from_value(file).unwrap(),
+        Clock::new(S, 720),
+        &world,
+    );
+    let shown = &m.showing()[0];
+    assert_eq!(shown.title, "Another name");
+    assert_eq!(shown.causes, ["b.x"]);
+    assert_eq!(shown.brief.template, "b.x {b.x}");
+}
+
 #[test]
 fn a_notification_without_a_text_says_who_it_is_from_and_its_title() {
     let file = json!({ "format": 1, "alerts": [

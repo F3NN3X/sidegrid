@@ -201,6 +201,9 @@ export interface Tell {
 /** A name that says it already, such as "A game is running". */
 const VERB = / (is|are) /;
 const NOT: Record<string, string> = { is: "isn't", are: "aren't" };
+/** The name of a switch when it is off, when it says it is on. Undefined: it says neither. */
+export const denied = (name: string) =>
+  VERB.test(name) ? name.replace(VERB, (_, verb: string) => ` ${NOT[verb]} `) : undefined;
 /** What a name asks: "Whether the host answers". */
 const ASKED = /^Whether (.)/;
 
@@ -217,8 +220,8 @@ export function inWords(condition: unknown, tell: Tell, isInside = false): strin
     const { value, ask: what } = asked(condition) as { value: string; ask: Ask };
     const sort = tell.sort(value);
     const name = tell.name(value);
-    if (sort === "switch" && VERB.test(name))
-      return what === "on" ? name : name.replace(VERB, (_, verb: string) => ` ${NOT[verb]} `);
+    const off = sort === "switch" ? denied(name) : undefined;
+    if (off !== undefined) return what === "on" ? name : off;
     return `${name}${sort === "switch" ? ":" : ""} ${wordsOf(what, sort)}`;
   }
   if (!isReadable(condition)) return `something of another version: ${JSON.stringify(condition)}`;

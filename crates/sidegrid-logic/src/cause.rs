@@ -3,7 +3,8 @@
 use crate::condition::{holds, names_in};
 use crate::text;
 use crate::values::{Values, known};
-use sidegrid_formats::types::Condition;
+use serde_json::Value;
+use sidegrid_formats::types::{Condition, ConditionOneOrMore, ConditionScalar};
 
 /// How many causes the island names. Of the others it says how many there are.
 const SHORT: usize = 2;
@@ -27,8 +28,42 @@ enum Asks {
     Limit,
     /// To be another one than before.
     Change,
-    /// To be a word, on, or missing. Its name says it.
+    /// To be on, or a word: its name says it.
     State,
+    /// To be off: its name says the opposite.
+    Off,
+    /// Something else that its name says nothing of, such as to be missing. The alert's title has to.
+    Unsaid,
+}
+
+impl Asks {
+    fn is_state(self) -> bool {
+        matches!(self, Self::State | Self::Off | Self::Unsaid)
+    }
+}
+
+/// What is asked of a value that is held against words, or against nothing.
+fn state(is: Option<&ConditionOneOrMore>, not: Option<&ConditionOneOrMore>, missing: bool) -> Asks {
+    let every = |items: &ConditionOneOrMore, fits: &dyn Fn(&ConditionScalar) -> bool| match items {
+        ConditionOneOrMore::ConditionScalar(one) => fits(one),
+        ConditionOneOrMore::Array(all) => all.iter().all(fits),
+    };
+    let is_bool = |wanted: bool| move |one: &ConditionScalar| matches!(one, ConditionScalar::Boolean(b) if *b == wanted);
+    let is_something = |one: &ConditionScalar| match one {
+        ConditionScalar::Boolean(on) => *on,
+        ConditionScalar::Number(n) => *n != 0.0,
+        ConditionScalar::String(text) => !text.is_empty(),
+    };
+    match (is, not) {
+        _ if missing => Asks::Unsaid,
+        (Some(is), _) if every(is, &is_bool(false)) => Asks::Off,
+        (Some(is), _) if every(is, &is_something) => Asks::State,
+        (Some(_), _) => Asks::Unsaid,
+        (None, Some(not)) if every(not, &is_bool(true)) => Asks::Off,
+        (None, Some(not)) if every(not, &is_bool(false)) => Asks::State,
+        (None, Some(_)) => Asks::Unsaid,
+        (None, None) => Asks::State,
+    }
 }
 
 /// A value that makes a condition true.
@@ -51,13 +86,19 @@ fn walk(condition: &Condition, counts: &dyn Fn(&Condition) -> bool) -> Vec<Cause
     let (parts, is_all) = match condition {
         Condition::ValueName(name) => {
             let name = name.as_str();
-            return one(name.strip_prefix('!').unwrap_or(name), Asks::State);
+            return match name.strip_prefix('!') {
+                Some(name) => one(name, Asks::Off),
+                None => one(name, Asks::State),
+            };
         }
         Condition::Comparison {
             value,
             above,
             below,
             changes,
+            is,
+            not,
+            missing,
             ..
         } => {
             let asks = if above.is_some() || below.is_some() {
@@ -65,7 +106,7 @@ fn walk(condition: &Condition, counts: &dyn Fn(&Condition) -> bool) -> Vec<Cause
             } else if *changes == Some(true) {
                 Asks::Change
             } else {
-                Asks::State
+                state(is.as_ref(), not.as_ref(), *missing == Some(true))
             };
             return one(value.as_str(), asks);
         }
@@ -86,7 +127,7 @@ fn walk(condition: &Condition, counts: &dyn Fn(&Condition) -> bool) -> Vec<Cause
     }
     if is_all && found.iter().any(|cause| cause.asks == Asks::Limit) {
         for cause in &mut found {
-            cause.aside |= cause.asks == Asks::State;
+            cause.aside |= cause.asks.is_state();
         }
     }
     found
@@ -105,6 +146,14 @@ pub fn causes(when: &Condition, now: &dyn Values, before: Option<&dyn Values>) -
 /// The values it can come for.
 pub fn watched(when: &Condition) -> Vec<Cause> {
     walk(when, &|_| true)
+}
+
+/// Those of the values it can come for that have these names.
+pub fn named(when: &Condition, names: &[String]) -> Vec<Cause> {
+    let mut found = watched(when);
+    found.retain(|cause| names.contains(&cause.name));
+    found.iter_mut().for_each(|cause| cause.aside = false);
+    found
 }
 
 /// Whether there is more than one thing that it can be about: then its title alone says too little.
@@ -135,27 +184,61 @@ pub(crate) fn plain(text: &str) -> String {
     text.replace('{', "(").replace('}', ")")
 }
 
+/// The name of a switch when it is off, as the studio says it: "A game isn't running", "Streaming: no".
+fn off(label: &str) -> String {
+    let verbs = [(" is ", " isn't "), (" are ", " aren't ")];
+    let found = verbs
+        .iter()
+        .filter_map(|(verb, not)| Some((label.find(verb)?, verb, not)));
+    match found.min_by_key(|(at, ..)| *at) {
+        Some((_, verb, not)) => label.replacen(verb, not, 1),
+        None => format!("{label}: no"),
+    }
+}
+
 /// What these are called side by side. Two that are the same by their short names have their long ones, and then a number, which stays
-/// the same whatever else is wrong.
-fn called(names: &[&str], all: &[Cause], values: &dyn Values) -> Vec<String> {
-    let long = |name: &str| values.called(name).label.unwrap_or_else(|| name.into());
-    let short = |name: &str| values.called(name).short.unwrap_or_else(|| long(name));
-    let is_twice = |of: &dyn Fn(&str) -> String, name: &str| {
-        names.iter().filter(|n| of(n) == of(name)).count() > 1
+/// the same whatever else is wrong. None: its name would say what isn't so.
+fn called(about: &[&Cause], all: &[Cause], values: &dyn Values) -> Vec<Option<String>> {
+    let is_said = |cause: &Cause| match cause.asks {
+        Asks::Unsaid => false,
+        Asks::Off => values.get(&cause.name).is_some_and(Value::is_boolean),
+        _ => true,
     };
-    let one = |name: &&str| {
-        if !is_twice(&short, name) {
-            return plain(&short(name));
+    let long = |cause: &Cause| {
+        let label = values.called(&cause.name).label;
+        let label = label.unwrap_or_else(|| cause.name.clone());
+        if cause.asks == Asks::Off {
+            off(&label)
+        } else {
+            label
         }
-        let label = long(name);
-        if !is_twice(&long, name) {
+    };
+    let short = |cause: &Cause| {
+        let short = values.called(&cause.name).short;
+        short
+            .filter(|_| cause.asks != Asks::Off)
+            .unwrap_or_else(|| long(cause))
+    };
+    let is_twice = |of: &dyn Fn(&Cause) -> String, cause: &Cause| {
+        let same = about
+            .iter()
+            .filter(|one| is_said(one) && of(one) == of(cause));
+        same.count() > 1
+    };
+    let one = |cause: &&Cause| {
+        if !is_twice(&short, cause) {
+            return plain(&short(cause));
+        }
+        let label = long(cause);
+        if !is_twice(&long, cause) {
             return plain(&label);
         }
-        let mut same = all.iter().filter(|cause| long(&cause.name) == label);
-        let at = same.position(|cause| cause.name == *name).unwrap_or(0);
+        let mut same = all.iter().filter(|one| long(one) == label);
+        let at = same.position(|one| one.name == cause.name).unwrap_or(0);
         plain(&format!("{label} ({})", at + 1))
     };
-    names.iter().map(one).collect()
+    let one = |cause: &&Cause| is_said(cause).then(|| one(cause));
+    about.iter().map(one).collect()
 }
 
 /// The sign of a value: its own, or what its unit is about.
@@ -209,20 +292,33 @@ pub fn say(
     if about.is_empty() {
         about.extend(all.iter().find(|cause| cause.name == meant));
     }
-    let of: Vec<&str> = about.iter().map(|cause| cause.name.as_str()).collect();
-    let words = called(&of, &all, values);
-    let list = |most: usize, format: Option<&str>| {
-        let one = |(cause, word): (&&Cause, &String)| match cause.asks {
-            Asks::State => word.clone(),
-            _ => format!("{word} {}", piece(&cause.name, format)),
-        };
-        let mut said: Vec<String> = about.iter().zip(&words).take(most).map(one).collect();
-        if about.len() > most {
-            said.push(format!("+{}", about.len() - most));
+    let words = called(&about, &all, values);
+    // One that has no words of its own is what the title is for. That isn't said twice, nor under itself.
+    let list = |most: usize, format: Option<&str>, is_brief: bool| {
+        let mut said: Vec<String> = Vec::new();
+        let mut has_title = false;
+        for (cause, word) in about.iter().zip(&words) {
+            match word {
+                Some(word) if cause.asks.is_state() => said.push(word.clone()),
+                Some(word) => said.push(format!("{word} {}", piece(&cause.name, format))),
+                None if is_brief && !has_title => {
+                    said.push(plain(title));
+                    has_title = true;
+                }
+                None => {}
+            }
+        }
+        if said.is_empty() {
+            return title.to_string();
+        }
+        if said.len() > most {
+            let more = said.len() - most;
+            said.truncate(most);
+            said.push(format!("+{more}"));
         }
         said.join(BETWEEN)
     };
-    let icon = of.first().and_then(|name| icon_of(name, values));
+    let icon = about.first().and_then(|cause| icon_of(&cause.name, values));
     let with_title = |piece: String| format!("{}{BETWEEN}{piece}", plain(title));
 
     let own = text.and_then(only);
@@ -231,21 +327,21 @@ pub fn say(
         _ => (None, text.is_none()),
     };
     if !is_usual {
-        let filled = |most: usize| {
+        let filled = |most: usize, is_brief: bool| {
             text::fill(text.unwrap_or_default(), |word, format| match word {
                 "alert.title" => Some(title.to_string()),
                 VALUE => Some(piece(meant, format)),
-                "alert.cause" => Some(list(most, format)),
+                "alert.cause" => Some(list(most, format, is_brief)),
                 _ => None,
             })
         };
         // Only a value, such as 87 °C, says nothing where its title isn't.
         let is_value = own.is_some_and(|(name, _)| !name.starts_with("alert."));
-        let text = filled(usize::MAX);
+        let text = filled(usize::MAX, false);
         let brief = if is_value {
             with_title(text.clone())
         } else {
-            filled(SHORT)
+            filled(SHORT, true)
         };
         return Said {
             text,
@@ -255,11 +351,12 @@ pub fn say(
         };
     }
     if all.iter().filter(|cause| !cause.aside).count() > 1 {
+        let said: Vec<String> = words.iter().flatten().cloned().collect();
         return Said {
-            text: list(usize::MAX, format),
-            brief: list(SHORT, format),
+            text: list(usize::MAX, format, false),
+            brief: list(SHORT, format, true),
             icon,
-            names: Some(words.join(BETWEEN)),
+            names: (!said.is_empty()).then(|| said.join(BETWEEN)),
         };
     }
     let asks = about.first().map_or(Asks::State, |cause| cause.asks);

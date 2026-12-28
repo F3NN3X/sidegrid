@@ -216,7 +216,9 @@ struct Run {
     ready: Option<u64>,
     /// What is wrong, as long as it is open: the last that was, while only its `until` keeps it open.
     causes: Vec<Cause>,
-    /// What was wrong when somebody had seen it, each time since it was over: none of these brings it again.
+    /// All that was wrong since this time of the alert began.
+    had: BTreeSet<String>,
+    /// The same of each time that somebody has seen since it was over: none of these brings it again.
     met: BTreeSet<String>,
     seen_at: u64,
     /// What else is wrong since, and since when.
@@ -521,7 +523,7 @@ impl Machine {
     }
 
     /// An open alert says what is wrong now: another value, or another number of the same. It is the same alert, so it is no event and no
-    /// line in the history. What isn't known for a moment leaves it as it is.
+    /// line in the history. While what is wrong isn't known it stays as it is.
     fn follow(&mut self, alert: &Alert, run: &mut Run, now: u64, values: &dyn Values) {
         run.says = None;
         let Some(id) = &run.instance else { return };
@@ -533,7 +535,8 @@ impl Machine {
         Self::say(&mut next, alert, None, &run.causes, values);
         let is_lost = |new: &text::Named| {
             let was = |old: &text::Named| old.name == new.name && old.value.is_some();
-            new.value.is_none() && shown.text.values.iter().any(was)
+            let is_cause = run.causes.iter().any(|cause| cause.name == new.name);
+            is_cause && new.value.is_none() && shown.text.values.iter().any(was)
         };
         if next == *shown || next.text.values.iter().any(is_lost) {
             return;
@@ -672,8 +675,7 @@ impl Machine {
             if run.level {
                 run.spent = true;
                 run.seen_at = now;
-                run.met
-                    .extend(cause::names_of(&run.causes).map(str::to_string));
+                run.met.append(&mut run.had);
                 run.fresh.clear();
             } else {
                 run.instance = None;
@@ -734,7 +736,11 @@ impl Machine {
             {
                 let run = self.runs.get(&shown.alert);
                 let run = run.filter(|run| run.instance.as_ref() == Some(&shown.id));
-                let causes = run.map(|run| run.causes.clone()).unwrap_or_default();
+                let causes = match (run.filter(|run| run.level), &alert.when) {
+                    (Some(run), _) => run.causes.clone(),
+                    (None, Some(when)) => cause::named(when, &shown.causes),
+                    (None, None) => Vec::new(),
+                };
                 let notice = self.notices.get(&shown.id);
                 Self::say(&mut next, alert, notice, &causes, values);
             }
@@ -852,6 +858,7 @@ impl Machine {
                 .map(|since| (since + seconds_ms(alert.for_)).max(wait));
             if on && run.ready.is_some_and(|ready| now >= ready) {
                 run.causes = self.causes(alert, values);
+                run.had = cause::names_of(&run.causes).map(str::to_string).collect();
                 let about = (None, &run.causes[..]);
                 let begun = self.begin(alert, clock, values, about, false, events);
                 (run.instance, run.said) = (Some(begun.id), now);
@@ -861,6 +868,9 @@ impl Machine {
         let causes = self.causes(alert, values);
         if on {
             run.causes = causes.clone();
+            if !run.spent {
+                run.had.extend(cause::names_of(&causes).map(str::to_string));
+            }
         }
         let over = until.unwrap_or(!on);
         let unknown = over
@@ -896,8 +906,9 @@ impl Machine {
         }
     }
 
-    /// Somebody has seen it and it still holds. When something else goes wrong that wasn't when it was seen, and stays so for its `for`
-    /// seconds, it comes again, `again` seconds after it was seen at the soonest. What was wrong already doesn't bring it by coming back.
+    /// Somebody has seen it and it still holds. When something goes wrong that wasn't at any time before it was seen, and stays so for its
+    /// `for` seconds, it comes again, `again` seconds after it was seen at the soonest. What was wrong already doesn't bring it by coming
+    /// back.
     fn anew(
         &mut self,
         alert: &Alert,
@@ -920,6 +931,7 @@ impl Machine {
         }
         run.fresh.clear();
         run.spent = false;
+        run.had = cause::names_of(causes).map(str::to_string).collect();
         let begun = self.begin(alert, clock, values, (None, causes), false, events);
         (run.instance, run.said) = (Some(begun.id), clock.now);
     }

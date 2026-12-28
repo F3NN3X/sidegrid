@@ -10,7 +10,9 @@
     "fan.a": { "label": "Fan", "unit": "rpm" },
     "fan.b": { "label": "Fan", "unit": "rpm" },
     "own.heat": { "label": "Water {in}", "unit": "°C" },
-    "media.title": { "label": "Track title", "icon": "music" }
+    "media.title": { "label": "Track title", "icon": "music" },
+    "obs.streaming": { "label": "Streaming" },
+    "meld.streaming": { "label": "Streaming" }
   },
   "cases": [
     {
@@ -250,6 +252,87 @@
       "when": { "any": [{ "value": "some.thing", "above": 1 }, { "value": "other.thing", "above": 1 }] },
       "values": { "some.thing": 2, "other.thing": 0 },
       "says": { "text": "some.thing {some.thing}", "brief": "some.thing {some.thing}", "names": "some.thing" }
+    },
+    {
+      "about": "a switch that is off, negated, isn't said to be on",
+      "title": "System",
+      "when": { "any": ["!game.running", { "value": "cpu.temp", "above": 90 }] },
+      "values": { "game.running": false, "cpu.temp": 10 },
+      "says": {
+        "text": "A game isn't running",
+        "brief": "A game isn't running",
+        "icon": "game",
+        "names": "A game isn't running"
+      }
+    },
+    {
+      "about": "a switch that is off, asked to be false, isn't said to be on",
+      "title": "System",
+      "when": { "any": [{ "value": "game.running", "is": false }, { "value": "cpu.temp", "above": 90 }] },
+      "values": { "game.running": false, "cpu.temp": 10 },
+      "says": {
+        "text": "A game isn't running",
+        "brief": "A game isn't running",
+        "icon": "game",
+        "names": "A game isn't running"
+      }
+    },
+    {
+      "about": "a switch that is off, asked not to be true, isn't said to be on",
+      "title": "System",
+      "when": { "any": [{ "value": "game.running", "not": true }, { "value": "cpu.temp", "above": 90 }] },
+      "values": { "game.running": false, "cpu.temp": 10 },
+      "says": {
+        "text": "A game isn't running",
+        "brief": "A game isn't running",
+        "icon": "game",
+        "names": "A game isn't running"
+      }
+    },
+    {
+      "about": "asked not to be false, it is on",
+      "title": "System",
+      "when": { "any": [{ "value": "game.running", "not": false }, { "value": "cpu.temp", "above": 90 }] },
+      "values": { "game.running": true, "cpu.temp": 10 },
+      "says": {
+        "text": "A game is running",
+        "brief": "A game is running",
+        "icon": "game",
+        "names": "A game is running"
+      }
+    },
+    {
+      "about": "two that are off and called the same",
+      "title": "System",
+      "when": { "any": ["!obs.streaming", "!meld.streaming"] },
+      "values": { "obs.streaming": false, "meld.streaming": false },
+      "says": {
+        "text": "Streaming: no (1) · Streaming: no (2)",
+        "brief": "Streaming: no (1) · Streaming: no (2)",
+        "names": "Streaming: no (1) · Streaming: no (2)"
+      }
+    },
+    {
+      "about": "what isn't known isn't off: the title has to say it",
+      "title": "System",
+      "when": { "any": ["!game.running", { "value": "cpu.temp", "above": 90 }] },
+      "values": { "cpu.temp": null },
+      "says": { "text": "System", "brief": "System", "icon": "game" }
+    },
+    {
+      "about": "a number that isn't there is said by the title, and only where that isn't",
+      "title": "System",
+      "when": { "any": ["!mem.load", { "value": "cpu.load", "missing": true }, { "value": "cpu.temp", "above": 90 }] },
+      "values": { "mem.load": 0, "cpu.temp": 95 },
+      "says": { "text": "CPU {cpu.temp}", "brief": "System · CPU {cpu.temp}", "icon": "memory", "names": "CPU" }
+    },
+    {
+      "about": "not a word: its name doesn't say that",
+      "title": "System",
+      "text": "Look: {alert.cause}",
+      "when": { "any": [{ "value": "ping.state", "not": "ok" }, { "value": "cpu.temp", "above": 90 }] },
+      "values": { "ping.state": "no-answer", "cpu.temp": 10 },
+      "says": { "text": "Look: System", "brief": "Look: System", "icon": "network" }
     }
   ]
 }
