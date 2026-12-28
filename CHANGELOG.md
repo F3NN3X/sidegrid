@@ -2,6 +2,40 @@
 
 ## Next
 
+New in Sidegrid
+
+This is the first finished version of Sidegrid. It replaces InfoPanel Studio and was written from scratch. It can't open what you made in InfoPanel Studio. Your old files stay on your PC, and you can go back. Read "Coming from InfoPanel Studio" in Help before you install, and don't uninstall the old app first: https://sidegrid.themely.dev/docs/coming-from-infopanel-studio
+
+What you get:
+
+- Sidegrid shows your screen in its own window on a monitor. You don't need InfoPanel or a browser for that. Rust Panel, a browser or a tablet can show it too.
+- A display can move between Sidegrid and Rust Panel with one button, and keeps its screen and settings.
+- Set up touch in Sidegrid, also for touchscreens that Windows doesn't handle well. Swipes and taps with several fingers can do what you choose.
+- Pages can be put in groups, and a page can open by itself when you use a certain app.
+- A screen you already have can get another size, for example for a new monitor.
+- Weather, Steam and Windows notifications work without plugins.
+- Alerts say what is wrong, for example "Memory 82 % · GPU 78 °C", and update while it lasts.
+- You can answer Claude Code and Codex from a display, once you allow it.
+- Marketplace has widgets, themes, screens and data sources. You can preview free themes and widgets before you install them.
+- Scripts in widgets and themes can't reach your files or the network.
+
+What is gone or different:
+
+- InfoPanel profiles, the gauge editor, code widgets and your own CSS are gone.
+- Widgets, themes and plugins made for InfoPanel Studio don't work. Not all of them have a new version yet.
+- Pages no longer change on a timer, screens no longer change with the app you use, and there is no double tap.
+- You can read stream chat, but not write in it.
+- The Text File, Bluetooth and Departures widgets are gone.
+- You need to add your displays, remotes and Stream Deck keys again. The new Stream Deck plugin is called Themely: https://github.com/F3NN3X/themely-streamdeck
+
+Temperatures, load and fans come from Rust Panel or InfoPanel 2. One of them has to run too. InfoPanel 1.x doesn't work. Battery levels need Rust Panel.
+
+If you used a beta: from now on you only get finished versions, unless you chose "Include betas" before. To keep getting betas, open Settings, Updates, Update channel and choose "Include betas".
+
+GitHub calls this version a pre-release. That is only because the updater of InfoPanel Studio would otherwise offer it as its own update. This is a finished version.
+
+New since the last beta:
+
 - Clearer wording throughout Sidegrid: Studio, Settings, Help, widgets, messages and the installer. Updates now say **Check now** and **Download and install**.
 - Some widgets have new names: What holds it back is now **Game bottleneck**, One sound is **Single volume control**, and Page keys is **Page buttons**. Your screens stay as they are.
 - The new **Heart rate** widget shows your heart rate from a Bluetooth strap or watch, with a gauge, a graph, and the lowest, average and highest. It needs Rust Panel and its Heart rate plugin. Sidegrid keeps no history of your heart rate. Widgets from packages ask before they can show it, and remotes can't read it.

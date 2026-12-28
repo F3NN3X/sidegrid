@@ -11,6 +11,8 @@ import { isTyped, useUnsaved } from "../../frame/unsaved.tsx";
 import { send, whyNot } from "../../server.ts";
 import styles from "./let-in.module.css";
 
+/** Where the plugin for the Stream Deck can be had. */
+const THEMELY = "https://github.com/F3NN3X/themely-streamdeck/releases";
 const NEW = "new display";
 /** Also said by who already knows that it is one. */
 export const REMOTE = "remote";
@@ -117,8 +119,11 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
       ) : kind === REMOTE ? (
         <>
           <p className={styles.lead}>
-            The remote shows a code of six letters. On a Stream Deck, put a key from <b>Themely</b> on it, and press{" "}
-            <b>Get a code</b> in the settings of that key. Its plugin comes with the first version that is no beta.
+            The remote shows a code of six letters. On a Stream Deck, install the{" "}
+            <a href={THEMELY} target="_blank" rel="noreferrer">
+              Themely plugin
+            </a>
+            , add one of its keys and select <b>Get a code</b> in the settings of that key.
           </p>
           <small className={styles.lead}>
             It can then change what your displays show, until you send it away. For a Stream Deck you do this once, for

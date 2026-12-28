@@ -28,7 +28,7 @@ InfoPanel, without Studio, is another program, by somebody else. Sidegrid can re
 - **Batteries** come only from Rust Panel, with its Battery plugin.
 - **The widgets Text File, Bluetooth and Departures** aren't there.
 - **Addresses of displays are new.** What shows your screen in Rust Panel or a browser has to be added again, see [Displays](displays.md).
-- **The Stream Deck has a new plugin**, called Themely, published together with the first version that is no beta. You place its keys anew. A remote or a script made for InfoPanel Studio doesn't work. See [Remotes](remotes.md).
+- **The Stream Deck has a new plugin**, called [Themely](https://github.com/F3NN3X/themely-streamdeck/releases). You need to add its keys again. A remote or a script made for InfoPanel Studio doesn't work. See [Remotes](remotes.md).
 
 The sensors come from Rust Panel or [InfoPanel 2](values.md#from-infopanel-2), one of which has to run beside Sidegrid.
 

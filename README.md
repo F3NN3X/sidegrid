@@ -2,7 +2,7 @@
 
 Sidegrid shows a dashboard on a spare monitor or tablet. Add music, games, weather and server status. For PC sensor readings, run [Rust Panel](https://rustpanel.themely.dev) or [InfoPanel 2](https://github.com/habibrehmansg/infopanel).
 
-**Sidegrid is in beta.** It replaces InfoPanel Studio, which also used the name Sidegrid in version 1.4. The new app can't open older layouts.
+Sidegrid replaces InfoPanel Studio, which also used the name Sidegrid in version 1.4. The new app can't open older layouts.
 
 | Looking for | Where |
 | --- | --- |
