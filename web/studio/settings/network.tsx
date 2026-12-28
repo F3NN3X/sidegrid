@@ -133,8 +133,9 @@ function Move({ state }: { state: ReturnType<typeof useNetwork> }) {
               address too.
             </p>
             <p>
-              So does a remote, such as a Stream Deck or a script. One that doesn't come along at once has to be paired
-              again with its code: its key no longer works, as another program can have port {now.port} then.
+              Remotes, such as a Stream Deck or a script, also need the new port. A remote that doesn't switch
+              automatically must be paired again with its code. Its old key stops working, because another program can
+              then use port {now.port}.
             </p>
           </>
         )}

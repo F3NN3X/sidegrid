@@ -220,7 +220,7 @@ export default function Library({ rest: [asked = ALL.id, tag] }: SectionProps) {
       Add files
     </Button>
   );
-  const hint = `A picture that is larger than your largest screen needs, ${screen.width}\u00a0×\u00a0${screen.height}, is made smaller, and what a camera wrote in it goes. A very large PNG becomes a JPEG. The files you add stay where they are.`;
+  const hint = `A picture that is larger than your largest screen needs, ${screen.width}\u00a0×\u00a0${screen.height}, is made smaller, and its camera data is removed. A very large PNG becomes a JPEG. The files you add stay where they are.`;
   const spare = group.id === "same" ? extra(found) : [];
   const ownFound = things ? (own[things.id] ?? []).filter(({ name, title }) => isFound(name, title)) : [];
   const isNone = things ? ownFound.length === 0 : found.length === 0;

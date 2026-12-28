@@ -334,6 +334,14 @@ const trying = (name, says, until, more) => ({
     "/api/market-try/one": tried(),
     "/api/market-try/one/themes/acme.steel/steel": worn,
     [ASK_TRY]: says,
+    // It is seen on this screen alone, whichever the other states have saved.
+    "/api/parts": (parts) => ({
+      ...parts,
+      screens: [
+        ...parts.screens.filter(({ name }) => !name.startsWith("mine/")),
+        { name: "mine/desk", version: "1", files: [], doc: page },
+      ],
+    }),
     // A newer one came out meanwhile.
     "/api/market/acme.steel/offer": {
       ...signed,
@@ -452,7 +460,7 @@ export const states = [
   }),
   trying("try-keep-newer", tried(), drawn, {
     act: async (p) => {
-      await button(p, "Apply theme").click();
+      await button(p, "Install…").click();
       await p.getByText("You tried 1.3.0. This is 1.3.1.").waitFor();
     },
   }),

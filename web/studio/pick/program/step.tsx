@@ -55,7 +55,7 @@ function Step({ id, onChoose }: Props) {
           <p>
             {isFromValue
               ? "Values can't select programs. Choose an approved program."
-              : `This wants to start “${calledBy(id)}”, and that isn't allowed on this PC, so it does nothing. A screen from elsewhere, or a program you removed from your list, brings no permission.`}
+              : `This wants to start “${calledBy(id)}”, and that isn't allowed on this PC, so it does nothing. A screen from elsewhere, or a program you removed from your list, doesn't include permission.`}
           </p>
           <p>Choose a program here to allow it.</p>
         </Note>

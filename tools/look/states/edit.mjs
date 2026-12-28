@@ -396,7 +396,7 @@ const openPicker =
     await picker(p)
       .getByRole("radio", { name: new RegExp(`^${tab}`) })
       .click();
-    await p.getByLabel(`Search ${tab.toLowerCase()}`).fill(asked);
+    await p.getByLabel(new RegExp(`^Search (the )?${tab}`, "i")).fill(asked);
     if (tab === "Values") await p.waitForTimeout(1200);
     else await tilesDrawn(p);
   };
@@ -509,11 +509,16 @@ export const states = [
     at: "edit/refused/main",
     files: { "screens/refused": refused },
     until: drawn,
+    // The studio itself leaves no tap behind that leads to a page that is gone, so the save is refused for it here.
     async act(p) {
+      const error = { code: "findings", say: "Check for errors in your changes.", findings: [] };
+      await p.route("**/api/files/screens/refused", (route) =>
+        route.request().method() === "PUT" ? route.fulfill({ status: 422, json: { error } }) : route.fallback(),
+      );
       await button(p.getByRole("navigation", { name: "Screen pages" }), "Game").click({ button: "right" });
       await p.getByRole("menuitem", { name: "Remove" }).click();
     },
-    open: (p) => text("Waiting for displays")(p).click(),
+    open: (p) => text("Not on the displays yet")(p).first().click(),
   },
   { name: "no-way", at: "edit/stuck/main", files: { "screens/stuck": stuck }, before: bars, until: drawn },
   {

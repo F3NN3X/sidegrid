@@ -417,7 +417,7 @@ test("one that is plugged in where another display had a different one takes the
   const studio = await context.newPage();
   await studio.goto(server.studio("screens/display/side"));
   await giveToken(studio, token);
-  await expect(studio.getByText("“Bar” had another touchscreen in that socket.")).toBeVisible();
+  await expect(studio.getByText("“Bar” used another touchscreen on that port.")).toBeVisible();
   await studio.getByRole("button", { name: "Use this device" }).click();
   await expect.poll(panels).toEqual([undefined, { ...moves, port: "one" }]);
 
@@ -428,7 +428,7 @@ test("one that is plugged in where another display had a different one takes the
   await studio.getByRole("button", { name: "Set up touch" }).click();
   const dialog = studio.getByRole("dialog");
   await expect(dialog).toContainText("1 of 2");
-  await expect(dialog).toContainText("“Bar” had another touchscreen in that socket.");
+  await expect(dialog).toContainText("“Bar” used another touchscreen on that port.");
   for (const [at, says] of [
     [[0.15, 0.2], "2 of 2"],
     [[0.85, 0.2], "1 of 4"],

@@ -47,7 +47,7 @@ const until = (p) => p.getByRole("complementary", { name: "Details" });
 const at = "screens/display/desk";
 const press = (name) => (p) => button(p, name).click();
 const opens = async (p) => {
-  await p.getByRole("button", { name: /^(Set up touch|Go on with the set-up)$/ }).click();
+  await p.getByRole("button", { name: /^(Set up touch|Resume setup|Recalibrate)$/ }).click();
   await p.getByRole("dialog").waitFor();
 };
 /** The set-up, at the step that these touchscreens and touches lead to. `says` is what can be read there. */
@@ -134,14 +134,9 @@ export const states = [
   details("not-open", [two], { panel: { ...whole, port: "b" } }),
   step("windows", [locked], {}, "Touch the circle"),
   step("closed", [locked], { pages: 0 }, "isn't open now"),
-  step("gone", [locked], "gone", "The server doesn't answer"),
+  step("gone", [locked], "gone", "Server not responding"),
   step("long", [locked], { pages: 3 }, "is open 3 times", { title: LONG.slice(0, 60) }),
-  step(
-    "windows-done",
-    [locked],
-    { touches: [{ step: "windows 0 0", at: [0.5, 0.6], fingers: 1 }] },
-    "nothing to set up",
-  ),
+  step("windows-done", [locked], { touches: [{ step: "windows 0 0", at: [0.5, 0.6], fingers: 1 }] }, "No setup needed"),
   not("which-none", []),
   not("which", [locked, two], (p) => p.getByRole("radio").first().check()),
   not("which-forty", forty),
@@ -204,7 +199,7 @@ export const states = [
     "not the previous position",
   ),
   step("try", [one], { touches: [...circles, ...four] }, "Press the button"),
-  step("try-missed", [one], { touches: [...circles, ...four, usb("try 1 0", [0.9, 0.9])] }, "beside the button"),
+  step("try-missed", [one], { touches: [...circles, ...four, usb("try 1 0", [0.9, 0.9])] }, "Touch missed the button"),
   step(
     "done",
     [one],

@@ -24,7 +24,7 @@ const ROOT = "view";
 /** The builder's parts are about a widget, so what is open is one, with nothing in it but this. */
 const widgetOf = (view: Element) => ({ format: 1, title: "Open", icon: "star", view }) as Widget;
 const STARTS = READY.filter(({ rule }) => rule.open);
-const NOT_THERE = "It isn't there any more";
+const NOT_THERE = "It no longer exists";
 const nothing = () => {};
 const noTitle = () => undefined;
 

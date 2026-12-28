@@ -184,8 +184,8 @@ function File({ id, label, now, isReadOnly, isWhole, check, over, give, line, he
           (clash === "none" ? (
             <Note kind="alert">
               <p>
-                Yours can't go over it: something you changed was moved, taken away or added there meanwhile. Nothing is
-                saved, and what you typed stays here.
+                Your changes can't be applied: something you changed was moved, removed or added elsewhere. Nothing was
+                saved, and your text is still here.
               </p>
               <Buttons>{dropIt}</Buttons>
             </Note>
@@ -204,8 +204,8 @@ function File({ id, label, now, isReadOnly, isWhole, check, over, give, line, he
           ) : (
             <Note>
               <p>
-                The file was changed meanwhile, here or in another window. What you typed stays, and is put together
-                with that when you save it.
+                The file changed here or in another window. Your text is still here, and saving combines it with those
+                changes.
               </p>
               <Buttons>{dropIt}</Buttons>
             </Note>

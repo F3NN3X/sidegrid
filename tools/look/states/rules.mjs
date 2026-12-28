@@ -134,7 +134,7 @@ export const states = [
     answers: {
       "/api/rules": soon(said(usual, HOLDS, [display("left", "Desk panel", { rule: undefined, waits: now + 9e6 })])),
     },
-    until: (p) => p.getByText("somebody touched").first(),
+    until: (p) => p.getByText("the display was touched").first(),
   }),
   at("front", { ...seen, answers: inFront, act: open(0), open: (p) => button(p, "Running now").click() }),
   at("typed", {

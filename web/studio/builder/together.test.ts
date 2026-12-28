@@ -115,7 +115,7 @@ it("says so when a card can't get its choice back, as somebody else changed it m
     return true;
   };
   expect(await done().answer).toMatch(
-    /desk was changed somewhere else meanwhile, so the cards there didn't get back all/,
+    /desk was changed somewhere else at the same time, so some cards there couldn't get their choices back/,
   );
   expect(chosen(servers["screens/desk"].doc)).toEqual({ way: "c" });
   expect(servers["screens/shelf"].doc).toEqual(screen("Shelf"));

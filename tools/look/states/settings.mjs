@@ -139,7 +139,7 @@ export const states = [
     }),
   ),
   group("start", "Start", { answers }),
-  group("look", "Look", { answers }),
+  group("look", "Appearance", { answers }),
   group("units", "Units and time", { answers }),
   group("network", "Network", { answers }),
   group("network", "Network", {
@@ -198,7 +198,7 @@ export const states = [
     name: "programs-change",
     answers: { ...answers, ...programs },
     act: async (p) => {
-      await button(p, "Change Editor").click();
+      await button(p, "Edit Editor").click();
       await p.getByLabel("Arguments").fill('--open\nD:\\Work & notes\\to do.txt\n\nsay "100%" ');
     },
   }),
@@ -207,7 +207,7 @@ export const states = [
     answers: { ...answers, ...programs },
     act: async (p) => {
       await p.route("**/api/starts/look", (route) => route.fulfill({ status: 204 }));
-      await button(p, "Change Editor").click();
+      await button(p, "Edit Editor").click();
       await p.getByLabel("Arguments").fill('--open\nD:\\Work & notes\\to do.txt\n\nsay "100%" ');
       await button(p, "Continue").click();
       await button(p, "Allow program").waitFor();
@@ -273,7 +273,11 @@ export const states = [
   group("backups", "Backups", {
     name: "backups-delete",
     answers: { ...answers, ...backups },
-    act: (p) => button(p, "Delete").first().click(),
+    act: (p) =>
+      p
+        .getByRole("button", { name: /^Delete backup from/ })
+        .first()
+        .click(),
   }),
   group("backups", "Backups", {
     name: "backups-put-back",
@@ -380,7 +384,7 @@ export const states = [
     answers: { "/api/files/settings": { refuses: { code: "broken", say: "It is no JSON: line 4 has no end" } } },
     until: has("The settings can't be read"),
   }),
-  group("look", "Look", {
+  group("look", "Appearance", {
     name: "aside",
     answers: {
       "/api/files/settings": { format: 1 },

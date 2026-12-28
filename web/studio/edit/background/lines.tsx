@@ -37,7 +37,7 @@ export function Amount({ label, value, max, unit, usual = 0, onValue }: NumberPr
 export function Lying({ back, set }: { back: ScreenBackground; set: SetBack }) {
   return (
     <>
-      <Line label="Lies">
+      <Line label="Sizing">
         <Segments
           options={FITS}
           value={back.fit ?? "cover"}
@@ -72,7 +72,7 @@ const MOTIONS = [
 export function Moving({ back, set }: { back: ScreenBackground; set: SetBack }) {
   return (
     <>
-      <Line label="Moves">
+      <Line label="Motion">
         <Segments
           options={MOTIONS}
           value={back.motion ?? "still"}

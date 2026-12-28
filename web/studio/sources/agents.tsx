@@ -96,8 +96,8 @@ function Back({ file, on }: { file: WireAgentFile; on: boolean }) {
       <summary>{gone ? "Original file" : "Going back to InfoPanel Studio"}</summary>
       {gone ? (
         <p>
-          InfoPanel Studio isn't on this PC any more, so its lines would do nothing. The file as it was with them is
-          kept, and only you can open it:
+          InfoPanel Studio is no longer on this PC, so its lines would do nothing. A copy of the file with them was
+          saved, and only you can open it:
         </p>
       ) : (
         <>
@@ -108,8 +108,8 @@ function Back({ file, on }: { file: WireAgentFile; on: boolean }) {
               </li>
             )}
             <li>
-              In the settings of InfoPanel Studio, switch <b>Connect coding agents</b> off and on again. It writes its
-              lines anew.
+              In the settings of InfoPanel Studio, switch <b>Connect coding agents</b> off and on again. It then adds
+              its lines again.
             </li>
           </ol>
           <p>The file as it was before is kept too, and only you can open it:</p>
@@ -119,8 +119,8 @@ function Back({ file, on }: { file: WireAgentFile; on: boolean }) {
         <code>{file.copy.file}</code>
       </p>
       <p>
-        To use that, close {file.title}, name a copy of it <b>{file.file?.split("\\").pop()}</b>, and put that in the
-        place of <code>{file.file}</code>. What was changed there since then is lost.
+        To use that, close {file.title}, name a copy of it <b>{file.file?.split("\\").pop()}</b>, and replace
+        <code>{file.file}</code> with it. Later changes to that file will be lost.
       </p>
     </details>
   );
@@ -302,10 +302,9 @@ export function Agents() {
         <section>
           <h2>Coding agents</h2>
           <p className={part.lead}>
-            What Claude Code and Codex are doing, their limits and their tokens. For that they start a small program of
-            Sidegrid when something happens, and lines in their settings tell them to. You see those before they are
-            written. Sidegrid keeps the names of the agent, the project and the tool, times and numbers. It never keeps
-            what you or they write.
+            Shows what Claude Code and Codex are doing, with their limits and token use. Lines added to their settings
+            run a small Sidegrid program when something happens. You can review those lines before they are written.
+            Sidegrid stores agent, project and tool names, times and numbers, never what you or the agents write.
           </p>
           <Buttons>
             {!known.files && <Button onClick={() => look(true)}>Preview changes</Button>}

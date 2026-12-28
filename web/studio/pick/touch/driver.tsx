@@ -24,13 +24,13 @@ export function Driver({ touchscreen }: { touchscreen: Touchscreen }) {
       <Note kind="alert">
         <div className={styles.note}>
           <b>Only choose the device with the USB ID {id}.</b>
-          <span>With any other one, such as a keyboard or a mouse, that one stops working.</span>
+          <span>If you choose any other device, such as a keyboard or mouse, it will stop working.</span>
         </div>
       </Note>
       <p className={styles.lead}>
         {!touchscreen.part &&
           `“${nameOf(touchscreen)}” has Windows' own driver (${touchscreen.driver ?? "its name isn't known"}), and with that only Windows can read it. `}
-        The free program Zadig gives it the driver WinUSB. Windows itself then hears no touch on it any more. You can
+        The free program Zadig gives it the driver WinUSB. Windows itself then no longer receives its touches. You can
         give it back to Windows here at any time.
       </p>
       <ol className={styles.steps}>
@@ -66,7 +66,7 @@ export function Driver({ touchscreen }: { touchscreen: Touchscreen }) {
           Right of the green arrow, choose <b>WinUSB</b>.
         </li>
         <li>
-          Look at the <b>USB ID</b> once more, and press <b>Replace Driver</b>. It takes up to some minutes.
+          Look at the <b>USB ID</b> again, then select <b>Replace Driver</b>. This can take a few minutes.
         </li>
       </ol>
       {several && (

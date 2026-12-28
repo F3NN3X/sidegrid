@@ -183,9 +183,9 @@ export function FontDialog({ title, value, ofTheme, onUse, onClose, children }: 
   const none = asked ? (
     <p>No matching fonts.</p>
   ) : from === "mine" ? (
-    <p>{whyNone ?? (fonts ? "No fonts yet. Add a local font or download one from Google Fonts." : "One moment.")}</p>
+    <p>{whyNone ?? (fonts ? "No fonts yet. Add a local font or download one from Google Fonts." : "Loading…")}</p>
   ) : (
-    <p>{google ? "No matching fonts." : "One moment."}</p>
+    <p>{google ? "No matching fonts." : "Loading…"}</p>
   );
   return (
     <Dialog
@@ -310,7 +310,7 @@ export function FontDialog({ title, value, ofTheme, onUse, onClose, children }: 
               {own && <Facts font={own} />}
               {isLost && (
                 <Note kind="alert">
-                  <p>The font that was chosen isn't in your library any more, so the theme's own is drawn.</p>
+                  <p>The selected font is no longer in your library, so the theme's font is used.</p>
                 </Note>
               )}
             </>

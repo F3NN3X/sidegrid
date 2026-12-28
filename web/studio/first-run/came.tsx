@@ -41,16 +41,16 @@ function Port() {
     <section className={styles.about}>
       <h3>The address</h3>
       <p className={styles.dim}>
-        It is still the preview's, port {port}, so every display goes on. Sidegrid's usual port is {usual}. You can move
-        now, or later in Settings under Network.
+        Sidegrid still uses the preview's port, {port}, so your displays keep working. The usual port is {usual}. You
+        can move now, or later in Settings under Network.
       </p>
       <p className={styles.dim}>
         Turn on all displays before switching ports. Offline displays must pair again. In bookmarks and Rust Panel
         addresses, replace {port} with {usual}.
       </p>
       <p className={styles.dim}>
-        So does a remote, such as a Stream Deck or a script. One that doesn't come along at once has to be paired again
-        with its code: its key no longer works, as another program can have port {port} then.
+        Remotes, such as a Stream Deck or a script, also need the new port. A remote that doesn't switch automatically
+        must be paired again with its code. Its old key stops working, because another program can then use port {port}.
       </p>
       {off.length > 0 && <Note kind="status">Off now: {names(off)}.</Note>}
       {why && <Note kind="alert">{why}</Note>}
@@ -98,7 +98,7 @@ export function Came({ came, earlier }: { came: NonNullable<FirstStart["came"]> 
               <h3>Sidegrid Preview</h3>
               <p className={styles.dim}>
                 {came.program
-                  ? "It is still installed, and doesn't start with Windows any more. When all is well here, uninstall it in Windows under Settings › Apps. Leave its box for the application data empty, and what you made stays there as a copy: "
+                  ? "It is still installed, but no longer starts with Windows. When everything works here, uninstall it in Windows under Settings › Apps. Leave the application data box unchecked to keep a copy of your work in: "
                   : "Sidegrid Preview was uninstalled. A copy of your data remains in its folder: "}
                 <code>{came.from}</code>
               </p>

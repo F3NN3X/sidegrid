@@ -77,15 +77,15 @@ function bring(edit: Editing, cards: Cards) {
     if (!at)
       return say(
         isFull
-          ? `A page has ${MOST_CARDS} widgets at most. There is room for ${found.fit}, so none was put here.`
+          ? `A page has ${MOST_CARDS} widgets at most. There is room for ${found.fit}, so none were added.`
           : come.length === 1
             ? "There is no room for a copy on this page."
-            : `Only ${found.fit} of the ${come.length} have room on this page, so none was put here.`,
+            : `Only ${found.fit} of the ${come.length} have room on this page, so none were added.`,
       );
     come = [{ ...one, at }];
   }
   const before = new Set(idsOf(page.cards));
-  const words = cards.length === 1 ? "" : `${cards.length} widgets are put here. ${BACK}`;
+  const words = cards.length === 1 ? "" : `${cards.length} widgets added. ${BACK}`;
   if (!run(edit, copyCards(page.id, come), words)) return;
   const now = file.state().doc?.pages.find(({ id }) => id === page.id)?.cards ?? [];
   const made = idsOf(now).filter((id) => !before.has(id));
@@ -109,7 +109,7 @@ export const duplicate = (edit: Editing, cards: Cards) => cards.length > 0 && br
 export function copy(edit: Editing, cards: Cards) {
   if (cards.length === 0) return;
   held = { cards, from: { grid: edit.screen.grid, size: edit.screen.size } };
-  say(`${nameOfAll(cards, edit)} copied. Ctrl+V puts ${them(cards)} on any page, of another screen too.`);
+  say(`${nameOfAll(cards, edit)} copied. Ctrl+V pastes ${them(cards)} on any page, including on another screen.`);
 }
 
 /** On a screen with other cells they are about as large as they were, and never too small to show something. */

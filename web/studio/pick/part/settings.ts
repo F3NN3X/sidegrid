@@ -348,7 +348,7 @@ export interface Gone {
 export function withoutSetting(widget: Widget, id: string): Gone | Not {
   const { settings = [], presets = [] } = widget;
   const own = settings.find((one) => one.id === id);
-  if (!own) return { why: "It isn't there any more" };
+  if (!own) return { why: "It no longer exists" };
   let next: Widget = withSettings(
     widget,
     settings.filter((one) => one !== own),

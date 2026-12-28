@@ -183,7 +183,11 @@ async function take(page, name) {
     const roots = [document, ...[...document.querySelectorAll(".host")].flatMap(({ shadowRoot }) => shadowRoot ?? [])];
     const all = roots.flatMap((root) => root.getAnimations());
     const ends = all.filter((a) => a.effect?.getComputedTiming().endTime !== Infinity);
-    await Promise.allSettled(ends.map((a) => a.finished));
+    // One that is paused never ends.
+    await Promise.race([
+      Promise.allSettled(ends.map((a) => a.finished)),
+      new Promise((done) => setTimeout(done, 5000)),
+    ]);
   });
   await page.screenshot({ path: `${OUT}/${name}.png` });
   pictures += 1;

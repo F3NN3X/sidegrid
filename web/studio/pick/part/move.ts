@@ -134,7 +134,7 @@ export function whyNot(widget: Widget, at: string, goal: Goal): string | undefin
 export function move(widget: Widget, at: string, goal: Goal): Placed | Not {
   const part = partAt(widget, at);
   const why = whyNot(widget, at, goal);
-  if (!part || why) return { why: why ?? "It isn't there any more" };
+  if (!part || why) return { why: why ?? "It no longer exists" };
   // Something holds its place until it is where it goes, so that every other place is still what it was.
   const holder = { text: "" } as Spec;
   const both = put(
@@ -152,7 +152,7 @@ const HOLDS = ["col", "row", "as", "middle", "columns", "cell"];
 /** A copy of it with names of its own: no two parts of an arrangement can have the same. */
 export function copy(widget: Widget, at: string): Placed | Not {
   const [part, root] = [partAt(widget, at), partAt(widget, rootOf(at))];
-  if (!part || !root) return { why: "It isn't there any more" };
+  if (!part || !root) return { why: "It no longer exists" };
   const [ids, names] = [new Set<string>(), new Set<string>()];
   /** Each part and column in it, and nothing of what they do or are asked. */
   const each = (node: unknown, to: (one: Named) => object): unknown => {
@@ -190,7 +190,7 @@ export type Step = "earlier" | "later" | "out" | "into";
 export function goalOf(widget: Widget, at: string, step: Step): Goal | Not {
   const outer = lineOf(widget, at).at(-2);
   const list = listAt(at);
-  if (!outer) return { why: "It is all that is here" };
+  if (!outer) return { why: "It is the only one here" };
   const sibling = (by: number) => {
     const next = list && `${list.box}/${list.way}/${list.number + by}`;
     return next !== undefined && partAt(widget, next) ? next : undefined;
@@ -203,7 +203,7 @@ export function goalOf(widget: Widget, at: string, step: Step): Goal | Not {
     return { at: to, side: list?.way === "col" ? "right" : "below" };
   }
   const [side, by] = step === "earlier" ? (["before", -1] as const) : (["after", 1] as const);
-  if (!list && !isBox(outer.spec)) return { why: `It is all that stands there in ${nameOf(outer.spec)}` };
+  if (!list && !isBox(outer.spec)) return { why: `It is the only one in ${nameOf(outer.spec)}` };
   const beside = step === "out" ? undefined : sibling(by);
   if (beside !== undefined) return { at: beside, side };
   const alone = isBox(outer.spec) && insideOf(outer.spec).length === 1 && !listAt(outer.at);

@@ -164,7 +164,7 @@ test("a Rust Panel that doesn't answer is not taken for one that shows nothing",
   await studio.getByRole("button", { name: "Add a display" }).click();
   await studio.getByRole("menuitem", { name: "Monitor on this PC" }).click();
   await studio.getByRole("radio", { name: "1: Example 27" }).check();
-  await expect(studio.getByText("it isn't known whether it shows something on this monitor")).toBeVisible();
+  await expect(studio.getByText("Sidegrid can't tell whether it shows something on this monitor")).toBeVisible();
   await expect(studio.getByRole("button", { name: "Open anyway" })).toBeEnabled();
   await studio.getByRole("button", { name: "Cancel" }).click();
 

@@ -67,7 +67,7 @@ const GROUPS: readonly { value: Group; title: string; lead?: string }[] = [
   {
     value: "free",
     title: "Not connected yet",
-    lead: "Accounts, apps and servers of yours. A key or a password goes only to the address you enter it for, and is never shown again.",
+    lead: "Your accounts, apps and servers. A key or password is sent only to the address you enter it for, and is never shown again.",
   },
 ];
 /** What the sensors of this PC are found by. */

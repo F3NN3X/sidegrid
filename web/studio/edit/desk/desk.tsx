@@ -290,7 +290,7 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
       </div>
       {linesOf(looked) === 0 && !isPreview && !picker.isOpen && edit.cards.length > 0 && (
         <Tip name="place" className={styles.learn}>
-          Press a widget to choose it, and pull it to move it. Hold Space to move the view.
+          Select a widget to edit it, and drag it to move it. Hold Space to move the view.
         </Tip>
       )}
       {hasList && <CardList edit={edit} side={listSide} onClose={() => list(false)} />}

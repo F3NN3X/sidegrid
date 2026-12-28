@@ -64,7 +64,7 @@ export function TriedNotes({
       ? []
       : [
           <Note key={id} kind="status">
-            <p>{`${title} shows ${page} because you try it out. It goes back by itself after half a minute.`}</p>
+            <p>{`${title} shows ${page} because you try it out. It goes back automatically after 30 seconds.`}</p>
             <Button onClick={() => onEnd(id)}>End preview</Button>
           </Note>,
         ];

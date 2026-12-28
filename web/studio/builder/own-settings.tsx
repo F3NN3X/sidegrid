@@ -344,9 +344,9 @@ export function OwnSettings({ work, onChoose }: Pick<Props, "work" | "onChoose">
     const names = [...new Set([...parts.map(({ name }) => name), ...others])];
     const inPresets = presets.filter(({ settings }) => Object.hasOwn(settings, id)).length;
     const says = [
-      names.length > 0 && `It is used by: ${names.join(", ")}. There it is from now on what it was at first.`,
+      names.length > 0 && `It is used by: ${names.join(", ")}. Those places will use its original value.`,
       gone.parts > 0 &&
-        `${gone.parts === 1 ? "One part goes along, as nothing would show it" : `${gone.parts} parts go along, as nothing would show them`} without the setting.`,
+        `${gone.parts === 1 ? "One part will also be removed, as nothing would show it" : `${gone.parts} parts will also be removed, as nothing would show them`} without the setting.`,
       inPresets > 0 && `${inPresets} of its presets use it and will lose that value.`,
       widget.script && "Scripts may also use this setting. Check the script before deleting.",
     ].filter((one) => typeof one === "string");

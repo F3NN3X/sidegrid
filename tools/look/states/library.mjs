@@ -193,9 +193,21 @@ export const states = [
     name: "deleted",
     ...usually,
     async act(p) {
-      await p.route("**/api/library/*", (route) =>
-        route.request().method() === "DELETE" ? route.fulfill({ status: 204 }) : route.fallback(),
-      );
+      let went = false;
+      await p.route("**/api/library/*", (route) => {
+        if (route.request().method() !== "DELETE") return route.fallback();
+        went = true;
+        return route.fulfill({ status: 204 });
+      });
+      // A file that is still listed counts as brought back, and nothing is said of it then.
+      await p.route("**/api/library", async (route) => {
+        if (!went) return route.fallback();
+        // Node knows no .localhost name.
+        const answer = await route.fetch({ url: route.request().url().replace("studio.localhost", "127.0.0.1") });
+        const all = await answer.json();
+        const files = all.files.filter(({ name }) => name !== "mountains.png");
+        return route.fulfill({ response: answer, json: { ...all, files } });
+      });
       await choose("mountains.png")(p);
       await button(p, "Delete").click();
       await button(p, "Undo").waitFor();
