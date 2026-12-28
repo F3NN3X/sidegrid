@@ -54,10 +54,7 @@ function run(file, args) {
   const { status, error } = spawnSync(file, args, options);
   must(status === 0, `${file} ${args.join(" ")} ends well (${error ?? status})`);
 }
-const open = (more = {}) => {
-  const env = { ...process.env, ...more };
-  spawn(join(program, "sidegrid.exe"), { detached: true, stdio: "ignore", env }).unref();
-};
+const open = () => spawn(join(program, "sidegrid.exe"), { detached: true, stdio: "ignore" }).unref();
 const nothingIsInstalled = () =>
   must(!existsSync(program) && !existsSync(data) && !existsSync(itsRoaming), "nothing is installed");
 async function answers(port, path = "/") {
@@ -146,6 +143,14 @@ async function tryIt() {
 /** Where the pages of the app's own window can be read, only on this machine. */
 const WINDOW = 9333;
 
+/** GitHub's machines run everything as administrator. The web engine then takes no arguments from the environment, only from here. */
+function letWindowBeRead() {
+  const key = "HKLM\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments";
+  const value = ["/v", "sidegrid.exe", "/t", "REG_SZ", "/d", `--remote-debugging-port=${WINDOW}`];
+  const { status } = spawnSync("reg", ["add", key, ...value, "/f"], { stdio: "inherit" });
+  must(status === 0, "the app's window may be read");
+}
+
 /** Waits until the first start is what the app's window shows. */
 async function showsFirstStart() {
   let browser;
@@ -178,7 +183,8 @@ async function tryEmpty() {
   run(resolve("target/release/bundle/nsis", builtOf(version)), ["/S"]);
   must(existsSync(join(program, "sidegrid-server.exe")), "Sidegrid is installed");
   must(!existsSync(ours), "it made nothing before its first start");
-  open({ WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${WINDOW}` });
+  letWindowBeRead();
+  open();
   must((await answers(real.port)).length > 0, "/ answers");
   await showsFirstStart();
   run(join(program, "sidegrid.exe"), ["--quit"]);
@@ -197,6 +203,8 @@ if (what === "real") {
   writeFileSync(file, readFileSync(file, "utf8").replace('"is": "preview"', '"is": "real"'));
 } else if (what === "try") await tryIt();
 else if (what === "empty") await tryEmpty();
-else if (what === "logs")
+else if (what === "logs") {
   for (const file of globSync("logs/**/*.log", { cwd: ours })) console.log(readFileSync(join(ours, file), "utf8"));
-else process.exitCode = 1;
+  const windows = "Get-Process sidegrid*, msedgewebview2 -ErrorAction Ignore | Format-Table Id, Name, MainWindowTitle";
+  spawnSync("powershell", ["-NoProfile", "-Command", windows], { stdio: "inherit" });
+} else process.exitCode = 1;
