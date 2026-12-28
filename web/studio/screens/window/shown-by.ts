@@ -1,5 +1,5 @@
 // Which displays Rust Panel shows on this PC, and how one of them gets a window of Sidegrid's instead.
-import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useState } from "react";
 import type { WireShowHere, WireShownBy } from "../../../formats/types.ts";
 import { look } from "../../frame/displays.ts";
 import { useEvery } from "../../frame/every.ts";
@@ -93,17 +93,14 @@ export function useTakeover(shown: string | undefined): Takeover {
   return { now, take };
 }
 
-/** Gives a button the focus when that is on nothing else: then it is on the page, or on the pane that the button is in. */
-export function focusBack(button: HTMLButtonElement | null) {
-  const at = document.activeElement;
-  if (button && (!at || (at !== button && at.contains(button)))) button.focus();
-}
-
-/** Gives a button the focus back that it lost while it was off. */
-export function useFocusBack(button: RefObject<HTMLButtonElement | null>, isOff: boolean) {
-  const wasOff = useRef(false);
+/**
+ * Gives a button the focus back that it lost while it worked, once it `isBack` after a failure: it can be gone for a moment first. Not when
+ * the focus is on something else by then, but when it is on the page, or on the pane that the button is in.
+ */
+export function useFocusBack(button: RefObject<HTMLButtonElement | null>, isBack: boolean) {
   useEffect(() => {
-    if (wasOff.current && !isOff) focusBack(button.current);
-    wasOff.current = isOff;
-  }, [button, isOff]);
+    const own = button.current;
+    const at = document.activeElement;
+    if (isBack && own && (!at || (at !== own && at.contains(own)))) own.focus();
+  }, [button, isBack]);
 }

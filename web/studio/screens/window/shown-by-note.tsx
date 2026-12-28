@@ -9,15 +9,17 @@ interface Props {
   isOpen: boolean;
   /** It gets a window of Sidegrid's now. */
   isGoing: boolean;
+  /** That was tried, and nothing came of it. */
+  hasFailed: boolean;
   /** Another display does. */
   isOff: boolean;
   onTake: () => void;
 }
 
 /** Rust Panel shows this display. Leads to a window of Sidegrid's in its place. */
-export function ShownByNote({ panel, isOpen, isGoing, isOff, onTake }: Props) {
+export function ShownByNote({ panel, isOpen, isGoing, hasFailed, isOff, onTake }: Props) {
   const button = useRef<HTMLButtonElement>(null);
-  useFocusBack(button, isGoing);
+  useFocusBack(button, hasFailed);
   return (
     <Note>
       <p>

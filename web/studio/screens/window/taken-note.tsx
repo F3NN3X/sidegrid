@@ -1,10 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import type { Display, Displays } from "../../../formats/types.ts";
 import { Button, Buttons } from "../../../ui/button.tsx";
 import { Note } from "../../../ui/note.tsx";
 import type { Doc } from "../../files/document.ts";
 import { holderOf, monitorOf, useMonitorsNow, whyNone } from "../../pick/display/window.ts";
-import { focusBack } from "./shown-by.ts";
+import { useFocusBack } from "./shown-by.ts";
 
 interface Props {
   own: Display;
@@ -28,9 +28,7 @@ export function TakenNote({ own, taken, file, isSilent, isOff, hasFailed, onBack
   const holder = monitor && holderOf(monitor, file.state().doc?.displays ?? [], monitors);
   const canBe = !isSilent && monitor !== undefined && !holder && !whyNone(monitor);
   // The button is there again only once the monitors are known.
-  useEffect(() => {
-    if (hasFailed && canBe) focusBack(button.current);
-  }, [hasFailed, canBe]);
+  useFocusBack(button, hasFailed && canBe);
   if (isSilent) {
     return (
       <Note>

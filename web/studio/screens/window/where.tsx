@@ -48,6 +48,7 @@ export function Where({ own, isPaired, isOpen, file, seen, takeover, instead, on
           panel={panel}
           isOpen={isOpen}
           isGoing={isGoing}
+          hasFailed={going !== undefined && !isGoing}
           isOff={now?.isBusy === true}
           onTake={() => take(own.id, panel)}
         />

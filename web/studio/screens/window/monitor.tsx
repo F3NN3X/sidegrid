@@ -32,8 +32,8 @@ export function OnMonitor({ file, own, onClose, onDone }: Props) {
   const isBusy = doing !== undefined;
   const opens = useRef<HTMLButtonElement>(null);
   const takes = useRef<HTMLButtonElement>(null);
-  useFocusBack(opens, doing?.takes === false);
-  useFocusBack(takes, doing?.takes === true);
+  /** Which of the two did nothing the last time. */
+  const [failed, setFailed] = useState<"opens" | "takes">();
   const form = useId();
   const others = (file.state().doc?.displays ?? []).filter((one) => one.kind === "window" && one.id !== own?.id);
   const idOf = (i: number) => monitors?.[i]?.path || `${i}`;
@@ -52,10 +52,14 @@ export function OnMonitor({ file, own, onClose, onDone }: Props) {
   const theirs = doing ? doing.theirs : panels?.find((one) => one.display !== own?.id && isOn(one));
   /** Nobody knows whether there is one. For a page the server says so itself, and does nothing. */
   const isUnknown = isSilent && !panels && monitor !== undefined && own?.kind !== "page";
+  const canTake = theirs?.fills === true && !own && !isTaken && !none;
+  useFocusBack(opens, failed === "opens" && !isBusy && !isTaken);
+  useFocusBack(takes, failed === "takes" && !isBusy && canTake);
   const titled = file.state().doc?.displays.find((one) => one.id === theirs?.display)?.title ?? theirs?.name;
 
   const open = async (title: string) => {
     if (!monitor || isTaken || none || isBusy) return;
+    setFailed(undefined);
     setDoing({ takes: false, theirs });
     const name = own ? {} : { title: title.trim() || monitor.title || "Monitor" };
     const touch = own && panel ? { panel } : {};
@@ -72,14 +76,17 @@ export function OnMonitor({ file, own, onClose, onDone }: Props) {
         : await save(file, own?.id, { ...windowOn(monitor), ...name, ...touch }, leaves);
     if ("id" in done) return onDone(done.id, own && { before: own, monitor, hasTouch: panel !== undefined });
     setSaid(done.why);
+    setFailed("opens");
     setDoing(undefined);
   };
   const take = async (theirs: Panel) => {
+    setFailed(undefined);
     setDoing({ takes: true, theirs });
     const { panel, display } = theirs;
     const why = await showHere({ panel, display });
     if (!why) return onDone(display);
     setSaid(why);
+    setFailed("takes");
     setDoing(undefined);
   };
   return (
@@ -146,7 +153,7 @@ export function OnMonitor({ file, own, onClose, onDone }: Props) {
           <p>
             Rust Panel shows “{titled}” on this monitor already. A window here and its panel would lie over each other.
           </p>
-          {!own && theirs.fills && (
+          {canTake && (
             <Buttons>
               <Button ref={takes} disabled={isBusy} onClick={() => void take(theirs)}>
                 {doing?.takes ? "One moment…" : `Show “${titled}” with Sidegrid`}

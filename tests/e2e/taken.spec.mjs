@@ -144,9 +144,11 @@ test("what is said of a display in Rust Panel stays right while it changes place
   answer = await press(instead);
   await expect(studio.getByRole("dialog").getByRole("button", { name: "One moment…" })).toBeVisible();
   await expect(card).toHaveCount(0);
-  await put(page);
+  // The studio hears of the failure before it hears that the display is a page again.
   await answer(failed);
   await expect(studio.getByRole("dialog").getByRole("alert")).toContainText(said);
+  await expect(instead).toHaveCount(0);
+  await put(page);
   await expect(instead).toBeFocused();
 });
 
