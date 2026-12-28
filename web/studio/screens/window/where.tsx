@@ -69,6 +69,7 @@ export function Where({ own, isPaired, isOpen, file, seen, takeover, instead, on
               file={file}
               isSilent={seen.isSilent}
               isOff={now?.isBusy === true}
+              hasFailed={going !== undefined}
               onBack={() => take(own.id)}
             />
           )}

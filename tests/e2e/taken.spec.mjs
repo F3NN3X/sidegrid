@@ -15,8 +15,8 @@ const PATH = String.raw`\\?\DISPLAY#ABC1234#made-up`;
 
 const PANEL = { panel: "one", name: "Desk", display: "desk", monitor: "Example 27", path: PATH, fills: true };
 
-/** The studio with one display that Rust Panel took over. `rust` is what the studio hears of Rust Panel. */
-async function open(studio) {
+/** The studio with one display that Rust Panel took over. `rust` is what the studio hears of Rust Panel, and can change. */
+async function open(studio, rust = { panels: [PANEL] }) {
   const token = await server.start();
   const { origin } = new URL(server.display());
   const headers = { Authorization: `Bearer ${token}` };
@@ -38,7 +38,6 @@ async function open(studio) {
   await put(page);
   const monitor = { title: "Example 27", path: PATH, main: false, shared: false, width: 1920, height: 1080 };
   await studio.route("**/api/monitors", (route) => route.fulfill({ json: { monitors: [monitor] } }));
-  const rust = { panels: [PANEL] };
   await studio.route("**/api/shown-by", (route) => route.fulfill({ json: rust }));
   await studio.goto(server.studio("screens"));
   await giveToken(studio, token);
@@ -149,4 +148,30 @@ test("what is said of a display in Rust Panel stays right while it changes place
   await answer(failed);
   await expect(studio.getByRole("dialog").getByRole("alert")).toContainText(said);
   await expect(instead).toBeFocused();
+});
+
+test("a Rust Panel that doesn't answer is not taken for one that shows nothing", async ({ page: studio }) => {
+  const { rust } = await open(studio, { panels: [], silent: true });
+  await studio.getByRole("button", { name: "Desk, settings" }).click();
+  await expect(studio.getByText("it isn't known whether it is open there")).toBeVisible();
+  const back = studio.getByRole("button", { name: "Show it with Sidegrid" });
+  await expect(back).toHaveCount(0);
+
+  await studio.getByRole("button", { name: "Add a display" }).click();
+  await studio.getByRole("menuitem", { name: "On a monitor of this PC" }).click();
+  await studio.getByRole("radio", { name: "1: Example 27" }).check();
+  await expect(studio.getByText("it isn't known whether it shows something on this monitor")).toBeVisible();
+  await expect(studio.getByRole("button", { name: "Open it there anyway" })).toBeEnabled();
+  await studio.getByRole("button", { name: "Cancel" }).click();
+
+  // Rust Panel was closed.
+  rust.silent = false;
+  await expect(back).toBeVisible();
+  const said = "Another display is changing places right now.";
+  await studio.route("**/api/shown-by/sidegrid", (route) =>
+    route.fulfill({ status: 409, json: { error: { code: "busy", say: said } } }),
+  );
+  await back.click();
+  await expect(studio.getByRole("alert").filter({ hasText: said })).toBeVisible();
+  await expect(back).toBeFocused();
 });

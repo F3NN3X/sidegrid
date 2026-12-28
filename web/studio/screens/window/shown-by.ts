@@ -93,12 +93,17 @@ export function useTakeover(shown: string | undefined): Takeover {
   return { now, take };
 }
 
+/** Gives a button the focus when that is on nothing else: then it is on the page, or on the pane that the button is in. */
+export function focusBack(button: HTMLButtonElement | null) {
+  const at = document.activeElement;
+  if (button && (!at || (at !== button && at.contains(button)))) button.focus();
+}
+
 /** Gives a button the focus back that it lost while it was off. */
 export function useFocusBack(button: RefObject<HTMLButtonElement | null>, isOff: boolean) {
   const wasOff = useRef(false);
   useEffect(() => {
-    const at = document.activeElement;
-    if (wasOff.current && !isOff && (!at || at === document.body)) button.current?.focus();
+    if (wasOff.current && !isOff) focusBack(button.current);
     wasOff.current = isOff;
   }, [button, isOff]);
 }
