@@ -65,13 +65,13 @@
     {
       "type": "list",
       "id": "icons",
-      "title": "Icons",
-      "hint": "Your own icon or picture for a drive.",
+      "title": "Your drives",
+      "hint": "Your own name, icon or picture for a drive.",
       "key": "drive",
       "max": 24,
-      "if": { "value": "set.view", "not": "one" },
       "fields": [
         { "type": "choice", "id": "drive", "title": "Drive", "from": "drives", "default": "" },
+        { "type": "text", "id": "name", "title": "Name", "default": "", "max": 40 },
         { "type": "icon", "id": "icon", "title": "Icon", "default": "" },
         { "type": "picture", "id": "picture", "title": "Picture" }
       ],
@@ -83,6 +83,14 @@
     { "id": "blocks", "title": "Blocks", "settings": { "view": "blocks" } },
     { "id": "one", "title": "One drive", "settings": { "view": "one" } }
   ],
+  "counts": {
+    "full": {
+      "of": "drives",
+      "where": { "any": ["!set.drives", { "value": "item.key", "is": "{set.drives}" }] },
+      "value": "item.load",
+      "means": "danger"
+    }
+  },
   "pick": [
     { "below": { "width": 330, "height": 400 }, "if": { "value": "set.view", "is": "list" }, "use": "small" },
     { "below": { "height": 400 }, "if": { "value": "set.view", "is": "list" }, "use": "view" },
@@ -102,6 +110,14 @@
         "id": "heading",
         "optional": "Heading",
         "drop": 5
+      },
+      {
+        "text": "{my.full} almost full",
+        "style": "label",
+        "if": "my.full",
+        "id": "full",
+        "optional": "Drives almost full",
+        "drop": 6
       },
       {
         "table": "drives",
@@ -138,7 +154,8 @@
           {
             "cell": {
               "col": [
-                { "text": "{item.name}" },
+                { "text": "{item.name}", "if": "!set.icons.{item.key}.name" },
+                { "text": "{set.icons.{item.key}.name}", "if": "set.icons.{item.key}.name" },
                 {
                   "text": "{item.format}, {item.total}",
                   "style": "label",
@@ -174,13 +191,29 @@
       "col": [
         { "heading": "Drives", "icon": "disk", "id": "heading", "optional": "Heading", "drop": 1 },
         {
+          "text": "{my.full} almost full",
+          "style": "label",
+          "if": "my.full",
+          "id": "full",
+          "optional": "Drives almost full",
+          "drop": 2
+        },
+        {
           "table": "drives",
           "where": { "any": ["!set.drives", { "value": "item.key", "is": "{set.drives}" }] },
           "sort": "set.order",
           "empty": "No drive to show",
           "grow": 1,
           "columns": [
-            { "cell": { "text": "{item.name}" }, "grow": 1 },
+            {
+              "cell": {
+                "row": [
+                  { "text": "{item.name}", "if": "!set.icons.{item.key}.name" },
+                  { "text": "{set.icons.{item.key}.name}", "if": "set.icons.{item.key}.name" }
+                ]
+              },
+              "grow": 1
+            },
             {
               "cell": { "text": "{item.free} free", "style": "label", "if": { "value": "item.free", "above": -1 } },
               "align": "end"
@@ -192,6 +225,14 @@
     "rows": {
       "col": [
         { "heading": "Drives", "icon": "disk", "id": "heading", "optional": "Heading", "drop": 3 },
+        {
+          "text": "{my.full} almost full",
+          "style": "label",
+          "if": "my.full",
+          "id": "full",
+          "optional": "Drives almost full",
+          "drop": 4
+        },
         {
           "repeat": "drives",
           "where": { "any": ["!set.drives", { "value": "item.key", "is": "{set.drives}" }] },
@@ -229,7 +270,8 @@
                 "col": [
                   {
                     "row": [
-                      { "text": "{item.name}", "grow": 1 },
+                      { "text": "{item.name}", "grow": 1, "if": "!set.icons.{item.key}.name" },
+                      { "text": "{set.icons.{item.key}.name}", "grow": 1, "if": "set.icons.{item.key}.name" },
                       {
                         "text": "{item.used of item.total}",
                         "style": "label",
@@ -271,7 +313,8 @@
           { "gauge": "item.load", "label": "", "grow": 1, "if": { "value": "item.load", "above": -1 } },
           {
             "col": [
-              { "text": "{item.name}" },
+              { "text": "{item.name}", "if": "!set.icons.{item.key}.name" },
+              { "text": "{set.icons.{item.key}.name}", "if": "set.icons.{item.key}.name" },
               { "stat": "item.free", "label": "Free", "over": true, "if": { "value": "item.free", "above": -1 } }
             ],
             "grow": 1,
@@ -296,7 +339,16 @@
           { "gauge": "item.load", "label": "Used", "grow": 2, "if": { "value": "item.load", "above": -1 } },
           {
             "col": [
-              { "text": "{item.name}", "style": "title", "id": "name", "optional": "Name", "drop": 3 },
+              {
+                "col": [
+                  { "text": "{item.name}", "style": "title", "if": "!set.icons.{item.key}.name" },
+                  { "text": "{set.icons.{item.key}.name}", "style": "title", "if": "set.icons.{item.key}.name" }
+                ],
+                "gap": 0,
+                "id": "name",
+                "optional": "Name",
+                "drop": 3
+              },
               {
                 "stat": "item.used",
                 "label": "Used",
@@ -346,6 +398,14 @@
           "drop": 5
         },
         {
+          "text": "{my.full} almost full",
+          "style": "label",
+          "if": "my.full",
+          "id": "full",
+          "optional": "Drives almost full",
+          "drop": 6
+        },
+        {
           "repeat": "drives",
           "where": { "any": ["!set.drives", { "value": "item.key", "is": "{set.drives}" }] },
           "sort": "set.order",
@@ -384,7 +444,8 @@
                     "row": [
                       {
                         "col": [
-                          { "text": "{item.name}" },
+                          { "text": "{item.name}", "if": "!set.icons.{item.key}.name" },
+                          { "text": "{set.icons.{item.key}.name}", "if": "set.icons.{item.key}.name" },
                           {
                             "text": "{item.format}, {item.total}",
                             "style": "label",

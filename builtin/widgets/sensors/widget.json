@@ -1,0 +1,124 @@
+{
+  "format": 1,
+  "title": "Sensors",
+  "about": "Every temperature, fan and power reading of this PC, found automatically.",
+  "icon": "list",
+  "size": { "min": { "width": 200, "height": 110 }, "usual": { "width": 460, "height": 260 } },
+  "needs": "pc.sensors",
+  "idle": "No sensor readings",
+  "hint": "Start Rust Panel or connect InfoPanel 2 for sensor readings",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "rows",
+      "options": [{ "value": "rows", "title": "Rows" }, { "value": "tiles", "title": "Tiles" }]
+    },
+    {
+      "type": "choice",
+      "id": "kinds",
+      "title": "Show",
+      "hint": "Leave empty to show all of them.",
+      "many": true,
+      "options": [
+        { "value": "temp", "title": "Temperatures" },
+        { "value": "fan", "title": "Fans" },
+        { "value": "power", "title": "Power" }
+      ],
+      "default": []
+    },
+    {
+      "type": "number",
+      "id": "most",
+      "title": "Maximum",
+      "hint": "0 shows all of them.",
+      "min": 0,
+      "max": 100,
+      "default": 0
+    }
+  ],
+  "presets": [{ "id": "tiles", "title": "Tiles", "settings": { "view": "tiles" } }],
+  "counts": {
+    "shown": { "of": "pc.sensors", "where": { "any": ["!set.kinds", { "value": "item.kind", "is": "{set.kinds}" }] } }
+  },
+  "pick": [{ "if": { "value": "set.view", "is": "tiles" }, "use": "tiles" }],
+  "view": {
+    "col": [
+      {
+        "heading": "Sensors",
+        "icon": "list",
+        "note": "{my.shown} found",
+        "id": "heading",
+        "optional": "Heading",
+        "drop": 3
+      },
+      {
+        "repeat": "pc.sensors",
+        "where": { "any": ["!set.kinds", { "value": "item.kind", "is": "{set.kinds}" }] },
+        "grow": 1,
+        "empty": "No readings of this kind",
+        "limit": "set.most",
+        "across": "auto",
+        "wide": 200,
+        "gap": 12,
+        "as": {
+          "row": [
+            {
+              "row": [
+                { "symbol": "heat", "size": "S", "if": { "value": "item.kind", "is": "temp" } },
+                { "symbol": "fan", "size": "S", "if": { "value": "item.kind", "is": "fan" } },
+                { "symbol": "bolt", "size": "S", "if": { "value": "item.kind", "is": "power" } }
+              ],
+              "id": "kind",
+              "optional": "Icon",
+              "drop": 2
+            },
+            { "text": "{item.name}", "grow": 1 },
+            { "number": "item.temp", "size": "S", "if": { "value": "item.kind", "is": "temp" } },
+            { "number": "item.fan", "size": "S", "if": { "value": "item.kind", "is": "fan" } },
+            { "number": "item.power", "size": "S", "if": { "value": "item.kind", "is": "power" } }
+          ],
+          "gap": 6,
+          "align": "center"
+        }
+      }
+    ]
+  },
+  "layouts": {
+    "tiles": {
+      "col": [
+        {
+          "heading": "Sensors",
+          "icon": "list",
+          "note": "{my.shown} found",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 3
+        },
+        {
+          "repeat": "pc.sensors",
+          "where": { "any": ["!set.kinds", { "value": "item.kind", "is": "{set.kinds}" }] },
+          "grow": 1,
+          "empty": "No readings of this kind",
+          "limit": "set.most",
+          "across": "auto",
+          "wide": 120,
+          "fill": true,
+          "gap": 8,
+          "as": {
+            "col": [
+              { "text": "{item.name}", "style": "label", "lines": 2 },
+              { "number": "item.temp", "size": "M", "if": { "value": "item.kind", "is": "temp" } },
+              { "number": "item.fan", "size": "M", "if": { "value": "item.kind", "is": "fan" } },
+              { "number": "item.power", "size": "M", "if": { "value": "item.kind", "is": "power" } }
+            ],
+            "box": "tile",
+            "justify": "center",
+            "gap": 2
+          }
+        }
+      ]
+    }
+  }
+}

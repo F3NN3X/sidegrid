@@ -10,6 +10,8 @@ export const isWhich = (word: string | undefined): word is Which => word === "mi
 const SPAN = 1440;
 /** Milliseconds until they are asked for again, and until that when it failed. */
 const [AGAIN, SOON] = [300_000, 30_000];
+/** The same for a time above a limit, which is told in minutes. */
+const EACH = 60_000;
 
 interface One {
   /** What the server said, and what was read since. Nothing in it: the server has no readings yet. */
@@ -22,6 +24,7 @@ export class Stats {
   readonly #ask: Source["history"];
   readonly #changed: (key: string) => void;
   readonly #all = new Map<string, One>();
+  readonly #above = new Map<string, { seconds?: number; again: number }>();
 
   /** `changed` is called with what readers of it wait for. */
   constructor(ask: Source["history"], changed: (key: string) => void) {
@@ -46,6 +49,30 @@ export class Stats {
     if (typeof now === "number")
       for (const end of ["min", "max"] as const) kept[end] = Math[end](kept[end] ?? now, now);
     return kept[which] ?? undefined;
+  }
+
+  /** For how many seconds of the last day it was above this. Undefined while nobody has said. */
+  above(name: string, limit: number, look: Look): number | undefined {
+    const key = `above ${limit} ${name}`;
+    look.own(key);
+    let one = this.#above.get(key);
+    if (!one) {
+      for (const [other, { again }] of this.#above) if (look.now() > again + AGAIN) this.#above.delete(other);
+      one = { again: 0 };
+      this.#above.set(key, one);
+    }
+    if (look.now() >= one.again) {
+      const asked = one;
+      asked.again = look.now() + EACH;
+      this.#ask(name, SPAN, limit).then(
+        (kept) => {
+          asked.seconds = kept?.above;
+          this.#changed(key);
+        },
+        () => {},
+      );
+    }
+    return one.seconds;
   }
 
   #question(name: string, one: One, at: number) {

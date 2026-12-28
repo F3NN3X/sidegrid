@@ -39,6 +39,19 @@ It can then read every value there is but the private ones, such as your appoint
 
 Switch it off again, and the remote reads nothing more from that moment on.
 
+## Addresses for other programs
+
+Any program that can open a web address can be a remote. The addresses are under [Settings › Network](settings:network), with your port filled in:
+
+| Address | What it is for |
+| --- | --- |
+| `/api/pair` | Ask for a code, then for the key |
+| `/api/control` | Read what the displays show, and change it |
+| `/api/control/live` | Hear of each change as it happens, and of values |
+| `/api/control/live/{connection}/values` | Choose which values to hear of |
+
+On this PC they begin with `http://127.0.0.1:` and the port. From another device, use the PC's name instead and turn on **Let other devices connect**. Except for pairing, each request needs the program's key. [Making a remote](https://github.com/F3NN3X/sidegrid/blob/main/docs/formats/guide-remotes.md) has examples.
+
 ## What it can't do
 
 It reads no private value, no text of an alert, and nothing that a coding agent asks. It answers no agent, starts no program, and changes nothing you have made.

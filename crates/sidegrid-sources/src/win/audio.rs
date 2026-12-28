@@ -257,6 +257,7 @@ impl Measuring {
                         id: c.id.clone(),
                         left: scale::meter_of_amplitude(left),
                         right: scale::meter_of_amplitude(right),
+                        db: [left, right].map(scale::amplitude_db),
                         average: scale::meter_of_amplitude(average),
                     }),
                     None => {

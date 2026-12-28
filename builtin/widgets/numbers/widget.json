@@ -17,16 +17,45 @@
       "id": "view",
       "title": "View",
       "default": "table",
-      "options": [
-        { "value": "table", "title": "Table" },
-        { "value": "bars", "title": "Range bars" }
-      ]
+      "options": [{ "value": "table", "title": "Table" }, { "value": "bars", "title": "Range bars" }]
+    },
+    { "type": "switch", "id": "over", "title": "Time above a limit", "default": false },
+    {
+      "type": "list",
+      "id": "limits",
+      "title": "Limits",
+      "hint": "Shows how long each of these values was above its limit in the last 24 hours. Enter temperatures in °C.",
+      "key": "value",
+      "max": 24,
+      "fields": [
+        { "type": "value", "id": "value", "title": "Value", "default": "", "only": ["number"] },
+        { "type": "number", "id": "limit", "title": "Limit", "min": -1000000000, "max": 1000000000, "default": 80 }
+      ],
+      "default": [],
+      "if": "set.over"
     }
   ],
-  "presets": [{ "id": "bars", "title": "Range bars", "settings": { "view": "bars" } }],
+  "presets": [
+    { "id": "bars", "title": "Range bars", "settings": { "view": "bars" } },
+    {
+      "id": "limits",
+      "title": "Time above a limit",
+      "settings": {
+        "values": ["cpu.load", "cpu.temp", "gpu.load", "gpu.temp"],
+        "limits": [
+          { "value": "cpu.load", "limit": 80 },
+          { "value": "cpu.temp", "limit": 80 },
+          { "value": "gpu.load", "limit": 90 },
+          { "value": "gpu.temp", "limit": 75 }
+        ],
+        "over": true
+      }
+    }
+  ],
   "pick": [
     { "if": { "value": "set.view", "is": "bars" }, "use": "bars" },
-    { "below": { "width": 330 }, "use": "small" }
+    { "below": { "width": 330 }, "use": "small" },
+    { "if": "set.over", "use": "limits" }
   ],
   "layouts": {
     "small": {
@@ -64,6 +93,15 @@
               }
             ],
             "gap": 10
+          },
+          {
+            "row": [
+              { "text": "Above {set.limits.{item}.limit}", "style": "label", "grow": 1 },
+              { "number": "{item}", "above": "set.limits.{item}.limit", "size": "S" }
+            ],
+            "gap": 8,
+            "align": "center",
+            "if": { "all": ["set.over", { "value": "set.limits.{item}.limit", "above": -1000000001 }] }
           }
         ],
         "gap": 1
@@ -110,6 +148,15 @@
                   ]
                 },
                 "drop": 2
+              },
+              {
+                "row": [
+                  { "text": "Above {set.limits.{item}.limit}", "style": "label", "grow": 1 },
+                  { "number": "{item}", "above": "set.limits.{item}.limit", "size": "S" }
+                ],
+                "gap": 8,
+                "align": "center",
+                "if": { "all": ["set.over", { "value": "set.limits.{item}.limit", "above": -1000000001 }] }
               }
             ],
             "gap": 3
@@ -117,6 +164,68 @@
         }
       ],
       "gap": 8
+    },
+    "limits": {
+      "col": [
+        { "heading": "Last 24 hours", "icon": "chart", "id": "heading", "optional": "Heading", "drop": 3 },
+        {
+          "table": "set.values",
+          "grow": 1,
+          "empty": "No values chosen",
+          "columns": [
+            {
+              "head": "Value",
+              "cell": {
+                "col": [
+                  { "text": "{item:label}", "lines": 2 },
+                  {
+                    "text": "Since the page opened",
+                    "style": "label",
+                    "size": "XS",
+                    "if": {
+                      "all": [
+                        { "value": "{item}@mean", "missing": true },
+                        { "value": "{item}@max", "above": -1000000000000000 }
+                      ]
+                    },
+                    "lines": 2
+                  }
+                ],
+                "gap": 0
+              },
+              "grow": 1
+            },
+            {
+              "id": "now",
+              "optional": "Now",
+              "drop": 1,
+              "head": "Now",
+              "cell": { "number": "{item}", "size": "S" },
+              "align": "end"
+            },
+            { "head": "Low", "cell": { "number": "{item}@min", "size": "S" }, "align": "end" },
+            {
+              "id": "mean",
+              "optional": "Average",
+              "drop": 2,
+              "head": "Average",
+              "cell": { "number": "{item}@mean", "size": "S" },
+              "align": "end"
+            },
+            { "head": "High", "cell": { "number": "{item}@max", "size": "S" }, "align": "end" },
+            {
+              "head": "Above limit",
+              "cell": {
+                "number": "{item}",
+                "above": "set.limits.{item}.limit",
+                "size": "S",
+                "if": { "all": ["set.over", { "value": "set.limits.{item}.limit", "above": -1000000001 }] }
+              },
+              "align": "end"
+            }
+          ]
+        }
+      ]
     }
   },
   "view": {

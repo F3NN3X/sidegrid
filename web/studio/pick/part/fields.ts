@@ -171,6 +171,14 @@ const OF: Readonly<Record<string, Kind>> = {
           "Show percentage change over this many minutes instead of the current value.",
         ),
       ),
+      byCard(
+        f(
+          "above",
+          "Time above",
+          { is: "number", min: -1e9, max: 1e9 },
+          "Show how long it was above this in the last 24 hours, instead of the value.",
+        ),
+      ),
     ],
   },
   stat: {

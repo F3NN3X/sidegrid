@@ -35,6 +35,25 @@
     }
   ],
   "presets": [{ "id": "one", "title": "One drive", "settings": { "view": "one" } }],
+  "counts": {
+    "known": { "of": "drives", "value": "item.life" },
+    "ok": {
+      "of": "drives",
+      "value": "item.life",
+      "means": "ok",
+      "where": {
+        "any": [
+          { "value": "item.temp", "missing": true },
+          {
+            "all": [
+              { "value": "item.temp", "below": 65 },
+              { "any": [{ "value": "item.limit", "missing": true }, { "value": "item.temp", "below": "item.limit" }] }
+            ]
+          }
+        ]
+      }
+    }
+  },
   "pick": [
     { "below": { "width": 400 }, "if": { "value": "set.view", "is": "one" }, "use": "one-narrow" },
     { "if": { "value": "set.view", "is": "one" }, "use": "one" }
@@ -42,6 +61,14 @@
   "view": {
     "col": [
       { "heading": "Drive health", "icon": "heart", "id": "heading", "optional": "Heading", "drop": 6 },
+      {
+        "text": "{my.ok} of {my.known} healthy",
+        "style": "label",
+        "if": { "value": "my.known", "above": 0 },
+        "id": "healthy",
+        "optional": "Healthy drives",
+        "drop": 7
+      },
       {
         "table": "drives",
         "where": {

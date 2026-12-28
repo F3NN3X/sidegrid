@@ -1522,6 +1522,10 @@ export interface Bar {
   };
   bar: ValueName;
   /**
+   * With do. How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the finest step it is written in, and the wheel does nothing.
+   */
+  step?: number | ValueName;
+  /**
    * Stands instead of lies.
    */
   upright?: boolean;
@@ -2849,6 +2853,10 @@ export interface Number {
   bare?: boolean;
   change?: Minutes;
   /**
+   * Instead of the value: for how long it was above this in the last 24 hours, in the unit of the value. Times without a reading don't count. The value has to keep its history, and without any reading this is empty.
+   */
+  above?: number | ValueName;
+  /**
    * For how loud something is now, in dB, such as the peak of a channel: it is written three times a second, as the loudest since the last time and in whole dB, and says Quiet when nothing was heard for a second. With the state off it says Muted.
    */
   live?: boolean;
@@ -3168,7 +3176,7 @@ export interface Meter {
    */
   upright?: boolean;
   /**
-   * Where it begins, in dB. -60 when left out, and no meter says less.
+   * Where it begins, in dB. -60 when left out. Below that, down to -120, is for a meter whose source hears so little, as the sound devices of this PC do: the meters of Wave Link end at -60.
    */
   min?: number | ValueName;
   /**
@@ -4057,6 +4065,10 @@ export interface Fader {
   fader: ValueName;
   label?: Template;
   look?: FaderLook;
+  /**
+   * How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the finest step it is written in, and the wheel does nothing.
+   */
+  step?: number | ValueName;
   axis?: SwitchOrName;
 }
 /**
@@ -8790,6 +8802,12 @@ export interface Widget {
     [k: string]: Decision;
   };
   /**
+   * Counts over lists, each a number by its name in my: with ok here, {my.ok} is how many. Don't declare them in my. A count is empty while its list isn't known.
+   */
+  counts?: {
+    [k: string]: Count;
+  };
+  /**
    * Seconds without a touch before my goes back to the start.
    */
   rest?: number;
@@ -8898,6 +8916,29 @@ export interface Decision {
 export interface DecisionWord {
   if?: Condition;
   say: Id;
+}
+/**
+ * How many items of a list something is true of.
+ */
+export interface Count {
+  of: ValueName;
+  where?: Condition;
+  value?: ValueName;
+  /**
+   * Only the items whose value means this, or one of these: by its own levels or states, as it is coloured. A number that has reached neither warning nor danger is ok.
+   */
+  means?:
+    | StateWord
+    | [StateWord]
+    | [StateWord, StateWord]
+    | [StateWord, StateWord, StateWord]
+    | [StateWord, StateWord, StateWord, StateWord]
+    | [StateWord, StateWord, StateWord, StateWord, StateWord]
+    | [StateWord, StateWord, StateWord, StateWord, StateWord, StateWord]
+    | [StateWord, StateWord, StateWord, StateWord, StateWord, StateWord, StateWord]
+    | [StateWord, StateWord, StateWord, StateWord, StateWord, StateWord, StateWord, StateWord]
+    | [StateWord, StateWord, StateWord, StateWord, StateWord, StateWord, StateWord, StateWord, StateWord];
+  well?: Template;
 }
 export interface Pick {
   below?: CardSize;
@@ -10130,6 +10171,10 @@ export interface WireHistory {
   min: number | null;
   mean: number | null;
   max: number | null;
+  /**
+   * With &above=80, and a span of at most a day: for how many seconds it was above that. Times without a reading count for nothing. Left out when there are no readings.
+   */
+  above?: number;
 }
 /**
  * What is in a package.

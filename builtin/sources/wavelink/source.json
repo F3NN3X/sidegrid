@@ -110,6 +110,47 @@
         }
       }
     },
+    "wavelink.sends": {
+      "label": "Wave Link channels in each mix",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "channel": {
+          "type": "id"
+        },
+        "mix": {
+          "type": "id"
+        },
+        "name": {
+          "label": "Channel",
+          "type": "text"
+        },
+        "in": {
+          "label": "Mix",
+          "type": "text"
+        },
+        "level": {
+          "label": "Volume in this mix",
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        },
+        "db": {
+          "unit": "dB",
+          "format": "1"
+        },
+        "muted": {
+          "type": "bool"
+        }
+      }
+    },
+    "wavelink.mix": {
+      "label": "First Wave Link mix ID",
+      "type": "id"
+    },
     "wavelink.soloed": {
       "label": "Solo Wave Link channel ID",
       "type": "id"
@@ -148,6 +189,21 @@
       "with": {
         "channel": { "type": "text", "required": true, "about": "The id of a microphone." },
         "value": { "type": "number", "required": true, "about": "0 to 100, as gain in the list." }
+      }
+    },
+    "wavelink.send.level": {
+      "title": "Set a channel's volume in one Wave Link mix",
+      "with": {
+        "channel": { "type": "text", "required": true },
+        "mix": { "type": "text", "required": true },
+        "value": { "type": "number", "required": true }
+      }
+    },
+    "wavelink.send.mute": {
+      "title": "Mute or unmute a channel in one Wave Link mix",
+      "with": {
+        "channel": { "type": "text", "required": true },
+        "mix": { "type": "text", "required": true }
       }
     },
     "wavelink.solo": {

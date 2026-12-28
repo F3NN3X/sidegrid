@@ -18,6 +18,21 @@ A package can bring widgets that aren't in this list. Choose one under [Widgets]
 - Turn off **Faders** in Wave Link mixer or Volumes to expand the meters.
 - Set **Number display** to **Live level** in Wave Link mixer, Volumes or One sound. The maximum is 0 dB. Quiet and Muted replace the number when appropriate. Apps show set volume because Windows doesn't report their live levels.
 
+- Channels in a mix sets how loud each Wave Link channel is in one mix. Wave Link reports no sound level for a channel in one mix, so this widget has no meters.
+- To move a volume with a keyboard or mouse, press Tab until the fader has a frame and use the arrow keys, or turn the wheel over it. **Volume step** sets how far. In a list that scrolls, the wheel scrolls the list.
+- For very quiet sound, set **Meter minimum** to as low as -120 dB in Meter bridge or Volumes. Wave Link's own meters end at -60 dB.
+
+## Counts and limits
+
+- Status tracker shows how many values are OK, Drives how many are almost full, and Drive health how many are healthy. A value nobody can read is never counted as OK.
+- To see how long a value was above a limit in the last 24 hours, turn on **Time above a limit** in Lowest and highest, and add the values under **Limits**. Times when your PC was off don't count.
+- Sensors finds every temperature, fan and power reading by itself.
+- In GPU, set **View** to **Engines** for the load of 3D, compute, copy, and video decoding and encoding. Engines your sensor app doesn't report aren't shown.
+
+## Your own names for drives
+
+In Drives, add a drive under **Your drives** and enter a name. It is for that widget only.
+
 ## Time and weather settings
 
 - **Countdown to a date far away:** turn on **Years and months** in Countdown. More than a month away it shows years, months and days; closer, days, hours and minutes.
@@ -37,7 +52,7 @@ A package can bring widgets that aren't in this list. Choose one under [Widgets]
 
 Current readings with lows, averages and highs over the last 24 hours where available. Some readings start when the page opens.
 
-You choose: Values, View.
+You choose: Values, View, Time above a limit, Limits.
 
 ### Status bar
 
@@ -104,7 +119,7 @@ You choose: Drive.
 
 Used and free space by drive, as a list, bars, blocks or a single drive.
 
-You choose: View, Drive, Drives, Sort by, File system and capacity, Used space, Icons.
+You choose: View, Drive, Drives, Sort by, File system and capacity, Used space, Your drives.
 
 ### Fans
 
@@ -160,6 +175,12 @@ Programs using the most CPU or memory, with usage per program.
 
 You choose: View, Sort by, Each row shows, Maximum rows, Total processes, CPU warning threshold.
 
+### Sensors
+
+Every temperature, fan and power reading of this PC, found automatically.
+
+You choose: View, Show, Maximum.
+
 ### System
 
 Choose CPU, GPU, memory, drive and network readings for one card and set their order.
@@ -181,6 +202,12 @@ You choose: Seconds.
 
 ## Music and sound
 
+### Channels in a mix
+
+How loud each Wave Link channel is in one mix. The other mixes stay as they are.
+
+You choose: View, Mix, Channels, Volume unit, Tap to mute, Volume step.
+
 ### Current track
 
 Track title over cover art. Use Now playing for controls and presets.
@@ -201,7 +228,7 @@ You choose: Preset, Cover, Artist, Album, Playback progress, Background, Cover b
 
 Large fader and mute or solo control for one output, microphone, app or Wave Link source.
 
-You choose: View, Audio source, Button action, Muted count, Channel, Wave Link channel, Wave Link mix, Outputs, Name, Icon, Volume in percent, Number display, Fader, Unfilled fader track, Fader labels, Horizontal segments.
+You choose: View, Audio source, Button action, Muted count, Channel, Wave Link channel, Wave Link mix, Outputs, Name, Icon, Volume in percent, Number display, Fader, Unfilled fader track, Fader labels, Horizontal segments, Volume step.
 
 ### Sound
 
@@ -213,7 +240,7 @@ You choose: View, Style, Shape, Colours, Outputs, Microphone, Bars, Heading with
 
 Adjust or mute PC outputs, microphones and apps by touch.
 
-You choose: View, Show, Your channels, Include unlisted items, Names, Faders, Volume in percent, Number display, Tap to mute, Sound level, Channel background, Fader style, Icons, Icon by app type, Subtitle, Show live or muted status, Sound level in dB, Unfilled fader track, Fader labels, Channel width, Fader segments, Meter style, Meter colours, Amber threshold, Red threshold, Meter labels, Peak indicator, Meter response, Peak hold, Meter minimum, Meter maximum, Meter scale.
+You choose: View, Show, Your channels, Include unlisted items, Names, Faders, Volume in percent, Number display, Tap to mute, Sound level, Channel background, Fader style, Icons, Icon by app type, Subtitle, Show live or muted status, Sound level in dB, Unfilled fader track, Fader labels, Channel width, Fader segments, Meter style, Meter colours, Amber threshold, Red threshold, Meter labels, Peak indicator, Meter response, Peak hold, Meter minimum, Meter maximum, Meter scale, Volume step.
 
 ### Wave Link levels
 
@@ -225,7 +252,7 @@ You choose: Exclude.
 
 Faders, mute controls and meters for Wave Link channels, mixes and microphones.
 
-You choose: View, Show, Your channels, Your mixes, Include unlisted items, Names, Faders, Volume unit, Number display, Tap to mute, Sound level, Channel background, Fader style, Solo button, Icons, Subtitle, Show live or muted status, Peak level (dB), Unfilled fader track, Fader labels, Channel width, Fader segments, Meter style, Meter colours, Amber threshold, Red threshold, Meter labels, Peak indicator, Meter response, Peak hold, Meter minimum, Meter maximum, Meter scale.
+You choose: View, Show, Your channels, Your mixes, Include unlisted items, Names, Faders, Volume unit, Number display, Tap to mute, Sound level, Channel background, Fader style, Solo button, Icons, Subtitle, Show live or muted status, Peak level (dB), Unfilled fader track, Fader labels, Channel width, Fader segments, Meter style, Meter colours, Amber threshold, Red threshold, Meter labels, Peak indicator, Meter response, Peak hold, Meter minimum, Meter maximum, Meter scale, Volume step.
 
 
 ## Games

@@ -13,7 +13,11 @@
       "id": "view",
       "title": "View",
       "default": "figures",
-      "options": [{ "value": "figures", "title": "Figures" }, { "value": "rings", "title": "Rings" }]
+      "options": [
+        { "value": "figures", "title": "Figures" },
+        { "value": "rings", "title": "Rings" },
+        { "value": "engines", "title": "Engines" }
+      ]
     },
     {
       "type": "choice",
@@ -79,11 +83,13 @@
       "id": "fan",
       "title": "Rings with the fan",
       "settings": { "view": "rings", "outer": "load", "inner": "fan-duty" }
-    }
+    },
+    { "id": "engines", "title": "Engines", "settings": { "view": "engines" } }
   ],
   "my": { "outer": 1, "inner": 2 },
   "pick": [
     { "below": { "width": 300, "height": 180 }, "use": "small" },
+    { "if": { "value": "set.view", "is": "engines" }, "use": "engines" },
     { "if": { "value": "set.view", "is": "rings" }, "use": "rings" }
   ],
   "view": {
@@ -190,13 +196,7 @@
         "optional": "Memory",
         "drop": 2
       },
-      {
-        "trend": "gpus.{set.device}.load",
-        "grow": 1,
-        "id": "gpu-graph",
-        "optional": "Graph",
-        "drop": 7
-      }
+      { "trend": "gpus.{set.device}.load", "grow": 1, "id": "gpu-graph", "optional": "Graph", "drop": 7 }
     ]
   },
   "layouts": {
@@ -205,7 +205,12 @@
         { "gauge": "gpus.{set.device}.load", "label": "", "grow": 1 },
         {
           "col": [
-            { "number": "gpus.{set.device}.temp", "levels": { "warning": "set.warm", "danger": "set.hot" }, "size": "L", "if": "gpus.{set.device}.temp" },
+            {
+              "number": "gpus.{set.device}.temp",
+              "levels": { "warning": "set.warm", "danger": "set.hot" },
+              "size": "L",
+              "if": "gpus.{set.device}.temp"
+            },
             { "number": "gpus.{set.device}.power", "size": "M", "if": "gpus.{set.device}.power", "drop": 1 }
           ],
           "grow": 1,
@@ -221,7 +226,11 @@
           "rings": ["gpus.{set.device}.{set.outer}", "gpus.{set.device}.{set.inner}"],
           "roles": ["series-1", "series-2"],
           "grow": 1,
-          "middle": { "number": "gpus.{set.device}.temp", "levels": { "warning": "set.warm", "danger": "set.hot" }, "align": "center" }
+          "middle": {
+            "number": "gpus.{set.device}.temp",
+            "levels": { "warning": "set.warm", "danger": "set.hot" },
+            "align": "center"
+          }
         },
         {
           "col": [
@@ -349,6 +358,90 @@
         }
       ],
       "gap": 16
+    },
+    "engines": {
+      "col": [
+        {
+          "heading": "GPU engines",
+          "icon": "gpu",
+          "note": "{gpus.{set.device}.name}",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 5
+        },
+        {
+          "col": [
+            {
+              "row": [
+                { "text": "3D", "style": "label", "grow": 1 },
+                { "bar": "gpus.{set.device}.engine-3d", "size": "S", "grow": 2, "drop": 2 },
+                { "number": "gpus.{set.device}.engine-3d", "size": "S" }
+              ],
+              "gap": 10,
+              "align": "center",
+              "if": { "value": "gpus.{set.device}.engine-3d", "above": -1 }
+            },
+            {
+              "row": [
+                { "text": "Compute", "style": "label", "grow": 1 },
+                { "bar": "gpus.{set.device}.engine-compute", "size": "S", "grow": 2, "drop": 2 },
+                { "number": "gpus.{set.device}.engine-compute", "size": "S" }
+              ],
+              "gap": 10,
+              "align": "center",
+              "if": { "value": "gpus.{set.device}.engine-compute", "above": -1 }
+            },
+            {
+              "row": [
+                { "text": "Copy", "style": "label", "grow": 1 },
+                { "bar": "gpus.{set.device}.engine-copy", "size": "S", "grow": 2, "drop": 2 },
+                { "number": "gpus.{set.device}.engine-copy", "size": "S" }
+              ],
+              "gap": 10,
+              "align": "center",
+              "if": { "value": "gpus.{set.device}.engine-copy", "above": -1 }
+            },
+            {
+              "row": [
+                { "text": "Video decoding", "style": "label", "grow": 1 },
+                { "bar": "gpus.{set.device}.engine-decode", "size": "S", "grow": 2, "drop": 2 },
+                { "number": "gpus.{set.device}.engine-decode", "size": "S" }
+              ],
+              "gap": 10,
+              "align": "center",
+              "if": { "value": "gpus.{set.device}.engine-decode", "above": -1 }
+            },
+            {
+              "row": [
+                { "text": "Video encoding", "style": "label", "grow": 1 },
+                { "bar": "gpus.{set.device}.engine-encode", "size": "S", "grow": 2, "drop": 2 },
+                { "number": "gpus.{set.device}.engine-encode", "size": "S" }
+              ],
+              "gap": 10,
+              "align": "center",
+              "if": { "value": "gpus.{set.device}.engine-encode", "above": -1 }
+            }
+          ],
+          "gap": 6,
+          "grow": 1,
+          "justify": "center"
+        },
+        {
+          "text": "No engine readings for this card",
+          "style": "label",
+          "lines": 2,
+          "if": {
+            "all": [
+              { "value": "gpus.{set.device}.engine-3d", "missing": true },
+              { "value": "gpus.{set.device}.engine-compute", "missing": true },
+              { "value": "gpus.{set.device}.engine-copy", "missing": true },
+              { "value": "gpus.{set.device}.engine-decode", "missing": true },
+              { "value": "gpus.{set.device}.engine-encode", "missing": true }
+            ]
+          }
+        }
+      ],
+      "gap": 8
     }
   }
 }

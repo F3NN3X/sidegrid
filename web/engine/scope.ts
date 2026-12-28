@@ -51,6 +51,9 @@ const FROM_NOW = new Set(["ago", "until", "short", "calendar", "y", "mo", "md", 
 /** The minutes of a graph, as minutes.schema.json has them. */
 const [LEAST, MOST] = [1, 43_200];
 
+/** Seconds. */
+const DAY = 86_400;
+
 /** What a stage wears now. */
 export interface Dress {
   outfit?: Outfit;
@@ -89,7 +92,7 @@ export interface Sent {
 }
 
 /** What of it a card reads, and hands to its rows. */
-type Reached = Pick<Shared, "source" | "readers" | "history" | "dress" | "fingers" | "opened" | "sent">;
+type Reached = Pick<Shared, "stats" | "source" | "readers" | "history" | "dress" | "fingers" | "opened" | "sent">;
 
 export interface Shown extends Reading {
   /** The whole name of the value it is of. */
@@ -525,6 +528,22 @@ export class Scope {
     };
   }
 
+  /** For how many seconds of the last day a value was above a limit, as a length of time. */
+  above(raw: string, limit: number | string): Read<Shown> {
+    const [read, bound] = [this.value(raw), typeof limit === "string" ? this.raw(limit) : undefined];
+    const how = manner({ unit: "s", max: DAY });
+    const scale = { ends: { low: 0, high: DAY }, around: about(0, DAY) };
+    return (look) => {
+      const now = read(look);
+      const [at, name] = [bound ? bound(look).value : limit, this.names.kept(now.name)];
+      const isKnown = typeof at === "number" && name !== undefined;
+      const seconds = isKnown ? this.#shared.stats.above(name, at, look) : undefined;
+      const said = reading(seconds, how, scale, this.units, 0);
+      const longest = () => widest(said, how, DAY, this.units);
+      return { ...said, name: now.name, how, ends: scale.ends, isOld: now.isOld, widest: longest };
+    };
+  }
+
   condition(when: Condition): Read<boolean> {
     const steady = this.#steady<boolean>();
     return (look) => {
@@ -563,7 +582,7 @@ export class Scope {
   }
 
   /** Changes what the widget remembers. */
-  remember(id: string, now: string | number | boolean) {
+  remember(id: string, now: string | number | boolean | undefined) {
     if (this.#my.get(id) === now) return;
     this.#my.set(id, now);
     this.#readers.changed(this.names.mine(id));

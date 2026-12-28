@@ -1,6 +1,6 @@
 //! The chat of the user's broadcast on YouTube, which is asked for again and again: every answer costs 5 of the 10,000 units of a day,
-//! so not more than each 10 s, as 1.x has it, and only while a page shows the chat. When half of them are used it is each 20 s, so that a
-//! long stream has a chat until its end.
+//! so not more than each 10 s unless the user wants it otherwise, and only while a page shows the chat. When half of them are used it is
+//! half as often, and at most each 20 s, so that a long stream has a chat until its end.
 use super::window::{From, Message, Window};
 use super::{Room, until_shown};
 use crate::accounts::Not;
@@ -14,6 +14,7 @@ use std::sync::PoisonError;
 use std::time::Duration;
 
 const EVERY: Duration = Duration::from_secs(10);
+const SHORTEST: Duration = Duration::from_secs(5);
 const SPARING: Duration = Duration::from_secs(20);
 const LONGEST: Duration = Duration::from_secs(120);
 /// The wait after it didn't work.
@@ -21,10 +22,22 @@ const AGAIN: Duration = Duration::from_secs(30);
 /// The longest that the clock isn't looked at: a PC can sleep.
 const LOOK: Duration = Duration::from_secs(60);
 
+/// What the user chose, or how often it is asked by itself.
+fn chosen(saved: &Connection) -> Duration {
+    let seconds = saved.number("chat").filter(|n| n.is_finite());
+    seconds.map_or(EVERY, |n| {
+        Duration::from_secs_f64(n.max(0.0)).clamp(SHORTEST, LONGEST)
+    })
+}
+
 /// The wait after an answer, which says itself how long at least.
-fn pace(is_half: bool, says: u64) -> Duration {
-    let least = if is_half { SPARING } else { EVERY };
-    Duration::from_millis(says).clamp(least, LONGEST)
+fn pace(every: Duration, is_half: bool, says: u64) -> Duration {
+    let least = if is_half {
+        (every * 2).max(SPARING)
+    } else {
+        every
+    };
+    Duration::from_millis(says).clamp(least.min(LONGEST), LONGEST)
 }
 
 /// Listens for one connection, and never comes back.
@@ -93,7 +106,7 @@ async fn listen(context: &Context, room: &Room, stage: &Stage, saved: &Connectio
         }
         if let Some(chat) = live.chat {
             tokio::select! {
-                () = read(context, room, stage, &saved.id, &chat) => {}
+                () = read(context, room, stage, saved, &chat) => {}
                 _ = lives.changed() => continue,
             }
         }
@@ -104,7 +117,8 @@ async fn listen(context: &Context, room: &Room, stage: &Stage, saved: &Connectio
 }
 
 /// Reads one chat until it is over.
-async fn read(context: &Context, room: &Room, stage: &Stage, id: &str, chat: &str) {
+async fn read(context: &Context, room: &Room, stage: &Stage, saved: &Connection, chat: &str) {
+    let every = chosen(saved);
     let mut page = String::new();
     loop {
         until_shown(context).await;
@@ -116,7 +130,7 @@ async fn read(context: &Context, room: &Room, stage: &Stage, id: &str, chat: &st
         if !page.is_empty() {
             query.push(("pageToken", &page));
         }
-        let answer = call(context, stage, id, "liveChat/messages", &query).await;
+        let answer = call(context, stage, &saved.id, "liveChat/messages", &query).await;
         let wait = match answer {
             Ok(answer) => {
                 room.is_fine(From::YouTube);
@@ -127,7 +141,7 @@ async fn read(context: &Context, room: &Room, stage: &Stage, id: &str, chat: &st
                 });
                 page = text(&answer["nextPageToken"]);
                 let wait = answer["pollingIntervalMillis"].as_u64().unwrap_or(0);
-                pace(stage.is_half_used(), wait)
+                pace(every, stage.is_half_used(), wait)
             }
             Err(Not::Gone) => return,
             Err(why) => {
@@ -187,6 +201,10 @@ fn take(window: &mut Window, item: &Value) {
 #[test]
 fn half_the_quota_is_spent_at_half_the_pace_and_youtube_can_ask_for_less() {
     let all = [(false, 0), (true, 5000), (false, 45_000), (true, 45_000)];
-    let waits = all.map(|(is_half, says)| pace(is_half, says).as_secs());
-    assert_eq!(waits, [10, 20, 45, 45]);
+    let waits = |every| all.map(|(is_half, says)| pace(every, is_half, says).as_secs());
+    assert_eq!(waits(EVERY), [10, 20, 45, 45]);
+    let every = |seconds: f64| chosen(&Connection::new("a", "A").with_field("chat", seconds));
+    assert_eq!(waits(every(30.0)), [30, 60, 45, 60]);
+    assert_eq!(waits(every(1.0)), [5, 20, 45, 45]);
+    assert_eq!(waits(every(900.0)), [120; 4]);
 }

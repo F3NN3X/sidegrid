@@ -47,7 +47,7 @@ impl Far {
             let frame = self.next().await;
             let result = match frame["method"].as_str().unwrap() {
                 "getChannels" => json!({ "channels": [
-                    { "id": "c1", "name": "Channel one", "level": 0.5, "isMuted": false, "apps": [{ "id": "a", "name": "App One" }, { "id": "b", "name": "App Two" }] },
+                    { "id": "c1", "name": "Channel one", "level": 0.5, "isMuted": false, "mixes": [{ "id": "m1", "level": 0.25, "isMuted": false }, { "id": "gone", "level": 1 }], "apps": [{ "id": "a", "name": "App One" }, { "id": "b", "name": "App Two" }] },
                     { "id": "c2", "name": "Channel two", "level": 1.0, "isMuted": true },
                     { "name": "No id" }
                 ] }),
@@ -475,5 +475,73 @@ async fn an_input_and_a_solo_are_what_wave_link_is_asked_for_and_given_back() {
     far.answer_reads().await;
     settle(100).await;
     assert_eq!(host.values()["wavelink.soloed"], Value::Null);
+    running.stop().await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_channel_in_one_mix_is_set_there_and_nowhere_else() {
+    let (to_source, incoming) = mpsc::channel(64);
+    let (outgoing, from_source) = mpsc::channel(64);
+    let mut far = Far {
+        to_source,
+        from_source,
+    };
+    let connection = Connection {
+        incoming,
+        outgoing,
+        guard: Box::new(()),
+    };
+    let host = Arc::new(Recorder::new());
+    host.set_wanted(false);
+    let running = start(
+        Arc::new(WaveLink::on(Made(Mutex::new(vec![connection])))),
+        host.clone(),
+    );
+    far.answer_reads().await;
+    settle(300).await;
+    // One that Wave Link doesn't list a mix for is not in it, and that is no level of 0.
+    assert_eq!(
+        host.values()["wavelink.sends"],
+        json!([{ "id": "m1/c1", "channel": "c1", "mix": "m1", "name": "Channel one", "in": "Mix one", "level": 25, "db": -44.95, "muted": false }])
+    );
+    assert_eq!(host.values()["wavelink.mix"], json!("m1"));
+    let press = |name: &str, with: Value| {
+        let name = name.to_string();
+        let hears = running.asks().ask(Command { name, with });
+        hears.expect("it is taken").expect("it says how it went")
+    };
+    let to_mix = |more: Value| json!({ "id": "c1", "mixes": [more] });
+    for (name, with, wanted) in [
+        (
+            "wavelink.send.level",
+            json!({ "channel": "c1", "mix": "m1", "value": 60 }),
+            to_mix(json!({ "id": "m1", "level": 0.6 })),
+        ),
+        (
+            "wavelink.send.mute",
+            json!({ "channel": "c1", "mix": "m1" }),
+            to_mix(json!({ "id": "m1", "isMuted": true })),
+        ),
+        // Pressed again before Wave Link has said that it is muted.
+        (
+            "wavelink.send.mute",
+            json!({ "channel": "c1", "mix": "m1" }),
+            to_mix(json!({ "id": "m1", "isMuted": false })),
+        ),
+    ] {
+        let hears = press(name, with);
+        let asked = far.next().await;
+        assert_eq!(
+            (&asked["method"], &asked["params"]),
+            (&json!("setChannel"), &wanted)
+        );
+        far.answer(&asked, None).await;
+        assert_eq!(hears.await, Ok(Ok(())));
+    }
+    let hears = press(
+        "wavelink.send.mute",
+        json!({ "channel": "c2", "mix": "m1" }),
+    );
+    assert!(hears.await.is_ok_and(|went| went.is_err()));
     running.stop().await;
 }

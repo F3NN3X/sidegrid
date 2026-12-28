@@ -5,12 +5,28 @@ import { ready } from "../actions/run";
 import type { Scope, Shown } from "../scope";
 import type { Look } from "../values/readers";
 import { mark } from "../write";
+import { numberOf } from "./sound/given";
 
 interface Moved {
   name: string;
   command: string;
   with?: Record<string, string | number | boolean>;
   isUpright: boolean;
+  /** How far an arrow key and the wheel move it, in the unit that is shown. */
+  step?: number | string;
+}
+
+const WAYS: Record<string, number> = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 };
+/** So many px are one notch of a wheel, where the browser tells it in px. */
+const NOTCH = 100;
+
+/** Whether it is in something that the wheel would scroll. */
+function scrolls(node: HTMLElement): boolean {
+  for (let at = node.parentElement; at; at = at.parentElement) {
+    if (at.scrollHeight > at.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(at).overflowY)) return true;
+    if (at.classList.contains("card")) return false;
+  }
+  return false;
 }
 
 let last = 0;
@@ -18,7 +34,7 @@ let last = 0;
 /** `ends`: the px its lowest and its highest stand at. The whole of the node, when nobody says. */
 export function dragged(
   node: HTMLElement,
-  { name, command, with: given, isUpright }: Moved,
+  { name, command, with: given, isUpright, step }: Moved,
   scope: Scope,
   ends?: () => [number, number],
 ) {
@@ -45,6 +61,34 @@ export function dragged(
   });
   const typed = () => drag.type(input.valueAsNumber);
   input.addEventListener("input", typed);
+  const readStep = step === undefined ? undefined : numberOf(scope, step, 0, Number.MAX_VALUE);
+  /** One step up or down from what is shown. Whether it could be moved. */
+  const by = (steps: number): boolean => {
+    const own = readStep && scope.now(readStep);
+    if (!own || !scale() || typeof shown?.value !== "number") return false;
+    const { mine } = drag;
+    drag.type((mine === undefined ? shown.value : mine * (shown.how.times || 1)) + steps * own);
+    return true;
+  };
+  const keyed = (event: KeyboardEvent) => {
+    const way = WAYS[event.key];
+    if (way && by(way)) event.preventDefault();
+  };
+  let turned = 0;
+  const wheeled = (event: WheelEvent) => {
+    // With Ctrl it is the browser's own, and a list that scrolls is meant itself.
+    if (event.ctrlKey || event.deltaY === 0 || scrolls(node)) return;
+    const notch = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? NOTCH : 1;
+    // A touchpad gives many small ones. Turned round, it begins anew.
+    turned = Math.sign(turned) === -Math.sign(event.deltaY) ? event.deltaY : turned + event.deltaY;
+    const steps = Math.trunc(turned / notch);
+    turned -= steps * notch;
+    if (steps === 0 ? scale() !== undefined : by(-Math.sign(steps))) event.preventDefault();
+  };
+  if (readStep) {
+    input.addEventListener("keydown", keyed);
+    node.addEventListener("wheel", wheeled, { passive: false });
+  }
   const leave = scope.fingers.add(node, drag);
   const readName = scope.text(name);
   const raw = scope.raw(name);
@@ -68,6 +112,8 @@ export function dragged(
     },
     end() {
       input.removeEventListener("input", typed);
+      input.removeEventListener("keydown", keyed);
+      node.removeEventListener("wheel", wheeled);
       leave();
       drag.close();
     },

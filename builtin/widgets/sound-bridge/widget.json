@@ -105,9 +105,10 @@
       "id": "floor",
       "title": "Meter minimum",
       "unit": "dB",
-      "min": -60,
+      "min": -120,
       "max": -12,
-      "default": -60
+      "default": -60,
+      "hint": "Below -60 dB shows very quiet sound."
     },
     {
       "type": "number",
@@ -115,7 +116,7 @@
       "title": "Amber threshold",
       "if": { "value": "set.coloring", "is": ["theme", "levels"] },
       "unit": "dB",
-      "min": -60,
+      "min": -120,
       "max": 0,
       "default": -20
     },
@@ -125,7 +126,7 @@
       "title": "Red threshold",
       "if": { "value": "set.coloring", "is": ["theme", "levels"] },
       "unit": "dB",
-      "min": -60,
+      "min": -120,
       "max": 0,
       "default": -9
     },
@@ -188,16 +189,8 @@
       "title": "Needles",
       "settings": { "view": "one", "style": "needle", "sides": true, "response": "smooth" }
     },
-    {
-      "id": "rings",
-      "title": "Rings",
-      "settings": { "view": "one", "style": "ring", "sides": true }
-    },
-    {
-      "id": "middle",
-      "title": "From the middle",
-      "settings": { "view": "one", "style": "mirror", "sides": true }
-    },
+    { "id": "rings", "title": "Rings", "settings": { "view": "one", "style": "ring", "sides": true } },
+    { "id": "middle", "title": "From the middle", "settings": { "view": "one", "style": "mirror", "sides": true } },
     {
       "id": "passing",
       "title": "Recent audio",
@@ -211,23 +204,12 @@
   ],
   "view": {
     "col": [
-      {
-        "heading": "Sound levels",
-        "icon": "volume",
-        "id": "heading",
-        "optional": "Heading",
-        "drop": 6
-      },
+      { "heading": "Sound levels", "icon": "volume", "id": "heading", "optional": "Heading", "drop": 6 },
       {
         "repeat": "audio.devices",
         "where": {
           "all": [
-            {
-              "any": [
-                { "value": "set.flow", "is": "all" },
-                { "value": "item.kind", "is": "{set.flow}" }
-              ]
-            },
+            { "any": [{ "value": "set.flow", "is": "all" }, { "value": "item.kind", "is": "{set.flow}" }] },
             {
               "any": [
                 "!set.devices",
@@ -330,23 +312,12 @@
   "layouts": {
     "rows": {
       "col": [
-        {
-          "heading": "Sound levels",
-          "icon": "volume",
-          "id": "heading",
-          "optional": "Heading",
-          "drop": 6
-        },
+        { "heading": "Sound levels", "icon": "volume", "id": "heading", "optional": "Heading", "drop": 6 },
         {
           "repeat": "audio.devices",
           "where": {
             "all": [
-              {
-                "any": [
-                  { "value": "set.flow", "is": "all" },
-                  { "value": "item.kind", "is": "{set.flow}" }
-                ]
-              },
+              { "any": [{ "value": "set.flow", "is": "all" }, { "value": "item.kind", "is": "{set.flow}" }] },
               {
                 "any": [
                   "!set.devices",
@@ -448,12 +419,7 @@
               "grow": 1,
               "if": { "all": ["set.name", "audio.devices.{set.device}.id"] }
             },
-            {
-              "text": "No output is in use",
-              "style": "label",
-              "grow": 1,
-              "if": "!audio.devices.{set.device}.id"
-            },
+            { "text": "No output is in use", "style": "label", "grow": 1, "if": "!audio.devices.{set.device}.id" },
             {
               "text": "Live",
               "style": "chip",
@@ -546,9 +512,7 @@
               "stat": "audio.devices.{set.device}.level",
               "label": "Volume",
               "grow": 1,
-              "if": {
-                "all": ["set.volume", { "value": "audio.devices.{set.device}.level", "above": -1 }]
-              }
+              "if": { "all": ["set.volume", { "value": "audio.devices.{set.device}.level", "above": -1 }] }
             }
           ],
           "gap": 20,

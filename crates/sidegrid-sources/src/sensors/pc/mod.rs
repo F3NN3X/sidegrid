@@ -34,6 +34,11 @@ const NAMED_LIKE: [&str; 4] = [
     " Download Speed",
 ];
 
+/// What is in the key of a temperature or a power that a part should stay under.
+const LIMITS: [&str; 4] = ["distance_to", "_limit", "_critical", "_warning"];
+/// The most readings in the list of all that were found.
+const MOST_FOUND: usize = 200;
+
 /// `watched` is the graphics card that the frame-rate plugin watches, and that card's power limit.
 pub fn readings(
     sensors: &[Sensor],
@@ -62,6 +67,7 @@ pub fn readings(
     let drives = pc.drives(&mut out);
     pc.fans(&mut out);
     pc.heat_and_power(&mut out, cpu, gpu, drives);
+    pc.found(&mut out);
     out.0
 }
 
@@ -213,6 +219,31 @@ impl<'a> Pc<'a> {
             })
             .collect();
         out.list("fans", rows);
+    }
+
+    /// Every temperature, fan and power there is, by its own name. What a part may reach at most is no reading.
+    fn found(&self, out: &mut Out) {
+        let is_limit = |s: &Sensor| LIMITS.iter().any(|word| s.key.contains(word));
+        let mut rows = Vec::new();
+        for (kind, dimension) in [("temp", "°C"), ("fan", "rpm"), ("power", "W")] {
+            let of_kind = |s: &&&Sensor| s.dimension() == Some(dimension) && !is_limit(s);
+            for sensor in self.libre.iter().filter(of_kind) {
+                // A sensor that can't be read says 0 degrees. A fan that stands still says 0 too, and that is a reading.
+                let number = match kind {
+                    "temp" => sensor.live(),
+                    _ => sensor.base(),
+                };
+                let Some(number) = number else { continue };
+                rows.push(row([
+                    ("id", Some(json!(id_of_key(&sensor.key)))),
+                    ("name", Some(json!(sensor.name))),
+                    ("kind", Some(json!(kind))),
+                    (kind, Some(finite(number))),
+                ]));
+            }
+        }
+        rows.truncate(MOST_FOUND);
+        out.list("pc.sensors", rows);
     }
 
     fn heat_and_power(&self, out: &mut Out, cpus: Vec<Heat>, gpus: Vec<Heat>, drives: Vec<Heat>) {

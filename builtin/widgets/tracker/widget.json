@@ -11,13 +11,7 @@
       "title": "Values",
       "max": 12,
       "fields": [
-        {
-          "type": "value",
-          "id": "value",
-          "title": "Value",
-          "default": "",
-          "only": ["number", "word", "bool", "text"]
-        },
+        { "type": "value", "id": "value", "title": "Value", "default": "", "only": ["number", "word", "bool", "text"] },
         { "type": "text", "id": "name", "title": "Name", "hint": "Leave blank to use the value name.", "default": "" },
         {
           "type": "text",
@@ -36,65 +30,79 @@
     },
     { "type": "number", "id": "minutes", "title": "Minutes", "min": 5, "max": 1440, "step": 5, "default": 30 }
   ],
+  "counts": { "ok": { "of": "set.tracks", "value": "{item.value}", "means": "ok", "well": "{item.well}" } },
   "view": {
-    "repeat": "set.tracks",
-    "fill": true,
-    "grow": 1,
-    "gap": 8,
-    "empty": "No values chosen",
-    "as": {
-      "col": [
-        {
-          "row": [
-            { "text": "{item.value:label}", "grow": 1, "if": "!item.name" },
-            { "text": "{item.name}", "grow": 1, "if": "item.name" },
+    "col": [
+      {
+        "text": "{my.ok} of {set.tracks:count} OK",
+        "style": "label",
+        "if": { "value": "my.ok", "above": -1 },
+        "id": "count",
+        "optional": "How many are OK",
+        "drop": 1
+      },
+      {
+        "repeat": "set.tracks",
+        "fill": true,
+        "grow": 1,
+        "gap": 8,
+        "empty": "No values chosen",
+        "as": {
+          "col": [
             {
-              "number": "{item.value}",
-              "size": "S",
+              "row": [
+                { "text": "{item.value:label}", "grow": 1, "if": "!item.name" },
+                { "text": "{item.name}", "grow": 1, "if": "item.name" },
+                {
+                  "number": "{item.value}",
+                  "size": "S",
+                  "if": {
+                    "any": [
+                      { "value": "{item.value}", "above": -1000000000000000 },
+                      { "value": "{item.value}", "is": [true, false] },
+                      { "value": "{item.value}", "missing": true }
+                    ]
+                  }
+                },
+                {
+                  "text": "{{item.value}}",
+                  "align": "end",
+                  "state": "{item.value}",
+                  "grow": 1,
+                  "if": { "value": "{item.value}", "has": "" }
+                }
+              ],
+              "gap": 8
+            },
+            {
+              "text": "Enter the healthy state",
+              "style": "label",
+              "size": "XS",
+              "if": { "all": ["!item.well", { "value": "{item.value}", "has": "" }] }
+            },
+            {
+              "blocks": "{item.value}",
+              "minutes": "set.minutes",
+              "grow": 1,
               "if": {
-                "any": [
-                  { "value": "{item.value}", "above": -1000000000000000 },
-                  { "value": "{item.value}", "is": [true, false] },
-                  { "value": "{item.value}", "missing": true }
+                "all": [
+                  "!item.well",
+                  {
+                    "any": [
+                      { "value": "{item.value}", "above": -1000000000000000 },
+                      { "value": "{item.value}", "is": [true, false] },
+                      { "value": "{item.value}", "missing": true }
+                    ]
+                  }
                 ]
               }
             },
-            {
-              "text": "{{item.value}}",
-              "align": "end",
-              "state": "{item.value}",
-              "grow": 1,
-              "if": { "value": "{item.value}", "has": "" }
-            }
+            { "blocks": "{item.value}", "minutes": "set.minutes", "grow": 1, "if": "item.well", "well": "{item.well}" }
           ],
-          "gap": 8
-        },
-        {
-          "text": "Enter the healthy state",
-          "style": "label",
-          "size": "XS",
-          "if": { "all": ["!item.well", { "value": "{item.value}", "has": "" }] }
-        },
-        {
-          "blocks": "{item.value}",
-          "minutes": "set.minutes",
-          "grow": 1,
-          "if": {
-            "all": [
-              "!item.well",
-              {
-                "any": [
-                  { "value": "{item.value}", "above": -1000000000000000 },
-                  { "value": "{item.value}", "is": [true, false] },
-                  { "value": "{item.value}", "missing": true }
-                ]
-              }
-            ]
-          }
-        },
-        { "blocks": "{item.value}", "minutes": "set.minutes", "grow": 1, "if": "item.well", "well": "{item.well}" }
-      ],
-      "gap": 3
-    }
+          "gap": 3
+        }
+      }
+    ],
+    "gap": 6
   }
 }
