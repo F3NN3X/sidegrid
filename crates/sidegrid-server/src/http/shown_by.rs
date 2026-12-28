@@ -20,7 +20,13 @@ pub async fn all(State(shared): App) -> Answer {
         let (monitor, path) = (p.monitor.title, p.monitor.path);
         value!({ "panel": p.panel, "name": p.name, "display": p.display, "monitor": monitor, "path": path, "fills": p.fills })
     };
-    let panels: Vec<_> = theirs::panels(&shared).await.into_iter().map(one).collect();
+    let Some(panels) = theirs::panels(&shared).await else {
+        return Ok(json(
+            StatusCode::OK,
+            &value!({ "panels": [], "silent": true }),
+        ));
+    };
+    let panels: Vec<_> = panels.into_iter().map(one).collect();
     Ok(json(StatusCode::OK, &value!({ "panels": panels })))
 }
 

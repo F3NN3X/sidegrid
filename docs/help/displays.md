@@ -64,7 +64,7 @@ A display that Sidegrid shows in a window of its own can be shown by Rust Panel 
 
 The one that shows it closes first, and then the other opens, so there are never two. The display keeps its screen and all its settings. Sidegrid's window always fills the monitor. So when the panel in Rust Panel is smaller or floating, turn off **Show this panel** there, and choose the monitor with **On a monitor of this PC**.
 
-When you add a display on a monitor where Rust Panel shows another one, Sidegrid says so before it opens anything.
+When you add a display on a monitor where Rust Panel shows one of your displays already, Sidegrid says so before it opens anything.
 
 When Rust Panel is closed, nothing shows that display. Its card says **Not open in Rust Panel** then. Press the card, and under **Where it is** press **Show it with Sidegrid**: its window is back on the same monitor.
 

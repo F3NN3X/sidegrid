@@ -173,6 +173,15 @@ pub fn has_window_on(display: &Value, path: &str) -> bool {
     display["kind"] == "window" && !path.is_empty() && own.eq_ignore_ascii_case(path)
 }
 
+/// Whether a window belongs on this monitor. One of an old version has only the monitor's name.
+pub fn may_have_window_on(display: &Value, monitor: &str, path: &str) -> bool {
+    let text = |name: &str| display[name].as_str().unwrap_or_default();
+    let name = text("monitor");
+    let is_named =
+        text("path").is_empty() && !name.is_empty() && name.eq_ignore_ascii_case(monitor);
+    has_window_on(display, path) || display["kind"] == "window" && is_named
+}
+
 /// Whether this is that window still, and wasn't put on a monitor anew.
 fn is_same_window(a: &Value, b: &Value) -> bool {
     let names = ["id", "kind", "key", "monitor", "path"];
@@ -529,7 +538,7 @@ impl Displays {
         Ok(before.and_then(|key| key.as_str().map(str::to_string)))
     }
 
-    /// A page becomes a window on the monitor that was chosen for it, and those in `leaves` have theirs there no more. It gets the touchscreen of
+    /// A page becomes a window on the monitor that was chosen for it, and those in `leaves` that have theirs there have it no more. It gets the touchscreen of
     /// the first of them that has one: that belongs to the monitor.
     pub fn put_on(
         &self,
@@ -540,7 +549,10 @@ impl Displays {
     ) -> Result<(), NotIn> {
         let _files = lock(&self.files);
         self.change(&|all| {
-            let leaves = |d: &Value| d["kind"] == "window" && leaves.iter().any(|l| l == id_of(d));
+            // One can have gone to another monitor since it was named.
+            let leaves = |d: &Value| {
+                may_have_window_on(d, monitor, path) && leaves.iter().any(|l| l == id_of(d))
+            };
             let is_it = |d: &Value| id_of(d) == id && d["kind"] != "window";
             let is_full = all.iter().any(|d| has_window_on(d, path) && !leaves(d));
             if is_full || !all.iter().any(is_it) {

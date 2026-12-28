@@ -12195,13 +12195,17 @@ export interface WireShowName {
   display?: Id;
 }
 /**
- * GET /api/shown-by: the displays that Rust Panel shows on this PC. None when it doesn't run or can't say it.
+ * GET /api/shown-by: the displays that Rust Panel shows on this PC. None when it doesn't run.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireShownBy".
  */
 export interface WireShownBy {
   panels: WireShownPanel[];
+  /**
+   * Rust Panel runs and doesn't say now what it shows, as while a display changes places. Then `panels` is empty and means nothing.
+   */
+  silent?: boolean;
 }
 export interface WireShownPanel {
   /**

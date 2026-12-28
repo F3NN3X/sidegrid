@@ -1,7 +1,7 @@
 //! The other end: which displays Rust Panel shows, and how one of them gets a window of Sidegrid's own instead.
 use super::words::{AskThem, Hello, Lines, Monitor, No, Panel, TheirAnswer};
 use super::write;
-use crate::displays::{Displays, has_window_on};
+use crate::displays::{Displays, has_window_on, may_have_window_on};
 use crate::http::Shared;
 use serde_json::Value;
 use std::sync::Arc;
@@ -110,13 +110,11 @@ impl Them {
     }
 }
 
-/// Whether another window belongs there. One of an old version has only the name of its monitor.
-fn may_have_window_on(display: &Value, monitor: &Monitor) -> bool {
-    let text = |name: &str| display[name].as_str().unwrap_or_default();
-    let name = text("monitor");
-    let is_named =
-        text("path").is_empty() && !name.is_empty() && name.eq_ignore_ascii_case(&monitor.title);
-    has_window_on(display, &monitor.path) || display["kind"] == "window" && is_named
+/// Whether another window belongs there.
+fn is_full(displays: &Displays, monitor: &Monitor) -> bool {
+    let all = displays.all();
+    let mut all = all.iter();
+    all.any(|d| may_have_window_on(d, &monitor.title, &monitor.path))
 }
 
 fn is_page(displays: &Displays, id: &str) -> bool {
@@ -124,24 +122,29 @@ fn is_page(displays: &Displays, id: &str) -> bool {
     all.iter().any(|d| d["id"] == id && d["kind"] != "window")
 }
 
-/// The panels that show a display of ours. None as long as Rust Panel doesn't say.
-pub async fn panels(shared: &Arc<Shared>) -> Vec<Panel> {
-    let Ok(mut them) = Them::call(shared).await else {
-        return Vec::new();
+/// The panels that show a display of ours. `None` as long as Rust Panel is there and doesn't say.
+pub async fn panels(shared: &Arc<Shared>) -> Option<Vec<Panel>> {
+    let mut them = match Them::call(shared).await {
+        Err(Away::Gone) => return Some(Vec::new()),
+        Err(Away::Silent) => return None,
+        Ok(them) => them,
     };
-    let mut panels = them.panels().await.unwrap_or_default();
+    let mut panels = them.panels().await?;
     panels.retain(|panel| is_page(&shared.displays, &panel.display));
-    panels
+    Some(panels)
 }
 
 /// Has a window of ours take the place of this panel. As long as nobody says that it is taken, Rust Panel asks us whose it is when the pipe ends,
 /// and shows it again when it isn't ours.
 pub async fn take(shared: &Arc<Shared>, panel: &str, display: &str) -> Result<(), NotTaken> {
     let _turn = shared.shown.turn().ok_or(NotTaken::Busy)?;
-    let them = Them::call(shared).await;
-    let mut them = them.map_err(|_| NotTaken::NotThere)?;
+    let mut them = match Them::call(shared).await {
+        Err(Away::Gone) => return Err(NotTaken::NotThere),
+        Err(Away::Silent) => return Err(NotTaken::Silent),
+        Ok(them) => them,
+    };
     let is_it = |p: &Panel| p.fills && p.panel == panel && p.display == display;
-    let panels = them.panels().await.unwrap_or_default();
+    let panels = them.panels().await.ok_or(NotTaken::Silent)?;
     let found = panels.into_iter().find(is_it);
     let found = found.filter(|_| is_page(&shared.displays, display));
     change(shared, them, found.ok_or(NotTaken::NotThere)?).await
@@ -174,7 +177,7 @@ pub async fn back(shared: &Arc<Shared>, display: &str) -> Result<(), NotTaken> {
     let title = text("monitor").ok_or(NotTaken::Changed)?;
     let path = text("path").ok_or(NotTaken::Changed)?;
     let monitor = Monitor { title, path };
-    if all.iter().any(|d| may_have_window_on(d, &monitor)) {
+    if is_full(&shared.displays, &monitor) {
         return Err(NotTaken::Full);
     }
     let (id, key) = (display.to_string(), own["key"].as_str().map(str::to_string));
@@ -237,8 +240,7 @@ pub async fn put(
 
 /// Rust Panel closes this panel, and a window comes. For who has the turn.
 async fn change(shared: &Arc<Shared>, mut them: Them, found: Panel) -> Result<(), NotTaken> {
-    let all = shared.displays.all();
-    if all.iter().any(|d| may_have_window_on(d, &found.monitor)) {
+    if is_full(&shared.displays, &found.monitor) {
         return Err(NotTaken::Full);
     }
     them.let_go(&found).await?;

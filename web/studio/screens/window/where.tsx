@@ -11,7 +11,7 @@ import type { Moved } from "./fits.tsx";
 import type { Instead } from "./instead.ts";
 import { InsteadNote } from "./instead-note.tsx";
 import { OnMonitor } from "./monitor.tsx";
-import { type Panel, panelOf } from "./shown-by.ts";
+import { panelOf, type Seen, type Takeover } from "./shown-by.ts";
 import { ShownByNote } from "./shown-by-note.tsx";
 import { TakenNote } from "./taken-note.tsx";
 import styles from "./window.module.css";
@@ -21,8 +21,9 @@ interface Props {
   isPaired: boolean;
   isOpen: boolean;
   file: Doc<Displays>;
-  /** What Rust Panel shows. Undefined: nobody knows yet. */
-  panels: readonly Panel[] | undefined;
+  /** What Rust Panel shows. */
+  seen: Seen;
+  takeover: Takeover;
   /** The monitor that may be there in place of its own. */
   instead?: Instead;
   onNotInstead: () => void;
@@ -30,35 +31,57 @@ interface Props {
 }
 
 /** Where a display is: a window of the app on one of the monitors, or a page. */
-export function Where({ own, isPaired, isOpen, file, panels, instead, onNotInstead, onMoved }: Props) {
+export function Where({ own, isPaired, isOpen, file, seen, takeover, instead, onNotInstead, onMoved }: Props) {
   const [changes, setChanges] = useState<"monitor" | "program">();
   const close = () => setChanges(undefined);
   const isWindow = own.kind === "window";
-  const panel = isWindow ? undefined : panelOf(own.id, panels);
+  const { now, take } = takeover;
+  const going = now?.display === own.id ? now : undefined;
+  const isGoing = going?.isBusy === true;
+  // On the way it is a window, and nobody is asked for a moment: the note stays as it was, also until it is known again after a failure.
+  const kept = isGoing || (!isWindow && going && !seen.panels) ? going?.panel : undefined;
+  const panel = kept ?? (isWindow || isGoing ? undefined : panelOf(own.id, seen));
   return (
     <Group title="Where it is" help="displays">
-      {isWindow ? (
+      {panel && (
+        <ShownByNote
+          panel={panel}
+          isOpen={isOpen}
+          isGoing={isGoing}
+          isOff={now?.isBusy === true}
+          onTake={() => take(own.id, panel)}
+        />
+      )}
+      {isGoing && !panel && <Note kind="status">Sidegrid opens its window. One moment…</Note>}
+      {!isGoing && isWindow && (
         <>
           <OnWhich own={own} all={file.state().doc?.displays ?? []} isAsked={instead !== undefined} />
           {instead && <InsteadNote instead={instead} file={file} onNo={onNotInstead} onMoved={onMoved} />}
         </>
-      ) : (
+      )}
+      {!isGoing && !isWindow && !panel && (
         <>
-          {panel ? (
-            <ShownByNote panel={panel} isOpen={isOpen} />
-          ) : (
-            <span className={styles.lead}>A page in a browser or in another program.</span>
-          )}
-          {own.taken && !isOpen && !panel && (
-            <TakenNote own={own} taken={own.taken} file={file} isFree={panels !== undefined} />
+          <span className={styles.lead}>A page in a browser or in another program.</span>
+          {own.taken && !isOpen && (seen.panels || seen.isSilent) && (
+            <TakenNote
+              own={own}
+              taken={own.taken}
+              file={file}
+              isSilent={seen.isSilent}
+              isOff={now?.isBusy === true}
+              onBack={() => take(own.id)}
+            />
           )}
         </>
       )}
+      {going?.said && <Note kind="alert">{going.said}</Note>}
       <Buttons>
-        <Button onClick={() => setChanges("monitor")}>
+        <Button disabled={isGoing} onClick={() => setChanges("monitor")}>
           {isWindow ? "Another monitor" : "On a monitor of this PC"}
         </Button>
-        <Button onClick={() => setChanges("program")}>In Rust Panel</Button>
+        <Button disabled={isGoing} onClick={() => setChanges("program")}>
+          In Rust Panel
+        </Button>
       </Buttons>
       {changes === "monitor" && (
         <OnMonitor

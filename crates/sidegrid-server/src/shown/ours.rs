@@ -146,9 +146,9 @@ async fn answer(shared: &Arc<Shared>, held: &mut Option<Held>, ask: Ask) -> Resu
 fn why(why: NotTaken) -> No {
     match why {
         NotTaken::Busy => No::Busy,
-        NotTaken::NotThere | NotTaken::Silent | NotTaken::Small => No::NotThere,
+        NotTaken::NotThere => No::NotThere,
         NotTaken::Full | NotTaken::Changed => No::Changed,
-        NotTaken::NotClosed => No::NotClosed,
+        NotTaken::NotClosed | NotTaken::Silent | NotTaken::Small => No::NotClosed,
         NotTaken::NotOpened | NotTaken::Late => No::Failed,
     }
 }

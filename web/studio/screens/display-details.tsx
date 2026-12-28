@@ -21,7 +21,7 @@ import { More, Turn } from "./display-more.tsx";
 import { Touch } from "./touch/touch.tsx";
 import type { Moved } from "./window/fits.tsx";
 import type { Instead } from "./window/instead.ts";
-import { type Panel, panelOf } from "./window/shown-by.ts";
+import { isClosed, type Seen, type Takeover } from "./window/shown-by.ts";
 import { Where } from "./window/where.tsx";
 
 /** What they are when nothing is said: see schemas/display.schema.json. */
@@ -44,8 +44,9 @@ interface Props {
   /** The pages of the one it shows. */
   pages: readonly { id: string; title: string }[];
   touchscreens: Touchscreens;
-  /** What Rust Panel shows. Undefined: nobody knows yet. */
-  panels: readonly Panel[] | undefined;
+  /** What Rust Panel shows. */
+  seen: Seen;
+  takeover: Takeover;
   /** What the address asks for: "new" was only just added, and the rest is of its touch. */
   asked?: string;
   /** The monitor that may be there in place of its own. */
@@ -88,7 +89,7 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
   return (
     <Details
       title={own.title}
-      about={wordsOf(display, isWindow, own.taken !== undefined && !panelOf(id, more.panels))[1]}
+      about={wordsOf(display, isWindow, own.taken !== undefined && isClosed(id, more.seen))[1]}
       help="displays/what-it-shows"
       onClose={more.onClose}
     >
@@ -133,7 +134,8 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
         isPaired={isPaired}
         isOpen={display.connections > 0}
         file={file}
-        panels={more.panels}
+        seen={more.seen}
+        takeover={more.takeover}
         instead={more.instead}
         onNotInstead={more.onNotInstead}
         onMoved={more.onMoved}

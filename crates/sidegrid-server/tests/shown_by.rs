@@ -452,7 +452,7 @@ fn nobody_else_is_told_anything_or_can_stand_in_for_it() {
     // And one that stands in for Rust Panel is asked nothing.
     let _theirs = shown_pipe::create(&rig.theirs).expect("a pipe");
     let shown = rig.server.as_app("GET", "/api/shown-by", &[], b"");
-    assert_eq!(told(&shown), json!({ "panels": [] }));
+    assert_eq!(told(&shown), json!({ "panels": [], "silent": true }));
 }
 
 /// Is Rust Panel for one question of the studio: it shows the display, lets go of it, and gives back whether it was told that it is taken.
@@ -566,7 +566,10 @@ fn a_display_that_is_put_on_another_monitor_leaves_rust_panel_first() {
     let touch = json!({ "port": "made-up" });
     let left = json!({ "id": "left", "title": "Left", "kind": "window", "monitor": "Other",
         "path": OTHER, "panel": touch });
-    save(&rig.server, &[rig.display(), left]);
+    // It was there when the studio looked, and went elsewhere since.
+    let moved = json!({ "id": "moved", "title": "Moved", "kind": "window", "monitor": "Third",
+        "path": r"\\?\DISPLAY#THIRD00#made-up" });
+    save(&rig.server, &[rig.display(), left, moved.clone()]);
     let on = |leaves: &[&str]| {
         let on = json!({ "monitor": "Other", "path": OTHER, "leaves": leaves });
         show(&rig, &json!({ "display": "desk", "on": on }))
@@ -576,6 +579,9 @@ fn a_display_that_is_put_on_another_monitor_leaves_rust_panel_first() {
         shown_pipe::create(&rig.theirs).expect("a pipe")
     };
     assert_eq!(code(&on(&["left"])), "silent");
+    assert_eq!(code(&show_here(&rig, "one")), "silent");
+    let shown = told(&rig.server.as_app("GET", "/api/shown-by", &[], b""));
+    assert_eq!(shown, json!({ "panels": [], "silent": true }));
     drop(silent);
     assert_eq!(rig.display()["kind"], "page");
     // Another display has the monitor and wasn't named: the panel isn't closed for that.
@@ -586,7 +592,7 @@ fn a_display_that_is_put_on_another_monitor_leaves_rust_panel_first() {
     assert!(rig.runtime.block_on(them).is_err());
 
     let them = be_rust_panel(&rig);
-    assert_eq!(on(&["left"]).status, 204);
+    assert_eq!(on(&["left", "moved"]).status, 204);
     assert!(rig.runtime.block_on(them).expect("it ended"));
     let own = rig.display();
     assert_eq!((&own["path"], &own["panel"]), (&json!(OTHER), &touch));
@@ -599,6 +605,7 @@ fn a_display_that_is_put_on_another_monitor_leaves_rust_panel_first() {
         (&json!("page"), &Value::Null)
     );
     assert_eq!(left["panel"], Value::Null);
+    assert_eq!(all["displays"][2]["path"], moved["path"]);
 }
 
 #[test]

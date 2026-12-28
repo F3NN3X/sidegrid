@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { Display, Displays } from "../../../formats/types.ts";
 import { Button, Buttons } from "../../../ui/button.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
@@ -10,7 +10,7 @@ import { Waiting } from "../../frame/waiting.tsx";
 import { monitorOf, nameOf, ON_MAIN, save, useMonitorsNow, whyNone, windowOn } from "../../pick/display/window.ts";
 import { Sizes } from "../../pick/screen/sizes.tsx";
 import type { Moved } from "./fits.tsx";
-import { type Panel, showHere, usePanels } from "./shown-by.ts";
+import { type Panel, showHere, useFocusBack, usePanels } from "./shown-by.ts";
 import styles from "./window.module.css";
 
 interface Props {
@@ -24,10 +24,16 @@ interface Props {
 /** Which monitor of this PC a display is on. The app opens its window there. */
 export function OnMonitor({ file, own, onClose, onDone }: Props) {
   const monitors = useMonitorsNow();
-  const panels = usePanels();
+  const { panels } = usePanels();
   const [chosen, setChosen] = useState<string>();
   const [said, setSaid] = useState("");
-  const [isBusy, setBusy] = useState(false);
+  /** What was pressed and isn't done yet. The question stays as it was meanwhile. */
+  const [doing, setDoing] = useState<{ takes: boolean; theirs?: Panel }>();
+  const isBusy = doing !== undefined;
+  const opens = useRef<HTMLButtonElement>(null);
+  const takes = useRef<HTMLButtonElement>(null);
+  useFocusBack(opens, doing?.takes === false);
+  useFocusBack(takes, doing?.takes === true);
   const form = useId();
   const others = (file.state().doc?.displays ?? []).filter((one) => one.kind === "window" && one.id !== own?.id);
   const idOf = (i: number) => monitors?.[i]?.path || `${i}`;
@@ -36,19 +42,19 @@ export function OnMonitor({ file, own, onClose, onDone }: Props) {
   const there = monitors && monitor ? others.filter((one) => monitorOf(one, monitors) === monitor) : [];
   const [other] = there;
   /** A new display takes no monitor from another one: whoever wants that has one display too many. */
-  const isTaken = other !== undefined && !own;
+  const isTaken = other !== undefined && !own && !isBusy;
   /** The touchscreen belongs to the monitor. */
   const panel = there.find((one) => one.panel)?.panel;
   const none = monitor && whyNone(monitor);
 
   const isOn = ({ path }: Panel) => path !== "" && path.toLowerCase() === monitor?.path?.toLowerCase();
   /** Another display that Rust Panel shows there. */
-  const theirs = panels?.find((one) => one.display !== own?.id && isOn(one));
+  const theirs = doing ? doing.theirs : panels?.find((one) => one.display !== own?.id && isOn(one));
   const titled = file.state().doc?.displays.find((one) => one.id === theirs?.display)?.title ?? theirs?.name;
 
   const open = async (title: string) => {
-    if (!monitor || isTaken || none) return;
-    setBusy(true);
+    if (!monitor || isTaken || none || isBusy) return;
+    setDoing({ takes: false, theirs });
     const name = own ? {} : { title: title.trim() || monitor.title || "Monitor" };
     const touch = own && panel ? { panel } : {};
     const leaves = there.map((one) => one.id);
@@ -64,14 +70,15 @@ export function OnMonitor({ file, own, onClose, onDone }: Props) {
         : await save(file, own?.id, { ...windowOn(monitor), ...name, ...touch }, leaves);
     if ("id" in done) return onDone(done.id, own && { before: own, monitor, hasTouch: panel !== undefined });
     setSaid(done.why);
-    setBusy(false);
+    setDoing(undefined);
   };
-  const take = async ({ panel, display }: Panel) => {
-    setBusy(true);
+  const take = async (theirs: Panel) => {
+    setDoing({ takes: true, theirs });
+    const { panel, display } = theirs;
     const why = await showHere({ panel, display });
     if (!why) return onDone(display);
     setSaid(why);
-    setBusy(false);
+    setDoing(undefined);
   };
   return (
     <Dialog
@@ -82,8 +89,8 @@ export function OnMonitor({ file, own, onClose, onDone }: Props) {
         <>
           {inApp && <Button onClick={() => call("number_monitors")}>Show the numbers</Button>}
           <Button onClick={onClose}>Cancel</Button>
-          <Button kind="main" type="submit" form={form} disabled={isBusy || !monitor || isTaken || !!none}>
-            {theirs && !isTaken ? "Open it there anyway" : "Open it there"}
+          <Button ref={opens} kind="main" type="submit" form={form} disabled={isBusy || !monitor || isTaken || !!none}>
+            {doing?.takes === false ? "One moment…" : theirs && !isTaken ? "Open it there anyway" : "Open it there"}
           </Button>
         </>
       }
@@ -116,21 +123,21 @@ export function OnMonitor({ file, own, onClose, onDone }: Props) {
         )}
       </form>
       {isTaken && <Note>“{other.title}” is on this monitor already.</Note>}
-      {own && other && !none && (
+      {own && other && !none && !isBusy && (
         <Note>
           “{other.title}” is on this monitor now. It leaves it to “{own.title}”
           {panel && ", with the touch that was set up there"}, and keeps its other settings.
         </Note>
       )}
       {theirs && !isTaken && !none && (
-        <Note>
+        <Note kind="status">
           <p>
             Rust Panel shows “{titled}” on this monitor already. A window here and its panel would lie over each other.
           </p>
           {!own && theirs.fills && (
             <Buttons>
-              <Button disabled={isBusy} onClick={() => void take(theirs)}>
-                Show “{titled}” with Sidegrid
+              <Button ref={takes} disabled={isBusy} onClick={() => void take(theirs)}>
+                {doing?.takes ? "One moment…" : `Show “${titled}” with Sidegrid`}
               </Button>
             </Buttons>
           )}

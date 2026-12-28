@@ -21,7 +21,7 @@ interface Props {
   display: WireDisplay;
   /** It is a window of the app. */
   isWindow: boolean;
-  /** Rust Panel took it over from a window of the app. */
+  /** Rust Panel took it over from a window of the app, and has it open no more. */
   isTaken: boolean;
   /** A panel of Rust Panel shows it. */
   isInRustPanel: boolean;
@@ -53,7 +53,7 @@ export function DisplayCard({
   onChoose,
   onTouch,
 }: Props) {
-  const [state, words] = wordsOf(display, isWindow, isTaken && !isInRustPanel);
+  const [state, words] = wordsOf(display, isWindow, isTaken);
   const page = display.pages.find(({ id }) => id === display.page);
   const isLive = display.connections > 0;
   return (

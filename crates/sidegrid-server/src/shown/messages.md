@@ -39,7 +39,7 @@ nothing before it has asked `whose`: with `page` the key it kept counts, with `w
 | --- | --- |
 | `shown` | The panels that are on and show a display of Sidegrid's: those that are open, and those that would open without the user doing anything. `fills`: it covers the whole monitor, and is no window that can be moved. |
 | `let-go` | This panel is closed, with any other of the same display, and none of them opens until the connection ends. Within 10 s. |
-| `taken` | Sidegrid's window is there, so the panel stays off, also after a new start. Comes within 40 s of `let-go`. |
+| `taken` | The display is Sidegrid's from here on, so the panel stays off, also after a new start. Comes within 40 s of `let-go`. |
 
 When the connection ends after `let-go` without `taken`, Rust Panel asks `whose`, again as long as it is `busy` or nobody answers: with `page` it
 shows its panel again, with the address it had, and with `window` it stays off.

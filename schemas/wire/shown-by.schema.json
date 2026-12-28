@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "WireShownBy",
-  "description": "GET /api/shown-by: the displays that Rust Panel shows on this PC. None when it doesn't run or can't say it.",
+  "description": "GET /api/shown-by: the displays that Rust Panel shows on this PC. None when it doesn't run.",
   "type": "object",
   "properties": {
     "panels": {
@@ -45,6 +45,10 @@
         ],
         "additionalProperties": false
       }
+    },
+    "silent": {
+      "type": "boolean",
+      "description": "Rust Panel runs and doesn't say now what it shows, as while a display changes places. Then `panels` is empty and means nothing."
     }
   },
   "required": [
