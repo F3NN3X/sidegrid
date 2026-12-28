@@ -1,17 +1,20 @@
 // Draws on the parts of a stage what a theme says and CSS has nothing for: odd shapes, ornaments, and a frame round the cards. A part is
 // drawn again only for another size, state or theme, never for a value.
-import type { Box, CardLook } from "../../formats/types";
+import type { Box } from "../../formats/types";
 import type { Free } from "../grid/place";
 import { isDrawn, isDressed } from "./box";
 import type { Palette } from "./colors";
 import { asPicture } from "./drawing";
-import { chosenOn, shapedBox } from "./look";
+import { chosenOn, type ShapedLook, shapedBox } from "./look";
 import { type Dressing, ornament } from "./ornament";
 import { cornersOf, outline, type Size } from "./shape";
 import { type Boxed, boxesOf, type Own, surfaced } from "./sheet";
 import { node as made, surface } from "./surface";
 import { hasUnder, underOf } from "./under";
 import type { Outfit } from "./wardrobe";
+
+/** A tile with something over it that has its shape: see box.css. */
+const SHINING = "[data-gloss], [data-press]";
 
 interface Held {
   part: string;
@@ -42,7 +45,7 @@ export interface Dressable {
   /** Its colours, when they aren't the theme's. */
   palette?: Palette;
   /** What was chosen for how it is shaped. */
-  look?: CardLook;
+  look?: ShapedLook;
 }
 export interface Dressables {
   cards: ReadonlyMap<string, Dressable>;
@@ -106,6 +109,8 @@ export class Painter {
           "data-size",
           "data-dress",
           "data-pressed",
+          "data-gloss",
+          "data-press",
         ],
       });
   }
@@ -167,7 +172,7 @@ export class Painter {
   }
 
   /** What its box is now, as the sheet would have it. */
-  #boxOf(node: Element, part: string, look?: CardLook): { box: Box; key: string; hasOwnCorners: boolean } {
+  #boxOf(node: Element, part: string, look?: ShapedLook): { box: Box; key: string; hasOwnCorners: boolean } {
     const all = this.#boxes.get(part) ?? [];
     const now = all.flatMap(({ selector }, i) => (node.matches(selector) ? [i] : []));
     const own = (node.getAttribute("data-surface") ?? undefined) as Own["surface"];
@@ -196,14 +201,18 @@ export class Painter {
     const free = isCard ? card?.free : part === "screen" ? inside : undefined;
     const own = isCard && card?.palette ? node.getAttribute("data-dress") : "";
     const about = box.decor ? JSON.stringify([card?.name, free, page]) : "";
-    const key = `${outfit.id} ${part} ${of} ${state} ${size.width}x${size.height} ${own} ${about}`;
+    const key = `${outfit.id} ${part} ${of} ${state} ${size.width}x${size.height} ${own} ${about} ${part === "tile" && node.matches(SHINING)}`;
     if (held.key === key) return;
     held.key = key;
     [held.small, held.nodes] = [[], 0];
-    const hasFrame = isCard && !node.hasAttribute("data-surface");
+    const hasFrame = isCard && !node.hasAttribute("data-surface") && !look?.isCapsule;
     const frame = hasFrame ? attempt(part, () => this.#frameOf(state, own ?? "", card?.palette)) : undefined;
     const under = isDressed(box) || frame ? size.width > 0 && size.height > 0 && underOf(node) : undefined;
-    if (!under) return clear(node);
+    const hasShine = node.matches(SHINING);
+    if (!under) {
+      if (part === "tile") cut(node as HTMLElement, undefined, "--tile");
+      return clear(node);
+    }
     const { whole, families, pictures, kit } = outfit;
     const dressing = {
       palette: whole.palette,
@@ -219,11 +228,13 @@ export class Painter {
     const drawn =
       isDrawn(box) &&
       attempt(part, () =>
-        surface(box, size, { ...dressing, isCard: isCard || (part !== "tab" && node.hasAttribute("data-box")) }),
+        surface(box, size, { ...dressing, isCard: isCard || (!NO_CARD.has(part) && node.hasAttribute("data-box")) }),
       );
     if (drawn) parts.push(drawn);
     node.toggleAttribute("data-drawn", parts.length > 0);
     if (PICTURED.has(part)) cut(node as HTMLElement, drawn ? { box, size, seed } : undefined);
+    if (part === "tile")
+      cut(node as HTMLElement, drawn && hasShine ? { box: { ...box, pad: 0 }, size, seed } : undefined, "--tile");
     // For a picture behind all of a card.
     if (isCard) cut(node as HTMLElement, drawn ? { box: { ...box, pad: 0 }, size, seed } : undefined, "--outline");
     // One that can't be drawn takes none of the others along.
@@ -288,6 +299,8 @@ export class Painter {
   }
 }
 
+/** Parts with a box of their own that are as solid as they are, whatever the card is. */
+const NO_CARD = new Set(["tab", "tile"]);
 /** Parts with a picture on them, which has the shape of the box. */
 const PICTURED = new Set(["cover", "avatar"]);
 /** Has what is on it end where its own outline does, as far in as it keeps free. */

@@ -22,6 +22,7 @@ export interface Word {
 const OFTEN_EMPTY = [
   ...["steam.friend", "steam.friend.game", "wavelink.muted"],
   ...["calendar.next", "calendar.next.at", "calendar.next.near"],
+  ...["countdown.next", "countdown.next.at", "countdown.over"],
 ];
 
 interface Around {

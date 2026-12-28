@@ -5,6 +5,8 @@ export interface Ready {
   rule: IslandRule;
   /** What stands on the island then, in a few words: whoever sees the display reads it. */
   about: string;
+  /** The id of another one that is switched on with it. */
+  also?: string;
 }
 
 const key = (icon: string, command: string, when?: unknown) => ({
@@ -67,6 +69,15 @@ const timer = {
   gap: 10,
   align: "center",
 };
+const countdown = {
+  col: [
+    { text: "{countdown.next}", style: "title", lines: 2 },
+    { text: "{countdown.next.at:d}d {countdown.next.at:h}h {countdown.next.at:m}m {countdown.next.at:s}s", size: "L" },
+    { text: "{countdown.next.at:date}, {countdown.next.at:clock}", style: "label" },
+  ],
+  gap: 4,
+  justify: "center",
+};
 const onAir = {
   row: [
     { lamp: "onair.auto.state" },
@@ -102,9 +113,10 @@ const appointment = {
   justify: "center",
 };
 
-const make = (id: string, title: string, about: string, rule: object): Ready => ({
+const make = (id: string, title: string, about: string, rule: object, also?: string): Ready => ({
   rule: { id: `ready-${id}`, title, ...rule } as unknown as IslandRule,
   about,
+  ...(also && { also: `ready-${also}` }),
 });
 
 /** In the order they are offered: what most people want first. */
@@ -126,6 +138,23 @@ export const READY: readonly Ready[] = [
     show: "Time's up",
     icon: "bell",
     tap: { do: "timer.stop" },
+  }),
+  make(
+    "countdown",
+    "Countdown",
+    "The name of the next countdown on this screen and the time left. It also says when it is over",
+    {
+      when: "countdown.next",
+      show: "{countdown.next} · {countdown.next.at:until}",
+      icon: "clock",
+      open: countdown,
+    },
+    "countdown-over",
+  ),
+  make("countdown-over", "Countdown is over", "Its name, once, for half a minute", {
+    when: "countdown.over",
+    show: "{countdown.over}: it's here",
+    icon: "bell",
   }),
   make("friend-game", "A friend begins a game", "Their name on Steam and the game, for a moment", {
     when: "steam.friend.game",
@@ -174,8 +203,8 @@ export const READY: readonly Ready[] = [
   }),
 ];
 
-/** Those that are over in a moment come first, or what lasts would hide them. Music lasts longest. */
+/** Those that are over in a moment come first, or what lasts would hide them. A countdown can last for months. */
 export const RANKS: readonly string[] = [
-  ...["muted", "back", "friend-game", "friend", "timer-done", "agents-done", "agents-wait"],
-  ...["appointment", "timer", "on-air", "music"],
+  ...["muted", "back", "friend-game", "friend", "timer-done", "countdown-over", "agents-done", "agents-wait"],
+  ...["appointment", "timer", "on-air", "music", "countdown"],
 ].map((id) => `ready-${id}`);

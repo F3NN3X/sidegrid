@@ -2,6 +2,10 @@
 
 ## Next
 
+- The island can show a countdown of its screen: its name and the time left. Switch on "Countdown" under Rules › Island. When it is over, the island says so once, for half a minute.
+- The widget Stream Deck has settings for its keys: frame, space between keys, corners, gloss and what a press looks like. As they start, the keys look as before.
+- Status bar has two more shapes: "Capsule", with round ends, and "Flush with the edge of the screen". Both are presets too.
+- Whoever makes widgets: a widget can have a `shape`, a `row` or `col` a `tile` with its frame, corners, gloss and press, and the `gap` of a `repeat` can be a value.
 - Sidegrid no longer asks Anthropic for Claude's limits with the login of Claude Code. The button for it is gone, and a setting of it does nothing any more. Anthropic's rules don't let other programs use that login. The limits that Claude Code tells while you use it are shown as before, and so are Codex' limits.
 - When Sidegrid runs as administrator and you start it once more without that, it says so and what to do. Before, a second Sidegrid started, and both could want the same displays.
 - The installer says so too when Sidegrid runs as administrator and it can't close it. It waits until you have quit it, or changes nothing.

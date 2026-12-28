@@ -11,7 +11,7 @@ use std::time::Duration;
 /// What isn't private, but says which sources there are, those of something private too.
 const OF_SOURCES: [&str; 2] = ["services", "source.back"];
 /// Each display has its own of these, so there is none for a remote.
-const OF_DISPLAY: &str = "screen.";
+const OF_DISPLAY: [&str; 2] = ["screen.", "countdown."];
 
 /// What the server has to know of a value to keep it.
 #[derive(Debug, Clone, Default)]
@@ -238,7 +238,7 @@ impl About {
 
     /// The same when its package brings, or brought, this.
     pub fn was_for_remotes(&self, name: &str, brought: Option<&Declared>) -> bool {
-        if OF_SOURCES.contains(&name) || name.starts_with(OF_DISPLAY) {
+        if OF_SOURCES.contains(&name) || OF_DISPLAY.iter().any(|front| name.starts_with(front)) {
             return false;
         }
         let Some(named) = named(name) else {

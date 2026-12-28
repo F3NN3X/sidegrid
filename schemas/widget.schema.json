@@ -77,6 +77,22 @@
       "type": "boolean",
       "description": "With false, what its values mean never colours the whole card. true when left out."
     },
+    "shape": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "capsule",
+            "flush"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^set\\.[a-z0-9][a-z0-9-]*$"
+        }
+      ],
+      "description": "How its card is shaped, or a choice setting that says so. capsule: with round ends, in every theme. flush: it reaches the edge of the screen beside it, with square corners there. Another word: as the theme has it."
+    },
     "settings": {
       "type": "array",
       "items": {

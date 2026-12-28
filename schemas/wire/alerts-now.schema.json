@@ -68,9 +68,10 @@
             "type": "string",
             "enum": [
               "page",
+              "countdown",
               "unread"
             ],
-            "description": "Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true."
+            "description": "Why it is never true. page: it asks for what only a display knows. countdown: it asks for a countdown, and each screen has its own. unread: it can't be read. Left out: it can be true."
           },
           "lacks": {
             "type": "array",

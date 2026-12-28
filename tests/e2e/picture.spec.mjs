@@ -56,6 +56,24 @@ test("every widget has room for what it shows, from its least size on", async ({
   expect(failed).toEqual([]);
 });
 
+test("a key of a deck is as the theme has it until something is chosen for it", async ({ page }) => {
+  const tiles = async (settings) => {
+    const chosen = encodeURIComponent(JSON.stringify(settings));
+    await drawn(page, "deck-keys", `widget=sidegrid/deck&samples=usual&sizes=480x300&settings=${chosen}`);
+    return page.locator('[data-part="tile"]').evaluateAll((all) =>
+      all.map((key) => {
+        const own = ["data-gloss", "data-press", "data-box", "data-inner"].filter((name) => key.hasAttribute(name));
+        return { own, inner: key.style.getPropertyValue("--inner") };
+      }),
+    );
+  };
+  const usual = await tiles({});
+  expect(usual.length).toBeGreaterThan(3);
+  expect(usual).toEqual(usual.map(() => ({ own: [], inner: "" })));
+  const [chosen] = await tiles({ frame: "thin", gloss: "soft", press: "dip" });
+  expect(chosen.own).toEqual(["data-gloss", "data-press", "data-box", "data-inner"]);
+});
+
 test("the width of a channel is that of its meter, and never more than there is", async ({ page }) => {
   /** The meters, each with the room it has, at this width of a channel. */
   const metersAt = async (widget, wide, size, more) => {

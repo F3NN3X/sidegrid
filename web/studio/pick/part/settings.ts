@@ -111,6 +111,7 @@ const PLACES: readonly [keyof Widget, string][] = [
   ["hint", "the text when there is nothing"],
   ["backdrop", "the picture behind it"],
   ["sky", "the sky behind it"],
+  ["shape", "the shape of its card"],
   ["pick", "which arrangement is shown"],
   ["settings", "which settings are offered"],
   ["decides", "what it works out by itself"],
@@ -244,6 +245,16 @@ const TEXTS = [
 /** Where there is a condition for each word. */
 const BY_WORD = ["state", "held"];
 
+/** Fields that are left out when a setting that goes was none of these words: then it is as the theme has it. */
+const OF_THEME: Readonly<Record<string, readonly unknown[]>> = {
+  shape: ["capsule", "flush"],
+  frame: ["none", "thin", "thick"],
+  gloss: ["soft", "strong"],
+  press: ["dip", "glow", "none"],
+};
+const isOfTheme = (key: string, usual: unknown) =>
+  key === "corners" ? typeof usual !== "number" && usual !== "pill" : OF_THEME[key]?.includes(usual) === false;
+
 /** The same without the setting: where it was read there is what it was at first. GOES: it is there only with the setting on. */
 function settled(node: unknown, key: string, setting: Setting): unknown {
   const { id } = setting;
@@ -278,8 +289,8 @@ function settled(node: unknown, key: string, setting: Setting): unknown {
       else if (name === "cell") return GOES;
       else if (name !== "middle") return STUCK;
     }
-    // A colour with no word left is none, and can't stand in a file.
-    return BY_WORD.includes(key) && Object.keys(next).length === 0 ? undefined : next;
+    // A colour with no word left is none, and neither is the look of a tile. Neither can stand in a file.
+    return (BY_WORD.includes(key) || key === "tile") && Object.keys(next).length === 0 ? undefined : next;
   };
   const word = (one: unknown) => {
     const next = reads(one) ? condition(one as Condition) : one;
@@ -287,6 +298,7 @@ function settled(node: unknown, key: string, setting: Setting): unknown {
   };
   const text = (one: string, key: string): unknown => {
     if (settingOf(one) === id) {
+      if (isOfTheme(key, usual)) return undefined;
       if (usual === undefined || (usual === "" && !TEXTS.includes(key))) return STUCK;
       // An option that stands for no value, and a number of them that stands for all.
       if (usual === "none" || (usual === 0 && key === "limit")) return undefined;
@@ -348,6 +360,7 @@ export function withoutSetting(widget: Widget, id: string): Gone | Not {
     "hint",
     "backdrop",
     "sky",
+    "shape",
     "decides",
     "view",
     "details",

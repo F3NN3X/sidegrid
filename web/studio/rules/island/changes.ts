@@ -7,7 +7,7 @@ import { idFor } from "../../files/names.ts";
 import { same } from "../../files/parts.ts";
 import { GONE, type ListChange } from "../../form/settings.ts";
 import { isMoment } from "../alerts/asks.ts";
-import { RANKS } from "./ready.ts";
+import { RANKS, READY, type Ready } from "./ready.ts";
 
 /** How many of each the file can have. */
 export const [MOST_RULES, MOST_VALUES] = [40, 3];
@@ -138,6 +138,15 @@ export const addReady =
     const rank = RANKS.indexOf(rule.id);
     const at = rules.findIndex(({ id }) => RANKS.indexOf(id) > rank);
     return withRules(setOn(true)(island) ?? island, rules.toSpliced(at < 0 ? rules.length : at, 0, rule));
+  };
+
+/** The same, with the one that belongs to it, as long as there is room for that. */
+export const addWithOther =
+  ({ rule, also }: Ready): OnIsland =>
+  (island) => {
+    const next = addReady(rule)(island);
+    const other = READY.find((one) => one.rule.id === also);
+    return next && other ? (addReady(other.rule)(next) ?? next) : next;
   };
 
 /** At the end, with an id of its own. */

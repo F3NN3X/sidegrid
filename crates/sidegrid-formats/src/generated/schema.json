@@ -2096,6 +2096,10 @@
           ],
           "description": "A surface of its own. plain shows it only while it has a state, such as today in a month. A value that holds another word than these is no surface."
         },
+        "tile": {
+          "$ref": "#/$defs/TileLook",
+          "description": "How its tile differs from those of the theme. It needs a box."
+        },
         "tint": {
           "$ref": "#/$defs/ValueName",
           "description": "A colour from the data for the tile, such as a team's, or, from a setting, a number from 1 to 6 for one of the theme's six. Without a box what is in it takes the colour, and nothing is behind it."
@@ -3174,6 +3178,10 @@
             }
           ],
           "description": "A surface of its own. plain shows it only while it has a state, such as today in a month. A value that holds another word than these is no surface."
+        },
+        "tile": {
+          "$ref": "#/$defs/TileLook",
+          "description": "How its tile differs from those of the theme. It needs a box."
         },
         "tint": {
           "$ref": "#/$defs/ValueName",
@@ -7397,10 +7405,17 @@
           "description": "With fill: the first part of each item, such as a ring, is as high as that of those beside it, and what follows begins on the same line. as is a column of two parts then, or of such a column for each kind of item. A column with one part has the room of both."
         },
         "gap": {
-          "type": "number",
-          "description": "The space between them.",
-          "minimum": 0,
-          "maximum": 40
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 40
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "The space between them."
         },
         "foot": {
           "$ref": "#/$defs/SwitchOrName",
@@ -7737,6 +7752,10 @@
             }
           ],
           "description": "A surface of its own. plain shows it only while it has a state, such as today in a month. A value that holds another word than these is no surface."
+        },
+        "tile": {
+          "$ref": "#/$defs/TileLook",
+          "description": "How its tile differs from those of the theme. It needs a box."
         },
         "tint": {
           "$ref": "#/$defs/ValueName",
@@ -11053,6 +11072,78 @@
         }
       ]
     },
+    "TileLook": {
+      "title": "TileLook",
+      "description": "How a tile differs from the theme's. What is left out, or a value that holds another word, is as the theme has it.",
+      "type": "object",
+      "properties": {
+        "frame": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "The line round it, and the room inside that. With none a picture reaches to its edge."
+        },
+        "corners": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 60
+            },
+            {
+              "const": "pill"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "In px, or pill for as round as they can be. A picture on it has them too."
+        },
+        "gloss": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "soft",
+                "strong"
+              ]
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "A shine over it and what is on it."
+        },
+        "press": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "dip",
+                "glow",
+                "none"
+              ]
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "What a touch looks like: it gets smaller (dip), lights up in the accent (glow), or nothing."
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1
+    },
     "TimeSetting": {
       "title": "TimeSetting",
       "description": "A date and a time.",
@@ -12137,6 +12228,22 @@
           "type": "boolean",
           "description": "With false, what its values mean never colours the whole card. true when left out."
         },
+        "shape": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "capsule",
+                "flush"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^set\\.[a-z0-9][a-z0-9-]*$"
+            }
+          ],
+          "description": "How its card is shaped, or a choice setting that says so. capsule: with round ends, in every theme. flush: it reaches the edge of the screen beside it, with square corners there. Another word: as the theme has it."
+        },
         "settings": {
           "type": "array",
           "items": {
@@ -12743,9 +12850,10 @@
           "type": "string",
           "enum": [
             "page",
+            "countdown",
             "unread"
           ],
-          "description": "Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true."
+          "description": "Why it is never true. page: it asks for what only a display knows. countdown: it asks for a countdown, and each screen has its own. unread: it can't be read. Left out: it can be true."
         },
         "lacks": {
           "type": "array",
@@ -12867,9 +12975,10 @@
                 "type": "string",
                 "enum": [
                   "page",
+                  "countdown",
                   "unread"
                 ],
-                "description": "Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true."
+                "description": "Why it is never true. page: it asks for what only a display knows. countdown: it asks for a countdown, and each screen has its own. unread: it can't be read. Left out: it can be true."
               },
               "lacks": {
                 "type": "array",

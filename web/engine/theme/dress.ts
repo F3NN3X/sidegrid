@@ -8,7 +8,7 @@ import { engineSheet } from "../sheet";
 import { backOf } from "./back";
 import type { Palette } from "./colors";
 import { groundOf, type Tones } from "./ground";
-import { chosenOn, hasFrame, type Padded, padded, shapedBox } from "./look";
+import { chosenOn, hasFrame, type Padded, padded, type ShapedLook, shapedBox, shapedLook } from "./look";
 import { type Dressable, type Dressables, Painter } from "./painter";
 import { cardSheet, type Grounds, groundOn, groundsOn, isSolid, surfaced } from "./sheet";
 import type { Outfit } from "./wardrobe";
@@ -41,10 +41,10 @@ const isCovering = ({ styles, palette }: Whole, opacity = 100) =>
   [...styles].every(([key, { box }]) => key.split(":")[0] !== "card" || !box?.fill || isSolid(box.fill, palette));
 
 /** What the look of a card of this size leaves free at its edge. */
-function padOf(whole: Whole, { look, surface }: { look: CardLook; surface: Card["surface"] }, size: Size) {
+function padOf(whole: Whole, { look, surface }: { look: ShapedLook; surface: Card["surface"] }, size: Size) {
   const style = whole.styles.get("card") ?? {};
   const box = shapedBox(surfaced(style, surface).box ?? {}, "card", chosenOn(whole, look, surface));
-  return padded(style.box ?? {}, box, { look, size, isFramed: hasFrame(whole, surface) });
+  return padded(style.box ?? {}, box, { look, size, isFramed: !look.isCapsule && hasFrame(whole, surface) });
 }
 
 /** The sheet of each card that has something of its own beside the theme's, by its number, and all of those. */
@@ -56,17 +56,17 @@ export function useDress(
   return useMemo(() => {
     const [dresses, sheets] = [new Map<string, number>(), new Set<CSSStyleSheet>()];
     const [said, palettes]: [string[], Map<string, Palette>] = [[], new Map()];
-    const [looks, pads] = [new Map<string, CardLook>(), new Map<string, Padded>()];
+    const [looks, pads] = [new Map<string, ShapedLook>(), new Map<string, Padded>()];
     const grounds = new Map<string, () => Grounds>();
     if (!outfit) return { dresses, sheets, said, palettes, looks, pads, grounds };
     const page = groundOf(backOf(screen, shown), outfit.whole, tones);
     // What stands on a rail comes after it, and has no surface but that of the rail under it.
     let rail = page;
-    for (const { card, box, spots, isOnRail } of items) {
+    for (const { card, box, spots, isOnRail, shape } of items) {
       // A rail has none, but its corners can be others: it is no card, and nothing is drawn on it.
       const { id, colors, surface, opacity: wanted = screen?.cards?.opacity } = card;
       const opacity = wanted === undefined ? undefined : Math.max(wanted, outfit.whole.least);
-      const own = spots ? corneredBy(card as Pinned) : isOnRail ? undefined : card.look;
+      const own = spots ? corneredBy(card as Pinned) : isOnRail ? undefined : shapedLook(card.look, shape);
       // Nobody sees what is blurred behind a solid card, and it costs as much.
       const look = own?.blur && isCovering(outfit.whole, opacity) ? { ...own, blur: undefined } : own;
       if (look) looks.set(card.id, look);

@@ -149,11 +149,14 @@ impl Check<'_> {
         if matches!(kind, "col" | "row") {
             let boxes = ["tile", "plain"];
             self.word_or_name(object, "box", &boxes, "is a word for a surface", at);
+            self.tile_look(object, at);
         }
-        if kind == "repeat"
-            && let Some(name) = object.get("wide").and_then(Value::as_str)
-        {
-            self.number_name(name, &join(at, "wide"));
+        if kind == "repeat" {
+            for key in ["wide", "gap"] {
+                if let Some(name) = object.get(key).and_then(Value::as_str) {
+                    self.number_name(name, &join(at, key));
+                }
+            }
         }
         if kind == "bar"
             && let Some(name) = object.get("blocks").and_then(Value::as_str)
@@ -459,8 +462,44 @@ impl Check<'_> {
         );
     }
 
+    fn tile_look(&mut self, object: &Object, at: &str) {
+        let Some(look) = object.get("tile").and_then(Value::as_object) else {
+            return;
+        };
+        let here = join(at, "tile");
+        if !object.contains_key("box") {
+            self.sink.error(
+                Rule::Meaning,
+                &here,
+                "it says how a tile looks, and there is none",
+                "add \"box\": \"tile\"",
+            );
+        }
+        for key in ["frame", "gloss", "press"] {
+            let words = words_of(&format!("/$defs/TileLook/properties/{key}/anyOf/0/enum"));
+            self.word_or_name(look, key, &words, "is a word for how a tile looks", &here);
+        }
+        // Of a choice each option is a number, or a word for all it isn't.
+        if let Some(name) = look.get("corners").and_then(Value::as_str)
+            && name != "pill"
+        {
+            let at = join(&here, "corners");
+            if let Some(info) = self.name(name, &at) {
+                let kinds = [Kind::Number, Kind::Text, Kind::Word];
+                self.require(&info, &kinds, "is how round corners are", "tile", name, &at);
+            }
+        }
+    }
+
     /// A field with one of these words, or the name of a value that holds one.
-    fn word_or_name(&mut self, object: &Object, key: &str, words: &[&str], what: &str, at: &str) {
+    pub(super) fn word_or_name(
+        &mut self,
+        object: &Object,
+        key: &str,
+        words: &[&str],
+        what: &str,
+        at: &str,
+    ) {
         let here = join(at, key);
         if let Some(name) = object.get(key).and_then(Value::as_str)
             && !words.contains(&name)
