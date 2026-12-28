@@ -21,7 +21,7 @@ A package can bring widgets that aren't in this list. Choose one under [Widgets]
 ## Status bar and Stream Deck
 
 - **Rounded bar or bar at the screen edge:** set **Shape** of Status bar to **Capsule** or **Flush with screen edge**. For the second, place the card at that edge.
-- **Stream Deck key style:** under **Keys** in the Stream Deck widget, choose the frame, key spacing, corners, gloss and press effect. **Use theme** follows the theme.
+- **Stream Deck key style:** under **Keys** in the Stream Deck widget, choose the frame, key spacing, corners, gloss and press effect. **Theme default** follows the theme.
 
 <!-- made: widgets -->
 

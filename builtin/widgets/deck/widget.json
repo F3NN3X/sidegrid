@@ -51,7 +51,7 @@
       "group": "Keys",
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "Use theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "none", "title": "None" },
         { "value": "thin", "title": "Thin" },
         { "value": "thick", "title": "Thick" }
@@ -74,7 +74,7 @@
       "group": "Keys",
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "Use theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": 0, "title": "Square" },
         { "value": 8, "title": "Slightly rounded" },
         { "value": 16, "title": "Rounded" },
@@ -88,7 +88,7 @@
       "group": "Keys",
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "Use theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "soft", "title": "Soft" },
         { "value": "strong", "title": "Strong" }
       ],
@@ -101,7 +101,7 @@
       "group": "Keys",
       "default": "theme",
       "options": [
-        { "value": "theme", "title": "Use theme" },
+        { "value": "theme", "title": "Theme default" },
         { "value": "dip", "title": "The key shrinks" },
         { "value": "glow", "title": "The key lights up" },
         { "value": "none", "title": "Nothing" }

@@ -72,7 +72,7 @@ Edit it like the page rail: select it, or one of its buttons.
 
 ## How a rail looks
 
-Choose a rail and open **Appearance**. The four presets at the top fill in the settings below. **As the theme** resets them all, except the names.
+Choose a rail and open **Appearance**. The four presets at the top fill in the settings below. **Theme default** resets them all, except the names.
 
 - **Icons** and **Names** set their size. With small icons the buttons are shorter too.
 - **Current page** sets how its button is marked: filled, outlined, a side indicator or colour only.

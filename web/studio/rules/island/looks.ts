@@ -14,7 +14,7 @@ export interface Named {
 
 const BLACK: Look = { colors: "black", line: "none", weight: 600 };
 export const LOOKS: readonly Named[] = [
-  { id: "theme", title: "As the theme", look: {} },
+  { id: "theme", title: "Theme default", look: {} },
   { id: "classic", title: "Black pill", look: BLACK },
   { id: "notch", title: "Notch", look: { ...BLACK, shape: "notch", shadow: false } },
   { id: "glass", title: "Frosted", look: { ...BLACK, opacity: 65, line: "thin", weight: 500 } },
