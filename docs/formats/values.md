@@ -59,7 +59,7 @@ What is known about a value before it has been read: its type, unit, scale and n
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `label` | text | The name people see when they choose a value. | no |
-| `short` | text | A shorter name for tight places, such as CPU for the processor's load: the island and an alert say it. Left out: the label. | no |
+| `short` | text | A shorter name for tight places, such as CPU for the processor's load: alerts show it, including on the island. If omitted, the label is used. Fields of a list don't need one: alerts show the name of the row. | no |
 | `icon` | [IconName](README.md#iconname) | The icon of what it is about, for an alert that says it. Left out: none, or the one of its unit. | no |
 | `type` | `number`, `text`, `word`, `bool`, `time`, `list`, `series`, `picture`, `video`, `color`, `meter` or `id` | Left out, it's a number. time is milliseconds since 1970. Default: `number`. | no |
 | `unit` | [Unit](README.md#unit) | What the number is in. | no |

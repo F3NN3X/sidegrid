@@ -6521,7 +6521,7 @@ export interface Value {
    */
   label?: string;
   /**
-   * A shorter name for tight places, such as CPU for the processor's load: the island and an alert say it. Left out: the label.
+   * A shorter name for tight places, such as CPU for the processor's load: alerts show it, including on the island. If omitted, the label is used. Fields of a list don't need one: alerts show the name of the row.
    */
   short?: string;
   icon?: IconName;

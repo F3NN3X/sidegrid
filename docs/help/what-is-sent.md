@@ -70,7 +70,7 @@ Music, volumes and notifications are read from Windows, and aren't sent to any s
 
 Sidegrid listens so that displays can show your screens. It listens to this PC only, until you switch on **Let other devices connect** in [Settings › Network](settings:network). The port is 3922 unless you change it.
 
-Network access accepts devices with private addresses, including supported VPNs such as Tailscale, and rejects public addresses. Traffic is unencrypted. Unpaired devices can see your PC name and Sidegrid version. Pairing grants the following access.
+Network access accepts devices with private addresses, including supported VPNs such as Tailscale, and rejects public addresses. Traffic is unencrypted. Unpaired devices can see your PC name, the Sidegrid version and the addresses under **Local web addresses** in [Settings › Network](settings:network). Pairing grants the following access.
 
 - A **display** receives its screen contents and [alerts](alerts.md#who-sees-it), including private text. CPU and memory alerts outside the island include the name of the busiest app. The full app list goes only to displays that show it.
 - A **remote** is told names of displays, pages, screens and alerts, and reads values only when you let it: see [Remotes](remotes.md).
