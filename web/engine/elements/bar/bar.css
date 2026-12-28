@@ -46,6 +46,10 @@
 .row > .bar {
   flex: 1;
 }
+/* A finger has to find it: what is beside it gives way before that. */
+.row > .bar[data-dragging]:not([data-upright]) {
+  min-width: 64px;
+}
 .bar > [data-part="bar-fill"] {
   height: 100%;
   transform: translateX(calc((var(--share, 0) - 1) * 100%));

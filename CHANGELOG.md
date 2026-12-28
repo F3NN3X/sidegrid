@@ -2,6 +2,13 @@
 
 ## Next
 
+- Now playing has a switch "Track bar", in every preset. Off, the bar and the times are gone and the rest has their room. The moving sound stays.
+- A live stream has no length, so its bar and "How long is left" go by themselves. Where a player gives the time since the stream began as its length, that takes about 20 to 30 seconds.
+- Wave Link mixer and Volumes have a switch "Faders". Off, the sound level takes their room, in rows and upright.
+- "The number shows" in Wave Link mixer, Volumes and One sound: the volume that is set, or how loud it is now, in dB. It changes three times a second at most, and says Quiet or Muted in words. An app shows its volume, as Windows doesn't say how loud it is.
+- Wave Link mixer has a preset "Levels": upright, without faders, with how loud each is now.
+- In the rows of a mixer on a small card, the fader is no longer squeezed by the sound level beside it.
+- Whoever makes widgets: a `number` with `"live": true` is for how loud something is now. It is written so that it can be read.
 - A display can go from Sidegrid's own window to Rust Panel and back, with a button in either program. The one that shows it closes first, so there are never two. Its screen and settings stay. It needs a Rust Panel that knows this too, and no code or address: the two find each other.
 - Screens says which displays Rust Panel shows. "Show it with Sidegrid instead" is under "Where it is".
 - When you add a display on a monitor where Rust Panel shows one already, Screens says so first, and can show that one with Sidegrid instead.

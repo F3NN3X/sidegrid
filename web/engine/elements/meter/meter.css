@@ -97,6 +97,11 @@
 .row > .fader ~ .meter[data-upright] {
   align-self: stretch;
 }
+/* Without a fader it has that one's room, and is never lower than that. */
+.col > .row > .meter[data-upright]:only-child {
+  align-self: stretch;
+  min-height: 88px;
+}
 /* One for each colour, all as large as the bar and moved alike. Of each only its own part of the scale is seen. */
 .meter .zone {
   position: absolute;

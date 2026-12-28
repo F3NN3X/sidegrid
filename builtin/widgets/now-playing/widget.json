@@ -61,6 +61,13 @@
     { "type": "switch", "id": "artist", "title": "Artist", "default": true },
     { "type": "switch", "id": "album", "title": "Album", "default": true },
     {
+      "type": "switch",
+      "id": "track",
+      "title": "Track bar",
+      "hint": "How far the track is, and its times. A live stream has none by itself.",
+      "default": true
+    },
+    {
       "type": "choice",
       "id": "ground",
       "title": "Behind it",
@@ -172,7 +179,7 @@
       "type": "choice",
       "id": "progress",
       "title": "Progress",
-      "hint": "A touch on the bar moves in the track, where the app allows it.",
+      "hint": "A touch on the bar moves in the track, where the app allows it. With Track bar off, only Sound is drawn.",
       "if": { "value": "set.look", "not": ["sound", "wave"] },
       "default": "bar",
       "options": [
@@ -239,20 +246,27 @@
       "id": "timeline",
       "title": "Progress under the sound",
       "if": {
-        "any": [
-          { "value": "set.look", "is": "sound" },
-          { "all": [{ "value": "set.progress", "is": "sound" }, { "value": "set.look", "not": "wave" }] }
+        "all": [
+          "!set.timeline",
+          "set.track",
+          {
+            "any": [
+              { "value": "set.look", "is": "sound" },
+              { "all": [{ "value": "set.progress", "is": "sound" }, { "value": "set.look", "not": "wave" }] }
+            ]
+          }
         ]
       },
-      "default": true
+      "default": true,
+      "hint": "Of an earlier version. Track bar takes the times away too."
     },
-    { "type": "switch", "id": "times", "title": "Times", "default": true },
+    { "type": "switch", "id": "times", "title": "Times", "if": "set.track", "default": true },
     {
       "type": "switch",
       "id": "left",
       "title": "How long is left",
       "hint": "In the place of how long the track is.",
-      "if": "set.times",
+      "if": { "all": ["set.track", "set.times"] },
       "default": false
     },
     { "type": "switch", "id": "keys", "title": "Keys", "default": true },
@@ -501,10 +515,24 @@
   "pick": [
     {
       "below": { "width": 320, "height": 200 },
-      "if": { "value": "set.look", "is": ["card", "record", "tall", "vinyl"] },
+      "if": {
+        "any": [
+          { "value": "set.look", "is": ["card", "record", "tall", "vinyl"] },
+          { "all": [{ "value": "set.look", "is": "wave" }, "!set.track", { "value": "set.progress", "not": "sound" }] }
+        ]
+      },
       "use": "short"
     },
-    { "below": { "width": 420, "height": 140 }, "if": { "value": "set.look", "is": ["card", "tall"] }, "use": "low" },
+    {
+      "below": { "width": 420, "height": 140 },
+      "if": {
+        "any": [
+          { "value": "set.look", "is": ["card", "tall"] },
+          { "all": [{ "value": "set.look", "is": "wave" }, "!set.track", { "value": "set.progress", "not": "sound" }] }
+        ]
+      },
+      "use": "low"
+    },
     {
       "below": { "width": 420, "height": 140 },
       "if": { "value": "set.look", "is": ["record", "vinyl"] },
@@ -513,18 +541,67 @@
     { "below": { "width": 420, "height": 140 }, "if": { "value": "set.look", "is": "cover" }, "use": "low-cover" },
     {
       "below": { "height": 140 },
-      "if": { "value": "set.look", "is": ["card", "record", "tall", "vinyl", "cover"] },
+      "if": {
+        "any": [
+          { "value": "set.look", "is": ["card", "record", "tall", "vinyl", "cover"] },
+          { "all": [{ "value": "set.look", "is": "wave" }, "!set.track", { "value": "set.progress", "not": "sound" }] }
+        ]
+      },
       "use": "flat"
     },
     { "below": { "height": 260 }, "if": { "value": "set.look", "is": "tall" }, "use": "low" },
     { "if": { "value": "set.look", "is": "tall" }, "use": "tall" },
     { "below": { "height": 200 }, "if": { "value": "set.look", "is": "cover" }, "use": "low-cover" },
     { "if": { "value": "set.look", "is": "cover" }, "use": "cover" },
-    { "below": { "width": 320 }, "if": { "value": "set.look", "is": "card" }, "use": "small" },
-    { "below": { "height": 200 }, "if": { "value": "set.look", "is": "card" }, "use": "low" },
-    { "below": { "width": 700 }, "if": { "value": "set.look", "is": "card" }, "use": "view" },
-    { "below": { "height": 400 }, "if": { "value": "set.look", "is": "card" }, "use": "view" },
-    { "if": { "value": "set.look", "is": "card" }, "use": "large" },
+    {
+      "below": { "width": 320 },
+      "if": {
+        "any": [
+          { "value": "set.look", "is": "card" },
+          { "all": [{ "value": "set.look", "is": "wave" }, "!set.track", { "value": "set.progress", "not": "sound" }] }
+        ]
+      },
+      "use": "small"
+    },
+    {
+      "below": { "height": 200 },
+      "if": {
+        "any": [
+          { "value": "set.look", "is": "card" },
+          { "all": [{ "value": "set.look", "is": "wave" }, "!set.track", { "value": "set.progress", "not": "sound" }] }
+        ]
+      },
+      "use": "low"
+    },
+    {
+      "below": { "width": 700 },
+      "if": {
+        "any": [
+          { "value": "set.look", "is": "card" },
+          { "all": [{ "value": "set.look", "is": "wave" }, "!set.track", { "value": "set.progress", "not": "sound" }] }
+        ]
+      },
+      "use": "view"
+    },
+    {
+      "below": { "height": 400 },
+      "if": {
+        "any": [
+          { "value": "set.look", "is": "card" },
+          { "all": [{ "value": "set.look", "is": "wave" }, "!set.track", { "value": "set.progress", "not": "sound" }] }
+        ]
+      },
+      "use": "view"
+    },
+    {
+      "if": {
+        "any": [
+          { "value": "set.look", "is": "card" },
+          { "all": [{ "value": "set.look", "is": "wave" }, "!set.track", { "value": "set.progress", "not": "sound" }] }
+        ]
+      },
+      "use": "large"
+    },
     { "below": { "width": 320 }, "if": { "value": "set.look", "is": ["record", "vinyl"] }, "use": "small-record" },
     { "below": { "height": 200 }, "if": { "value": "set.look", "is": ["record", "vinyl"] }, "use": "low-record" },
     { "below": { "width": 300 }, "if": { "value": "set.look", "is": ["sound", "wave"] }, "use": "small-sound" },
@@ -624,7 +701,7 @@
             "bar": "media.position",
             "size": "S",
             "do": "media.seek",
-            "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+            "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "bar" }] },
             "drop": 3
           },
           {
@@ -632,7 +709,7 @@
             "wave": true,
             "size": "L",
             "do": "media.seek",
-            "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+            "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "wave" }] },
             "drop": 3
           },
           {
@@ -717,7 +794,7 @@
             "bar": "media.position",
             "size": "S",
             "do": "media.seek",
-            "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+            "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
             "drop": 4
           },
           {
@@ -726,7 +803,7 @@
               { "text": "{media.length}", "style": "label", "if": "!set.left" },
               { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
             ],
-            "if": { "all": ["set.times", "media.length"] },
+            "if": { "all": ["set.times", "media.length", "set.track"] },
             "drop": 5
           },
           {
@@ -824,7 +901,7 @@
               ],
               "gap": 10,
               "align": "center",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+              "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "bar" }] },
               "drop": 3
             },
             {
@@ -836,7 +913,7 @@
               ],
               "gap": 10,
               "align": "center",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+              "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "wave" }] },
               "drop": 3
             },
             {
@@ -929,7 +1006,9 @@
               ],
               "gap": 10,
               "align": "center",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+              "if": {
+                "all": ["media.length", "set.track", { "value": "set.progress", "is": "sound" }, "set.timeline"]
+              },
               "drop": 4
             }
           ],
@@ -1039,7 +1118,7 @@
               "bar": "media.position",
               "size": "S",
               "do": "media.seek",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+              "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "bar" }] },
               "drop": 3
             },
             {
@@ -1047,7 +1126,7 @@
               "wave": true,
               "size": "L",
               "do": "media.seek",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+              "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "wave" }] },
               "drop": 3
             },
             {
@@ -1132,7 +1211,9 @@
               "bar": "media.position",
               "size": "S",
               "do": "media.seek",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+              "if": {
+                "all": ["media.length", "set.track", { "value": "set.progress", "is": "sound" }, "set.timeline"]
+              },
               "drop": 4
             },
             {
@@ -1141,7 +1222,7 @@
                 { "text": "{media.length}", "style": "label", "if": "!set.left" },
                 { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
               ],
-              "if": { "all": ["set.times", "media.length"] },
+              "if": { "all": ["set.times", "media.length", "set.track"] },
               "drop": 5
             },
             {
@@ -1218,7 +1299,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "bar" }] },
           "drop": 4
         },
         {
@@ -1226,7 +1307,7 @@
           "wave": true,
           "size": "L",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "wave" }] },
           "drop": 4
         },
         {
@@ -1311,7 +1392,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
           "drop": 5
         },
         {
@@ -1320,7 +1401,7 @@
             { "text": "{media.length}", "style": "label", "if": "!set.left" },
             { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
           ],
-          "if": { "all": ["set.times", "media.length"] },
+          "if": { "all": ["set.times", "media.length", "set.track"] },
           "drop": 6
         },
         {
@@ -1386,7 +1467,7 @@
               "bar": "media.position",
               "size": "S",
               "do": "media.seek",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+              "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "bar" }] },
               "drop": 3
             },
             {
@@ -1394,7 +1475,7 @@
               "wave": true,
               "size": "L",
               "do": "media.seek",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+              "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "wave" }] },
               "drop": 3
             },
             {
@@ -1479,7 +1560,9 @@
               "bar": "media.position",
               "size": "S",
               "do": "media.seek",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+              "if": {
+                "all": ["media.length", "set.track", { "value": "set.progress", "is": "sound" }, "set.timeline"]
+              },
               "drop": 4
             },
             {
@@ -1488,7 +1571,7 @@
                 { "text": "{media.length}", "style": "label", "if": "!set.left" },
                 { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
               ],
-              "if": { "all": ["set.times", "media.length"] },
+              "if": { "all": ["set.times", "media.length", "set.track"] },
               "drop": 5
             },
             {
@@ -1613,7 +1696,7 @@
               "bar": "media.position",
               "size": "S",
               "do": "media.seek",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+              "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "bar" }] },
               "drop": 3
             },
             {
@@ -1621,7 +1704,7 @@
               "wave": true,
               "size": "L",
               "do": "media.seek",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+              "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "wave" }] },
               "drop": 3
             },
             {
@@ -1706,7 +1789,9 @@
               "bar": "media.position",
               "size": "S",
               "do": "media.seek",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+              "if": {
+                "all": ["media.length", "set.track", { "value": "set.progress", "is": "sound" }, "set.timeline"]
+              },
               "drop": 4
             },
             {
@@ -1715,7 +1800,7 @@
                 { "text": "{media.length}", "style": "label", "if": "!set.left" },
                 { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
               ],
-              "if": { "all": ["set.times", "media.length"] },
+              "if": { "all": ["set.times", "media.length", "set.track"] },
               "drop": 5
             },
             {
@@ -1803,7 +1888,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "bar" }] },
           "drop": 4
         },
         {
@@ -1811,7 +1896,7 @@
           "wave": true,
           "size": "L",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "wave" }] },
           "drop": 4
         },
         {
@@ -1896,7 +1981,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
           "drop": 5
         },
         {
@@ -1905,7 +1990,7 @@
             { "text": "{media.length}", "style": "label", "if": "!set.left" },
             { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
           ],
-          "if": { "all": ["set.times", "media.length"] },
+          "if": { "all": ["set.times", "media.length", "set.track"] },
           "drop": 6
         },
         {
@@ -1986,7 +2071,7 @@
               "bar": "media.position",
               "size": "S",
               "do": "media.seek",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+              "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "bar" }] },
               "drop": 3
             },
             {
@@ -1994,7 +2079,7 @@
               "wave": true,
               "size": "L",
               "do": "media.seek",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+              "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "wave" }] },
               "drop": 3
             },
             {
@@ -2079,7 +2164,9 @@
               "bar": "media.position",
               "size": "S",
               "do": "media.seek",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+              "if": {
+                "all": ["media.length", "set.track", { "value": "set.progress", "is": "sound" }, "set.timeline"]
+              },
               "drop": 4
             },
             {
@@ -2088,7 +2175,7 @@
                 { "text": "{media.length}", "style": "label", "if": "!set.left" },
                 { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
               ],
-              "if": { "all": ["set.times", "media.length"] },
+              "if": { "all": ["set.times", "media.length", "set.track"] },
               "drop": 5
             },
             {
@@ -2203,7 +2290,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "bar" }] },
           "drop": 3
         },
         {
@@ -2211,7 +2298,7 @@
           "wave": true,
           "size": "L",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "wave" }] },
           "drop": 3
         },
         {
@@ -2296,7 +2383,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
           "drop": 4
         },
         {
@@ -2305,7 +2392,7 @@
             { "text": "{media.length}", "style": "label", "if": "!set.left" },
             { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
           ],
-          "if": { "all": ["set.times", "media.length"] },
+          "if": { "all": ["set.times", "media.length", "set.track"] },
           "drop": 5
         },
         {
@@ -2377,7 +2464,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "bar" }] },
           "drop": 3
         },
         {
@@ -2385,7 +2472,7 @@
           "wave": true,
           "size": "L",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "wave" }] },
           "drop": 3
         },
         {
@@ -2470,7 +2557,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
           "drop": 4
         },
         {
@@ -2479,7 +2566,7 @@
             { "text": "{media.length}", "style": "label", "if": "!set.left" },
             { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
           ],
-          "if": { "all": ["set.times", "media.length"] },
+          "if": { "all": ["set.times", "media.length", "set.track"] },
           "drop": 5
         },
         {
@@ -2576,7 +2663,7 @@
           "wave": true,
           "size": "XL",
           "do": "media.seek",
-          "if": { "all": [{ "value": "set.look", "is": "wave" }, "media.length"] }
+          "if": { "all": [{ "value": "set.look", "is": "wave" }, "media.length", "set.track"] }
         },
         {
           "spectrum": "audio.spectrum",
@@ -2660,7 +2747,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": [{ "value": "set.look", "not": "wave" }, "media.length", "set.timeline"] },
+          "if": { "all": [{ "value": "set.look", "not": "wave" }, "media.length", "set.track", "set.timeline"] },
           "drop": 4
         },
         {
@@ -2669,7 +2756,7 @@
             { "text": "{media.length}", "style": "label", "if": "!set.left" },
             { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
           ],
-          "if": { "all": ["set.times", "media.length"] },
+          "if": { "all": ["set.times", "media.length", "set.track"] },
           "drop": 5
         }
       ],
@@ -2744,7 +2831,7 @@
           "wave": true,
           "size": "XL",
           "do": "media.seek",
-          "if": { "all": [{ "value": "set.look", "is": "wave" }, "media.length"] }
+          "if": { "all": [{ "value": "set.look", "is": "wave" }, "media.length", "set.track"] }
         },
         {
           "spectrum": "audio.spectrum",
@@ -2828,7 +2915,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": [{ "value": "set.look", "not": "wave" }, "media.length", "set.timeline"] },
+          "if": { "all": [{ "value": "set.look", "not": "wave" }, "media.length", "set.track", "set.timeline"] },
           "drop": 4
         },
         {
@@ -2837,7 +2924,7 @@
             { "text": "{media.length}", "style": "label", "if": "!set.left" },
             { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
           ],
-          "if": { "all": ["set.times", "media.length"] },
+          "if": { "all": ["set.times", "media.length", "set.track"] },
           "drop": 5
         },
         {
@@ -2940,7 +3027,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "bar" }] },
           "drop": 3
         },
         {
@@ -2948,7 +3035,7 @@
           "wave": true,
           "size": "L",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "wave" }] },
           "drop": 3
         },
         {
@@ -3033,7 +3120,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
           "drop": 4
         },
         {
@@ -3042,7 +3129,7 @@
             { "text": "{media.length}", "style": "label", "if": "!set.left" },
             { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
           ],
-          "if": { "all": ["set.times", "media.length"] },
+          "if": { "all": ["set.times", "media.length", "set.track"] },
           "drop": 5
         },
         {
@@ -3108,7 +3195,7 @@
               "wave": true,
               "size": "XL",
               "do": "media.seek",
-              "if": { "all": [{ "value": "set.look", "is": "wave" }, "media.length"] }
+              "if": { "all": [{ "value": "set.look", "is": "wave" }, "media.length", "set.track"] }
             },
             {
               "spectrum": "audio.spectrum",
@@ -3192,7 +3279,7 @@
               "bar": "media.position",
               "size": "S",
               "do": "media.seek",
-              "if": { "all": [{ "value": "set.look", "not": "wave" }, "media.length", "set.timeline"] },
+              "if": { "all": [{ "value": "set.look", "not": "wave" }, "media.length", "set.track", "set.timeline"] },
               "drop": 4
             },
             {
@@ -3201,7 +3288,7 @@
                 { "text": "{media.length}", "style": "label", "if": "!set.left" },
                 { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
               ],
-              "if": { "all": ["set.times", "media.length"] },
+              "if": { "all": ["set.times", "media.length", "set.track"] },
               "drop": 5
             }
           ],
@@ -3277,7 +3364,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "bar" }] },
           "drop": 4
         },
         {
@@ -3285,7 +3372,7 @@
           "wave": true,
           "size": "L",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "wave" }] },
           "drop": 4
         },
         {
@@ -3370,7 +3457,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
           "drop": 5
         },
         {
@@ -3379,7 +3466,7 @@
             { "text": "{media.length}", "style": "label", "if": "!set.left" },
             { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
           ],
-          "if": { "all": ["set.times", "media.length"] },
+          "if": { "all": ["set.times", "media.length", "set.track"] },
           "drop": 6
         },
         {

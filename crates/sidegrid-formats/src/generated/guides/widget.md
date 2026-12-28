@@ -706,6 +706,7 @@ It starts with the word `number`.
 - `number` (ValueName, needed): The value.
 - `bare` (`true` or `false`): Without the unit.
 - `change` (Minutes): Instead of the value: by how many per cent it rose or fell in so many minutes, with an arrow. Nothing is there while that is less than 1 per cent or not known. The value has to keep its history.
+- `live` (`true` or `false`): For how loud something is now, in dB, such as the peak of a channel: it is written three times a second, as the loudest since the last time and in whole dB, and says Quiet when nothing was heard for a second. With the state off it says Muted.
 - `align` (`start`, `center` or `end`): Where it stands.
 
 It also takes everything in ElementCommon, ElementSize, ElementState, ElementReading and ElementFormat.

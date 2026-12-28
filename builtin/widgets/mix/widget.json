@@ -111,6 +111,13 @@
     },
     { "type": "switch", "id": "names", "title": "Names", "default": true },
     {
+      "type": "switch",
+      "id": "faders",
+      "title": "Faders",
+      "hint": "Off: the sound level takes their room.",
+      "default": true
+    },
+    {
       "type": "choice",
       "id": "value",
       "title": "Volume in",
@@ -119,6 +126,18 @@
         { "value": "db", "title": "dB" },
         { "value": "percent", "title": "Percent" },
         { "value": "off", "title": "No number" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "says",
+      "title": "The number shows",
+      "hint": "How loud it is now is always in dB: 0 is as loud as sound gets.",
+      "if": { "value": "set.value", "not": "off" },
+      "default": "set",
+      "options": [
+        { "value": "set", "title": "The volume that is set" },
+        { "value": "now", "title": "How loud it is now" }
       ]
     },
     {
@@ -137,7 +156,8 @@
         { "value": "beside", "title": "Beside the fader" },
         { "value": "under", "title": "Under the fader" },
         { "value": "off", "title": "Off" }
-      ]
+      ],
+      "hint": "Without faders it takes their room."
     },
     {
       "type": "choice",
@@ -149,8 +169,8 @@
     {
       "type": "choice",
       "id": "knob",
-      "title": "Faders",
-      "if": { "value": "set.view", "is": "strips" },
+      "title": "Style of the faders",
+      "if": { "all": [{ "value": "set.view", "is": "strips" }, "set.faders"] },
       "default": "theme",
       "options": [
         { "value": "theme", "title": "As the theme" },
@@ -192,17 +212,15 @@
       "id": "loud",
       "title": "Loudest in dB",
       "hint": "How loud it was at most, beside the volume.",
-      "default": false
+      "default": false,
+      "if": { "value": "set.says", "is": "set" }
     },
     {
       "type": "switch",
       "id": "hollow",
       "title": "Not filled up to the knob",
       "if": {
-        "all": [
-          { "value": "set.view", "is": "strips" },
-          { "value": "set.knob", "is": ["round", "cap"] }
-        ]
+        "all": [{ "value": "set.view", "is": "strips" }, { "value": "set.knob", "is": ["round", "cap"] }, "set.faders"]
       },
       "default": false
     },
@@ -211,7 +229,7 @@
       "id": "numbers",
       "title": "Numbers beside the faders",
       "hint": "With these a channel needs to be wider.",
-      "if": { "value": "set.view", "is": "strips" },
+      "if": { "all": [{ "value": "set.view", "is": "strips" }, "set.faders"] },
       "default": false
     },
     {
@@ -230,7 +248,7 @@
       "id": "blocks",
       "title": "Cells of the faders",
       "hint": "0: as the theme has its bars.",
-      "if": { "value": "set.view", "is": "rows" },
+      "if": { "all": [{ "value": "set.view", "is": "rows" }, "set.faders"] },
       "step": 1,
       "min": 0,
       "max": 20,
@@ -369,6 +387,7 @@
   ],
   "presets": [
     { "id": "strips", "title": "Upright faders", "settings": { "view": "strips" } },
+    { "id": "levels", "title": "Levels", "settings": { "view": "strips", "faders": false, "says": "now" } },
     { "id": "mixes", "title": "Mixes", "settings": { "show": "mixes" } },
     { "id": "both", "title": "Channels and mixes", "settings": { "show": "both" } },
     { "id": "inputs", "title": "Microphones", "settings": { "show": "inputs" } },
@@ -551,7 +570,58 @@
                   ],
                   "grow": 1,
                   "gap": 4,
-                  "justify": "center"
+                  "justify": "center",
+                  "if": "set.faders"
+                },
+                {
+                  "row": [
+                    {
+                      "meter": "wavelink.channels.{item.channel}.meter",
+                      "upright": true,
+                      "min": "set.floor",
+                      "max": "set.top",
+                      "levels": { "warning": "set.amber", "danger": "set.red" },
+                      "curve": "set.curve",
+                      "response": "set.response",
+                      "linger": "set.linger",
+                      "axis": "set.axis",
+                      "look": {
+                        "style": "set.style",
+                        "coloring": "set.coloring",
+                        "clip": "set.clip"
+                      }
+                    }
+                  ],
+                  "justify": "center",
+                  "grow": 1,
+                  "if": { "all": ["!set.faders", { "value": "set.meter", "not": "off" }] }
+                },
+                {
+                  "col": [
+                    {
+                      "number": "wavelink.channels.{item.channel}.db",
+                      "size": "S",
+                      "align": "center",
+                      "if": { "all": [{ "value": "set.value", "is": "db" }, { "value": "set.says", "is": "set" }] }
+                    },
+                    {
+                      "number": "wavelink.channels.{item.channel}.level",
+                      "size": "S",
+                      "align": "center",
+                      "if": { "all": [{ "value": "set.value", "is": "percent" }, { "value": "set.says", "is": "set" }] }
+                    },
+                    {
+                      "number": "wavelink.channels.{item.channel}.peak",
+                      "live": true,
+                      "size": "S",
+                      "align": "center",
+                      "state": { "off": "wavelink.channels.{item.channel}.muted" },
+                      "if": { "all": [{ "value": "set.value", "not": "off" }, { "value": "set.says", "is": "now" }] }
+                    }
+                  ],
+                  "justify": "center",
+                  "grow": 1,
+                  "if": { "all": ["!set.faders", { "value": "set.meter", "is": "off" }] }
                 },
                 {
                   "meter": "wavelink.channels.{item.channel}.meter",
@@ -561,7 +631,7 @@
                   "curve": "set.curve",
                   "response": "set.response",
                   "linger": "set.linger",
-                  "if": { "value": "set.meter", "is": "under" },
+                  "if": { "all": [{ "value": "set.meter", "is": "under" }, "set.faders"] },
                   "drop": 6,
                   "axis": "set.axis",
                   "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
@@ -570,20 +640,48 @@
                   "number": "wavelink.channels.{item.channel}.peak",
                   "size": "XS",
                   "align": "center",
-                  "if": { "all": ["set.loud", "wavelink.channels.{item.channel}.peak"] },
+                  "if": {
+                    "all": ["set.loud", "wavelink.channels.{item.channel}.peak", { "value": "set.says", "is": "set" }]
+                  },
                   "drop": 7
                 },
                 {
                   "number": "wavelink.channels.{item.channel}.db",
                   "size": "XS",
                   "align": "center",
-                  "if": { "value": "set.value", "is": "db" }
+                  "if": {
+                    "all": [
+                      { "value": "set.value", "is": "db" },
+                      { "value": "set.says", "is": "set" },
+                      { "any": ["set.faders", { "value": "set.meter", "not": "off" }] }
+                    ]
+                  }
                 },
                 {
                   "number": "wavelink.channels.{item.channel}.level",
                   "size": "XS",
                   "align": "center",
-                  "if": { "value": "set.value", "is": "percent" }
+                  "if": {
+                    "all": [
+                      { "value": "set.value", "is": "percent" },
+                      { "value": "set.says", "is": "set" },
+                      { "any": ["set.faders", { "value": "set.meter", "not": "off" }] }
+                    ]
+                  }
+                },
+                {
+                  "number": "wavelink.channels.{item.channel}.peak",
+                  "live": true,
+                  "size": "XS",
+                  "align": "center",
+                  "state": { "off": "wavelink.channels.{item.channel}.muted" },
+                  "if": {
+                    "all": [
+                      { "value": "set.value", "not": "off" },
+                      { "value": "set.says", "is": "now" },
+                      { "any": ["set.faders", { "value": "set.meter", "not": "off" }] }
+                    ]
+                  }
                 },
                 {
                   "row": [
@@ -796,7 +894,58 @@
                   ],
                   "grow": 1,
                   "gap": 4,
-                  "justify": "center"
+                  "justify": "center",
+                  "if": "set.faders"
+                },
+                {
+                  "row": [
+                    {
+                      "meter": "item.meter",
+                      "upright": true,
+                      "min": "set.floor",
+                      "max": "set.top",
+                      "levels": { "warning": "set.amber", "danger": "set.red" },
+                      "curve": "set.curve",
+                      "response": "set.response",
+                      "linger": "set.linger",
+                      "axis": "set.axis",
+                      "look": {
+                        "style": "set.style",
+                        "coloring": "set.coloring",
+                        "clip": "set.clip"
+                      }
+                    }
+                  ],
+                  "justify": "center",
+                  "grow": 1,
+                  "if": { "all": ["!set.faders", { "value": "set.meter", "not": "off" }] }
+                },
+                {
+                  "col": [
+                    {
+                      "number": "item.db",
+                      "size": "S",
+                      "align": "center",
+                      "if": { "all": [{ "value": "set.value", "is": "db" }, { "value": "set.says", "is": "set" }] }
+                    },
+                    {
+                      "number": "item.level",
+                      "size": "S",
+                      "align": "center",
+                      "if": { "all": [{ "value": "set.value", "is": "percent" }, { "value": "set.says", "is": "set" }] }
+                    },
+                    {
+                      "number": "item.peak",
+                      "live": true,
+                      "size": "S",
+                      "align": "center",
+                      "state": { "off": "item.muted" },
+                      "if": { "all": [{ "value": "set.value", "not": "off" }, { "value": "set.says", "is": "now" }] }
+                    }
+                  ],
+                  "justify": "center",
+                  "grow": 1,
+                  "if": { "all": ["!set.faders", { "value": "set.meter", "is": "off" }] }
                 },
                 {
                   "meter": "item.meter",
@@ -806,7 +955,7 @@
                   "curve": "set.curve",
                   "response": "set.response",
                   "linger": "set.linger",
-                  "if": { "value": "set.meter", "is": "under" },
+                  "if": { "all": [{ "value": "set.meter", "is": "under" }, "set.faders"] },
                   "drop": 6,
                   "axis": "set.axis",
                   "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
@@ -815,20 +964,46 @@
                   "number": "item.peak",
                   "size": "XS",
                   "align": "center",
-                  "if": { "all": ["set.loud", "item.peak"] },
+                  "if": { "all": ["set.loud", "item.peak", { "value": "set.says", "is": "set" }] },
                   "drop": 7
                 },
                 {
                   "number": "item.db",
                   "size": "XS",
                   "align": "center",
-                  "if": { "value": "set.value", "is": "db" }
+                  "if": {
+                    "all": [
+                      { "value": "set.value", "is": "db" },
+                      { "value": "set.says", "is": "set" },
+                      { "any": ["set.faders", { "value": "set.meter", "not": "off" }] }
+                    ]
+                  }
                 },
                 {
                   "number": "item.level",
                   "size": "XS",
                   "align": "center",
-                  "if": { "value": "set.value", "is": "percent" }
+                  "if": {
+                    "all": [
+                      { "value": "set.value", "is": "percent" },
+                      { "value": "set.says", "is": "set" },
+                      { "any": ["set.faders", { "value": "set.meter", "not": "off" }] }
+                    ]
+                  }
+                },
+                {
+                  "number": "item.peak",
+                  "live": true,
+                  "size": "XS",
+                  "align": "center",
+                  "state": { "off": "item.muted" },
+                  "if": {
+                    "all": [
+                      { "value": "set.value", "not": "off" },
+                      { "value": "set.says", "is": "now" },
+                      { "any": ["set.faders", { "value": "set.meter", "not": "off" }] }
+                    ]
+                  }
                 },
                 {
                   "row": [
@@ -1047,7 +1222,58 @@
                   ],
                   "grow": 1,
                   "gap": 4,
-                  "justify": "center"
+                  "justify": "center",
+                  "if": "set.faders"
+                },
+                {
+                  "row": [
+                    {
+                      "meter": "wavelink.mixes.{item.channel}.meter",
+                      "upright": true,
+                      "min": "set.floor",
+                      "max": "set.top",
+                      "levels": { "warning": "set.amber", "danger": "set.red" },
+                      "curve": "set.curve",
+                      "response": "set.response",
+                      "linger": "set.linger",
+                      "axis": "set.axis",
+                      "look": {
+                        "style": "set.style",
+                        "coloring": "set.coloring",
+                        "clip": "set.clip"
+                      }
+                    }
+                  ],
+                  "justify": "center",
+                  "grow": 1,
+                  "if": { "all": ["!set.faders", { "value": "set.meter", "not": "off" }] }
+                },
+                {
+                  "col": [
+                    {
+                      "number": "wavelink.mixes.{item.channel}.db",
+                      "size": "S",
+                      "align": "center",
+                      "if": { "all": [{ "value": "set.value", "is": "db" }, { "value": "set.says", "is": "set" }] }
+                    },
+                    {
+                      "number": "wavelink.mixes.{item.channel}.level",
+                      "size": "S",
+                      "align": "center",
+                      "if": { "all": [{ "value": "set.value", "is": "percent" }, { "value": "set.says", "is": "set" }] }
+                    },
+                    {
+                      "number": "wavelink.mixes.{item.channel}.peak",
+                      "live": true,
+                      "size": "S",
+                      "align": "center",
+                      "state": { "off": "wavelink.mixes.{item.channel}.muted" },
+                      "if": { "all": [{ "value": "set.value", "not": "off" }, { "value": "set.says", "is": "now" }] }
+                    }
+                  ],
+                  "justify": "center",
+                  "grow": 1,
+                  "if": { "all": ["!set.faders", { "value": "set.meter", "is": "off" }] }
                 },
                 {
                   "meter": "wavelink.mixes.{item.channel}.meter",
@@ -1057,7 +1283,7 @@
                   "curve": "set.curve",
                   "response": "set.response",
                   "linger": "set.linger",
-                  "if": { "value": "set.meter", "is": "under" },
+                  "if": { "all": [{ "value": "set.meter", "is": "under" }, "set.faders"] },
                   "drop": 6,
                   "axis": "set.axis",
                   "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
@@ -1066,20 +1292,48 @@
                   "number": "wavelink.mixes.{item.channel}.peak",
                   "size": "XS",
                   "align": "center",
-                  "if": { "all": ["set.loud", "wavelink.mixes.{item.channel}.peak"] },
+                  "if": {
+                    "all": ["set.loud", "wavelink.mixes.{item.channel}.peak", { "value": "set.says", "is": "set" }]
+                  },
                   "drop": 7
                 },
                 {
                   "number": "wavelink.mixes.{item.channel}.db",
                   "size": "XS",
                   "align": "center",
-                  "if": { "value": "set.value", "is": "db" }
+                  "if": {
+                    "all": [
+                      { "value": "set.value", "is": "db" },
+                      { "value": "set.says", "is": "set" },
+                      { "any": ["set.faders", { "value": "set.meter", "not": "off" }] }
+                    ]
+                  }
                 },
                 {
                   "number": "wavelink.mixes.{item.channel}.level",
                   "size": "XS",
                   "align": "center",
-                  "if": { "value": "set.value", "is": "percent" }
+                  "if": {
+                    "all": [
+                      { "value": "set.value", "is": "percent" },
+                      { "value": "set.says", "is": "set" },
+                      { "any": ["set.faders", { "value": "set.meter", "not": "off" }] }
+                    ]
+                  }
+                },
+                {
+                  "number": "wavelink.mixes.{item.channel}.peak",
+                  "live": true,
+                  "size": "XS",
+                  "align": "center",
+                  "state": { "off": "wavelink.mixes.{item.channel}.muted" },
+                  "if": {
+                    "all": [
+                      { "value": "set.value", "not": "off" },
+                      { "value": "set.says", "is": "now" },
+                      { "any": ["set.faders", { "value": "set.meter", "not": "off" }] }
+                    ]
+                  }
                 },
                 {
                   "row": [
@@ -1279,7 +1533,58 @@
                   ],
                   "grow": 1,
                   "gap": 4,
-                  "justify": "center"
+                  "justify": "center",
+                  "if": "set.faders"
+                },
+                {
+                  "row": [
+                    {
+                      "meter": "item.meter",
+                      "upright": true,
+                      "min": "set.floor",
+                      "max": "set.top",
+                      "levels": { "warning": "set.amber", "danger": "set.red" },
+                      "curve": "set.curve",
+                      "response": "set.response",
+                      "linger": "set.linger",
+                      "axis": "set.axis",
+                      "look": {
+                        "style": "set.style",
+                        "coloring": "set.coloring",
+                        "clip": "set.clip"
+                      }
+                    }
+                  ],
+                  "justify": "center",
+                  "grow": 1,
+                  "if": { "all": ["!set.faders", { "value": "set.meter", "not": "off" }] }
+                },
+                {
+                  "col": [
+                    {
+                      "number": "item.db",
+                      "size": "S",
+                      "align": "center",
+                      "if": { "all": [{ "value": "set.value", "is": "db" }, { "value": "set.says", "is": "set" }] }
+                    },
+                    {
+                      "number": "item.level",
+                      "size": "S",
+                      "align": "center",
+                      "if": { "all": [{ "value": "set.value", "is": "percent" }, { "value": "set.says", "is": "set" }] }
+                    },
+                    {
+                      "number": "item.peak",
+                      "live": true,
+                      "size": "S",
+                      "align": "center",
+                      "state": { "off": "item.muted" },
+                      "if": { "all": [{ "value": "set.value", "not": "off" }, { "value": "set.says", "is": "now" }] }
+                    }
+                  ],
+                  "justify": "center",
+                  "grow": 1,
+                  "if": { "all": ["!set.faders", { "value": "set.meter", "is": "off" }] }
                 },
                 {
                   "meter": "item.meter",
@@ -1289,7 +1594,7 @@
                   "curve": "set.curve",
                   "response": "set.response",
                   "linger": "set.linger",
-                  "if": { "value": "set.meter", "is": "under" },
+                  "if": { "all": [{ "value": "set.meter", "is": "under" }, "set.faders"] },
                   "drop": 6,
                   "axis": "set.axis",
                   "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
@@ -1298,20 +1603,46 @@
                   "number": "item.peak",
                   "size": "XS",
                   "align": "center",
-                  "if": { "all": ["set.loud", "item.peak"] },
+                  "if": { "all": ["set.loud", "item.peak", { "value": "set.says", "is": "set" }] },
                   "drop": 7
                 },
                 {
                   "number": "item.db",
                   "size": "XS",
                   "align": "center",
-                  "if": { "value": "set.value", "is": "db" }
+                  "if": {
+                    "all": [
+                      { "value": "set.value", "is": "db" },
+                      { "value": "set.says", "is": "set" },
+                      { "any": ["set.faders", { "value": "set.meter", "not": "off" }] }
+                    ]
+                  }
                 },
                 {
                   "number": "item.level",
                   "size": "XS",
                   "align": "center",
-                  "if": { "value": "set.value", "is": "percent" }
+                  "if": {
+                    "all": [
+                      { "value": "set.value", "is": "percent" },
+                      { "value": "set.says", "is": "set" },
+                      { "any": ["set.faders", { "value": "set.meter", "not": "off" }] }
+                    ]
+                  }
+                },
+                {
+                  "number": "item.peak",
+                  "live": true,
+                  "size": "XS",
+                  "align": "center",
+                  "state": { "off": "item.muted" },
+                  "if": {
+                    "all": [
+                      { "value": "set.value", "not": "off" },
+                      { "value": "set.says", "is": "now" },
+                      { "any": ["set.faders", { "value": "set.meter", "not": "off" }] }
+                    ]
+                  }
                 },
                 {
                   "row": [
@@ -1465,7 +1796,58 @@
                   ],
                   "grow": 1,
                   "gap": 4,
-                  "justify": "center"
+                  "justify": "center",
+                  "if": "set.faders"
+                },
+                {
+                  "row": [
+                    {
+                      "meter": "item.meter",
+                      "upright": true,
+                      "min": "set.floor",
+                      "max": "set.top",
+                      "levels": { "warning": "set.amber", "danger": "set.red" },
+                      "curve": "set.curve",
+                      "response": "set.response",
+                      "linger": "set.linger",
+                      "axis": "set.axis",
+                      "look": {
+                        "style": "set.style",
+                        "coloring": "set.coloring",
+                        "clip": "set.clip"
+                      }
+                    }
+                  ],
+                  "justify": "center",
+                  "grow": 1,
+                  "if": { "all": ["!set.faders", { "value": "set.meter", "not": "off" }] }
+                },
+                {
+                  "col": [
+                    {
+                      "number": "item.db",
+                      "size": "S",
+                      "align": "center",
+                      "if": { "all": [{ "value": "set.value", "is": "db" }, { "value": "set.says", "is": "set" }] }
+                    },
+                    {
+                      "number": "item.gain",
+                      "size": "S",
+                      "align": "center",
+                      "if": { "all": [{ "value": "set.value", "is": "percent" }, { "value": "set.says", "is": "set" }] }
+                    },
+                    {
+                      "number": "item.peak",
+                      "live": true,
+                      "size": "S",
+                      "align": "center",
+                      "state": { "off": "item.muted" },
+                      "if": { "all": [{ "value": "set.value", "not": "off" }, { "value": "set.says", "is": "now" }] }
+                    }
+                  ],
+                  "justify": "center",
+                  "grow": 1,
+                  "if": { "all": ["!set.faders", { "value": "set.meter", "is": "off" }] }
                 },
                 {
                   "meter": "item.meter",
@@ -1475,7 +1857,7 @@
                   "curve": "set.curve",
                   "response": "set.response",
                   "linger": "set.linger",
-                  "if": { "value": "set.meter", "is": "under" },
+                  "if": { "all": [{ "value": "set.meter", "is": "under" }, "set.faders"] },
                   "drop": 6,
                   "axis": "set.axis",
                   "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
@@ -1484,20 +1866,46 @@
                   "number": "item.peak",
                   "size": "XS",
                   "align": "center",
-                  "if": { "all": ["set.loud", "item.peak"] },
+                  "if": { "all": ["set.loud", "item.peak", { "value": "set.says", "is": "set" }] },
                   "drop": 7
                 },
                 {
                   "number": "item.db",
                   "size": "XS",
                   "align": "center",
-                  "if": { "value": "set.value", "is": "db" }
+                  "if": {
+                    "all": [
+                      { "value": "set.value", "is": "db" },
+                      { "value": "set.says", "is": "set" },
+                      { "any": ["set.faders", { "value": "set.meter", "not": "off" }] }
+                    ]
+                  }
                 },
                 {
                   "number": "item.gain",
                   "size": "XS",
                   "align": "center",
-                  "if": { "value": "set.value", "is": "percent" }
+                  "if": {
+                    "all": [
+                      { "value": "set.value", "is": "percent" },
+                      { "value": "set.says", "is": "set" },
+                      { "any": ["set.faders", { "value": "set.meter", "not": "off" }] }
+                    ]
+                  }
+                },
+                {
+                  "number": "item.peak",
+                  "live": true,
+                  "size": "XS",
+                  "align": "center",
+                  "state": { "off": "item.muted" },
+                  "if": {
+                    "all": [
+                      { "value": "set.value", "not": "off" },
+                      { "value": "set.says", "is": "now" },
+                      { "any": ["set.faders", { "value": "set.meter", "not": "off" }] }
+                    ]
+                  }
                 },
                 {
                   "row": [
@@ -1710,20 +2118,36 @@
                         "number": "wavelink.channels.{item.channel}.peak",
                         "size": "XS",
                         "align": "end",
-                        "if": { "all": ["set.loud", "wavelink.channels.{item.channel}.peak"] },
+                        "if": {
+                          "all": [
+                            "set.loud",
+                            "wavelink.channels.{item.channel}.peak",
+                            { "value": "set.says", "is": "set" }
+                          ]
+                        },
                         "drop": 7
                       },
                       {
                         "number": "wavelink.channels.{item.channel}.db",
                         "size": "S",
                         "align": "end",
-                        "if": { "value": "set.value", "is": "db" }
+                        "if": { "all": [{ "value": "set.value", "is": "db" }, { "value": "set.says", "is": "set" }] }
                       },
                       {
                         "number": "wavelink.channels.{item.channel}.level",
                         "size": "S",
                         "align": "end",
-                        "if": { "value": "set.value", "is": "percent" }
+                        "if": {
+                          "all": [{ "value": "set.value", "is": "percent" }, { "value": "set.says", "is": "set" }]
+                        }
+                      },
+                      {
+                        "number": "wavelink.channels.{item.channel}.peak",
+                        "live": true,
+                        "size": "S",
+                        "align": "end",
+                        "state": { "off": "wavelink.channels.{item.channel}.muted" },
+                        "if": { "all": [{ "value": "set.value", "not": "off" }, { "value": "set.says", "is": "now" }] }
                       }
                     ],
                     "gap": 8,
@@ -1761,7 +2185,8 @@
                       }
                     ],
                     "gap": 10,
-                    "align": "center"
+                    "align": "center",
+                    "if": "set.faders"
                   },
                   {
                     "meter": "wavelink.channels.{item.channel}.meter",
@@ -1772,7 +2197,19 @@
                     "response": "set.response",
                     "linger": "set.linger",
                     "axis": "set.axis",
-                    "if": { "value": "set.meter", "is": "under" },
+                    "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" },
+                    "if": { "all": ["!set.faders", { "value": "set.meter", "not": "off" }] }
+                  },
+                  {
+                    "meter": "wavelink.channels.{item.channel}.meter",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "levels": { "warning": "set.amber", "danger": "set.red" },
+                    "curve": "set.curve",
+                    "response": "set.response",
+                    "linger": "set.linger",
+                    "axis": "set.axis",
+                    "if": { "all": [{ "value": "set.meter", "is": "under" }, "set.faders"] },
                     "drop": 6,
                     "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                   }
@@ -1910,20 +2347,30 @@
                         "number": "item.peak",
                         "size": "XS",
                         "align": "end",
-                        "if": { "all": ["set.loud", "item.peak"] },
+                        "if": { "all": ["set.loud", "item.peak", { "value": "set.says", "is": "set" }] },
                         "drop": 7
                       },
                       {
                         "number": "item.db",
                         "size": "S",
                         "align": "end",
-                        "if": { "value": "set.value", "is": "db" }
+                        "if": { "all": [{ "value": "set.value", "is": "db" }, { "value": "set.says", "is": "set" }] }
                       },
                       {
                         "number": "item.level",
                         "size": "S",
                         "align": "end",
-                        "if": { "value": "set.value", "is": "percent" }
+                        "if": {
+                          "all": [{ "value": "set.value", "is": "percent" }, { "value": "set.says", "is": "set" }]
+                        }
+                      },
+                      {
+                        "number": "item.peak",
+                        "live": true,
+                        "size": "S",
+                        "align": "end",
+                        "state": { "off": "item.muted" },
+                        "if": { "all": [{ "value": "set.value", "not": "off" }, { "value": "set.says", "is": "now" }] }
                       }
                     ],
                     "gap": 8,
@@ -1961,7 +2408,8 @@
                       }
                     ],
                     "gap": 10,
-                    "align": "center"
+                    "align": "center",
+                    "if": "set.faders"
                   },
                   {
                     "meter": "item.meter",
@@ -1972,7 +2420,19 @@
                     "response": "set.response",
                     "linger": "set.linger",
                     "axis": "set.axis",
-                    "if": { "value": "set.meter", "is": "under" },
+                    "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" },
+                    "if": { "all": ["!set.faders", { "value": "set.meter", "not": "off" }] }
+                  },
+                  {
+                    "meter": "item.meter",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "levels": { "warning": "set.amber", "danger": "set.red" },
+                    "curve": "set.curve",
+                    "response": "set.response",
+                    "linger": "set.linger",
+                    "axis": "set.axis",
+                    "if": { "all": [{ "value": "set.meter", "is": "under" }, "set.faders"] },
                     "drop": 6,
                     "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                   }
@@ -2139,20 +2599,36 @@
                         "number": "wavelink.mixes.{item.channel}.peak",
                         "size": "XS",
                         "align": "end",
-                        "if": { "all": ["set.loud", "wavelink.mixes.{item.channel}.peak"] },
+                        "if": {
+                          "all": [
+                            "set.loud",
+                            "wavelink.mixes.{item.channel}.peak",
+                            { "value": "set.says", "is": "set" }
+                          ]
+                        },
                         "drop": 7
                       },
                       {
                         "number": "wavelink.mixes.{item.channel}.db",
                         "size": "S",
                         "align": "end",
-                        "if": { "value": "set.value", "is": "db" }
+                        "if": { "all": [{ "value": "set.value", "is": "db" }, { "value": "set.says", "is": "set" }] }
                       },
                       {
                         "number": "wavelink.mixes.{item.channel}.level",
                         "size": "S",
                         "align": "end",
-                        "if": { "value": "set.value", "is": "percent" }
+                        "if": {
+                          "all": [{ "value": "set.value", "is": "percent" }, { "value": "set.says", "is": "set" }]
+                        }
+                      },
+                      {
+                        "number": "wavelink.mixes.{item.channel}.peak",
+                        "live": true,
+                        "size": "S",
+                        "align": "end",
+                        "state": { "off": "wavelink.mixes.{item.channel}.muted" },
+                        "if": { "all": [{ "value": "set.value", "not": "off" }, { "value": "set.says", "is": "now" }] }
                       }
                     ],
                     "gap": 8,
@@ -2190,7 +2666,8 @@
                       }
                     ],
                     "gap": 10,
-                    "align": "center"
+                    "align": "center",
+                    "if": "set.faders"
                   },
                   {
                     "meter": "wavelink.mixes.{item.channel}.meter",
@@ -2201,7 +2678,19 @@
                     "response": "set.response",
                     "linger": "set.linger",
                     "axis": "set.axis",
-                    "if": { "value": "set.meter", "is": "under" },
+                    "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" },
+                    "if": { "all": ["!set.faders", { "value": "set.meter", "not": "off" }] }
+                  },
+                  {
+                    "meter": "wavelink.mixes.{item.channel}.meter",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "levels": { "warning": "set.amber", "danger": "set.red" },
+                    "curve": "set.curve",
+                    "response": "set.response",
+                    "linger": "set.linger",
+                    "axis": "set.axis",
+                    "if": { "all": [{ "value": "set.meter", "is": "under" }, "set.faders"] },
                     "drop": 6,
                     "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                   }
@@ -2331,20 +2820,30 @@
                         "number": "item.peak",
                         "size": "XS",
                         "align": "end",
-                        "if": { "all": ["set.loud", "item.peak"] },
+                        "if": { "all": ["set.loud", "item.peak", { "value": "set.says", "is": "set" }] },
                         "drop": 7
                       },
                       {
                         "number": "item.db",
                         "size": "S",
                         "align": "end",
-                        "if": { "value": "set.value", "is": "db" }
+                        "if": { "all": [{ "value": "set.value", "is": "db" }, { "value": "set.says", "is": "set" }] }
                       },
                       {
                         "number": "item.level",
                         "size": "S",
                         "align": "end",
-                        "if": { "value": "set.value", "is": "percent" }
+                        "if": {
+                          "all": [{ "value": "set.value", "is": "percent" }, { "value": "set.says", "is": "set" }]
+                        }
+                      },
+                      {
+                        "number": "item.peak",
+                        "live": true,
+                        "size": "S",
+                        "align": "end",
+                        "state": { "off": "item.muted" },
+                        "if": { "all": [{ "value": "set.value", "not": "off" }, { "value": "set.says", "is": "now" }] }
                       }
                     ],
                     "gap": 8,
@@ -2382,7 +2881,8 @@
                       }
                     ],
                     "gap": 10,
-                    "align": "center"
+                    "align": "center",
+                    "if": "set.faders"
                   },
                   {
                     "meter": "item.meter",
@@ -2393,7 +2893,19 @@
                     "response": "set.response",
                     "linger": "set.linger",
                     "axis": "set.axis",
-                    "if": { "value": "set.meter", "is": "under" },
+                    "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" },
+                    "if": { "all": ["!set.faders", { "value": "set.meter", "not": "off" }] }
+                  },
+                  {
+                    "meter": "item.meter",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "levels": { "warning": "set.amber", "danger": "set.red" },
+                    "curve": "set.curve",
+                    "response": "set.response",
+                    "linger": "set.linger",
+                    "axis": "set.axis",
+                    "if": { "all": [{ "value": "set.meter", "is": "under" }, "set.faders"] },
                     "drop": 6,
                     "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                   }
@@ -2475,20 +2987,30 @@
                         "number": "item.peak",
                         "size": "XS",
                         "align": "end",
-                        "if": { "all": ["set.loud", "item.peak"] },
+                        "if": { "all": ["set.loud", "item.peak", { "value": "set.says", "is": "set" }] },
                         "drop": 7
                       },
                       {
                         "number": "item.db",
                         "size": "S",
                         "align": "end",
-                        "if": { "value": "set.value", "is": "db" }
+                        "if": { "all": [{ "value": "set.value", "is": "db" }, { "value": "set.says", "is": "set" }] }
                       },
                       {
                         "number": "item.gain",
                         "size": "S",
                         "align": "end",
-                        "if": { "value": "set.value", "is": "percent" }
+                        "if": {
+                          "all": [{ "value": "set.value", "is": "percent" }, { "value": "set.says", "is": "set" }]
+                        }
+                      },
+                      {
+                        "number": "item.peak",
+                        "live": true,
+                        "size": "S",
+                        "align": "end",
+                        "state": { "off": "item.muted" },
+                        "if": { "all": [{ "value": "set.value", "not": "off" }, { "value": "set.says", "is": "now" }] }
                       }
                     ],
                     "gap": 8,
@@ -2526,7 +3048,8 @@
                       }
                     ],
                     "gap": 10,
-                    "align": "center"
+                    "align": "center",
+                    "if": "set.faders"
                   },
                   {
                     "meter": "item.meter",
@@ -2537,7 +3060,19 @@
                     "response": "set.response",
                     "linger": "set.linger",
                     "axis": "set.axis",
-                    "if": { "value": "set.meter", "is": "under" },
+                    "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" },
+                    "if": { "all": ["!set.faders", { "value": "set.meter", "not": "off" }] }
+                  },
+                  {
+                    "meter": "item.meter",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "levels": { "warning": "set.amber", "danger": "set.red" },
+                    "curve": "set.curve",
+                    "response": "set.response",
+                    "linger": "set.linger",
+                    "axis": "set.axis",
+                    "if": { "all": [{ "value": "set.meter", "is": "under" }, "set.faders"] },
                     "drop": 6,
                     "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                   }
@@ -2659,20 +3194,36 @@
                         "number": "wavelink.channels.{item.channel}.peak",
                         "size": "XS",
                         "align": "end",
-                        "if": { "all": ["set.loud", "wavelink.channels.{item.channel}.peak"] },
+                        "if": {
+                          "all": [
+                            "set.loud",
+                            "wavelink.channels.{item.channel}.peak",
+                            { "value": "set.says", "is": "set" }
+                          ]
+                        },
                         "drop": 7
                       },
                       {
                         "number": "wavelink.channels.{item.channel}.db",
                         "size": "XS",
                         "align": "end",
-                        "if": { "value": "set.value", "is": "db" }
+                        "if": { "all": [{ "value": "set.value", "is": "db" }, { "value": "set.says", "is": "set" }] }
                       },
                       {
                         "number": "wavelink.channels.{item.channel}.level",
                         "size": "XS",
                         "align": "end",
-                        "if": { "value": "set.value", "is": "percent" }
+                        "if": {
+                          "all": [{ "value": "set.value", "is": "percent" }, { "value": "set.says", "is": "set" }]
+                        }
+                      },
+                      {
+                        "number": "wavelink.channels.{item.channel}.peak",
+                        "live": true,
+                        "size": "XS",
+                        "align": "end",
+                        "state": { "off": "wavelink.channels.{item.channel}.muted" },
+                        "if": { "all": [{ "value": "set.value", "not": "off" }, { "value": "set.says", "is": "now" }] }
                       }
                     ],
                     "gap": 4,
@@ -2706,7 +3257,8 @@
                       }
                     ],
                     "gap": 10,
-                    "align": "center"
+                    "align": "center",
+                    "if": "set.faders"
                   },
                   {
                     "meter": "wavelink.channels.{item.channel}.meter",
@@ -2717,7 +3269,19 @@
                     "response": "set.response",
                     "linger": "set.linger",
                     "axis": "set.axis",
-                    "if": { "value": "set.meter", "is": "under" },
+                    "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" },
+                    "if": { "all": ["!set.faders", { "value": "set.meter", "not": "off" }] }
+                  },
+                  {
+                    "meter": "wavelink.channels.{item.channel}.meter",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "levels": { "warning": "set.amber", "danger": "set.red" },
+                    "curve": "set.curve",
+                    "response": "set.response",
+                    "linger": "set.linger",
+                    "axis": "set.axis",
+                    "if": { "all": [{ "value": "set.meter", "is": "under" }, "set.faders"] },
                     "drop": 6,
                     "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                   }
@@ -2840,15 +3404,30 @@
                         "number": "item.peak",
                         "size": "XS",
                         "align": "end",
-                        "if": { "all": ["set.loud", "item.peak"] },
+                        "if": { "all": ["set.loud", "item.peak", { "value": "set.says", "is": "set" }] },
                         "drop": 7
                       },
-                      { "number": "item.db", "size": "XS", "align": "end", "if": { "value": "set.value", "is": "db" } },
+                      {
+                        "number": "item.db",
+                        "size": "XS",
+                        "align": "end",
+                        "if": { "all": [{ "value": "set.value", "is": "db" }, { "value": "set.says", "is": "set" }] }
+                      },
                       {
                         "number": "item.level",
                         "size": "XS",
                         "align": "end",
-                        "if": { "value": "set.value", "is": "percent" }
+                        "if": {
+                          "all": [{ "value": "set.value", "is": "percent" }, { "value": "set.says", "is": "set" }]
+                        }
+                      },
+                      {
+                        "number": "item.peak",
+                        "live": true,
+                        "size": "XS",
+                        "align": "end",
+                        "state": { "off": "item.muted" },
+                        "if": { "all": [{ "value": "set.value", "not": "off" }, { "value": "set.says", "is": "now" }] }
                       }
                     ],
                     "gap": 4,
@@ -2882,7 +3461,8 @@
                       }
                     ],
                     "gap": 10,
-                    "align": "center"
+                    "align": "center",
+                    "if": "set.faders"
                   },
                   {
                     "meter": "item.meter",
@@ -2893,7 +3473,19 @@
                     "response": "set.response",
                     "linger": "set.linger",
                     "axis": "set.axis",
-                    "if": { "value": "set.meter", "is": "under" },
+                    "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" },
+                    "if": { "all": ["!set.faders", { "value": "set.meter", "not": "off" }] }
+                  },
+                  {
+                    "meter": "item.meter",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "levels": { "warning": "set.amber", "danger": "set.red" },
+                    "curve": "set.curve",
+                    "response": "set.response",
+                    "linger": "set.linger",
+                    "axis": "set.axis",
+                    "if": { "all": [{ "value": "set.meter", "is": "under" }, "set.faders"] },
                     "drop": 6,
                     "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                   }
@@ -3079,20 +3671,36 @@
                         "number": "wavelink.channels.{item.channel}.peak",
                         "size": "XS",
                         "align": "end",
-                        "if": { "all": ["set.loud", "wavelink.channels.{item.channel}.peak"] },
+                        "if": {
+                          "all": [
+                            "set.loud",
+                            "wavelink.channels.{item.channel}.peak",
+                            { "value": "set.says", "is": "set" }
+                          ]
+                        },
                         "drop": 7
                       },
                       {
                         "number": "wavelink.channels.{item.channel}.db",
                         "size": "S",
                         "align": "end",
-                        "if": { "value": "set.value", "is": "db" }
+                        "if": { "all": [{ "value": "set.value", "is": "db" }, { "value": "set.says", "is": "set" }] }
                       },
                       {
                         "number": "wavelink.channels.{item.channel}.level",
                         "size": "S",
                         "align": "end",
-                        "if": { "value": "set.value", "is": "percent" }
+                        "if": {
+                          "all": [{ "value": "set.value", "is": "percent" }, { "value": "set.says", "is": "set" }]
+                        }
+                      },
+                      {
+                        "number": "wavelink.channels.{item.channel}.peak",
+                        "live": true,
+                        "size": "S",
+                        "align": "end",
+                        "state": { "off": "wavelink.channels.{item.channel}.muted" },
+                        "if": { "all": [{ "value": "set.value", "not": "off" }, { "value": "set.says", "is": "now" }] }
                       }
                     ],
                     "gap": 8,
@@ -3130,7 +3738,8 @@
                       }
                     ],
                     "gap": 10,
-                    "align": "center"
+                    "align": "center",
+                    "if": "set.faders"
                   },
                   {
                     "meter": "wavelink.channels.{item.channel}.meter",
@@ -3141,7 +3750,19 @@
                     "response": "set.response",
                     "linger": "set.linger",
                     "axis": "set.axis",
-                    "if": { "value": "set.meter", "is": "under" },
+                    "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" },
+                    "if": { "all": ["!set.faders", { "value": "set.meter", "not": "off" }] }
+                  },
+                  {
+                    "meter": "wavelink.channels.{item.channel}.meter",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "levels": { "warning": "set.amber", "danger": "set.red" },
+                    "curve": "set.curve",
+                    "response": "set.response",
+                    "linger": "set.linger",
+                    "axis": "set.axis",
+                    "if": { "all": [{ "value": "set.meter", "is": "under" }, "set.faders"] },
                     "drop": 6,
                     "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                   }
@@ -3279,20 +3900,30 @@
                         "number": "item.peak",
                         "size": "XS",
                         "align": "end",
-                        "if": { "all": ["set.loud", "item.peak"] },
+                        "if": { "all": ["set.loud", "item.peak", { "value": "set.says", "is": "set" }] },
                         "drop": 7
                       },
                       {
                         "number": "item.db",
                         "size": "S",
                         "align": "end",
-                        "if": { "value": "set.value", "is": "db" }
+                        "if": { "all": [{ "value": "set.value", "is": "db" }, { "value": "set.says", "is": "set" }] }
                       },
                       {
                         "number": "item.level",
                         "size": "S",
                         "align": "end",
-                        "if": { "value": "set.value", "is": "percent" }
+                        "if": {
+                          "all": [{ "value": "set.value", "is": "percent" }, { "value": "set.says", "is": "set" }]
+                        }
+                      },
+                      {
+                        "number": "item.peak",
+                        "live": true,
+                        "size": "S",
+                        "align": "end",
+                        "state": { "off": "item.muted" },
+                        "if": { "all": [{ "value": "set.value", "not": "off" }, { "value": "set.says", "is": "now" }] }
                       }
                     ],
                     "gap": 8,
@@ -3330,7 +3961,8 @@
                       }
                     ],
                     "gap": 10,
-                    "align": "center"
+                    "align": "center",
+                    "if": "set.faders"
                   },
                   {
                     "meter": "item.meter",
@@ -3341,7 +3973,19 @@
                     "response": "set.response",
                     "linger": "set.linger",
                     "axis": "set.axis",
-                    "if": { "value": "set.meter", "is": "under" },
+                    "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" },
+                    "if": { "all": ["!set.faders", { "value": "set.meter", "not": "off" }] }
+                  },
+                  {
+                    "meter": "item.meter",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "levels": { "warning": "set.amber", "danger": "set.red" },
+                    "curve": "set.curve",
+                    "response": "set.response",
+                    "linger": "set.linger",
+                    "axis": "set.axis",
+                    "if": { "all": [{ "value": "set.meter", "is": "under" }, "set.faders"] },
                     "drop": 6,
                     "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                   }
@@ -3522,20 +4166,36 @@
                         "number": "wavelink.mixes.{item.channel}.peak",
                         "size": "XS",
                         "align": "end",
-                        "if": { "all": ["set.loud", "wavelink.mixes.{item.channel}.peak"] },
+                        "if": {
+                          "all": [
+                            "set.loud",
+                            "wavelink.mixes.{item.channel}.peak",
+                            { "value": "set.says", "is": "set" }
+                          ]
+                        },
                         "drop": 7
                       },
                       {
                         "number": "wavelink.mixes.{item.channel}.db",
                         "size": "M",
                         "align": "end",
-                        "if": { "value": "set.value", "is": "db" }
+                        "if": { "all": [{ "value": "set.value", "is": "db" }, { "value": "set.says", "is": "set" }] }
                       },
                       {
                         "number": "wavelink.mixes.{item.channel}.level",
                         "size": "M",
                         "align": "end",
-                        "if": { "value": "set.value", "is": "percent" }
+                        "if": {
+                          "all": [{ "value": "set.value", "is": "percent" }, { "value": "set.says", "is": "set" }]
+                        }
+                      },
+                      {
+                        "number": "wavelink.mixes.{item.channel}.peak",
+                        "live": true,
+                        "size": "M",
+                        "align": "end",
+                        "state": { "off": "wavelink.mixes.{item.channel}.muted" },
+                        "if": { "all": [{ "value": "set.value", "not": "off" }, { "value": "set.says", "is": "now" }] }
                       }
                     ],
                     "gap": 8,
@@ -3573,7 +4233,8 @@
                       }
                     ],
                     "gap": 10,
-                    "align": "center"
+                    "align": "center",
+                    "if": "set.faders"
                   },
                   {
                     "meter": "wavelink.mixes.{item.channel}.meter",
@@ -3584,7 +4245,19 @@
                     "response": "set.response",
                     "linger": "set.linger",
                     "axis": "set.axis",
-                    "if": { "value": "set.meter", "is": "under" },
+                    "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" },
+                    "if": { "all": ["!set.faders", { "value": "set.meter", "not": "off" }] }
+                  },
+                  {
+                    "meter": "wavelink.mixes.{item.channel}.meter",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "levels": { "warning": "set.amber", "danger": "set.red" },
+                    "curve": "set.curve",
+                    "response": "set.response",
+                    "linger": "set.linger",
+                    "axis": "set.axis",
+                    "if": { "all": [{ "value": "set.meter", "is": "under" }, "set.faders"] },
                     "drop": 6,
                     "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                   }
@@ -3716,20 +4389,30 @@
                         "number": "item.peak",
                         "size": "XS",
                         "align": "end",
-                        "if": { "all": ["set.loud", "item.peak"] },
+                        "if": { "all": ["set.loud", "item.peak", { "value": "set.says", "is": "set" }] },
                         "drop": 7
                       },
                       {
                         "number": "item.db",
                         "size": "M",
                         "align": "end",
-                        "if": { "value": "set.value", "is": "db" }
+                        "if": { "all": [{ "value": "set.value", "is": "db" }, { "value": "set.says", "is": "set" }] }
                       },
                       {
                         "number": "item.level",
                         "size": "M",
                         "align": "end",
-                        "if": { "value": "set.value", "is": "percent" }
+                        "if": {
+                          "all": [{ "value": "set.value", "is": "percent" }, { "value": "set.says", "is": "set" }]
+                        }
+                      },
+                      {
+                        "number": "item.peak",
+                        "live": true,
+                        "size": "M",
+                        "align": "end",
+                        "state": { "off": "item.muted" },
+                        "if": { "all": [{ "value": "set.value", "not": "off" }, { "value": "set.says", "is": "now" }] }
                       }
                     ],
                     "gap": 8,
@@ -3767,7 +4450,8 @@
                       }
                     ],
                     "gap": 10,
-                    "align": "center"
+                    "align": "center",
+                    "if": "set.faders"
                   },
                   {
                     "meter": "item.meter",
@@ -3778,7 +4462,19 @@
                     "response": "set.response",
                     "linger": "set.linger",
                     "axis": "set.axis",
-                    "if": { "value": "set.meter", "is": "under" },
+                    "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" },
+                    "if": { "all": ["!set.faders", { "value": "set.meter", "not": "off" }] }
+                  },
+                  {
+                    "meter": "item.meter",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "levels": { "warning": "set.amber", "danger": "set.red" },
+                    "curve": "set.curve",
+                    "response": "set.response",
+                    "linger": "set.linger",
+                    "axis": "set.axis",
+                    "if": { "all": [{ "value": "set.meter", "is": "under" }, "set.faders"] },
                     "drop": 6,
                     "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                   }
@@ -3871,20 +4567,30 @@
                         "number": "item.peak",
                         "size": "XS",
                         "align": "end",
-                        "if": { "all": ["set.loud", "item.peak"] },
+                        "if": { "all": ["set.loud", "item.peak", { "value": "set.says", "is": "set" }] },
                         "drop": 7
                       },
                       {
                         "number": "item.db",
                         "size": "M",
                         "align": "end",
-                        "if": { "value": "set.value", "is": "db" }
+                        "if": { "all": [{ "value": "set.value", "is": "db" }, { "value": "set.says", "is": "set" }] }
                       },
                       {
                         "number": "item.gain",
                         "size": "M",
                         "align": "end",
-                        "if": { "value": "set.value", "is": "percent" }
+                        "if": {
+                          "all": [{ "value": "set.value", "is": "percent" }, { "value": "set.says", "is": "set" }]
+                        }
+                      },
+                      {
+                        "number": "item.peak",
+                        "live": true,
+                        "size": "M",
+                        "align": "end",
+                        "state": { "off": "item.muted" },
+                        "if": { "all": [{ "value": "set.value", "not": "off" }, { "value": "set.says", "is": "now" }] }
                       }
                     ],
                     "gap": 8,
@@ -3922,7 +4628,8 @@
                       }
                     ],
                     "gap": 10,
-                    "align": "center"
+                    "align": "center",
+                    "if": "set.faders"
                   },
                   {
                     "meter": "item.meter",
@@ -3933,7 +4640,19 @@
                     "response": "set.response",
                     "linger": "set.linger",
                     "axis": "set.axis",
-                    "if": { "value": "set.meter", "is": "under" },
+                    "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" },
+                    "if": { "all": ["!set.faders", { "value": "set.meter", "not": "off" }] }
+                  },
+                  {
+                    "meter": "item.meter",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "levels": { "warning": "set.amber", "danger": "set.red" },
+                    "curve": "set.curve",
+                    "response": "set.response",
+                    "linger": "set.linger",
+                    "axis": "set.axis",
+                    "if": { "all": [{ "value": "set.meter", "is": "under" }, "set.faders"] },
                     "drop": 6,
                     "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                   }

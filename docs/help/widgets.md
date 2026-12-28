@@ -12,6 +12,12 @@ You can make one from nothing, from one that is there, or from a card: see [A wi
 
 A package can bring widgets that aren't in this list. Choose one under [Widgets](studio:widgets) to see what it is for, which values it reads and which pages it is on. Packages are installed in the [Marketplace](packages.md).
 
+## Music and mixers
+
+- **Now playing without its track bar:** turn off **Track bar**. The times go too, and the moving sound stays. A live stream has no end, so its bar goes by itself, in some players after about half a minute.
+- **A mixer without faders:** turn off **Faders** in Wave Link mixer or Volumes. The sound level takes their room.
+- **How loud it is now, as a number:** set **The number shows** to **How loud it is now**, in Wave Link mixer, Volumes or One sound. It is in dB: 0 is as loud as sound gets. It says Quiet when nothing is heard, and Muted when it is muted. Windows doesn't say how loud an app is, so an app shows its volume.
+
 <!-- made: widgets -->
 
 ## Any value
@@ -172,13 +178,13 @@ You choose: View, Style, Colours, Device, Show, Devices, Always the output in us
 
 The track with its cover, how far it is, and keys for the music: a player for touch. Seven presets.
 
-You choose: Preset, Cover, Artist, Album, Behind it, Cover behind it, Picture, Blur, Covered, Strength of its colours, Which part is seen, Moves slowly, Colours, Progress, Style of the sound, Colours of the sound, Progress under the sound, Times, How long is left, Keys, Name of the player, Small moving bars by the title, Shape of the bars, Smooth line, Glow, Outputs, Microphone, Bars, Marks where it was loudest, Sensitivity, Make quiet sound larger, Bars from, Bars up to, Lift high pitches, Time to rise, Time to fall.
+You choose: Preset, Cover, Artist, Album, Track bar, Behind it, Cover behind it, Picture, Blur, Covered, Strength of its colours, Which part is seen, Moves slowly, Colours, Progress, Style of the sound, Colours of the sound, Progress under the sound, Times, How long is left, Keys, Name of the player, Small moving bars by the title, Shape of the bars, Smooth line, Glow, Outputs, Microphone, Bars, Marks where it was loudest, Sensitivity, Make quiet sound larger, Bars from, Bars up to, Lift high pitches, Time to rise, Time to fall.
 
 ### One sound
 
 One output, microphone, app, Wave Link channel or mix: a large fader, a key that mutes it or leaves only it on, or keys for the output to use.
 
-You choose: View, Sound of, The key, How many it muted, Channel, Wave Link channel, Wave Link mix, Outputs, Name, Icon, Volume in percent, Fader, Not filled up to the knob, Numbers beside it, Cells when it lies.
+You choose: View, Sound of, The key, How many it muted, Channel, Wave Link channel, Wave Link mix, Outputs, Name, Icon, Volume in percent, The number shows, Fader, Not filled up to the knob, Numbers beside it, Cells when it lies.
 
 ### Sound
 
@@ -190,7 +196,7 @@ You choose: View, Style, Shape, Colours, Outputs, Microphone, Bars, Heading with
 
 The volume of this PC's outputs, microphones and apps, to change and mute with a finger. In rows or as upright faders.
 
-You choose: View, Show, Your channels, Also those that aren't in your list, Names, Volume in percent, Mute with a touch, Sound level, Behind each, Faders, Icons, Icon by what an app is, Line under the name, Say whether it is live or muted, Sound level in dB, Not filled up to the knob, Numbers beside the faders, Width of a channel, Cells of the faders, Style of the meters, Colours of the meters, Amber from, Red from, Numbers on the meters, Light when it is too loud, Meter follows, Loudest stays, Meter from, Meter up to, Meter scale.
+You choose: View, Show, Your channels, Also those that aren't in your list, Names, Faders, Volume in percent, The number shows, Mute with a touch, Sound level, Behind each, Style of the faders, Icons, Icon by what an app is, Line under the name, Say whether it is live or muted, Sound level in dB, Not filled up to the knob, Numbers beside the faders, Width of a channel, Cells of the faders, Style of the meters, Colours of the meters, Amber from, Red from, Numbers on the meters, Light when it is too loud, Meter follows, Loudest stays, Meter from, Meter up to, Meter scale.
 
 ### Wave Link levels
 
@@ -202,7 +208,7 @@ You choose: Leave out.
 
 The channels, mixes and microphones of Elgato Wave Link, each with a fader, a mute key and its sound level. In rows or as upright faders.
 
-You choose: View, Show, Your channels, Your mixes, Also those that aren't in your lists, Names, Volume in, Mute with a touch, Sound level, Behind each, Faders, Key that leaves only this one on, Icons, Line under the name, Say whether it is live or muted, Loudest in dB, Not filled up to the knob, Numbers beside the faders, Width of a channel, Cells of the faders, Style of the meters, Colours of the meters, Amber from, Red from, Numbers on the meters, Light when it is too loud, Meter follows, Loudest stays, Meter from, Meter up to, Meter scale.
+You choose: View, Show, Your channels, Your mixes, Also those that aren't in your lists, Names, Faders, Volume in, The number shows, Mute with a touch, Sound level, Behind each, Style of the faders, Key that leaves only this one on, Icons, Line under the name, Say whether it is live or muted, Loudest in dB, Not filled up to the knob, Numbers beside the faders, Width of a channel, Cells of the faders, Style of the meters, Colours of the meters, Amber from, Red from, Numbers on the meters, Light when it is too loud, Meter follows, Loudest stays, Meter from, Meter up to, Meter scale.
 
 
 ## Games

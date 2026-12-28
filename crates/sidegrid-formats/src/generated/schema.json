@@ -5762,6 +5762,10 @@
           "$ref": "#/$defs/Minutes",
           "description": "Instead of the value: by how many per cent it rose or fell in so many minutes, with an arrow. Nothing is there while that is less than 1 per cent or not known. The value has to keep its history."
         },
+        "live": {
+          "type": "boolean",
+          "description": "For how loud something is now, in dB, such as the peak of a channel: it is written three times a second, as the loudest since the last time and in whole dB, and says Quiet when nothing was heard for a second. With the state off it says Muted."
+        },
         "align": {
           "type": "string",
           "enum": [
