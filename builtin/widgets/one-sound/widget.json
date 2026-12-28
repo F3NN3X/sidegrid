@@ -169,6 +169,18 @@
     },
     {
       "type": "choice",
+      "id": "says",
+      "title": "The number shows",
+      "hint": "How loud it is now is always in dB: 0 is as loud as sound gets. Apps don't say it, and show the volume.",
+      "if": { "all": [{ "value": "set.view", "not": "key" }, "set.value"] },
+      "default": "set",
+      "options": [
+        { "value": "set", "title": "The volume that is set" },
+        { "value": "now", "title": "How loud it is now" }
+      ]
+    },
+    {
+      "type": "choice",
       "id": "knob",
       "title": "Fader",
       "hint": "On a card that is high enough for one that stands.",
@@ -387,7 +399,33 @@
               "all": [
                 { "value": "set.of", "is": "output" },
                 "set.value",
-                "audio.channels.{audio.id}.id"
+                "audio.channels.{audio.id}.id",
+                { "value": "set.says", "is": "set" }
+              ]
+            }
+          },
+          {
+            "col": [
+              {
+                "number": "audio.devices.{audio.id}.peak",
+                "live": true,
+                "align": "end",
+                "state": { "off": "audio.channels.{audio.id}.muted" },
+                "if": "audio.devices.{audio.id}.id"
+              },
+              {
+                "number": "audio.channels.{audio.id}.level",
+                "align": "end",
+                "if": "!audio.devices.{audio.id}.id"
+              }
+            ],
+            "justify": "center",
+            "if": {
+              "all": [
+                { "value": "set.of", "is": "output" },
+                "set.value",
+                "audio.channels.{audio.id}.id",
+                { "value": "set.says", "is": "now" }
               ]
             }
           },
@@ -395,7 +433,37 @@
             "number": "audio.channels.{set.pc}.level",
             "align": "end",
             "if": {
-              "all": [{ "value": "set.of", "is": "pc" }, "set.value", "audio.channels.{set.pc}.id"]
+              "all": [
+                { "value": "set.of", "is": "pc" },
+                "set.value",
+                "audio.channels.{set.pc}.id",
+                { "value": "set.says", "is": "set" }
+              ]
+            }
+          },
+          {
+            "col": [
+              {
+                "number": "audio.devices.{set.pc}.peak",
+                "live": true,
+                "align": "end",
+                "state": { "off": "audio.channels.{set.pc}.muted" },
+                "if": "audio.devices.{set.pc}.id"
+              },
+              {
+                "number": "audio.channels.{set.pc}.level",
+                "align": "end",
+                "if": "!audio.devices.{set.pc}.id"
+              }
+            ],
+            "justify": "center",
+            "if": {
+              "all": [
+                { "value": "set.of", "is": "pc" },
+                "set.value",
+                "audio.channels.{set.pc}.id",
+                { "value": "set.says", "is": "now" }
+              ]
             }
           },
           {
@@ -405,7 +473,27 @@
               "all": [
                 { "value": "set.of", "is": "channels" },
                 "set.value",
-                "wavelink.channels.{set.channels}.id"
+                "wavelink.channels.{set.channels}.id",
+                { "value": "set.says", "is": "set" }
+              ]
+            }
+          },
+          {
+            "col": [
+              {
+                "number": "wavelink.channels.{set.channels}.peak",
+                "live": true,
+                "align": "end",
+                "state": { "off": "wavelink.channels.{set.channels}.muted" }
+              }
+            ],
+            "justify": "center",
+            "if": {
+              "all": [
+                { "value": "set.of", "is": "channels" },
+                "set.value",
+                "wavelink.channels.{set.channels}.id",
+                { "value": "set.says", "is": "now" }
               ]
             }
           },
@@ -416,7 +504,27 @@
               "all": [
                 { "value": "set.of", "is": "mixes" },
                 "set.value",
-                "wavelink.mixes.{set.mixes}.id"
+                "wavelink.mixes.{set.mixes}.id",
+                { "value": "set.says", "is": "set" }
+              ]
+            }
+          },
+          {
+            "col": [
+              {
+                "number": "wavelink.mixes.{set.mixes}.peak",
+                "live": true,
+                "align": "end",
+                "state": { "off": "wavelink.mixes.{set.mixes}.muted" }
+              }
+            ],
+            "justify": "center",
+            "if": {
+              "all": [
+                { "value": "set.of", "is": "mixes" },
+                "set.value",
+                "wavelink.mixes.{set.mixes}.id",
+                { "value": "set.says", "is": "now" }
               ]
             }
           }
@@ -719,7 +827,35 @@
             "all": [
               { "value": "set.of", "is": "output" },
               "set.value",
-              "audio.channels.{audio.id}.id"
+              "audio.channels.{audio.id}.id",
+              { "value": "set.says", "is": "set" }
+            ]
+          }
+        },
+        {
+          "col": [
+            {
+              "number": "audio.devices.{audio.id}.peak",
+              "live": true,
+              "size": "L",
+              "align": "center",
+              "state": { "off": "audio.channels.{audio.id}.muted" },
+              "if": "audio.devices.{audio.id}.id"
+            },
+            {
+              "number": "audio.channels.{audio.id}.level",
+              "size": "L",
+              "align": "center",
+              "if": "!audio.devices.{audio.id}.id"
+            }
+          ],
+          "justify": "center",
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "output" },
+              "set.value",
+              "audio.channels.{audio.id}.id",
+              { "value": "set.says", "is": "now" }
             ]
           }
         },
@@ -728,7 +864,39 @@
           "size": "L",
           "align": "center",
           "if": {
-            "all": [{ "value": "set.of", "is": "pc" }, "set.value", "audio.channels.{set.pc}.id"]
+            "all": [
+              { "value": "set.of", "is": "pc" },
+              "set.value",
+              "audio.channels.{set.pc}.id",
+              { "value": "set.says", "is": "set" }
+            ]
+          }
+        },
+        {
+          "col": [
+            {
+              "number": "audio.devices.{set.pc}.peak",
+              "live": true,
+              "size": "L",
+              "align": "center",
+              "state": { "off": "audio.channels.{set.pc}.muted" },
+              "if": "audio.devices.{set.pc}.id"
+            },
+            {
+              "number": "audio.channels.{set.pc}.level",
+              "size": "L",
+              "align": "center",
+              "if": "!audio.devices.{set.pc}.id"
+            }
+          ],
+          "justify": "center",
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "pc" },
+              "set.value",
+              "audio.channels.{set.pc}.id",
+              { "value": "set.says", "is": "now" }
+            ]
           }
         },
         {
@@ -739,7 +907,28 @@
             "all": [
               { "value": "set.of", "is": "channels" },
               "set.value",
-              "wavelink.channels.{set.channels}.id"
+              "wavelink.channels.{set.channels}.id",
+              { "value": "set.says", "is": "set" }
+            ]
+          }
+        },
+        {
+          "col": [
+            {
+              "number": "wavelink.channels.{set.channels}.peak",
+              "live": true,
+              "size": "L",
+              "align": "center",
+              "state": { "off": "wavelink.channels.{set.channels}.muted" }
+            }
+          ],
+          "justify": "center",
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "channels" },
+              "set.value",
+              "wavelink.channels.{set.channels}.id",
+              { "value": "set.says", "is": "now" }
             ]
           }
         },
@@ -751,7 +940,28 @@
             "all": [
               { "value": "set.of", "is": "mixes" },
               "set.value",
-              "wavelink.mixes.{set.mixes}.id"
+              "wavelink.mixes.{set.mixes}.id",
+              { "value": "set.says", "is": "set" }
+            ]
+          }
+        },
+        {
+          "col": [
+            {
+              "number": "wavelink.mixes.{set.mixes}.peak",
+              "live": true,
+              "size": "L",
+              "align": "center",
+              "state": { "off": "wavelink.mixes.{set.mixes}.muted" }
+            }
+          ],
+          "justify": "center",
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "mixes" },
+              "set.value",
+              "wavelink.mixes.{set.mixes}.id",
+              { "value": "set.says", "is": "now" }
             ]
           }
         },

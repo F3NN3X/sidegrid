@@ -2811,6 +2811,10 @@ export interface Number {
   bare?: boolean;
   change?: Minutes;
   /**
+   * For how loud something is now, in dB, such as the peak of a channel: it is written three times a second, as the loudest since the last time and in whole dB, and says Quiet when nothing was heard for a second. With the state off it says Muted.
+   */
+  live?: boolean;
+  /**
    * Where it stands.
    */
   align?: "start" | "center" | "end";

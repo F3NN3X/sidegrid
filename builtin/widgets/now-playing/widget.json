@@ -61,6 +61,13 @@
     { "type": "switch", "id": "artist", "title": "Artist", "default": true },
     { "type": "switch", "id": "album", "title": "Album", "default": true },
     {
+      "type": "switch",
+      "id": "track",
+      "title": "Track bar",
+      "hint": "How far the track is, and its times. A live stream has none by itself.",
+      "default": true
+    },
+    {
       "type": "choice",
       "id": "ground",
       "title": "Behind it",
@@ -172,7 +179,7 @@
       "type": "choice",
       "id": "progress",
       "title": "Progress",
-      "hint": "A touch on the bar moves in the track, where the app allows it.",
+      "hint": "A touch on the bar moves in the track, where the app allows it. With Track bar off, only Sound is drawn.",
       "if": { "value": "set.look", "not": ["sound", "wave"] },
       "default": "bar",
       "options": [
@@ -239,20 +246,27 @@
       "id": "timeline",
       "title": "Progress under the sound",
       "if": {
-        "any": [
-          { "value": "set.look", "is": "sound" },
-          { "all": [{ "value": "set.progress", "is": "sound" }, { "value": "set.look", "not": "wave" }] }
+        "all": [
+          "!set.timeline",
+          "set.track",
+          {
+            "any": [
+              { "value": "set.look", "is": "sound" },
+              { "all": [{ "value": "set.progress", "is": "sound" }, { "value": "set.look", "not": "wave" }] }
+            ]
+          }
         ]
       },
-      "default": true
+      "default": true,
+      "hint": "Of an earlier version. Track bar takes the times away too."
     },
-    { "type": "switch", "id": "times", "title": "Times", "default": true },
+    { "type": "switch", "id": "times", "title": "Times", "if": "set.track", "default": true },
     {
       "type": "switch",
       "id": "left",
       "title": "How long is left",
       "hint": "In the place of how long the track is.",
-      "if": "set.times",
+      "if": { "all": ["set.track", "set.times"] },
       "default": false
     },
     { "type": "switch", "id": "keys", "title": "Keys", "default": true },
@@ -498,13 +512,37 @@
     { "id": "wave", "title": "Wave", "settings": { "look": "wave" } },
     { "id": "tall", "title": "Large cover", "settings": { "look": "tall" } }
   ],
+  "my": { "length": "" },
+  "decides": {
+    "length": {
+      "first": [
+        { "if": { "all": ["media.title", "media.length"] }, "say": "known" },
+        { "if": { "all": ["media.title", "!media.length"] }, "say": "none" }
+      ],
+      "lasts": 4
+    }
+  },
   "pick": [
     {
       "below": { "width": 320, "height": 200 },
-      "if": { "value": "set.look", "is": ["card", "record", "tall", "vinyl"] },
+      "if": {
+        "any": [
+          { "value": "set.look", "is": ["card", "record", "tall", "vinyl"] },
+          { "all": [{ "value": "set.look", "is": "wave" }, "!set.track"] }
+        ]
+      },
       "use": "short"
     },
-    { "below": { "width": 420, "height": 140 }, "if": { "value": "set.look", "is": ["card", "tall"] }, "use": "low" },
+    {
+      "below": { "width": 420, "height": 140 },
+      "if": {
+        "any": [
+          { "value": "set.look", "is": ["card", "tall"] },
+          { "all": [{ "value": "set.look", "is": "wave" }, "!set.track"] }
+        ]
+      },
+      "use": "low"
+    },
     {
       "below": { "width": 420, "height": 140 },
       "if": { "value": "set.look", "is": ["record", "vinyl"] },
@@ -513,18 +551,52 @@
     { "below": { "width": 420, "height": 140 }, "if": { "value": "set.look", "is": "cover" }, "use": "low-cover" },
     {
       "below": { "height": 140 },
-      "if": { "value": "set.look", "is": ["card", "record", "tall", "vinyl", "cover"] },
+      "if": {
+        "any": [
+          { "value": "set.look", "is": ["card", "record", "tall", "vinyl", "cover"] },
+          { "all": [{ "value": "set.look", "is": "wave" }, "!set.track"] }
+        ]
+      },
       "use": "flat"
     },
     { "below": { "height": 260 }, "if": { "value": "set.look", "is": "tall" }, "use": "low" },
     { "if": { "value": "set.look", "is": "tall" }, "use": "tall" },
     { "below": { "height": 200 }, "if": { "value": "set.look", "is": "cover" }, "use": "low-cover" },
     { "if": { "value": "set.look", "is": "cover" }, "use": "cover" },
-    { "below": { "width": 320 }, "if": { "value": "set.look", "is": "card" }, "use": "small" },
-    { "below": { "height": 200 }, "if": { "value": "set.look", "is": "card" }, "use": "low" },
-    { "below": { "width": 700 }, "if": { "value": "set.look", "is": "card" }, "use": "view" },
-    { "below": { "height": 400 }, "if": { "value": "set.look", "is": "card" }, "use": "view" },
-    { "if": { "value": "set.look", "is": "card" }, "use": "large" },
+    {
+      "below": { "width": 320 },
+      "if": {
+        "any": [{ "value": "set.look", "is": "card" }, { "all": [{ "value": "set.look", "is": "wave" }, "!set.track"] }]
+      },
+      "use": "small"
+    },
+    {
+      "below": { "height": 200 },
+      "if": {
+        "any": [{ "value": "set.look", "is": "card" }, { "all": [{ "value": "set.look", "is": "wave" }, "!set.track"] }]
+      },
+      "use": "low"
+    },
+    {
+      "below": { "width": 700 },
+      "if": {
+        "any": [{ "value": "set.look", "is": "card" }, { "all": [{ "value": "set.look", "is": "wave" }, "!set.track"] }]
+      },
+      "use": "view"
+    },
+    {
+      "below": { "height": 400 },
+      "if": {
+        "any": [{ "value": "set.look", "is": "card" }, { "all": [{ "value": "set.look", "is": "wave" }, "!set.track"] }]
+      },
+      "use": "view"
+    },
+    {
+      "if": {
+        "any": [{ "value": "set.look", "is": "card" }, { "all": [{ "value": "set.look", "is": "wave" }, "!set.track"] }]
+      },
+      "use": "large"
+    },
     { "below": { "width": 320 }, "if": { "value": "set.look", "is": ["record", "vinyl"] }, "use": "small-record" },
     { "below": { "height": 200 }, "if": { "value": "set.look", "is": ["record", "vinyl"] }, "use": "low-record" },
     { "below": { "width": 300 }, "if": { "value": "set.look", "is": ["sound", "wave"] }, "use": "small-sound" },
@@ -624,7 +696,7 @@
             "bar": "media.position",
             "size": "S",
             "do": "media.seek",
-            "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+            "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "bar" }] },
             "drop": 3
           },
           {
@@ -632,7 +704,7 @@
             "wave": true,
             "size": "L",
             "do": "media.seek",
-            "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+            "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "wave" }] },
             "drop": 3
           },
           {
@@ -717,7 +789,7 @@
             "bar": "media.position",
             "size": "S",
             "do": "media.seek",
-            "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+            "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
             "drop": 4
           },
           {
@@ -726,7 +798,7 @@
               { "text": "{media.length}", "style": "label", "if": "!set.left" },
               { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
             ],
-            "if": { "all": ["set.times", "media.length"] },
+            "if": { "all": ["set.times", "media.length", "set.track"] },
             "drop": 5
           },
           {
@@ -824,7 +896,7 @@
               ],
               "gap": 10,
               "align": "center",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+              "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "bar" }] },
               "drop": 3
             },
             {
@@ -836,7 +908,7 @@
               ],
               "gap": 10,
               "align": "center",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+              "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "wave" }] },
               "drop": 3
             },
             {
@@ -929,7 +1001,9 @@
               ],
               "gap": 10,
               "align": "center",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+              "if": {
+                "all": ["media.length", "set.track", { "value": "set.progress", "is": "sound" }, "set.timeline"]
+              },
               "drop": 4
             }
           ],
@@ -1039,7 +1113,7 @@
               "bar": "media.position",
               "size": "S",
               "do": "media.seek",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+              "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "bar" }] },
               "drop": 3
             },
             {
@@ -1047,7 +1121,7 @@
               "wave": true,
               "size": "L",
               "do": "media.seek",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+              "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "wave" }] },
               "drop": 3
             },
             {
@@ -1132,7 +1206,9 @@
               "bar": "media.position",
               "size": "S",
               "do": "media.seek",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+              "if": {
+                "all": ["media.length", "set.track", { "value": "set.progress", "is": "sound" }, "set.timeline"]
+              },
               "drop": 4
             },
             {
@@ -1141,7 +1217,7 @@
                 { "text": "{media.length}", "style": "label", "if": "!set.left" },
                 { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
               ],
-              "if": { "all": ["set.times", "media.length"] },
+              "if": { "all": ["set.times", "media.length", "set.track"] },
               "drop": 5
             },
             {
@@ -1218,7 +1294,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "bar" }] },
           "drop": 4
         },
         {
@@ -1226,7 +1302,7 @@
           "wave": true,
           "size": "L",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "wave" }] },
           "drop": 4
         },
         {
@@ -1311,7 +1387,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
           "drop": 5
         },
         {
@@ -1320,7 +1396,7 @@
             { "text": "{media.length}", "style": "label", "if": "!set.left" },
             { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
           ],
-          "if": { "all": ["set.times", "media.length"] },
+          "if": { "all": ["set.times", "media.length", "set.track"] },
           "drop": 6
         },
         {
@@ -1386,7 +1462,7 @@
               "bar": "media.position",
               "size": "S",
               "do": "media.seek",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+              "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "bar" }] },
               "drop": 3
             },
             {
@@ -1394,7 +1470,7 @@
               "wave": true,
               "size": "L",
               "do": "media.seek",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+              "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "wave" }] },
               "drop": 3
             },
             {
@@ -1479,7 +1555,9 @@
               "bar": "media.position",
               "size": "S",
               "do": "media.seek",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+              "if": {
+                "all": ["media.length", "set.track", { "value": "set.progress", "is": "sound" }, "set.timeline"]
+              },
               "drop": 4
             },
             {
@@ -1488,7 +1566,7 @@
                 { "text": "{media.length}", "style": "label", "if": "!set.left" },
                 { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
               ],
-              "if": { "all": ["set.times", "media.length"] },
+              "if": { "all": ["set.times", "media.length", "set.track"] },
               "drop": 5
             },
             {
@@ -1613,7 +1691,7 @@
               "bar": "media.position",
               "size": "S",
               "do": "media.seek",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+              "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "bar" }] },
               "drop": 3
             },
             {
@@ -1621,7 +1699,7 @@
               "wave": true,
               "size": "L",
               "do": "media.seek",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+              "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "wave" }] },
               "drop": 3
             },
             {
@@ -1706,7 +1784,9 @@
               "bar": "media.position",
               "size": "S",
               "do": "media.seek",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+              "if": {
+                "all": ["media.length", "set.track", { "value": "set.progress", "is": "sound" }, "set.timeline"]
+              },
               "drop": 4
             },
             {
@@ -1715,7 +1795,7 @@
                 { "text": "{media.length}", "style": "label", "if": "!set.left" },
                 { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
               ],
-              "if": { "all": ["set.times", "media.length"] },
+              "if": { "all": ["set.times", "media.length", "set.track"] },
               "drop": 5
             },
             {
@@ -1803,7 +1883,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "bar" }] },
           "drop": 4
         },
         {
@@ -1811,7 +1891,7 @@
           "wave": true,
           "size": "L",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "wave" }] },
           "drop": 4
         },
         {
@@ -1896,7 +1976,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
           "drop": 5
         },
         {
@@ -1905,7 +1985,7 @@
             { "text": "{media.length}", "style": "label", "if": "!set.left" },
             { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
           ],
-          "if": { "all": ["set.times", "media.length"] },
+          "if": { "all": ["set.times", "media.length", "set.track"] },
           "drop": 6
         },
         {
@@ -1986,7 +2066,7 @@
               "bar": "media.position",
               "size": "S",
               "do": "media.seek",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+              "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "bar" }] },
               "drop": 3
             },
             {
@@ -1994,7 +2074,7 @@
               "wave": true,
               "size": "L",
               "do": "media.seek",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+              "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "wave" }] },
               "drop": 3
             },
             {
@@ -2079,7 +2159,9 @@
               "bar": "media.position",
               "size": "S",
               "do": "media.seek",
-              "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+              "if": {
+                "all": ["media.length", "set.track", { "value": "set.progress", "is": "sound" }, "set.timeline"]
+              },
               "drop": 4
             },
             {
@@ -2088,7 +2170,7 @@
                 { "text": "{media.length}", "style": "label", "if": "!set.left" },
                 { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
               ],
-              "if": { "all": ["set.times", "media.length"] },
+              "if": { "all": ["set.times", "media.length", "set.track"] },
               "drop": 5
             },
             {
@@ -2203,7 +2285,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "bar" }] },
           "drop": 3
         },
         {
@@ -2211,7 +2293,7 @@
           "wave": true,
           "size": "L",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "wave" }] },
           "drop": 3
         },
         {
@@ -2296,7 +2378,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
           "drop": 4
         },
         {
@@ -2305,7 +2387,7 @@
             { "text": "{media.length}", "style": "label", "if": "!set.left" },
             { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
           ],
-          "if": { "all": ["set.times", "media.length"] },
+          "if": { "all": ["set.times", "media.length", "set.track"] },
           "drop": 5
         },
         {
@@ -2377,7 +2459,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "bar" }] },
           "drop": 3
         },
         {
@@ -2385,7 +2467,7 @@
           "wave": true,
           "size": "L",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "wave" }] },
           "drop": 3
         },
         {
@@ -2470,7 +2552,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
           "drop": 4
         },
         {
@@ -2479,7 +2561,7 @@
             { "text": "{media.length}", "style": "label", "if": "!set.left" },
             { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
           ],
-          "if": { "all": ["set.times", "media.length"] },
+          "if": { "all": ["set.times", "media.length", "set.track"] },
           "drop": 5
         },
         {
@@ -2569,14 +2651,229 @@
             }
           ],
           "gap": 12,
-          "align": "center"
+          "align": "center",
+          "if": { "any": [{ "value": "set.look", "not": "wave" }, { "value": "my.length", "not": "none" }, "media.length"] }
+        },
+        {
+          "row": [
+            { "image": "media.cover", "letters": "{media.title}", "style": "cover", "ratio": "1/1", "if": "set.art" },
+            {
+              "col": [
+                { "text": "{media.app}", "style": "label", "if": { "all": ["set.player", "media.app"] }, "drop": 7 },
+                {
+                  "text": "{media.title}",
+                  "style": "title",
+                  "size": "L",
+                  "lines": 2,
+                  "if": { "all": ["!set.beat", { "value": "set.progress", "not": "sound" }] }
+                },
+                {
+                  "row": [
+                    { "text": "{media.title}", "style": "title", "size": "L", "lines": 2, "grow": 1 },
+                    {
+                      "spectrum": "audio.spectrum",
+                      "bands": 4,
+                      "min": -60,
+                      "max": -12,
+                      "tilt": 3,
+                      "rise": 0.06,
+                      "fall": 0.3,
+                      "boost": true,
+                      "linger": 0,
+                      "look": {
+                        "size": "XS",
+                        "style": "bars",
+                        "ends": "round",
+                        "space": "medium",
+                        "coloring": "one",
+                        "rest": 15
+                      }
+                    }
+                  ],
+                  "gap": 8,
+                  "align": "center",
+                  "if": { "all": ["set.beat", { "value": "set.progress", "not": "sound" }] }
+                },
+                {
+                  "text": "{media.title}",
+                  "style": "title",
+                  "size": "L",
+                  "if": { "all": ["!set.beat", { "value": "set.progress", "is": "sound" }] }
+                },
+                {
+                  "row": [
+                    { "text": "{media.title}", "style": "title", "size": "L", "grow": 1 },
+                    {
+                      "spectrum": "audio.spectrum",
+                      "bands": 4,
+                      "min": -60,
+                      "max": -12,
+                      "tilt": 3,
+                      "rise": 0.06,
+                      "fall": 0.3,
+                      "boost": true,
+                      "linger": 0,
+                      "look": {
+                        "size": "XS",
+                        "style": "bars",
+                        "ends": "round",
+                        "space": "medium",
+                        "coloring": "one",
+                        "rest": 15
+                      }
+                    }
+                  ],
+                  "gap": 8,
+                  "align": "center",
+                  "if": { "all": ["set.beat", { "value": "set.progress", "is": "sound" }] }
+                },
+                {
+                  "text": "{media.artist}",
+                  "style": "label",
+                  "size": "M",
+                  "if": { "all": ["set.artist", "media.artist"] },
+                  "drop": 2
+                },
+                { "text": "{media.album}", "style": "label", "if": { "all": ["set.album", "media.album"] }, "drop": 6 },
+                {
+                  "bar": "media.position",
+                  "size": "S",
+                  "do": "media.seek",
+                  "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "bar" }] },
+                  "drop": 3
+                },
+                {
+                  "bar": "media.position",
+                  "wave": true,
+                  "size": "L",
+                  "do": "media.seek",
+                  "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "wave" }] },
+                  "drop": 3
+                },
+                {
+                  "spectrum": "audio.spectrum",
+                  "drop": 3,
+                  "bands": "set.bands",
+                  "min": "set.floor",
+                  "max": "set.top",
+                  "tilt": "set.tilt",
+                  "rise": "set.rise",
+                  "fall": "set.fall",
+                  "boost": "set.boost",
+                  "gain": "set.gain",
+                  "linger": "set.marks",
+                  "look": {
+                    "style": "set.style",
+                    "coloring": "set.coloring",
+                    "glow": "set.glow",
+                    "ends": "set.ends",
+                    "smooth": "set.smooth"
+                  },
+                  "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "!set.microphone"] }
+                },
+                {
+                  "spectrum": "audio.microphone.{set.microphone}",
+                  "drop": 3,
+                  "bands": "set.bands",
+                  "min": "set.floor",
+                  "max": "set.top",
+                  "tilt": "set.tilt",
+                  "rise": "set.rise",
+                  "fall": "set.fall",
+                  "boost": "set.boost",
+                  "gain": "set.gain",
+                  "linger": "set.marks",
+                  "look": {
+                    "style": "set.style",
+                    "coloring": "set.coloring",
+                    "glow": "set.glow",
+                    "ends": "set.ends",
+                    "smooth": "set.smooth"
+                  },
+                  "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.microphone"] }
+                },
+                {
+                  "repeat": "audio.outputs",
+                  "where": { "value": "item.id", "is": "{set.devices}" },
+                  "limit": 4,
+                  "fill": true,
+                  "overflow": "cut",
+                  "gap": 6,
+                  "empty": "That output isn't there now",
+                  "drop": 3,
+                  "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices", "!set.microphone"] },
+                  "as": {
+                    "col": [
+                      {
+                        "spectrum": "audio.pitch.{item.id}",
+                        "grow": 1,
+                        "bands": "set.bands",
+                        "min": "set.floor",
+                        "max": "set.top",
+                        "tilt": "set.tilt",
+                        "rise": "set.rise",
+                        "fall": "set.fall",
+                        "boost": "set.boost",
+                        "gain": "set.gain",
+                        "linger": "set.marks",
+                        "look": {
+                          "style": "set.style",
+                          "coloring": "set.coloring",
+                          "glow": "set.glow",
+                          "ends": "set.ends",
+                          "smooth": "set.smooth"
+                        }
+                      }
+                    ],
+                    "gap": 2
+                  }
+                },
+                {
+                  "bar": "media.position",
+                  "size": "S",
+                  "do": "media.seek",
+                  "if": {
+                    "all": ["media.length", "set.track", { "value": "set.progress", "is": "sound" }, "set.timeline"]
+                  },
+                  "drop": 4
+                },
+                {
+                  "row": [
+                    { "text": "{media.position}", "style": "label", "grow": 1 },
+                    { "text": "{media.length}", "style": "label", "if": "!set.left" },
+                    { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
+                  ],
+                  "if": { "all": ["set.times", "media.length", "set.track"] },
+                  "drop": 5
+                },
+                {
+                  "row": [
+                    { "button": "", "icon": "prev", "tap": { "do": "media.back" } },
+                    { "button": "", "icon": "pause", "tap": { "do": "media.play" }, "if": "media.playing" },
+                    { "button": "", "icon": "play", "tap": { "do": "media.play" }, "if": "!media.playing" },
+                    { "button": "", "icon": "next", "tap": { "do": "media.next" } }
+                  ],
+                  "gap": 10,
+                  "justify": "center",
+                  "if": "set.keys",
+                  "drop": 1
+                }
+              ],
+              "justify": "center",
+              "grow": 1,
+              "gap": 6
+            }
+          ],
+          "gap": 16,
+          "grow": 1,
+          "if": { "all": [{ "value": "set.look", "is": "wave" }, { "value": "my.length", "is": "none" }, "!media.length"] }
         },
         {
           "bar": "media.position",
           "wave": true,
           "size": "XL",
           "do": "media.seek",
-          "if": { "all": [{ "value": "set.look", "is": "wave" }, "media.length"] }
+          "if": { "all": [{ "value": "set.look", "is": "wave" }, "media.length", "set.track"] }
         },
         {
           "spectrum": "audio.spectrum",
@@ -2660,7 +2957,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": [{ "value": "set.look", "not": "wave" }, "media.length", "set.timeline"] },
+          "if": { "all": [{ "value": "set.look", "not": "wave" }, "media.length", "set.track", "set.timeline"] },
           "drop": 4
         },
         {
@@ -2669,7 +2966,7 @@
             { "text": "{media.length}", "style": "label", "if": "!set.left" },
             { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
           ],
-          "if": { "all": ["set.times", "media.length"] },
+          "if": { "all": ["set.times", "media.length", "set.track"] },
           "drop": 5
         }
       ],
@@ -2744,7 +3041,7 @@
           "wave": true,
           "size": "XL",
           "do": "media.seek",
-          "if": { "all": [{ "value": "set.look", "is": "wave" }, "media.length"] }
+          "if": { "all": [{ "value": "set.look", "is": "wave" }, "media.length", "set.track"] }
         },
         {
           "spectrum": "audio.spectrum",
@@ -2828,7 +3125,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": [{ "value": "set.look", "not": "wave" }, "media.length", "set.timeline"] },
+          "if": { "all": [{ "value": "set.look", "not": "wave" }, "media.length", "set.track", "set.timeline"] },
           "drop": 4
         },
         {
@@ -2837,7 +3134,7 @@
             { "text": "{media.length}", "style": "label", "if": "!set.left" },
             { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
           ],
-          "if": { "all": ["set.times", "media.length"] },
+          "if": { "all": ["set.times", "media.length", "set.track"] },
           "drop": 5
         },
         {
@@ -2940,7 +3237,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "bar" }] },
           "drop": 3
         },
         {
@@ -2948,7 +3245,7 @@
           "wave": true,
           "size": "L",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "wave" }] },
           "drop": 3
         },
         {
@@ -3033,7 +3330,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
           "drop": 4
         },
         {
@@ -3042,7 +3339,7 @@
             { "text": "{media.length}", "style": "label", "if": "!set.left" },
             { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
           ],
-          "if": { "all": ["set.times", "media.length"] },
+          "if": { "all": ["set.times", "media.length", "set.track"] },
           "drop": 5
         },
         {
@@ -3108,7 +3405,7 @@
               "wave": true,
               "size": "XL",
               "do": "media.seek",
-              "if": { "all": [{ "value": "set.look", "is": "wave" }, "media.length"] }
+              "if": { "all": [{ "value": "set.look", "is": "wave" }, "media.length", "set.track"] }
             },
             {
               "spectrum": "audio.spectrum",
@@ -3192,7 +3489,7 @@
               "bar": "media.position",
               "size": "S",
               "do": "media.seek",
-              "if": { "all": [{ "value": "set.look", "not": "wave" }, "media.length", "set.timeline"] },
+              "if": { "all": [{ "value": "set.look", "not": "wave" }, "media.length", "set.track", "set.timeline"] },
               "drop": 4
             },
             {
@@ -3201,7 +3498,7 @@
                 { "text": "{media.length}", "style": "label", "if": "!set.left" },
                 { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
               ],
-              "if": { "all": ["set.times", "media.length"] },
+              "if": { "all": ["set.times", "media.length", "set.track"] },
               "drop": 5
             }
           ],
@@ -3277,7 +3574,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "bar" }] },
           "drop": 4
         },
         {
@@ -3285,7 +3582,7 @@
           "wave": true,
           "size": "L",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "wave" }] },
           "drop": 4
         },
         {
@@ -3370,7 +3667,7 @@
           "bar": "media.position",
           "size": "S",
           "do": "media.seek",
-          "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+          "if": { "all": ["media.length", "set.track", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
           "drop": 5
         },
         {
@@ -3379,7 +3676,7 @@
             { "text": "{media.length}", "style": "label", "if": "!set.left" },
             { "text": "-{media.position:left}", "style": "label", "if": "set.left" }
           ],
-          "if": { "all": ["set.times", "media.length"] },
+          "if": { "all": ["set.times", "media.length", "set.track"] },
           "drop": 6
         },
         {

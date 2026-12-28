@@ -1,5 +1,6 @@
 import { useId } from "react";
 import type { Number as NumberSpec } from "../../../formats/types";
+import { both } from "../../actions/use";
 import type { Scope, Shown } from "../../scope";
 import type { Look } from "../../values/readers";
 import { MISSING } from "../../values/reading";
@@ -7,6 +8,7 @@ import { zoneOf } from "../../values/zone";
 import { mark, say, states } from "../../write";
 import { common } from "../common";
 import { firstOf } from "./first";
+import { Live } from "./live";
 
 /**
  * A value with its unit. Behind it, unseen, stands the widest it can become: a number that changes never moves what is beside it, and
@@ -108,23 +110,42 @@ interface Props {
 
 export function NumberElement({ spec, zone, isInside, scope }: Props) {
   const key = useId();
+  const given = spec.live ? { format: "int" as const, ...spec } : spec;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const start = (node: HTMLDivElement) => {
     const [read, readState, update] = [
       spec.change === undefined
-        ? scope.value(spec.number, spec, undefined, zone === undefined ? undefined : zoneOf(zone, scope))
+        ? scope.value(spec.number, given, undefined, zone === undefined ? undefined : zoneOf(zone, scope))
         : changeOf(spec, key, scope),
       scope.states(spec.state),
       figure(node, scope, spec.bare),
     ];
-    return (look: Look) => update(read(look), readState(look));
+    if (!spec.live) return (look: Look) => update(read(look), readState(look));
+    const live = new Live();
+    let states: string[] = [];
+    const write = () => {
+      clearTimeout(timer);
+      const { say: now, again } = live.look(performance.now());
+      if (now) {
+        mark(node, "data-word", now.unit === "" ? "" : undefined);
+        update(now, states);
+      }
+      timer = again === undefined ? undefined : setTimeout(write, again);
+    };
+    return (look: Look) => {
+      states = readState(look);
+      live.tell(read(look), performance.now(), states.includes("off"));
+      write();
+    };
   };
+  const ends = () => () => clearTimeout(timer);
   return (
     <div
       className="number"
       {...(!isInside && common(spec))}
       data-size={spec.size}
       data-align={spec.align}
-      ref={scope.write(start)}
+      ref={both(scope.write(start), ends)}
     >
       <Figure />
     </div>

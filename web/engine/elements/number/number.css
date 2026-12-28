@@ -46,6 +46,12 @@
 .number > .room {
   visibility: hidden;
 }
+/* A word in the place of a live number: quieter than that, and in the room it has. */
+.number[data-word] > .value:not(.room) {
+  align-self: center;
+  font-size: max(0.7em, 11px);
+  opacity: 0.7;
+}
 .value > [data-part="unit"] {
   --scale: 0.45;
   font-size: max(calc(var(--scale) * 1em), 11px);

@@ -1,6 +1,7 @@
 //! What is playing, as Windows' media session says it. The session is read on a thread of its own (`win.rs`) and changes by
 //! Windows' events; what this file does is turn those changes into values, and the people's commands into acts.
 pub(crate) mod cover;
+mod length;
 pub(crate) mod tint;
 
 use crate::host::{Context, Run, Source};
@@ -24,7 +25,7 @@ pub struct Track {
     pub album: String,
     pub app: String,
     pub playing: bool,
-    /// Seconds.
+    /// Seconds, as its player says it: what of it counts is said in `length.rs`.
     pub length: Option<f64>,
     /// Seconds, as of when it was read.
     pub position: Option<f64>,
@@ -168,6 +169,9 @@ struct Shown {
     /// The position that was published last and when, while there is one.
     anchor: Option<(Instant, f64)>,
     cover: u64,
+    /// What was seen of the length, by the time since `began`.
+    length: Option<length::Seen>,
+    began: Option<Instant>,
 }
 
 impl Shown {
@@ -201,7 +205,13 @@ impl Shown {
         }
     }
 
-    fn publish(&mut self, context: &Context, next: Option<Track>) {
+    fn publish(&mut self, context: &Context, mut next: Option<Track>) {
+        let now = self.began.get_or_insert_with(Instant::now).elapsed();
+        let seen = self.length.take();
+        self.length = (next.as_ref()).and_then(|t| length::look(seen, t, now.as_secs_f64()));
+        if let Some(track) = &mut next {
+            track.length = length::length_of(self.length.as_ref());
+        }
         let mut readings = Vec::new();
         let same = self
             .track
