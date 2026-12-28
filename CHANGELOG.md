@@ -1,6 +1,6 @@
 # What is new in Sidegrid
 
-## Next
+## 2026.1228.1-beta.1, 28 December 2026
 
 - Groups of pages: in Edit, pull a page onto another one in the row of pages, and the two are a group. The keys to switch between its pages come by themselves on the edge opposite your page rail, and a note asks whether you want them on another edge, or none. One undo takes both back.
 - A page also comes into a group with "Put in a group…" in its menu, which takes several at once, with "New page in this group", and with `Ctrl+K`. A page that was hidden from the rail has its key in the group.
@@ -19,6 +19,7 @@
 - Icons in the widgets of a rail at the side are at least 16 px large.
 - Press the batteries on a rail, and a window shows more about each device: its name, whether it is charging or not connected, and how full it is. Those that had no room on the rail are there too. A touch that you chose yourself for the widget still does what you chose.
 - Whoever makes widgets: a touch on a widget that has `details` opens them when it stands on a rail. An arrangement in `pick` can be for a rail only: `"rail": "across"` for one that lies, `"down"` for one that stands.
+- Whoever makes widgets: `sidegrid picture` no longer says that a part is hidden when a list scrolls to it.
 
 ## 2026.1227.5-beta.1, 27 December 2026
 
