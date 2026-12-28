@@ -1,6 +1,6 @@
 # What is new in Sidegrid
 
-## Next
+## 2026.1228.1-beta.1, 28 December 2026
 
 - Groups of pages: in Edit, pull a page onto another one in the row of pages, and the two are a group. The keys to switch between its pages come by themselves on the edge opposite your page rail, and a note asks whether you want them on another edge, or none. One undo takes both back.
 - A page also comes into a group with "Put in a group…" in its menu, which takes several at once, with "New page in this group", and with `Ctrl+K`. A page that was hidden from the rail has its key in the group.
