@@ -112,6 +112,12 @@ How busy the graphics card is, with its memory, temperatures, power, speed and f
 
 You choose: View, Graphics card, Outer ring, Inner ring, Temperature is a warning from, Temperature is danger from.
 
+### Heart rate
+
+Your heart rate from a Bluetooth strap or watch, as a number, a gauge and a graph.
+
+You choose: Gauge, Graph, Minutes in the graph, Lowest, average and highest.
+
 ### History
 
 A graph of one value. Touch a tile to see another.

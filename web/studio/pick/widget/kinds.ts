@@ -21,7 +21,7 @@ export const OWN = "Your own";
 const [ANY, REST] = ["Any value", "Keys, pictures and pages"];
 /** What is read, by the ids of the sources. A package is a kind of its own, after these. */
 const KINDS: readonly [string, readonly string[]][] = [
-  ["This PC", ["pc", "batteries", "sensors"]],
+  ["This PC", ["pc", "batteries", "heart", "sensors"]],
   ["Music and sound", ["media", "audio", "wavelink"]],
   ["Games", ["game", "steam"]],
   ["Time and weather", ["clock", "calendar", "timer", "weather"]],

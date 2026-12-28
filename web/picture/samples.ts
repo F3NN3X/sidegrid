@@ -23,6 +23,7 @@ const NUMBERS: Record<string, [usual: number, largest: number]> = {
   W: [88, 1250],
   Hz: [4.65e9, 5.95e9],
   rpm: [1240, 12_800],
+  bpm: [76, 150],
   iB: [2.1e10, 9.9e14],
   B: [4.12e11, 9.9e14],
   "B/s": [6.4e6, 9.9e9],
@@ -52,6 +53,9 @@ const OWN: Record<string, [usual: number, largest: number]> = {
   "game.fps.min": [48, 480],
   "game.fps.max": [143, 999],
   "game.latency": [21.5, 180],
+  "heart.lowest": [58, 115],
+  "heart.average": [71, 154],
+  "heart.highest": [104, 206],
   "audio.silenced": [3, 24],
   "wavelink.silenced": [3, 24],
   "drives.total": [1e12, 9.9e14],
@@ -604,10 +608,13 @@ export const knownOf = (sources: SourceFile[]): WireValue[] =>
     ),
   );
 
+/** What isn't kept and has a graph all the same, drawn as when the card has been there for a while. */
+const WATCHED = new Set(["heart.rate"]);
+
 /** What is read now of a value that keeps its readings, by its name: also a field of a row, such as gpus.sidegrid-1.load. */
 export function nowOf(name: string, values: ReadonlyMap<string, unknown>, known: WireValue[]): unknown {
   // One that keeps none has only what was read since the page opened.
-  if (known.some((value) => value.id === name && !value.history)) return undefined;
+  if (!WATCHED.has(name) && known.some((value) => value.id === name && !value.history)) return undefined;
   if (values.has(name)) return values.get(name);
   const [field, key, ...list] = name.split(".").reverse();
   const id = list.reverse().join(".");

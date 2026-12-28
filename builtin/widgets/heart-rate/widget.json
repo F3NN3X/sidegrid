@@ -1,0 +1,256 @@
+{
+  "format": 1,
+  "title": "Heart rate",
+  "about": "Your heart rate from a Bluetooth strap or watch, as a number, a gauge and a graph.",
+  "icon": "heart",
+  "size": {
+    "min": {
+      "width": 160,
+      "height": 100
+    },
+    "usual": {
+      "width": 440,
+      "height": 260
+    }
+  },
+  "needs": {
+    "value": "{my.of}",
+    "above": 0
+  },
+  "idle": "No heart rate yet",
+  "hint": "Put on the device. Needs Rust Panel's plugin",
+  "settings": [
+    {
+      "type": "switch",
+      "id": "gauge",
+      "title": "Gauge",
+      "hint": "From 40 to 200 bpm.",
+      "default": true
+    },
+    {
+      "type": "switch",
+      "id": "graph",
+      "title": "Graph",
+      "default": true,
+      "hint": "From when the card is first shown."
+    },
+    {
+      "type": "number",
+      "id": "minutes",
+      "title": "Minutes in the graph",
+      "min": 1,
+      "max": 1440,
+      "default": 5,
+      "if": "set.graph"
+    },
+    {
+      "type": "switch",
+      "id": "stats",
+      "title": "Lowest, average and highest",
+      "hint": "Since the strap or watch connected.",
+      "default": true
+    }
+  ],
+  "presets": [
+    {
+      "id": "number",
+      "title": "Only the number",
+      "settings": {
+        "gauge": false,
+        "graph": false,
+        "stats": false
+      }
+    },
+    {
+      "id": "gauge",
+      "title": "Gauge",
+      "settings": {
+        "graph": false,
+        "stats": false
+      }
+    },
+    {
+      "id": "graph",
+      "title": "Graph",
+      "settings": {
+        "gauge": false,
+        "stats": false
+      }
+    }
+  ],
+  "my": {
+    "of": "heart.rate"
+  },
+  "pick": [
+    {
+      "below": {
+        "width": 220,
+        "height": 130
+      },
+      "use": "small"
+    },
+    {
+      "below": {
+        "width": 300
+      },
+      "use": "tall"
+    }
+  ],
+  "view": {
+    "col": [
+      {
+        "heading": "Heart rate",
+        "icon": "heart",
+        "id": "heading",
+        "optional": "Heading",
+        "drop": 4
+      },
+      {
+        "row": [
+          {
+            "gauge": "{my.of}",
+            "min": 40,
+            "max": 200,
+            "icon": "heart",
+            "grow": 1,
+            "if": "set.gauge",
+            "drop": 3
+          },
+          {
+            "col": [
+              {
+                "number": "{my.of}",
+                "size": "XL",
+                "grow": 1,
+                "format": "int"
+              },
+              {
+                "trend": "{my.of}",
+                "minutes": "set.minutes",
+                "grow": 1,
+                "if": "set.graph",
+                "drop": 2
+              }
+            ],
+            "gap": 6,
+            "grow": 2,
+            "justify": "center"
+          }
+        ],
+        "gap": 16,
+        "grow": 1
+      },
+      {
+        "row": [
+          {
+            "stat": "heart.lowest",
+            "label": "Lowest",
+            "over": true,
+            "size": "S",
+            "grow": 1,
+            "format": "int"
+          },
+          {
+            "stat": "heart.average",
+            "label": "Average",
+            "over": true,
+            "size": "S",
+            "grow": 1,
+            "format": "int"
+          },
+          {
+            "stat": "heart.highest",
+            "label": "Highest",
+            "over": true,
+            "size": "S",
+            "grow": 1,
+            "format": "int"
+          }
+        ],
+        "gap": 12,
+        "if": "set.stats",
+        "drop": 1
+      }
+    ],
+    "gap": 8
+  },
+  "layouts": {
+    "small": {
+      "col": [
+        {
+          "number": "{my.of}",
+          "size": "XL",
+          "align": "center",
+          "format": "int"
+        }
+      ],
+      "justify": "center"
+    },
+    "tall": {
+      "col": [
+        {
+          "heading": "Heart rate",
+          "icon": "heart",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 4
+        },
+        {
+          "gauge": "{my.of}",
+          "min": 40,
+          "max": 200,
+          "icon": "heart",
+          "grow": 2,
+          "if": "set.gauge",
+          "drop": 3
+        },
+        {
+          "number": "{my.of}",
+          "size": "XL",
+          "align": "center",
+          "format": "int"
+        },
+        {
+          "trend": "{my.of}",
+          "minutes": "set.minutes",
+          "grow": 1,
+          "if": "set.graph",
+          "drop": 2
+        },
+        {
+          "row": [
+            {
+              "stat": "heart.lowest",
+              "label": "Lowest",
+              "over": true,
+              "size": "S",
+              "grow": 1,
+              "format": "int"
+            },
+            {
+              "stat": "heart.average",
+              "label": "Average",
+              "over": true,
+              "size": "S",
+              "grow": 1,
+              "format": "int"
+            },
+            {
+              "stat": "heart.highest",
+              "label": "Highest",
+              "over": true,
+              "size": "S",
+              "grow": 1,
+              "format": "int"
+            }
+          ],
+          "gap": 12,
+          "if": "set.stats",
+          "drop": 1
+        }
+      ],
+      "gap": 8,
+      "justify": "center"
+    }
+  }
+}
