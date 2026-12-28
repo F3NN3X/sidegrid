@@ -1007,6 +1007,15 @@ export interface Answer {
      */
     [k: string]: string[];
   };
+  /**
+   * The messages of each connection under live, by its name. They are given to the function one after the other, as after signing in.
+   */
+  live?: {
+    /**
+     * @maxItems 1000
+     */
+    [k: string]: ({} | unknown[] | string | number | boolean)[];
+  };
 }
 export interface Letters {
   /**
@@ -1060,6 +1069,10 @@ export interface Ask {
    * The ask that has to be done before this one, by its name.
    */
   after?: string;
+  /**
+   * The connection under `live` that this ask stands in for, by its name. It rests while that one works.
+   */
+  whenDown?: string;
   connection?: Id;
   /**
    * What to ask, by the name the answer gets.
@@ -5833,6 +5846,348 @@ export interface ListSetting {
   default: {}[];
 }
 /**
+ * A connection that stays open, so a change is seen at once. The app opens it, signs in and sends what is written here. plugin.js has a function with the same name, which can't send anything. It gets `messages`, all that came since the last call, and in its second argument `kept`: what it writes there it has again at the next call, 1 MB at most, and it is empty each time the connection was opened again.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "LiveConnection".
+ */
+export interface LiveConnection {
+  /**
+   * A WebSocket, or server-sent events. An event is given as { event, id, data }.
+   */
+  kind: "websocket" | "events";
+  /**
+   * Where it is: a path under the address of the connection. Fields are filled in, and never a secret.
+   */
+  path: string;
+  connection?: Id;
+  /**
+   * The ask that is done each time before it is opened. In `last` is only the answer of this one.
+   */
+  after?: string;
+  /**
+   * Seconds until the last reading is too old to show, from when the connection was lost. 60 when left out. While it is open, no reading gets old.
+   */
+  keep?: number;
+  signIn?: LiveSignIn;
+  /**
+   * What is sent when it is open and signed in, as JSON, with fields in braces and never a secret. Only for a WebSocket.
+   *
+   * @minItems 1
+   * @maxItems 20
+   */
+  start?:
+    | [{}]
+    | [{}, {}]
+    | [{}, {}, {}]
+    | [{}, {}, {}, {}]
+    | [{}, {}, {}, {}, {}]
+    | [{}, {}, {}, {}, {}, {}]
+    | [{}, {}, {}, {}, {}, {}, {}]
+    | [{}, {}, {}, {}, {}, {}, {}, {}]
+    | [{}, {}, {}, {}, {}, {}, {}, {}, {}]
+    | [{}, {}, {}, {}, {}, {}, {}, {}, {}, {}]
+    | [{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}]
+    | [{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}]
+    | [{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}]
+    | [{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}]
+    | [{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}]
+    | [{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}]
+    | [{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}]
+    | [{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}]
+    | [{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}]
+    | [{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}];
+  /**
+   * How a message is given to the function, and of an event its data. json when left out.
+   */
+  as?: "json" | "text";
+  only?: LiveMatch;
+  /**
+   * The ask that is done again when a message came, at most once a second. The function can then be left out.
+   */
+  refresh?: string;
+  /**
+   * As in an ask. When there is a new name, the function is called with no messages.
+   *
+   * @minItems 1
+   * @maxItems 8
+   */
+  watches?:
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string];
+}
+/**
+ * For a server that is signed in to with a message. Only for a WebSocket. What `auth` of the connection says goes along anyway when it is opened.
+ */
+export interface LiveSignIn {
+  when?: LiveMatch;
+  /**
+   * What is sent as JSON, with fields in braces: { "type": "auth", "token": "{token}" }. Only here may a secret be sent.
+   */
+  send: {};
+  done: LiveMatch;
+  refused?: LiveMatch;
+}
+/**
+ * Which message is meant: one that has this in a field.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "LiveMatch".
+ */
+export interface LiveMatch {
+  /**
+   * Where the field stands in the JSON of the message, such as type.
+   */
+  at: string;
+  /**
+   * What the field is, or one of these.
+   */
+  is:
+    | (string | number | boolean)
+    | [string | number | boolean]
+    | [string | number | boolean, string | number | boolean]
+    | [string | number | boolean, string | number | boolean, string | number | boolean]
+    | [string | number | boolean, string | number | boolean, string | number | boolean, string | number | boolean]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ];
+}
+/**
  * sidegrid.json: who made it and what it needs. What's inside is what lies in the folders, and its id is the folder's name.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -6591,6 +6946,12 @@ export interface Plugin {
    */
   asks: {
     [k: string]: Ask;
+  };
+  /**
+   * Connections that stay open, by name. No name can also be one of asks.
+   */
+  live?: {
+    [k: string]: LiveConnection;
   };
   /**
    * Every value, by name. A widget reads them as this. and the name.

@@ -132,6 +132,35 @@ export async function plays(_, { ask, watched }) {
 
 To try it with `check`, put `"watched": { "plays.*": ["game-1"] }` in `dev/answer.json`.
 
+**It says by itself when something changes.** Keep a connection open with `live`, a WebSocket or server-sent events, and the values change at once. The app opens it, signs in and sends what `start` says. A function with the same name gets `messages`, all that came since the last call, and only reads them: it can't send or ask. A server often tells just what changed, so remember the rest in `kept`: change it in place, 1 MB at most. It is empty each time the connection was opened again. Until you know enough to show something, return `{}` and what is shown stays.
+
+```json
+"asks": { "states": { "every": 10, "whenDown": "changes", "get": { "all": "api/states" } } },
+"live": {
+  "changes": {
+    "kind": "websocket",
+    "path": "api/events",
+    "signIn": {
+      "send": { "type": "auth", "token": "{token}" },
+      "done": { "at": "type", "is": "ready" },
+      "refused": { "at": "type", "is": "denied" }
+    },
+    "start": [{ "type": "subscribe", "to": "states" }]
+  }
+}
+```
+
+```js
+export function changes({ messages }, { kept }) {
+  for (const { id, state } of messages) kept[id] = state;
+  return shown(kept);
+}
+```
+
+`whenDown` makes an ask stand in: it rests while the connection works and goes on when that is lost, so a server or a proxy that lets none through still works. Without one, the values are shown as old when the connection is lost, and are gone after `keep`. When the function throws, the connection is closed too, so throw when the server says no in a message. When a message only says that something changed, name an ask in `refresh` and leave the function out. `only` throws away what you don't need before it costs anything. While nobody looks at the values, the connection may be closed.
+
+A package with `live` or `whenDown` needs a Sidegrid that knows them: say so in `sidegrid.json` with `"needs": { "sidegrid": "…" }`. `check` names the version. To try the function, put messages in `dev/answer.json`: `"live": { "changes": [{ "id": "door", "state": "open" }] }`. Whoever installs the plugin is told of the connection.
+
 ## What makes a good plugin
 
 - Each value has a `label`, because people choose values by name, and its base `unit`: `B/s`, never "MB/s". The widget shows it in whatever size fits.
@@ -150,4 +179,4 @@ To try it with `check`, put `"watched": { "plays.*": ["game-1"] }` in `dev/answe
 - A value of another kind than declared: text where a number is declared.
 - A word without an entry under `states`.
 - A real key, address or name in `dev/answer.json`.
-- A function whose name is not the name of an ask.
+- A function whose name is not the name of an ask or of a connection under `live`.

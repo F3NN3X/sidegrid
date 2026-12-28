@@ -45,7 +45,7 @@ impl Access {
     pub fn rank(&self) -> usize {
         match self.kind() {
             "code" | "script" => 0,
-            "signin" | "server" => 1,
+            "signin" | "server" | "live" => 1,
             "command" | "use" | "post" => 2,
             "private" | "watch" => 3,
             "typed" if self.id.starts_with("typed:value:") => 3,
@@ -313,9 +313,43 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
             ),
         );
     }
+    let live = plugin.get("live").and_then(Value::as_object);
+    for (name, live) in live.into_iter().flatten() {
+        let connection = to_which(live, &connections);
+        // The names of the fields are in it, and never what somebody filled in.
+        let hash = short_hash(&json!([
+            connection.map(|c| (c.get("id"), c.get("address"))),
+            live.get("kind"),
+            live.get("path"),
+            live.get("signIn"),
+            live.get("start"),
+        ]));
+        let to = connection.and_then(whose).unwrap_or_default();
+        let signs = live.get("signIn").is_some();
+        let sends = live.get("start").and_then(Value::as_array).map(Vec::len);
+        let word = if sends == Some(1) {
+            "message"
+        } else {
+            "messages"
+        };
+        let does = match (signs, sends) {
+            (false, None) => String::new(),
+            (true, None) => " and signs in there with what you give it".into(),
+            (false, Some(many)) => format!(" and sends it {many} {word} when it opens"),
+            (true, Some(many)) => format!(
+                ", signs in there with what you give it, and sends it {many} {word} when it opens"
+            ),
+        };
+        add(
+            format!("live:{name}#{hash}"),
+            "An open connection",
+            format!("Keeps a connection open to {to}{does}."),
+        );
+    }
     // A question that is sent looks to the server like a command, so it is told like one.
     let asks = plugin.get("asks").and_then(Value::as_object);
-    for (name, ask) in asks.into_iter().flatten() {
+    let mut watched = BTreeSet::new();
+    for (name, ask) in asks.into_iter().flatten().chain(live.into_iter().flatten()) {
         if let Some(watches) = ask.get("watches") {
             let to = to_which(ask, &connections);
             let hash = short_hash(&json!([
@@ -324,14 +358,18 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
             ]));
             let names = watches.as_array().into_iter().flatten();
             let names: Vec<_> = names.filter_map(Value::as_str).collect();
-            add(
-                format!("watch:{name}#{hash}"),
-                "Page contents",
-                format!(
-                    "Is told which of its own values your pages show now: {}.",
-                    names.join(", ")
-                ),
-            );
+            // An ask that stands in for a connection is told the same, and that is said once.
+            let is_live = live.is_some_and(|live| live.contains_key(name));
+            if watched.insert(hash.clone()) || !is_live {
+                add(
+                    format!("watch:{name}#{hash}"),
+                    "Page contents",
+                    format!(
+                        "Is told which of its own values your pages show now: {}.",
+                        names.join(", ")
+                    ),
+                );
+            }
         }
         let gets = ask.get("get").and_then(Value::as_object);
         let sent = gets.into_iter().flatten();

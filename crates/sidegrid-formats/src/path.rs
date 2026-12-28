@@ -2,6 +2,32 @@
 use serde_json::Value;
 use url::Url;
 
+/// What stands at a place such as `error.code` in an answer.
+pub fn at<'a>(answer: &'a Value, place: &str) -> Option<&'a Value> {
+    place
+        .split('.')
+        .try_fold(answer, |value, part| match value {
+            Value::Array(all) => all.get(part.parse::<usize>().ok()?),
+            value => value.get(part),
+        })
+}
+
+/// Whether the field that `test` names in its `at` is what its `is` says, or one of those.
+pub fn holds(test: &Value, answer: &Value) -> bool {
+    let place = test["at"].as_str().unwrap_or_default();
+    let Some(found) = at(answer, place) else {
+        return false;
+    };
+    let is = |wanted: &Value| match (wanted.as_f64(), found.as_f64()) {
+        (Some(wanted), Some(found)) => wanted == found,
+        _ => wanted == found,
+    };
+    match &test["is"] {
+        Value::Array(all) => all.iter().any(is),
+        one => is(one),
+    }
+}
+
 /// The template with the names in braces filled in from `from`, in one pass: what is filled in is never read as a template,
 /// and each value is written with everything but letters, digits and `-_.~` as %-codes, so it stays one part of the path.
 ///

@@ -2,7 +2,8 @@
 use crate::helper::{ENDED, Helper, Running};
 use crate::wire::{self, clean, trouble_from_wire};
 use crate::{
-    Asker, Extras, LARGEST_JSON, LONGEST_NAME, Limits, MOST_ASKS, MOST_NOTES, Outcome, Trouble,
+    Asker, Extras, LARGEST_JSON, LONGEST_NAME, Limits, MOST_ASKS, MOST_KEPT, MOST_NOTES, Outcome,
+    Trouble,
 };
 use serde_json::{Map, Value as Json, json};
 use std::collections::BTreeMap;
@@ -150,7 +151,8 @@ impl Script {
         }
         let started = self.begins();
         let message = json!({ "call": {
-            "function": function, "args": args, "last": extras.last, "fields": extras.fields, "watched": extras.watched, "notes": self.notes,
+            "function": function, "args": args, "last": extras.last, "fields": extras.fields, "watched": extras.watched,
+            "notes": self.notes, "kept": extras.kept,
         } });
         let result = self.converse(&message, started, asker);
         self.rest();
@@ -356,6 +358,10 @@ fn finish(mut done: Json) -> Result<(Outcome, Json), &'static str> {
     if notes.to_string().len() > MOST_NOTES {
         return Err("notes");
     }
+    let kept = done["kept"].take();
+    if kept.to_string().len() > MOST_KEPT {
+        return Err("what it keeps");
+    }
     let lines = done["log"].as_array().map_or(&[][..], Vec::as_slice);
     if lines.len() > 200
         || lines
@@ -395,6 +401,7 @@ fn finish(mut done: Json) -> Result<(Outcome, Json), &'static str> {
             value: done["value"].take(),
             log,
             earlier,
+            kept,
         },
         notes,
     ))

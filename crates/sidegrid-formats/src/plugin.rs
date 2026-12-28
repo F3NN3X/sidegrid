@@ -8,6 +8,8 @@ use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use url::{Host, Url};
 
+pub mod live;
+
 /// Headers that say who is being talked to, or how: a sign-in can't change them.
 const FORBIDDEN_HEADERS: [&str; 5] = [
     "host",
@@ -163,10 +165,16 @@ pub fn check(doc: &Value, known: &dyn Fn(&str) -> bool, sink: &mut Sink) {
         }
     }
     let asks = doc.get("asks").and_then(Value::as_object);
+    let open = doc.get("live").and_then(Value::as_object);
+    let values = doc.get("values").and_then(Value::as_object);
     for (name, ask) in asks.into_iter().flatten() {
         self::ask(name, ask, asks, &kinds, sink);
-        let values = doc.get("values").and_then(Value::as_object);
+        live::stands_in(name, ask, open, sink);
         watches_fit(ask, values, &join("asks", name), sink);
+    }
+    for (name, one) in open.into_iter().flatten() {
+        live::check(name, one, asks, &kinds, sink);
+        watches_fit(one, values, &join("live", name), sink);
     }
     for (name, command) in doc
         .get("commands")

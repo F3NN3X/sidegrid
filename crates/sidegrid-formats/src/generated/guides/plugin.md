@@ -134,6 +134,35 @@ export async function plays(_, { ask, watched }) {
 
 To try it with `check`, put `"watched": { "plays.*": ["game-1"] }` in `dev/answer.json`.
 
+**It says by itself when something changes.** Keep a connection open with `live`, a WebSocket or server-sent events, and the values change at once. The app opens it, signs in and sends what `start` says. A function with the same name gets `messages`, all that came since the last call, and only reads them: it can't send or ask. A server often tells just what changed, so remember the rest in `kept`: change it in place, 1 MB at most. It is empty each time the connection was opened again. Until you know enough to show something, return `{}` and what is shown stays.
+
+```json
+"asks": { "states": { "every": 10, "whenDown": "changes", "get": { "all": "api/states" } } },
+"live": {
+  "changes": {
+    "kind": "websocket",
+    "path": "api/events",
+    "signIn": {
+      "send": { "type": "auth", "token": "{token}" },
+      "done": { "at": "type", "is": "ready" },
+      "refused": { "at": "type", "is": "denied" }
+    },
+    "start": [{ "type": "subscribe", "to": "states" }]
+  }
+}
+```
+
+```js
+export function changes({ messages }, { kept }) {
+  for (const { id, state } of messages) kept[id] = state;
+  return shown(kept);
+}
+```
+
+`whenDown` makes an ask stand in: it rests while the connection works and goes on when that is lost, so a server or a proxy that lets none through still works. Without one, the values are shown as old when the connection is lost, and are gone after `keep`. When the function throws, the connection is closed too, so throw when the server says no in a message. When a message only says that something changed, name an ask in `refresh` and leave the function out. `only` throws away what you don't need before it costs anything. While nobody looks at the values, the connection may be closed.
+
+A package with `live` or `whenDown` needs a Sidegrid that knows them: say so in `sidegrid.json` with `"needs": { "sidegrid": "…" }`. `check` names the version. To try the function, put messages in `dev/answer.json`: `"live": { "changes": [{ "id": "door", "state": "open" }] }`. Whoever installs the plugin is told of the connection.
+
 ## What makes a good plugin
 
 - Each value has a `label`, because people choose values by name, and its base `unit`: `B/s`, never "MB/s". The widget shows it in whatever size fits.
@@ -152,7 +181,7 @@ To try it with `check`, put `"watched": { "plays.*": ["game-1"] }` in `dev/answe
 - A value of another kind than declared: text where a number is declared.
 - A word without an entry under `states`.
 - A real key, address or name in `dev/answer.json`.
-- A function whose name is not the name of an ask.
+- A function whose name is not the name of an ask or of a connection under `live`.
 
 # Reference
 
@@ -167,6 +196,7 @@ plugin.json: what a plugin asks for and which values it brings. Readable without
 - `hosts` (list of text): Other addresses its pictures and clips come from.
 - `pictures` (list of text): Pictures and streams that need the sign-in: paths under the connection. The app fetches them. A * stands for one whole part of the path, such as Items/*/Images/Primary, and never for the first one, several, or anything after the ?.
 - `asks` (object of Ask, by name, needed): What to ask, by name.
+- `live` (object of LiveConnection, by name): Connections that stay open, by name. No name can also be one of asks.
 - `values` (object of Value, by name, needed): Every value, by name. A widget reads them as this. and the name.
 - `commands` (object of PluginCommand, by name): Every command, by name.
 
@@ -339,6 +369,7 @@ What is asked together, and how often. plugin.js has a function with the same na
 - `every` (number (1 to 86400), needed): Seconds between.
 - `keep` (number (1 to 604800)): Seconds until the last reading is too old to show. Ten times every when left out.
 - `after` (text): The ask that has to be done before this one, by its name.
+- `whenDown` (text): The connection under `live` that this ask stands in for, by its name. It rests while that one works.
 - `connection` (Id): Which kind of connection this is for, when there are several kinds.
 - `get` (object of Request, by name): What to ask, by the name the answer gets.
 - `then` (object of text, by name): What the function may ask afterwards, such as once for each server: nodes/{node}/status.
@@ -361,6 +392,38 @@ It is one of:
 - `method` (`POST`): Only for a question that has to be sent and changes nothing on the server. Whoever installs the plugin is told of it. Left out: GET.
 - `body` (object): With POST: sent as JSON. Fields in braces are filled in.
 - `form` (Form): With POST: sent as a form, in place of body.
+
+## LiveConnection
+
+A connection that stays open, so a change is seen at once. The app opens it, signs in and sends what is written here. plugin.js has a function with the same name, which can't send anything. It gets `messages`, all that came since the last call, and in its second argument `kept`: what it writes there it has again at the next call, 1 MB at most, and it is empty each time the connection was opened again.
+
+- `kind` (`websocket` or `events`, needed): A WebSocket, or server-sent events. An event is given as { event, id, data }.
+- `path` (text, needed): Where it is: a path under the address of the connection. Fields are filled in, and never a secret.
+- `connection` (Id): Which kind of connection this is for, when there are several kinds.
+- `after` (text): The ask that is done each time before it is opened. In `last` is only the answer of this one.
+- `keep` (number (1 to 604800)): Seconds until the last reading is too old to show, from when the connection was lost. 60 when left out. While it is open, no reading gets old.
+- `signIn` (LiveSignIn): For a server that is signed in to with a message. Only for a WebSocket. What `auth` of the connection says goes along anyway when it is opened.
+- `start` (list of object): What is sent when it is open and signed in, as JSON, with fields in braces and never a secret. Only for a WebSocket.
+- `as` (`json` or `text`): How a message is given to the function, and of an event its data. json when left out.
+- `only` (LiveMatch): Hand on only these messages. The others are thrown away at once, so a busy server costs little.
+- `refresh` (text): The ask that is done again when a message came, at most once a second. The function can then be left out.
+- `watches` (list of text): As in an ask. When there is a new name, the function is called with no messages.
+
+## LiveSignIn
+
+For a server that is signed in to with a message. Only for a WebSocket. What `auth` of the connection says goes along anyway when it is opened.
+
+- `when` (LiveMatch): The message of the server to wait for. Left out: right after opening.
+- `send` (object, needed): What is sent as JSON, with fields in braces: { "type": "auth", "token": "{token}" }. Only here may a secret be sent.
+- `done` (LiveMatch, needed): The message that says that it is signed in. Nothing that comes before it reaches the function.
+- `refused` (LiveMatch): The message that says no. It is then tried again after half an hour, and later each time up to a day.
+
+## LiveMatch
+
+Which message is meant: one that has this in a field.
+
+- `at` (text, needed): Where the field stands in the JSON of the message, such as type.
+- `is` (text, number or `true` or `false` or list of text, number or `true` or `false`, needed): What the field is, or one of these.
 
 ## Value
 
@@ -451,6 +514,7 @@ dev/answer.json: saved answers, so a plugin can be tried without its server. Nev
 - `fields` (object): What the user would have filled in. Never a real secret.
 - `answers` (object, needed): Each path that is asked, with its answer. null when it isn't there. A question that is sent can have its own name in place of its path, such as report.top: the ask, a dot, and the name under get.
 - `watched` (object of list of text, by name): What an ask with watches is told that pages show, by the name as it stands in watches.
+- `live` (object of list of object, list, text, number or `true` or `false`, by name): The messages of each connection under live, by its name. They are given to the function one after the other, as after signing in.
 
 ## Names and words
 

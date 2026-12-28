@@ -193,6 +193,7 @@ impl<'a> Runs<'a> {
                 .iter()
                 .map(|(name, all)| (name.clone(), all.iter().cloned().collect()))
                 .collect(),
+            ..Extras::default()
         };
         let mut script = self.script.take();
         let mut failed = None;

@@ -60,6 +60,7 @@ plugin.json: what a plugin asks for and which values it brings. Readable without
 | `hosts` | list of text | Other addresses its pictures and clips come from. | no |
 | `pictures` | list of text | Pictures and streams that need the sign-in: paths under the connection. The app fetches them. A * stands for one whole part of the path, such as Items/*/Images/Primary, and never for the first one, several, or anything after the ?. | no |
 | `asks` | object of [Ask](#ask), by name | What to ask, by name. | yes |
+| `live` | object of [LiveConnection](#liveconnection), by name | Connections that stay open, by name. No name can also be one of asks. | no |
 | `values` | object of [Value](values.md#value), by name | Every value, by name. A widget reads them as this. and the name. | yes |
 | `commands` | object of [PluginCommand](#plugincommand), by name | Every command, by name. | no |
 
@@ -272,6 +273,7 @@ What is asked together, and how often. plugin.js has a function with the same na
 | `every` | number (1 to 86400) | Seconds between. | yes |
 | `keep` | number (1 to 604800) | Seconds until the last reading is too old to show. Ten times every when left out. | no |
 | `after` | text | The ask that has to be done before this one, by its name. | no |
+| `whenDown` | text | The connection under `live` that this ask stands in for, by its name. It rests while that one works. | no |
 | `connection` | [Id](README.md#id) | Which kind of connection this is for, when there are several kinds. | no |
 | `get` | object of [Request](#request), by name | What to ask, by the name the answer gets. | no |
 | `then` | object of text, by name | What the function may ask afterwards, such as once for each server: nodes/{node}/status. | no |
@@ -296,6 +298,44 @@ It is one of:
 | `method` | `POST` | Only for a question that has to be sent and changes nothing on the server. Whoever installs the plugin is told of it. Left out: GET. | no |
 | `body` | object | With POST: sent as JSON. Fields in braces are filled in. | no |
 | `form` | [Form](#form) | With POST: sent as a form, in place of body. | no |
+
+## LiveConnection
+
+A connection that stays open, so a change is seen at once. The app opens it, signs in and sends what is written here. plugin.js has a function with the same name, which can't send anything. It gets `messages`, all that came since the last call, and in its second argument `kept`: what it writes there it has again at the next call, 1 MB at most, and it is empty each time the connection was opened again.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `kind` | `websocket` or `events` | A WebSocket, or server-sent events. An event is given as { event, id, data }. | yes |
+| `path` | text | Where it is: a path under the address of the connection. Fields are filled in, and never a secret. | yes |
+| `connection` | [Id](README.md#id) | Which kind of connection this is for, when there are several kinds. | no |
+| `after` | text | The ask that is done each time before it is opened. In `last` is only the answer of this one. | no |
+| `keep` | number (1 to 604800) | Seconds until the last reading is too old to show, from when the connection was lost. 60 when left out. While it is open, no reading gets old. | no |
+| `signIn` | [LiveSignIn](#livesignin) | For a server that is signed in to with a message. Only for a WebSocket. What `auth` of the connection says goes along anyway when it is opened. | no |
+| `start` | list of object | What is sent when it is open and signed in, as JSON, with fields in braces and never a secret. Only for a WebSocket. | no |
+| `as` | `json` or `text` | How a message is given to the function, and of an event its data. json when left out. | no |
+| `only` | [LiveMatch](#livematch) | Hand on only these messages. The others are thrown away at once, so a busy server costs little. | no |
+| `refresh` | text | The ask that is done again when a message came, at most once a second. The function can then be left out. | no |
+| `watches` | list of text | As in an ask. When there is a new name, the function is called with no messages. | no |
+
+## LiveSignIn
+
+For a server that is signed in to with a message. Only for a WebSocket. What `auth` of the connection says goes along anyway when it is opened.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `when` | [LiveMatch](#livematch) | The message of the server to wait for. Left out: right after opening. | no |
+| `send` | object | What is sent as JSON, with fields in braces: { "type": "auth", "token": "{token}" }. Only here may a secret be sent. | yes |
+| `done` | [LiveMatch](#livematch) | The message that says that it is signed in. Nothing that comes before it reaches the function. | yes |
+| `refused` | [LiveMatch](#livematch) | The message that says no. It is then tried again after half an hour, and later each time up to a day. | no |
+
+## LiveMatch
+
+Which message is meant: one that has this in a field.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `at` | text | Where the field stands in the JSON of the message, such as type. | yes |
+| `is` | text, number or `true` or `false` or list of text, number or `true` or `false` | What the field is, or one of these. | yes |
 
 ## PluginCommand
 
@@ -360,3 +400,4 @@ dev/answer.json: saved answers, so a plugin can be tried without its server. Nev
 | `fields` | object | What the user would have filled in. Never a real secret. | no |
 | `answers` | object | Each path that is asked, with its answer. null when it isn't there. A question that is sent can have its own name in place of its path, such as report.top: the ask, a dot, and the name under get. | yes |
 | `watched` | object of list of text, by name | What an ask with watches is told that pages show, by the name as it stands in watches. | no |
+| `live` | object of list of object, list, text, number or `true` or `false`, by name | The messages of each connection under live, by its name. They are given to the function one after the other, as after signing in. | no |
