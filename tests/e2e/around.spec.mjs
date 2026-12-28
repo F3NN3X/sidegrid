@@ -231,6 +231,8 @@ test("a page in another theme is never seen half dressed, and leaves nothing beh
     };
     await round();
     await round();
+    // One of the page before is told of as ended a moment later: it isn't part of what there is.
+    await expect.poll(() => page.workers().length).toBe(0);
     const before = await left();
     for (let i = 0; i < 25; i++) await round();
     // A worker that was ended is told of a moment later: only what stays was left behind.
