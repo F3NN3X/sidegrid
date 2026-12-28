@@ -2652,7 +2652,7 @@
           ],
           "gap": 12,
           "align": "center",
-          "if": { "any": [{ "value": "set.look", "not": "wave" }, { "value": "my.length", "not": "none" }] }
+          "if": { "any": [{ "value": "set.look", "not": "wave" }, { "value": "my.length", "not": "none" }, "media.length"] }
         },
         {
           "row": [
@@ -2866,7 +2866,7 @@
           ],
           "gap": 16,
           "grow": 1,
-          "if": { "all": [{ "value": "set.look", "is": "wave" }, { "value": "my.length", "is": "none" }] }
+          "if": { "all": [{ "value": "set.look", "is": "wave" }, { "value": "my.length", "is": "none" }, "!media.length"] }
         },
         {
           "bar": "media.position",
