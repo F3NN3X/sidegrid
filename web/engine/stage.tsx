@@ -18,6 +18,7 @@ import { Loads } from "./effects/loads";
 import { useEffects } from "./effects/use";
 import { Fitter } from "./fit/fit";
 import { keepsPace } from "./frames";
+import { useAway } from "./grid/away";
 import { comeIn } from "./grid/come";
 import { drawersOn, type Item, place, type Size } from "./grid/place";
 import { whyGone, whyNoScript } from "./missing";
@@ -29,7 +30,7 @@ import { Panels } from "./over/panels";
 import { Rail } from "./over/rail";
 import { useSwipe } from "./over/swipe";
 import { own as ownOf } from "./own";
-import { useParts, usePlaces } from "./parts";
+import { useKnown, useParts, usePlaces } from "./parts";
 import type { Dress, Shared } from "./scope";
 import { Scripts } from "./scripts/scripts";
 import { Dark } from "./seen";
@@ -117,6 +118,8 @@ interface Given {
   isDark?: boolean;
   /** Nobody can press anything now, such as on a display that dimmed: what is held is let go. */
   isShut?: boolean;
+  /** Cards that wait for something are only there while it is so, as on a display. Left out: all are, as where a screen is made. */
+  hides?: boolean;
   /** What lies over the page and takes a hold. The same object each time. */
   holds?: Holds;
 }
@@ -222,7 +225,7 @@ function next(pages: Page[], page: string | undefined, by: 1 | -1): Page | undef
   return at < 0 ? pages[0] : pages[at + by];
 }
 
-function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut = isDark, holds }: Given) {
+function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut = isDark, hides, holds }: Given) {
   const { host, root, size } = useRoot();
   const readers = useReaders(source);
   const painter = useRef<Painter>(undefined);
@@ -261,12 +264,14 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
   const gestures = display.gestures as GivenGestures | undefined;
 
   const whole = outfit?.whole;
+  const known = useKnown(drawn);
+  const away = useAway(hides ? shown : undefined, known, shared);
   const items = useMemo(() => {
     if (!screen || !shown || !size) return NOTHING;
     const cutsCorners = (surface: Pinned["surface"]) => whole !== undefined && !takes(whole, surface).corners;
-    return place(screen, shown, size, { display, widgets: own.widgets, open, cutsCorners });
-  }, [screen, shown, size, display, own.widgets, open, whole]);
-  const { cards, boxes, widgets, units, known, sent: now } = useParts(drawn, items);
+    return place(screen, shown, size, { display, widgets: own.widgets, open, cutsCorners, away });
+  }, [screen, shown, size, display, own.widgets, open, whole, away]);
+  const { cards, boxes, widgets, units, sent: now } = useParts(drawn, items);
   // Before any card is drawn with it.
   Object.assign(sent, now);
   const [tones, setTones] = useState<Tones>();

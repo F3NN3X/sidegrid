@@ -533,6 +533,8 @@ One building block of a widget. Its first word says which.
 - `table`: Table. Rows that line up.
 - `timeline`: Timeline. Things that last, on a time scale with a line for now.
 - `clock`: Clock. A clock face with hands.
+- `compass`: Compass. A compass.
+- `sunpath`: Sunpath. The path of the sun, and where it is now.
 - `image`: Image. A picture.
 - `video`: Video. A camera or a clip that a value of a plugin names: MP4, WebM, or a stream of pictures (MJPEG).
 - `art`: Art. The theme's picture of the weather.
@@ -1091,9 +1093,20 @@ It starts with the word `timeline`.
 - `upright` (`true` or `false`): The time goes down instead of to the right.
 - `where` (Condition): Only the items this holds for.
 - `as` (Element): What stands in each block.
+- `behind` (TimelineBehind): Another list with times, faint behind the blocks, such as a forecast.
 - `empty` (Template): What to say when there's nothing in it.
 
 It also takes everything in ElementCommon and ElementState.
+
+## TimelineBehind
+
+Another list with times, faint behind the blocks, such as a forecast.
+
+- `list` (ValueName, needed): A list.
+- `at` (Id, needed): The field with the time.
+- `line` (Id, needed): The field for the line, written at some times too.
+- `bars` (Id): The field for the bars, in per cent.
+- `if` (Condition): Only while this holds.
 
 ## Clock
 
@@ -1104,6 +1117,27 @@ It starts with the word `clock`.
 - `clock` (ValueName, needed): A time, such as now.
 - `showSeconds` (SwitchOrName): Shows a hand for the seconds.
 - `zone` (Template): Another time zone, such as Europe/Oslo. Empty: this PC's.
+
+It also takes everything in ElementCommon.
+
+## Compass
+
+A compass. Its arrow points where the wind blows.
+
+It starts with the word `compass`.
+
+- `compass` (ValueName, needed): Where it comes from, in degrees.
+
+It also takes everything in ElementCommon.
+
+## Sunpath
+
+The path of the sun, and where it is now.
+
+It starts with the word `sunpath`.
+
+- `sunpath` (list of ValueName, needed): Sunrise and sunset.
+- `stays` (ValueName): up or down, on days when it stays so.
 
 It also takes everything in ElementCommon.
 
@@ -1320,9 +1354,9 @@ The words: `%`, `°C`, `W`, `V`, `A`, `Hz`, `rpm`, `bpm`, `fps`, `B`, `iB`, `B/s
 
 ### ValueFormat
 
-How a value is written. Left out, the unit decides.
+How a value is written. Left out, the unit decides. Of a moment, y, mo and md are the whole years, months and days between it and now, and calendar the two largest of them.
 
-The words: `int`, `1`, `2`, `3`, `compact`, `signed`, `time`, `hours`, `days`, `ago`, `until`, `clock`, `seconds`, `short`, `day`, `daynumber`, `weekday`, `letter`, `date`, `month`, `d`, `h`, `m`, `s`.
+The words: `int`, `1`, `2`, `3`, `compact`, `signed`, `time`, `hours`, `days`, `ago`, `until`, `clock`, `seconds`, `short`, `day`, `daynumber`, `weekday`, `letter`, `date`, `month`, `calendar`, `y`, `mo`, `md`, `d`, `h`, `m`, `s`.
 
 ### ValueName
 

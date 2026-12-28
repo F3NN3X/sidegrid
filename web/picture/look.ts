@@ -221,6 +221,9 @@ function lookAtDrawings(card: Element): Problem[] {
     [".rings", GAUGE, "height"],
     [".clock", GAUGE, "width"],
     [".clock", GAUGE, "height"],
+    [".compass", GAUGE, "width"],
+    [".compass", GAUGE, "height"],
+    [".sunpath", GRAPH, "height"],
     [".timeline > .field", GRAPH, "height"],
   ];
   for (const [selector, size, side] of least)

@@ -33,6 +33,7 @@ import styles from "./panel.module.css";
 import { Shape } from "./shape.tsx";
 import { Parts, Values } from "./shown.tsx";
 import { Touch } from "./touch.tsx";
+import { When } from "./when.tsx";
 
 /** Changes the card, wherever it is by then. Undefined: there is nothing left to change. `how.as` is what of it is typed or dragged. */
 export type SetCard = (change: (card: Card) => Card | undefined, how?: How) => Made;
@@ -164,6 +165,7 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
         </Group>
         <Opens {...common} />
         <Touch {...common} />
+        {!edit.isLayer && <When card={card} setCard={setCard} />}
         <Dress {...common} />
         <Shape {...common} box={box} />
         <BehindCard {...common} />

@@ -66,6 +66,36 @@ function part(seconds: number, which: string): string {
   if (which === "h") return two(Math.floor((seconds % DAY) / 3600));
   return two(Math.floor(which === "m" ? (seconds % 3600) / 60 : seconds % 60));
 }
+/**
+ * How far two moments are apart by the calendar: whole years, whole months after those, and whole days after those. A month from the 31st
+ * is the last day of a shorter one. By the clock on the wall: the day the clock is changed is a day like any other.
+ */
+function apart(a: number, b: number): [years: number, months: number, days: number] {
+  const [from, to] = [Math.min(a, b), Math.max(a, b)].map((at) => {
+    const on = new Date(at);
+    return Date.UTC(on.getFullYear(), on.getMonth(), on.getDate(), on.getHours(), on.getMinutes(), on.getSeconds());
+  });
+  const [first, last] = [new Date(from), new Date(to)];
+  const after = (months: number) => {
+    const day = new Date(from);
+    day.setUTCDate(1);
+    day.setUTCMonth(day.getUTCMonth() + months);
+    const longest = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth() + 1, 0)).getUTCDate();
+    return day.setUTCDate(Math.min(first.getUTCDate(), longest));
+  };
+  let months = (last.getUTCFullYear() - first.getUTCFullYear()) * 12 + last.getUTCMonth() - first.getUTCMonth();
+  if (after(months) > to) months--;
+  return [Math.floor(months / 12), months % 12, Math.floor((to - after(months)) / (DAY * 1000))];
+}
+const APART = ["y", "mo", "md"];
+
+/** How far they are apart in the two largest parts of the calendar: 2y 3mo, 3mo 12d. Less than a month is as any length of time. */
+function calendar(a: number, b: number): string {
+  const [years, months, days] = apart(a, b);
+  if (years) return `${years}y ${months}mo`;
+  return months ? `${months}mo ${days}d` : duration(Math.abs(a - b) / 1000);
+}
+
 const isPart = (format?: string) => format === "d" || format === "h" || format === "m" || format === "s";
 
 const dates = new Map<string, Intl.DateTimeFormat>();
@@ -98,6 +128,8 @@ function time(at: number, format: ValueFormat | undefined, units: Units, now: nu
   // Further from 1970 than a date can be.
   if (Number.isNaN(new Date(at).getTime())) return UNKNOWN;
   if (isPart(format)) return part(Math.abs(at - now) / 1000, format as string);
+  if (format && APART.includes(format)) return String(apart(now, at)[APART.indexOf(format)]);
+  if (format === "calendar") return calendar(now, at);
   if (format === "ago") return duration((now - at) / 1000);
   if (format === "until") return duration((at - now) / 1000);
   // Of a zone that nobody knows there is no date either.

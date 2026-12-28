@@ -4,6 +4,7 @@ import { own } from "../own";
 import { isDown, type Spot, spotsOf } from "./rail";
 import { flush, type Shape, shapeOf } from "./shaped";
 import { isBare } from "./together";
+import { without } from "./without";
 
 export interface Box {
   left: number;
@@ -37,6 +38,8 @@ export interface Around {
   open?: Edge;
   /** Whether the theme draws the corners of such a surface itself. */
   cutsCorners?: (surface: Pinned["surface"]) => boolean;
+  /** The page's own cards that aren't shown now, by their ids. */
+  away?: ReadonlySet<string>;
 }
 
 /** What a grid has between its cells and round them when it doesn't say. */
@@ -175,7 +178,7 @@ export function place(
   screen: Screen,
   page: Page,
   size: Size,
-  { display, widgets = {}, open, cutsCorners }: Around = {},
+  { display, widgets = {}, open, cutsCorners, away }: Around = {},
 ): Item[] {
   let all = area(screen, size);
   const px = scaleOn(screen, all);
@@ -229,9 +232,10 @@ export function place(
   const cells = grid(screen, free, px);
   const space = (screen.grid.pad ?? GAP) * px;
   const placed = shown.flatMap((card) => (card.at ? put(card, cells(card.at), free, space) : []));
-  const cards = page.cards
-    .filter((card) => !card.off)
-    .map((card) => ({ card, ...shaped(card, cells(card.at), free, space), floats: false, isPinned: false }));
+  const cards = without(
+    page.cards.filter((card) => !card.off),
+    away,
+  ).map((card) => ({ card, ...shaped(card, cells(card.at), free, space), floats: false, isPinned: false }));
   return [...cards, ...placed, ...edges];
 }
 

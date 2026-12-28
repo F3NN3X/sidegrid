@@ -48,6 +48,12 @@ fn a_card_uses_what_it_was_given_and_not_what_it_could_be() {
         (vec!["calendar.next", "calendar.next.at"], true)
     );
 
+    // Without the value that a card waits for, its display could never show it.
+    let mut waits = card("sidegrid/clock", json!({}));
+    waits["when"] = json!({ "value": "game.running", "is": true });
+    let waits = of(json!([waits]), json!({}));
+    assert!(values(&waits).contains(&"game.running"));
+
     // One of a list by its key is read from the list, and the end of a scale that is a value comes with it.
     let row = of(
         json!([card(

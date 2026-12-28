@@ -31,7 +31,7 @@ interface Held {
 /** An ornament that takes less of a card than this is a small thing, and not something the content stands on. */
 const SMALL = 0.12;
 /** What a card shows. Of a text only its letters count. */
-const CONTENT = `.value:not(.room), .bar, .symbol, .gauge, .rings, .blocks, .clock, .plot, .axis > span, .times > span, .meter, .spectrum, .heat, .art,
+const CONTENT = `.value:not(.room), .bar, .symbol, .gauge, .rings, .blocks, .clock, .compass, .sunpath, .plot, .axis > span, .times > span, .meter, .spectrum, .heat, .art,
   .picture, .line, .share, .toggle, .fader, .hours > span, [data-part=button], [data-part=tile], [data-part=block], [data-part=icon]`;
 
 /** The most nodes there are in the drawings on the boxes of a page, all together: each box has copies of its own. */

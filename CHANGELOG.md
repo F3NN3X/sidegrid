@@ -1,5 +1,15 @@
 # What's new in Sidegrid
 
+## Next
+
+- A widget can be shown only while something is true, such as a frame rate while a game runs. Open **Show only when** in its settings. Its place stays empty, or the widgets beside it fill it.
+- Countdown can show years and months. Turn on **Years and months**.
+- Day planner can show the weather behind your events: turn on **Weather behind events**.
+- Weather has two new views: **Wind**, with a compass, and **Sun**, with the path of the sun.
+- **Spacing** in the page settings sets the space between widgets and around the page at once: compact, standard, spacious, or to the edge of the screen.
+- A display in a browser can go full screen on the first tap, and keep its device awake where the browser allows it. At an `http://` address, as on a tablet in your network, browsers don't: turn off the tablet's screen timeout instead.
+- Widget authors can use the elements `compass` and `sunpath`, `behind` in a `timeline`, and the formats `calendar`, `y`, `mo` and `md` for a moment. A card in a screen can have `when` and `closes`.
+
 ## 2026.1228.4-beta.1, 28 December 2026
 
 - Clearer wording throughout Sidegrid: Studio, Settings, Help, widgets, messages and the installer. Updates now say **Check now** and **Download and install**.

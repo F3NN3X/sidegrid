@@ -75,6 +75,13 @@
     { "value": "2026-03-07T14:35:09", "way": { "type": "time", "format": "short" }, "is": "7 Mar" },
     { "value": "2026-03-04T16:35:09", "way": { "type": "time", "format": "short" }, "is": "16:35" },
     { "value": 1e18, "way": { "type": "time", "format": "day" }, "is": "–" },
+    { "value": "2027-05-04T14:05:09", "way": { "type": "time", "format": "calendar" }, "is": "1y 2mo" },
+    { "value": "2027-05-04T14:05:08", "way": { "type": "time", "format": "calendar" }, "is": "1y 1mo" },
+    { "value": "2025-11-20T14:05:09", "way": { "type": "time", "format": "calendar" }, "is": "3mo 12d" },
+    { "value": "2026-03-20T16:05:09", "way": { "type": "time", "format": "calendar" }, "is": "16d" },
+    { "value": "2028-02-29T14:05:09", "way": { "type": "time", "format": "y" }, "is": "1" },
+    { "value": "2028-02-29T14:05:09", "way": { "type": "time", "format": "mo" }, "is": "11" },
+    { "value": "2028-02-29T14:05:09", "way": { "type": "time", "format": "md" }, "is": "25" },
     { "value": "2026-03-04T14:35:09", "way": { "type": "time", "format": "weekday" }, "is": "Wednesday" },
     { "value": "2026-03-04T14:35:09", "way": { "type": "time", "format": "month" }, "is": "March 2026" },
     {

@@ -686,6 +686,13 @@
       },
       {
         "timeline": "lab.items",
+        "behind": {
+          "list": "weather.hours",
+          "at": "time",
+          "line": "temp",
+          "bars": "chance",
+          "if": "set.big"
+        },
         "at": "since",
         "to": "until",
         "lane": "lane",
@@ -813,6 +820,16 @@
           { "at": 30 }
         ],
         "as": { "bar": "item.temp", "upright": true, "max": 100 }
+      },
+      {
+        "compass": "cpu.load"
+      },
+      {
+        "sunpath": [
+          "weather.sunrise",
+          "weather.sunset"
+        ],
+        "stays": "weather.sun"
       }
     ],
     "box": "tile",

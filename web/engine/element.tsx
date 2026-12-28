@@ -8,6 +8,7 @@ import { Col, Row } from "./elements/box/box";
 import { ButtonElement } from "./elements/button/button";
 import { ChartElement } from "./elements/chart/chart";
 import { ClockElement } from "./elements/clock/clock";
+import { CompassElement } from "./elements/compass/compass";
 import { DividerElement } from "./elements/divider/divider";
 import { DrawElement } from "./elements/draw/draw";
 import { FaderElement } from "./elements/fader/fader";
@@ -25,6 +26,7 @@ import { RingsElement } from "./elements/rings/rings";
 import { ShareElement } from "./elements/share/share";
 import { SpectrumElement } from "./elements/spectrum/spectrum";
 import { StatElement } from "./elements/stat/stat";
+import { SunpathElement } from "./elements/sunpath/sunpath";
 import { SwatchElement } from "./elements/swatch/swatch";
 import { SymbolElement } from "./elements/symbol/symbol";
 import { TextElement } from "./elements/text/text";
@@ -69,6 +71,8 @@ const KINDS: Record<string, Kind> = {
   blocks: BlocksElement,
   chart: ChartElement,
   clock: ClockElement,
+  compass: CompassElement,
+  sunpath: SunpathElement,
   rings: RingsElement,
   timeline: TimelineElement,
   toggle: ToggleElement,

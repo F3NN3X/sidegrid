@@ -27,9 +27,10 @@ fn elements() -> &'static [String] {
     })
 }
 /// Elements whose first word is the name of a value.
-const NAMED: [&str; 20] = [
+const NAMED: [&str; 21] = [
     "number", "stat", "lamp", "gauge", "bar", "meter", "spectrum", "chart", "heat", "share",
-    "swatch", "repeat", "table", "timeline", "clock", "image", "video", "art", "fader", "toggle",
+    "swatch", "repeat", "table", "timeline", "clock", "compass", "image", "video", "art", "fader",
+    "toggle",
 ];
 pub(super) const LISTS: [&str; 6] = ["repeat", "table", "timeline", "chart", "heat", "share"];
 const TIMES: [Kind; 1] = [Kind::Time];
@@ -278,6 +279,12 @@ impl Check<'_> {
                     kind,
                     at,
                 );
+            }
+            "compass" => wants(&NUMBERS, "shows degrees", self),
+            "sunpath" => {
+                self.sun(kind, object, at);
+                let words = [Kind::Text, Kind::Word];
+                self.of_kind(object, "stays", &words, "is up or down", kind, at);
             }
             "clock" => {
                 wants(&TIMES, "shows a time", self);
@@ -733,6 +740,7 @@ impl Check<'_> {
                 field(self, "at", Some(&TIMES));
                 field(self, "to", Some(&TIMES));
                 field(self, "lane", None);
+                self.behind(object, at);
                 let ends = object.get("span").and_then(Value::as_array);
                 for (i, end) in ends.into_iter().flatten().enumerate() {
                     if let Some(name) = end.as_str() {
@@ -1022,6 +1030,48 @@ impl Check<'_> {
         }
     }
 
+    /// Sunrise and sunset.
+    fn sun(&mut self, key: &str, object: &Object, at: &str) {
+        let both = object.get(key).and_then(Value::as_array);
+        for (i, name) in both.into_iter().flatten().enumerate() {
+            let here = format!("{}[{i}]", join(at, key));
+            if let Some(name) = name.as_str()
+                && let Some(info) = self.name(name, &here)
+            {
+                self.require(&info, &TIMES, "is a time", "sun", name, &here);
+            }
+        }
+    }
+
+    /// Another list with times, behind the blocks of a timeline.
+    fn behind(&mut self, object: &Object, at: &str) {
+        let Some(behind) = object.get("behind").and_then(Value::as_object) else {
+            return;
+        };
+        let here = join(at, "behind");
+        if let Some(condition) = behind.get("if") {
+            self.condition(condition, &join(&here, "if"));
+        }
+        let Some(name) = behind.get("list").and_then(Value::as_str) else {
+            return;
+        };
+        let own = join(&here, "list");
+        if let Some(list) = self.name(name, &own)
+            && self.require(
+                &list,
+                &[Kind::List],
+                "goes over a list",
+                "timeline",
+                name,
+                &own,
+            )
+        {
+            for (key, wanted) in [("at", &TIMES), ("line", &NUMBERS), ("bars", &NUMBERS)] {
+                self.field(&list, behind, key, Some(wanted), "timeline", &here);
+            }
+        }
+    }
+
     /// A sky that follows the weather.
     pub(super) fn sky(&mut self, sky: &Value, at: &str) {
         let Some(object) = sky.as_object() else {
@@ -1037,19 +1087,7 @@ impl Check<'_> {
             at,
         );
         self.of_kind(object, "stays", &words, "is up or down", "sky", at);
-        for (i, name) in object
-            .get("sun")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(Value::as_str)
-            .enumerate()
-        {
-            let here = format!("{}[{i}]", join(at, "sun"));
-            if let Some(info) = self.name(name, &here) {
-                self.require(&info, &[Kind::Time], "is a time", "sky", name, &here);
-            }
-        }
+        self.sun("sun", object, at);
         for key in ["wind", "from", "strength", "speed"] {
             if let Some(name) = object.get(key).and_then(Value::as_str) {
                 self.number_name(name, &join(at, key));

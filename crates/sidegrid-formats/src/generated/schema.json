@@ -1569,6 +1569,14 @@
           "type": "boolean",
           "description": "false: no effects on this card."
         },
+        "when": {
+          "$ref": "#/$defs/Condition",
+          "description": "Only shown on a display while this holds. It goes a few seconds after it holds no more. Left out: always. The studio always shows it."
+        },
+        "closes": {
+          "type": "boolean",
+          "description": "With when: while it isn't shown, the cards beside it take its place, where they are together as long as it is. Left out: its place stays empty."
+        },
         "off": {
           "type": "boolean",
           "description": "Not shown, but kept."
@@ -2361,6 +2369,46 @@
         }
       ]
     },
+    "Compass": {
+      "title": "Compass",
+      "description": "A compass. Its arrow points where the wind blows.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "compass": {
+          "$ref": "#/$defs/ValueName",
+          "description": "Where it comes from, in degrees."
+        }
+      },
+      "required": [
+        "compass"
+      ],
+      "additionalProperties": false
+    },
     "Condition": {
       "title": "Condition",
       "description": "Something that is true or not. A name alone: there is one, and it isn't empty, off or 0. With ! in front: the opposite.",
@@ -2800,6 +2848,14 @@
           "type": "boolean",
           "description": "Moves the picture a little now and then, for panels that burn in. Left out: false."
         },
+        "awake": {
+          "type": "boolean",
+          "description": "With page: asks the browser to keep the device's screen on while the page is seen. A browser does so only at an https address, or on this PC. Left out: false."
+        },
+        "full": {
+          "type": "boolean",
+          "description": "With page: the first tap after it was loaded has it fill the device's screen, where the browser can. Left out: false."
+        },
         "refresh": {
           "type": "boolean",
           "description": "Loads again every night. Left out: true."
@@ -3104,6 +3160,12 @@
         },
         {
           "$ref": "#/$defs/Clock"
+        },
+        {
+          "$ref": "#/$defs/Compass"
+        },
+        {
+          "$ref": "#/$defs/Sunpath"
         },
         {
           "$ref": "#/$defs/Image"
@@ -9661,6 +9723,55 @@
       "additionalProperties": false,
       "minProperties": 1
     },
+    "Sunpath": {
+      "title": "Sunpath",
+      "description": "The path of the sun, and where it is now.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "sunpath": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ValueName"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "Sunrise and sunset."
+        },
+        "stays": {
+          "$ref": "#/$defs/ValueName",
+          "description": "up or down, on days when it stays so."
+        }
+      },
+      "required": [
+        "sunpath"
+      ],
+      "additionalProperties": false
+    },
     "Swatch": {
       "title": "Swatch",
       "description": "A dot in the colour share uses for an item, or in a colour from the data.",
@@ -11298,6 +11409,39 @@
           "$ref": "#/$defs/Element",
           "description": "What stands in each block."
         },
+        "behind": {
+          "type": "object",
+          "title": "TimelineBehind",
+          "description": "Another list with times, faint behind the blocks, such as a forecast.",
+          "properties": {
+            "list": {
+              "$ref": "#/$defs/ValueName",
+              "description": "A list."
+            },
+            "at": {
+              "$ref": "#/$defs/Id",
+              "description": "The field with the time."
+            },
+            "line": {
+              "$ref": "#/$defs/Id",
+              "description": "The field for the line, written at some times too."
+            },
+            "bars": {
+              "$ref": "#/$defs/Id",
+              "description": "The field for the bars, in per cent."
+            },
+            "if": {
+              "$ref": "#/$defs/Condition",
+              "description": "Only while this holds."
+            }
+          },
+          "required": [
+            "list",
+            "at",
+            "line"
+          ],
+          "additionalProperties": false
+        },
         "empty": {
           "$ref": "#/$defs/Template",
           "description": "What to say when there's nothing in it."
@@ -11876,7 +12020,7 @@
     },
     "ValueFormat": {
       "title": "ValueFormat",
-      "description": "How a value is written. Left out, the unit decides.",
+      "description": "How a value is written. Left out, the unit decides. Of a moment, y, mo and md are the whole years, months and days between it and now, and calendar the two largest of them.",
       "type": "string",
       "enum": [
         "int",
@@ -11899,6 +12043,10 @@
         "letter",
         "date",
         "month",
+        "calendar",
+        "y",
+        "mo",
+        "md",
         "d",
         "h",
         "m",

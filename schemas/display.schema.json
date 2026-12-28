@@ -149,6 +149,14 @@
       "type": "boolean",
       "description": "Moves the picture a little now and then, for panels that burn in. Left out: false."
     },
+    "awake": {
+      "type": "boolean",
+      "description": "With page: asks the browser to keep the device's screen on while the page is seen. A browser does so only at an https address, or on this PC. Left out: false."
+    },
+    "full": {
+      "type": "boolean",
+      "description": "With page: the first tap after it was loaded has it fill the device's screen, where the browser can. Left out: false."
+    },
     "refresh": {
       "type": "boolean",
       "description": "Loads again every night. Left out: true."

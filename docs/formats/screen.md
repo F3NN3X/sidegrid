@@ -158,9 +158,9 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/chat-feed` | Chat: Recent stream chat with author names and highlighted mentions. | 220 x 160 | `source`, `highlight`, `limit`, `colors`, `foot` |
 | `sidegrid/clock` | Clock: Local time and date or another time zone, in digital and analogue styles. | 160 x 100 | `face`, `show-seconds`, `blink`, `zone` |
 | `sidegrid/cores` | Cores: CPU load, speed, power or voltage per core, as a heatmap or numbers. | 180 x 90 | `device`, `metric`, `values`, `ramp`, `summary` |
-| `sidegrid/countdown` | Countdown: Count down to a date or show time since it passed. | 220 x 120 | `name`, `at`, `view`, `after`, `show-seconds` |
+| `sidegrid/countdown` | Countdown: Count down to a date or show time since it passed. | 220 x 120 | `name`, `at`, `view`, `calendar`, `after`, `show-seconds` |
 | `sidegrid/cpu` | CPU: CPU load, temperature, power and speed with per-core readings. | 220 x 130 | `device`, `cores`, `metric`, `ramp`, `warm`, `hot` |
-| `sidegrid/day` | Day planner: Appointments on a timeline with a current-time marker or a departure board. | 240 x 200 | `view`, `hours`, `way` |
+| `sidegrid/day` | Day planner: Appointments on a timeline with a current-time marker or a departure board. | 240 x 200 | `view`, `hours`, `way`, `weather` |
 | `sidegrid/deck` | Stream Deck: Use your Stream Deck keys and switch deck pages from this screen. | 340 x 230 | `deck`, `titles`, `pages`, `swipe`, `frame`, `space`, `corners`, `gloss`, `press` |
 | `sidegrid/drive-health` | Drive health: Remaining drive life, temperature, power-on hours and data written. | 220 x 130 | `view`, `drive`, `more` |
 | `sidegrid/drive-speed` | Drive speed: Current read and write speeds for all drives combined, each drive or a single drive. | 180 x 100 | `drive` |
@@ -384,6 +384,8 @@ A widget on a page: where it lies, and what was chosen for it.
 | `hold` | [Actions](conditions-and-actions.md#actions) | What holding a finger on it does. | no |
 | `swipe` | [Swipe](widget.md#swipe) | What a swipe across it does, instead of turning the display's page. | no |
 | `effects` | `true` or `false` | false: no effects on this card. | no |
+| `when` | [Condition](conditions-and-actions.md#condition) | Only shown on a display while this holds. It goes a few seconds after it holds no more. Left out: always. The studio always shows it. | no |
+| `closes` | `true` or `false` | With when: while it isn't shown, the cards beside it take its place, where they are together as long as it is. Left out: its place stays empty. | no |
 | `off` | `true` or `false` | Not shown, but kept. | no |
 | `locked` | `true` or `false` | Can't be moved in the studio by accident. | no |
 
