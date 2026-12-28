@@ -18,7 +18,7 @@
     "above": 0
   },
   "idle": "No heart rate yet",
-  "hint": "Start Rust Panel and add its Heart rate plugin",
+  "hint": "Put on the strap or watch. Needs Rust Panel and its Heart rate plugin",
   "settings": [
     {
       "type": "switch",

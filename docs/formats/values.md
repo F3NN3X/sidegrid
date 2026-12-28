@@ -339,15 +339,15 @@ The game being played: frame rate, frame times and what holds it back.
 
 ### Heart rate
 
-The heart rate from a Bluetooth strap or watch, from Rust Panel's Heart rate plugin. Sidegrid keeps no history of it.
+Heart rate from a Bluetooth strap or watch, through Rust Panel's Heart rate plugin. Sidegrid keeps no history of it.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
 | `heart.rate` | Heart rate | number, bpm |
-| `heart.lowest` | Heart rate since it connected, lowest | number, bpm |
-| `heart.average` | Heart rate since it connected, average | number, bpm |
-| `heart.highest` | Heart rate since it connected, highest | number, bpm |
-| `heart.connected` | The strap or watch is connected | bool |
+| `heart.lowest` | Lowest heart rate since connecting | number, bpm |
+| `heart.average` | Average heart rate since connecting | number, bpm |
+| `heart.highest` | Highest heart rate since connecting | number, bpm |
+| `heart.connected` | Heart rate device connected | bool |
 
 ### Music
 

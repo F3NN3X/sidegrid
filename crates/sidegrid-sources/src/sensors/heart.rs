@@ -13,6 +13,12 @@ const NUMBERS: [(&str, &str); 4] = [
     ("max", "heart.highest"),
 ];
 
+/// Whether it is one of the rates. They are private, so they aren't among the other readings, which anybody may read who may read values.
+pub fn is_rate(key: &str) -> bool {
+    let entry = key.strip_prefix(PLUGIN);
+    NUMBERS.iter().any(|(rate, _)| entry == Some(*rate))
+}
+
 /// Every value, also those that aren't known now. No heart that is measured beats 0 times a minute.
 pub fn readings(sensors: &[Sensor]) -> Vec<Reading> {
     let find = |entry: &str| {

@@ -1,31 +1,35 @@
 {
   "format": 1,
   "title": "Heart rate",
-  "about": "The heart rate from a Bluetooth strap or watch, from Rust Panel's Heart rate plugin. Sidegrid keeps no history of it.",
+  "about": "Heart rate from a Bluetooth strap or watch, through Rust Panel's Heart rate plugin. Sidegrid keeps no history of it.",
   "keep": 12,
   "values": {
     "heart.rate": {
       "label": "Heart rate",
       "icon": "heart",
-      "unit": "bpm"
+      "unit": "bpm",
+      "private": true
     },
     "heart.lowest": {
-      "label": "Heart rate since it connected, lowest",
+      "label": "Lowest heart rate since connecting",
       "icon": "heart",
-      "unit": "bpm"
+      "unit": "bpm",
+      "private": true
     },
     "heart.average": {
-      "label": "Heart rate since it connected, average",
+      "label": "Average heart rate since connecting",
       "icon": "heart",
-      "unit": "bpm"
+      "unit": "bpm",
+      "private": true
     },
     "heart.highest": {
-      "label": "Heart rate since it connected, highest",
+      "label": "Highest heart rate since connecting",
       "icon": "heart",
-      "unit": "bpm"
+      "unit": "bpm",
+      "private": true
     },
     "heart.connected": {
-      "label": "The strap or watch is connected",
+      "label": "Heart rate device connected",
       "icon": "heart",
       "type": "bool"
     }
