@@ -27,8 +27,8 @@ export function TwiceNote({ twice: { window, page }, onClose, onMeant }: Props) 
     <Note>
       <p>
         “{window.monitor}” shows Sidegrid twice: “{window.title}” in a window of its own, and “{page.title}” in Rust
-        Panel. One lies over the other, and what is hidden costs power for nothing. A touch that Sidegrid reads over USB
-        gets to only one of them, and that can be the hidden one.
+        Panel. One covers the other, and the hidden one still uses power. A touch that Sidegrid reads over USB reaches
+        only one of them, which may be the hidden one.
       </p>
       <p>
         To keep Rust Panel, close the window here. To keep the window, open the settings of Rust Panel, choose the panel

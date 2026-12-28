@@ -146,7 +146,7 @@ Two- and three-finger gestures can run actions on a display, on any page and any
 
 Each can do what a card tap can: open a page or screen, run an action, start a program or open more buttons. Two-finger swipes left or right always change the page. Gestures left empty do nothing.
 
-- Put your fingers down together and swipe quickly. What is under them isn't pressed. On a scrolling list, they scroll it instead. Two on a slider move that.
+- Put your fingers down together and swipe quickly. Gestures don't press what is under your fingers. On a scrolling list, they scroll it, and on a slider two fingers move it.
 - Actions that need a hold or double-tap ask first: a button for it appears on the display.
 - Nothing happens on a dark display, while touch is set up, while the display shows its name, or while keys or a question are open on it.
 - To press a key of a Stream Deck this way, [**Press Stream Deck keys**](#touch-permissions) has to be on for the display.

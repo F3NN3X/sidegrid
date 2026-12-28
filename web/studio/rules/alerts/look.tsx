@@ -149,7 +149,7 @@ export function LookFields({ alert, look: own = {}, usual, onChange }: Props) {
       <Line isTall label="Background page" onReset={reset("behind")}>
         <Segments options={BEHIND} value={look.behind} onValue={(next) => set("behind", next)} />
       </Line>
-      <Line label="Duration (seconds)" hint="0: until somebody has seen it." onReset={reset("seconds")}>
+      <Line label="Duration (seconds)" hint="0: until it has been seen." onReset={reset("seconds")}>
         <NumberField
           value={look.seconds}
           min={0}

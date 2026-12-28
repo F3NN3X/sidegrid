@@ -45,7 +45,7 @@ function whyOf({ is, why, findings, checked }: ReturnType<Doc<Screen>["state"]>)
   const wrong = is === "refused" && findings.find(({ level }) => level === "error");
   if (!wrong) return why ?? "Couldn't save. Try again.";
   const place = checked && placeOf(wrong.at, checked).words;
-  return `There is a mistake in it${place ? ` (${place})` : ""}, and it can't be saved before that is put right in Edit: ${sentence(wrong.problem)}`;
+  return `There is a mistake in it${place ? ` (${place})` : ""}, so fix it in Edit before saving: ${sentence(wrong.problem)}`;
 }
 
 /** Saves these now, and gives those that couldn't be. */
@@ -116,7 +116,7 @@ export function Others({ theming: { id: own, around, choice, title }, onPut, onC
         <p>No other screens yet.</p>
       ) : (
         <>
-          <p>{`These get ${title} with the palette and the options it has here. A background of their own stays.`}</p>
+          <p>{`These get ${title} with the palette and the options it has here. Their own backgrounds are kept.`}</p>
           <div className={styles.list}>
             {others.map(({ id, doc }) => {
               const isOn = isSame(choiceOf(doc.theme), choice);

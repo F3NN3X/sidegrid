@@ -337,8 +337,8 @@ export function SetUp({ own, file, touchscreens, free: others, from, onGiveBack,
       {step === "circles" && touchscreen?.ready && now.before === undefined && (
         <Note>
           <span>
-            “{nameOf(touchscreen)}” (USB ID {idOf(touchscreen)}) has the driver for Sidegrid. Windows hears no touch on
-            it.
+            “{nameOf(touchscreen)}” (USB ID {idOf(touchscreen)}) has the driver for Sidegrid. Windows doesn't receive
+            touches from it.
           </span>
           <Button onClick={() => giveBack(touchscreen)}>Restore Windows driver</Button>
         </Note>

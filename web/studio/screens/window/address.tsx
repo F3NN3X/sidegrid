@@ -91,7 +91,7 @@ export function InProgram({ file, own, isPaired, onClose, onMade }: Props) {
             replacement invalidates the old address.
           </Note>
           <ol className={styles.steps}>
-            <li>In the settings of Rust Panel, press Add panel.</li>
+            <li>In Rust Panel settings, select Add panel.</li>
             <li>Paste the address.</li>
             <li>Turn on Interactive to enable touch.</li>
           </ol>

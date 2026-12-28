@@ -123,7 +123,7 @@ function Opened({ id, asked, screens }: { id: string; asked: string | undefined;
           <p className={styles.last}>
             {page && count(page.id) === 0
               ? "No rules open this page. You can still open it manually."
-              : "When none is true any more, a display goes back to the page it was on. After a touch the rules wait, 5 minutes if you set nothing else for the display."}
+              : "When no rule applies, a display returns to its previous page. After a touch, rules pause for 5 minutes unless the display has another setting."}
           </p>
         </div>
       </Layout>

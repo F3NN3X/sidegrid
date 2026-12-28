@@ -114,8 +114,8 @@ function OnWhich({ own, all, isAsked }: { own: Display; all: readonly Display[];
       <span>A window on {own.monitor}.</span>
       {isAway && !isAsked && (
         <Note>
-          This monitor isn't on, so there is no window. It comes back with the monitor. On another socket Windows takes
-          it for another one: choose it again then.
+          This monitor isn't on, so there is no window. It comes back with the monitor. If you connect it to another
+          port, Windows treats it as a new monitor, so choose it again.
         </Note>
       )}
       {holder && holder.id !== own.id && <Note>There is no window now: “{holder.title}” is shown there.</Note>}

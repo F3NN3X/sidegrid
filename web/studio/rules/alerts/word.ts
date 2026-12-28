@@ -74,7 +74,7 @@ export function pastOf(
   if (without.length > 0) {
     const [one] = without;
     const what = without.length > 1 ? "Some of its values have" : `“${nameOf(one as string)}” has`;
-    return `${what} no history, so nobody can say how often it would have warned you. It warns you all the same.`;
+    return `${what} no history, so Sidegrid can't tell how often you would have been warned. The alert still works.`;
   }
   if (times === undefined) return "Can't estimate alert frequency.";
   // Nothing was read of it at all in that time.

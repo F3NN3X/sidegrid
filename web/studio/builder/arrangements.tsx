@@ -238,7 +238,7 @@ function NewArrangement(props: { work: Work; from: string; onMade: (id: string) 
         </>
       }
     >
-      <p>{`It begins as a copy of “${calledOf(from)}”. What you change in it then changes only there.`}</p>
+      <p>{`It begins as a copy of “${calledOf(from)}”. Changes you make to it affect only this copy.`}</p>
       <Field label="Name">
         <Text value={title} maxLength={LONGEST - 20} onChange={({ target }) => setTitle(target.value)} />
       </Field>

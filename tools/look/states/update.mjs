@@ -39,7 +39,7 @@ const studio = (name, more, act) => ({
   at: "screens",
   isInApp: true,
   says: says(more),
-  until: (p) => p.getByRole("status", { name: /update/ }),
+  until: (p) => p.getByRole("status", { name: /update/i }),
   act,
 });
 

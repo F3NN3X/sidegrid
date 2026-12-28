@@ -214,5 +214,5 @@ export function whyNot(edit: Editing, item: Pinned): string | undefined {
   const [first] = inWayOf(edit.screen, item);
   if (!first) return undefined;
   if ("item" in first) return `${titleOf(first.item as unknown as Card, edit)} is pinned there`;
-  return `${titleOf(first.card, edit)} on ${first.page.title} lies there`;
+  return `${titleOf(first.card, edit)} on ${first.page.title} is there`;
 }

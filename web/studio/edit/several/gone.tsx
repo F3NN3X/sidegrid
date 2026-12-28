@@ -25,7 +25,7 @@ export function Gone({ edit, widget }: { edit: Editing; widget: string }) {
           ? `The widget ${widget} is from the package ${needs.id}, which isn't installed.`
           : (whyGone(widget, edit.drawn.own) ?? `The widget ${widget} can't be read now.`)}
       </p>
-      <p>The card keeps its place and all that was chosen for it, and is as before when the widget is back.</p>
+      <p>The card keeps its position and settings, and works again when the widget is back.</p>
       {needs && !isEditor && (
         <Button onClick={() => toPackage(needs)}>
           {needs.isMissing ? "Install in Marketplace" : "View in Marketplace"}

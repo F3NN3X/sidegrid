@@ -15,11 +15,11 @@ For a picture or a video, choose where it is from:
 - **Your values**: a picture that changes by itself, such as the cover of the song that plays.
 - **Address**: a picture on the internet. It is saved on your PC first.
 
-**Lies** says whether it fills the page or is shown whole. Select the point of the small picture that has to stay in view. **Darker** and **Blur** make the cards easier to read. Then select **Use it**.
+**Sizing** says whether it fills the page or is shown whole. Select the point of the small picture that has to stay in view. **Darker** and **Blur** make the cards easier to read. Then select **Use it**.
 
 ## Motion
 
-With a picture or a video chosen, **Moves** can be **Still**, **Drift** or **Zoom**. A video also has a **Speed**. What moves costs more to draw: see [Speed](speed.md).
+With a picture or a video chosen, **Motion** can be **Still**, **Drift** or **Zoom**. A video also has a **Speed**. What moves costs more to draw: see [Speed](speed.md).
 
 ## Tint and see-through cards
 

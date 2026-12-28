@@ -195,7 +195,7 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
               {market.say
                 ? `Couldn't check Themely for ${brought}. Try again.`
                 : `No active release of ${brought} on Themely.`}{" "}
-              When you have its file, install that: what you have of it is as before then, with all its settings.
+              When you have its file, install that: everything you made with it then works again, with its settings.
             </p>
             <Button onClick={() => go("marketplace", INSTALLED)}>Install from a file</Button>
           </Note>

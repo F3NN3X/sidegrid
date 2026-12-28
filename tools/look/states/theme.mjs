@@ -136,7 +136,7 @@ export const states = [
     until: drawn,
     async act(p) {
       await rest(p);
-      for (const name of ["Effects", "Ornaments", "Its files"])
+      for (const name of ["Effects", "Ornaments", "Theme files"])
         await details(p).getByText(name, { exact: true }).click();
     },
     open: (p) => details(p).evaluate((node) => node.scrollTo(0, 1e5)),

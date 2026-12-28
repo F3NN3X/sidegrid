@@ -70,7 +70,7 @@ function PageField({ alert, onChange }: Props) {
   ];
   const value = go ? pageOf(go.page, go.screen) : "";
   if (go && !options.some((one) => one.value === value))
-    options.push({ value, title: `“${go.page}”, which isn't there now` });
+    options.push({ value, title: `“${go.page}”, which isn't available now` });
   return (
     <>
       <Line isTall label="Open page" onReset={go && (() => onChange(setPage(undefined)))}>

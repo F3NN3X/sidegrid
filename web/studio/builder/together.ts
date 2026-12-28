@@ -27,7 +27,7 @@ export interface Asked {
   tell: (text: string) => void;
 }
 
-const IS_GONE = "What this was for was taken away or changed somewhere else, so nothing is done.";
+const IS_GONE = "The item was removed or changed somewhere else, so nothing was changed.";
 const listed = (all: readonly { title: string }[]) => all.map(({ title }) => title).join(" and ");
 
 /** Why it isn't in the file. Undefined: it is. */
@@ -71,7 +71,7 @@ async function cardsBack(cards: readonly Card[]): Promise<string[]> {
       ({ title, file }) => `The cards on ${title} can't get back what they had chosen. ${whyNot(file.state())}`,
     ),
     lost.length > 0 &&
-      `${listed(lost)} was changed somewhere else meanwhile, so the cards there didn't get back all that they had chosen. Look at them.`,
+      `${listed(lost)} was changed somewhere else at the same time, so some cards there couldn't get their choices back. Check them.`,
   ].filter((one) => typeof one === "string");
 }
 
@@ -115,7 +115,7 @@ export async function together(asked: Asked): Promise<string | undefined> {
     const lost = losing({ screens: new Map(now.map((one) => [one.name, one])) }, name, before, next);
     const isLost = (id: string) => lost.some((one: Loses) => one.id === id);
     if (lost.some(({ id }) => !told.includes(id)))
-      return `Something was chosen on ${listed(lost.filter(({ id }) => !told.includes(id)))} a moment ago, so nothing is done. Look again whether you want it.`;
+      return `Something was chosen on ${listed(lost.filter(({ id }) => !told.includes(id)))} a moment ago, so nothing was changed. Check that you still want to do this.`;
     const its = all.filter(({ id, file }) => {
       const { is, doc } = file.state();
       return isLost(id) || (told.includes(id) && !doc && is !== "missing");

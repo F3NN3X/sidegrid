@@ -56,7 +56,7 @@ export const states = [
     act: async (p) => {
       await button(p, "Try again").click();
       await p.evaluate(() => dispatchEvent(new Event("sidegrid-rescue")));
-      await p.getByText("is as it was").waitFor();
+      await p.getByText("The problem persists").waitFor();
     },
   }),
   page("ends-newer", ends, {

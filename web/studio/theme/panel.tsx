@@ -77,7 +77,7 @@ export function Panel(props: Props) {
       {theming.dropBack && (
         <Group>
           <Note>
-            <p>The background you chose hides that of the theme, and doesn't go with these colours.</p>
+            <p>The background you chose hides that of the theme, and doesn't match these colours.</p>
             <Button onClick={theming.dropBack}>Use the theme's background</Button>
           </Note>
         </Group>
@@ -276,12 +276,12 @@ function Changes({ theming, theme, onPart }: Props & { theme: Theme }) {
         <p className={styles.about}>
           {elsewhere
             ? `What you change below belongs to ${title}. It is seen on ${elsewhere} too. To have it only here, save it as a theme of your own.`
-            : `What you change below belongs to ${title}, and is on every screen that wears it.${isKnown ? " That is only this one now." : ""}`}
+            : `What you change below belongs to ${title}, and applies to every screen that uses it.${isKnown ? " Only this screen uses it now." : ""}`}
         </p>
         {waits.length > 0 && (
           <Note>
             <p>
-              {`${title} no longer has ${listed(waits.map(({ what }) => what))}. What you changed there is kept, and holds again when it is back.`}
+              {`${title} no longer has ${listed(waits.map(({ what }) => what))}. Your changes are kept and will apply again when it is back.`}
             </p>
             <Button onClick={() => setChanges(dropWaiting(waits))}>Remove</Button>
           </Note>

@@ -194,7 +194,7 @@ export function Installed({ here: { packages, unread }, handling, shown, asked }
       )}
       {isLookedFor && (
         <Note>
-          <p>{`${asked} isn't installed. Install it from its file: what you have of it is as before then, with all its settings.`}</p>
+          <p>{`${asked} isn't installed. Install it from its file: everything you made with it then works again, with its settings.`}</p>
         </Note>
       )}
       {packages.length > 0 && (

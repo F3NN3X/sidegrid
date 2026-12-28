@@ -229,7 +229,7 @@ function IconList({ by, chosen, none, letters, onChoose, onClose }: ListProps) {
           >
             {why ??
               (from === "own" && !files
-                ? "One moment."
+                ? "Loading…"
                 : isEmpty
                   ? "Add icons or pictures to your library first."
                   : "No matching icons.")}
