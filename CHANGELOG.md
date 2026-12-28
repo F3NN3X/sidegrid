@@ -2,6 +2,13 @@
 
 ## Next
 
+- An alert says what is wrong. One that watches several values names those that are over their limit, such as "Memory 82 % · GPU 78 °C", where it said only its own name before. On the island an alert about one value says its name and the number.
+- While an alert is there, what it says follows: when memory falls and the processor goes over, it says so. It is still the same alert, and the history keeps what it said when it came.
+- Alerts have the icon of what they are about, such as a processor, memory or a drive, on the island, on its small mark and on a card. A small triangle or a square on its corner beside it says how serious it is, also without its colour.
+- An alert for a notification of Windows that has no text of its own says the program and the title of the notification.
+- In the text of an alert "What is wrong" puts in the value with its name, and under the text stands what it says now.
+- The widget Alerts, and the list of those that are over, name what is wrong for an alert about several values.
+- Whoever makes plugins: a value can have a `short` name for tight places, and an `icon`. An alert shows both.
 - A display can go from Sidegrid's own window to Rust Panel and back, with a button in either program. The one that shows it closes first, so there are never two. Its screen and settings stay. It needs a Rust Panel that knows this too, and no code or address: the two find each other.
 - Screens says which displays Rust Panel shows. "Show it with Sidegrid instead" is under "Where it is".
 - When you add a display on a monitor where Rust Panel shows one already, Screens says so first, and can show that one with Sidegrid instead.

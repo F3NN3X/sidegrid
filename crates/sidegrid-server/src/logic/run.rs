@@ -339,6 +339,7 @@ impl Run {
             }
             None => log::say("the displays and their screens could not be read"),
         }
+        self.known.call(&self.values);
         let found = self.files.found.clone();
         if !self.brain.is_from(&found) {
             // First what is known now of what they read, so none of it is taken for something that isn't there.

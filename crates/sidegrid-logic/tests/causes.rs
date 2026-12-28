@@ -1,0 +1,166 @@
+//! What an alert says by itself, held to the cases that `web/studio/rules/alerts/cause.test.ts` holds too.
+use serde_json::{Value, json};
+use sidegrid_logic::alerts::{Clock, Event, Machine, Notice, Shown};
+use sidegrid_logic::{Called, Values, cause};
+use std::collections::BTreeMap;
+
+const S: u64 = 1000;
+
+#[derive(Default)]
+struct World {
+    values: BTreeMap<String, Value>,
+    called: Value,
+}
+
+impl World {
+    fn of(values: &Value, called: &Value) -> Self {
+        let values = serde_json::from_value(values.clone()).unwrap_or_default();
+        let called = called.clone();
+        Self { values, called }
+    }
+
+    fn set(&mut self, name: &str, value: impl Into<Value>) {
+        self.values.insert(name.into(), value.into());
+    }
+}
+
+impl Values for World {
+    fn get(&self, name: &str) -> Option<&Value> {
+        self.values.get(name)
+    }
+
+    fn unit(&self, name: &str) -> Option<&str> {
+        self.called[name]["unit"].as_str()
+    }
+
+    fn called(&self, name: &str) -> Called {
+        let of = |key: &str| self.called[name][key].as_str().map(str::to_string);
+        Called {
+            label: of("label"),
+            short: of("short"),
+            icon: of("icon"),
+        }
+    }
+}
+
+fn cases() -> Value {
+    serde_json::from_str(include_str!("../../../tests/cases/causes.json")).unwrap()
+}
+
+#[test]
+fn the_cases_both_languages_share() {
+    let all = cases();
+    let mut wrong = Vec::new();
+    for case in all["cases"].as_array().unwrap() {
+        let world = World::of(&case["values"], &all["called"]);
+        let before = World::of(&case["before"], &all["called"]);
+        let when = serde_json::from_value(case["when"].clone()).unwrap();
+        let now = cause::causes(&when, &world, Some(&before));
+        let words = (case["title"].as_str().unwrap(), case["text"].as_str());
+        let said = cause::say(words, &when, &now, &world);
+        let mut told = json!({ "text": said.text, "brief": said.brief });
+        for (key, value) in [("icon", said.icon), ("names", said.names)] {
+            if let Some(value) = value {
+                told[key] = value.into();
+            }
+        }
+        if told != case["says"] {
+            wrong.push(format!("{}: {told}", case["about"]));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// Over two values, and the world it looks at.
+fn system() -> (Machine, World) {
+    let one = |value: &str, above: u32, below: u32| {
+        (
+            json!({ "value": value, "above": above }),
+            json!({ "value": value, "below": below }),
+        )
+    };
+    let ((a, b), (c, d)) = (one("mem.load", 75, 70), one("gpu.temp", 75, 70));
+    let file = json!({ "format": 1, "alerts": [{
+        "id": "system", "title": "System", "severity": "danger", "for": 10, "again": 60, "look": { "seconds": 8 },
+        "when": { "any": [a, c] }, "until": { "all": [b, d] }
+    }] });
+    let mut world = World::of(&json!({}), &cases()["called"]);
+    world.set("mem.load", 40);
+    world.set("gpu.temp", 40);
+    (Machine::new(serde_json::from_value(file).unwrap()), world)
+}
+
+fn says(shown: &Shown) -> (&str, Vec<&Value>) {
+    let values = shown.brief.values.iter();
+    let values = values.filter_map(|named| named.value.as_ref());
+    (&shown.brief.template, values.collect())
+}
+
+#[test]
+fn an_open_alert_says_what_is_wrong_now_and_is_still_the_same_one() {
+    let (mut m, mut world) = system();
+    let mut look = |world: &World, ms: u64| {
+        let out = m.look(Clock::new(ms, 720), world);
+        let began = out.events.iter().filter(|e| matches!(e, Event::Began(_)));
+        (
+            began.count(),
+            out.events.len(),
+            out.next,
+            m.showing().to_vec(),
+        )
+    };
+    world.set("mem.load", 82);
+    look(&world, 0);
+    let (began, _, _, first) = look(&world, 10 * S);
+    assert_eq!(
+        (began, says(&first[0])),
+        (1, ("Memory {mem.load}", vec![&json!(82)]))
+    );
+
+    // Another number in the same second waits for the next one.
+    world.set("mem.load", 83);
+    let (_, events, next, shown) = look(&world, 10 * S + 400);
+    assert_eq!((events, next, &shown), (0, Some(11 * S), &first));
+    let (_, events, next, shown) = look(&world, 11 * S);
+    assert_eq!((events, next), (0, None));
+    assert_eq!(says(&shown[0]).1, [&json!(83)]);
+
+    // Another one is wrong.
+    world.set("mem.load", 72);
+    world.set("gpu.temp", 78);
+    let (_, events, _, shown) = look(&world, 20 * S);
+    assert_eq!((events, says(&shown[0]).0), (0, "GPU {gpu.temp}"));
+    assert_eq!(shown[0].icon.as_deref(), Some("gpu"));
+    // Only its `until` keeps it: it speaks of the last one still. What isn't known for a moment leaves it as it was.
+    world.set("gpu.temp", 73);
+    let (_, _, _, shown) = look(&world, 30 * S);
+    assert_eq!(says(&shown[0]), ("GPU {gpu.temp}", vec![&json!(73)]));
+    world.set("gpu.temp", Value::Null);
+    let (_, _, _, still) = look(&world, 40 * S);
+    assert_eq!(still, shown);
+
+    assert_eq!((&still[0].id, still[0].started), (&first[0].id, 10 * S));
+    assert_eq!(m.history().len(), 1);
+    assert_eq!(
+        m.history()[0].text,
+        first[0].text,
+        "it keeps what it said when it began"
+    );
+}
+
+#[test]
+fn a_notification_without_a_text_says_who_it_is_from_and_its_title() {
+    let file = json!({ "format": 1, "alerts": [
+        { "id": "mail", "title": "Notification", "severity": "info", "notice": {} }
+    ] });
+    let mut m = Machine::new(serde_json::from_value(file).unwrap());
+    let notice = Notice {
+        app: "Mail".into(),
+        title: "Hello {you}".into(),
+        text: "And more".into(),
+    };
+    m.notice(Clock::new(0, 720), &notice, &World::default());
+    let shown = &m.showing()[0];
+    assert_eq!(shown.text.template, "Mail: Hello (you)");
+    assert_eq!(shown.brief, shown.text);
+}

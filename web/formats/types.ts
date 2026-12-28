@@ -6485,6 +6485,11 @@ export interface Value {
    */
   label?: string;
   /**
+   * A shorter name for tight places, such as CPU for the processor's load: the island and an alert say it. Left out: the label.
+   */
+  short?: string;
+  icon?: IconName;
+  /**
    * Left out, it's a number. time is milliseconds since 1970.
    */
   type?:
@@ -9108,6 +9113,10 @@ export interface WireAlertsNowRow {
   severity: Severity;
   text: WireText;
   /**
+   * What was wrong, without a number, when it is about several values.
+   */
+  names?: string;
+  /**
    * In milliseconds since 1970, as the other times.
    */
   started: number;
@@ -10409,6 +10418,10 @@ export interface WireAlert {
   title: string;
   severity: Severity;
   text: WireText;
+  /**
+   * The icon of what it is about. Left out: only the sign of how serious it is.
+   */
+  icon?: string;
   look: WireAlertLook;
   /**
    * When it began, in milliseconds since 1970.
@@ -10479,6 +10492,10 @@ export interface WireIslandShow {
   id: string;
   severity?: Severity;
   text: WireText;
+  /**
+   * With alert: the icon of what it is about. Left out: only the sign of how serious it is.
+   */
+  icon?: string;
   /**
    * Since when it is shown, in milliseconds since 1970.
    */
@@ -12788,6 +12805,11 @@ export interface WireValue {
    * The name its source gives it, when label is the user's own.
    */
   given?: string;
+  /**
+   * A shorter name for tight places. It isn't used when label is the user's own.
+   */
+  short?: string;
+  icon?: IconName;
   type:
     "number" | "text" | "word" | "bool" | "time" | "list" | "series" | "picture" | "video" | "color" | "meter" | "id";
   unit?: Unit;

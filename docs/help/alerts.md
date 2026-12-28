@@ -28,6 +28,20 @@ The graph shows the value over the last five minutes, with your limits across it
 
 **Show it now** puts it on your displays as a try-out.
 
+## What it says
+
+An alert says what is wrong by itself, so you can leave **What it says under its name** empty:
+
+- When it watches one value, that is its number, such as 91 °C.
+- When it watches several, it names those that are over their limit: **Memory 82 % · GPU 78 °C**.
+- About something without a number, such as a network that is gone, it says its name.
+
+While the alert is there, this follows: when memory falls and the processor goes over, it says so, without a new alert. In the history stands what it said when it came.
+
+A text of your own is shown as you write it. **Its value** puts the number into it, and **What is wrong** the number with its name.
+
+The icon is that of what is wrong, such as a processor or a drive, in the colour of how serious it is. A small triangle beside it means a warning, and a small square on its corner a danger.
+
 ## Who sees it
 
 On a page with [the island](island.md) an alert comes there. Elsewhere it is a card. **How it looks** changes that for one alert.
@@ -74,6 +88,8 @@ An alert can also show a notification of a program, such as a message.
 1. Press **New alert**, then **A notification of Windows**.
 2. Under **Another program**, type its name as it stands over its notifications, and press **Allow**.
 3. With **Only when it says** you choose a word that has to be in it. Then press **Add the alert**.
+
+Without a text of its own it says the program and the title of the notification.
 
 The alert is for the programs you tick. With **Any you allow** it also shows those you allow later, for another alert.
 

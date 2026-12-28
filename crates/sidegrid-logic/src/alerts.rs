@@ -3,6 +3,7 @@
 //! One that was seen stays quiet until its `when` was over once. The machine ends an alert when it is over or seen: how long a sign is
 //! shown is the stage's (`stage.rs`), so after its `seconds` an alert stays in the list of what is wrong now, with its highlight, until
 //! it is over. A one-off, which is never over, leaves the list 60 seconds after its `seconds`.
+use crate::cause::{self, Cause, Said, plain};
 use crate::condition::{holds, names_in, reads_changes};
 use crate::text::{self, Text};
 use crate::values::{Seen, Values, known};
@@ -24,6 +25,8 @@ const LINGER: u64 = 60_000;
 const UNKNOWN: u64 = 60_000;
 /// Milliseconds a one-off that a stage has not finished with is kept, after its time, whatever the stage says.
 const WAITED: u64 = 600_000;
+/// Milliseconds between two changes of what an open alert says, at least.
+const FOLLOWS: u64 = 1000;
 
 /// The clock of one call. `now` is milliseconds on a steady clock that never goes back, whatever happens to the PC's clock (the caller
 /// gives it; it is also what the history is written in). `minute` is the local time of day, in minutes since midnight (0 to 1439), for
@@ -87,7 +90,16 @@ pub struct Shown {
     pub alert: String,
     pub title: String,
     pub severity: Severity,
+    /// What stands under its title. While it is open it follows what is wrong, and the numbers of that.
     pub text: Text,
+    /// The same for the island, where its title isn't.
+    pub brief: Text,
+    /// The icon of what it is about, when that has one.
+    pub icon: Option<String>,
+    /// What is wrong without any number, when it is about several values and says itself which.
+    pub names: Option<String>,
+    /// The values that something is wrong with.
+    pub causes: Vec<String>,
     pub look: Look,
     pub highlight: Highlight,
     pub go: Option<Go>,
@@ -168,7 +180,9 @@ pub struct Row {
     pub alert: String,
     pub title: String,
     pub severity: Severity,
+    /// What it said when it began.
     pub text: Text,
+    pub names: Option<String>,
     pub started: u64,
     pub ended: Option<u64>,
     pub seen: Option<u64>,
@@ -199,6 +213,11 @@ struct Run {
     last_end: Option<u64>,
     /// When it may start, as the last look saw it.
     ready: Option<u64>,
+    /// What is wrong, as long as it is open: the last that was, while only its `until` keeps it open.
+    causes: Vec<Cause>,
+    /// When what it says was made last, and when it is made again because something is another one by now.
+    said: u64,
+    says: Option<u64>,
 }
 
 pub struct Machine {
@@ -306,11 +325,6 @@ fn passes(filter: &NoticeFilter, notice: &Notice) -> bool {
             .to_lowercase()
             .contains(&has.to_lowercase())
     })
-}
-
-/// Text from somebody else, with nothing in it that is read as a value.
-pub(crate) fn plain(text: &str) -> String {
-    text.replace('{', "(").replace('}', ")")
 }
 
 /// Leaves of a history, the newest first, as many as it keeps.
@@ -440,40 +454,90 @@ impl Machine {
         (inside && rank(severity) < least).then_some(Quiet::Hours)
     }
 
-    /// The value an alert's text means by `{alert.value}`: the first it reads that is a number, else the first that is known.
-    fn value_name(alert: &Alert, values: &dyn Values) -> Option<String> {
-        let names = alert.when.as_ref().map(names_in).unwrap_or_default();
-        let number = names
-            .iter()
-            .find(|name| known(values.get(name)).is_some_and(|value| value.is_number()));
-        let any = names.iter().find(|name| known(values.get(name)).is_some());
-        number.or(any).or_else(|| names.first()).cloned()
+    /// What it says, as templates: of a notification, or of what is wrong now.
+    fn said(alert: &Alert, notice: Option<&Notice>, causes: &[Cause], values: &dyn Values) -> Said {
+        let (title, own) = (
+            alert.title.as_str(),
+            alert.text.as_ref().map(|t| t.as_str()),
+        );
+        if let Some(when) = &alert.when {
+            return cause::say((title, own), when, causes, values);
+        }
+        let of = |pick: fn(&Notice) -> &str| notice.map(|n| plain(pick(n))).unwrap_or_default();
+        let (app, head) = (of(|n| &n.app), of(|n| &n.title));
+        let text = match own {
+            Some(own) => text::fill(own, |word, _| match word {
+                "alert.title" => Some(title.to_string()),
+                "alert.value" | "alert.cause" => Some(String::new()),
+                "notice.app" => Some(app.clone()),
+                "notice.title" => Some(head.clone()),
+                "notice.text" => Some(of(|n| &n.text)),
+                _ => None,
+            }),
+            None => {
+                let both = [app, head].into_iter().filter(|part| !part.is_empty());
+                let both = both.collect::<Vec<_>>().join(": ");
+                if both.is_empty() {
+                    title.to_string()
+                } else {
+                    both
+                }
+            }
+        };
+        Said {
+            brief: text.clone(),
+            text,
+            ..Said::default()
+        }
     }
 
-    fn text_of(alert: &Alert, notice: Option<&Notice>, values: &dyn Values) -> Text {
-        let template = alert
-            .text
-            .as_ref()
-            .map_or_else(|| alert.title.to_string(), |text| text.to_string());
-        let name = Self::value_name(alert, values);
-        let filled = text::fill(&template, |word, format| {
-            let from_notice = |pick: fn(&Notice) -> &str| {
-                Some(notice.map(|n| plain(pick(n))).unwrap_or_default())
-            };
-            match word {
-                "alert.title" => Some(alert.title.to_string()),
-                "alert.value" => Some(match (&name, format) {
-                    (Some(name), Some(format)) => format!("{{{name}:{format}}}"),
-                    (Some(name), None) => format!("{{{name}}}"),
-                    (None, _) => String::new(),
-                }),
-                "notice.app" => from_notice(|n| &n.app),
-                "notice.title" => from_notice(|n| &n.title),
-                "notice.text" => from_notice(|n| &n.text),
-                _ => None,
-            }
-        });
-        text::text(&filled, values)
+    /// Puts what it says into an alert that is shown.
+    fn say(
+        shown: &mut Shown,
+        alert: &Alert,
+        notice: Option<&Notice>,
+        causes: &[Cause],
+        values: &dyn Values,
+    ) {
+        let said = Self::said(alert, notice, causes, values);
+        shown.text = text::text(&said.text, values);
+        shown.brief = text::text(&said.brief, values);
+        (shown.icon, shown.names) = (said.icon, said.names);
+        shown.causes = cause::names_of(causes).map(str::to_string).collect();
+    }
+
+    /// What makes it true now.
+    fn causes(&self, alert: &Alert, values: &dyn Values) -> Vec<Cause> {
+        let when = alert.when.as_ref();
+        when.map_or_else(Vec::new, |when| {
+            cause::causes(when, values, Some(&self.last))
+        })
+    }
+
+    /// An open alert says what is wrong now: another value, or another number of the same. It is the same alert, so it is no event and no
+    /// line in the history. What isn't known for a moment leaves it as it is.
+    fn follow(&mut self, alert: &Alert, run: &mut Run, now: u64, values: &dyn Values) {
+        run.says = None;
+        let Some(id) = &run.instance else { return };
+        let open = self.showing.iter_mut().chain(&mut self.hidden);
+        let Some(shown) = open.into_iter().find(|shown| shown.id == *id) else {
+            return;
+        };
+        let mut next = shown.clone();
+        Self::say(&mut next, alert, None, &run.causes, values);
+        let is_lost = |new: &text::Named| {
+            let was = |old: &text::Named| old.name == new.name && old.value.is_some();
+            new.value.is_none() && shown.text.values.iter().any(was)
+        };
+        if next == *shown || next.text.values.iter().any(is_lost) {
+            return;
+        }
+        if now < run.said + FOLLOWS {
+            run.says = Some(run.said + FOLLOWS);
+            return;
+        }
+        *shown = next;
+        run.said = now;
     }
 
     /// When a one-off leaves the list: 60 s after its seconds. A level alert is over, or seen.
@@ -488,7 +552,7 @@ impl Machine {
         alert: &Alert,
         clock: Clock,
         values: &dyn Values,
-        notice: Option<&Notice>,
+        (notice, causes): (Option<&Notice>, &[Cause]),
         test: bool,
         events: &mut Vec<Event>,
     ) -> Begun {
@@ -497,13 +561,16 @@ impl Machine {
         let level = !test && is_level(alert);
         let quiet = !test && self.quiet(alert.severity, clock).is_some();
         let look = look_of(&self.config, alert);
-        let text = Self::text_of(alert, notice, values);
-        let shown = Shown {
+        let mut shown = Shown {
             id: id.clone(),
             alert: alert.id.to_string(),
             title: alert.title.to_string(),
             severity: alert.severity,
-            text: text.clone(),
+            text: Text::default(),
+            brief: Text::default(),
+            icon: None,
+            names: None,
+            causes: Vec::new(),
             expires: Self::expires(&look, level, clock.now),
             look,
             highlight: highlight_of(alert),
@@ -517,6 +584,7 @@ impl Machine {
             test,
             count: 1,
         };
+        Self::say(&mut shown, alert, notice, causes, values);
         let kept = !quiet || level;
         self.history.insert(
             0,
@@ -525,7 +593,8 @@ impl Machine {
                 alert: shown.alert.clone(),
                 title: shown.title.clone(),
                 severity: shown.severity,
-                text,
+                text: shown.text.clone(),
+                names: shown.names.clone(),
                 started: clock.now,
                 // One that isn't kept is over as soon as it is written down.
                 ended: (!kept).then_some(clock.now),
@@ -653,7 +722,11 @@ impl Machine {
             };
             if before.is_none_or(|before| before.text != alert.text || before.title != alert.title)
             {
-                next.text = Self::text_of(alert, self.notices.get(&shown.id), values);
+                let run = self.runs.get(&shown.alert);
+                let run = run.filter(|run| run.instance.as_ref() == Some(&shown.id));
+                let causes = run.map(|run| run.causes.clone()).unwrap_or_default();
+                let notice = self.notices.get(&shown.id);
+                Self::say(&mut next, alert, notice, &causes, values);
             }
             if next != shown {
                 for slot in self.showing.iter_mut().chain(&mut self.hidden) {
@@ -724,6 +797,7 @@ impl Machine {
             } else if let Some(when) = &alert.when {
                 if run.level {
                     self.level(alert, when, &mut run, clock, values, &before, &mut events);
+                    self.follow(alert, &mut run, now, values);
                 } else if holds(when, values, Some(&before)) {
                     self.one_off(alert, &mut run, clock, values, None, &mut events);
                 }
@@ -767,11 +841,16 @@ impl Machine {
                 .since
                 .map(|since| (since + seconds_ms(alert.for_)).max(wait));
             if on && run.ready.is_some_and(|ready| now >= ready) {
-                let begun = self.begin(alert, clock, values, None, false, events);
-                run.instance = Some(begun.id);
+                run.causes = self.causes(alert, values);
+                let about = (None, &run.causes[..]);
+                let begun = self.begin(alert, clock, values, about, false, events);
+                (run.instance, run.said) = (Some(begun.id), now);
             }
             return;
         };
+        if on {
+            run.causes = self.causes(alert, values);
+        }
         let over = until.unwrap_or(!on);
         let unknown = over
             && until.is_none()
@@ -826,7 +905,9 @@ impl Machine {
             count += before.filter(|_| is_kind).map_or(0, |shown| shown.count);
             self.finish(&old, clock.now, Some(End::Replaced), events);
         }
-        let begun = self.begin(alert, clock, values, notice, false, events);
+        let causes = self.causes(alert, values);
+        let about = (notice, &causes[..]);
+        let begun = self.begin(alert, clock, values, about, false, events);
         for shown in self.showing.iter_mut().filter(|s| s.id == begun.id) {
             shown.count = count;
         }
@@ -885,11 +966,12 @@ impl Machine {
                 title: "Test notification".into(),
                 text: String::new(),
             };
+            let causes = self.causes(alert, values);
             self.begin(
                 alert,
                 clock,
                 values,
-                alert.notice.as_ref().map(|_| &sample),
+                (alert.notice.as_ref().map(|_| &sample), &causes),
                 true,
                 &mut events,
             );
@@ -960,7 +1042,12 @@ impl Machine {
             .showing
             .iter()
             .filter_map(|shown| self.leaves(shown, now))
-            .chain(self.runs.values().filter_map(|run| run.ready))
+            .chain(
+                self.runs
+                    .values()
+                    .flat_map(|run| [run.ready, run.says])
+                    .flatten(),
+            )
             .collect();
         if !self.hidden.is_empty() {
             times.extend(self.muted_until);

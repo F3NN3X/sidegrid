@@ -1,6 +1,6 @@
 //! What the island says. An alert whose look is the island comes first, by severity and then by time; after those the island's own rules,
 //! the first that holds. It gives what to show, with the same templates and values, never what it looks like.
-use crate::alerts::{Shown, plain};
+use crate::alerts::Shown;
 use crate::condition::{holds, names_in, reads_changes};
 use crate::text::{self, Text};
 use crate::values::{Seen, Values};
@@ -26,6 +26,8 @@ pub struct Show {
     pub id: String,
     pub severity: Option<Severity>,
     pub text: Text,
+    /// Of an alert: the icon of what it is about. A rule has its own.
+    pub icon: Option<String>,
     /// Since when it has shown.
     pub since: u64,
 }
@@ -46,18 +48,6 @@ pub struct Stand {
     pub since: Option<(u64, u64)>,
     /// It was shown for its seconds.
     pub done: bool,
-}
-
-/// What an alert says, for where its name doesn't stand over it: only a value, such as 87 °C, says nothing without that.
-fn named(alert: &Shown) -> Text {
-    let Text { template, values } = alert.text.clone();
-    let is_value = template.starts_with('{') && template.find('}') == Some(template.len() - 1);
-    let template = if is_value {
-        format!("{}: {template}", plain(&alert.title))
-    } else {
-        template
-    };
-    Text { template, values }
 }
 
 #[derive(Debug, Default)]
@@ -182,7 +172,8 @@ impl Machine {
                 from: Source::Alert,
                 id: alert.id.clone(),
                 severity: Some(alert.severity),
-                text: named(alert),
+                text: alert.brief.clone(),
+                icon: alert.icon.clone(),
                 since: alert.started,
             });
         }
@@ -271,6 +262,7 @@ impl Machine {
                 id,
                 severity: None,
                 text: text::text(&rule.show, values),
+                icon: None,
                 since: began,
             });
         }

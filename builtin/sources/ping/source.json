@@ -40,6 +40,8 @@
     },
     "ping.ms": {
       "label": "Time to answer",
+      "short": "Ping",
+      "icon": "network",
       "unit": "ms",
       "min": 0,
       "max": "auto",
@@ -52,6 +54,8 @@
     },
     "ping.mean": {
       "label": "Time to answer, average of the last tries",
+      "short": "Ping",
+      "icon": "network",
       "unit": "ms",
       "min": 0,
       "max": "auto",
@@ -59,6 +63,7 @@
     },
     "ping.jitter": {
       "label": "Jitter",
+      "icon": "network",
       "unit": "ms",
       "min": 0,
       "max": "auto",
@@ -66,12 +71,16 @@
     },
     "ping.lost": {
       "label": "Tries without an answer",
+      "short": "Lost tries",
+      "icon": "network",
       "unit": "%",
       "min": 0,
       "max": 100
     },
     "ping.state": {
       "label": "Whether the host answers",
+      "short": "Network",
+      "icon": "network",
       "type": "word",
       "states": {
         "waiting": "info",

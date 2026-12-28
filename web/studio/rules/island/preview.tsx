@@ -19,7 +19,7 @@ import { sourceOf } from "../../draw/source.ts";
 import { put } from "../../files/fields.ts";
 import { useFormAround, useRead } from "../../form/around.tsx";
 import { namesIn } from "../../pick/braces.ts";
-import { useExample } from "../alerts/said.ts";
+import { type Example, useExample } from "../alerts/said.ts";
 import styles from "./island.module.css";
 
 /** What the island is looked at for. */
@@ -206,7 +206,7 @@ interface Told {
   at: Looked["at"];
   rule: IslandRule | undefined;
   words: WireText;
-  told: WireText;
+  told: Example;
   alert: Alert;
   island: Island;
   turn: number;
@@ -217,7 +217,7 @@ function useSays({ at, rule, words, told, alert, island, turn }: Told) {
   const show =
     at === "alert"
       ? {
-          ...{ from: "alert", id: "example", severity: alert.severity, text: told, since: turn },
+          ...{ from: "alert", id: "example", severity: alert.severity, text: told.brief, icon: told.icon, since: turn },
           ...(island.group && { count: 3 }),
         }
       : rule && { from: "rule", id: rule.id, text: words, since: 0 };

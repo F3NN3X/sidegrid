@@ -12,7 +12,7 @@ pub struct Named {
     pub unit: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct Text {
     pub template: String,
     pub values: Vec<Named>,

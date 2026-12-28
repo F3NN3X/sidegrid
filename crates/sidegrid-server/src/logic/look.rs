@@ -184,6 +184,9 @@ impl Desk {
             if let Some(severity) = show.severity {
                 says["show"]["severity"] = json!(severity);
             }
+            if let Some(icon) = &show.icon {
+                says["show"]["icon"] = icon.clone().into();
+            }
             let alert = stage.island.first();
             if let Some(alert) = alert.filter(|a| show.from == Source::Alert && a.id == show.id) {
                 told::many(&mut says["show"], alert, stage.island.len() - 1);

@@ -100,7 +100,7 @@ export function Alert({ alert: told, isCalm, isUnder, ...reads }: Given) {
   useRoom(node, laid);
   if (!alert) return null;
 
-  const { id, title, severity, look, since, left, waiting, count, test } = alert;
+  const { id, title, severity, icon, look, since, left, waiting, count, test } = alert;
   const isGoing = now === undefined;
   const words = wordsOf(alert.text, reads.known, reads.units, source.clock.now());
   const style = LOOKS.includes(look.style) ? look.style : "card";
@@ -121,11 +121,12 @@ export function Alert({ alert: told, isCalm, isUnder, ...reads }: Given) {
         ref={touch}
       >
         <div className="what" inert={isGoing}>
-          <Sign key={`sign ${id}`} of={severity} scope={scope} />
+          <Sign key={`sign ${id}`} of={severity} icon={icon} scope={scope} />
           <div className="words" key={id}>
             <strong dir="auto">{title}</strong>
             {words !== "" && words !== title && (
-              <span className="text-of" dir="auto">
+              // It was said when it came: another number isn't read out again.
+              <span className="text-of" dir="auto" aria-live="off">
                 {words}
               </span>
             )}

@@ -1,0 +1,255 @@
+{
+  "called": {
+    "gpu.temp": { "label": "Graphics card temperature", "short": "GPU", "icon": "gpu" },
+    "mem.load": { "label": "Memory load", "short": "Memory", "icon": "memory" },
+    "cpu.load": { "label": "Processor load", "short": "CPU", "icon": "cpu" },
+    "cpu.temp": { "label": "Processor temperature", "short": "CPU", "icon": "cpu" },
+    "ping.state": { "label": "Whether the host answers", "short": "Network", "icon": "network" },
+    "game.running": { "label": "A game is running", "icon": "game" },
+    "game.fps": { "label": "Frame rate", "short": "FPS", "icon": "game" },
+    "fan.a": { "label": "Fan", "unit": "rpm" },
+    "fan.b": { "label": "Fan", "unit": "rpm" },
+    "own.heat": { "label": "Water {in}", "unit": "°C" },
+    "media.title": { "label": "Track title", "icon": "music" }
+  },
+  "cases": [
+    {
+      "about": "of several, the one that is wrong",
+      "title": "System",
+      "when": {
+        "any": [
+          { "value": "gpu.temp", "above": 75 },
+          { "value": "mem.load", "above": 75 },
+          { "value": "cpu.load", "above": 80 }
+        ]
+      },
+      "values": { "gpu.temp": 60, "mem.load": 82, "cpu.load": 10 },
+      "says": { "text": "Memory {mem.load}", "brief": "Memory {mem.load}", "icon": "memory", "names": "Memory" }
+    },
+    {
+      "about": "two that are wrong, in the order they are asked for",
+      "title": "System",
+      "when": {
+        "any": [
+          { "value": "gpu.temp", "above": 75 },
+          { "value": "mem.load", "above": 75 },
+          { "value": "cpu.load", "above": 80 }
+        ]
+      },
+      "values": { "gpu.temp": 78, "mem.load": 82, "cpu.load": 10 },
+      "says": {
+        "text": "GPU {gpu.temp} · Memory {mem.load}",
+        "brief": "GPU {gpu.temp} · Memory {mem.load}",
+        "icon": "gpu",
+        "names": "GPU · Memory"
+      }
+    },
+    {
+      "about": "a third is only counted where there is little room",
+      "title": "System",
+      "when": {
+        "any": [
+          { "value": "gpu.temp", "above": 75 },
+          { "value": "mem.load", "above": 75 },
+          { "value": "cpu.load", "above": 80 }
+        ]
+      },
+      "values": { "gpu.temp": 78, "mem.load": 82, "cpu.load": 91 },
+      "says": {
+        "text": "GPU {gpu.temp} · Memory {mem.load} · CPU {cpu.load}",
+        "brief": "GPU {gpu.temp} · Memory {mem.load} · +1",
+        "icon": "gpu",
+        "names": "GPU · Memory · CPU"
+      }
+    },
+    {
+      "about": "only its value is the same as no text, in its own format",
+      "title": "System",
+      "text": "{alert.value:0}",
+      "when": {
+        "any": [
+          { "value": "gpu.temp", "above": 75 },
+          { "value": "mem.load", "above": 75 },
+          { "value": "cpu.load", "above": 80 }
+        ]
+      },
+      "values": { "gpu.temp": 60, "mem.load": 82, "cpu.load": 10 },
+      "says": { "text": "Memory {mem.load:0}", "brief": "Memory {mem.load:0}", "icon": "memory", "names": "Memory" }
+    },
+    {
+      "about": "nothing is wrong, as in a try-out: the first that is known",
+      "title": "System",
+      "when": {
+        "any": [
+          { "value": "gpu.temp", "above": 75 },
+          { "value": "mem.load", "above": 75 },
+          { "value": "cpu.load", "above": 80 }
+        ]
+      },
+      "values": { "gpu.temp": null, "mem.load": 40, "cpu.load": 10 },
+      "says": { "text": "Memory {mem.load}", "brief": "Memory {mem.load}", "icon": "memory", "names": "Memory" }
+    },
+    {
+      "about": "a text of somebody's own is said as it is, with the value that is wrong",
+      "title": "System",
+      "text": "Look: {alert.value} of {alert.title}",
+      "when": {
+        "any": [
+          { "value": "gpu.temp", "above": 75 },
+          { "value": "mem.load", "above": 75 },
+          { "value": "cpu.load", "above": 80 }
+        ]
+      },
+      "values": { "gpu.temp": 60, "mem.load": 82, "cpu.load": 10 },
+      "says": { "text": "Look: {mem.load} of System", "brief": "Look: {mem.load} of System", "icon": "memory" }
+    },
+    {
+      "about": "what is wrong as a word in a text",
+      "title": "System",
+      "text": "Wrong: {alert.cause}",
+      "when": {
+        "any": [
+          { "value": "gpu.temp", "above": 75 },
+          { "value": "mem.load", "above": 75 },
+          { "value": "cpu.load", "above": 80 }
+        ]
+      },
+      "values": { "gpu.temp": 78, "mem.load": 82, "cpu.load": 91 },
+      "says": {
+        "text": "Wrong: GPU {gpu.temp} · Memory {mem.load} · CPU {cpu.load}",
+        "brief": "Wrong: GPU {gpu.temp} · Memory {mem.load} · +1",
+        "icon": "gpu"
+      }
+    },
+    {
+      "about": "one value: its title says what it is",
+      "title": "Processor is hot",
+      "when": { "value": "cpu.temp", "above": 90 },
+      "values": { "cpu.temp": 91 },
+      "says": { "text": "{cpu.temp}", "brief": "Processor is hot · {cpu.temp}", "icon": "cpu" }
+    },
+    {
+      "about": "one value, and only that as its text",
+      "title": "Processor is {hot}",
+      "text": "{alert.value}",
+      "when": { "value": "cpu.temp", "above": 90 },
+      "values": { "cpu.temp": 91 },
+      "says": { "text": "{cpu.temp}", "brief": "Processor is (hot) · {cpu.temp}", "icon": "cpu" }
+    },
+    {
+      "about": "a value it names itself",
+      "title": "Processor is hot",
+      "text": "{mem.load}",
+      "when": { "value": "cpu.temp", "above": 90 },
+      "values": { "cpu.temp": 91, "mem.load": 5 },
+      "says": { "text": "{mem.load}", "brief": "Processor is hot · {mem.load}", "icon": "cpu" }
+    },
+    {
+      "about": "a state has no number: its title is enough",
+      "title": "The network is gone",
+      "when": { "value": "ping.state", "is": ["no-answer"] },
+      "values": { "ping.state": "no-answer" },
+      "says": { "text": "The network is gone", "brief": "The network is gone", "icon": "network" }
+    },
+    {
+      "about": "a state that is said under the title",
+      "title": "The network is gone",
+      "text": "{alert.value}",
+      "when": { "value": "ping.state", "is": ["no-answer"] },
+      "values": { "ping.state": "no-answer" },
+      "says": { "text": "{ping.state}", "brief": "The network is gone", "icon": "network" }
+    },
+    {
+      "about": "a state among several has its name",
+      "title": "System",
+      "when": {
+        "any": ["game.running", { "value": "ping.state", "is": "no-answer" }, { "value": "cpu.temp", "above": 90 }]
+      },
+      "values": { "ping.state": "no-answer", "cpu.temp": 95 },
+      "says": {
+        "text": "Network · CPU {cpu.temp}",
+        "brief": "Network · CPU {cpu.temp}",
+        "icon": "network",
+        "names": "Network · CPU"
+      }
+    },
+    {
+      "about": "what only has to be so beside a limit is nothing wrong",
+      "title": "Few pictures",
+      "when": { "all": ["game.running", { "value": "game.fps", "below": 30 }] },
+      "values": { "game.running": true, "game.fps": 24 },
+      "says": { "text": "{game.fps}", "brief": "Few pictures · {game.fps}", "icon": "game" }
+    },
+    {
+      "about": "all of several",
+      "title": "System",
+      "when": { "all": [{ "value": "cpu.temp", "above": 90 }, { "value": "mem.load", "above": 80 }] },
+      "values": { "cpu.temp": 95, "mem.load": 90 },
+      "says": {
+        "text": "CPU {cpu.temp} · Memory {mem.load}",
+        "brief": "CPU {cpu.temp} · Memory {mem.load}",
+        "icon": "cpu",
+        "names": "CPU · Memory"
+      }
+    },
+    {
+      "about": "the same value twice is one, and the end of a limit is none",
+      "title": "System",
+      "when": { "any": [{ "value": "cpu.temp", "above": "mem.load" }, { "value": "cpu.temp", "below": 5 }] },
+      "values": { "cpu.temp": 95, "mem.load": 90 },
+      "says": { "text": "{cpu.temp}", "brief": "System · {cpu.temp}", "icon": "cpu" }
+    },
+    {
+      "about": "two with the same short name have their long ones",
+      "title": "System",
+      "when": { "any": [{ "value": "cpu.temp", "above": 90 }, { "value": "cpu.load", "above": 80 }] },
+      "values": { "cpu.temp": 95, "cpu.load": 90 },
+      "says": {
+        "text": "Processor temperature {cpu.temp} · Processor load {cpu.load}",
+        "brief": "Processor temperature {cpu.temp} · Processor load {cpu.load}",
+        "icon": "cpu",
+        "names": "Processor temperature · Processor load"
+      }
+    },
+    {
+      "about": "two that are called the same have a number",
+      "title": "System",
+      "when": { "any": [{ "value": "fan.a", "below": 300 }, { "value": "fan.b", "below": 300 }] },
+      "values": { "fan.a": 0, "fan.b": 0 },
+      "says": {
+        "text": "Fan (1) {fan.a} · Fan (2) {fan.b}",
+        "brief": "Fan (1) {fan.a} · Fan (2) {fan.b}",
+        "icon": "fan",
+        "names": "Fan (1) · Fan (2)"
+      }
+    },
+    {
+      "about": "without an icon of its own its unit says it, and braces in a name are none",
+      "title": "System",
+      "when": { "any": [{ "value": "own.heat", "above": 50 }, { "value": "cpu.temp", "above": 90 }] },
+      "values": { "own.heat": 60, "cpu.temp": 20 },
+      "says": {
+        "text": "Water (in) {own.heat}",
+        "brief": "Water (in) {own.heat}",
+        "icon": "heat",
+        "names": "Water (in)"
+      }
+    },
+    {
+      "about": "what changed is said with its title",
+      "title": "A new song",
+      "text": "{alert.value}",
+      "when": { "value": "media.title", "changes": true },
+      "values": { "media.title": "New" },
+      "before": { "media.title": "Old" },
+      "says": { "text": "{media.title}", "brief": "A new song · {media.title}", "icon": "music" }
+    },
+    {
+      "about": "nobody has said anything of it",
+      "title": "System",
+      "when": { "any": [{ "value": "some.thing", "above": 1 }, { "value": "other.thing", "above": 1 }] },
+      "values": { "some.thing": 2, "other.thing": 0 },
+      "says": { "text": "some.thing {some.thing}", "brief": "some.thing {some.thing}", "names": "some.thing" }
+    }
+  ]
+}

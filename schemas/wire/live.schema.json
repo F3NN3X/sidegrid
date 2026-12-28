@@ -332,6 +332,10 @@
             "text": {
               "$ref": "text.schema.json"
             },
+            "icon": {
+              "type": "string",
+              "description": "The icon of what it is about. Left out: only the sign of how serious it is."
+            },
             "look": {
               "type": "object",
               "title": "WireAlertLook",
@@ -464,6 +468,10 @@
             },
             "text": {
               "$ref": "text.schema.json"
+            },
+            "icon": {
+              "type": "string",
+              "description": "With alert: the icon of what it is about. Left out: only the sign of how serious it is."
             },
             "since": {
               "type": "integer",

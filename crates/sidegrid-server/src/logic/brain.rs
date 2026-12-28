@@ -10,7 +10,7 @@ use crate::values::known::Known;
 use serde_json::{Map, Value, json};
 use sidegrid_logic::alerts::{Clock, Event, Machine, Notice, Out, Shown, Stand};
 use sidegrid_logic::pages::{Pages, Setup, Why};
-use sidegrid_logic::{Values, island, text};
+use sidegrid_logic::{Called, Values, island, text};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
@@ -97,6 +97,10 @@ impl Values for Seen<'_> {
 
     fn unit(&self, name: &str) -> Option<&str> {
         self.0.unit(name)
+    }
+
+    fn called(&self, name: &str) -> Called {
+        self.0.called(name)
     }
 }
 
@@ -453,8 +457,8 @@ impl Brain {
         until.map(|until| time.wall(until))
     }
 
-    /// The alerts that are open, as rows of the value `alerts`. A text that names values is left out: the page writes numbers, and a
-    /// row can't say how.
+    /// The alerts that are open, as rows of the value `alerts`. The page writes numbers, and a row can't say how, so of a text that names
+    /// values there is only what is wrong, when the alert is about several.
     pub fn rows(&self, time: Time) -> Vec<Value> {
         let row = |alert: &Shown| {
             let mut row = Map::new();
@@ -462,8 +466,10 @@ impl Brain {
             row.insert("name".into(), alert.title.clone().into());
             row.insert("state".into(), json!(alert.severity));
             row.insert("since".into(), time.wall(alert.started).into());
-            if alert.text.values.is_empty() && alert.text.template != alert.title {
-                row.insert("text".into(), alert.text.template.clone().into());
+            let is_plain = alert.text.values.is_empty() && alert.text.template != alert.title;
+            let plain = is_plain.then_some(&alert.text.template);
+            if let Some(text) = alert.names.as_ref().or(plain) {
+                row.insert("text".into(), text.clone().into());
             }
             Value::Object(row)
         };
