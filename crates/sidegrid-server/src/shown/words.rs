@@ -81,6 +81,10 @@ pub enum Ask {
     Back {
         display: String,
     },
+    Take {
+        panel: String,
+        display: String,
+    },
     /// Of a later version.
     #[serde(other)]
     Unknown,

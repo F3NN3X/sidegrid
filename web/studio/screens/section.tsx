@@ -51,6 +51,7 @@ import { Add } from "./window/add.tsx";
 import { Fits, isOther, type Moved } from "./window/fits.tsx";
 import { useInstead } from "./window/instead.ts";
 import { InsteadNote } from "./window/instead-note.tsx";
+import { isClosed, panelOf, usePanels, useTakeover } from "./window/shown-by.ts";
 import { nameOf as nameOfTwo, useTwice } from "./window/twice.ts";
 import { TwiceNote } from "./window/twice-note.tsx";
 
@@ -144,6 +145,8 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
   const touchscreens = useTouchscreens(!isEditor && kind === "display" ? NEAR : hasPanels ? FAR : 0);
 
   const instead = useInstead(isEditor ? undefined : doc?.displays);
+  const takeover = useTakeover(kind === "display" ? id : undefined);
+  const seen = usePanels(!isEditor && doc?.displays.some((one) => one.kind !== "window") === true);
   const twice = useTwice(isEditor ? undefined : doc?.displays);
 
   useNumbers(isEditor ? undefined : file, doc?.displays, touchscreens.now);
@@ -352,6 +355,8 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
         screens={choices}
         pages={(screen && around.screens.get(screen)?.doc?.pages) || display.pages}
         touchscreens={touchscreens}
+        seen={seen}
+        takeover={takeover}
         asked={asked}
         instead={instead.all.find((one) => one.own.id === display.id)}
         onNotInstead={() => instead.all.filter((one) => one.own.id === display.id).forEach(instead.dismiss)}
@@ -454,7 +459,10 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
                       key={display.id}
                       display={display}
                       isWindow={windows.has(display.id)}
-                      isTaken={doc.displays.some((one) => one.id === display.id && one.taken)}
+                      isTaken={
+                        isClosed(display.id, seen) && doc.displays.some((one) => one.id === display.id && one.taken)
+                      }
+                      isInRustPanel={!windows.has(display.id) && panelOf(display.id, seen) !== undefined}
                       screen={display.screen ? around.screens.get(display.screen)?.doc : undefined}
                       on={kind === "display" && id === display.id}
                       isOver={isOver("display", display.id)}

@@ -12153,7 +12153,7 @@ export interface WireSetupSaid {
   size?: [number, number];
 }
 /**
- * POST /api/shown-by/sidegrid: a window of Sidegrid's takes the place of a panel of Rust Panel, or of nothing when Rust Panel took the display over and is gone.
+ * POST /api/shown-by/sidegrid: a window of Sidegrid's takes the place of a panel of Rust Panel, goes on a monitor that was chosen, or takes the place of nothing when Rust Panel took the display over and is gone.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireShowHere".
@@ -12167,6 +12167,23 @@ export interface WireShowHere {
    * The display.
    */
   display: string;
+  /**
+   * The monitor that was chosen for it. Rust Panel is asked first here too, and closes its panel. Without a word about `panel`.
+   */
+  on?: {
+    /**
+     * Its name.
+     */
+    monitor: string;
+    /**
+     * What Windows calls it.
+     */
+    path: string;
+    /**
+     * The displays with a window there, which leave it. The display gets the touchscreen of the first that has one.
+     */
+    leaves?: string[];
+  };
 }
 /**
  * The body of POST /api/displays/name: a display shows its name for some seconds.
@@ -12178,13 +12195,17 @@ export interface WireShowName {
   display?: Id;
 }
 /**
- * GET /api/shown-by: the displays that Rust Panel shows on this PC. None when it doesn't run or can't say it.
+ * GET /api/shown-by: the displays that Rust Panel shows on this PC. None when it doesn't run.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireShownBy".
  */
 export interface WireShownBy {
   panels: WireShownPanel[];
+  /**
+   * Rust Panel runs and doesn't say now what it shows, as while a display changes places. Then `panels` is empty and means nothing.
+   */
+  silent?: boolean;
 }
 export interface WireShownPanel {
   /**
