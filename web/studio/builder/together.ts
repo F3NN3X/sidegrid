@@ -132,7 +132,7 @@ export async function together(asked: Asked): Promise<string | undefined> {
       () => undefined,
     );
     if (signal.aborted) return "";
-    if (!found) return "Sidegrid isn't responding. Check your widgets before retrying.";
+    if (!found) return "Sidegrid isn't responding. No changes applied. Try again.";
     if (found.wrong) return `Couldn't save widget. No changes applied. ${found.wrong}`;
     // First the cards: one without a choice is right with the widget as it was too, and one with a choice that is gone never is.
     for (const { title, file } of its) {

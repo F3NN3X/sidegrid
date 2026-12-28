@@ -47,8 +47,8 @@ export function SaveQuestion({ work, draft, around, card, onMade, onClose }: Pro
       return setWhy(`Couldn't create widget. ${made.why}`);
     }
     // Closed meanwhile: what is changed here goes on being only here.
-    const [is, then] = isOpen.current ? ["saved", "Changes save automatically."] : ["made", "You find it in Widgets."];
-    say(made.trouble ? `Created your copy of ${name}. ${made.trouble}` : `${name} is ${is}, and is yours. ${then}`);
+    const [is, then] = isOpen.current ? ["Saved", "Changes save automatically."] : ["Created", "Find it in Widgets."];
+    say(made.trouble ? `Created your copy of ${name}. ${made.trouble}` : `${is} ${name}. ${then}`);
     if (!isOpen.current) return;
     isMade();
     onMade(made.name);

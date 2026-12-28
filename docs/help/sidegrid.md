@@ -56,6 +56,6 @@ To show a page while you work in an app, such as buttons for a video editor:
 
 The page opens after the app stays in the foreground for three seconds or the delay set in the rule. Switch apps or minimise everything to return. Touching a display or Sidegrid keeps the previous app active for this rule. Sidegrid reads only the app name, never the window title.
 
-**And another one** adds something else that has to be so. **Try it**, beside a rule, shows its page for a moment on a display that has this screen.
+**And another one** adds something else that has to be so. **Test**, beside a rule, shows its page for a moment on a display that has this screen.
 
 The first matching rule wins. When none matches, the previous page returns. Touch pauses rules for five minutes by default. Change **Pause rules after touch (minutes)** for the display. **Rules** shows when they resume.

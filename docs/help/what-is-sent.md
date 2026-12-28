@@ -60,7 +60,7 @@ Signing in to Steam, Twitch or YouTube opens their own page in your browser. Rem
 
 **Data source packages** contact the servers listed before installation and the address you enter, using the key you provide. Disable or remove the connection or uninstall the package to stop requests. Widget and theme scripts have no network access.
 
-**Start Codex to check limits** lets Codex use its own sign-in to contact OpenAI at most once every five minutes. Codex identifies Sidegrid as the requesting app. Select **Stop checking Codex limits** to stop.
+Codex limits are requested only after you select **Start Codex to check limits**. Sidegrid itself sends nothing. Codex uses its own sign-in to contact OpenAI at most once every five minutes. Codex identifies Sidegrid as the requesting app. Select **Stop checking Codex limits** to stop.
 
 The other things about [coding agents](coding-agents.md) stay on this PC.
 

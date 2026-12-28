@@ -107,7 +107,7 @@ pub fn not_revoked(source: &str) -> &'static str {
     match source {
         "twitch" => "Couldn't revoke Twitch access. Remove Sidegrid in Twitch Connections.",
         "infopanel" => {
-            "Sidegrid deleted its local key. Revoke it separately in the InfoPanel 2 editor."
+            "Sidegrid deleted its local key. Revoke it in the InfoPanel 2 editor. A pasted token keeps all its permissions until then."
         }
         _ => {
             "Couldn't revoke Google access. Remove Sidegrid from linked apps in your Google Account."

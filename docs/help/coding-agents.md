@@ -17,7 +17,7 @@ Add the **Coding agents** widget to a page to see it, or switch on **Waiting cod
 If you connected your agents in InfoPanel Studio (its last version, 1.4, was already called Sidegrid), its lines are still in their settings: short instructions that make an agent start a small program when something happens.
 
 1. Open [Data sources › Coding agents](studio:sources/agents) and select **Preview changes**. Each file shows which entries are removed and which are added.
-2. Select the button that replaces InfoPanel Studio's entries. InfoPanel Studio then stops receiving agent events.
+2. Select **Replace InfoPanel Studio entries**. InfoPanel Studio then stops receiving agent events.
 3. If you go on using InfoPanel Studio, switch **Connect coding agents** off in its settings too. Otherwise it may write its lines again after an update.
 
 Sidegrid keeps custom entries, including Claude Code's status line. It reports any modified InfoPanel Studio entries and leaves them unchanged. If a file changes during review, review it again before applying changes.

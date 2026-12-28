@@ -173,7 +173,7 @@
       "id": "colors",
       "title": "Colours",
       "default": "none",
-      "options": [{ "value": "none", "title": "Theme colours" }, { "value": "media.tint", "title": "Of the cover" }]
+      "options": [{ "value": "none", "title": "Theme colours" }, { "value": "media.tint", "title": "Cover colours" }]
     },
     {
       "type": "choice",

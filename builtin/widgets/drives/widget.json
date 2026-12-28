@@ -34,7 +34,7 @@
       "type": "choice",
       "id": "drives",
       "title": "Drives",
-      "hint": "Leave empty to show all devices.",
+      "hint": "Leave empty to show all drives.",
       "from": "drives",
       "many": true,
       "default": [],

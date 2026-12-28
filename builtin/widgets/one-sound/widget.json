@@ -40,7 +40,7 @@
       "type": "choice",
       "id": "does",
       "title": "Button action",
-      "hint": "Mutes other channels. Tap again to restore them.",
+      "hint": "Solo mutes other channels. Tap again to restore them.",
       "if": {
         "all": [{ "value": "set.of", "is": ["output", "pc"] }, { "value": "set.view", "is": "key" }]
       },
@@ -56,7 +56,7 @@
       "type": "choice",
       "id": "link",
       "title": "Button action",
-      "hint": "Mutes other channels. Tap again to restore them.",
+      "hint": "Solo mutes other channels. Tap again to restore them.",
       "if": {
         "all": [{ "value": "set.of", "is": "channels" }, { "value": "set.view", "is": "key" }]
       },

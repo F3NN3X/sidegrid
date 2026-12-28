@@ -85,10 +85,10 @@ The colours are always the theme's.
 
 1. Select **Add to the rail**, and choose **Mute the microphone**. With several microphones, each has its own entry: **Mute** and its name.
 2. Add a **Spacer**, and then **Clock**. The clock is at the far end.
-3. Select a page in the list. Under **A mark while**, select **Choose a value** and choose **Agents waiting for an answer**. The page shows a dot while a coding agent waits for you.
+3. Select a page in the list. Under **Show badge when**, select **Choose a value** and choose **Agents waiting for an answer**. The page shows a dot while a coding agent waits for you.
 
 > [!NOTE]
-> **Screens** opens a list of your screens of this size. It contains those that exist when you add it: for a new one, edit the button and add it under **When tapped**.
+> **Screens** opens a list of your screens of this size. It contains those that exist when you add it: for a new one, edit the button and add it under **On tap**.
 
 ## The same on other screens
 

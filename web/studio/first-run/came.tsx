@@ -99,7 +99,7 @@ export function Came({ came, earlier }: { came: NonNullable<FirstStart["came"]> 
               <p className={styles.dim}>
                 {came.program
                   ? "It is still installed, and doesn't start with Windows any more. When all is well here, uninstall it in Windows under Settings › Apps. Leave its box for the application data empty, and what you made stays there as a copy: "
-                  : "Sidegrid Preview was uninstalled. A copy of your data remains in its folder. "}
+                  : "Sidegrid Preview was uninstalled. A copy of your data remains in its folder: "}
                 <code>{came.from}</code>
               </p>
             </section>

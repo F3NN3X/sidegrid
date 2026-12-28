@@ -100,9 +100,9 @@ In [Screens](studio:screens), select the touch status on a display card for deta
 - **USB touch disabled**: turn on **Read touchscreens over USB** in [Settings › Touch](settings:touch).
 - **Touchscreen not found** shows how long the device has been disconnected. Reconnect its USB cable. If you switched ports, confirm **Use this device** to keep settings. Setup records the USB ID. For older setups, open Screens while touch works to record it. For identical devices, use the original port or repeat setup.
 - **Another touchscreen is plugged in there**: it isn't the one that was set up, so Sidegrid doesn't read it. Select **Set up touch**. The old setup stays until you finish, even if it belongs to another display.
-- **The touchscreen can't be opened**: another app is using it. Close that app, then unplug the USB cable and plug it in again.
-- **Only a part of the touchscreen has the driver WinUSB**: repeat the Zadig steps and choose the one with "(Composite Parent)".
-- **Windows has the touchscreen**: a Windows update can restore its own driver. Select **Recalibrate**, and repeat the Zadig step.
+- **Touchscreen can't be read**: another app is using it. Close that app, then unplug the USB cable and plug it in again.
+- **Incomplete WinUSB setup**: repeat the Zadig steps and choose the one with "(Composite Parent)".
+- **Windows manages this touchscreen**: a Windows update can restore its own driver. Select **Recalibrate**, and repeat the Zadig step.
 - **Touches land beside the finger**: select **Recalibrate**. Your settings stay until you finish.
 - **It works on one page and not on the other**: when a display is open twice, only the page that was opened last has the touchscreen.
 - **The display is on another device**, such as a tablet: a touchscreen over USB works only for a display on the PC that runs Sidegrid. The set-up says so.

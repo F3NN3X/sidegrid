@@ -39,7 +39,7 @@
       "type": "choice",
       "id": "cpu",
       "title": "Processor",
-      "hint": "Auto selects the busiest processor.",
+      "hint": "Auto uses the processor chosen under Data sources, or the first one.",
       "from": "cpus",
       "auto": "cpu.id",
       "default": "auto"
@@ -48,7 +48,7 @@
       "type": "choice",
       "id": "gpu",
       "title": "Graphics card",
-      "hint": "Auto selects the busiest processor.",
+      "hint": "Auto selects the busiest graphics card.",
       "from": "gpus",
       "auto": "gpu.id",
       "default": "auto"
@@ -133,7 +133,7 @@
       "type": "choice",
       "id": "drives",
       "title": "Drives",
-      "hint": "Leave empty to show all devices.",
+      "hint": "Leave empty to show all drives.",
       "from": "drives",
       "many": true,
       "default": [],

@@ -40,7 +40,6 @@ export function DeleteQuestion({ files, unsure, isAgain, isBusy, onYes, onNo }: 
       {isAgain && <Note kind="alert">Usage changed. Review the updated list before deleting.</Note>}
       {used.length > 0 && (
         <p>
-          Used in{" "}
           {fonts === used.length
             ? "Text will use the theme font until you choose another."
             : fonts > 0

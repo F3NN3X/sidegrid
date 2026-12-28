@@ -85,7 +85,7 @@ export function Panel(props: Props) {
       {theme && isTried && (
         <Group>
           <Note>
-            <p>Keep it first, and then you can change its colours, boxes and effects.</p>
+            <p>Select Apply theme first. Then you can change its colours, boxes and effects.</p>
           </Note>
         </Group>
       )}

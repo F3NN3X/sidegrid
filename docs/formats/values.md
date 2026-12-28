@@ -571,7 +571,7 @@ Your Steam profile, friends, current game, achievements and library.
 | `steam.friend` | Friend who just came online or began a game | text |
 | `steam.friend.game` | Game a friend just began | text |
 | `steam.game` | Current game | text |
-| `steam.status` | Game description | text |
+| `steam.status` | Playing now or last played | text |
 | `steam.session` | Time in this session | text |
 | `steam.played` | Time in this game | number, s |
 | `steam.started` | Session start | time |

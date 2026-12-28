@@ -82,7 +82,8 @@ interface QuestionProps {
   onClose: () => void;
 }
 
-const IS_AWAY = "Sidegrid isn't responding. You can close this window. Changes resume when it reconnects.";
+const IS_AWAY =
+  "Sidegrid isn't responding. Changes resume when it reconnects. If you close this window, no changes are applied.";
 
 function Question({ work, around, asked, onClose }: QuestionProps) {
   const { to, does, more, other } = asked;

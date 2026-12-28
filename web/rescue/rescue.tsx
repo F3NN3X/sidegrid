@@ -145,7 +145,10 @@ export function Rescue() {
         </section>
         <section className={styles.part}>
           <h3>Reset everything</h3>
-          <small>Reset removes screens, settings, displays and connections. Sidegrid creates a backup first.</small>
+          <small>
+            Use only if nothing else helps. Reset removes screens, widgets, themes, library files, settings, displays
+            and connections. Sidegrid creates a backup first.
+          </small>
           <ResetEverything reset={reset} />
         </section>
       </More>

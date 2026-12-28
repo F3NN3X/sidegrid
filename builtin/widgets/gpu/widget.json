@@ -19,7 +19,7 @@
       "type": "choice",
       "id": "device",
       "title": "Graphics card",
-      "hint": "Auto selects the busiest processor.",
+      "hint": "Auto selects the busiest graphics card.",
       "from": "gpus",
       "auto": "gpu.id",
       "default": "auto"

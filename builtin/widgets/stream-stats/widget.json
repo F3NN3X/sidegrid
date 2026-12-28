@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Stream stats",
-  "about": "Twitch and YouTube viewers, stream bitrate, frame rate and dropped frames.",
+  "about": "Twitch and YouTube viewers, stream bitrate, frame rate and dropped frames. Bitrate and frames need OBS.",
   "icon": "chart",
   "size": { "min": { "width": 300, "height": 130 }, "usual": { "width": 480, "height": 320 } },
   "needs": { "any": ["onair.{set.program}.streaming", "twitch.live", "youtube.live"] },

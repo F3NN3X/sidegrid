@@ -20,9 +20,9 @@ Meld Studio reports less than OBS: not the bitrate, frame or dropped frame count
 1. In [Edit](studio:edit), add the **Buttons** widget and choose it.
 2. Under **Buttons**, select **Add**, or select an existing button.
 3. Under **On tap**, select **Choose action**, or **Next action** for one more step.
-4. Choose **Go to a page**, **Run action**, **Start a program**, **Open more keys** or **Show another screen**.
+4. Choose **Go to a page**, **Run action**, **Start a program**, **Open more buttons** or **Show another screen**.
 
-**On hold** gives a button a second action. Other widgets have the same under **Tap, hold and swipe**, as **When tapped** and **When held**. Under **Presets**, **OBS** replaces the buttons with OBS buttons.
+**On hold** gives a button a second action. Other widgets have the same under **Tap, hold and swipe**, as **On tap** and **On hold**. Under **Presets**, **OBS** replaces the buttons with OBS buttons.
 
 For a button on every page, put it on [the page rail](pinned.md#the-page-rail).
 

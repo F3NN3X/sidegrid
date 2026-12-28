@@ -47,7 +47,7 @@ Rust Panel lets another PC in with a code. An older Rust Panel has none, and goe
 
 Rust Panel gives Sidegrid a key for the code. It is kept encrypted, goes only to that address, and is never shown again. The readings themselves travel unencrypted, and the key with them, so do this only in your own network.
 
-- **It doesn't let this PC in any more**: access was revoked there. Select **Enter a code** beside Rust Panel and enter a new one.
+- **Access revoked**: somebody revoked it in Rust Panel. Select **Enter a code** beside Rust Panel and enter a new one.
 - **The right code isn't taken either**: after three wrong ones Rust Panel wants a new code. Get one there and try again.
 - **When you choose InfoPanel 2 and come back**, the address is still there, with its key. When you save another address for Rust Panel, or **This PC**, Sidegrid forgets the key. To end it on the other side too, press **Take back** in Rust Panel.
 

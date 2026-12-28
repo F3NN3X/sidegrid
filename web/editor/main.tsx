@@ -81,14 +81,17 @@ function Code({ was, onKey }: { was?: Shut; onKey: (key: string) => void }) {
       {waits && (
         <>
           <p>
-            {`On ${waits.pc}, open Sidegrid and go to Screens. Press “Add a display”, then “A browser or another device”, and type this code as “A PC that may edit”:`}
+            {`On ${waits.pc}, open Sidegrid and go to Screens. Press “Add a display”, then “A browser or another device”, then select “PC with editing access” and enter this code:`}
           </p>
           <output className={styles.code} aria-label="Code">
             {waits.code}
           </output>
         </>
       )}
-      <p>This PC can then change your screens, widgets, themes and library, and nothing else, until it is sent away.</p>
+      <p>
+        This PC can then change your screens, widgets, themes and library, and nothing else, until its access is
+        revoked.
+      </p>
       {trouble && <Note kind="alert">{trouble}</Note>}
     </>
   );

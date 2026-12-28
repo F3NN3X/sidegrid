@@ -52,7 +52,8 @@ export function useScreenDeletion({ onSaid, act, onGoing }: Props): {
     remove: async (one, around) => {
       const waits = await files.save("screens", one.id);
       const isRefused = waits?.is === "refused";
-      if (waits && !isRefused) return onSaid(`Couldn't delete “${one.title}”. Save recent changes and try again.`);
+      if (waits && !isRefused)
+        return onSaid(`Couldn't delete “${one.title}” because its recent changes can't be saved now.`);
       const by = await namedBy(one.id, around);
       if (!by || !displays.doc || !settings.doc)
         return onSaid(`Server not responding. Try deleting “${one.title}” again later.`);

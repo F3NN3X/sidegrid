@@ -19,7 +19,8 @@ pub const NOT_READ: &str =
     "Unsupported settings format. Check the file in an editor. No changes made.";
 const NOT_TEXT: &str = "Save this settings file as UTF-8 and try again. No changes made.";
 const TOO_LARGE: &str = "Settings file exceeds 8 MB. Reduce its size before retrying.";
-const OUTSIDE: &str = "This link points outside your user folder. Use a file in that folder.";
+const OUTSIDE: &str =
+    "This link points outside your user folder. Use a file in that folder. No changes made.";
 const HELD: &str = "Close apps using the file, check write access and retry.";
 pub const CHANGED: &str =
     "File changed in another app. Nothing written. Review the changes and retry.";

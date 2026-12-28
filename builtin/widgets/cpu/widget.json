@@ -9,7 +9,7 @@
       "type": "choice",
       "id": "device",
       "title": "Processor",
-      "hint": "Auto selects the busiest processor.",
+      "hint": "Auto uses the processor chosen under Data sources, or the first one.",
       "from": "cpus",
       "auto": "cpu.id",
       "default": "auto"

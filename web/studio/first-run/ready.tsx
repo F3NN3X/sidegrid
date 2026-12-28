@@ -12,7 +12,7 @@ import { inApp, settingsChanged } from "../frame/app.ts";
 import styles from "./first-run.module.css";
 
 const TIPS: { icon: IconName; words: string; only?: "display" | "tray" }[] = [
-  { icon: "tag", words: "Bookmark this page to reopen the display.", only: "display" },
+  { icon: "tag", words: "Bookmark the display's page in its browser to reopen it.", only: "display" },
   { icon: "search", words: "Press Ctrl+K to find screens, pages, widgets, values, themes and commands." },
   {
     icon: "power",

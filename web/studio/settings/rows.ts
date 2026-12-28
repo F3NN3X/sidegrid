@@ -339,7 +339,7 @@ const ALL = [
     id: "stream",
     group: "safety",
     title: "Start and stop the stream in OBS or Meld Studio",
-    hint: "Anyone at a display can start or stop your live stream with one tap.",
+    hint: "Anyone at a display can start or stop your live stream by holding a button.",
     words: "live twitch youtube broadcast",
     path: "safety.stream",
   },

@@ -120,7 +120,7 @@ function NotInIt({ backup: { why, packages, left, more } }: { backup: WireBackup
           {missing.length > 0 && (
             <>
               {" "}
-              Reinstall these missing packages in Marketplace. <b>{missing.join(", ")}</b>.
+              Reinstall these missing packages in Marketplace: <b>{missing.join(", ")}</b>.
             </>
           )}
         </li>

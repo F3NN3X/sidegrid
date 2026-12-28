@@ -107,7 +107,7 @@
       "type": "text"
     },
     "steam.status": {
-      "label": "Game description",
+      "label": "Playing now or last played",
       "type": "text"
     },
     "steam.session": {

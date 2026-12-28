@@ -191,13 +191,13 @@ function KeysStep(props: { keys: readonly unknown[]; depth: number; onValue: Say
   const { keys, depth, onValue } = props;
   const around = useFormAround();
   const say = (one: unknown, at: number) => {
-    if (!isKey(one)) return { title: `Key ${at + 1}`, about: "Unsupported version" };
+    if (!isKey(one)) return { title: `Button ${at + 1}`, about: "Unsupported version" };
     const does = actionInWords(one.tap, around);
     return one.title ? { title: one.title, about: does } : { title: does };
   };
   return (
     <Ordered
-      label="Keys"
+      label="Buttons"
       items={keys}
       say={say}
       // One key has to be there. All of them go with the step.
@@ -307,7 +307,7 @@ function AddStep({ title, depth, onAdd }: { title: string; depth: number; onAdd:
       ? [
           {
             id: "keys",
-            title: "Open more keys",
+            title: "Open more buttons",
             off: !pages[0],
             onChoose: () => onAdd({ keys: [{ tap: { page: pages[0].id } }] }),
           },

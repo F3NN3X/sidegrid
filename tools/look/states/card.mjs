@@ -189,7 +189,7 @@ export const states = [
     name: "touch-page",
     async act(p) {
       await unfold("Tap, hold and swipe")(p);
-      await steps(p, "When tapped")
+      await steps(p, "On tap")
         .getByRole("button", { name: /Opens Mix/ })
         .first()
         .click();
@@ -199,7 +199,7 @@ export const states = [
     name: "touch-command",
     async act(p) {
       await unfold("Tap, hold and swipe")(p);
-      await steps(p, "When tapped")
+      await steps(p, "On tap")
         .getByRole("button", { name: /Start or stop/ })
         .first()
         .click();
@@ -210,7 +210,7 @@ export const states = [
     name: "touch-commands",
     async act(p) {
       await unfold("Tap, hold and swipe")(p);
-      await steps(p, "When tapped")
+      await steps(p, "On tap")
         .getByRole("button", { name: /Start or stop/ })
         .first()
         .click();
@@ -226,7 +226,7 @@ export const states = [
       answers: programs,
       async act(p) {
         await unfold("Tap, hold and swipe")(p);
-        await steps(p, "When tapped").getByRole("button", { name: step }).first().click();
+        await steps(p, "On tap").getByRole("button", { name: step }).first().click();
       },
       open: down,
     }),

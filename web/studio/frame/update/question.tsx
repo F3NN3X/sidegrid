@@ -54,7 +54,9 @@ export function UpdateQuestion({ update, onClose }: { update: Update; onClose: (
         {wrong && !busy && (
           <Note kind="alert">
             <p>{wrong.say}</p>
-            {wrong.without && <p>If the update fails, you may lose changes made since your last backup.</p>}
+            {wrong.without && (
+              <p>Without a new backup, you may not get your screens back if the new version damages them.</p>
+            )}
           </Note>
         )}
         <section className={styles.scroll} aria-label="What's new">

@@ -132,7 +132,7 @@ export default function Export({ what, onClose }: { what: What; onClose: () => v
             ? "Includes the theme, pictures and fonts in one file."
             : word === "widget"
               ? "Includes the widget and any script. Recipients can add it to their own widgets."
-              : "Includes your screen and its assets. Recipients set up their own connections."}
+              : `Includes your ${word} and its assets. Recipients set up their own connections.`}
         </p>
         {made && (
           <>

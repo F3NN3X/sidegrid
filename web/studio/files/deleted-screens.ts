@@ -100,7 +100,7 @@ export async function deleteScreen(
   const isFree = (await Promise.all([displays.flush(), settings.flush()])).every(Boolean);
   if (!isFree) {
     giveBack(one, id, naming);
-    return `Couldn't delete “${title}”. Save the display settings and try again.`;
+    return `Couldn't delete “${title}” because the display settings can't be saved now.`;
   }
   // Another window was first, and has it to take back.
   if (version === undefined) return undefined;

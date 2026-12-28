@@ -39,7 +39,7 @@ export const KINDS: Readonly<Record<string, string>> = {
   video: "Video",
   art: "Weather picture",
   web: "Web page",
-  button: "Key",
+  button: "Button",
   fader: "Slider",
   toggle: "Switch",
   divider: "Divider",

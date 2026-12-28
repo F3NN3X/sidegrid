@@ -37,7 +37,7 @@ export function HistoryTab() {
   const shown = all?.filter((row) => (tries || !row.test) && (how === "all" || row.severity === how)) ?? [];
   const isThere = new Set(doc?.alerts.map(({ id }) => id));
   const save = () => {
-    const head = ["Alert", "Severity", "Message", "Began", "Ended", "Seen", "End reason", "Try-out"];
+    const head = ["Alert", "Severity", "Message", "Began", "Ended", "Seen", "End reason", "Test"];
     const stamp = (at: number | undefined) => (at === undefined ? "" : stampOf(at));
     const rows = shown.map((row) => [
       row.title,

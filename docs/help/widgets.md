@@ -358,7 +358,7 @@ You choose: Deck, Titles, Pages, Swipe to change page, Frame, Key spacing, Corne
 
 ### Stream stats
 
-Twitch and YouTube viewers, stream bitrate, frame rate and dropped frames.
+Twitch and YouTube viewers, stream bitrate, frame rate and dropped frames. Bitrate and frames need OBS.
 
 You choose: Program, Viewers, Combined viewers, Over time, Graph duration (minutes).
 
@@ -388,7 +388,7 @@ You choose: View.
 Response times and missed replies for a host such as a router or website.
 
 
-## Keys, pictures and pages
+## Buttons, pictures and pages
 
 ### Buttons
 

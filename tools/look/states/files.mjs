@@ -87,7 +87,7 @@ export const states = [
       await p.getByRole("button", { name: /^Clock, / }).click();
       const details = p.getByRole("complementary", { name: "Details" });
       await details.locator("summary", { hasText: "Tap, hold and swipe" }).click();
-      await details.getByRole("list", { name: "When tapped" }).getByRole("button").first().click();
+      await details.getByRole("list", { name: "On tap" }).getByRole("button").first().click();
     },
     open: async (p) => {
       await button(p, "Install in Marketplace").scrollIntoViewIfNeeded();

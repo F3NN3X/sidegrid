@@ -5,7 +5,7 @@ From nothing to live values on a display, in five steps or by hand.
 ## Before you begin
 
 - Download Sidegrid from [sidegrid.themely.dev/download](https://sidegrid.themely.dev/download). It is for 64-bit Windows.
-- Windows may warn that it can't verify the publisher. Check where you downloaded the installer before deciding whether to continue.
+- Windows may warn that it can't verify the publisher. Check where you downloaded the installer before deciding whether to continue. To continue, select **More info**, then **Run anyway**.
 - For load, temperatures and fans, run [Rust Panel](https://rustpanel.themely.dev) on this PC, and turn on its Data API in its settings. Or [connect InfoPanel 2](values.md#from-infopanel-2). Time, music and volumes work without one.
 
 ## In five steps
