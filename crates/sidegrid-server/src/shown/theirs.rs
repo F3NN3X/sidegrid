@@ -94,6 +94,20 @@ impl Them {
             _ => None,
         }
     }
+
+    /// Has it close this panel. Until it hears more, it opens it again only after asking whose the display is.
+    async fn let_go(&mut self, panel: &Panel) -> Result<(), NotTaken> {
+        let ask = AskThem::LetGo {
+            panel: panel.panel.clone(),
+            display: panel.display.clone(),
+            monitor: panel.monitor.path.clone(),
+        };
+        match self.ask(&ask, CLOSES).await {
+            Some(TheirAnswer::Done {}) => Ok(()),
+            Some(TheirAnswer::No(No::Busy)) => Err(NotTaken::Busy),
+            _ => Err(NotTaken::NotClosed),
+        }
+    }
 }
 
 /// Whether another window belongs there. One of an old version has only the name of its monitor.
@@ -171,23 +185,64 @@ pub async fn back(shared: &Arc<Shared>, display: &str) -> Result<(), NotTaken> {
     written.await.map(|_| ()).ok_or(NotTaken::Changed)
 }
 
-/// Rust Panel closes this panel, and a window comes. For who has the turn.
-async fn change(shared: &Arc<Shared>, mut them: Them, found: Panel) -> Result<(), NotTaken> {
-    let (panel, display, monitor) = (found.panel, found.display, found.monitor);
+/// Puts a display in a window on the monitor that the user chose for it, wherever it is now, and closes its panel in Rust Panel first. Those in
+/// `leaves` have their window there, and leave it. When no window comes it stays so all the same: the user wants it there, and the app goes on
+/// trying.
+pub async fn put(
+    shared: &Arc<Shared>,
+    display: &str,
+    monitor: Monitor,
+    leaves: Vec<String>,
+) -> Result<(), NotTaken> {
+    let _turn = shared.shown.turn().ok_or(NotTaken::Busy)?;
+    if !is_page(&shared.displays, display) {
+        return Err(NotTaken::Changed);
+    }
     let all = shared.displays.all();
-    if all.iter().any(|d| may_have_window_on(d, &monitor)) {
+    let stays = |d: &&Value| !leaves.iter().any(|id| d["id"] == id.as_str());
+    let mut others = all.iter().filter(stays);
+    if others.any(|d| has_window_on(d, &monitor.path)) {
         return Err(NotTaken::Full);
     }
-    let let_go = AskThem::LetGo {
-        panel: panel.clone(),
-        display: display.clone(),
-        monitor: monitor.path.clone(),
+    let closed = match Them::call(shared).await {
+        Err(Away::Gone) => None,
+        Err(Away::Silent) => return Err(NotTaken::Silent),
+        Ok(mut them) => {
+            let mut panels = them.panels().await.ok_or(NotTaken::Silent)?;
+            panels.retain(|p| p.display == display);
+            // It closes all panels of a display with one of them.
+            let whole = panels.iter().find(|p| p.fills);
+            match (whole, panels.is_empty()) {
+                (_, true) => None,
+                (None, false) => return Err(NotTaken::Small),
+                (Some(panel), false) => {
+                    them.let_go(panel).await?;
+                    Some((panel.panel.clone(), them))
+                }
+            }
+        }
     };
-    match them.ask(&let_go, CLOSES).await {
-        Some(TheirAnswer::Done {}) => {}
-        Some(TheirAnswer::No(No::Busy)) => return Err(NotTaken::Busy),
-        _ => return Err(NotTaken::NotClosed),
+    let id = display.to_string();
+    let written = write(shared, move |shared| {
+        let displays = &shared.displays;
+        displays.put_on(&id, &monitor.title, &monitor.path, &leaves)
+    });
+    written.await.ok_or(NotTaken::Changed)?;
+    if let Some((panel, mut them)) = closed {
+        // When it doesn't hear it, it asks.
+        let _ = them.ask(&AskThem::Taken { panel }, ANSWERS).await;
     }
+    Ok(())
+}
+
+/// Rust Panel closes this panel, and a window comes. For who has the turn.
+async fn change(shared: &Arc<Shared>, mut them: Them, found: Panel) -> Result<(), NotTaken> {
+    let all = shared.displays.all();
+    if all.iter().any(|d| may_have_window_on(d, &found.monitor)) {
+        return Err(NotTaken::Full);
+    }
+    them.let_go(&found).await?;
+    let (panel, display, monitor) = (found.panel, found.display, found.monitor);
     let (id, path) = (display.clone(), monitor.path.clone());
     let title = monitor.title;
     // What the app said until now can be of a window that it had long ago: it says nothing more once no display is one.

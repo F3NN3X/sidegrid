@@ -55,9 +55,18 @@ If you want both, press **It is meant so**. It isn't said again for these two on
 
 To see it, Sidegrid reads the settings of Rust Panel on this PC while Screens is open. It takes from them only which address is on which monitor, and never changes them. It says nothing of a floating panel, or of one whose address has no key in it.
 
-### When Rust Panel took a display over
+### Show a display with the other program
 
-Rust Panel can show a display in the place of Sidegrid's own window. When Rust Panel is closed, nothing shows that display. Its card says **Not open in Rust Panel** then. Press the card, and under **Where it is** press **Show it with Sidegrid**: its window is back on the same monitor.
+A display that Sidegrid shows in a window of its own can be shown by Rust Panel in its place, and the other way round. Both have to run on this PC, and Rust Panel has to be new enough: then it lists your displays under **Shown by Sidegrid**. You need no code and no address.
+
+- **To Rust Panel**: open the settings of Rust Panel, choose the display under **Shown by Sidegrid**, and press **Show it with Rust Panel instead**.
+- **To Sidegrid**: press the display under [Screens](studio:screens), and then **Show it with Sidegrid instead** under **Where it is**. The same button is in the settings of Rust Panel.
+
+The one that shows it closes first, and then the other opens, so there are never two. The display keeps its screen and all its settings. Sidegrid's window always fills the monitor. So when the panel in Rust Panel is smaller or floating, turn off **Show this panel** there, and choose the monitor with **On a monitor of this PC**.
+
+When you add a display on a monitor where Rust Panel shows another one, Sidegrid says so before it opens anything.
+
+When Rust Panel is closed, nothing shows that display. Its card says **Not open in Rust Panel** then. Press the card, and under **Where it is** press **Show it with Sidegrid**: its window is back on the same monitor.
 
 ## In a browser
 

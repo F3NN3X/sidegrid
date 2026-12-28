@@ -17710,7 +17710,7 @@
     },
     "WireShowHere": {
       "title": "WireShowHere",
-      "description": "POST /api/shown-by/sidegrid: a window of Sidegrid's takes the place of a panel of Rust Panel, or of nothing when Rust Panel took the display over and is gone.",
+      "description": "POST /api/shown-by/sidegrid: a window of Sidegrid's takes the place of a panel of Rust Panel, goes on a monitor that was chosen, or takes the place of nothing when Rust Panel took the display over and is gone.",
       "type": "object",
       "properties": {
         "panel": {
@@ -17720,6 +17720,34 @@
         "display": {
           "type": "string",
           "description": "The display."
+        },
+        "on": {
+          "type": "object",
+          "description": "The monitor that was chosen for it. Rust Panel is asked first here too, and closes its panel. Without a word about `panel`.",
+          "properties": {
+            "monitor": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Its name."
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "description": "What Windows calls it."
+            },
+            "leaves": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The displays with a window there, which leave it. The display gets the touchscreen of the first that has one."
+            }
+          },
+          "required": [
+            "monitor",
+            "path"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [

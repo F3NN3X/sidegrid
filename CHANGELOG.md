@@ -1,5 +1,12 @@
 # What is new in Sidegrid
 
+## Next
+
+- A display can go from Sidegrid's own window to Rust Panel and back, with a button in either program. The one that shows it closes first, so there are never two. Its screen and settings stay. It needs a Rust Panel that knows this too, and no code or address: the two find each other.
+- Screens says which displays Rust Panel shows. "Show it with Sidegrid instead" is under "Where it is".
+- When you add a display on a monitor where Rust Panel shows one already, Screens says so first, and can show that one with Sidegrid instead.
+- "On a monitor of this PC" for a display that Rust Panel shows closes its panel there first. Before, both showed it for some seconds.
+
 ## 2026.1228.1-beta.1, 28 December 2026
 
 - Groups of pages: in Edit, pull a page onto another one in the row of pages, and the two are a group. The keys to switch between its pages come by themselves on the edge opposite your page rail, and a note asks whether you want them on another edge, or none. One undo takes both back.

@@ -546,6 +546,62 @@ fn sidegrid_takes_a_display_over_from_rust_panel() {
 }
 
 #[test]
+fn rust_panel_can_ask_for_that_itself() {
+    let (rig, _) = Rig::paired("asked");
+    let ask = Ask::Take {
+        panel: "one".into(),
+        display: "desk".into(),
+    };
+    assert!(rig.ask(&mut rig.call(), &ask) == Answer::No(No::NotThere));
+    let them = be_rust_panel(&rig);
+    assert!(rig.ask(&mut rig.call(), &ask) == Answer::Done {});
+    assert!(rig.runtime.block_on(them).expect("it ended"));
+    assert!(rig.seen.has_window());
+}
+
+#[test]
+fn a_display_that_is_put_on_another_monitor_leaves_rust_panel_first() {
+    const OTHER: &str = r"\\?\DISPLAY#XYZ9876#made-up";
+    let (rig, old) = Rig::paired("put");
+    let touch = json!({ "port": "made-up" });
+    let left = json!({ "id": "left", "title": "Left", "kind": "window", "monitor": "Other",
+        "path": OTHER, "panel": touch });
+    save(&rig.server, &[rig.display(), left]);
+    let on = |leaves: &[&str]| {
+        let on = json!({ "monitor": "Other", "path": OTHER, "leaves": leaves });
+        show(&rig, &json!({ "display": "desk", "on": on }))
+    };
+    let silent = {
+        let _in = rig.runtime.enter();
+        shown_pipe::create(&rig.theirs).expect("a pipe")
+    };
+    assert_eq!(code(&on(&["left"])), "silent");
+    drop(silent);
+    assert_eq!(rig.display()["kind"], "page");
+    // Another display has the monitor and wasn't named: the panel isn't closed for that.
+    let them = be_rust_panel(&rig);
+    assert_eq!(code(&on(&[])), "monitor-taken");
+    assert_ne!(rig.status(&old), 401);
+    them.abort();
+    assert!(rig.runtime.block_on(them).is_err());
+
+    let them = be_rust_panel(&rig);
+    assert_eq!(on(&["left"]).status, 204);
+    assert!(rig.runtime.block_on(them).expect("it ended"));
+    let own = rig.display();
+    assert_eq!((&own["path"], &own["panel"]), (&json!(OTHER), &touch));
+    assert_eq!(rig.whose(), Whose::Window);
+    assert_eq!(rig.status(&old), 401);
+    let all = told(&rig.server.as_app("GET", "/api/files/displays", &[], b""));
+    let left = &all["displays"][1];
+    assert_eq!(
+        (&left["kind"], &left["path"]),
+        (&json!("page"), &Value::Null)
+    );
+    assert_eq!(left["panel"], Value::Null);
+}
+
+#[test]
 fn it_goes_back_only_when_rust_panel_says_that_it_has_no_panel_or_is_gone() {
     let rig = Rig::start("back", &this());
     let take = || {

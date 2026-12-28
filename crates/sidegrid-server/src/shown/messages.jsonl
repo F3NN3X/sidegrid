@@ -8,6 +8,7 @@
 {"to-sidegrid":{"ask":"let-go","display":"desk","monitor":"\\\\?\\DISPLAY#ABC1234#made-up"},"from-sidegrid":{"let-go":{"port":3922,"key":"made-up"}}}
 {"to-sidegrid":{"ask":"taken","display":"desk"},"from-sidegrid":{"done":{}}}
 {"to-sidegrid":{"ask":"back","display":"desk"},"from-sidegrid":{"done":{}}}
+{"to-sidegrid":{"ask":"take","panel":"00000000-0000-4000-8000-000000000001","display":"desk"},"from-sidegrid":{"done":{}}}
 {"from-sidegrid":{"no":"busy"}}
 {"from-sidegrid":{"no":"not-there"}}
 {"from-sidegrid":{"no":"not-closed"}}

@@ -4,6 +4,7 @@ use super::answer::{Answer, Wrong, json};
 use super::{Shared, said};
 use crate::shown::Open;
 use crate::shown::theirs::{self, NotTaken};
+use crate::shown::words::Monitor;
 use axum::body::Bytes;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -24,10 +25,14 @@ pub async fn all(State(shared): App) -> Answer {
 }
 
 pub async fn here(State(shared): App, body: Bytes) -> Answer {
-    let WireShowHere { panel, display } = said(&body)?;
-    match panel {
-        Some(panel) => theirs::take(&shared, &panel, &display).await?,
-        None => theirs::back(&shared, &display).await?,
+    let WireShowHere { panel, display, on } = said(&body)?;
+    match (on, panel) {
+        (Some(on), _) => {
+            let (title, path) = (on.monitor.to_string(), on.path.to_string());
+            theirs::put(&shared, &display, Monitor { title, path }, on.leaves).await?;
+        }
+        (None, Some(panel)) => theirs::take(&shared, &panel, &display).await?,
+        (None, None) => theirs::back(&shared, &display).await?,
     }
     Ok(StatusCode::NO_CONTENT.into_response())
 }

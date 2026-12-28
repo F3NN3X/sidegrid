@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import type { Display, Displays } from "../../../formats/types.ts";
-import { Button } from "../../../ui/button.tsx";
+import { Button, Buttons } from "../../../ui/button.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
 import { Field, Text } from "../../../ui/field.tsx";
 import { Note } from "../../../ui/note.tsx";
@@ -10,6 +10,7 @@ import { Waiting } from "../../frame/waiting.tsx";
 import { monitorOf, nameOf, ON_MAIN, save, useMonitorsNow, whyNone, windowOn } from "../../pick/display/window.ts";
 import { Sizes } from "../../pick/screen/sizes.tsx";
 import type { Moved } from "./fits.tsx";
+import { type Panel, showHere, usePanels } from "./shown-by.ts";
 import styles from "./window.module.css";
 
 interface Props {
@@ -23,6 +24,7 @@ interface Props {
 /** Which monitor of this PC a display is on. The app opens its window there. */
 export function OnMonitor({ file, own, onClose, onDone }: Props) {
   const monitors = useMonitorsNow();
+  const panels = usePanels();
   const [chosen, setChosen] = useState<string>();
   const [said, setSaid] = useState("");
   const [isBusy, setBusy] = useState(false);
@@ -39,15 +41,36 @@ export function OnMonitor({ file, own, onClose, onDone }: Props) {
   const panel = there.find((one) => one.panel)?.panel;
   const none = monitor && whyNone(monitor);
 
+  const isOn = ({ path }: Panel) => path !== "" && path.toLowerCase() === monitor?.path?.toLowerCase();
+  /** Another display that Rust Panel shows there. */
+  const theirs = panels?.find((one) => one.display !== own?.id && isOn(one));
+  const titled = file.state().doc?.displays.find((one) => one.id === theirs?.display)?.title ?? theirs?.name;
+
   const open = async (title: string) => {
     if (!monitor || isTaken || none) return;
     setBusy(true);
     const name = own ? {} : { title: title.trim() || monitor.title || "Monitor" };
     const touch = own && panel ? { panel } : {};
     const leaves = there.map((one) => one.id);
-    const done = await save(file, own?.id, { ...windowOn(monitor), ...name, ...touch }, leaves);
+    // A page can be open in Rust Panel, which has to close it first: the server sees to that.
+    const put = async (id: string): Promise<{ id: string } | { why: string }> => {
+      const { title, path } = monitor;
+      const why = await showHere({ display: id, on: { monitor: title || "Monitor", path, leaves } });
+      return why ? { why } : { id };
+    };
+    const done =
+      own && own.kind !== "window"
+        ? await put(own.id)
+        : await save(file, own?.id, { ...windowOn(monitor), ...name, ...touch }, leaves);
     if ("id" in done) return onDone(done.id, own && { before: own, monitor, hasTouch: panel !== undefined });
     setSaid(done.why);
+    setBusy(false);
+  };
+  const take = async ({ panel, display }: Panel) => {
+    setBusy(true);
+    const why = await showHere({ panel, display });
+    if (!why) return onDone(display);
+    setSaid(why);
     setBusy(false);
   };
   return (
@@ -60,7 +83,7 @@ export function OnMonitor({ file, own, onClose, onDone }: Props) {
           {inApp && <Button onClick={() => call("number_monitors")}>Show the numbers</Button>}
           <Button onClick={onClose}>Cancel</Button>
           <Button kind="main" type="submit" form={form} disabled={isBusy || !monitor || isTaken || !!none}>
-            Open it there
+            {theirs && !isTaken ? "Open it there anyway" : "Open it there"}
           </Button>
         </>
       }
@@ -97,6 +120,20 @@ export function OnMonitor({ file, own, onClose, onDone }: Props) {
         <Note>
           “{other.title}” is on this monitor now. It leaves it to “{own.title}”
           {panel && ", with the touch that was set up there"}, and keeps its other settings.
+        </Note>
+      )}
+      {theirs && !isTaken && !none && (
+        <Note>
+          <p>
+            Rust Panel shows “{titled}” on this monitor already. A window here and its panel would lie over each other.
+          </p>
+          {!own && theirs.fills && (
+            <Buttons>
+              <Button disabled={isBusy} onClick={() => void take(theirs)}>
+                Show “{titled}” with Sidegrid
+              </Button>
+            </Buttons>
+          )}
         </Note>
       )}
       {none && !isTaken && <Note>{none}</Note>}

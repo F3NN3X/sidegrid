@@ -1,4 +1,4 @@
-// A display that Rust Panel took over and doesn't show any more: Screens says it, and leads back to a window. The monitor is made up.
+// A display that Rust Panel shows, or took over and doesn't show any more: Screens says it, and leads back to a window. The monitor is made up.
 import { expect, test } from "@playwright/test";
 import { giveToken, ownServer } from "./server.mjs";
 
@@ -40,14 +40,30 @@ test("a display that nothing shows since Rust Panel took it goes back to its mon
   let panels = [panel];
   await studio.route("**/api/shown-by", (route) => route.fulfill({ json: { panels } }));
   await giveToken(studio, token);
-  await expect(studio.getByText("Not open in Rust Panel")).toBeVisible();
   await studio.getByRole("button", { name: "Desk, settings" }).click();
-  await expect(studio.getByText("Rust Panel has a panel for this display")).toBeVisible();
-  await expect(studio.getByRole("button", { name: "Show it with Sidegrid" })).toHaveCount(0);
+  const back = studio.getByRole("button", { name: "Show it with Sidegrid", exact: true });
+  const instead = studio.getByRole("button", { name: "Show it with Sidegrid instead" });
+  await expect(instead).toBeVisible();
+  await expect(back).toHaveCount(0);
+  // The server asks Rust Panel itself, and none is there.
+  await instead.click();
+  await expect(studio.getByRole("alert").filter({ hasText: "Rust Panel doesn't show this display" })).toBeVisible();
+  expect((await read()).own.kind).toBe("page");
   panels = [];
+  await expect(studio.getByText("Not open in Rust Panel").first()).toBeVisible();
   await expect(studio.getByText("Nothing shows this display now")).toContainText("“Example 27”");
-  await studio.getByRole("button", { name: "Show it with Sidegrid" }).click();
+  await back.click();
   await expect(studio.getByText("Nothing shows this display now")).toHaveCount(0);
   await expect.poll(async () => (await read()).own).toMatchObject({ kind: "window", path: PATH });
   expect((await read()).own.taken).toBeUndefined();
+
+  // A page that is put on a monitor can be in Rust Panel, so the server does that too.
+  const { path: _, monitor: __, ...page } = (await read()).own;
+  await put([{ ...page, kind: "page" }], (await read()).from);
+  const asked = studio.waitForRequest("**/api/shown-by/sidegrid");
+  await studio.getByRole("button", { name: "On a monitor of this PC" }).click();
+  await studio.getByRole("radio", { name: "1: Example 27" }).check();
+  await studio.getByRole("button", { name: "Open it there" }).click();
+  expect((await asked).postDataJSON()).toMatchObject({ display: "desk", on: { path: PATH } });
+  await expect.poll(async () => (await read()).own).toMatchObject({ kind: "window", path: PATH });
 });

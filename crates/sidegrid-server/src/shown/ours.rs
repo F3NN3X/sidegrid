@@ -1,4 +1,5 @@
 //! Our end of the pipe: what Rust Panel asks, and what it is told. One is served at a time, and none of it holds up anything else.
+use super::theirs::{self, NotTaken};
 use super::words::{Answer, Ask, Hello, Lines, Monitor, No, Whose, Window};
 use super::{Away, write};
 use crate::displays::keys;
@@ -133,7 +134,22 @@ async fn answer(shared: &Arc<Shared>, held: &mut Option<Held>, ask: Ask) -> Resu
             back.await.ok_or(No::Changed)?;
             Ok(Answer::Done {})
         }
+        Ask::Take { panel, display } => {
+            let taken = theirs::take(shared, &panel, &display).await;
+            taken.map_err(why)?;
+            Ok(Answer::Done {})
+        }
         Ask::Unknown => Err(No::Unknown),
+    }
+}
+
+fn why(why: NotTaken) -> No {
+    match why {
+        NotTaken::Busy => No::Busy,
+        NotTaken::NotThere | NotTaken::Silent | NotTaken::Small => No::NotThere,
+        NotTaken::Full | NotTaken::Changed => No::Changed,
+        NotTaken::NotClosed => No::NotClosed,
+        NotTaken::NotOpened | NotTaken::Late => No::Failed,
     }
 }
 

@@ -529,6 +529,49 @@ impl Displays {
         Ok(before.and_then(|key| key.as_str().map(str::to_string)))
     }
 
+    /// A page becomes a window on the monitor that was chosen for it, and those in `leaves` have theirs there no more. It gets the touchscreen of
+    /// the first of them that has one: that belongs to the monitor.
+    pub fn put_on(
+        &self,
+        id: &str,
+        monitor: &str,
+        path: &str,
+        leaves: &[String],
+    ) -> Result<(), NotIn> {
+        let _files = lock(&self.files);
+        self.change(&|all| {
+            let leaves = |d: &Value| d["kind"] == "window" && leaves.iter().any(|l| l == id_of(d));
+            let is_it = |d: &Value| id_of(d) == id && d["kind"] != "window";
+            let is_full = all.iter().any(|d| has_window_on(d, path) && !leaves(d));
+            if is_full || !all.iter().any(is_it) {
+                return;
+            }
+            let mut touch = None;
+            for left in all.iter_mut().filter(|d| leaves(d)) {
+                if let Some(left) = left.as_object_mut() {
+                    to_page(left);
+                    left.remove("key");
+                    touch = touch.take().or(left.remove("panel"));
+                }
+            }
+            let own = all.iter_mut().find(|d| is_it(d));
+            if let Some(own) = own.and_then(Value::as_object_mut) {
+                own.insert("kind".into(), "window".into());
+                own.insert("monitor".into(), monitor.into());
+                own.insert("path".into(), path.into());
+                own.remove("taken");
+                own.remove("key");
+                if let Some(touch) = touch {
+                    own.insert("panel".into(), touch);
+                }
+            }
+        })?;
+        let all = self.all();
+        let is_there = |d: &Value| id_of(d) == id && has_window_on(d, path);
+        let is_there = all.iter().any(is_there);
+        is_there.then_some(()).ok_or(NotIn::NoWindow)
+    }
+
     /// The display's key is good for nothing any more, and its connections end, whatever its file is like. Its settings stay.
     pub fn send_away(&self, id: &str) -> Result<(), NotAway> {
         let _files = lock(&self.files);

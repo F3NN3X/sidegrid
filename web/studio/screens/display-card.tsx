@@ -23,6 +23,8 @@ interface Props {
   isWindow: boolean;
   /** Rust Panel took it over from a window of the app. */
   isTaken: boolean;
+  /** A panel of Rust Panel shows it. */
+  isInRustPanel: boolean;
   /** The screen it shows now, when that can be read. */
   screen: Screen | undefined;
   /** It is what the details are about. */
@@ -42,6 +44,7 @@ export function DisplayCard({
   display,
   isWindow,
   isTaken,
+  isInRustPanel,
   screen,
   on,
   isOver,
@@ -50,7 +53,7 @@ export function DisplayCard({
   onChoose,
   onTouch,
 }: Props) {
-  const [state, words] = wordsOf(display, isWindow, isTaken);
+  const [state, words] = wordsOf(display, isWindow, isTaken && !isInRustPanel);
   const page = display.pages.find(({ id }) => id === display.page);
   const isLive = display.connections > 0;
   return (
@@ -82,6 +85,7 @@ export function DisplayCard({
         <span className={styles.about}>
           {screen ? `${screen.title}${page ? ` · ${page.title}` : ""}` : "No screen"}
         </span>
+        {isInRustPanel && <span className={styles.about}>Shown by Rust Panel</span>}
         {!isLive && <span className={styles.about}>{words}</span>}
         {isTwice && (
           <span className={styles.twice}>

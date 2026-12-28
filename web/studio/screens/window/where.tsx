@@ -11,6 +11,8 @@ import type { Moved } from "./fits.tsx";
 import type { Instead } from "./instead.ts";
 import { InsteadNote } from "./instead-note.tsx";
 import { OnMonitor } from "./monitor.tsx";
+import { type Panel, panelOf } from "./shown-by.ts";
+import { ShownByNote } from "./shown-by-note.tsx";
 import { TakenNote } from "./taken-note.tsx";
 import styles from "./window.module.css";
 
@@ -19,6 +21,8 @@ interface Props {
   isPaired: boolean;
   isOpen: boolean;
   file: Doc<Displays>;
+  /** What Rust Panel shows. Undefined: nobody knows yet. */
+  panels: readonly Panel[] | undefined;
   /** The monitor that may be there in place of its own. */
   instead?: Instead;
   onNotInstead: () => void;
@@ -26,10 +30,11 @@ interface Props {
 }
 
 /** Where a display is: a window of the app on one of the monitors, or a page. */
-export function Where({ own, isPaired, isOpen, file, instead, onNotInstead, onMoved }: Props) {
+export function Where({ own, isPaired, isOpen, file, panels, instead, onNotInstead, onMoved }: Props) {
   const [changes, setChanges] = useState<"monitor" | "program">();
   const close = () => setChanges(undefined);
   const isWindow = own.kind === "window";
+  const panel = isWindow ? undefined : panelOf(own.id, panels);
   return (
     <Group title="Where it is" help="displays">
       {isWindow ? (
@@ -39,8 +44,14 @@ export function Where({ own, isPaired, isOpen, file, instead, onNotInstead, onMo
         </>
       ) : (
         <>
-          <span className={styles.lead}>A page in a browser or in another program.</span>
-          {own.taken && !isOpen && <TakenNote own={own} taken={own.taken} file={file} />}
+          {panel ? (
+            <ShownByNote panel={panel} isOpen={isOpen} />
+          ) : (
+            <span className={styles.lead}>A page in a browser or in another program.</span>
+          )}
+          {own.taken && !isOpen && !panel && (
+            <TakenNote own={own} taken={own.taken} file={file} isFree={panels !== undefined} />
+          )}
         </>
       )}
       <Buttons>

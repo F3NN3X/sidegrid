@@ -28,6 +28,7 @@ copy of it.
 | `let-go` | The window on this monitor is closed. With the port and the key that the display has once it is `taken`: the page is `http://localhost:<port>/#<key>`. Until then the key is good for nothing. Takes up to 10 s. |
 | `taken` | The display is a page from here on, and the key counts. Within 10 s of `let-go`, on the same connection. |
 | `back` | The panel didn't come after all and is closed: the display is a window on its monitor again. Within 60 s of `taken`, on the same connection. `changed` when it is no longer the one that was taken. |
+| `take` | Sidegrid takes this display over from this panel, as when it is asked to in its own studio: it asks for `let-go` over the other pipe. Answered once its window is there. Takes up to 45 s. |
 
 Rust Panel keeps the key before it says `taken`, and opens its panel after the answer. When the connection ends anywhere after `let-go`, it opens
 nothing before it has asked `whose`: with `page` the key it kept counts, with `window` Sidegrid's window is back by itself.
@@ -37,7 +38,7 @@ nothing before it has asked `whose`: with `page` the key it kept counts, with `w
 | Ask | Answer |
 | --- | --- |
 | `shown` | The panels that are on and show a display of Sidegrid's: those that are open, and those that would open without the user doing anything. `fills`: it covers the whole monitor, and is no window that can be moved. |
-| `let-go` | This panel is closed, and doesn't open until the connection ends. Within 10 s. |
+| `let-go` | This panel is closed, with any other of the same display, and none of them opens until the connection ends. Within 10 s. |
 | `taken` | Sidegrid's window is there, so the panel stays off, also after a new start. Comes within 40 s of `let-go`. |
 
 When the connection ends after `let-go` without `taken`, Rust Panel asks `whose`, again as long as it is `busy` or nobody answers: with `page` it
