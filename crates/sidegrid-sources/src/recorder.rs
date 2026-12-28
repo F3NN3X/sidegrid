@@ -1,6 +1,6 @@
 //! A [`Host`] that keeps what it is given, for tests and for trying the sources without the server.
 use crate::connection::Connection;
-use crate::host::{Host, Unread};
+use crate::host::{Host, PictureFile, Unread};
 use crate::reading::{Described, Notice, Reading, State};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -193,6 +193,10 @@ impl Host for Recorder {
         kept.pictures
             .insert(name.to_string(), (media_type.to_string(), bytes));
         Some(format!("/pictures/{name}?n={}", kept.picture_count))
+    }
+
+    fn picture_file(&self, _source: &str, name: &str, _file: PictureFile) -> Option<String> {
+        Some(format!("/pictures/{name}"))
     }
 
     fn notice(&self, _source: &str, notice: Notice) {

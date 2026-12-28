@@ -2,15 +2,16 @@
 //! it sends, and the files it is drawn with. What only the server reads, such as the conditions of its rules, is not in it.
 use super::{Around, Scene, items, text};
 use crate::finding::Sink;
+use crate::foreign::{self, may_send};
 use crate::installed::{self, Use};
 use crate::known::{Known, OWN, plugin_of};
 use crate::limit;
 use crate::names::{PLUGIN, Scope};
 use crate::outside;
 use crate::package::{embedded_catalog, embedded_known, embedded_screens, read_json};
-use crate::used::{Sent, Used};
+use crate::used::{Given, Sent, Used};
 use crate::widget;
-use serde_json::Value;
+use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -103,7 +104,7 @@ pub fn shown(root: &Path, doc: Value) -> Shown {
     shown_of(root, None, doc)
 }
 
-fn shown_of(root: &Path, owner: Option<&str>, doc: Value) -> Shown {
+fn shown_of(root: &Path, owner: Option<&str>, mut doc: Value) -> Shown {
     let mine = Known::read(&root.join("mine"), "mine");
     // Only those it names are looked at.
     let all = doc.to_string();
@@ -133,6 +134,7 @@ fn shown_of(root: &Path, owner: Option<&str>, doc: Value) -> Shown {
     });
     let mut packages = vec![&mine, embedded_known()];
     packages.extend(installed.iter().chain(&more));
+    foreign::of_screen(owner.unwrap_or("mine"), &mut doc, &packages);
     let around = Around {
         packages,
         own: "mine",
@@ -148,6 +150,7 @@ fn shown_of(root: &Path, owner: Option<&str>, doc: Value) -> Shown {
         scene: &scene,
         is_listing: false,
         agreed: plugins,
+        whose: owner.unwrap_or("mine"),
         used: Used::default(),
         widgets: BTreeMap::new(),
         themes: BTreeMap::new(),
@@ -195,7 +198,8 @@ fn shown_of(root: &Path, owner: Option<&str>, doc: Value) -> Shown {
 /// Notes in `used` all that a display would be told and may do by a screen of a package, for what the user is asked: also what it does
 /// with the widgets of Sidegrid and of other packages, and what is switched off, because the user can switch it on.
 pub(super) fn reach(doc: &Value, scope: &Scope<'_>, around: &Around<'_>, used: &mut Used) {
-    let doc = all_on(doc);
+    let mut doc = all_on(doc);
+    foreign::of_screen(around.own, &mut doc, &around.packages);
     let pages = items(doc.get("pages")).iter();
     let pages = pages.map(|p| text(p, "id").to_string()).collect();
     let scene = Scene::new(around, pages);
@@ -204,14 +208,16 @@ pub(super) fn reach(doc: &Value, scope: &Scope<'_>, around: &Around<'_>, used: &
         scene: &scene,
         is_listing: true,
         agreed: Agreed::new(),
-        used: std::mem::take(used),
+        whose: around.own,
+        used: Used::default(),
         widgets: BTreeMap::new(),
         themes: BTreeMap::new(),
         gone: BTreeSet::new(),
         unread: BTreeSet::new(),
     };
     walk.screen(&doc);
-    *used = walk.used;
+    used.lent.extend(walk.used.commands.keys().cloned());
+    used.take_in(walk.used, |name| vec![name.to_string()]);
 }
 
 /// The screen with nothing in it switched off. A setting can be called "off" too, and stays as it is.
@@ -234,6 +240,38 @@ fn all_on(value: &Value) -> Value {
     }
 }
 
+/// Whether an action with just this stands in the card itself.
+fn says(card: &Value, sent: &Sent) -> bool {
+    let is_it = |with: &Map<String, Value>| {
+        let mut all = sent.with.iter();
+        with.len() == sent.with.len()
+            && all.all(|(key, given)| match given {
+                Given::This(wanted) => with.get(key) == Some(wanted),
+                Given::Any => false,
+            })
+    };
+    match card {
+        Value::Array(all) => all.iter().any(|one| says(one, sent)),
+        Value::Object(map) => {
+            let with = map.get("with").and_then(Value::as_object);
+            (map.contains_key("do") && with.is_some_and(is_it))
+                || map.values().any(|one| says(one, sent))
+        }
+        _ => false,
+    }
+}
+
+/// A card with nothing it is to do: only the settings that are a word, a number or a switch.
+fn plain(card: &Value) -> Value {
+    let settings = card.get("settings").and_then(Value::as_object);
+    let settings = settings.into_iter().flatten();
+    let settings = settings.filter(|(_, value)| !value.is_object() && !value.is_array());
+    let settings: Map<_, _> = settings
+        .map(|(id, value)| (id.clone(), value.clone()))
+        .collect();
+    serde_json::json!({ "settings": settings })
+}
+
 /// What the island reads for its next appointment.
 const NEXT: [&str; 2] = ["calendar.next", "calendar.next.at"];
 
@@ -246,6 +284,8 @@ struct Walk<'a> {
     /// It is for what the user is asked about a package, and not for a display.
     is_listing: bool,
     agreed: Agreed,
+    /// The package the screen is of, or `mine`.
+    whose: &'a str,
     used: Used,
     widgets: BTreeMap<String, Value>,
     themes: BTreeMap<String, Value>,
@@ -256,6 +296,43 @@ struct Walk<'a> {
 
 impl Walk<'_> {
     fn screen(&mut self, doc: &Value) {
+        self.all_of(doc);
+        let whose = self.whose;
+        let is_kept = |sent: &Sent| sent.card.is_some() || may_send(whose, &sent.command);
+        self.used.sent.retain(is_kept);
+    }
+
+    /// What a card sends is noted as of that card, and held to who made the card and who made its widget. What isn't theirs to send was
+    /// taken out of their files before: this is for a way to write it that nobody thought of there.
+    fn card(&mut self, card: &Value) {
+        let before = self.used.sent.len();
+        self.all_of_card(card);
+        let sent = self.used.sent.split_off(before);
+        let name = text(card, "widget");
+        let package = name.split('/').next().unwrap_or_default();
+        let is_kept = |sent: &Sent| match (
+            may_send(self.whose, &sent.command),
+            may_send(package, &sent.command),
+        ) {
+            (true, true) => true,
+            // What the user chose for the card.
+            (true, false) => says(card, sent),
+            // What the widget does without what the card says it is to do.
+            (false, true) => self.widgets.get(name).is_some_and(|found| {
+                let mut used = Used::default();
+                widget::uses(found, &plain(card), None, self.scope, self.scene, &mut used);
+                used.sent.contains(sent)
+            }),
+            (false, false) => false,
+        };
+        let mut sent: Vec<_> = sent.into_iter().filter(is_kept).collect();
+        for one in &mut sent {
+            one.card = Some(text(card, "id").to_string());
+        }
+        self.used.sent.extend(sent);
+    }
+
+    fn all_of(&mut self, doc: &Value) {
         self.theme(doc.get("theme"));
         self.pictures(doc, true);
         for page in items(doc.get("pages")) {
@@ -291,7 +368,7 @@ impl Walk<'_> {
         }
     }
 
-    fn card(&mut self, card: &Value) {
+    fn all_of_card(&mut self, card: &Value) {
         let name = text(card, "widget");
         let Some((package, id)) = name.split_once('/').filter(|_| is_shown(card)) else {
             return;

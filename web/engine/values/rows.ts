@@ -7,7 +7,7 @@ import type { Scope } from "../scope";
 import { type Frame, type Row, safe, within } from "./names";
 import type { Look } from "./readers";
 
-/** The most that are drawn. The others are counted. */
+/** The most that are drawn, unless the widget's file itself says a higher number. The others are counted. */
 const MOST = 100;
 
 interface Item {
@@ -85,6 +85,12 @@ export class Rows {
     this.#id = id;
   }
 
+  /** A number that somebody chose on the card can't make it more. */
+  get #most() {
+    const { limit } = this.#spec;
+    return typeof limit === "number" ? Math.max(limit, MOST) : MOST;
+  }
+
   /** Reads the list. Whoever reads a part of a row that is another now is told. */
   read = (look: Look): Listed => {
     const { names } = this.#scope;
@@ -94,7 +100,7 @@ export class Rows {
     this.#scope.wonder(name, list);
     const all = Array.isArray(list) ? this.#choose(named(list, names.keyOf(name)), look) : [];
     const before = this.#items;
-    this.#items = new Map(all.slice(0, MOST).map((one) => [one.key, one]));
+    this.#items = new Map(all.slice(0, this.#most).map((one) => [one.key, one]));
     const others = [...this.#items.values()].filter(({ key, item, n }) => {
       const had = before.get(key);
       return had && (had.n !== n || !isSame(had.item, item));

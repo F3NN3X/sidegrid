@@ -1,5 +1,6 @@
-//! The pictures that sources hand over, such as the cover of what is playing. They are only in memory.
-use crate::store::disk;
+//! The pictures that sources hand over, such as the cover of what is playing. They are only in memory. Of those that are files, such as
+//! the covers of games, only the place is kept.
+use crate::store::{Place, disk};
 use axum::body::Bytes;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -16,13 +17,17 @@ pub struct Picture {
 
 /// By the name of the value, the newest last.
 #[derive(Default)]
-pub struct Pictures(Mutex<HashMap<String, Vec<Arc<Picture>>>>);
+pub struct Pictures {
+    kept: Mutex<HashMap<String, Vec<Arc<Picture>>>>,
+    /// Those that are files: the version of each, and where it is.
+    places: Mutex<HashMap<String, (String, Place)>>,
+}
 
 impl Pictures {
     /// Its version, which changes with every byte.
     pub fn keep(&self, name: &str, bytes: Vec<u8>, media_type: &str) -> String {
         let version = disk::version(&bytes);
-        let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut all = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
         let of_name = all.entry(name.to_string()).or_default();
         of_name.retain(|p| p.version != version);
         of_name.push(Arc::new(Picture {
@@ -38,12 +43,28 @@ impl Pictures {
 
     /// `may` says for the name of a value whether whoever asks may see it.
     pub fn find(&self, version: &str, may: impl Fn(&str) -> bool) -> Option<Arc<Picture>> {
-        let all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let all = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
         let mut all = all
             .iter()
             .filter(|(name, _)| may(name))
             .flat_map(|(_, p)| p);
         all.find(|p| p.version == version).cloned()
+    }
+
+    /// Remembers where one is. `stamp` is another number when the file was written again.
+    pub fn point(&self, name: &str, place: Place, stamp: u64) -> String {
+        let version = disk::version(format!("{place:?} {stamp}").as_bytes());
+        let mut all = self.places.lock().unwrap_or_else(PoisonError::into_inner);
+        all.insert(name.to_string(), (version.clone(), place));
+        version
+    }
+
+    /// Where the one with this version is, for whoever may see its value.
+    pub fn place(&self, version: &str, may: impl Fn(&str) -> bool) -> Option<Place> {
+        let all = self.places.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut all = all.iter().filter(|(name, _)| may(name));
+        let found = all.find(|(_, (own, _))| own == version);
+        found.map(|(_, (_, place))| place.clone())
     }
 }
 

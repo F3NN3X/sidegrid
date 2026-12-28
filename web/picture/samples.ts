@@ -378,8 +378,39 @@ const monthOf = (sample: Sample) =>
         }
       : day,
   );
+const GAMES = [
+  "Harbour Lights",
+  "Tin Rockets",
+  "Meadow Keeper",
+  "Low Orbit",
+  "The Long Winter",
+  "Paper Moon",
+  "Old Lantern",
+];
+const SHOPS = ["steam", "steam", "epic", "xbox", "steam", "own"];
+/** A few games, and as many as somebody has. Not every shop keeps a cover or says how long one was played, and one of them runs. */
+const gamesOf = (sample: Sample) =>
+  Array.from({ length: sample === "largest" ? 200 : 14 }, (_, i) => {
+    const shop = SHOPS[i % SHOPS.length];
+    const isSteam = shop === "steam" && sample !== "missing";
+    const again = i < GAMES.length ? "" : ` ${Math.floor(i / GAMES.length) + 1}`;
+    return {
+      id: `sidegrid-${i + 1}`,
+      name: sample === "long" ? `${LONG} ${i + 1}` : `${GAMES[i % GAMES.length]}${again}`,
+      shop,
+      // Nobody sees more than these without scrolling.
+      cover: isSteam && i % 8 !== 4 && i < 40 ? `poster-${i}` : null,
+      wide: isSteam ? `banner-${i}` : null,
+      color: ["#31617a", "#78553f", "#4c6b36", "#6b3a63"][i % 4],
+      played: isSteam ? NOW - (i * 31 + 2) * HOUR : null,
+      time: isSteam ? (sample === "largest" ? 9999 : 412 - i * 23) * 3600 : null,
+      size: shop === "own" || sample === "missing" ? null : (4 + ((i * 37) % 90)) * 1e9,
+      running: i === 0,
+    };
+  });
 /** Lists that only make sense as a whole. */
 const WHOLE: Record<string, (sample: Sample) => unknown[]> = {
+  games: gamesOf,
   "calendar.events": eventsOf,
   "calendar.days": daysOf,
   "calendar.month.now.days": monthOf,
@@ -486,6 +517,8 @@ function rowsOf(name: string, value: Value, sample: Sample, known: Known): unkno
     if (name === "steam.friends") {
       if (row.state !== "In game") row.game = null;
       if (row.state !== "Offline") row.seen = null;
+      // Not everybody has a picture.
+      if (i % 3 === 2) row.picture = null;
     }
     return row;
   });
@@ -548,8 +581,16 @@ const SIZES: [string, number, number][] = [
   ["logo", 320, 110],
   ["poster", 300, 450],
 ];
+/** Each is drawn once: a wall of games on many cards would keep the page busy for longer than it is waited for. */
+const DRAWN = new Map<string, Promise<Blob | undefined>>();
 /** A picture for a value that is one: two colours and a round, in the size such a one has. */
-export async function pictureOf(name: string): Promise<Blob | undefined> {
+export function pictureOf(name: string): Promise<Blob | undefined> {
+  const picture = DRAWN.get(name) ?? drawnFor(name);
+  DRAWN.set(name, picture);
+  return picture;
+}
+
+async function drawnFor(name: string): Promise<Blob | undefined> {
   const [, width, height] = SIZES.find(([word]) => name.includes(word)) ?? ["", 240, 240];
   const canvas = new OffscreenCanvas(width, height);
   const context = canvas.getContext("2d");

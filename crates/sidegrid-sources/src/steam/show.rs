@@ -127,7 +127,7 @@ fn named(rows: Vec<Value>, key: &str) -> Value {
     rows.into_iter().map(one).collect()
 }
 
-fn friends(all: &[Player], now: i64) -> Value {
+fn friends(all: &[Player], pictures: &Pictures, now: i64) -> Value {
     let mut all: Vec<_> = all.iter().filter(|f| f.name.is_some()).collect();
     // Who plays first, then who is there, then who was there last.
     all.sort_by_key(|f| {
@@ -138,7 +138,8 @@ fn friends(all: &[Player], now: i64) -> Value {
     });
     let row = |f: &&Player| {
         let seen = f.seen.filter(|_| !f.is_there()).map(|at| ago(at, now));
-        json!({ "name": f.name, "state": f.state, "game": f.game.as_ref().and_then(|g| g.1.clone()), "seen": seen })
+        json!({ "name": f.name, "state": f.state, "game": f.game.as_ref().and_then(|g| g.1.clone()), "seen": seen,
+            "picture": pictures.of_friend(f) })
     };
     named(all.iter().map(row).collect(), "name")
 }
@@ -181,7 +182,10 @@ pub(super) fn readings(known: &Known, pictures: &Pictures, now: i64) -> Vec<Read
 
     let friends_ = known.friends.as_ref();
     let count = |is: fn(&Player) -> bool| friends_.map(|f| f.iter().filter(|f| is(f)).count());
-    put("steam.friends", json!(friends_.map(|f| friends(f, now))));
+    put(
+        "steam.friends",
+        json!(friends_.map(|f| friends(f, pictures, now))),
+    );
     put("steam.online", json!(count(Player::is_there)));
     put("steam.playing", json!(count(|f| f.game.is_some())));
     put("steam.total", json!(friends_.map(Vec::len)));

@@ -371,7 +371,7 @@ const frame = () => new Promise((done) => requestAnimationFrame(done));
 const cardsIn = (host: Element) => [...(host.shadowRoot?.querySelectorAll(".card, .panels > .panel") ?? [])];
 
 /** One that has no name isn't waited for: a row without a cover has its letters. */
-const WAITING = ":is(.body .picture, .backdrop, .video)[data-wanted]:not([data-there])";
+const WAITING = ":is(.body .picture, .initials img, .backdrop, .video)[data-wanted]:not([data-there])";
 /** A script's drawing comes once its box has a size. One that has no room, or whose script is wrong, never does. */
 const isDrawing = (card: Element) =>
   !card.querySelector(".trouble") &&

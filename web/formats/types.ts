@@ -2971,6 +2971,7 @@ export interface Lamp {
       };
   lamp: ValueName;
   letters?: Template;
+  picture?: ValueName;
 }
 /**
  * The theme's gauge. The value needs a top.
@@ -3573,7 +3574,7 @@ export interface Repeat {
    */
   sort?: string;
   /**
-   * At most this many.
+   * At most this many. Left out, or from a setting: no more than 100 are drawn.
    */
   limit?: number | ValueName;
   /**
@@ -3591,6 +3592,10 @@ export interface Repeat {
    * How many side by side. auto fits as many as wide allows, all puts them on one line. Left out, they lie below each other.
    */
   across?: number | ("auto" | "all") | ValueName;
+  /**
+   * With across auto: each stays as wide as in a full row, also when there are too few to fill one.
+   */
+  even?: boolean;
   /**
    * Shares all the height there is.
    */
@@ -3676,7 +3681,7 @@ export interface Table {
    */
   sort?: string;
   /**
-   * At most this many.
+   * At most this many. Left out, or from a setting: no more than 100 are drawn.
    */
   limit?: number | ValueName;
   /**
@@ -3857,6 +3862,15 @@ export interface Image {
       };
   image: ValueName;
   letters?: Template;
+  /**
+   * With letters: all of the name instead of its first letters.
+   */
+  whole?: boolean;
+  tint?: ValueName;
+  /**
+   * As wide as its place, and as high as its ratio makes it, instead of as high as there is room. For covers in a list that scrolls.
+   */
+  across?: boolean;
   /**
    * plain, in the theme's frame for covers or portraits, or round as a disc. record is a black record with the picture on its label, and an arm that lies on it while it turns.
    */
@@ -5000,7 +5014,7 @@ export interface ElementList {
    */
   sort?: string;
   /**
-   * At most this many.
+   * At most this many. Left out, or from a setting: no more than 100 are drawn.
    */
   limit?: number | ValueName;
   /**
@@ -7027,6 +7041,7 @@ export interface Settings {
   sources?: SourceSettings;
   updates?: UpdateSettings;
   safety?: SafetySettings;
+  games?: GamesSettings;
   notices?: NoticeSettings;
   pc?: PcSettings;
   calendar?: CalendarSettings;
@@ -7471,6 +7486,10 @@ export interface SafetySettings {
    */
   try?: boolean;
   /**
+   * Keys may start the games on this PC, as long as they may start programs. Left out: false.
+   */
+  games?: boolean;
+  /**
    * Keys may start and stop the stream in OBS or Meld Studio. Left out: false.
    */
   stream?: boolean;
@@ -7499,6 +7518,33 @@ export interface Program {
    * @maxItems 40
    */
   with?: string[];
+}
+/**
+ * The games on this PC.
+ */
+export interface GamesSettings {
+  /**
+   * Games that no shop on this PC knows. Left out: none.
+   *
+   * @maxItems 200
+   */
+  own?: OwnGame[];
+}
+export interface OwnGame {
+  id: Id;
+  /**
+   * The name people see.
+   */
+  title: string;
+  program: Id;
+  /**
+   * Its cover, from the library.
+   */
+  picture?: string;
+  /**
+   * Its wide picture, from the library.
+   */
+  wide?: string;
 }
 /**
  * Windows' notifications, for alerts. Left out: they are not read.
@@ -9808,6 +9854,10 @@ export interface WireDo {
   with?: {
     [k: string]: string | number | boolean;
   };
+  /**
+   * The card it comes from, by its id on the screen. For games.start: that card has to be one that may start it.
+   */
+  card?: string;
   /**
    * It was held, or touched twice, as the command asks.
    */
@@ -12365,9 +12415,9 @@ export interface WireStart {
    */
   display?: string;
   /**
-   * tried: it was only written down. failed: say says why. off: it is switched off. unknown: it isn't on the list.
+   * handed: Windows was given the address of a shop, which starts the game. tried: it was only written down. failed: say says why. off: it is switched off. unknown: it isn't on the list.
    */
-  came: "started" | "tried" | "failed" | "off" | "unknown";
+  came: "started" | "handed" | "tried" | "failed" | "off" | "unknown";
   say?: string;
 }
 /**

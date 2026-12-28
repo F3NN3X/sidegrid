@@ -403,21 +403,25 @@ export class Names {
       const now = this.get("now", look);
       return typeof value === "number" && typeof now === "number" ? Math.floor((now - value) / 1000) : undefined;
     }
+    if (auto && path[0] === "auto") return this.#isAuto(id, value, auto, look);
     if (path.length > 0) return key === undefined ? undefined : within(value, path, key);
     return auto ? this.#rowOf(id, value, auto, look) : value;
   }
 
   /** The key of the row that was chosen. With Auto, and when that row is gone, it is the one a value names. */
-  #rowOf(id: string, chosen: unknown, { from, auto }: { from: string; auto: string }, look: Look): unknown {
-    const get = (name: string) => this.get(this.whole(name)(look), look);
-    if (chosen !== undefined && chosen !== "" && chosen !== "auto") {
-      const [list, key] = [get(from), this.keyOf(this.whole(from)(look))];
-      const isThere = (row: Record<string, unknown> | null) => safe(own(row, key)) === safe(chosen);
-      // As long as nobody has said which there are, it isn't gone.
-      if (!Array.isArray(list) || list.some(isThere)) return chosen;
-      tell(`The card ${this.#all.card}: ${chosen} isn't in ${from} now, so its setting ${id} is Auto.`);
-    }
-    return get(auto);
+  #rowOf(id: string, chosen: unknown, of: { from: string; auto: string }, look: Look): unknown {
+    return this.#isAuto(id, chosen, of, look) ? this.get(this.whole(of.auto)(look), look) : chosen;
+  }
+
+  #isAuto(id: string, chosen: unknown, { from }: { from: string }, look: Look): boolean {
+    if (chosen === undefined || chosen === "" || chosen === "auto") return true;
+    const name = this.whole(from)(look);
+    const [list, key] = [this.get(name, look), this.keyOf(name)];
+    const isThere = (row: Record<string, unknown> | null) => safe(own(row, key)) === safe(chosen);
+    // As long as nobody has said which there are, it isn't gone.
+    if (!Array.isArray(list) || list.some(isThere)) return false;
+    tell(`The card ${this.#all.card}: ${chosen} isn't in ${from} now, so its setting ${id} is Auto.`);
+    return true;
   }
 
   /** The value of a whole name. */

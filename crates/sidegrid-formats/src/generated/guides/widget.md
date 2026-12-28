@@ -70,6 +70,7 @@ Until `needs` holds, the widget shows `idle` instead. `repeat` draws its `as` on
 - The icon of a `symbol` can come from a value too: `"symbol": "{item.icon}"`. The value then has to be the name of one of the icons in the reference. For two or three states, use a symbol with `if` for each.
 - When the name itself comes from a setting or an item, it stands in braces: `"number": "{set.value}"`.
 - `this.` is a value of the plugin in the same package, `set.` a setting, `my.` the widget's own memory, `item.` one item of a list. Sidegrid's own values are listed in the reference.
+- Sidegrid removes `games.start` from a package. To let people start games, put `sidegrid/games` or `sidegrid/one-game` on the screen. `programs.start` starts only what the user allowed and chose.
 
 ## What makes a good widget
 
@@ -785,6 +786,7 @@ It starts with the word `lamp`.
 
 - `lamp` (ValueName, needed): The value with the state.
 - `letters` (Template): A name. Its first letters stand on a badge then, as for somebody without a picture, and the light at its edge.
+- `picture` (ValueName): With letters: a picture instead, once it is there.
 
 It also takes everything in ElementCommon, ElementSize and ElementState.
 
@@ -1023,6 +1025,7 @@ It starts with the word `repeat`.
 - `repeat` (ValueName, needed): A list. connections stands for the servers this card shows.
 - `as` (Element, needed): What each item looks like. Inside it, item is the one being drawn.
 - `across` (whole number (1 to 24), `auto` or `all` or ValueName): How many side by side. auto fits as many as wide allows, all puts them on one line. Left out, they lie below each other.
+- `even` (`true` or `false`): With across auto: each stays as wide as in a full row, also when there are too few to fill one.
 - `fill` (`true` or `false`): Shares all the height there is.
 - `aligned` (`true` or `false`): With fill: the first part of each item, such as a ring, is as high as that of those beside it, and what follows begins on the same line. as is a column of two parts then, or of such a column for each kind of item. A column with one part has the room of both.
 - `gap` (number (0 to 40) or ValueName): The space between them.
@@ -1039,7 +1042,7 @@ How a list is chosen from, and what happens when it's too long.
 
 - `where` (Condition): Only the items this holds for.
 - `sort` (text): The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order. An empty one keeps the order they come in.
-- `limit` (whole number (1 to 100) or ValueName): At most this many.
+- `limit` (whole number (1 to 500) or ValueName): At most this many. Left out, or from a setting: no more than 100 are drawn.
 - `overflow` (`more`, `turn`, `scroll` or `cut`): What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. With cut and across all, whole items go before parts of one. A card can choose another. more when left out.
 - `every` (number (3 to 120)): With turn: seconds until the next ones.
 - `empty` (Template): What to say when the list is empty.
@@ -1115,6 +1118,9 @@ It starts with the word `image`.
 
 - `image` (ValueName, needed): The value with the picture.
 - `letters` (Template): A name. Its first letters are shown when there's no picture.
+- `whole` (`true` or `false`): With letters: all of the name instead of its first letters.
+- `tint` (ValueName): With letters: a colour from the data that they stand on, such as one made from the name.
+- `across` (`true` or `false`): As wide as its place, and as high as its ratio makes it, instead of as high as there is room. For covers in a list that scrolls.
 - `style` (`plain`, `cover`, `avatar`, `disc` or `record`): plain, in the theme's frame for covers or portraits, or round as a disc. record is a black record with the picture on its label, and an arm that lies on it while it turns.
 - `fit` (`contain` or `cover`): contain shows all of it, cover fills the space.
 - `ratio` (text): Width to height, such as 16/9.
@@ -1342,6 +1348,7 @@ A widget reads these by name.
 - **Clock**: `now`, `clock.minute`, `clock.day`, `clock.week`, `clock.year`, `calendar.days`, `calendar.weekdays`, `calendar.date`, `calendar.month`, `calendar.week`.
 - **Stream Deck**: `deck.connected`, `deck.decks`, `deck.*.name`, `deck.*.columns`, `deck.*.page`, `deck.*.pages`, `deck.*.keys`. Commands: `deck.press`, `deck.page`.
 - **Game**: `game.running`, `game.name`, `game.since`, `game.fps`, `game.fps.mean`, `game.fps.min`, `game.fps.max`, `game.low`, `game.worst`, `game.frametime`, `game.latency`, `game.api`, `game.resolution`, `game.limit`, `game.why`, `game.every`, `game.frames`, `game.spread`, `game.spread.10s`, `game.spread.1m`, `game.spread.5m`.
+- **Games**: `games`, `games.last`, `games.pick`, `games.shops`. Commands: `games.start`.
 - **Heart rate**: `heart.rate`, `heart.lowest`, `heart.average`, `heart.highest`, `heart.connected`.
 - **Music**: `media.title`, `media.artist`, `media.album`, `media.app`, `media.cover`, `media.tint`, `media.playing`, `media.length`, `media.position`. Commands: `media.play`, `media.next`, `media.back`, `media.seek`.
 - **Meld Studio**: `meld.connected`, `meld.streaming`, `meld.recording`, `meld.state`, `meld.since`, `meld.recording-since`, `meld.muted`, `meld.level`, `meld.scenes`. Commands: `meld.scene`, `meld.mic`, `meld.replay`, `meld.screenshot`, `meld.record`, `meld.stream`.

@@ -246,6 +246,10 @@ impl Check<'_> {
                     && let Some((id, row)) = rest.split_once('.')
                     && let Some((list, _, _)) = self.settings.get(id)
                 {
+                    if row == "auto" && self.autos.contains(id) {
+                        self.lookup(&format!("set.{id}"))?;
+                        return Ok(Info::new(Kind::Bool));
+                    }
                     let found = in_setting(id, list, row)?;
                     // How long ago it was is worked out from the time it is.
                     let is_ago = list.kind == Kind::Time;

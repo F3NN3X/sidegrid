@@ -22,6 +22,10 @@
     "letters": {
       "$ref": "../template.schema.json",
       "description": "A name. Its first letters stand on a badge then, as for somebody without a picture, and the light at its edge."
+    },
+    "picture": {
+      "$ref": "../value-name.schema.json",
+      "description": "With letters: a picture instead, once it is there."
     }
   },
   "required": [

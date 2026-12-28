@@ -252,7 +252,7 @@ You choose: Time range, Reference lines.
 
 Steam friends, current games and last online times.
 
-You choose: View, Initials, In game only, Online only, Last online, Friend count, Sort by.
+You choose: View, Pictures, In game only, Online only, Last online, Friend count, Sort by.
 
 ### Game
 
@@ -407,6 +407,18 @@ You choose: Buttons, Buttons per row.
 Count down to a date or show time since it passed.
 
 You choose: What, When, View, When it's over, Seconds.
+
+### Games
+
+Games installed on this PC as a wall of covers. Tap one for details and Play.
+
+You choose: Sort by, Show games from, Cover width, Names, On tap.
+
+### One game
+
+One installed game with large artwork and a Play button.
+
+You choose: Game, Picture.
 
 ### Page buttons
 

@@ -1,8 +1,9 @@
 //! Steam's pictures: fetched here and handed to the server, so that a display asks nobody but Sidegrid. Each is fetched once, and only
 //! while a page shows it.
+use super::api::Player;
 use crate::host::{Context, PICTURE_LARGEST};
 use crate::net::{Answer, Net, Reach};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 use tokio::time::Instant;
 use url::Url;
@@ -38,8 +39,37 @@ struct Held {
     fetched: Instant,
 }
 
+/// The value that has the friends, each with a picture.
+const FRIENDS: &str = "steam.friends";
+/// A friend's picture has 184 px a side.
+const FRIEND_LARGEST: usize = 512 * 1024;
+/// Those of friends are shown some at a time: each time the whole list goes out. Nothing else is asked for longer than this.
+const AT_ONCE: usize = 10;
+const LONGEST: Duration = Duration::from_secs(1);
+
 #[derive(Default)]
-pub(super) struct Pictures(HashMap<&'static str, Held>);
+pub(super) struct Pictures {
+    /// By the value that shows each.
+    own: HashMap<&'static str, Held>,
+    /// By the number of the friend.
+    friends: HashMap<String, Held>,
+}
+
+impl Held {
+    /// Whether this one has to be fetched: another one is there, or none, and it is time to look again.
+    fn lacks(held: Option<&Self>, from: &str) -> bool {
+        let held = held.filter(|held| held.from == from);
+        held.is_none_or(|held| held.shown.is_none() && held.fetched.elapsed() >= AGAIN)
+    }
+
+    async fn fetch(context: &Context, name: &str, from: &str, largest: usize) -> Self {
+        Self {
+            from: from.to_string(),
+            shown: get(context, name, from, largest).await,
+            fetched: Instant::now(),
+        }
+    }
+}
 
 fn is_steams(url: &Url) -> bool {
     let host = url.host_str().unwrap_or_default();
@@ -54,34 +84,59 @@ fn is_steams(url: &Url) -> bool {
 impl Pictures {
     /// What to show for a value whose picture is this one now.
     pub fn shown(&self, name: &str, from: Option<&String>) -> Option<String> {
-        let held = self.0.get(name)?;
+        let held = self.own.get(name)?;
         (Some(&held.from) == from).then(|| held.shown.clone())?
     }
 
     /// Fetches the first of these that isn't here yet and that a page shows. False when there is none.
     pub async fn fetch(&mut self, context: &Context, all: &[(&'static str, String)]) -> bool {
         let is_missing = |(name, from): &&(&'static str, String)| {
-            let held = self.0.get(name).filter(|held| held.from == *from);
-            held.is_none_or(|held| held.shown.is_none() && held.fetched.elapsed() >= AGAIN)
-                && context.wanted(name)
+            Held::lacks(self.own.get(name), from) && context.wanted(name)
         };
         let Some((name, from)) = all.iter().find(is_missing) else {
             return false;
         };
-        let held = Held {
-            from: from.clone(),
-            shown: get(context, name, from).await,
-            fetched: Instant::now(),
-        };
-        self.0.insert(name, held);
+        let held = Held::fetch(context, name, from, PICTURE_LARGEST).await;
+        self.own.insert(name, held);
         true
+    }
+
+    /// The picture of a friend. The one before it stays while a new one is fetched.
+    pub fn of_friend(&self, friend: &Player) -> Option<String> {
+        let held = self.friends.get(&friend.id)?;
+        friend.picture.as_ref().and(held.shown.clone())
+    }
+
+    /// Fetches some of those that aren't here yet, those of who is there first. False when there is none.
+    pub async fn fetch_friends(&mut self, context: &Context, all: &[Player]) -> bool {
+        if !context.wanted(FRIENDS) {
+            return false;
+        }
+        let known: HashSet<&str> = all.iter().map(|friend| friend.id.as_str()).collect();
+        self.friends.retain(|id, _| known.contains(id.as_str()));
+        let mut missing: Vec<_> = all
+            .iter()
+            .filter_map(|friend| Some((friend, friend.picture.as_ref()?)))
+            .filter(|(friend, from)| Held::lacks(self.friends.get(&friend.id), from))
+            .collect();
+        missing.sort_by_key(|(friend, _)| (friend.game.is_none(), !friend.is_there()));
+        let (is_any, began) = (!missing.is_empty(), Instant::now());
+        for (friend, from) in missing.into_iter().take(AT_ONCE) {
+            let name = format!("{FRIENDS}.{}.picture", friend.id);
+            let held = Held::fetch(context, &name, from, FRIEND_LARGEST).await;
+            self.friends.insert(friend.id.clone(), held);
+            if began.elapsed() >= LONGEST {
+                break;
+            }
+        }
+        is_any
     }
 }
 
-async fn get(context: &Context, name: &str, from: &str) -> Option<String> {
+async fn get(context: &Context, name: &str, from: &str, largest: usize) -> Option<String> {
     let url = Url::parse(from).ok().filter(is_steams)?;
     let net = Net::shared().ok()?;
-    let got = net.get(&url, Reach::Public, "image/*", None, PICTURE_LARGEST);
+    let got = net.get(&url, Reach::Public, "image/*", None, largest);
     match got.await.ok()? {
         Answer::New(got) => context.picture(name, got.body),
         Answer::Same { .. } => None,

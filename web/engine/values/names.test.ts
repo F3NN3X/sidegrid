@@ -187,3 +187,20 @@ it("shows the connections of what a copied widget reads, and not of the folder i
   const card = { id: "a", widget: "mine/w", connections: "all" } as const;
   expect(shownOn(card, all, "pkg.a.b")?.map((one) => one.source)).toEqual(["pkg.a.b.home"]);
 });
+
+it("says whether a choice is on Auto, also because the chosen row is gone", () => {
+  const settings = [{ type: "choice", id: "device", from: "gpus", auto: "gpu.id", default: "auto" }];
+  const known = new Known(new Map(Object.entries(pc.values as Record<string, Info>)), ["gpus", "gpu.id"]);
+  const look = {
+    live: (name: string) => (name === "gpus" ? [{ id: "one" }, { id: "two" }] : "one"),
+    own: () => {},
+    isOld: () => false,
+    state: () => undefined,
+    now: () => 0,
+  };
+  const isAuto = (device?: string) => {
+    const card = { id: "a", widget: "mine/a", settings: device ? { device } : {} };
+    return Names.of(card, { settings } as unknown as Widget, known, new Map()).get("set.device.auto", look);
+  };
+  expect([undefined, "auto", "one", "two", "gone"].map(isAuto)).toEqual([true, true, false, false, true]);
+});

@@ -42,5 +42,20 @@ Your list is in [Settings › Safety](settings:safety), where you can also use *
 
 A display only says which program on your list it wants, and can't change what it is started with. A screen from somebody else brings no permission. Sidegrid starts nothing as administrator.
 
+## Games
+
+The widgets **Games** and **One game** show the games installed on this PC from Steam, Epic and Xbox, and those you add. Sidegrid reads them, with their covers, from files on this PC. Nothing is sent. Epic keeps no covers here, so its games show their name instead.
+
+To start a game from a display:
+
+1. In [Settings › Safety](settings:safety), turn on **Start programs from a display** and **Start games from a display**.
+2. On the display, tap a game and then **Play**. To start games with one tap, set **On tap** to **Start the game** in the widget's settings.
+
+A display only says which game it wants. Sidegrid finds the game on this PC and passes its store address to Windows, at most one game every few seconds. **Sent to Windows** in **Program launch history** means just that: Sidegrid can't tell whether the store started the game. The store may ask you something first. If the store or a game is set to run as administrator, Windows may ask for permission on this PC. **Test without starting programs** covers games too.
+
+Screens and widgets from somebody else can't start a game with a button of their own. They can include **Games** and **One game**, which can.
+
+To add a game that isn't from one of these stores, allow its program first. Then select **Add a game** under **Your own games** and enter a name. You can choose a cover and a wide picture from your library.
+
 > [!WARNING]
-> Anyone at the display can press the button.
+> Anyone at the display can press the button or start the game.

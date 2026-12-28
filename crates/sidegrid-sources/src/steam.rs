@@ -212,7 +212,10 @@ impl Reader<'_> {
         let due = self.due[group as usize];
         if due > now {
             let all = self.known.pictures();
-            if self.pictures.fetch(self.context, &all).await {
+            let friends = self.known.friends.as_deref().unwrap_or_default();
+            if self.pictures.fetch(self.context, &all).await
+                || self.pictures.fetch_friends(self.context, friends).await
+            {
                 self.is_new = true;
                 return Ok(None);
             }

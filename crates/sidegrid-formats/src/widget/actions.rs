@@ -233,6 +233,7 @@ impl<'a> Check<'a> {
         Sent {
             command: command.to_string(),
             with,
+            card: None,
             of_row: self.several && self.of_one > 0 && command.starts_with("this."),
         }
     }

@@ -79,6 +79,9 @@
         },
         "seen": {
           "type": "text"
+        },
+        "picture": {
+          "type": "picture"
         }
       }
     },

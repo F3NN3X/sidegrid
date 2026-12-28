@@ -262,6 +262,7 @@ It starts with the word `lamp`.
 | --- | --- | --- | --- |
 | `lamp` | [ValueName](README.md#valuename) | The value with the state. | yes |
 | `letters` | [Template](README.md#template) | A name. Its first letters stand on a badge then, as for somebody without a picture, and the light at its edge. | no |
+| `picture` | [ValueName](README.md#valuename) | With letters: a picture instead, once it is there. | no |
 
 It also takes everything in [ElementCommon](#elementcommon), [ElementSize](#elementsize) and [ElementState](#elementstate).
 
@@ -485,6 +486,7 @@ It starts with the word `repeat`.
 | `repeat` | [ValueName](README.md#valuename) | A list. connections stands for the servers this card shows. | yes |
 | `as` | [Element](#element) | What each item looks like. Inside it, item is the one being drawn. | yes |
 | `across` | whole number (1 to 24), `auto` or `all` or [ValueName](README.md#valuename) | How many side by side. auto fits as many as wide allows, all puts them on one line. Left out, they lie below each other. | no |
+| `even` | `true` or `false` | With across auto: each stays as wide as in a full row, also when there are too few to fill one. | no |
 | `fill` | `true` or `false` | Shares all the height there is. | no |
 | `aligned` | `true` or `false` | With fill: the first part of each item, such as a ring, is as high as that of those beside it, and what follows begins on the same line. as is a column of two parts then, or of such a column for each kind of item. A column with one part has the room of both. | no |
 | `gap` | number (0 to 40) or [ValueName](README.md#valuename) | The space between them. | no |
@@ -503,7 +505,7 @@ How a list is chosen from, and what happens when it's too long.
 | --- | --- | --- | --- |
 | `where` | [Condition](conditions-and-actions.md#condition) | Only the items this holds for. | no |
 | `sort` | text | The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order. An empty one keeps the order they come in. | no |
-| `limit` | whole number (1 to 100) or [ValueName](README.md#valuename) | At most this many. | no |
+| `limit` | whole number (1 to 500) or [ValueName](README.md#valuename) | At most this many. Left out, or from a setting: no more than 100 are drawn. | no |
 | `overflow` | `more`, `turn`, `scroll` or `cut` | What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. With cut and across all, whole items go before parts of one. A card can choose another. more when left out. | no |
 | `every` | number (3 to 120) | With turn: seconds until the next ones. | no |
 | `empty` | [Template](README.md#template) | What to say when the list is empty. | no |
@@ -579,6 +581,9 @@ It starts with the word `image`.
 | --- | --- | --- | --- |
 | `image` | [ValueName](README.md#valuename) | The value with the picture. | yes |
 | `letters` | [Template](README.md#template) | A name. Its first letters are shown when there's no picture. | no |
+| `whole` | `true` or `false` | With letters: all of the name instead of its first letters. | no |
+| `tint` | [ValueName](README.md#valuename) | With letters: a colour from the data that they stand on, such as one made from the name. | no |
+| `across` | `true` or `false` | As wide as its place, and as high as its ratio makes it, instead of as high as there is room. For covers in a list that scrolls. | no |
 | `style` | `plain`, `cover`, `avatar`, `disc` or `record` | plain, in the theme's frame for covers or portraits, or round as a disc. record is a black record with the picture on its label, and an arm that lies on it while it turns. | no |
 | `fit` | `contain` or `cover` | contain shows all of it, cover fills the space. | no |
 | `ratio` | text | Width to height, such as 16/9. | no |

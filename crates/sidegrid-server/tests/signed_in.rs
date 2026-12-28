@@ -230,6 +230,46 @@ fn what_was_played_is_kept_and_goes_with_its_connection() {
     assert!(!file.exists());
 }
 
+/// A display asks nobody but Sidegrid for them, and gets only those of a list that is on it.
+#[test]
+fn a_picture_of_a_friend_is_fetched_once_and_from_steam_alone() {
+    let accounts = accounts();
+    accounts.state().has_friends = true;
+    let studio = Studio::start("friends", accounts.at, "steam");
+    studio.add(
+        &json!({ "for": "steam", "fields": { "account": ME }, "secrets": { "key": STEAM_KEY } }),
+    );
+    let _page = Page::open(&studio.server, "steam.friends");
+    let of = |rows: &Value, name: &str| {
+        let mut rows = rows.as_array().into_iter().flatten();
+        rows.find(|row| row["name"] == name)
+            .map(|row| row["picture"].clone())
+    };
+    let is_there = |rows: &Value| of(rows, "Pebble").is_some_and(|picture| picture.is_string());
+    studio.value("steam.friends", &is_there);
+    let now = studio.get("/api/values/now?names=steam.friends");
+    let rows = &now["set"]["steam.friends"];
+    assert_eq!(of(rows, "Marlow"), Some(Value::Null));
+    let picture = of(rows, "Pebble").expect("a friend");
+    let picture = picture.as_str().expect("an address");
+    let got = studio.server.as_app("GET", picture, &[], b"");
+    assert_eq!((got.status, &got.body[..]), (200, &b"GIF89a"[..]));
+    let clock = studio.server.pair("displays");
+    let bearer = format!("Bearer {clock}");
+    let headers = [("Authorization", bearer.as_str())];
+    assert_eq!(studio.server.ask("GET", picture, &headers, b"").status, 404);
+    // Steam is asked again and again, and not for this.
+    let before = accounts.state().count("GetPlayerSummaries");
+    studio.wait("it is asked again", || {
+        (accounts.state().count("GetPlayerSummaries") > before + 1).then_some(())
+    });
+    let state = accounts.state();
+    assert_eq!(
+        (state.count("pebble_full"), state.count("marlow_full")),
+        (1, 0)
+    );
+}
+
 #[test]
 fn a_stop_waits_for_a_token_that_is_on_its_way() {
     let accounts = accounts();
