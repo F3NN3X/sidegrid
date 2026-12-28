@@ -192,6 +192,21 @@ fn joined_fit(doc: &Value, sink: &mut Sink) {
                 );
             }
         }
+        for (field, _) in fields
+            .into_iter()
+            .flatten()
+            .filter(|(_, def)| def.get("short").is_some())
+        {
+            sink.warning(
+                Rule::Meaning,
+                &join(
+                    &join(&join(&join("values", name), "fields"), field),
+                    "short",
+                ),
+                "the short name of a field in a list isn't shown: alerts use the name of the row",
+                "leave it out",
+            );
+        }
     }
 }
 

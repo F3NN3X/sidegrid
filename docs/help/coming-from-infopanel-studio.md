@@ -4,6 +4,18 @@ Sidegrid replaces InfoPanel Studio, also named Sidegrid in version 1.4. It can't
 
 InfoPanel, without Studio, is another program, by somebody else. Sidegrid can read the sensors of its version 2, and nothing of 1.x.
 
+## If you have InfoPanel Studio 1.3 or earlier
+
+Installing Sidegrid replaces only version 1.4. Version 1.3.0 and earlier stay installed beside Sidegrid. Both apps use port 3922, so they can't run at the same time.
+
+1. Right-click the InfoPanel Studio icon in the system tray and select **Quit**.
+2. Stop it from starting with Windows: in Windows Settings, open **Apps › Startup** and turn off **InfoPanel Studio**. If you no longer need it, uninstall it under **Apps › Installed apps** instead.
+3. Install and open Sidegrid.
+
+If Sidegrid says **Port in use by another app**, InfoPanel Studio is still running. Quit it, then try again.
+
+Sidegrid doesn't change your InfoPanel Studio files. They stay in `%LOCALAPPDATA%\InfoPanel\Dashboard`.
+
 ## What is new
 
 - **A window on its own monitor.** A monitor of this PC can be a display without a second program or a browser. See [Monitor on this PC](displays.md#monitor-on-this-pc).
@@ -20,11 +32,13 @@ InfoPanel, without Studio, is another program, by somebody else. Sidegrid can re
 - **Panels, components and styles** that you saved, and your own CSS, are gone. A look is now [a theme](themes.md), and a widget of your own is made of [parts](own-widgets.md).
 - **The gauge editor**, and the gauges you made with it, are gone. A widget of your own can have [a gauge](own-widgets.md) as one of its parts.
 - **Code widgets** don't run. A widget can still have a script, which runs shut in.
-- **Widgets, themes and plugins made for InfoPanel Studio** don't work, also those from Themely.
+- **Widgets, themes and plugins made for InfoPanel Studio** don't work, also those from Themely. New versions aren't available yet for ComfyUI, CrowdSec, Dispatcharr, TerraMaster (over SNMP), and UniFi cameras and doorbells.
 - **Pages don't turn by themselves after a time.** A page changes by a [rule](sidegrid.md#rules), a touch or a key.
 - **A screen no longer switches with the program in front.**
 - **Double tap is gone.** Tap, hold and swipe are left.
 - **Stream chat can only be read.** You can't send a message from a display.
+- **Wave Link** channels have one volume and one mute for all mixes. You can't set them for each mix.
+- **The Web page widget** doesn't keep you signed in to websites, and web pages can't go full screen. YouTube videos can.
 - **Batteries** come only from Rust Panel, with its Battery plugin.
 - **The widgets Text File, Bluetooth and Departures** aren't there.
 - **Addresses of displays are new.** What shows your screen in Rust Panel or a browser has to be added again, see [Displays](displays.md).
@@ -37,7 +51,7 @@ The sensors come from Rust Panel or [InfoPanel 2](values.md#from-infopanel-2), o
 Windows treats both apps as Sidegrid, so installation replaces version 1.4. Your old files stay in `%LOCALAPPDATA%\dev.themely.sidegrid`. The new app uses its own `v2` subfolder and doesn't import those files.
 
 > [!WARNING]
-> Don't uninstall InfoPanel Studio before you install Sidegrid. If you do, leave the box for the application data empty: with it, everything you made is deleted.
+> Don't uninstall InfoPanel Studio 1.4 before you install Sidegrid. If you do, leave the box for the application data empty: with it, everything you made is deleted.
 
 If you used coding agents in InfoPanel Studio, its lines stay in their settings until you [take them over](coding-agents.md#replace-infopanel-studio-entries).
 
