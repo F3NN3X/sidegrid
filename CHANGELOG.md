@@ -2,17 +2,18 @@
 
 ## Next
 
-- A new widget, Heart rate: your heart rate from a Bluetooth strap or watch, as a large number with a gauge, a graph and the lowest, average and highest. It needs Rust Panel and its Heart rate plugin. Sidegrid keeps no history of your heart rate: the graph starts when the card is first shown. A widget from a package asks before it may show it, and a remote never reads it.
-- Whoever makes widgets: the same readings are `heart.rate`, `heart.lowest`, `heart.average`, `heart.highest` and `heart.connected`, and there is the unit `bpm`.
-- The island can show a countdown of its screen: its name and the time left. Switch on "Countdown" under Rules › Island. When it is over, the island says so once, for half a minute.
-- The widget Stream Deck has settings for its keys: frame, space between keys, corners, gloss and what a press looks like. As they start, the keys look as before.
-- Status bar has two more shapes: "Capsule", with round ends, and "Flush with the edge of the screen". Both are presets too.
-- Whoever makes widgets: a widget can have a `shape`, a `row` or `col` a `tile` with its frame, corners, gloss and press, and the `gap` of a `repeat` can be a value.
-- Sidegrid no longer asks Anthropic for Claude's limits with the login of Claude Code. The button for it is gone, and a setting of it does nothing any more. Anthropic's rules don't let other programs use that login. The limits that Claude Code tells while you use it are shown as before, and so are Codex' limits.
-- When Sidegrid runs as administrator and you start it once more without that, it says so and what to do. Before, a second Sidegrid started, and both could want the same displays.
-- The installer says so too when Sidegrid runs as administrator and it can't close it. It waits until you have quit it, or changes nothing.
-- An update is no longer undone because one of the new programs is in use right after it.
-- When an update fails and one of the programs from before can't be put back, the others are put back all the same. That one is tried again at each start.
+- Clearer wording throughout Sidegrid: Studio, Settings, Help, widgets, messages and the installer. Updates now say **Check now** and **Download and install**.
+- Some widgets have new names: What holds it back is now **Game bottleneck**, One sound is **Single volume control**, and Page keys is **Page buttons**. Your screens stay as they are.
+- The new **Heart rate** widget shows your heart rate from a Bluetooth strap or watch, with a gauge, a graph, and the lowest, average and highest. It needs Rust Panel and its Heart rate plugin. Sidegrid keeps no history of your heart rate. Widgets from packages ask before they can show it, and remotes can't read it.
+- The island can show the next countdown on its screen and the time left. Turn on **Countdown** under Rules › Island. When a countdown ends, the island shows it once for 30 seconds.
+- The Stream Deck widget has new key settings: frame, key spacing, corners, gloss and press effect. Existing keys look the same until you change them.
+- Status bar has two new shapes, also as presets: **Capsule** and **Flush with screen edge**.
+- Sidegrid no longer uses Claude Code's sign-in to ask Anthropic for usage limits, because Anthropic's rules don't allow it. Limits that Claude Code reports while you use it are still shown, and so are Codex limits.
+- If Sidegrid is already running as administrator, starting it again without administrator rights now explains what to do instead of starting a second copy. The installer explains it too.
+- Updates no longer fail because a new program file is in use right after installation.
+- If a failed update can't restore every program file, Sidegrid restores the others and tries the remaining ones at each start.
+- Widget authors can read `heart.rate`, `heart.lowest`, `heart.average`, `heart.highest` and `heart.connected`, and use the unit `bpm`.
+- Widget authors can set a widget's `shape`, give a `row` or `col` a `tile` with its own frame, corners, gloss and press effect, and use a value for the `gap` of a `repeat`.
 
 ## 2026.1228.3-beta.1, 28 December 2026
 
