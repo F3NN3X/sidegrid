@@ -137,13 +137,14 @@ For a source that has to be told where something is, or how to get in, such as O
 | `title` | text | What it is, such as OBS. | yes |
 | `about` | text | A sentence more. | no |
 | `address` | `yours` or `link` | yours: the user types where it is. link: a private link, which is a key itself. It is kept sealed, and only its host is shown. | no |
-| `signIn` | `code`, `browser` or `account` | It is signed in to on the service's own page, and only Sidegrid's own sources have this. code: a code is typed in there. browser: its page sends the browser back. account: the page only says who the user is, and the field account can be filled in instead. | no |
+| `signIn` | `code`, `browser`, `account` or `program` | It is signed in to on the service's own page, and only Sidegrid's own sources have this. code: a code is typed in there. browser: its page sends the browser back. account: the page only says who the user is, and the field account can be filled in instead. program: a program on this PC asks the user, and there is no page. | no |
 | `example` | text | What an address looks like. | no |
 | `default` | a web address starting with `http://` or `https://` | The address that is filled in already. | no |
 | `one` | `true` or `false` | There is never more than one. | no |
 | `decks` | `true` or `false` | It has virtual decks, which are added one by one, and Sidegrid makes the key for them itself. Only Sidegrid's own source has this. | no |
 | `fields` | list of [ConnectionField](plugin.md#connectionfield) | What else the user fills in. | no |
 | `setup` | list of text | How to get the key or turn it on, step by step. | no |
+| `copy` | text | A text that has to be filled in at the service, exactly as it is. It is shown after the steps, with a button that copies it. | no |
 
 ## The values Sidegrid brings
 
@@ -311,6 +312,27 @@ Virtual Stream Deck keys you can use on a Sidegrid screen.
 | `deck.press` | Press a key | deck (text), key (text) |
 | `deck.page` | Show another page of a deck | deck (text), to (text) |
 
+### Discord
+
+Who is in your call and who talks, with mute, deafen and leave.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `discord.in-call` | In a Discord call | bool |
+| `discord.muted` | Muted in Discord | bool |
+| `discord.deafened` | Deafened in Discord | bool |
+| `discord.channel` | Discord channel | text |
+| `discord.server` | Discord server | text |
+| `discord.count` | People in the Discord call | number |
+| `discord.hidden` | Discord names are hidden | bool |
+| `discord.people` | People in the Discord call | list of items with id, name, talks, muted, deafened, me |
+
+| Command | What it does | Needs |
+| --- | --- | --- |
+| `discord.mute` | Mute or unmute yourself in Discord | on (bool) |
+| `discord.deafen` | Deafen or undeafen yourself in Discord | on (bool) |
+| `discord.leave` | Leave the Discord call | nothing |
+
 ### Energy used
 
 Energy and cost today, yesterday and this month, counted from the power readings.
@@ -326,8 +348,8 @@ Energy and cost today, yesterday and this month, counted from the power readings
 | `energy.month` | Energy used this month | number, Wh |
 | `energy.month.cost` | Energy cost this month | number |
 | `energy.month.time` | Time measured this month | number, s |
-| `energy.of` | What the energy is measured by | word: parts, whole, both |
-| `energy.month.of` | What the energy this month is measured by | word: parts, whole, both |
+| `energy.of` | What the energy is measured by | word: cpu, gpu, parts, whole, mixed |
+| `energy.month.of` | What the energy this month is measured by | word: cpu, gpu, parts, whole, mixed |
 | `energy.currency` | Currency of the energy cost | text |
 
 ### Game
@@ -384,6 +406,17 @@ Heart rate from a Bluetooth strap or watch, through Rust Panel's Heart rate plug
 | `heart.average` | Average heart rate since connecting | number, bpm |
 | `heart.highest` | Highest heart rate since connecting | number, bpm |
 | `heart.connected` | Heart rate device connected | bool |
+
+### Connection health
+
+Whether the network, the router, the provider or the internet is in trouble. While it is shown, Sidegrid pings your router and Cloudflare (1.1.1.1 and 1.0.0.1).
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `internet.state` | Where the connection has trouble | word: waiting, ok, link, unsure, router-gone, router-losing, router-slow, provider-gone, provider-losing, provider-slow, internet-gone, internet-losing, internet-slow, ipv6, vpn-ok, vpn-gone, vpn-losing, vpn-slow |
+| `internet.ms` | Response time of the internet | number, ms |
+| `internet.lost` | Data lost on the way to the internet | number, % |
+| `internet.parts` | Parts of the connection | list of items with id, name, state, ms, lost |
 
 ### Music
 
@@ -577,10 +610,10 @@ What the sensors of this PC say: processor, graphics card, memory, drives, netwo
 | `drives.read` | Combined drive read speed | number, B/s |
 | `drives.write` | Combined drive write speed | number, B/s |
 | `drives.hottest` | Hottest drive | number, °C |
-| `pc.sensors` | All temperatures, fans and power | list of items with id, name, kind, temp, fan, power |
+| `pc.sensors` | All temperatures, fans and power | list of items with id, name, kind, temp, fan, power, part |
 | `temps` | Temperatures | list of items with name, temp, limit, kind |
 | `power.total` | Processor and graphics power | number, W |
-| `power.parts` | Power by component | list of items with name, power, limit |
+| `power.parts` | Power by component | list of items with name, power, limit, kind |
 | `fans` | Fans | list of items with name, speed, duty |
 | `programs` | Programs | list of items with name, cpu, memory, count |
 | `programs.count` | Processes | number |

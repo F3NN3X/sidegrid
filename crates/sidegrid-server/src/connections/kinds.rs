@@ -26,7 +26,7 @@ pub enum Address {
     Fixed(String),
 }
 
-/// How the user signs in, on the service's own page.
+/// How the user signs in: on the service's own page, or in its program.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SignIn {
     /// With a code that is typed in there. It gives tokens.
@@ -35,6 +35,8 @@ pub enum SignIn {
     Browser,
     /// The same, and it says only who the user is.
     Account,
+    /// A program on this PC asks the user, and there is no page. It gives tokens.
+    Program,
 }
 
 pub struct Kind {
@@ -82,6 +84,7 @@ fn read(id: &str, source: &'static Value) -> Option<Kind> {
             "code" => Some(SignIn::Code),
             "browser" => Some(SignIn::Browser),
             "account" => Some(SignIn::Account),
+            "program" => Some(SignIn::Program),
             _ => None,
         },
         fields: from["fields"].as_array().cloned().unwrap_or_default(),
@@ -177,7 +180,10 @@ impl Kind {
 
     /// Whether signing in gives tokens. They are kept like a secret, but nobody types them.
     pub fn has_tokens(&self) -> bool {
-        matches!(self.sign_in, Some(SignIn::Code | SignIn::Browser))
+        matches!(
+            self.sign_in,
+            Some(SignIn::Code | SignIn::Browser | SignIn::Program)
+        )
     }
 
     fn is_token(&self, name: &str) -> bool {

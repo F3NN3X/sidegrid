@@ -91,6 +91,8 @@ export interface Shared {
 export interface Sent {
   commands?: Readonly<Record<string, WireCommand>>;
   connections?: readonly WireShownConnection[];
+  /** It is the screen of a package. */
+  isForeign?: boolean;
 }
 
 /** What of it a card reads, and hands to its rows. */
@@ -229,6 +231,9 @@ export class Scope {
       open.length === parts.length && open.every((one, i) => one === "*" || one === parts[i]);
     return Object.entries(commands).find(([open]) => open.includes("*") && fits(open.split(".")))?.[1];
   }
+
+  /** The same card, for what the screen says of it and not its widget: what a touch on it does, and a picture behind it. */
+  ofScreen = (): Scope => new Scope({ ...this.#given, names: this.names.ofScreen() }, this.#shared, this.#told);
 
   /** The same card, for a place on a drawing with texts of its own. What is there takes the room it has, and asks for no size. */
   place(slots: Slots): Scope {

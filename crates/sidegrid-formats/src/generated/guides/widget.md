@@ -71,6 +71,7 @@ Until `needs` holds, the widget shows `idle` instead. `repeat` draws its `as` on
 - When the name itself comes from a setting or an item, it stands in braces: `"number": "{set.value}"`.
 - `this.` is a value of the plugin in the same package, `set.` a setting, `my.` the widget's own memory, `item.` one item of a list. Sidegrid's own values are listed in the reference.
 - Sidegrid removes `games.start` and `scenes.run` from a package: a scene can do anything its user can. To let people start games, put `sidegrid/games` or `sidegrid/one-game` on the screen. `programs.start` starts only what the user allowed and chose.
+- Values and commands that begin with `discord.` are of the user's calls, and `check` refuses them in a package. Put `sidegrid/call` on the screen instead.
 
 ## What makes a good widget
 
@@ -1419,10 +1420,12 @@ A widget reads these by name.
 - **Chat**: `chat`, `chat.channel`, `chat.viewers`.
 - **Clock**: `now`, `clock.minute`, `clock.day`, `clock.week`, `clock.year`, `calendar.days`, `calendar.weekdays`, `calendar.date`, `calendar.month`, `calendar.week`.
 - **Stream Deck**: `deck.connected`, `deck.decks`, `deck.*.name`, `deck.*.columns`, `deck.*.page`, `deck.*.pages`, `deck.*.keys`. Commands: `deck.press`, `deck.page`.
+- **Discord**: `discord.in-call`, `discord.muted`, `discord.deafened`, `discord.channel`, `discord.server`, `discord.count`, `discord.hidden`, `discord.people`. Commands: `discord.mute`, `discord.deafen`, `discord.leave`.
 - **Energy used**: `energy.today`, `energy.today.cost`, `energy.today.time`, `energy.yesterday`, `energy.yesterday.cost`, `energy.yesterday.time`, `energy.month`, `energy.month.cost`, `energy.month.time`, `energy.of`, `energy.month.of`, `energy.currency`.
 - **Game**: `game.running`, `game.name`, `game.since`, `game.fps`, `game.fps.mean`, `game.fps.min`, `game.fps.max`, `game.low`, `game.worst`, `game.frametime`, `game.latency`, `game.api`, `game.resolution`, `game.limit`, `game.why`, `game.every`, `game.frames`, `game.spread`, `game.spread.10s`, `game.spread.1m`, `game.spread.5m`.
 - **Games**: `games`, `games.last`, `games.pick`, `games.shops`. Commands: `games.start`.
 - **Heart rate**: `heart.rate`, `heart.lowest`, `heart.average`, `heart.highest`, `heart.connected`.
+- **Connection health**: `internet.state`, `internet.ms`, `internet.lost`, `internet.parts`.
 - **Music**: `media.title`, `media.artist`, `media.album`, `media.app`, `media.cover`, `media.tint`, `media.playing`, `media.length`, `media.position`. Commands: `media.play`, `media.next`, `media.back`, `media.seek`.
 - **Meld Studio**: `meld.connected`, `meld.streaming`, `meld.recording`, `meld.state`, `meld.since`, `meld.recording-since`, `meld.muted`, `meld.level`, `meld.scenes`. Commands: `meld.scene`, `meld.mic`, `meld.replay`, `meld.screenshot`, `meld.record`, `meld.stream`.
 - **OBS**: `obs.connected`, `obs.streaming`, `obs.recording`, `obs.state`, `obs.since`, `obs.recording-since`, `obs.bitrate`, `obs.fps`, `obs.dropped`, `obs.muted`, `obs.paused`, `obs.buffer`, `obs.level`, `obs.scenes`. Commands: `obs.scene`, `obs.mic`, `obs.replay`, `obs.record`, `obs.pause`, `obs.stream`.

@@ -1,11 +1,12 @@
 //! What a display may see and do: what the screen it shows names, and what the user has several fingers do on it. Nothing else. It is
 //! worked out when these are read, and every request and every message is held against it.
 use crate::http::scenes::{RUN, STOP};
-use crate::programs::{START, START_GAME};
+use crate::programs::START;
 use crate::values::about::{fits, named};
 use crate::values::known::row_of;
 use crate::values::pattern::Pattern;
 use serde_json::{Map, Value};
+use sidegrid_formats::foreign::is_ours_only;
 use sidegrid_formats::screen::{Shown, Uses};
 use sidegrid_formats::used::{Follow, Given, Next, Sent};
 use std::collections::{BTreeSet, HashSet};
@@ -203,7 +204,7 @@ fn scenes_of(uses: &Uses) -> Option<BTreeSet<String>> {
 
 /// Whether one of these is this command with this. What it leaves open can be anything, but not which of several connections it is for: the
 /// page doesn't send it then, except from a row, which is of one of them. `is_only`: whether no other connection could be meant by a name
-/// with a `*` for it. `card` is the card it comes from, as the page says it: what starts a game or runs a scene is held to what that card sends, or a
+/// with a `*` for it. `card` is the card it comes from, as the page says it: what starts a game, runs a scene or mutes a call is held to what that card sends, or a
 /// button of a package beside a wall of games would do what the wall may.
 pub fn is_sent(
     all: &[Sent],
@@ -211,10 +212,7 @@ pub fn is_sent(
     is_only: impl Fn(&str) -> bool,
 ) -> bool {
     all.iter().any(|sent| {
-        if [START_GAME, RUN, STOP].contains(&command)
-            && sent.card.is_some()
-            && sent.card.as_deref() != card
-        {
+        if is_ours_only(command) && sent.card.is_some() && sent.card.as_deref() != card {
             return false;
         }
         let is_open = named(&sent.command).is_some_and(|name| name.connection == "*");

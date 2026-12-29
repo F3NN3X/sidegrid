@@ -8768,9 +8768,9 @@ export interface SourceConnection {
    */
   address?: "yours" | "link";
   /**
-   * It is signed in to on the service's own page, and only Sidegrid's own sources have this. code: a code is typed in there. browser: its page sends the browser back. account: the page only says who the user is, and the field account can be filled in instead.
+   * It is signed in to on the service's own page, and only Sidegrid's own sources have this. code: a code is typed in there. browser: its page sends the browser back. account: the page only says who the user is, and the field account can be filled in instead. program: a program on this PC asks the user, and there is no page.
    */
-  signIn?: "code" | "browser" | "account";
+  signIn?: "code" | "browser" | "account" | "program";
   /**
    * What an address looks like.
    */
@@ -9036,6 +9036,10 @@ export interface SourceConnection {
     | [string, string, string, string, string, string, string, string, string, string]
     | [string, string, string, string, string, string, string, string, string, string, string]
     | [string, string, string, string, string, string, string, string, string, string, string, string];
+  /**
+   * A text that has to be filled in at the service, exactly as it is. It is shown after the steps, with a button that copies it.
+   */
+  copy?: string;
 }
 /**
  * How a part looks.
@@ -10405,6 +10409,18 @@ export interface WireBackupPackage {
   here: boolean;
 }
 /**
+ * GET /api/before-quit: what the user should know before Sidegrid closes.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireBeforeQuit".
+ */
+export interface WireBeforeQuit {
+  /**
+   * What changes outside Sidegrid when it closes, and what to do first. Left out: nothing.
+   */
+  say?: string;
+}
+/**
  * POST /api/check/<kind>/<id>: what the checker says about a document that isn't saved. With an error among them a save would be refused.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -10463,9 +10479,9 @@ export interface WireConnectionKind {
    */
   help?: string;
   /**
-   * It is signed in to with POST /api/connections/{id}/sign-in. code: a code is typed in on the service's page. browser: its page sends the browser back. account: the page only says who the user is, and the field account can be filled in instead.
+   * It is signed in to with POST /api/connections/{id}/sign-in. code: a code is typed in on the service's page. browser: its page sends the browser back. account: the page only says who the user is, and the field account can be filled in instead. program: a program on this PC asks the user.
    */
-  signIn?: "code" | "browser" | "account";
+  signIn?: "code" | "browser" | "account" | "program";
   /**
    * What an address looks like.
    */
@@ -10495,6 +10511,10 @@ export interface WireConnectionKind {
    * How to get the key or turn it on, step by step.
    */
   setup?: string[];
+  /**
+   * A text that has to be filled in at the service, exactly as it is.
+   */
+  copy?: string;
 }
 export interface WireOnlyWith {
   field: string;
@@ -10900,7 +10920,7 @@ export interface WireDo {
     [k: string]: string | number | boolean;
   };
   /**
-   * The card it comes from, by its id on the screen. For games.start and scenes.run: that card has to be one that may send it.
+   * The card it comes from, by its id on the screen. games.start, scenes.run, scenes.stop and what begins with discord. are refused to a display without it, and the card has to be one that sends that itself. A key of a rail is a card too.
    */
   card?: string;
   /**
@@ -13823,9 +13843,9 @@ export interface WireTwice {
  */
 export interface WireSignIn {
   /**
-   * The service's page to open in a browser.
+   * The service's page to open in a browser. Left out: a program on this PC asks the user.
    */
-  page: string;
+  page?: string;
   /**
    * What to type in there. Left out: nothing.
    */

@@ -177,12 +177,13 @@ function useNames({ card, widget, known, shared }: Whole): Remembered {
   // What the widget remembers stays as long as the widget is there, also when its settings are others.
   const my = useMemo(() => new Map<string, unknown>(Object.entries(widget.my ?? {})), [widget]);
   const last = useRef<Remembered & { of: unknown[] }>(undefined);
-  const { connections } = shared.sent;
-  const of = [card, widget, shared, my, card.connections && connections];
+  const { connections, isForeign } = shared.sent;
+  const of = [card, widget, shared, my, card.connections && connections, isForeign];
   const before = last.current;
   if (before?.of.every((one, i) => one === of[i]) && before.names.takes(known)) return before;
   const names = Names.of(card, widget, known, my, {
     stats: shared.stats,
+    sent: shared.sent,
     several: shownOn(card, connections ?? [], widget.source),
   });
   const decisions = new Decisions(widget, names, my);
@@ -329,7 +330,8 @@ function Shown(given: Named & { isCovered?: boolean }) {
     return fitter.take(body.current as HTMLDivElement, { of, width, height, scale: card.scale ?? 1, min });
   }, [scope, width, height, shape, fitter]);
   const isOnRail = given.isOnRail !== undefined;
-  useOwnTouch(body, card, scope, useOpens(widget.details, scope, isOnRail));
+  const ofScreen = useMemo(() => scope.ofScreen(), [scope]);
+  useOwnTouch(body, card, ofScreen, useOpens(widget.details, scope, isOnRail));
   useRest(body, widget, scope);
   const isOfAgents = useMemo(() => JSON.stringify(widget).includes('"agents.'), [widget]);
   // The details are in its place, or what is wrong with its script: what isn't seen can't be touched.
@@ -345,7 +347,7 @@ function Shown(given: Named & { isCovered?: boolean }) {
   return (
     <>
       {card.backdrop?.picture ? (
-        <OwnBackdrop {...card.backdrop} picture={card.backdrop.picture} scope={scope} />
+        <OwnBackdrop {...card.backdrop} picture={card.backdrop.picture} scope={ofScreen} />
       ) : (
         widget.backdrop &&
         !isCovered && <BackdropLayer isOfCard spec={widget.backdrop} own={card.backdrop} scope={scope} />

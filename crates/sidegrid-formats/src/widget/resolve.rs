@@ -61,6 +61,9 @@ impl Check<'_> {
         if name.contains(['{', '}']) {
             return self.filled(name, summary, at);
         }
+        if self.is_kept_back(name, at) {
+            return None;
+        }
         let info = match self.lookup(name) {
             Ok(info) => info,
             Err(miss) => {
@@ -94,6 +97,20 @@ impl Check<'_> {
         self.joined(&info, name, at);
         self.record(name);
         Some(info)
+    }
+
+    /// Says so when this is only for the widgets of Sidegrid and those of the user.
+    pub(super) fn is_kept_back(&mut self, name: &str, at: &str) -> bool {
+        let is_so = self.scope.is_kept_back(name);
+        if is_so {
+            self.sink.error(
+                Rule::Meaning,
+                at,
+                format!("\"{name}\" is of the user's own calls, and no package gets it"),
+                "put a widget of Sidegrid that shows it on the screen, such as sidegrid/call",
+            );
+        }
+        is_so
     }
 
     /// As `name`, for one that is chosen or kept, and so isn't what the widget's file itself reads.

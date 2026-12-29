@@ -2,7 +2,9 @@
 
 ## Next
 
+- The new widget **Call** shows who is in your Discord call and who talks, with buttons for mute, deafen and leave. Add Discord in Data sources: you make a small app of your own there first, which is free and takes about five minutes. Names are hidden while OBS or Meld Studio records or streams. If Sidegrid muted you, it asks before it quits, because Discord probably unmutes you then. See Help › Programs you can control.
 - The new widget **Energy used** shows the energy your PC used today, yesterday and this month. Enter a price under Data sources › **Energy price** to see what it cost. Only time that was measured counts, and the widget says when just the processor and graphics card are measured.
+- The new widget **Connection health** says where your connection has trouble: at this PC, your router, your provider or the internet, with response time and lost data for each. There is nothing to set up.
 
 ## 2026.1229.2-beta.1, 29 December 2026
 

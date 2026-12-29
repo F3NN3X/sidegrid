@@ -1,0 +1,77 @@
+{
+  "format": 1,
+  "title": "Connection health",
+  "about": "Whether your network, the router, the provider or the internet is in trouble. It pings your router and Cloudflare.",
+  "icon": "globe",
+  "size": { "min": { "width": 200, "height": 90 }, "usual": { "width": 380, "height": 260 } },
+  "needs": "internet.state",
+  "idle": "Checking the connection",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "parts",
+      "options": [{ "value": "parts", "title": "Each part" }, { "value": "short", "title": "One sentence" }]
+    }
+  ],
+  "presets": [{ "id": "short", "title": "One sentence", "settings": { "view": "short" } }],
+  "pick": [
+    { "if": { "value": "set.view", "is": "short" }, "use": "short" },
+    { "below": { "width": 240 }, "use": "short" },
+    { "below": { "height": 190 }, "use": "short" }
+  ],
+  "view": {
+    "col": [
+      { "heading": "Connection", "icon": "globe", "id": "heading", "optional": "Heading", "drop": 3 },
+      {
+        "table": "internet.parts",
+        "grow": 1,
+        "columns": [
+          { "cell": { "lamp": "item.state" } },
+          { "cell": { "text": "{item.name}" }, "grow": 1 },
+          {
+            "id": "lost",
+            "optional": "Lost data",
+            "drop": 2,
+            "cell": { "text": "{item.lost} lost", "style": "label", "if": { "value": "item.lost", "above": 0 } },
+            "align": "end"
+          },
+          {
+            "cell": {
+              "row": [
+                { "text": "{item.ms}", "if": { "value": "item.ms", "above": -1 } },
+                { "text": "{item.state}", "style": "label", "if": { "value": "item.ms", "missing": true } }
+              ]
+            },
+            "align": "end"
+          }
+        ]
+      },
+      {
+        "text": "{internet.state}",
+        "state": "internet.state",
+        "lines": 3,
+        "id": "sentence",
+        "optional": "What is wrong",
+        "drop": 1
+      }
+    ]
+  },
+  "layouts": {
+    "short": {
+      "col": [
+        { "heading": "Connection", "icon": "globe", "id": "heading", "optional": "Heading", "drop": 1 },
+        {
+          "row": [
+            { "lamp": "internet.state" },
+            { "text": "{internet.state}", "style": "title", "lines": 4, "grow": 1 }
+          ],
+          "gap": 10,
+          "align": "center",
+          "grow": 1
+        }
+      ]
+    }
+  }
+}

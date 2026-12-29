@@ -1,4 +1,5 @@
 //! Names of values: the catalog they are looked up in, how a close miss is found, and what a template holds.
+use crate::foreign::is_personal;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -219,6 +220,7 @@ impl Catalog {
 
 /// Where a name is looked up. Names with a scope in front each have their own place: `this.` is the values of the
 /// widget's source, and `set.`, `my.`, `item.`, `up.` and `n` belong to the widget itself (see `widget`).
+#[derive(Clone, Copy)]
 pub struct Scope<'a> {
     catalog: &'a Catalog,
     source: Option<&'a str>,
@@ -226,6 +228,8 @@ pub struct Scope<'a> {
     absent: Option<&'a str>,
     /// Whether a value of the source is told by the `this.` it was read as, for who puts a connection in there.
     keeps_this: bool,
+    /// It is for a file of a package, which can't have what is of the user's calls.
+    is_foreign: bool,
 }
 
 impl<'a> Scope<'a> {
@@ -235,6 +239,7 @@ impl<'a> Scope<'a> {
             source: None,
             absent: None,
             keeps_this: false,
+            is_foreign: false,
         }
     }
 
@@ -244,6 +249,27 @@ impl<'a> Scope<'a> {
             absent: Some(package),
             ..self
         }
+    }
+
+    /// The same, for the widgets and the screens of a package.
+    pub fn of_package(self) -> Self {
+        Self {
+            is_foreign: true,
+            ..self
+        }
+    }
+
+    /// Whether this is the name of a value or a command that is there, and not for the file it stands in.
+    pub fn is_kept_back(&self, name: &str) -> bool {
+        // One item of a list by its key and then a field.
+        let list = || {
+            name.rsplitn(3, '.')
+                .nth(2)
+                .and_then(|list| self.entry(list))
+        };
+        let found = || self.entry(name).or_else(list);
+        let found = || found().or_else(|| self.command_entry(name));
+        self.is_foreign && found().is_some_and(|(_, declared, _)| is_personal(declared))
     }
 
     /// Whether this source is the plugin of the package that can't be read now.
@@ -332,7 +358,9 @@ impl<'a> Scope<'a> {
             .values
             .iter()
             .filter(|(declared, entry)| {
-                if is_microphone(declared) && !is_microphone(pattern) {
+                if (is_microphone(declared) && !is_microphone(pattern))
+                    || (self.is_foreign && is_personal(declared))
+                {
                     return false;
                 }
                 let short = owner.and_then(|o| declared.strip_prefix(o)?.strip_prefix('.'));

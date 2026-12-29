@@ -324,7 +324,7 @@ async fn a_token_is_renewed_early_and_goes_with_its_client_but_not_with_a_newer_
     let id = own.add(typed(google())).expect("added");
     let sign_in = async || {
         let to_do = Arc::clone(&own).sign_in(&id, 1).await.expect("begun");
-        let (state, code) = accounts.say_yes(&to_do.page);
+        let (state, code) = accounts.say_yes(to_do.page.as_deref().expect("a page"));
         let back = vec![("state".into(), state), ("code".into(), code)];
         assert_eq!(Arc::clone(&own).came_back(back).await, Ok(()));
     };

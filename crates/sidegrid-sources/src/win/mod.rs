@@ -3,6 +3,7 @@
 #![allow(unsafe_code)]
 pub mod audio;
 mod capture;
+pub mod echo;
 mod endpoints;
 pub mod front;
 pub mod icons;
@@ -12,6 +13,7 @@ pub mod names;
 pub mod notices;
 mod notify;
 pub mod packages;
+pub mod pipes;
 mod policy;
 pub mod ports;
 pub mod registry;

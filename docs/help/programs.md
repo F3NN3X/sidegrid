@@ -5,6 +5,7 @@ A display button can control OBS or Meld Studio, press a Stream Deck key, contro
 ## What can be connected
 
 - **OBS Studio**, **Meld Studio** and **Stream Deck** are added under [Data sources](connections.md).
+- **Discord** is added there too: see [Your Discord call](#your-discord-call).
 - Music and volumes come from Windows, and **Wave Link** is found while it runs.
 
 ## OBS and Meld Studio
@@ -27,6 +28,18 @@ The widget **PC lights** sets one light or all of them to a color, dims them, an
 - OpenRGB doesn't say whether a light did what it was told. Sidegrid shows what OpenRGB believes.
 - The last one to change a light is right. The programs of the makers, Windows' Dynamic Lighting, a game or an effect in OpenRGB can change it again, and Sidegrid doesn't win it back.
 - Some lights write every change to their own memory, which wears out in time. Where OpenRGB says so, Sidegrid changes such a light at most every 2 seconds. This hasn't been tried with a real light yet, and an older OpenRGB may not say it. It never saves to a light itself, and never changes your profiles.
+
+## Your Discord call
+
+The widget **Call** shows who is in your call and who talks, and has buttons for mute, deafen and leave. On a small card it shows how many people there are, and mute. A button of your own can do the same: choose **Run action**, then one of those for Discord. It works only with Discord on this PC. Add it [under Data sources](connections.md#discord) first.
+
+- **Quitting Sidegrid probably unmutes you.** Discord undoes what a program changed as soon as that program closes. When Sidegrid muted you in a call, **Quit** and an update ask first: mute yourself in Discord before you go on. The same happens when you sign in to Discord again here, change its Client ID, or turn off or remove it, and its form warns you. After a crash nobody can ask. To be sure, mute the microphone in Windows instead, with **Mute or unmute** for sound: that stays.
+- Only one program at a time can control Discord's sound. If a Stream Deck plugin does so already, Sidegrid shows your call but can't mute you. Close the plugin first.
+- **Names are hidden while you record or stream**, so that nobody sees them in a video. The card then shows only how many people there are, and the buttons go on working. Sidegrid knows only of OBS and Meld Studio, connected under Data sources, and if one of them closes while it records, names stay hidden until it is back and says that it's over. They are hidden too as long as a connected one doesn't answer, for example because its password is wrong or its PC is off: it could be recording. Turn this off in the Discord connection.
+- The names of the others are shown to whoever sees the display. Sidegrid shows no pictures of them, keeps no list of who was there, and can't read or send messages. No package can use any of it.
+- If Discord ends the sign-in, Data sources says so. Press **Sign in** again there.
+
+Sidegrid isn't made or approved by Discord. The app you made there is yours, under Discord's terms, and its name must not look like one of Discord's or Sidegrid's own. To stop using it, remove Discord under [Data sources](studio:sources). In Discord, under **User Settings › Authorized Apps**, you can also take back what you allowed, and on the page for developers you can delete the app.
 
 ## Make a button
 

@@ -1,6 +1,7 @@
 //! A [`Host`] that keeps what it is given, for tests and for trying the sources without the server.
-use crate::connection::Connection;
-use crate::host::{Host, PictureFile, Unread};
+use crate::accounts::NoToken;
+use crate::connection::{Connection, Secret};
+use crate::host::{Host, PictureFile, Token, Unread};
 use crate::reading::{Described, Notice, Reading, State};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
@@ -30,6 +31,8 @@ struct Kept {
     /// What each source keeps on the disk, and how long that takes to write.
     disk: BTreeMap<String, Value>,
     writing: Duration,
+    /// What every connection is signed in with.
+    token: Option<Secret>,
 }
 
 #[derive(Default)]
@@ -95,6 +98,12 @@ impl Recorder {
         kept.connections
             .extend(connections.into_iter().map(|c| (for_source.to_string(), c)));
         drop(kept);
+        self.changes.send_modify(|n| *n += 1);
+    }
+
+    /// Has every connection be signed in, with this token.
+    pub fn set_token(&self, token: &str) {
+        self.kept().token = Some(Secret::new(token));
         self.changes.send_modify(|n| *n += 1);
     }
 
@@ -243,6 +252,11 @@ impl Host for Recorder {
 
     fn connection(&self, _source: &str, id: &str, state: State) {
         self.kept().said.push((id.to_string(), state));
+    }
+
+    fn token<'a>(&'a self, _: &'a str, _: &'a str, _: Option<&'a Secret>) -> Token<'a> {
+        let token = self.kept().token.clone();
+        Box::pin(async { token.ok_or(NoToken::SignedOut) })
     }
 
     fn kept(&self, source: &str) -> Result<Option<Value>, Unread> {

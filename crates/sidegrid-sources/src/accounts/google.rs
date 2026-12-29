@@ -1,10 +1,8 @@
 //! Signing in to Google on its own page, which sends the browser back to this PC with a code (`state` and PKCE). The client is the
 //! user's own, as in 1.x: YouTube gives each one a quota of its own.
-use super::{NotRenewed, Ticket, Tokens, renewed, send, text, tokens};
+use super::{NotRenewed, Ticket, Tokens, challenge, renewed, send, text, tokens};
 use crate::connection::{Connection, Secret};
 use crate::net::Pace;
-use base64::prelude::*;
-use sha2::{Digest, Sha256};
 use url::Url;
 
 const PAGE: &str = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -19,8 +17,7 @@ const SCOPE: &str = "https://www.googleapis.com/auth/youtube.readonly";
 /// The page where the user says yes. The address has nothing secret in it: `state` only says that the answer is to this.
 pub fn page(connection: &Connection, ticket: &Ticket) -> Result<String, String> {
     let client = connection.text(CLIENT).unwrap_or_default();
-    let digest = Sha256::digest(ticket.verifier.as_bytes());
-    let challenge = BASE64_URL_SAFE_NO_PAD.encode(digest);
+    let challenge = challenge(&ticket.verifier);
     let all = [
         ("client_id", client),
         ("redirect_uri", &ticket.back),
