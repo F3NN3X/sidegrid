@@ -1,0 +1,342 @@
+{
+  "format": 1,
+  "title": "Call",
+  "about": "Who is in your Discord call and who talks, with mute, deafen and leave.",
+  "icon": "headset",
+  "size": {
+    "min": {
+      "width": 150,
+      "height": 90
+    },
+    "usual": {
+      "width": 340,
+      "height": 280
+    }
+  },
+  "needs": {
+    "value": "discord.in-call",
+    "is": [
+      true,
+      false
+    ]
+  },
+  "idle": "Discord isn't connected",
+  "hint": "Add Discord in Data sources, and start it on this PC",
+  "alarms": false,
+  "settings": [
+    {
+      "type": "switch",
+      "id": "people",
+      "title": "People",
+      "default": true
+    },
+    {
+      "type": "switch",
+      "id": "keys",
+      "title": "Buttons",
+      "default": true
+    }
+  ],
+  "pick": [
+    {
+      "below": {
+        "height": 150
+      },
+      "use": "small"
+    },
+    {
+      "below": {
+        "width": 200
+      },
+      "use": "small"
+    }
+  ],
+  "view": {
+    "col": [
+      {
+        "heading": "Call",
+        "icon": "headset",
+        "note": "{discord.channel}",
+        "id": "heading",
+        "optional": "Heading",
+        "drop": 4
+      },
+      {
+        "text": "{discord.server}",
+        "style": "label",
+        "size": "XS",
+        "if": "discord.server",
+        "id": "server",
+        "optional": "Server",
+        "drop": 5
+      },
+      {
+        "col": [
+          {
+            "text": "Not in a call",
+            "size": "M",
+            "align": "center",
+            "lines": 2
+          }
+        ],
+        "grow": 1,
+        "justify": "center",
+        "if": {
+          "value": "discord.in-call",
+          "is": false
+        }
+      },
+      {
+        "col": [
+          {
+            "number": "discord.count",
+            "size": "XL",
+            "align": "center"
+          },
+          {
+            "text": "in this call",
+            "style": "label",
+            "align": "center"
+          },
+          {
+            "text": "Names hidden while recording",
+            "style": "label",
+            "size": "XS",
+            "align": "center",
+            "lines": 2,
+            "if": "discord.hidden"
+          }
+        ],
+        "gap": 4,
+        "grow": 1,
+        "justify": "center",
+        "if": {
+          "all": [
+            "discord.in-call",
+            {
+              "any": [
+                "discord.hidden",
+                "!set.people",
+                {
+                  "value": "discord.people",
+                  "missing": true
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "repeat": "discord.people",
+        "gap": 8,
+        "grow": 1,
+        "empty": "Nobody here",
+        "if": {
+          "all": [
+            "discord.in-call",
+            "set.people",
+            "!discord.hidden",
+            {
+              "value": "discord.count",
+              "above": 0
+            }
+          ]
+        },
+        "as": {
+          "row": [
+            {
+              "lamp": "item.talks",
+              "letters": "{item.name}",
+              "state": {
+                "ok": "item.talks",
+                "off": "!item.talks"
+              }
+            },
+            {
+              "text": "{item.name}",
+              "grow": 1
+            },
+            {
+              "symbol": "volume",
+              "state": "ok",
+              "size": "S",
+              "if": "item.talks",
+              "drop": 3
+            },
+            {
+              "text": "You",
+              "style": "label",
+              "size": "XS",
+              "if": {
+                "all": [
+                  "item.me",
+                  {
+                    "value": "item.muted",
+                    "is": false
+                  }
+                ]
+              },
+              "drop": 2
+            },
+            {
+              "symbol": "mute",
+              "state": "danger",
+              "size": "S",
+              "if": "item.muted"
+            },
+            {
+              "symbol": "headphones",
+              "state": "danger",
+              "size": "S",
+              "if": "item.deafened",
+              "drop": 1
+            }
+          ],
+          "gap": 10,
+          "align": "center"
+        }
+      },
+      {
+        "row": [
+          {
+            "button": "Muted",
+            "icon": "mute",
+            "tap": {
+              "do": "discord.mute"
+            },
+            "grow": 1,
+            "if": "discord.muted",
+            "state": "danger"
+          },
+          {
+            "button": "Mute",
+            "icon": "mic",
+            "tap": {
+              "do": "discord.mute"
+            },
+            "grow": 1,
+            "if": {
+              "value": "discord.muted",
+              "is": false
+            }
+          },
+          {
+            "button": "Deaf",
+            "icon": "headphones",
+            "tap": {
+              "do": "discord.deafen"
+            },
+            "grow": 1,
+            "if": "discord.deafened",
+            "state": "danger",
+            "drop": 2
+          },
+          {
+            "button": "Deafen",
+            "icon": "headphones",
+            "tap": {
+              "do": "discord.deafen"
+            },
+            "grow": 1,
+            "if": {
+              "value": "discord.deafened",
+              "is": false
+            },
+            "drop": 2
+          },
+          {
+            "button": "Leave",
+            "icon": "close",
+            "tap": {
+              "do": "discord.leave"
+            },
+            "grow": 1,
+            "if": "discord.in-call",
+            "drop": 1
+          }
+        ],
+        "gap": 8,
+        "if": "set.keys"
+      }
+    ],
+    "gap": 8
+  },
+  "layouts": {
+    "small": {
+      "row": [
+        {
+          "col": [
+            {
+              "number": "discord.count",
+              "size": "L",
+              "align": "center"
+            },
+            {
+              "text": "in this call",
+              "style": "label",
+              "size": "XS",
+              "align": "center",
+              "drop": 1
+            },
+            {
+              "text": "Names hidden",
+              "style": "label",
+              "size": "XS",
+              "align": "center",
+              "if": "discord.hidden",
+              "drop": 2
+            }
+          ],
+          "gap": 2,
+          "grow": 1,
+          "justify": "center",
+          "if": "discord.in-call"
+        },
+        {
+          "text": "Not in a call",
+          "align": "center",
+          "lines": 2,
+          "grow": 1,
+          "if": {
+            "value": "discord.in-call",
+            "is": false
+          }
+        },
+        {
+          "button": "",
+          "icon": "mute",
+          "tap": {
+            "do": "discord.mute"
+          },
+          "grow": 1,
+          "if": {
+            "all": [
+              "set.keys",
+              "discord.muted"
+            ]
+          },
+          "state": "danger"
+        },
+        {
+          "button": "",
+          "icon": "mic",
+          "tap": {
+            "do": "discord.mute"
+          },
+          "grow": 1,
+          "if": {
+            "all": [
+              "set.keys",
+              {
+                "value": "discord.muted",
+                "is": false
+              }
+            ]
+          }
+        }
+      ],
+      "gap": 8,
+      "align": "center"
+    }
+  }
+}

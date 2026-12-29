@@ -41,9 +41,10 @@
             "enum": [
               "code",
               "browser",
-              "account"
+              "account",
+              "program"
             ],
-            "description": "It is signed in to with POST /api/connections/{id}/sign-in. code: a code is typed in on the service's page. browser: its page sends the browser back. account: the page only says who the user is, and the field account can be filled in instead."
+            "description": "It is signed in to with POST /api/connections/{id}/sign-in. code: a code is typed in on the service's page. browser: its page sends the browser back. account: the page only says who the user is, and the field account can be filled in instead. program: a program on this PC asks the user."
           },
           "example": {
             "type": "string",
@@ -107,6 +108,10 @@
               "type": "string"
             },
             "description": "How to get the key or turn it on, step by step."
+          },
+          "copy": {
+            "type": "string",
+            "description": "A text that has to be filled in at the service, exactly as it is."
           }
         },
         "required": [

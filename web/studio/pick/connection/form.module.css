@@ -12,6 +12,13 @@
   padding-left: 18px;
 }
 
+.copied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .certificate {
   display: grid;
   gap: 8px;

@@ -9,9 +9,10 @@ use crate::displays::keys;
 use serde_json::Value;
 use sidegrid_formats::types::WireSignIn;
 use sidegrid_sources::Connection;
-use sidegrid_sources::accounts::{Ticket, Tokens, google, steam, twitch};
+use sidegrid_sources::accounts::{Ticket, Tokens, discord, google, steam, twitch};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
+use tokio::time::timeout;
 
 /// Twitch says itself how long its code is good for, but never longer than this.
 const CODE_LASTS: u64 = 30 * 60;
@@ -62,13 +63,16 @@ impl Saved {
             state: random()?,
             verifier: random()?,
         };
+        if how == SignIn::Program {
+            return Ok(self.with_program(id, &one.belongs, own, ticket));
+        }
         let (page, service) = match how {
             SignIn::Account => (steam::page(&ticket), "Steam"),
             _ => (google::page(&own, &ticket), "Google"),
         };
         let page = page.map_err(Not::Typed)?;
         let to_do = WireSignIn {
-            page,
+            page: Some(page),
             code: None,
             say: format!("Open {service}'s page and sign in there, within five minutes."),
         };
@@ -106,7 +110,7 @@ impl Saved {
         let code = code.map_err(Not::Service)?;
         let lasts = Duration::from_secs(code.lasts.min(CODE_LASTS));
         let said = WireSignIn {
-            page: code.page.clone(),
+            page: Some(code.page.clone()),
             code: Some(code.code.clone()),
             say: "Open Twitch's page and type in the code.".into(),
         };
@@ -119,6 +123,56 @@ impl Saved {
         let (id, source) = (id.to_string(), source.to_string());
         tokio::spawn(async move { self.until_typed_in(number, &id, &source, code).await });
         Ok(said)
+    }
+
+    /// Has the program ask the user, and waits for the answer. It says why when it isn't there.
+    fn with_program(
+        self: Arc<Self>,
+        id: &str,
+        source: &str,
+        own: Connection,
+        ticket: Ticket,
+    ) -> WireSignIn {
+        let to_do = WireSignIn {
+            page: None,
+            code: None,
+            say: "Look at Discord on this PC. It asks whether your app may do this. Press Authorize there, within five minutes.".into(),
+        };
+        let number = {
+            let mut flow = lock(&self.flow);
+            let number = flow.begin(id, LASTS, None);
+            if let Some(now) = &mut flow.now {
+                now.to_do = Some(to_do.clone());
+            }
+            number
+        };
+        let (id, source) = (id.to_string(), source.to_string());
+        tokio::spawn(async move {
+            let ended = async {
+                while lock(&self.flow).is_now(number) {
+                    tokio::time::sleep(Duration::from_millis(250)).await;
+                }
+            };
+            // When another sign-in was begun, or this was removed, nobody waits in Discord's way any more.
+            let code = tokio::select! {
+                () = ended => return,
+                code = timeout(LASTS, discord::code(&own, &ticket)) => code,
+            };
+            let code = match code.unwrap_or_else(|_| Err(LATE.into())) {
+                Ok(code) => code,
+                Err(why) => return lock(&self.flow).fail(number, &why),
+            };
+            // The tokens come only once, so a stop waits until they are written.
+            let _busy = self.signed.busy();
+            match discord::trade(&own, &ticket, &code).await {
+                Ok(tokens) => {
+                    let gave = Gave::Tokens(tokens);
+                    let _ = self.finish(number, &id, &source, gave).await;
+                }
+                Err(why) => lock(&self.flow).fail(number, why),
+            }
+        });
+        to_do
     }
 
     /// Asks Twitch until the code was typed in, ran out, or another sign-in was begun.
@@ -224,7 +278,7 @@ impl Saved {
         let why = match done {
             Ok(Ok(old)) => {
                 if let Some(old) = old {
-                    self.revoke(source, old);
+                    self.revoke(source, &self.client(id), old);
                 }
                 return Ok(());
             }
@@ -233,7 +287,7 @@ impl Saved {
         };
         // Nobody has them now.
         if let Some(tokens) = tokens {
-            self.revoke(source, tokens);
+            self.revoke(source, &self.client(id), tokens);
         }
         lock(&self.flow).fail(number, why);
         Err(why.into())

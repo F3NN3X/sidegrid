@@ -156,3 +156,27 @@ async fn one_that_crashed_is_not_on_air_any_more() {
     assert_eq!(air.readings().iter().find(streaming).unwrap().value, false);
     running.stop().await;
 }
+
+#[test]
+fn a_recording_is_on_until_its_program_says_it_is_over() {
+    let air = Air::default();
+    let is_on = air.watch();
+    let says = |recording: Option<bool>| {
+        let values = [
+            Reading::new("obs.streaming", recording.map(|_| false)),
+            Reading::new("obs.recording", recording),
+        ];
+        air.tell(Which::Obs, &values);
+        *is_on.borrow()
+    };
+    assert!(!says(Some(false)) && says(Some(true)));
+    // The line is cut, and the other program says that it does nothing.
+    assert!(says(None));
+    let other = ["streaming", "recording"].map(|what| Reading::new(format!("meld.{what}"), false));
+    air.tell(Which::Meld, &other);
+    assert!(*is_on.borrow());
+    assert!(!says(Some(false)));
+    says(Some(true));
+    air.forget(Which::Obs);
+    assert!(!*is_on.borrow());
+}

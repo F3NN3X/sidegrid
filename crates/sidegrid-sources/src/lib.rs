@@ -18,6 +18,7 @@ mod clock;
 mod connection;
 pub mod deck;
 mod declared;
+mod discord;
 pub mod games;
 mod host;
 mod just;
@@ -54,6 +55,7 @@ pub use chat::Chat;
 pub use clock::Clock;
 pub use connection::{Connection, Secret};
 pub use declared::Declared;
+pub use discord::{Discord, holds_mute};
 pub use games::Games;
 pub use host::{Context, Host, PictureFile, Run, Source, Token, Unread};
 pub use machine::{Machine, NAMES as WINDOWS_NAMES};
@@ -145,6 +147,7 @@ pub fn all() -> Vec<Arc<dyn Source>> {
         Arc::new(Calendar),
         Arc::new(Obs::new(Arc::clone(&air))),
         Arc::new(Meld::new(Arc::clone(&air))),
+        Arc::new(Discord::new(air.watch())),
         Arc::new(OnAir::new(air)),
         Arc::new(OpenRgb),
         Arc::new(Ping::default()),

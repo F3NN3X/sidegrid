@@ -473,6 +473,14 @@ export const states = [
     },
   },
   {
+    name: "discord",
+    until: text("Not connected yet"),
+    act: async (p) => {
+      await button(card(p, "Discord"), "Discord").click();
+      await p.getByRole("form").getByRole("button", { name: "Copy the address" }).waitFor();
+    },
+  },
+  {
     name: "agents",
     at: "sources/agents",
     until: text("Preview changes"),

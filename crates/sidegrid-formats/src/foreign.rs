@@ -2,6 +2,8 @@
 //! on every PC, and a scene can do anything its user can. So only the widgets of Sidegrid and what the user made start a game, or run or stop
 //! a scene. A package can have those widgets on its screens, but not choose scenes for them: the user does that in a copy.
 //!
+//! What is of a person's calls ([`PERSONAL`]) is for no package either, and neither are the values of it: [`may_read`] says that one.
+//!
 //! [`may_send`] is the one place that says so. It is asked with the name a command is declared under, never with what is written in a file:
 //! when a package is read ([`of_widget`], [`of_screen`]), and once more when it is worked out what each card of a screen sends
 //! (`screen/uses.rs`). A display says at each press which card it comes from, and is held to that.
@@ -20,13 +22,32 @@ pub const STOP_SCENE: &str = "scenes.stop";
 /// The value that has the user's scenes.
 const SCENES: &str = "scenes.list";
 
-fn is_ours(package: &str) -> bool {
+/// What the names begin with that say who the user speaks with, and what can be done there. No package gets them, also not when somebody
+/// types one of them in a setting of its widget.
+const PERSONAL: [&str; 1] = ["discord."];
+
+/// Whether a value or a command is of the user's calls, by the name it is declared under.
+pub fn is_personal(name: &str) -> bool {
+    PERSONAL.iter().any(|front| name.starts_with(front))
+}
+
+/// Whether only the widgets of Sidegrid and what the user made send this command.
+pub fn is_ours_only(command: &str) -> bool {
+    [START_GAME, RUN_SCENE, STOP_SCENE].contains(&command) || is_personal(command)
+}
+
+/// Whether something of this package may show this value.
+pub(crate) fn may_read(package: &str, value: &str) -> bool {
+    is_ours(package) || !is_personal(value)
+}
+
+pub(crate) fn is_ours(package: &str) -> bool {
     matches!(package, "mine" | "sidegrid")
 }
 
 /// Whether something of this package may send this command. `mine` is what the user made, and `sidegrid` what comes with it.
 pub(crate) fn may_send(package: &str, command: &str) -> bool {
-    is_ours(package) || ![START_GAME, RUN_SCENE, STOP_SCENE].contains(&command)
+    is_ours(package) || !is_ours_only(command)
 }
 
 /// What `this.` stands for where an action is.
@@ -176,6 +197,8 @@ mod tests {
             (Some("games"), START_GAME),
             (None, RUN_SCENE),
             (Some("scenes"), "this.run"),
+            (None, "discord.mute"),
+            (Some("discord"), "this.leave"),
         ] {
             let start = json!({ "do": name, "with": { "game": "steam-10" } });
             let mut doc = json!({

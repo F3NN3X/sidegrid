@@ -18,6 +18,7 @@ import { Note } from "../../../ui/note.tsx";
 import { Switch, Tick } from "../../../ui/switch.tsx";
 import { isTyped, leave, useUnsaved } from "../../frame/unsaved.tsx";
 import { ask, send, whyNot } from "../../server.ts";
+import { Copied } from "./copied.tsx";
 import styles from "./form.module.css";
 import { RemoveQuestion } from "./remove-question.tsx";
 import { type Begun, signIn, ToDo, useToDo } from "./sign-in.tsx";
@@ -278,7 +279,7 @@ export function ConnectionForm(props: {
   const own = `/api/connections/${saved?.id}`;
   const isLink = kind.address === "link";
   /** Without signing in there is nothing to save or to try. */
-  const hasTokens = kind.signIn === "code" || kind.signIn === "browser";
+  const hasTokens = kind.signIn !== undefined && kind.signIn !== "account";
   /** Somebody signed in before. */
   const wasIn = hasTokens && saved?.secrets.includes("access");
 
@@ -358,6 +359,7 @@ export function ConnectionForm(props: {
                   ))}
                 </ol>
               )}
+              {kind.copy && <Copied text={kind.copy} />}
               {kind.help && (
                 <p>
                   <a href={kind.help} target="_blank" rel="noreferrer">

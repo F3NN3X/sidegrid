@@ -59,6 +59,16 @@ it("has a name stand for a microphone only when the file itself says so", () => 
     expect(names.whole(raw)(look), raw).toBe("");
 });
 
+it("has the user's calls stand for nothing in the widget of a package", () => {
+  const known = new Known(new Map(), ["discord.channel"]);
+  const widget = { settings: [{ type: "value", id: "v", default: "discord.channel" }] } as unknown as Widget;
+  const look = { live: () => undefined, own: () => {}, state: () => undefined, isOld: () => false, now: () => 0 };
+  for (const [of, is] of Object.entries({ mine: "discord.channel", sidegrid: "discord.channel", "acme.lights": "" })) {
+    const names = Names.of({ id: "a", widget: `${of}/a` }, widget, known, new Map());
+    for (const raw of ["discord.channel", "{set.v}"]) expect(names.whole(raw)(look), of).toBe(is);
+  }
+});
+
 it("calls a value of one in a list by its row's name and the field", () => {
   const disks = { type: "list", key: "id", fields: { id: {}, name: {}, temp: {}, rms: { label: "Average" } } } as Info;
   const cores = { type: "list", key: "id", fields: { id: {}, load: {} } } as Info;

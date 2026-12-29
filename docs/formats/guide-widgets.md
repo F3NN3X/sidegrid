@@ -69,6 +69,7 @@ Until `needs` holds, the widget shows `idle` instead. `repeat` draws its `as` on
 - When the name itself comes from a setting or an item, it stands in braces: `"number": "{set.value}"`.
 - `this.` is a value of the plugin in the same package, `set.` a setting, `my.` the widget's own memory, `item.` one item of a list. Sidegrid's own values are listed in the reference.
 - Sidegrid removes `games.start` and `scenes.run` from a package: a scene can do anything its user can. To let people start games, put `sidegrid/games` or `sidegrid/one-game` on the screen. `programs.start` starts only what the user allowed and chose.
+- Values and commands that begin with `discord.` are of the user's calls, and `check` refuses them in a package. Put `sidegrid/call` on the screen instead.
 
 ## What makes a good widget
 

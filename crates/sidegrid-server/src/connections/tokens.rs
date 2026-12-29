@@ -11,6 +11,7 @@ use super::{Saved, Stamp, lock};
 use crate::clock::millis;
 use crate::store::Refused;
 use serde_json::{Value, json};
+use sidegrid_sources::accounts::google::CLIENT;
 use sidegrid_sources::accounts::{self, ACCESS, NoToken, NotRenewed, REFRESH, Tokens, goes_to};
 use sidegrid_sources::{Connection, Secret};
 use std::collections::HashMap;
@@ -311,7 +312,7 @@ impl Saved {
             Some(new) if kept => Ok(new.access),
             // Somebody signed in again or took it away in the meantime.
             Some(new) => {
-                self.revoke(source, new);
+                self.revoke(source, &self.client(id), new);
                 Err(NoToken::SignedOut)
             }
             None => Err(NoToken::SignedOut),
@@ -357,8 +358,20 @@ impl Saved {
         }
     }
 
+    /// The user's own app that a connection is signed in with, if it has one.
+    pub(super) fn client(&self, id: &str) -> String {
+        let known = Arc::clone(&lock(&self.known));
+        let own = known
+            .iter()
+            .find(|c| c.id == id)
+            .and_then(|c| c.own.as_ref());
+        let client = own.and_then(|own| own.fields.get(CLIENT)?.as_str());
+        client.unwrap_or_default().to_string()
+    }
+
     /// Tells the service that a sign-in is over. It goes on when nobody waits for what comes back. None: there is nothing to tell.
-    pub fn revoke(&self, source: &str, tokens: Tokens) -> Option<Leaving> {
+    /// `client`: the user's own app that they were given to, if it was one.
+    pub fn revoke(&self, source: &str, client: &str, tokens: Tokens) -> Option<Leaving> {
         // Google takes back everything the user allowed, so also a newer sign-in.
         let is_all = source == "youtube";
         let known = Arc::clone(&lock(&self.known));
@@ -366,10 +379,11 @@ impl Saved {
         if is_all && own.any(|c| self.signed.is_in(&c.id)) {
             return None;
         }
-        let (busy, source) = (Busy::of(&self.signed.leaving), source.to_string());
+        let busy = Busy::of(&self.signed.leaving);
+        let (source, client) = (source.to_string(), client.to_string());
         Some(self.handle().spawn(async move {
             let _busy = busy;
-            accounts::revoke(&source, &tokens).await
+            accounts::revoke(&source, &client, &tokens).await
         }))
     }
 }

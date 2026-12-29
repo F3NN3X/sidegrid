@@ -159,6 +159,9 @@ async fn run<P: Program>(ctx: &Context, air: &Air, saved: Option<&Connection>) {
         ctx.state(State::Ok { note: None });
     };
     nothing();
+    if saved.is_none() {
+        air.forget(P::WHICH);
+    }
     let mut beat = every(Duration::from_secs(5));
     // Drain commands even during the handshake. A delayed toggle could go on air.
     let ready = async {

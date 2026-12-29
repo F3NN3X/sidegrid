@@ -1,7 +1,8 @@
-//! Signing in to a service, and staying signed in: what is asked of Twitch, Google and Steam for that, and nothing of where a token is
+//! Signing in to a service, and staying signed in: what is asked of Twitch, Google, Steam and Discord for that, and nothing of where a token is
 //! kept. That is the server's, which is the only one that has a refresh token. A source asks it for a token each time it needs one.
 //!
 //! Nothing here says what a token, a key or a code is: not in an error, and not in `Debug`.
+pub mod discord;
 pub mod google;
 pub mod steam;
 pub mod twitch;
@@ -12,7 +13,9 @@ use crate::host::Context;
 use crate::net::service::{Ask, Said, Sent};
 use crate::net::{Fail, Net, Pace};
 use crate::sensors::infopanel;
+use base64::prelude::*;
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use std::future::Future;
 use std::time::Duration;
 use tokio::time::{Instant, timeout};
@@ -70,6 +73,7 @@ pub fn goes_to(source: &str, secret: &str) -> Option<&'static str> {
         ("youtube", ACCESS) => google::API,
         ("youtube", REFRESH | google::SECRET) => google::TOKEN,
         ("steam", steam::KEY) => steam::API,
+        ("discord", ACCESS | REFRESH) => discord::HOST,
         ("deck", deck::KEY) => deck::PLACE,
         // On this PC and nowhere else, at whichever port it has.
         ("infopanel", infopanel::KEY) => "http://127.0.0.1",
@@ -86,16 +90,19 @@ pub async fn renew(
     match source {
         "twitch" => twitch::renew(refresh, Pace::Own).await,
         "youtube" => google::renew(connection, refresh).await,
+        "discord" => discord::renew(connection, refresh).await,
         _ => Err(NotRenewed::Refused),
     }
 }
 
-/// Tells the service that these are not wanted any more. Whether they are worth nothing now.
-pub async fn revoke(source: &str, tokens: &Tokens) -> bool {
+/// Tells the service that these are not wanted any more. Whether they are worth nothing now. `client`: the user's own app, for a service
+/// that wants to know which.
+pub async fn revoke(source: &str, client: &str, tokens: &Tokens) -> bool {
     let done = async {
         match source {
             "twitch" => twitch::revoke(tokens).await,
             "youtube" => google::revoke(&tokens.refresh).await,
+            "discord" => discord::revoke(client, &tokens.refresh).await,
             _ => true,
         }
     };
@@ -106,6 +113,9 @@ pub async fn revoke(source: &str, tokens: &Tokens) -> bool {
 pub fn not_revoked(source: &str) -> &'static str {
     match source {
         "twitch" => "Couldn't revoke Twitch access. Remove Sidegrid in Twitch Connections.",
+        "discord" => {
+            "Couldn't revoke Discord access. Remove your app in Discord, under User Settings > Authorized Apps."
+        }
         "infopanel" => {
             "Sidegrid deleted its local key. Revoke it in the InfoPanel 2 editor. A pasted token keeps all its permissions until then."
         }
@@ -113,6 +123,11 @@ pub fn not_revoked(source: &str) -> &'static str {
             "Couldn't revoke Google access. Remove Sidegrid from linked apps in your Google Account."
         }
     }
+}
+
+/// What a page or a program is told of the verifier (PKCE): only who has that one can trade the code.
+fn challenge(verifier: &str) -> String {
+    BASE64_URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()))
 }
 
 fn now() -> i64 {

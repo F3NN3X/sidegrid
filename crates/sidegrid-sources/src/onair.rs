@@ -11,7 +11,7 @@ use crate::ticker::every;
 use serde_json::Value;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
-use tokio::sync::{Notify, mpsc};
+use tokio::sync::{Notify, mpsc, watch};
 
 /// So many scenes of a program are told. Nobody has as many.
 pub(crate) const MOST_SCENES: usize = 200;
@@ -105,6 +105,8 @@ struct Side {
     values: Vec<Reading>,
     /// The way to its session, as long as there is one.
     asks: Option<mpsc::Sender<Asked>>,
+    /// Whether it recorded or streamed when it was last heard. A line that is cut says nothing of that.
+    is_on: bool,
 }
 
 impl Side {
@@ -135,6 +137,8 @@ impl Side {
 pub(crate) struct Air {
     sides: Mutex<[Side; 2]>,
     is_new: Notify,
+    /// Whether one of them records or streams, as far as anybody knows.
+    is_on: watch::Sender<bool>,
 }
 
 impl Air {
@@ -143,8 +147,40 @@ impl Air {
     }
 
     fn tell(&self, which: Which, values: &[Reading]) {
-        self.sides()[which as usize].values = values.to_vec();
+        let is_on = {
+            let mut sides = self.sides();
+            let side = &mut sides[which as usize];
+            side.values = values.to_vec();
+            let now = ["streaming", "recording"].map(|what| side.get(which, what).as_bool());
+            if now.contains(&Some(true)) {
+                side.is_on = true;
+            } else if now == [Some(false); 2] {
+                side.is_on = false;
+            }
+            sides.iter().any(|side| side.is_on)
+        };
+        self.say(is_on);
         self.is_new.notify_one();
+    }
+
+    fn say(&self, is_on: bool) {
+        self.is_on
+            .send_if_modified(|was| std::mem::replace(was, is_on) != is_on);
+    }
+
+    /// Nobody will hear of this program any more: its connection was removed.
+    fn forget(&self, which: Which) {
+        let is_on = {
+            let mut sides = self.sides();
+            sides[which as usize].is_on = false;
+            sides.iter().any(|side| side.is_on)
+        };
+        self.say(is_on);
+    }
+
+    /// Whether anything is recorded or streamed. When the line to a program is cut meanwhile, it stays so until that one says it is over.
+    pub(crate) fn watch(&self) -> watch::Receiver<bool> {
+        self.is_on.subscribe()
     }
 
     fn open(&self, which: Which, asks: mpsc::Sender<Asked>) {

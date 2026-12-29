@@ -10015,9 +10015,10 @@
               "enum": [
                 "code",
                 "browser",
-                "account"
+                "account",
+                "program"
               ],
-              "description": "It is signed in to on the service's own page, and only Sidegrid's own sources have this. code: a code is typed in there. browser: its page sends the browser back. account: the page only says who the user is, and the field account can be filled in instead."
+              "description": "It is signed in to on the service's own page, and only Sidegrid's own sources have this. code: a code is typed in there. browser: its page sends the browser back. account: the page only says who the user is, and the field account can be filled in instead. program: a program on this PC asks the user, and there is no page."
             },
             "example": {
               "type": "string",
@@ -10055,6 +10056,13 @@
               },
               "description": "How to get the key or turn it on, step by step.",
               "maxItems": 12
+            },
+            "copy": {
+              "type": "string",
+              "description": "A text that has to be filled in at the service, exactly as it is. It is shown after the steps, with a button that copies it.",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "\\S"
             }
           },
           "required": [
@@ -14410,6 +14418,18 @@
       ],
       "additionalProperties": false
     },
+    "WireBeforeQuit": {
+      "title": "WireBeforeQuit",
+      "description": "GET /api/before-quit: what the user should know before Sidegrid closes.",
+      "type": "object",
+      "properties": {
+        "say": {
+          "type": "string",
+          "description": "What changes outside Sidegrid when it closes, and what to do first. Left out: nothing."
+        }
+      },
+      "additionalProperties": false
+    },
     "WireChecked": {
       "title": "WireChecked",
       "description": "POST /api/check/<kind>/<id>: what the checker says about a document that isn't saved. With an error among them a save would be refused.",
@@ -14469,9 +14489,10 @@
                 "enum": [
                   "code",
                   "browser",
-                  "account"
+                  "account",
+                  "program"
                 ],
-                "description": "It is signed in to with POST /api/connections/{id}/sign-in. code: a code is typed in on the service's page. browser: its page sends the browser back. account: the page only says who the user is, and the field account can be filled in instead."
+                "description": "It is signed in to with POST /api/connections/{id}/sign-in. code: a code is typed in on the service's page. browser: its page sends the browser back. account: the page only says who the user is, and the field account can be filled in instead. program: a program on this PC asks the user."
               },
               "example": {
                 "type": "string",
@@ -14535,6 +14556,10 @@
                   "type": "string"
                 },
                 "description": "How to get the key or turn it on, step by step."
+              },
+              "copy": {
+                "type": "string",
+                "description": "A text that has to be filled in at the service, exactly as it is."
               }
             },
             "required": [
@@ -19642,7 +19667,7 @@
       "properties": {
         "page": {
           "type": "string",
-          "description": "The service's page to open in a browser."
+          "description": "The service's page to open in a browser. Left out: a program on this PC asks the user."
         },
         "code": {
           "type": "string",
@@ -19654,7 +19679,6 @@
         }
       },
       "required": [
-        "page",
         "say"
       ],
       "additionalProperties": false
