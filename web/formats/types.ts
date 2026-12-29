@@ -8500,6 +8500,10 @@ export interface SafetySettings {
    */
   twitch?: boolean;
   /**
+   * Scenes may change Windows' wallpaper. Left out: false.
+   */
+  desktop?: boolean;
+  /**
    * Keys may start and stop the stream in OBS or Meld Studio. Left out: false.
    */
   stream?: boolean;

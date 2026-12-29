@@ -222,6 +222,35 @@ fn a_scene_goes_back_to_the_page_and_the_screen_there_were_unless_somebody_went_
 }
 
 #[test]
+fn the_wallpaper_is_only_for_a_scene_and_only_once_the_user_allows_it() {
+    let server = Server::start("scenes-wallpaper");
+    let set = json!({ "do": "wallpaper.set", "with": { "picture": "mine/harbour.jpg" } });
+    let scenes = json!({ "format": 1, "scenes": [{ "id": "film", "title": "Film", "steps": [{ "do": set }] }] });
+    put(&server, "/api/files/scenes", &scenes);
+    put(
+        &server,
+        "/api/files/screens/desk",
+        &screen("Desk", &["film"]),
+    );
+    let press = desk(&server);
+    let as_app = server.as_app("POST", "/api/do", &[], set.to_string().as_bytes());
+    assert_eq!(
+        code(&as_app),
+        "not-on-it",
+        "not even the app does it by itself"
+    );
+    assert_eq!(press(&set), (403, "not-on-it".into()));
+    assert_eq!(press(&from(0, "film")).0, 502);
+    let (_, text) = stands(&server, "film");
+    assert!(text.contains("Settings › Safety"), "{text}");
+    let settings = json!({ "format": 1, "safety": { "desktop": true } });
+    put(&server, "/api/files/settings", &settings);
+    assert_eq!(press(&from(0, "film")).0, 502);
+    let (_, text) = stands(&server, "film");
+    assert!(text.contains("leaves Windows alone"), "a test: {text}");
+}
+
+#[test]
 fn a_scene_that_runs_is_not_run_twice_at_once() {
     let server = Server::start("scenes-twice");
     let turn = json!({ "do": { "do": "screen.next" }, "wait": 1 });

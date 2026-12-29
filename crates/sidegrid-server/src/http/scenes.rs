@@ -12,7 +12,7 @@ use crate::values::commands::{NotDone, check, declared};
 use crate::values::known::Known;
 use axum::http::StatusCode;
 use serde_json::{Map, Value, json};
-use sidegrid_formats::foreign::{is_bound, is_for_audience};
+use sidegrid_formats::foreign::{SET_WALLPAPER, is_bound, is_for_audience};
 use sidegrid_formats::types::{Scene, SceneStep, SceneStepElse, Scenes as File};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -549,6 +549,40 @@ async fn sends(
     }
 }
 
+/// Sets the wallpaper, or leaves it as it was.
+async fn paper(shared: &Arc<Shared>, id: &str, picture: String) -> Result<(), Wrong> {
+    let no = |say: String| Wrong::from(NotDone::Failed(say));
+    let kept = back::files(shared.scenes.lock().kept.values());
+    let wallpaper = Arc::clone(&shared.wallpaper);
+    let look = move || {
+        let now = wallpaper.now()?;
+        let next = wallpaper.with(&now, &picture, &kept)?;
+        Ok((now, next))
+    };
+    let looked = tokio::task::spawn_blocking(look).await;
+    let (now, next) = looked.map_err(|_| Wrong::failed())?.map_err(no)?;
+    let one = back::One::wallpaper(&now, &next);
+    let mut were = back::Kept::new();
+    Scenes::change(shared, id, |all| {
+        were.clone_from(all);
+        back::keep(all, one);
+    })
+    .await;
+    let wallpaper = Arc::clone(&shared.wallpaper);
+    let put = move || {
+        wallpaper.put(&next).inspect_err(|_| {
+            // It can be on one monitor and not on the other.
+            let _ = wallpaper.put(&now);
+        })
+    };
+    let done = tokio::task::spawn_blocking(put).await;
+    let done = done.map_err(|_| Wrong::failed())?;
+    if done.is_err() {
+        Scenes::change(shared, id, |all| *all = were).await;
+    }
+    done.map_err(no)
+}
+
 async fn does(shared: &Arc<Shared>, by: &By, id: &str, action: &Value) -> Result<(), Wrong> {
     let on = by.on.as_deref();
     let display = || {
@@ -578,6 +612,10 @@ async fn does(shared: &Arc<Shared>, by: &By, id: &str, action: &Value) -> Result
         display()?;
     }
     display::is_allowed(shared, &by.caller, command)?;
+    if command == SET_WALLPAPER {
+        let picture = with.get("picture").and_then(Value::as_str);
+        return paper(shared, id, picture.unwrap_or_default().to_string()).await;
+    }
     let done = match back::One::sent(&shared.values, command, &with) {
         Some(one) => sends(shared, id, (command, with), by.confirmed, one).await,
         None => display::send(shared, (&by.caller, on), command, with, by.confirmed).await,
@@ -615,6 +653,9 @@ fn given(
         }
         if command == START || command == START_GAME {
             return no("A value can't choose what is started. Choose it in the scene.");
+        }
+        if command == SET_WALLPAPER {
+            return no("A value can't choose the wallpaper. Choose it in the scene.");
         }
         let known = Known::once(vec![name.to_string()], &shared.values);
         let now = known.get(name);

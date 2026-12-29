@@ -23,12 +23,24 @@ After a scene has run, **Back** puts things as they were before it. You find it 
 
 Each step says whether it can go back.
 
-- **Can go back**: volume, mute and output of Windows, volume, gain and mute in Wave Link, your microphone in OBS, Meld Studio and Discord, the page and the screen of the display that ran the scene, and lights in OpenRGB.
+- **Can go back**: volume, mute and output of Windows, volume, gain and mute in Wave Link, your microphone in OBS, Meld Studio and Discord, the page and the screen of the display that ran the scene, lights in OpenRGB, and the wallpaper.
 - **Can't go back**: programs and games it started, OBS and Meld Studio scenes, recordings and streams, music, Twitch, Streamer.bot and Stream Deck keys. The same goes for everything from packages, such as lamps in Home Assistant: a package can't tell Sidegrid how things were.
 
 Only what is still as the scene left it goes back. If you turned the volume up since, it stays there, and the scene says so. If you run a scene twice, Back still goes to how it was before the first time. Lights go back only until Sidegrid quits.
 
 A narrow **Scenes** card, below 200 pixels, has no room for the Back button.
+
+## Change the wallpaper
+
+The step **Set the wallpaper** has Windows show a picture of your library on all monitors. Turn on **Let scenes change the wallpaper** in [Settings › Safety](settings:safety) first. Only a scene can do it, so that **Back** always knows the old one.
+
+Sidegrid leaves the wallpaper alone, and the scene says why, when the old one couldn't come back:
+
+- a slideshow, Windows Spotlight or a plain color is on
+- Wallpaper Engine or Lively Wallpaper is running. Sidegrid doesn't recognize other wallpaper apps
+- the file of your wallpaper is gone, or your organization has set it.
+
+With several desktops in Task View, the picture changes on the one you see.
 
 ## Run it from a display
 

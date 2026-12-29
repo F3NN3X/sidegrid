@@ -206,6 +206,58 @@ async fn all_of_it(values: &Values, store: &Store, sound: &Mutex<Vec<(u64, bool)
     assert_eq!(read.remove("night"), Some(own));
 }
 
+#[tokio::test]
+async fn the_wallpaper_comes_back_unless_somebody_chose_another() {
+    use crate::wallpaper::stand_in::Made;
+    use sidegrid_sources::wallpaper::Found;
+    let root = std::env::temp_dir().join(format!("sidegrid-paper-{}", std::process::id()));
+    let store = Arc::new(Store::open(&root, "2.0.0"));
+    let mut picture = Vec::new();
+    let webp = image::codecs::webp::WebPEncoder::new_lossless(&mut picture);
+    webp.encode(&[40; 4 * 2 * 3], 4, 2, image::ExtendedColorType::Rgb8)
+        .expect("a picture");
+    let (name, _) = store
+        .add_to_library("harbour.webp", &picture, (4, 2))
+        .expect("added");
+    let old = root.join("old.jpg");
+    std::fs::write(&old, "old").expect("written");
+    let found = Found {
+        pictures: vec![("one".into(), old.clone()), ("two".into(), old.clone())],
+        position: 2,
+        kind: Some(0),
+        ..Found::default()
+    };
+    let made = Made(Arc::new(Mutex::new(found)));
+    let paper = Arc::new(Wallpaper::on(Arc::clone(&store), Box::new(made.clone())));
+    let shows = || made.0.lock().expect("the desktop").clone();
+
+    let now = paper.now().expect("a picture");
+    let next = paper
+        .with(&now, &format!("mine/{name}"), &[])
+        .expect("a file");
+    assert!(paper.with(&now, "mine/stranger.jpg", &[]).is_err());
+    let file = &next.pictures[0].1;
+    // Windows can't read every WebP.
+    assert_eq!(file.extension().and_then(|end| end.to_str()), Some("jpg"));
+    assert!(file.is_file());
+    paper.put(&next).expect("set");
+    let one = One::wallpaper(&now, &next);
+    // A monitor that is off meanwhile is no change of anybody's.
+    made.0.lock().expect("the desktop").pictures.pop();
+    assert_eq!(super::paper(&paper, &one).await, Ok(()));
+    assert_eq!((&shows().pictures[0].1, shows().position), (&old, 2));
+
+    paper.put(&next).expect("set");
+    made.0.lock().expect("the desktop").pictures[0].1 = root.join("state/other.jpg");
+    std::fs::write(root.join("state/other.jpg"), "other").expect("written");
+    assert_eq!(super::paper(&paper, &one).await, Err(SINCE.into()));
+    made.0.lock().expect("the desktop").is_slideshow = true;
+    let why = super::paper(&paper, &one).await.expect_err("a slideshow");
+    assert!(why.contains("slideshow"), "{why}");
+    assert_eq!(files([vec![one]].iter()), [old.clone(), old]);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// `web/studio/rules/scenes/changes.test.ts` holds the studio to the same list.
 #[test]
 fn the_studio_says_of_the_same_commands_that_they_go_back() {

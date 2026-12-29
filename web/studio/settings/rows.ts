@@ -406,6 +406,14 @@ const ALL = [
     path: "safety.streamerbot",
   },
   {
+    id: "desktop",
+    group: "safety",
+    title: "Let scenes change the wallpaper",
+    hint: "Anyone at a display can run a scene of yours that sets a picture of your library as Windows' wallpaper. Back brings the old one. Nothing changes while a slideshow, Windows Spotlight or a wallpaper app is on.",
+    words: "wallpaper background desktop picture monitor",
+    path: "safety.desktop",
+  },
+  {
     id: "stream",
     group: "safety",
     title: "Start and stop the stream in OBS or Meld Studio",

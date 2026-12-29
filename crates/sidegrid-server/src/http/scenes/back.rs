@@ -9,10 +9,14 @@ use crate::store::Store;
 use crate::values::Values;
 use crate::values::commands::check;
 use crate::values::known::Known;
+use crate::wallpaper::Wallpaper;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+use sidegrid_formats::foreign::SET_WALLPAPER;
 use sidegrid_sources::openrgb::{RETURN, SCENE};
+use sidegrid_sources::wallpaper::Behind;
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -40,6 +44,8 @@ enum Thing {
     Shown(String),
     /// The lights know themselves how they were, as long as Sidegrid runs.
     Lights,
+    /// The picture behind the windows, on each monitor.
+    Wallpaper,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -94,7 +100,10 @@ pub fn turns(command: &str) -> bool {
 /// Whether what a command changes can go back. The studio says the same (goes-back.ts).
 #[cfg(test)]
 fn goes_back(command: &str) -> bool {
-    place(command).is_some() || turns(command) || command.starts_with(LIGHTS)
+    place(command).is_some()
+        || turns(command)
+        || command.starts_with(LIGHTS)
+        || command == SET_WALLPAPER
 }
 
 /// How it is now, and what the row is called that it is in. Null: nobody can say.
@@ -179,6 +188,12 @@ impl One {
         Self::new(Thing::Shown(display.into()), "Page".into(), before, left)
     }
 
+    /// Another wallpaper.
+    pub fn wallpaper(before: &Behind, left: &Behind) -> Self {
+        let name = "Wallpaper".to_string();
+        Self::new(Thing::Wallpaper, name, json!(before), json!(left))
+    }
+
     fn new(thing: Thing, name: String, before: Value, left: Value) -> Self {
         let at = Some(Instant::now());
         Self {
@@ -251,15 +266,20 @@ pub fn can(all: &Kept) -> bool {
 pub async fn go(shared: &Arc<Shared>, by: &By, scene: &str, all: &Kept) -> (usize, Vec<String>) {
     let mut left = Vec::new();
     for one in all.iter().rev() {
+        let may = |command: &str| {
+            let may = display::is_allowed(shared, &by.caller, command);
+            may.map_err(Wrong::into_say)
+        };
         let went = match &one.thing {
             _ if one.before.is_null() => Err("nobody could say how it was".to_string()),
-            Thing::Sent(command, of) => {
-                let may = display::is_allowed(shared, &by.caller, command);
-                match may.map_err(Wrong::into_say) {
-                    Ok(()) => sent(&shared.values, one, command, of).await,
-                    Err(why) => Err(why),
-                }
-            }
+            Thing::Sent(command, of) => match may(command) {
+                Ok(()) => sent(&shared.values, one, command, of).await,
+                Err(why) => Err(why),
+            },
+            Thing::Wallpaper => match may(SET_WALLPAPER) {
+                Ok(()) => paper(&shared.wallpaper, one).await,
+                Err(why) => Err(why),
+            },
             Thing::Shown(display) => show(shared, one, display).await,
             Thing::Lights => {
                 let with = one_of(SCENE, scene.into());
@@ -321,6 +341,45 @@ async fn ask(values: &Values, command: &str, with: Map<String, Value>) -> Result
     let source = command.split('.').next().unwrap_or_default();
     let went = values.ask(source, command, with).await;
     went.map_err(|why| Wrong::from(why).into_say())
+}
+
+async fn paper(wallpaper: &Arc<Wallpaper>, one: &One) -> Result<(), String> {
+    let of = |value: &Value| serde_json::from_value::<Behind>(value.clone());
+    let both = of(&one.before).ok().zip(of(&one.left).ok());
+    let (before, left) = both.ok_or("nobody could say how it was")?;
+    let wallpaper = Arc::clone(wallpaper);
+    let work = move || {
+        let now = wallpaper.now()?;
+        // A monitor can have gone or come since.
+        let is_as = |other: &Behind| {
+            let is_one = |(on, picture): &(String, PathBuf)| {
+                let mut all = other.pictures.iter();
+                all.find(|(own, _)| own == on)
+                    .is_none_or(|(_, own)| own == picture)
+            };
+            now.position == other.position && now.pictures.iter().all(is_one)
+        };
+        if is_as(&before) {
+            return Ok(());
+        }
+        if !is_as(&left) {
+            return Err(SINCE.into());
+        }
+        if !before.pictures.iter().all(|(_, picture)| picture.is_file()) {
+            return Err("its file is gone".into());
+        }
+        wallpaper.put(&before)
+    };
+    let done = tokio::task::spawn_blocking(work).await;
+    done.unwrap_or_else(|_| Err("it didn't work".into()))
+}
+
+/// The pictures that something can go back to.
+pub fn files<'a>(all: impl Iterator<Item = &'a Kept>) -> Vec<PathBuf> {
+    let papers = all.flatten().filter(|one| one.thing == Thing::Wallpaper);
+    let papers = papers.filter_map(|one| serde_json::from_value::<Behind>(one.before.clone()).ok());
+    let files = papers.flat_map(|behind| behind.pictures);
+    files.map(|(_, picture)| picture).collect()
 }
 
 async fn show(shared: &Shared, one: &One, display: &str) -> Result<(), String> {
