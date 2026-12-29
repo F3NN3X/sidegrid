@@ -470,6 +470,9 @@ fn requests_of(
         .ok_or("it needs the channel as text")?;
     if command.name == "wavelink.solo" {
         let channels = known.for_solo();
+        if command.on() == Some(solo::is_on(row, solos).is_some()) {
+            return Ok(Vec::new());
+        }
         let is_there = channels.iter().any(|c| c.id == row);
         let mutes = solo::press(&channels, row, false, solos);
         if mutes.is_empty() && !is_there {
@@ -508,7 +511,8 @@ fn requests_of(
             "gain" if input.gain.is_none() => return Err("it has no gain".into()),
             "gain" => wire::set_gain(id, input, value()?),
             "mute" => {
-                let muted = !known.is_muted(&key, input.muted).ok_or(unsaid)?;
+                let turned = || known.is_muted(&key, input.muted).map(|is| !is);
+                let muted = command.on().or_else(turned).ok_or(unsaid)?;
                 let frame = wire::mute_input(id, input, muted);
                 known.asked.insert(key.clone(), muted);
                 frame
@@ -527,7 +531,8 @@ fn requests_of(
         let frame = match what {
             "level" => wire::set_send_level(id, row, mix, value()?),
             "mute" => {
-                let muted = !known.is_muted(&key, send.muted).ok_or(unsaid)?;
+                let turned = || known.is_muted(&key, send.muted).map(|is| !is);
+                let muted = command.on().or_else(turned).ok_or(unsaid)?;
                 known.asked.insert(key.clone(), muted);
                 wire::mute_send(id, row, mix, muted)
             }
@@ -544,7 +549,8 @@ fn requests_of(
         "wavelink.level" => one(wire::set_level(id, row, is_mix, value()?)),
         "wavelink.mute" => {
             // Two presses in a row are two changes, also before Wave Link has said that the first was done.
-            let muted = !known.is_muted(row, own.muted).ok_or(unsaid)?;
+            let turned = || known.is_muted(row, own.muted).map(|is| !is);
+            let muted = command.on().or_else(turned).ok_or(unsaid)?;
             known.asked.insert(row.into(), muted);
             one(wire::set_mute(id, row, is_mix, muted))
         }

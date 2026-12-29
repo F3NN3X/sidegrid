@@ -105,7 +105,10 @@
       }
     },
     "meld.mic": {
-      "title": "Mute the microphone in Meld Studio"
+      "title": "Mute the microphone in Meld Studio",
+      "with": {
+        "on": { "type": "bool", "about": "On mutes it, off unmutes it." }
+      }
     },
     "meld.replay": {
       "title": "Save a clip"
@@ -114,11 +117,17 @@
       "title": "Take a screenshot"
     },
     "meld.record": {
-      "title": "Start or stop recording"
+      "title": "Start or stop recording",
+      "with": {
+        "on": { "type": "bool", "about": "On starts recording, off stops it." }
+      }
     },
     "meld.stream": {
       "title": "Start or stop the stream",
-      "confirm": "hold"
+      "confirm": "hold",
+      "with": {
+        "on": { "type": "bool", "about": "On starts the stream, off stops it." }
+      }
     }
   }
 }

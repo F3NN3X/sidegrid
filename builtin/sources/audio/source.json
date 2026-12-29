@@ -233,19 +233,22 @@
     "audio.mute": {
       "title": "Mute or unmute",
       "with": {
-        "channel": { "type": "text", "required": true }
+        "channel": { "type": "text", "required": true },
+        "on": { "type": "bool", "about": "On mutes it, off unmutes it." }
       }
     },
     "audio.solo": {
       "title": "Mute everything else",
       "with": {
-        "channel": { "type": "text", "required": true }
+        "channel": { "type": "text", "required": true },
+        "on": { "type": "bool", "about": "On mutes the others, off restores them." }
       }
     },
     "audio.solo-all": {
       "title": "Mute all other apps and every microphone",
       "with": {
-        "channel": { "type": "text", "required": true }
+        "channel": { "type": "text", "required": true },
+        "on": { "type": "bool", "about": "On mutes the others, off restores them." }
       }
     },
     "audio.use": {

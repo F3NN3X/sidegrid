@@ -221,3 +221,79 @@ async fn a_recording_beside_a_stream_says_when_it_began() {
     .await
     .unwrap();
 }
+
+/// The next thing it was told to do. What it is only asked now and then is passed over.
+async fn next_done(socket: &mut Socket) -> Value {
+    loop {
+        let said = receive(socket).await.unwrap()["d"].take();
+        if said["requestId"]
+            .as_str()
+            .is_some_and(|id| id.starts_with("do-"))
+        {
+            return said;
+        }
+    }
+}
+
+#[tokio::test]
+async fn told_to_be_on_or_off_it_never_turns_the_other_way_and_says_what_was_refused() {
+    timeout(Duration::from_secs(10), async {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let recorder = Arc::new(Recorder::new());
+        let address = format!("ws://{}", listener.local_addr().unwrap());
+        let connection = Connection::new("one", "OBS").with_address(&address);
+        recorder.set_connections("obs", vec![connection.with_secret("password", "correct")]);
+        let running = start(Arc::new(Obs::default()), recorder.clone());
+        let mut socket = ready(&listener).await;
+        let ask = |name: &str, on: bool| {
+            let (name, with) = (name.to_string(), json!({ "on": on }));
+            running.asks().ask(Command { name, with }).unwrap().unwrap()
+        };
+        // It is off, and nobody has said so yet: what is asked is still what was meant.
+        let hears = ask("obs.record", true);
+        let asked = next_done(&mut socket).await;
+        assert_eq!(asked["requestType"], "StartRecord");
+        let reply = |code: u64, id: &Value| json!({"op":7,"d":{"requestStatus":{"result":code == 100,"code":code},"requestId":id}});
+        send(&mut socket, reply(600, &asked["requestId"])).await.unwrap();
+        assert_eq!(hears.await.unwrap(), Err("OBS refused this.".into()));
+
+        let data = json!({"outputActive":false});
+        let status = json!({"op":7,"d":{"requestStatus":{"result":true},"requestId":"GetStreamStatus","responseData":data}});
+        send(&mut socket, status).await.unwrap();
+        until(|| recorder.values().get("obs.streaming").is_some_and(|v| *v == false)).await;
+        // Each is sent, whatever OBS said last: a stream that was just started isn't live yet, and has to be stopped all the same.
+        for (name, on, sent, code, is_done) in [
+            ("obs.stream", true, "StartStream", 100, true),
+            // OBS calls it not running until it is live, which it would still become.
+            ("obs.stream", false, "StopStream", 501, false),
+            ("obs.stream", false, "StopStream", 100, true),
+            ("obs.stream", false, "StopStream", 501, true),
+            // It was so already.
+            ("obs.record", true, "StartRecord", 500, true),
+            ("obs.pause", true, "PauseRecord", 502, true),
+            ("obs.pause", true, "PauseRecord", 501, false),
+            ("obs.pause", false, "ResumeRecord", 503, true),
+        ] {
+            let hears = ask(name, on);
+            let asked = next_done(&mut socket).await;
+            assert_eq!(asked["requestType"], sent);
+            send(&mut socket, reply(code, &asked["requestId"])).await.unwrap();
+            assert_eq!(hears.await.unwrap().is_ok(), is_done, "{sent} {code}");
+        }
+        // Somebody else starts it: a toggle, a hotkey or OBS itself.
+        for (state, is_done) in [("STARTING", false), ("STOPPED", true)] {
+            let state = format!("OBS_WEBSOCKET_OUTPUT_{state}");
+            let data = json!({"outputActive":false,"outputState":state});
+            let event = json!({"op":5,"d":{"eventType":"StreamStateChanged","eventData":data}});
+            send(&mut socket, event).await.unwrap();
+            let hears = ask("obs.stream", false);
+            let asked = next_done(&mut socket).await;
+            send(&mut socket, reply(501, &asked["requestId"])).await.unwrap();
+            assert_eq!(hears.await.unwrap().is_ok(), is_done, "{state}");
+        }
+        assert!(ask("obs.mic", true).await.unwrap().is_err(), "none was chosen");
+        running.stop().await;
+    })
+    .await
+    .unwrap();
+}

@@ -240,6 +240,33 @@ test("a key is down at once, does what its command asks for, and says how it wen
   }
 });
 
+test("what fails after another screen is there is said on the display", async ({ page }) => {
+  const grid = { columns: 1, rows: 1 };
+  const screen = (title, tap) => ({
+    ...{ title, size: { width: 400, height: 240 }, grid, theme: "sidegrid/classic" },
+    pages: [{ id: "one", title, cards: [{ id: `of-${title}`, widget: "made/word", at: [0, 0, 1, 1], tap }] }],
+  });
+  const why = "OBS isn't recording.";
+  const display = await madeUpDisplay({
+    screen: screen("first", [{ screen: "mine/second" }, { do: "obs.pause", with: { on: true } }]),
+    widgets: { "made/word": { title: "Word", view: { text: "Word" } } },
+    known: { "made.word": { type: "text" } },
+    values: { "made.word": "word" },
+    said: async (path) => {
+      if (path === "/api/touch") {
+        display.put({ screen: screen("second") });
+        await expect(page.locator('[data-card="of-second"]')).toBeVisible();
+        return [204];
+      }
+      return [502, { error: { code: "failed", say: why } }];
+    },
+  });
+  await page.goto(display.address);
+  await page.locator('[data-card="of-first"]').click();
+  await expect(page.getByRole("alert")).toHaveText(why);
+  await display.remove();
+});
+
 test("a pointer that goes up outside the page leaves the swipes after it", async ({ page }) => {
   const { display, touch, turned } = await opened(page, {
     // One that the rail leaves out is reached as any other.

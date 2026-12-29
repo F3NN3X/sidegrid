@@ -74,8 +74,14 @@ async fn a_key_goes_to_the_program_that_was_shown_or_to_none() {
     // Meld Studio is on air by now, and the card still showed OBS.
     air.tell(Which::Obs, &says(Which::Obs, &["connected"]));
     air.tell(Which::Meld, &says(Which::Meld, &["connected", "streaming"]));
-    ask("onair.scene", "obs").await.unwrap();
-    let sent = obs.try_recv().unwrap();
+    // Whoever pressed hears what the program itself said.
+    let (went, sent) = tokio::join!(ask("onair.scene", "obs"), async {
+        let asked = obs.recv().await.unwrap();
+        let sent = asked.command.clone();
+        asked.answer(Err("OBS refused this.".into()));
+        sent
+    });
+    assert_eq!(went, Err("OBS refused this.".into()));
     assert_eq!(
         (sent.name.as_str(), sent.with),
         ("obs.scene", json!({ "scene": "Desk" }))

@@ -206,12 +206,12 @@ Display status and available controls.
 
 | Command | What it does | Needs |
 | --- | --- | --- |
-| `screen.lock` | Lock or unlock the page | nothing |
+| `screen.lock` | Lock or unlock the page | on (bool) |
 | `screen.next` | Next page | nothing |
 | `screen.back` | Previous page | nothing |
 | `screen.brightness` | Set the brightness | value (number) |
-| `screen.island` | Show or hide the island | nothing |
-| `screen.mute` | Mute or unmute alerts | minutes (number) |
+| `screen.island` | Show or hide the island | on (bool) |
+| `screen.mute` | Mute or unmute alerts | minutes (number), on (bool) |
 
 ### Sound
 
@@ -235,9 +235,9 @@ Volume and sound levels for outputs, microphones and apps.
 | Command | What it does | Needs |
 | --- | --- | --- |
 | `audio.level` | Set a volume | channel (text), value (number) |
-| `audio.mute` | Mute or unmute | channel (text) |
-| `audio.solo` | Mute everything else | channel (text) |
-| `audio.solo-all` | Mute all other apps and every microphone | channel (text) |
+| `audio.mute` | Mute or unmute | channel (text), on (bool) |
+| `audio.solo` | Mute everything else | channel (text), on (bool) |
+| `audio.solo-all` | Mute all other apps and every microphone | channel (text), on (bool) |
 | `audio.use` | Use this output | channel (text) |
 | `audio.settings` | Open Windows sound settings | nothing |
 
@@ -383,7 +383,7 @@ Track and playback status from the active media app.
 
 | Command | What it does | Needs |
 | --- | --- | --- |
-| `media.play` | Play or pause | nothing |
+| `media.play` | Play or pause | on (bool) |
 | `media.next` | Next track | nothing |
 | `media.back` | Previous track | nothing |
 | `media.seek` | Seek to position | value (number) |
@@ -407,11 +407,11 @@ Meld Studio stream status, scenes and microphone controls.
 | Command | What it does | Needs |
 | --- | --- | --- |
 | `meld.scene` | Show a scene | scene (text) |
-| `meld.mic` | Mute the microphone in Meld Studio | nothing |
+| `meld.mic` | Mute the microphone in Meld Studio | on (bool) |
 | `meld.replay` | Save a clip | nothing |
 | `meld.screenshot` | Take a screenshot | nothing |
-| `meld.record` | Start or stop recording | nothing |
-| `meld.stream` | Start or stop the stream | nothing |
+| `meld.record` | Start or stop recording | on (bool) |
+| `meld.stream` | Start or stop the stream | on (bool) |
 
 ### OBS
 
@@ -437,11 +437,11 @@ OBS Studio stream status, scenes and bitrate.
 | Command | What it does | Needs |
 | --- | --- | --- |
 | `obs.scene` | Show a scene | scene (text) |
-| `obs.mic` | Mute the microphone in OBS | nothing |
+| `obs.mic` | Mute the microphone in OBS | on (bool) |
 | `obs.replay` | Save the replay | nothing |
-| `obs.record` | Start or stop recording | nothing |
-| `obs.pause` | Pause or resume recording | nothing |
-| `obs.stream` | Start or stop the stream | nothing |
+| `obs.record` | Start or stop recording | on (bool) |
+| `obs.pause` | Pause or resume recording | on (bool) |
+| `obs.stream` | Start or stop the stream | on (bool) |
 
 ### On air
 
@@ -470,11 +470,11 @@ Each is there as `onair.obs.…` and `onair.meld.…` too, for one of the two.
 | Command | What it does | Needs |
 | --- | --- | --- |
 | `onair.scene` | Show a scene | program (text), scene (text) |
-| `onair.mic` | Mute the microphone | program (text) |
+| `onair.mic` | Mute the microphone | program (text), on (bool) |
 | `onair.replay` | Save the replay | program (text) |
-| `onair.record` | Start or stop recording | program (text) |
-| `onair.pause` | Pause or resume recording | program (text) |
-| `onair.stream` | Start or stop the stream | program (text) |
+| `onair.record` | Start or stop recording | program (text), on (bool) |
+| `onair.pause` | Pause or resume recording | program (text), on (bool) |
+| `onair.stream` | Start or stop the stream | program (text), on (bool) |
 
 ### This PC
 
@@ -678,12 +678,12 @@ The channels and mixes of Elgato Wave Link.
 | Command | What it does | Needs |
 | --- | --- | --- |
 | `wavelink.level` | Set a Wave Link volume | channel (text), value (number) |
-| `wavelink.mute` | Mute or unmute in Wave Link | channel (text) |
-| `wavelink.input.mute` | Mute or unmute a Wave Link microphone | channel (text) |
+| `wavelink.mute` | Mute or unmute in Wave Link | channel (text), on (bool) |
+| `wavelink.input.mute` | Mute or unmute a Wave Link microphone | channel (text), on (bool) |
 | `wavelink.input.gain` | Set the gain of a Wave Link microphone | channel (text), value (number) |
 | `wavelink.send.level` | Set a channel's volume in one Wave Link mix | channel (text), mix (text), value (number) |
-| `wavelink.send.mute` | Mute or unmute a channel in one Wave Link mix | channel (text), mix (text) |
-| `wavelink.solo` | Mute every other Wave Link channel | channel (text) |
+| `wavelink.send.mute` | Mute or unmute a channel in one Wave Link mix | channel (text), mix (text), on (bool) |
+| `wavelink.solo` | Mute every other Wave Link channel | channel (text), on (bool) |
 
 ### Weather
 

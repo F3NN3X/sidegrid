@@ -5,7 +5,7 @@ mod length;
 pub(crate) mod tint;
 
 use crate::host::{Context, Run, Source};
-use crate::reading::{Reading, State, Stop, finite};
+use crate::reading::{Command, Reading, State, Stop, finite};
 use serde_json::Value;
 use std::sync::Arc;
 use std::time::Duration;
@@ -39,6 +39,8 @@ pub struct Track {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Act {
     PlayPause,
+    Play,
+    Pause,
     Next,
     Back,
     Seek(f64),
@@ -96,6 +98,10 @@ impl<M: Machine> Source for Media<M> {
         &["media"]
     }
 
+    fn answers(&self) -> bool {
+        true
+    }
+
     fn run<'a>(&'a self, context: &'a Context) -> Run<'a> {
         Box::pin(async move {
             let mut link = self.0.open()?;
@@ -122,12 +128,16 @@ impl<M: Machine> Source for Media<M> {
                             context.state(if hung { State::Waiting } else { State::Ok { note: None } });
                         }
                     }
-                    command = context.command() => match command {
-                        Some(command) => match act_of(&command.name, &command.with, shown.track.as_ref()) {
+                    asked = context.asked() => match asked {
+                        Some(asked) => match act_of(&asked.command, shown.track.as_ref()) {
                             Ok(act) => {
-                                (link.send)(act);
+                                act.into_iter().for_each(&link.send);
+                                asked.answer(Ok(()));
                             }
-                            Err(why) => context.log(&format!("{}: {why}", command.name)),
+                            Err(why) => {
+                                context.log(&format!("{}: {why}", asked.command.name));
+                                asked.answer(Err(format!("The player can't do this: {why}.")));
+                            }
                         },
                         None => return Ok(()),
                     },
@@ -143,12 +153,20 @@ impl<M: Machine> Source for Media<M> {
     }
 }
 
-/// A command as an act. One with something wrong in it is why it is not.
-fn act_of(name: &str, with: &Value, track: Option<&Track>) -> Result<Act, String> {
-    match name {
-        "media.play" => Ok(Act::PlayPause),
-        "media.next" => Ok(Act::Next),
-        "media.back" => Ok(Act::Back),
+/// A command as an act. None: there is nothing to pause. One with something wrong in it is why it is not.
+fn act_of(command: &Command, track: Option<&Track>) -> Result<Option<Act>, String> {
+    let with = &command.with;
+    match command.name.as_str() {
+        // What it was last seen doing can be old, so it is told also when it seems to be so already.
+        "media.play" => match (command.on(), track.is_some()) {
+            (None, _) => Ok(Some(Act::PlayPause)),
+            (Some(true), true) => Ok(Some(Act::Play)),
+            (Some(true), false) => Err("no player is open".into()),
+            (Some(false), true) => Ok(Some(Act::Pause)),
+            (Some(false), false) => Ok(None),
+        },
+        "media.next" => Ok(Some(Act::Next)),
+        "media.back" => Ok(Some(Act::Back)),
         "media.seek" => {
             let to = with
                 .get("value")
@@ -156,7 +174,7 @@ fn act_of(name: &str, with: &Value, track: Option<&Track>) -> Result<Act, String
                 .filter(|v| v.is_finite())
                 .ok_or("it needs a number of seconds as value")?;
             let top = track.and_then(|t| t.length).unwrap_or(f64::MAX);
-            Ok(Act::Seek(to.clamp(0.0, top)))
+            Ok(Some(Act::Seek(to.clamp(0.0, top))))
         }
         _ => Err("it is not a command of the media source".into()),
     }

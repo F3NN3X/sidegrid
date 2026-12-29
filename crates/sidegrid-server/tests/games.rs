@@ -291,6 +291,12 @@ fn nothing_of_a_package_starts_a_game() {
             widget(json!({ "view": { "button": "Lights", "tap": start("games.start") } })),
         ),
         (
+            "later",
+            widget(json!({ "view": {
+                "button": "Lights", "tap": [{ "screen": "sidegrid/clock" }, start("games.start")]
+            } })),
+        ),
+        (
             "short",
             widget(
                 json!({ "source": "games", "view": { "button": "Lights", "tap": start("this.start") } }),
@@ -400,4 +406,38 @@ fn nothing_of_a_package_starts_a_game() {
         body.to_string().as_bytes(),
     );
     assert_eq!(other.status, 403);
+}
+
+/// A button can show another screen first and start a game then. It is the one that was chosen for it, and of the card that was touched.
+#[test]
+fn a_game_that_follows_another_screen_is_the_one_that_was_chosen() {
+    let root = std::env::temp_dir().join(format!("sidegrid-games-later-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let shops = made_up(&root);
+    let mut own = command(&root);
+    own.env("SIDEGRID_GAMES", &shops)
+        .env("SIDEGRID_SOURCES", "games");
+    let server = Server::by(root, own);
+    allow(&server, json!({ "commands": true, "games": true }));
+    screen(&server, "other", "sidegrid/clock");
+    let on = json!({ "screen": "mine/other" });
+    let start = json!({ "do": "games.start", "with": { "game": "steam-10" } });
+    let card =
+        json!({ "id": "a", "widget": "sidegrid/clock", "at": [0, 0, 4, 1], "tap": [on, start] });
+    let key = screen_with(&server, "first", &json!([card]));
+    let post = |path: &str, body: Value| {
+        let headers = [("Authorization", key.as_str())];
+        server
+            .ask("POST", path, &headers, body.to_string().as_bytes())
+            .status
+    };
+    let press = |game: &str, card: &str| {
+        let body = json!({ "do": "games.start", "with": { "game": game }, "card": card });
+        post("/api/do", body)
+    };
+    assert_eq!(post("/api/touch", on), 204);
+    assert_eq!(press("epic-wren", "a"), 403, "another game");
+    assert_eq!(press("steam-10", "b"), 403, "another card");
+    assert_eq!(press("steam-10", "a"), 202);
+    assert_eq!(press("steam-10", "a"), 403, "once");
 }

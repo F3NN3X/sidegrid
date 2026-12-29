@@ -350,7 +350,8 @@
         "program": {
           "type": "text",
           "required": true
-        }
+        },
+        "on": { "type": "bool", "about": "On mutes it, off unmutes it." }
       }
     },
     "onair.replay": {
@@ -368,7 +369,8 @@
         "program": {
           "type": "text",
           "required": true
-        }
+        },
+        "on": { "type": "bool", "about": "On starts recording, off stops it." }
       }
     },
     "onair.pause": {
@@ -377,7 +379,8 @@
         "program": {
           "type": "text",
           "required": true
-        }
+        },
+        "on": { "type": "bool", "about": "On pauses the recording, off resumes it." }
       }
     },
     "onair.stream": {
@@ -387,7 +390,8 @@
         "program": {
           "type": "text",
           "required": true
-        }
+        },
+        "on": { "type": "bool", "about": "On starts the stream, off stops it." }
       }
     }
   }
