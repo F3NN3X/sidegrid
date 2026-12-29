@@ -3,6 +3,10 @@
 ## Next
 
 - A web page in Sidegrid's own browser, such as YouTube, no longer starts from the beginning when the display shows another screen for a moment, for example for an alert. It goes on for up to 5 minutes. The app's log now says why such a page was closed or stopped, without its address.
+- **Settings › Network** lists the hostnames of this PC that can't be in the certificate for the secure connection, and says why.
+- Before you send a package to Themely, Sidegrid says if it has code in it that runs on the PC of everybody who installs it.
+- When the PC wakes up, a live connection of a data source that broke off just before is opened again at once.
+- `sidegrid picture` no longer gives up on a picture when the PC is very busy.
 
 ## 2026.1229.5, 29 December 2026
 

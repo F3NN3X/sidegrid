@@ -116,7 +116,7 @@ With an address that starts with `https://`, nobody in your network can read wha
 4. Install it there, as described below for your device.
 5. Open the display on the device as before. If it was open already, reload the page. After a moment it goes to the `https://` address by itself. Make a new bookmark there.
 
-The secure address has the name of this PC with `.local` behind it, such as `https://desk.local:3922`, or its number. The name alone doesn't work there: a certificate for one word could also be good for addresses on the internet that end in it. If your device doesn't find the `.local` name, use the number. For the same reason, a name of one word under **Other hostnames for this PC** isn't in the certificate, nor is one that many people share, such as `co.uk`.
+The secure address has the name of this PC with `.local` behind it, such as `https://desk.local:3922`, or its number. The name alone doesn't work there: a certificate for one word could also be good for addresses on the internet that end in it. If your device doesn't find the `.local` name, use the number. For the same reason, a name of one word under **Other hostnames for this PC** isn't in the certificate, nor is one that many people share, such as `co.uk`. Settings lists the names that can't be in it, with the reason.
 
 The key of the display went over the network in the open until then. To have a new one, select the display under [Screens](studio:screens), then **Unpair**, and pair it again at the `https://` address.
 
@@ -159,7 +159,7 @@ A device can also open `/certificate` at the address of this PC, such as `http:/
 
 ### When something changes
 
-- **Another router or network.** The certificate is only good for the names of this PC and for the networks it was in when the certificate was made. Settings says when an address isn't covered. Select **Make a new certificate…** and install it on each device.
+- **Another router or network.** The certificate is only good for the names of this PC and for the networks it was in when the certificate was made. Settings says when an address or a name isn't covered. It doesn't list addresses in a network without a router, such as those of virtual machines: these are never in the certificate. Select **Make a new certificate…** and install it on each device.
 - **Another hostname.** The same, after you added it to **Other hostnames for this PC**.
 - **It runs out** after ten years. Settings says so 60 days before.
 - **Another PC or Windows user.** A backup doesn't have the certificate. Make a new one there.

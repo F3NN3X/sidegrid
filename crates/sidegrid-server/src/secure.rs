@@ -89,6 +89,8 @@ struct Now {
     why: Option<&'static str>,
     /// Addresses and names of this PC that the certificate isn't good for.
     left_out: Vec<String>,
+    /// Names the user gave this PC that no certificate gets, and why.
+    never: Vec<(String, &'static str)>,
 }
 
 pub struct Secure {
@@ -145,18 +147,32 @@ fn name_of(name: &str) -> Option<String> {
 /// the end of addresses on the internet or can be one some day, and so what Windows calls this PC isn't in it. Nobody can have an address
 /// there that ends in .local.
 fn names_of(pc: &str, given: &[String]) -> Vec<String> {
+    sorted(pc, given).0
+}
+
+/// Those names, and the ones of the user's that no certificate gets, each with why, as `WireSecure` has it.
+fn sorted(pc: &str, given: &[String]) -> (Vec<String>, Vec<(String, &'static str)>) {
     let mut names: Vec<_> = name_of(pc)
         .map(|pc| format!("{pc}.local"))
         .into_iter()
         .collect();
-    for name in given.iter().filter_map(|name| name_of(name)) {
-        let is_end = psl::suffix_str(&name).is_none_or(|end| end == name);
-        if !is_end && !names.contains(&name) {
-            names.push(name);
+    let mut never = Vec::new();
+    for own in given {
+        match name_of(own) {
+            Some(name) if names.contains(&name) => {}
+            Some(name) if !name.contains('.') => never.push((name, "word")),
+            Some(name) if psl::suffix_str(&name).is_none_or(|end| end == name) => {
+                never.push((name, "shared"));
+            }
+            Some(name) if names.len() == MOST => never.push((name, "many")),
+            Some(name) => names.push(name),
+            None if own.parse::<Ipv4Addr>().is_ok() => never.push((own.clone(), "address")),
+            None => never.push((own.clone(), "form")),
         }
     }
-    names.truncate(MOST);
-    names
+    never.sort();
+    never.dedup();
+    (names, never)
 }
 
 fn bytes(hex: &str) -> Option<Vec<u8>> {
@@ -423,12 +439,17 @@ impl Secure {
         let (addresses, others): (Vec<_>, Vec<_>) =
             homes.iter().map(|h| h.address).partition(|a| kept.has(*a));
         let is_new = |name: &String| !kept.names.contains(name);
-        let new_names = names_of(&self.pc, given).into_iter().filter(is_new);
-        self.now().left_out = others
+        let (names, never) = sorted(&self.pc, given);
+        let new_names = names.into_iter().filter(is_new);
+        let left_out = others
             .iter()
             .map(Ipv4Addr::to_string)
             .chain(new_names)
             .collect();
+        {
+            let mut now = self.now();
+            (now.left_out, now.never) = (left_out, never);
+        }
         // One that was made while the clock was ahead isn't valid yet.
         let is_good = before
             .is_some_and(|(its, made)| its == addresses && (made..made + OWN_AGAIN).contains(&at));
@@ -450,7 +471,8 @@ impl Secure {
     /// Answers no https from now on, and ends what is open.
     fn stop(&self, why: Option<&'static str>) {
         let mut now = self.now();
-        (now.own, now.why, now.left_out) = (None, why, Vec::new());
+        (now.own, now.why) = (None, why);
+        (now.left_out, now.never) = (Vec::new(), Vec::new());
         std::mem::take(&mut now.over).begin();
     }
 
@@ -545,6 +567,11 @@ impl Secure {
         }
         if !now.left_out.is_empty() {
             told["leftOut"] = json!(now.left_out);
+        }
+        if !now.never.is_empty() {
+            let never = now.never.iter();
+            let never = never.map(|(name, why)| json!({ "name": name, "why": why }));
+            told["never"] = never.collect();
         }
         told
     }

@@ -41,7 +41,8 @@ fn the_server_with_a_stand_in() {
 }
 
 fn google() -> Google {
-    let listener = TcpListener::bind("127.0.0.1:0").expect("a port");
+    // All other stand-ins are at 127.0.0.1. Windows gives a port again, and who still asks at one that was another test's never comes here.
+    let listener = TcpListener::bind("[::1]:0").expect("a port");
     let at = listener.local_addr().expect("its address");
     let gives = Arc::new(Mutex::new(Gives::Fonts));
     let asked = Arc::new(Mutex::new(Vec::new()));
