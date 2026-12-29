@@ -220,12 +220,20 @@ test("effects are drawn shut in, one that does harm is stopped by name, and noth
       return all.length > 3 && new Set(all.slice(-4)).size === 1;
     };
     await expect.poll(isStill, { intervals: [500], timeout: 60_000 }).toBe(true);
-    return all.at(-1);
+    return all.at(-1).split(",").map(Number);
   };
   for (let i = 0; i <= 8; i++) await change(i);
   const before = await left();
-  for (let i = 9; i <= 108; i++) await change(i);
-  expect(await left()).toEqual(before);
+  // What isn't freed yet can be one theme more or less at either count. A leak is more each time, however often it is looked at.
+  const isMore = (now) => now.some((count, i) => count > before[i]);
+  let i = 9;
+  for (; i <= 108; i++) await change(i);
+  let after = await left();
+  for (let more = 0; more < 3 && isMore(after); more++) {
+    for (const end = i + 4; i < end; i++) await change(i);
+    after = await left();
+  }
+  expect(isMore(after), `${before} and then ${after}`).toBe(false);
 });
 
 test("an effect on the cards lies over what a theme draws on them, and under their text", async ({ page }) => {

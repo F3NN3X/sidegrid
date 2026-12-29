@@ -252,7 +252,9 @@ test("what fails after another screen is there is said on the display", async ({
     widgets: { "made/word": { title: "Word", view: { text: "Word" } } },
     known: { "made.word": { type: "text" } },
     values: { "made.word": "word" },
-    said: async (path) => {
+    said: async (path, { screen: to }) => {
+      // Every touch is told, also before the finger is up. Only the action asks for another screen.
+      if (path === "/api/touch" && !to) return [204];
       if (path === "/api/touch") {
         display.put({ screen: screen("second") });
         await expect(page.locator('[data-card="of-second"]')).toBeVisible();
@@ -262,7 +264,7 @@ test("what fails after another screen is there is said on the display", async ({
     },
   });
   await page.goto(display.address);
-  await page.locator('[data-card="of-first"]').click();
+  await page.locator('[data-card="of-first"]').click({ delay: 300 });
   await expect(page.getByRole("alert")).toHaveText(why);
   await display.remove();
 });
