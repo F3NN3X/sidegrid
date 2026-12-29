@@ -84,7 +84,7 @@ Profiles, colors and brightness for the lights that OpenRGB knows. Only on this 
 Show temperatures, loads and fans of another PC beside those of this one. Rust Panel has to run there. Up to four PCs.
 
 1. On the other PC, open Rust Panel's settings, Data API, and select Let a PC in.
-2. Enter a name for that PC here, and its address with the port, such as http://192.168.1.20:39210.
+2. Enter a name for that PC here, and its address with the port, such as `http://192.168.1.20:39210`.
 3. Enter the six letters and press Save. They are valid once, for five minutes.
 
 ## Steam

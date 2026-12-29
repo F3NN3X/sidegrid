@@ -70,7 +70,7 @@ function scrolled(target: Element, [x, y]: [number, number]): Element | undefine
 export class Glass {
   reading: Reading = { slop: 12, hold: 500, predict: 0, together: 120 };
   readonly #all = new Map<number, Contact>();
-  #next = FIRST;
+  #next: number;
   #frame: number | undefined;
   #size: { width?: number; height?: number } = {};
   /** What is to be done once a finger was there, or gone, until then. */
@@ -80,8 +80,9 @@ export class Glass {
   /** Where web pages in a frame can have fingers. */
   readonly #frames?: Frames;
 
-  constructor(frames?: Frames) {
-    this.#frames = frames;
+  /** With `first` its numbers begin there: two of these can be on one page. */
+  constructor(frames?: Frames, first = FIRST) {
+    [this.#frames, this.#next] = [frames, first];
   }
 
   hear({ state, width, height, fingers = [], ms }: WirePanel) {

@@ -5,14 +5,15 @@
 //! The engine keeps a finger that nobody takes up again, also when our page is gone. So whoever says nothing more loses all of them.
 #![allow(unsafe_code)]
 // The calls of WebView2 itself, on the thread of the windows.
-use crate::displays::Displays;
+use crate::displays::{Displays, size};
+use crate::sites::{self, Spot};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sidegrid_server::log;
 use std::collections::{BTreeSet, HashMap};
 use std::ops::RangeInclusive;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 use tauri::{Manager, WebviewWindow};
@@ -59,6 +60,9 @@ pub struct Touch {
     frame: Place,
     #[serde(default)]
     fingers: Vec<Finger>,
+    /// A site that keeps the user signed in, which is no frame: see `sites`.
+    #[serde(default)]
+    site: Option<Spot>,
 }
 
 impl Touch {
@@ -82,6 +86,8 @@ impl Touch {
 #[derive(Default)]
 struct Held {
     ids: BTreeSet<u8>,
+    /// The site they are on. None: a frame of our page.
+    on: Option<Spot>,
     heard: Option<Instant>,
     /// Somebody looks whether the page still says something.
     is_watched: bool,
@@ -177,12 +183,21 @@ pub fn touch_frame(window: WebviewWindow, key: String, touch: Touch) -> Result<b
     let (answers, is_right, is_first) = {
         let mut all = state.held();
         let held = all.entry(label.to_owned()).or_default();
+        let was_on = held.on.clone();
         let (calls, is_right) = held.take(&touch);
+        if touch.is == Is::Down && is_right {
+            held.on = touch.site.clone();
+        }
         held.heard = Some(Instant::now());
         let is_first = !held.ids.is_empty() && !held.is_watched;
         held.is_watched |= is_first;
         // Under the lock, so the engine hears of them in the order in which they are counted here.
-        let answers: Vec<_> = calls.iter().map(|call| tell(&window, call)).collect();
+        let of = |call: &Value| {
+            let is_new = call["type"] != "touchCancel";
+            if is_new { &held.on } else { &was_on }
+        };
+        let tell = |call| tell(&window, of(call).as_ref(), call);
+        let answers: Vec<_> = calls.iter().map(tell).collect();
         (answers, is_right, is_first)
     };
     if is_first {
@@ -227,9 +242,10 @@ fn let_all_go(window: &WebviewWindow) {
         is: Is::Cancel,
         frame: Place::default(),
         fingers: vec![],
+        site: None,
     });
     for call in calls {
-        drop(tell(window, &call));
+        drop(tell(window, held.on.as_ref(), &call));
     }
 }
 
@@ -237,11 +253,9 @@ fn let_all_go(window: &WebviewWindow) {
 fn forget(window: &WebviewWindow) {
     let state = window.state::<Fingers>();
     let mut all = state.held();
-    all.entry(window.label().to_owned())
-        .or_default()
-        .ids
-        .clear();
-    drop(tell(window, &cancel()));
+    let held = all.entry(window.label().to_owned()).or_default();
+    held.ids.clear();
+    drop(tell(window, held.on.as_ref(), &cancel()));
 }
 
 /// Looks as long as fingers are there whether our page still says so.
@@ -264,25 +278,34 @@ fn watch(window: &WebviewWindow) {
     }
 }
 
-/// The page's own size, in its px.
-fn size(window: &WebviewWindow) -> Option<(f64, f64)> {
-    let (size, scale) = (window.inner_size().ok()?, window.scale_factor().ok()?);
-    let size = size.to_logical::<f64>(scale);
-    Some((size.width, size.height))
-}
-
 type Told = Result<(), String>;
 
-/// Tells the engine of this window, which answers once the page in the frame has heard of it.
-fn tell(window: &WebviewWindow, call: &Value) -> Receiver<Told> {
+/// Tells the engine of this window, or of a site in it, which answers once the page in the frame has heard of it.
+fn tell(window: &WebviewWindow, on: Option<&Spot>, call: &Value) -> Receiver<Told> {
     let (says, answer) = channel::<Told>();
-    let (given, failed) = (HSTRING::from(call.to_string()), says.clone());
-    let asked = window.with_webview(move |webview| {
+    let failed = says.clone();
+    let hears = |says: &Sender<Told>| {
         let heard = says.clone();
-        let done = CallDevToolsProtocolMethodCompletedHandler::create(Box::new(move |how, _| {
+        CallDevToolsProtocolMethodCompletedHandler::create(Box::new(move |how, _| {
             let _ = heard.send(how.map_err(|e| e.to_string()));
             Ok(())
-        }));
+        }))
+    };
+    if let Some(spot) = on.cloned() {
+        let (label, call) = (window.label().to_owned(), call.clone());
+        let asked = window.run_on_main_thread(move || {
+            if let Err(e) = sites::touch(&label, &spot, call, &hears(&says)) {
+                let _ = says.send(Err(e.to_string()));
+            }
+        });
+        if let Err(e) = asked {
+            let _ = failed.send(Err(e.to_string()));
+        }
+        return answer;
+    }
+    let given = HSTRING::from(call.to_string());
+    let asked = window.with_webview(move |webview| {
+        let done = hears(&says);
         // SAFETY: the engine is alive while Tauri shows it to us. It copies the text, and holds the handler itself.
         let asked = unsafe {
             let core = webview.controller().CoreWebView2();
