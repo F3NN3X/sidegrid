@@ -3,6 +3,7 @@ import all from "../../../crates/sidegrid-server/tests/fixtures/as_kind.json";
 import type { Action, WireDo } from "../../formats/types";
 import type { Scope } from "../scope";
 import type { Went } from "../source";
+import { askedDeed } from "./key";
 import { deedOf } from "./run";
 
 const CHANGED = { isDone: false, why: "Target changed. Check it before retrying." };
@@ -102,6 +103,28 @@ test("the second touch names every command that waits for it", () => {
     { ...scope, about } as unknown as Scope,
   );
   expect(deed?.ask).toBe("Shout out friend Run nothing??\nRun a 180 s ad?\nLeave the call?");
+});
+
+test("what has to be held names what else it sends", () => {
+  const { scope } = card({});
+  const about = (name: string) =>
+    name === "made.live"
+      ? { confirm: "hold", title: "Start the stream" }
+      : { confirm: "twice", title: "Ad", ask: "Run a {seconds} s ad?" };
+  const all = [{ do: "made.live" }, { do: "made.ad", with: { seconds: 180 } }] as Action[];
+  const deed = deedOf(all, { ...scope, about } as unknown as Scope);
+  expect(deed).toMatchObject({ needs: "hold", ask: "Start the stream?\nRun a 180 s ad?" });
+});
+
+test("a hold that the server asks for names what is left, and not what was done", () => {
+  const run = async () => ({ isDone: true });
+  const deed = { run, ask: "Run a 180 s ad?" };
+  const why = "Press and hold to confirm.\nEnd the stream?";
+  expect(askedDeed(deed, { isDone: false, asks: "hold", why })).toMatchObject({
+    needs: "hold",
+    ask: "End the stream?",
+  });
+  expect(askedDeed(deed, { isDone: false, asks: "hold" }).ask).toBeUndefined();
 });
 
 test("a scene is confirmed only once it was asked about", async () => {

@@ -12,13 +12,13 @@ use tauri::{AppHandle, Manager, Url, WebviewWindow};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_PROCESS_FAILED_KIND, COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
     COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED, ICoreWebView2, ICoreWebView2_6,
-    ICoreWebView2_11,
+    ICoreWebView2_11, ICoreWebView2ContextMenuRequestedEventArgs,
 };
 use webview2_com::{
     ContextMenuRequestedEventHandler, ProcessFailedEventHandler, SourceChangedEventHandler,
     take_pwstr,
 };
-use windows_core::{Interface, PWSTR};
+use windows_core::{BOOL, Interface, PWSTR};
 
 /// So often within this time a window comes back. The next time it stays away.
 const TIMES: usize = 2;
@@ -121,11 +121,18 @@ pub fn watch(window: &WebviewWindow) {
 /// The engine shows no menu of its own in this window, neither for the page nor for one in a frame: after a long press nobody could close it
 /// with a finger that is read over USB. Not by a setting, which only counts for the next page.
 pub fn shows_no_menu(window: &WebviewWindow) {
-    let asked = window.with_webview(|webview| {
-        let shown = ContextMenuRequestedEventHandler::create(Box::new(|_, args| match args {
-            // SAFETY: it is the engine's own, for the length of this call.
-            Some(args) => unsafe { args.SetHandled(true) },
-            None => Ok(()),
+    // SAFETY: it is the engine's own, for the length of the call.
+    on_menu(window, |args| unsafe { args.SetHandled(true) });
+}
+
+/// `does` is what happens each time the engine is about to show its menu.
+fn on_menu(
+    window: &WebviewWindow,
+    does: fn(&ICoreWebView2ContextMenuRequestedEventArgs) -> windows_core::Result<()>,
+) {
+    let asked = window.with_webview(move |webview| {
+        let shown = ContextMenuRequestedEventHandler::create(Box::new(move |_, args| {
+            args.map_or(Ok(()), |args| does(&args))
         }));
         let mut token = 0;
         // SAFETY: the engine is alive while Tauri shows it to us, it holds the handler itself, and the number outlives the call.
@@ -137,11 +144,61 @@ pub fn shows_no_menu(window: &WebviewWindow) {
             })
         };
         if let Err(e) = done {
-            log::say(&format!("the web engine's menu can't be turned off: {e}"));
+            log::say(&format!("the web engine's menu can't be changed: {e}"));
         }
     });
     if let Err(e) = asked {
-        log::say(&format!("the web engine's menu can't be turned off: {e}"));
+        log::say(&format!("the web engine's menu can't be changed: {e}"));
+    }
+}
+
+/// What stays of the engine's menu in a window of ours, by its own names: what is done with text. Back, Refresh, Save as and Print are a
+/// browser's.
+const FOR_TEXT: [&str; 7] = [
+    "undo",
+    "redo",
+    "cut",
+    "copy",
+    "paste",
+    "pasteAndMatchStyle",
+    "selectAll",
+];
+
+/// In this window the engine's menu is only for text: in a field, or on what is selected. Anywhere else there is none.
+pub fn shows_menu_for_text(window: &WebviewWindow) {
+    // SAFETY: they are the engine's own, for the length of the call, and it is on its thread.
+    on_menu(window, |args| unsafe { only_for_text(args) });
+}
+
+/// For the length of the engine's call, on its thread.
+unsafe fn only_for_text(
+    args: &ICoreWebView2ContextMenuRequestedEventArgs,
+) -> windows_core::Result<()> {
+    // SAFETY: as this function asks. Each number outlives its call, and a name is ours to give back, which `take_pwstr` does.
+    unsafe {
+        let target = args.ContextMenuTarget()?;
+        let (mut is_field, mut is_selected) = (BOOL::default(), BOOL::default());
+        target.IsEditable(&mut is_field)?;
+        target.HasSelection(&mut is_selected)?;
+        if !is_field.as_bool() && !is_selected.as_bool() {
+            return args.SetHandled(true);
+        }
+        let items = args.MenuItems()?;
+        let mut count = 0;
+        items.Count(&mut count)?;
+        // From the last one: each that goes moves those after it.
+        for at in (0..count).rev() {
+            let mut name = PWSTR::null();
+            items.GetValueAtIndex(at)?.Name(&mut name)?;
+            if !FOR_TEXT.contains(&take_pwstr(name).as_str()) {
+                items.RemoveValueAtIndex(at)?;
+            }
+        }
+        items.Count(&mut count)?;
+        if count == 0 {
+            args.SetHandled(true)?;
+        }
+        Ok(())
     }
 }
 

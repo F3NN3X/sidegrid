@@ -202,7 +202,7 @@ export function deedOf(
   const needs = asks.includes("hold") ? "hold" : asks.includes("twice") ? "twice" : undefined;
   const was = touched ?? meantBy(all, scope);
   const sure = commands.flatMap((one, i) => (abouts[i]?.confirm ? [{ one, about: abouts[i] }] : []));
-  // Of several each is named: the second touch is for all of them.
+  // Of several each is named: the second touch, or the hold, is for all of them.
   const asked = sure.flatMap(({ one, about }) => {
     if (about.ask) return [askedOf(about.ask, one.with, scope)];
     return sure.length > 1 ? [`${about.title}?`] : [];
@@ -212,7 +212,7 @@ export function deedOf(
     !("do" in one && scope.command(one.do) === RUN_SCENE) || (i === 0 && begun !== undefined);
   const deed: Deed = {
     needs,
-    ask: needs === "twice" && asked.length > 0 ? asked.join("\n") : undefined,
+    ask: (needs === "twice" || sure.length > 1) && asked.length > 0 ? asked.join("\n") : undefined,
     tells: abouts.find((about) => about?.tells)?.tells,
     of: JSON.stringify(all),
     isSent: commands.length > 0,
@@ -228,7 +228,10 @@ export function deedOf(
         if (went.isDone) continue;
         // Those before it were done, and aren't done a second time.
         if (went.asks)
-          return { ...went, again: (isSure) => (deedOf(all.slice(i), scope, title, now, way) as Deed).run(isSure) };
+          return {
+            ...went,
+            again: (isSure) => (deedOf(all.slice(i), scope, title, now, way) as Deed).run(isSure),
+          };
         return i < all.length - 1 && went.why ? { ...went, why: `${went.why} Remaining actions skipped.` } : went;
       }
       return DONE;

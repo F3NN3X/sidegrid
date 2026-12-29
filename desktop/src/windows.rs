@@ -371,6 +371,7 @@ fn create(
         })
         .build()?;
     engine::watch(&window);
+    engine::shows_menu_for_text(&window);
     window.set_zoom(scale(app))?;
     places::put(&window, kind.usual, kind.least)?;
     // Also one that is minimised: else it has no button in the taskbar.
