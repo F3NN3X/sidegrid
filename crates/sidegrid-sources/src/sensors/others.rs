@@ -7,16 +7,16 @@
 use super::generic::{self, Front};
 use super::heart;
 use super::private::is_private;
-use super::programs::{Client, Miss, Not, client, readings_within};
+use super::programs::{Client, Miss, Not, Refusal, client, readings_within};
 use super::reader::{Body, parse};
 use super::rust_panel::{self, Api, KEY};
 use super::wire::{Answer, Sensor};
 use super::{ANSWER_WITHIN, FAILURES, Share, pictures};
-use crate::connection::Connection;
+use crate::connection::{Connection, Secret};
 use crate::host::{Context, Run, Source};
 use crate::reading::{Described, Kind, NOT_RUNNING, State, Stop};
 use futures_util::future::join_all;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -71,14 +71,6 @@ fn tamed(answer: &Answer) -> (Vec<Sensor>, usize) {
     (all.collect(), more)
 }
 
-/// What a name was when it was first met is kept, but not of all names that a PC ever made up.
-fn forget(kinds: &mut HashMap<String, Kind>, now: &[Described]) {
-    if kinds.len() > 2 * READINGS {
-        let names: HashSet<&str> = now.iter().map(|one| one.name.as_str()).collect();
-        kinds.retain(|name, _| names.contains(name.as_str()));
-    }
-}
-
 fn api(connection: &Connection) -> Option<Api> {
     Some(Api {
         base: connection.address.as_ref()?.expose().to_string(),
@@ -103,7 +95,7 @@ pub async fn attempt(connection: &Connection, has_code: bool) -> Result<String, 
     let client = super::programs::patient()?.straight();
     let api = api(connection).ok_or(NONSENSE)?;
     let has_key = connection.secrets.contains_key(KEY);
-    let body = match readings_within(LARGEST, &client, &api).await {
+    let body = match readings_within(LARGEST, &client, &api.base, api.key.as_ref()).await {
         Ok(body) => Body::Api(Arc::new(body)),
         Err(Miss::Pair) if has_code => return Ok(SAVE.into()),
         Err(miss) => return Err(stop(&miss, has_key).say),
@@ -113,6 +105,15 @@ pub async fn attempt(connection: &Connection, has_code: bool) -> Result<String, 
         return Err(EMPTY.into());
     }
     Ok("Connection successful.".into())
+}
+
+/// As [`rust_panel::key_of`], for a PC beside this one.
+pub async fn key_of(
+    address: &str,
+    code: Option<&Secret>,
+    kept: Option<&Secret>,
+) -> Result<Option<Secret>, Refusal> {
+    rust_panel::key_within(LARGEST, address, code, kept).await
 }
 
 pub struct OtherPcs {
@@ -261,7 +262,8 @@ impl OtherPcs {
         loop {
             let started = Instant::now();
             let is_there = matches!(kept.said, Some(State::Ok { .. }));
-            if context.wanted(&below) {
+            let is_wanted = context.wanted(&below);
+            if is_wanted {
                 asked = Some(started);
             } else if !is_there {
                 // Whether it is there is said once before anybody asks, and then only seldom.
@@ -272,6 +274,10 @@ impl OtherPcs {
             let wait = if asked.is_some_and(|at| at.elapsed() < self.idle) {
                 last = Some(started);
                 self.once(context, client, one, &mut kept).await;
+                if !is_wanted && !is_there {
+                    // That was all there is to say of it for now.
+                    asked = None;
+                }
                 let times = if kept.misses >= FAILURES { SELDOM } else { 1 };
                 (self.every * times).saturating_sub(started.elapsed())
             } else {
@@ -279,6 +285,7 @@ impl OtherPcs {
                     let said = kept.said.take();
                     kept = Kept {
                         said,
+                        pictures: kept.pictures.rested(),
                         kinds: std::mem::take(&mut kept.kinds),
                         ..Kept::default()
                     };
@@ -331,7 +338,7 @@ impl OtherPcs {
             return Ok(Some((answer, of_main)));
         }
         let has_key = api.key.is_some();
-        let body = readings_within(LARGEST, client, &api).await;
+        let body = readings_within(LARGEST, client, &api.base, api.key.as_ref()).await;
         let body = Body::Api(Arc::new(body.map_err(|miss| stop(&miss, has_key))?));
         if kept.body.as_ref() == Some(&body)
             && let Some(answer) = &kept.answer
@@ -358,7 +365,7 @@ impl OtherPcs {
         if !last.is_some_and(|last| Arc::ptr_eq(last, answer)) || kept.every.is_none() {
             (kept.sensors, kept.more) = tamed(answer);
             let every = generic::all(front, &kept.sensors, &mut kept.kinds);
-            forget(&mut kept.kinds, &every.described);
+            generic::forget(&mut kept.kinds, &every.described, 2 * READINGS);
             self.describe(context, &one.id, Some(every.described.clone()));
             kept.every = Some(every);
             kept.answer = Some(Arc::clone(answer));
@@ -370,6 +377,7 @@ impl OtherPcs {
             .cloned()
             .collect();
         kept.pictures.came(context).await;
+        kept.pictures.stay = Some(self.idle);
         kept.pictures
             .put(front, &kept.sensors, &mut readings, context, client, api);
         // Each time, also when it is the same: what is as current as it was is said of a whole source, and these are several.
@@ -398,25 +406,6 @@ mod tests {
             number: None,
             text: Some(text.into()),
             unit: String::new(),
-        }
-    }
-
-    #[test]
-    fn names_that_are_gone_arent_kept_for_ever() {
-        let mut kinds = HashMap::new();
-        for round in 0..5 {
-            let all: Vec<_> = (0..READINGS)
-                .map(|n| text(&format!("libre.r{round}x{n}"), "a"))
-                .collect();
-            let every = generic::all(Front::Pc("a"), &all, &mut kinds);
-            forget(&mut kinds, &every.described);
-            assert!(kinds.len() <= 2 * READINGS);
-            assert!(
-                every
-                    .described
-                    .iter()
-                    .all(|one| kinds.contains_key(&one.name))
-            );
         }
     }
 

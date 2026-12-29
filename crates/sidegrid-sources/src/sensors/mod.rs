@@ -44,6 +44,7 @@ pub struct SensorApi {
     kept: tokio::sync::Mutex<Kept>,
     infopanel: infopanel::StandIns,
     share: Arc<Share>,
+    stay: Option<Duration>,
 }
 
 /// While InfoPanel 2 is read and nothing was chosen, the others are looked for each time after this many answers: they come first.
@@ -75,6 +76,7 @@ impl SensorApi {
             kept: tokio::sync::Mutex::default(),
             infopanel: None,
             share: Arc::default(),
+            stay: None,
         }
     }
 
@@ -88,6 +90,14 @@ impl SensorApi {
     pub fn with_infopanel(mut self, ports: Arc<std::sync::Mutex<Vec<(u16, u32)>>>) -> Self {
         self.infopanel = Some(ports);
         self
+    }
+
+    /// For tests: a picture stays for this long after the last who asked for it.
+    pub fn with_stay(self, stay: Duration) -> Self {
+        Self {
+            stay: Some(stay),
+            ..self
+        }
     }
 
     pub fn every(every: Duration) -> Self {
@@ -147,6 +157,7 @@ impl SensorApi {
                 || api.as_ref().is_some_and(key)
         };
         let mut pictures = pictures::Pictures::default();
+        pictures.stay = self.stay;
         reads(Some(found.place()));
         // The connection to InfoPanel 2 that is known not to be read, and the one that didn't help while there are no readings.
         let mut extra = None;
@@ -196,6 +207,7 @@ impl SensorApi {
                     Ok(answer) => {
                         self.share.told(found.place(), api.as_ref(), &answer);
                         let every = generic::all(generic::Front::Main, &answer.sensors, &mut kinds);
+                        generic::forget(&mut kinds, &every.described, 2 * wire::MOST);
                         if described.as_ref() != Some(&every.described) {
                             context.describe(every.described.clone());
                             described = Some(every.described);

@@ -33,6 +33,8 @@ Under [Data sources](studio:sources), **Sensors of this PC** has three choices, 
 
 When the one you chose doesn't answer and the other does, Sidegrid says so, with a button to switch. It never switches by itself then. With **Auto-detect**, the sensors can come from the other program when the first one is gone.
 
+Plugins of Rust Panel can give pictures, such as a cover. Of each program and each other PC, Sidegrid shows up to 50 at once, those on your displays first. Any others stay empty.
+
 ### Values of both programs at once
 
 While Rust Panel and InfoPanel 2 both run on this PC, you can choose values of either. Widgets such as **CPU**, batteries, games and heart rate always use the program chosen above.
@@ -72,11 +74,11 @@ Show the readings of up to four other PCs beside those of this one, such as the 
 3. Enter a name for that PC, its address and the six letters, then select **Save**. An older Rust Panel needs no letters.
 4. Select a value in a widget's settings. The values of that PC appear near the end of the list after about two seconds, with its name behind them. Type the name to see only those, such as `gaming gpu`.
 
-You can change the name or the address later: your widgets keep their values. Another address needs a new code, if Rust Panel there asks for one. If a PC is off, its values become empty and its card says why. The other PCs go on. Another PC is read every two seconds, and only while something uses its values or a list of values is open. While it doesn't answer, it is asked less often.
+You can change the name or the address later: your widgets keep their values. Another address needs a new code, if Rust Panel there asks for one. If a PC is off, its values become empty and its card says why. The other PCs go on. Another PC is read every two seconds, and only while something uses its values or a list of values is open, and for half a minute after that. While it doesn't answer, it is asked less often.
 
 - **What isn't shown**: heart rates. Sidegrid also leaves out texts that look like the name of a user or a PC, an e-mail address or the place of a file. It can't recognize all of them, so others can come through.
 - **Who can read these values**: your displays, as far as their screens show them, [remotes](remotes.md#let-it-read-values) that may read values, and [other PCs that you let edit](displays.md#edit-from-another-pc).
-- **How much**: the first 2,000 readings of each PC, and 50 pictures at once.
+- **How much**: the first 2,000 readings of each PC, and [50 pictures](#sensor-source) at once.
 - **Widgets such as CPU** always show this PC. For another PC, choose its values in **Value**, **Values** or your own widgets.
 - **When you remove a PC**, Sidegrid deletes its key. To end the access on the other side too, press **Take back** in Rust Panel there. If that PC is your sensor source too, the source still has a key for it, and **Take back** can end both.
 - The readings and the key travel unencrypted, as [above](#from-rust-panel-on-another-pc), so do this only in your own network.

@@ -281,6 +281,7 @@ impl Extra {
         }
         pictures::leave_all(context, self.who);
         *kept = Kept {
+            pictures: kept.pictures.rested(),
             kinds: std::mem::take(&mut kept.kinds),
             ..Kept::default()
         };
@@ -420,6 +421,7 @@ impl Extra {
             .is_some_and(|last| Arc::ptr_eq(last, answer));
         if !is_same {
             let every = generic::all(self.who, &answer.sensors, &mut kept.kinds);
+            generic::forget(&mut kept.kinds, &every.described, 2 * wire::MOST);
             if kept.described != every.described {
                 context.describe(every.described.clone());
                 kept.described.clone_from(&every.described);
@@ -439,6 +441,7 @@ impl Extra {
             context.fresh();
         } else {
             if let Some(api) = api {
+                kept.pictures.stay = Some(self.idle);
                 kept.pictures.put(
                     self.who,
                     &answer.sensors,

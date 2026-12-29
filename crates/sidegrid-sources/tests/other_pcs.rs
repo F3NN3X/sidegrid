@@ -1,7 +1,8 @@
 //! Rust Panel on other PCs, against stand-ins for their gates: what each says stays its own, and so does its key.
 use serde_json::{Value, json};
 use sidegrid_sources::{
-    Connection, OtherPcs, Recorder, SensorApi, SensorShare, State, other_pcs, start,
+    Connection, OtherPcs, Recorder, Secret, SensorApi, SensorExtra, SensorShare, State, other_pcs,
+    rust_panel, start,
 };
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -10,6 +11,7 @@ use tokio::net::TcpListener;
 use tokio::task::JoinHandle;
 
 const PNG: &[u8] = b"\x89PNG\r\n\x1a\n and more";
+const INDEX: &[u8] = br#"{ "app": "rust-panel", "version": "1" }"#;
 const HEART: &str = "plugins.f3nn3x.themely.heartrate.heart.";
 const LOAD: &str = "libre.cpu-total";
 const FAST: Duration = Duration::from_millis(40);
@@ -29,6 +31,8 @@ impl Pc {
     async fn start(name: &str, load: i64) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").await.expect("a port");
         let at = format!("http://{}", listener.local_addr().expect("an address"));
+        // An open one wants no key, as on this PC.
+        let is_open = name == "open";
         let key = format!("rpk_made-up-{name}");
         let mut sensors = json!({
             "libre.cpu_total": { "name": "CPU Total", "value": load, "unit": "%" },
@@ -48,8 +52,9 @@ impl Pc {
                 let mut part = [0u8; 4096];
                 let n = socket.read(&mut part).await.unwrap_or(0);
                 let line = String::from_utf8_lossy(&part[..n]).into_owned();
-                let is_in = line.contains(&format!("Bearer {own}\r\n"));
+                let is_in = is_open || line.contains(&format!("Bearer {own}\r\n"));
                 let (status, body) = match line.starts_with("GET /api/images/acme/") {
+                    _ if line.starts_with("GET /api ") => (200, INDEX.to_vec()),
                     _ if !is_in => (401, br#"{ "error": "pair" }"#.to_vec()),
                     true => (200, PNG.to_vec()),
                     false => (200, body.lock().expect("held").clone().into_bytes()),
@@ -127,6 +132,7 @@ async fn each_pc_keeps_its_values_its_key_and_its_trouble_to_itself() {
     .await;
     until("a rest", || host.described().is_empty()).await;
     let before = (gaming.count(), office.count());
+    assert_eq!(before, (1, 1), "each is asked once");
     tokio::time::sleep(IDLE * 2).await;
     assert_eq!((gaming.count(), office.count()), before);
     assert!(host.values().is_empty());
@@ -211,10 +217,10 @@ async fn each_pc_keeps_its_values_its_key_and_its_trouble_to_itself() {
     }
 }
 
-/// Whatever a program says it has: only so many pictures are held here, and none that nobody asks for.
+/// Whatever a program says it has: only so many pictures are held here, those on a page first, and none for long that nobody asks for.
 #[tokio::test]
-async fn pictures_are_let_go_also_those_of_the_main_source() {
-    let pc = Pc::start("many", 11).await;
+async fn pictures_are_let_go_whichever_program_has_them() {
+    let pc = Pc::start("open", 11).await;
     let covers: serde_json::Map<_, _> = (0..120)
         .map(|n| {
             let text = format!("/api/images/acme/{n}");
@@ -222,30 +228,79 @@ async fn pictures_are_let_go_also_those_of_the_main_source() {
             (format!("plugins.cover{n}"), one)
         })
         .collect();
-    *pc.says.lock().expect("held") = json!({ "sensors": covers }).to_string();
-    for front in ["sensors", "sensors-pc.many"] {
-        let host = Arc::new(Recorder::new().with_setting("network.data.address", json!(pc.at)));
-        host.set_connections("rust-panel", vec![pc.connection("rp")]);
+    let says = |more: i64| {
+        let mut all = covers.clone();
+        all.insert(
+            "libre.x".into(),
+            json!({ "name": "X", "value": more, "unit": "%" }),
+        );
+        *pc.says.lock().expect("held") = json!({ "sensors": all }).to_string();
+    };
+    says(0);
+    let stay = Duration::from_secs(1);
+    for front in ["sensors", "sensors-pc.many", "sensors-rust-panel"] {
+        let host = Arc::new(Recorder::new());
         host.set_connections(other_pcs::ID, vec![pc.connection("many")]);
-        let (all, one) = (format!("{front}.*"), format!("{front}.plugins.cover7"));
+        let all = format!("{front}.*");
+        let cover = |n: usize| format!("{front}.plugins.cover{n}");
+        let [one, two, late] = [7, 110, 111].map(cover);
         host.want_only(&[&one]);
         let running = match front {
-            "sensors" => start(Arc::new(SensorApi::every(FAST)), host.clone()),
+            "sensors" => {
+                host.set_setting("network.data.address", json!(pc.at));
+                let main = SensorApi::every(FAST).with_stay(stay);
+                start(Arc::new(main), host.clone())
+            }
+            "sensors-rust-panel" => {
+                // The main one reads another program.
+                host.set_setting("network.data.address", json!("http://127.0.0.1:1"));
+                let own = SensorExtra::rust_panel(Arc::default());
+                let own = own.with_limits(FAST, stay).at(&pc.at);
+                start(Arc::new(own), host.clone())
+            }
             _ => {
-                let source = OtherPcs::new(Arc::default()).with_limits(FAST, IDLE);
+                let source = OtherPcs::new(Arc::default()).with_limits(FAST, stay);
                 start(Arc::new(source), host.clone())
             }
         };
+        let has = |name: &String| host.pictures().contains(name);
         until("one", || host.pictures() == [one.clone()]).await;
-        // A list asks for all of them. The one that was shown stays.
-        host.want_only(&[&all]);
+        // A list asks for all of them. The one on a page stays.
+        host.want_only(&[&one, &all]);
         until("fifty", || host.pictures().len() == 50).await;
         tokio::time::sleep(FAST * 10).await;
-        assert_eq!(host.pictures().len(), 50);
-        assert!(host.pictures().contains(&one));
+        assert!(host.pictures().len() == 50 && has(&one));
+        // Two displays have others then, and those come though the list holds as many as there can be.
+        host.want_only(&[&two, &late, &all]);
+        until("those of two displays", || has(&two) && has(&late)).await;
+        assert!(host.pictures().len() <= 50);
+        until("what is there", || host.values()[&two].is_string()).await;
+        // More on pages than there can be.
+        let many: Vec<_> = (0..60).map(cover).collect();
+        let many: Vec<_> = many.iter().map(String::as_str).collect();
+        host.want_only(&many);
+        until("as many of those", || {
+            let now = host.pictures();
+            now.len() == 50 && now.iter().all(|name| many.contains(&name.as_str()))
+        })
+        .await;
+        let is_said = |line: &&String| line.contains("more than 50 pictures");
+        assert_eq!(host.log().iter().filter(is_said).count(), 1);
+
+        // Another page, and back: it is still there, and after a while it isn't.
         host.want_only(&[&one]);
-        until("one again", || host.pictures() == [one.clone()]).await;
-        host.want_only(&["cpu.load"]);
+        until("only that one", || host.pictures() == [one.clone()]).await;
+        let other = format!("{front}.libre.x");
+        host.want_only(&[&other]);
+        for n in 0..5 {
+            says(n);
+            tokio::time::sleep(FAST).await;
+            assert!(has(&one), "{front}");
+        }
+        host.want_only(&[&one]);
+        tokio::time::sleep(FAST * 3).await;
+        assert!(has(&one) && host.values()[&one].is_string());
+        host.want_only(&[&other]);
         until("none", || host.pictures().is_empty()).await;
         running.stop().await;
     }
@@ -261,6 +316,10 @@ async fn pictures_are_let_go_also_those_of_the_main_source() {
     running.stop().await;
     // And more than any PC has to say is no list of sensors.
     *pc.says.lock().expect("held") = format!("{{\"sensors\":{{}}}}{}", " ".repeat(3 << 20));
+    let code = Secret::new("ABCXYZ");
+    // The main source has a little more room.
+    assert!(other_pcs::key_of(&pc.at, Some(&code), None).await.is_err());
+    assert!(rust_panel::key_of(&pc.at, Some(&code), None).await.is_ok());
     host.set_connections(other_pcs::ID, vec![pc.connection("many")]);
     let source = OtherPcs::new(Arc::default()).with_limits(FAST, IDLE);
     let running = start(Arc::new(source), host.clone());

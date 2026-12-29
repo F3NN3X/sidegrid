@@ -330,17 +330,17 @@ pub(super) async fn readings(
     base: &str,
     key: Option<&Secret>,
 ) -> Result<Vec<u8>, Miss> {
-    get(client, format!("{base}/api/sensors"), key).await
+    readings_within(wire::LARGEST, client, base, key).await
 }
 
-/// The same of another PC, which can say whatever it likes: never more than this.
+/// Never more than this of them: a program can say whatever it likes, and another PC can too.
 pub(super) async fn readings_within(
     most: usize,
     client: &Client,
-    api: &super::rust_panel::Api,
+    base: &str,
+    key: Option<&Secret>,
 ) -> Result<Vec<u8>, Miss> {
-    let address = format!("{}/api/sensors", api.base);
-    at_most(most, asked(client, address, api.key.as_ref())).await
+    at_most(most, asked(client, format!("{base}/api/sensors"), key)).await
 }
 
 /// Whether one of those that are asked first answers with readings now. One that has none doesn't take the place of another.

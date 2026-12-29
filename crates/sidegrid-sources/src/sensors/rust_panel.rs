@@ -1,6 +1,6 @@
 //! Rust Panel on another PC. It lets nobody read without a key, and gives one for a code that it shows there. The key goes only to the
 //! address it came from: never through a proxy or a redirect, and never to a page. On this PC it asks for none.
-use super::programs::{Client, Miss, Not, Refusal, patient, readings, there};
+use super::programs::{Client, Miss, Not, Refusal, patient, readings_within, there};
 use super::wire;
 use crate::connection::{Connection, Secret};
 use crate::reading::Stop;
@@ -58,6 +58,16 @@ pub async fn key_of(
     code: Option<&Secret>,
     kept: Option<&Secret>,
 ) -> Result<Option<Secret>, Refusal> {
+    key_within(wire::LARGEST, address, code, kept).await
+}
+
+/// The same, with no more read of its readings than this.
+pub(super) async fn key_within(
+    most: usize,
+    address: &str,
+    code: Option<&Secret>,
+    kept: Option<&Secret>,
+) -> Result<Option<Secret>, Refusal> {
     let wants = |say: &str| Refusal {
         say: say.into(),
         pairs: true,
@@ -65,7 +75,7 @@ pub async fn key_of(
     // A proxy can't say whether it wants a code.
     let client = patient()?.straight();
     let (base, place) = there(address)?;
-    let came = readings(&client, &base, kept).await;
+    let came = readings_within(most, &client, &base, kept).await;
     // Any page answers something. A code that was typed is only not needed where there are readings.
     let came = came.and_then(|body| match code {
         Some(_) => wire::parse(&body).map(|_| ()).map_err(|_| Miss::Nonsense),
