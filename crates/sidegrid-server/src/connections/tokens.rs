@@ -12,7 +12,7 @@ use crate::clock::millis;
 use crate::store::Refused;
 use serde_json::{Value, json};
 use sidegrid_sources::accounts::{self, ACCESS, NoToken, NotRenewed, REFRESH, Tokens, goes_to};
-use sidegrid_sources::{Connection, Secret};
+use sidegrid_sources::{Connection, Secret, wake};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -43,6 +43,10 @@ struct Failed {
     refresh: Secret,
     times: u32,
     again: Instant,
+    /// How often the PC had woken up by then: once more, and it is tried again at once.
+    wakes: u64,
+    /// The same of how often the connection was saved: what was wrong in it may be right now.
+    saves: u64,
     say: String,
 }
 
@@ -179,23 +183,26 @@ impl Signed {
     }
 
     /// Why the last refresh with this token didn't work, while it is too early for another one.
-    fn too_early(&self, id: &str, refresh: &Secret) -> Option<String> {
+    fn too_early(&self, own: &Connection, refresh: &Secret) -> Option<String> {
         let failed = lock(&self.failed);
-        let own = failed.get(id).filter(|f| f.refresh == *refresh)?;
-        (own.again > Instant::now()).then(|| own.say.clone())
+        let failed = failed.get(&own.id).filter(|f| f.refresh == *refresh)?;
+        let is_same = (failed.wakes, failed.saves) == (wake::count(), own.saves);
+        (is_same && failed.again > Instant::now()).then(|| failed.say.clone())
     }
 
-    fn note_failure(&self, id: &str, refresh: &Secret, say: &str) {
+    fn note_failure(&self, own: &Connection, refresh: &Secret, say: &str) {
         let mut failed = lock(&self.failed);
-        let before = failed.get(id).filter(|f| f.refresh == *refresh);
+        let before = failed.get(&own.id).filter(|f| f.refresh == *refresh);
         let times = before.map_or(0, |f| f.times.saturating_add(1));
-        let own = Failed {
+        let new = Failed {
             refresh: refresh.clone(),
             times,
             again: Instant::now() + wait_after(times),
+            wakes: wake::count(),
+            saves: own.saves,
             say: say.to_string(),
         };
-        failed.insert(id.to_string(), own);
+        failed.insert(own.id.clone(), new);
     }
 
     fn turn(&self, id: &str) -> Arc<tokio::sync::Mutex<()>> {
@@ -282,12 +289,12 @@ impl Saved {
         let own = self.of(source).into_iter().find(|c| c.id == id);
         let own: Connection = own.ok_or(NoToken::SignedOut)?;
         let old = self.signed.of(id).ok_or(NoToken::SignedOut)?;
-        let asked = match self.signed.too_early(id, &old.refresh) {
+        let asked = match self.signed.too_early(&own, &old.refresh) {
             Some(say) => Err(NotRenewed::Later(say)),
             None => {
                 let asked = accounts::renew(source, &own, &old.refresh).await;
                 if let Err(NotRenewed::Later(say)) = &asked {
-                    self.signed.note_failure(id, &old.refresh, say);
+                    self.signed.note_failure(&own, &old.refresh, say);
                 }
                 asked
             }

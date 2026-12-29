@@ -9,6 +9,7 @@ use crate::connection::Connection;
 use crate::host::{Context, Run, Source};
 use crate::reading::{Reading, State, Stop};
 use crate::twitch::{tell, until_shown};
+use crate::wake::Wakes;
 use api::Live;
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
@@ -151,6 +152,7 @@ async fn run(context: &Context, stage: &Stage, saved: Option<&Connection>) {
         return std::future::pending().await;
     };
     let mut over = Vec::new();
+    let mut wakes = Wakes::default();
     loop {
         until_shown(context, &saved.id, &["youtube.*", "chat.*", "chat"]).await;
         let wait = match look(context, stage, saved, &mut over).await {
@@ -178,7 +180,7 @@ async fn run(context: &Context, stage: &Stage, saved: Option<&Connection>) {
                 FIND
             }
         };
-        tokio::time::sleep(wait).await;
+        wakes.rest(wait).await;
     }
 }
 

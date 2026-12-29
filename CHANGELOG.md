@@ -15,6 +15,14 @@
 - Packages can read a NAS, switch, router or UPS on your network over SNMP. Sidegrid asks for the user and passwords itself, keeps them encrypted, and only ever reads. You see what is read before you install the package. See Help › What you can connect. After you add such a device, an older Sidegrid can't read your connections any more. To go back to one, put back a backup from before.
 - Plugin authors can write `"speaks": "snmp"` on a connection and ask for `oids` or a `table`, with `"as": "rate"` for counters. Such a package has to say in `needs` which Sidegrid it needs.
 - **Keep device awake** is now also meant for tablets that open an `http://` address, in Chrome, Edge or Firefox. If yours still goes dark, set its screen timeout. An iPhone or iPad needs an `https://` address, and the display says so.
+- After sleep your data is back sooner: Sidegrid tries again at once what failed while the PC slept, and opens live connections again instead of waiting for the old ones.
+- **Now playing** finds your player again when Windows stopped telling of it. Before, only a restart of Sidegrid helped.
+- **Now playing** shows artist and album of Apple Music apart. The album stood behind the artist.
+- Settings › Start says when Windows itself keeps Sidegrid from starting, with a button that opens Windows' **Startup apps**.
+- Video clips of packages also play on iPad and iPhone.
+- You stay signed in to Google and Twitch unless they end the sign-in itself. Before, a wrong client secret signed you out too. Now the connection says what is wrong, and goes on once it is put right.
+- The **Games** widget no longer lists tools of Steam such as Proton, Steam Linux Runtime and Source SDK.
+- Calendar: an appointment in the hour that comes twice when the clocks go back is no longer an hour late, and a whole day that ends on its own date is shown.
 
 ## 2026.1229.1-beta.1, 29 December 2026
 

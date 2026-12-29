@@ -5,9 +5,10 @@ use crate::connection::Connection;
 use crate::host::{Context, Run, Source};
 use crate::reading::{Asked, Command, NOT_RUNNING, State, Stop, Went};
 use crate::ticker::every;
+use crate::wake::Wakes;
 use std::collections::{BTreeMap, HashMap};
 use std::time::Duration;
-use tokio::time::{Instant, sleep, sleep_until};
+use tokio::time::{Instant, sleep_until};
 
 mod lights;
 mod link;
@@ -102,6 +103,7 @@ async fn keep(ctx: &Context, saved: Option<&Connection>, memory: &mut Memory) {
         return refuse(ctx, say, std::future::pending()).await;
     };
     let mut wait = AGAIN[0];
+    let mut wakes = Wakes::default();
     loop {
         let opened = refuse(
             ctx,
@@ -128,8 +130,12 @@ async fn keep(ctx: &Context, saved: Option<&Connection>, memory: &mut Memory) {
         if matches!(why, Fail::Strange | Fail::TooOld) {
             wait = AGAIN[1];
         }
-        refuse(ctx, why.say(), sleep(wait)).await;
-        wait = (wait * 2).min(AGAIN[1]);
+        let woke = refuse(ctx, why.say(), wakes.rest(wait)).await;
+        wait = if woke {
+            AGAIN[0]
+        } else {
+            (wait * 2).min(AGAIN[1])
+        };
     }
 }
 
