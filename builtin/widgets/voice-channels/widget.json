@@ -1,0 +1,326 @@
+{
+  "format": 1,
+  "title": "Voice channels",
+  "about": "The Discord channels you choose, with who is in them, and buttons to join.",
+  "icon": "volume",
+  "size": {
+    "min": {
+      "width": 200,
+      "height": 90
+    },
+    "usual": {
+      "width": 360,
+      "height": 320
+    }
+  },
+  "needs": {
+    "value": "discord.in-call",
+    "is": [
+      true,
+      false
+    ]
+  },
+  "idle": "Discord isn't connected",
+  "hint": "Add Discord in Data sources, and start it on this PC",
+  "alarms": false,
+  "settings": [
+    {
+      "type": "choice",
+      "id": "channels",
+      "title": "Channels",
+      "hint": "From all your servers. The list takes a few seconds, and Discord has to run.",
+      "from": "discord.channels",
+      "many": true,
+      "default": []
+    },
+    {
+      "type": "switch",
+      "id": "people",
+      "title": "People",
+      "default": true
+    },
+    {
+      "type": "switch",
+      "id": "join",
+      "title": "Buttons to join",
+      "hint": "They take two taps, because others can hear you then.",
+      "default": true
+    }
+  ],
+  "pick": [
+    {
+      "below": {
+        "height": 150
+      },
+      "use": "small"
+    },
+    {
+      "below": {
+        "width": 260
+      },
+      "use": "small"
+    }
+  ],
+  "view": {
+    "col": [
+      {
+        "heading": "Voice channels",
+        "icon": "volume",
+        "id": "heading",
+        "optional": "Heading",
+        "drop": 4
+      },
+      {
+        "col": [
+          {
+            "text": "Names hidden for recordings and streams",
+            "align": "center",
+            "lines": 3
+          }
+        ],
+        "grow": 1,
+        "justify": "center",
+        "if": "discord.hidden"
+      },
+      {
+        "repeat": "set.channels",
+        "gap": 12,
+        "grow": 1,
+        "empty": "Choose channels in Edit",
+        "if": "!discord.hidden",
+        "as": {
+          "row": [
+            {
+              "col": [
+                {
+                  "row": [
+                    {
+                      "text": "{discord.room.{item}.name}",
+                      "grow": 1,
+                      "if": "discord.room.{item}.name"
+                    },
+                    {
+                      "text": "Channel unavailable",
+                      "style": "label",
+                      "grow": 1,
+                      "if": {
+                        "value": "discord.room.{item}.name",
+                        "missing": true
+                      }
+                    },
+                    {
+                      "number": "discord.room.{item}.count",
+                      "size": "S",
+                      "if": {
+                        "value": "discord.room.{item}.count",
+                        "above": 0
+                      }
+                    }
+                  ],
+                  "gap": 6,
+                  "align": "center"
+                },
+                {
+                  "text": "{discord.room.{item}.server}",
+                  "style": "label",
+                  "size": "XS",
+                  "if": "discord.room.{item}.server",
+                  "drop": 3
+                },
+                {
+                  "repeat": "discord.room.{item}.people",
+                  "gap": 8,
+                  "across": "auto",
+                  "wide": 96,
+                  "limit": 6,
+                  "if": {
+                    "all": [
+                      "set.people",
+                      {
+                        "value": "discord.room.{item}.count",
+                        "above": 0
+                      }
+                    ]
+                  },
+                  "drop": 2,
+                  "as": {
+                    "row": [
+                      {
+                        "lamp": "item.muted",
+                        "letters": "{item.name}",
+                        "state": {
+                          "off": "item.id"
+                        }
+                      },
+                      {
+                        "text": "{item.name}",
+                        "style": "label",
+                        "grow": 1
+                      },
+                      {
+                        "symbol": "mute",
+                        "state": "danger",
+                        "size": "XS",
+                        "if": "item.muted",
+                        "drop": 1
+                      }
+                    ],
+                    "gap": 6,
+                    "align": "center"
+                  }
+                }
+              ],
+              "gap": 4,
+              "grow": 1
+            },
+            {
+              "button": "Join",
+              "tap": {
+                "do": "discord.join",
+                "with": {
+                  "channel": "{item}"
+                }
+              },
+              "if": {
+                "all": [
+                  "set.join",
+                  "discord.room.{item}.name",
+                  {
+                    "value": "discord.in-call",
+                    "is": false
+                  }
+                ]
+              }
+            },
+            {
+              "button": "Switch",
+              "tap": {
+                "do": "discord.move",
+                "with": {
+                  "channel": "{item}"
+                }
+              },
+              "if": {
+                "all": [
+                  "set.join",
+                  "discord.room.{item}.name",
+                  "discord.in-call",
+                  {
+                    "value": "discord.room.{item}.here",
+                    "is": false
+                  }
+                ]
+              }
+            },
+            {
+              "text": "You're here",
+              "style": "label",
+              "if": "discord.room.{item}.here"
+            }
+          ],
+          "gap": 10,
+          "align": "center"
+        }
+      }
+    ],
+    "gap": 8
+  },
+  "layouts": {
+    "small": {
+      "col": [
+        {
+          "col": [
+            {
+              "text": "Names hidden for recordings and streams",
+              "align": "center",
+              "lines": 3
+            }
+          ],
+          "grow": 1,
+          "justify": "center",
+          "if": "discord.hidden"
+        },
+        {
+          "repeat": "set.channels",
+          "gap": 8,
+          "grow": 1,
+          "empty": "Choose channels in Edit",
+          "if": "!discord.hidden",
+          "as": {
+            "row": [
+              {
+                "text": "{discord.room.{item}.name}",
+                "grow": 1,
+                "if": "discord.room.{item}.name"
+              },
+              {
+                "text": "Channel unavailable",
+                "style": "label",
+                "grow": 1,
+                "if": {
+                  "value": "discord.room.{item}.name",
+                  "missing": true
+                }
+              },
+              {
+                "number": "discord.room.{item}.count",
+                "size": "S",
+                "if": {
+                  "value": "discord.room.{item}.count",
+                  "above": 0
+                }
+              },
+              {
+                "button": "Join",
+                "tap": {
+                  "do": "discord.join",
+                  "with": {
+                    "channel": "{item}"
+                  }
+                },
+                "if": {
+                  "all": [
+                    "set.join",
+                    "discord.room.{item}.name",
+                    {
+                      "value": "discord.in-call",
+                      "is": false
+                    }
+                  ]
+                }
+              },
+              {
+                "button": "Switch",
+                "tap": {
+                  "do": "discord.move",
+                  "with": {
+                    "channel": "{item}"
+                  }
+                },
+                "if": {
+                  "all": [
+                    "set.join",
+                    "discord.room.{item}.name",
+                    "discord.in-call",
+                    {
+                      "value": "discord.room.{item}.here",
+                      "is": false
+                    }
+                  ]
+                }
+              },
+              {
+                "text": "You're here",
+                "style": "label",
+                "if": "discord.room.{item}.here",
+                "drop": 1
+              }
+            ],
+            "gap": 8,
+            "align": "center"
+          }
+        }
+      ]
+    }
+  }
+}

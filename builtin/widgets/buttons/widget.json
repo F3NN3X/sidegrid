@@ -55,6 +55,14 @@
           "hint": "Highlights this button for the selected scene. Set On tap to switch scenes too.",
           "from": "obs.scenes",
           "default": ""
+        },
+        {
+          "type": "value",
+          "id": "lit",
+          "title": "Lit while this is on",
+          "hint": "Any value that is on or off, such as Muted in Discord. Set On tap too.",
+          "only": ["bool"],
+          "default": ""
         }
       ],
       "default": [
@@ -84,6 +92,17 @@
           { "title": "Stream", "icon": "video", "obs": "stream", "do": { "do": "obs.stream" } },
           { "title": "Mic", "icon": "mic", "obs": "mic", "do": { "do": "obs.mic" } },
           { "title": "Save replay", "icon": "refresh", "obs": "replay", "do": { "do": "obs.replay" } }
+        ]
+      }
+    },
+    {
+      "id": "discord",
+      "title": "Discord call",
+      "settings": {
+        "buttons": [
+          { "title": "Mute", "icon": "mic", "lit": "discord.muted", "do": { "do": "discord.mute" } },
+          { "title": "Deafen", "icon": "headphones", "lit": "discord.deafened", "do": { "do": "discord.deafen" } },
+          { "title": "Leave", "icon": "close", "do": { "do": "discord.leave" } }
         ]
       }
     }
@@ -233,7 +252,8 @@
                 { "all": [{ "value": "item.obs", "is": "stream" }, "obs.streaming"] },
                 { "all": [{ "value": "item.obs", "is": "record" }, "obs.recording"] },
                 { "all": [{ "value": "item.obs", "is": "mic" }, "obs.muted"] },
-                { "all": ["item.muted", "audio.channels.{item.muted}.muted"] }
+                { "all": ["item.muted", "audio.channels.{item.muted}.muted"] },
+                { "all": ["item.lit", "{item.lit}"] }
               ]
             }
           },
@@ -383,7 +403,8 @@
                 { "all": [{ "value": "item.obs", "is": "stream" }, "obs.streaming"] },
                 { "all": [{ "value": "item.obs", "is": "record" }, "obs.recording"] },
                 { "all": [{ "value": "item.obs", "is": "mic" }, "obs.muted"] },
-                { "all": ["item.muted", "audio.channels.{item.muted}.muted"] }
+                { "all": ["item.muted", "audio.channels.{item.muted}.muted"] },
+                { "all": ["item.lit", "{item.lit}"] }
               ]
             }
           },

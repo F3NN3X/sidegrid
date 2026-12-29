@@ -315,7 +315,9 @@ fn what_a_widget_lets_somebody_choose_is_looked_at_as_what_it_is() {
             { "type": "action", "id": "i", "title": "I", "default": { "do": "openrgb.color", "with": { "color": "#ff8800" } } },
             { "type": "action", "id": "j", "title": "J", "default": { "do": "openrgb.color", "with": { "color": "Attic lamp" } } },
             { "type": "action", "id": "k", "title": "K", "default": { "do": "openrgb.color", "with": { "color": "#ff8800", "device": "1f2e3d" } } },
-            { "type": "values", "id": "h", "title": "H", "default": ["cpu.load", "batteries.my-phone.level", "drives.c.free"] }
+            { "type": "values", "id": "h", "title": "H", "default": ["cpu.load", "batteries.my-phone.level", "discord.room.410020030040050060.name", "drives.c.free"] },
+            { "type": "action", "id": "l", "title": "L", "default": { "do": "discord.join", "with": { "channel": "410020030040050060" } } },
+            { "type": "choice", "id": "m", "title": "M", "from": "discord.channels", "many": true, "default": ["410020030040050060"] }
         ],
         "presets": [{ "id": "p", "title": "Oslo", "settings": { "a": "Oslo", "c": "oslo", "d": "Scene seven", "h": ["cpu.load"] } }],
         "view": { "col": [
@@ -328,7 +330,13 @@ fn what_a_widget_lets_somebody_choose_is_looked_at_as_what_it_is() {
     let mut cleaner = Cleaner::new(&own, &known, &parts);
     cleaner.clean("Widget", &mut doc);
     let text = doc.to_string().to_lowercase();
-    for word in ["oslo", "attic", "scene seven", "tower-pc"] {
+    for word in [
+        "oslo",
+        "attic",
+        "scene seven",
+        "tower-pc",
+        "410020030040050060",
+    ] {
         assert!(!text.contains(word), "{word}: {doc}");
     }
     assert_eq!(doc["settings"][1]["default"], "weather.temp");

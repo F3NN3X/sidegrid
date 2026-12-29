@@ -118,6 +118,7 @@ Something a plugin or Sidegrid can do.
 | `about` | text | A sentence more. | no |
 | `with` | object of [CommandParameter](plugin.md#commandparameter), by name | What it needs to know. | no |
 | `confirm` | `hold` or `twice` | Has to be held, or touched twice. A widget can't leave that out. | no |
+| `ask` | text | With confirm twice: what is said after the first touch, instead of Tap again to confirm. | no |
 
 ## Places
 
@@ -314,7 +315,7 @@ Virtual Stream Deck keys you can use on a Sidegrid screen.
 
 ### Discord
 
-Who is in your call and who talks, with mute, deafen and leave.
+Who is in your call and who talks, with mute, deafen and leave, and the voice channels you choose.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
@@ -326,12 +327,20 @@ Who is in your call and who talks, with mute, deafen and leave.
 | `discord.count` | People in the Discord call | number |
 | `discord.hidden` | Discord names are hidden | bool |
 | `discord.people` | People in the Discord call | list of items with id, name, talks, muted, deafened, me |
+| `discord.channels` | Discord voice channels | list of items with id, name |
+| `discord.room.*.name` | Name of a Discord channel | text |
+| `discord.room.*.server` | Server of a Discord channel | text |
+| `discord.room.*.count` | People in a Discord channel | number |
+| `discord.room.*.here` | You are in this Discord channel | bool |
+| `discord.room.*.people` | Who is in a Discord channel | list of items with id, name, muted, deafened, me |
 
 | Command | What it does | Needs |
 | --- | --- | --- |
 | `discord.mute` | Mute or unmute yourself in Discord | on (bool) |
 | `discord.deafen` | Deafen or undeafen yourself in Discord | on (bool) |
 | `discord.leave` | Leave the Discord call | nothing |
+| `discord.join` | Join a Discord voice channel | channel (text) |
+| `discord.move` | Go to another Discord voice channel | channel (text) |
 
 ### Game
 

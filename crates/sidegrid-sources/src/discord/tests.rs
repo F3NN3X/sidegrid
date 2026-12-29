@@ -201,6 +201,47 @@ async fn a_sign_in_goes_first_and_a_wrong_client_stops_it() {
 }
 
 #[tokio::test]
+async fn only_the_chosen_channels_are_read_and_joining_leaves_no_call_by_itself() {
+    let desk = Desk::open(world());
+    desk.recorder
+        .want_only(&["discord.count", "discord.room.20.people"]);
+    desk.says("room.20.count", 1.into()).await;
+    desk.says("room.20.name", "Channel 20".into()).await;
+    desk.says("room.20.here", false.into()).await;
+    let asked = |what: &str| {
+        let world = desk.discord.world();
+        world.asked.iter().any(|one| one.trim() == what)
+    };
+    assert!(!asked("GET_GUILDS"), "nobody chooses a channel");
+
+    let to = json!({ "channel": "20" });
+    let went = desk.ask("join", to.clone()).await;
+    assert_eq!(went, Err(IN_A_CALL.into()));
+    desk.says("room.20.here", false.into()).await;
+    assert_eq!(desk.ask("move", to.clone()).await, Ok(()));
+    desk.says("room.20.here", true.into()).await;
+    desk.says("room.20.count", 2.into()).await;
+    assert_eq!(desk.ask("leave", json!({})).await, Ok(()));
+    desk.says("room.20.count", 1.into()).await;
+    assert_eq!(desk.ask("join", to).await, Ok(()));
+    desk.says("count", 2.into()).await;
+
+    // Nothing of it goes out while something is recorded, and all of it goes with the last who wants it.
+    desk.recorder
+        .want_only(&["discord.channels", "discord.room.10.people"]);
+    let all = json!([{ "id": "10", "name": format!("{SERVER}: Channel 10") },
+        { "id": "20", "name": format!("{SERVER}: Channel 20") }]);
+    desk.says("channels", all).await;
+    desk.says("room.10.name", "Channel 10".into()).await;
+    desk.says("room.20.name", Value::Null).await;
+    desk.is_on.send_replace(true);
+    desk.says("channels", Value::Null).await;
+    desk.says("room.10.name", Value::Null).await;
+    desk.says("room.10.people", Value::Null).await;
+    desk.says("room.10.count", 1.into()).await;
+}
+
+#[tokio::test]
 async fn names_are_hidden_at_once_also_while_discord_is_asked_something() {
     let desk = Desk::open(world());
     desk.says("count", 2.into()).await;

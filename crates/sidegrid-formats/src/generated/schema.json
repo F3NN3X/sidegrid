@@ -2379,6 +2379,13 @@
             "twice"
           ],
           "description": "Has to be held, or touched twice. A widget can't leave that out."
+        },
+        "ask": {
+          "type": "string",
+          "description": "With confirm twice: what is said after the first touch, instead of Tap again to confirm.",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "\\S"
         }
       },
       "required": [
@@ -17935,6 +17942,10 @@
                   "twice"
                 ],
                 "description": "It has to be held, or touched twice. The server refuses it otherwise."
+              },
+              "ask": {
+                "type": "string",
+                "description": "What is said after the first of two touches, instead of Tap again to confirm."
               },
               "with": {
                 "type": "object",

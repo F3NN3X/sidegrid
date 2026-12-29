@@ -4371,6 +4371,10 @@ export interface Command1 {
    * Has to be held, or touched twice. A widget can't leave that out.
    */
   confirm?: "hold" | "twice";
+  /**
+   * With confirm twice: what is said after the first touch, instead of Tap again to confirm.
+   */
+  ask?: string;
 }
 export interface Parameter {
   /**
@@ -12634,6 +12638,10 @@ export interface WireCommand {
    * It has to be held, or touched twice. The server refuses it otherwise.
    */
   confirm?: "hold" | "twice";
+  /**
+   * What is said after the first of two touches, instead of Tap again to confirm.
+   */
+  ask?: string;
   /**
    * What it needs to know, and of which type.
    */

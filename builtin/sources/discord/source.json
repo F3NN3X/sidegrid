@@ -1,10 +1,10 @@
 {
   "format": 1,
   "title": "Discord",
-  "about": "Who is in your call and who talks, with mute, deafen and leave.",
+  "about": "Who is in your call and who talks, with mute, deafen and leave, and the voice channels you choose.",
   "connection": {
     "title": "Discord",
-    "about": "See who is in your call and who talks, and mute yourself. Discord wants each person to make a small \"app\" of their own for this. It's free, takes about five minutes, and you do it once. Only for Discord on this PC.",
+    "about": "See who is in your call and who talks, mute yourself, and join a channel. Discord wants each person to make a small \"app\" of their own for this. It's free, takes about five minutes, and you do it once. Only for Discord on this PC.",
     "signIn": "program",
     "one": true,
     "fields": [
@@ -54,6 +54,30 @@
         "deafened": { "type": "bool", "label": "Deafened" },
         "me": { "type": "bool", "label": "You" }
       }
+    },
+    "discord.channels": {
+      "label": "Discord voice channels",
+      "type": "list",
+      "key": "id",
+      "private": true,
+      "fields": { "id": { "type": "id" }, "name": { "type": "text", "label": "Server and channel" } }
+    },
+    "discord.room.*.name": { "label": "Name of a Discord channel", "type": "text", "private": true },
+    "discord.room.*.server": { "label": "Server of a Discord channel", "type": "text", "private": true },
+    "discord.room.*.count": { "label": "People in a Discord channel", "min": 0, "max": "auto", "format": "int", "private": true },
+    "discord.room.*.here": { "label": "You are in this Discord channel", "type": "bool", "private": true },
+    "discord.room.*.people": {
+      "label": "Who is in a Discord channel",
+      "type": "list",
+      "key": "id",
+      "private": true,
+      "fields": {
+        "id": { "type": "id" },
+        "name": { "type": "text", "label": "Name" },
+        "muted": { "type": "bool", "label": "Muted" },
+        "deafened": { "type": "bool", "label": "Deafened" },
+        "me": { "type": "bool", "label": "You" }
+      }
     }
   },
   "commands": {
@@ -66,6 +90,20 @@
       "about": "Deafened, you hear nobody and nobody hears you.",
       "with": { "on": { "type": "bool", "about": "On deafens you, off undeafens you." } }
     },
-    "discord.leave": { "title": "Leave the Discord call" }
+    "discord.leave": { "title": "Leave the Discord call" },
+    "discord.join": {
+      "title": "Join a Discord voice channel",
+      "about": "Only when you aren't in a call. Others can hear you then.",
+      "with": { "channel": { "type": "text", "required": true, "about": "The ID of the channel." } },
+      "confirm": "twice",
+      "ask": "Tap again to join"
+    },
+    "discord.move": {
+      "title": "Go to another Discord voice channel",
+      "about": "Leaves the call you are in. Others can hear you then.",
+      "with": { "channel": { "type": "text", "required": true, "about": "The ID of the channel." } },
+      "confirm": "twice",
+      "ask": "Leave this call and join?"
+    }
   }
 }

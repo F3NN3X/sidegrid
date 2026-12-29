@@ -547,6 +547,13 @@ impl Check<'_> {
             let inner = &raw[from + 1..to - 1];
             known &= self.name(inner, at).is_some();
             let set = inner.strip_prefix("set.");
+            // The words that were picked in a setting, once the card is known: then only what is of those is read.
+            let picked = self.picked_items();
+            if inner == "item" && !picked.is_empty() {
+                let words = picked.iter().map(|word| super::safe(word));
+                ways.push(Some(words.collect()));
+                continue;
+            }
             ways.push(set.and_then(|id| self.filled_in(id)).or_else(|| {
                 set.and_then(|id| self.settings.get(id))
                     .and_then(|(_, options, _)| options.clone())

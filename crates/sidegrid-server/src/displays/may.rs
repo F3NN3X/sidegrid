@@ -291,6 +291,24 @@ mod tests {
     }
 
     #[test]
+    fn a_display_reads_and_joins_only_the_channels_that_were_chosen() {
+        let doc = json!({ "theme": "sidegrid/classic", "pages": [{ "id": "one", "cards": [
+            { "id": "a", "widget": "sidegrid/voice-channels", "at": [0, 0, 1, 1], "settings": { "channels": ["10", "20"] } }
+        ] }] });
+        let shown = sidegrid_formats::screen::shown(Path::new("no such folder"), doc);
+        let may = May::of(&shown, &Map::new());
+        let joins = |command: &str, channel: &str| {
+            let with = json!({ "channel": channel });
+            let with = with.as_object().expect("an object");
+            may.command(command, with, Some("a"), |_| true)
+        };
+        assert!(joins("discord.join", "10") && joins("discord.move", "20"));
+        assert!(!joins("discord.join", "30") && !joins("discord.move", "30"));
+        assert!(may.value("discord.room.10.people") && may.value("discord.room.20.name"));
+        assert!(!may.value("discord.room.30.people") && !may.value("discord.channels"));
+    }
+
+    #[test]
     fn a_screen_with_nothing_private_shows_only_what_it_names() {
         let may = may("cpu.load");
         let ask = |name: &str| may.ask(&Pattern::read(name).expect("a name"));
