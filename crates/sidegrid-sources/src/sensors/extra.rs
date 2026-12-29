@@ -2,7 +2,8 @@
 //! somebody asks for a value of it. When it is the main one its answer is taken from there, and it isn't asked twice.
 use super::generic::{self, Front};
 use super::programs::{
-    Client, Miss, Not, chosen, client, empty, is_same, real, title_of, usual_first,
+    Client, Miss, Not, TOO_LARGE, chosen, client, empty, is_same, large, real, title_of,
+    usual_first,
 };
 use super::reader::{Body, Found, note, parse};
 use super::rust_panel::Api;
@@ -281,6 +282,7 @@ impl Extra {
         }
         pictures::leave_all(context, self.who);
         *kept = Kept {
+            pictures: kept.pictures.rested(),
             kinds: std::mem::take(&mut kept.kinds),
             ..Kept::default()
         };
@@ -314,6 +316,9 @@ impl Extra {
             }
             Now::Not(why) => {
                 kept.names.clear();
+                if why.code == TOO_LARGE {
+                    context.log_once(TOO_LARGE, &why.say);
+                }
                 why.into_state()
             }
         };
@@ -346,6 +351,14 @@ impl Extra {
         let body = match &mut kept.found {
             Some(found) => match found.next(client).await {
                 Ok(body) => body,
+                Err(Miss::Large) => {
+                    // It is there. Whoever looks for it anew says that of its connection too.
+                    kept.found = None;
+                    return Now::Not(match self.who {
+                        Front::InfoPanel => large("InfoPanel 2", wire::LARGEST),
+                        _ => large(RUST_PANEL, wire::LARGEST),
+                    });
+                }
                 Err(_) => return Now::Silent,
             },
             None => match self.open(context, client).await {
@@ -420,6 +433,7 @@ impl Extra {
             .is_some_and(|last| Arc::ptr_eq(last, answer));
         if !is_same {
             let every = generic::all(self.who, &answer.sensors, &mut kept.kinds);
+            generic::forget(&mut kept.kinds, &every.described, 2 * wire::MOST);
             if kept.described != every.described {
                 context.describe(every.described.clone());
                 kept.described.clone_from(&every.described);
@@ -439,6 +453,7 @@ impl Extra {
             context.fresh();
         } else {
             if let Some(api) = api {
+                kept.pictures.stay = Some(self.idle);
                 kept.pictures.put(
                     self.who,
                     &answer.sensors,
