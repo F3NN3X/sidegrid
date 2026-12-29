@@ -1,8 +1,6 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { madeUpPc } from "./made-up.mjs";
-import { giveToken } from "./server.mjs";
+import { giveToken, savedDoc } from "./server.mjs";
 
 let pc;
 test.beforeAll(async () => {
@@ -27,7 +25,7 @@ const screen = {
     },
   ],
 };
-const kept = (file) => JSON.parse(readFileSync(join(pc.server.folder, file), "utf8"));
+const kept = (file) => savedDoc(pc.server.folder, file);
 const allowed = () => kept("state/settings.json").safety?.sites;
 const isKept = () => kept("mine/screens/desk/screen.json").pages[0].cards[0].settings.keep;
 const token = () => kept("state/run.json").token;
