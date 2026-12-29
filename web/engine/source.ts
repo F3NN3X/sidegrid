@@ -1,5 +1,6 @@
 // What a stage is given to draw. The engine asks for nothing itself and knows no address: a display hands it the live ones, a preview
 // samples.
+import type { ComponentType } from "react";
 import type {
   WireAnswerAgent,
   WireDo,
@@ -11,6 +12,7 @@ import type {
   WireUnits,
   WireValue,
 } from "../formats/types";
+import type { Scope } from "./scope";
 
 /** The values, as a live connection has them (see values/live.ts). */
 export interface Values {
@@ -90,6 +92,8 @@ export interface Sites {
 export interface Search {
   /** The device brings a keyboard, or can have one. In a window of the app nobody can type. */
   hasKeyboard: boolean;
+  /** What draws it (over/search.tsx). It is loaded for the first touch, and fails when it can't be. */
+  panel(): Promise<ComponentType<{ searches: Search; scope: Scope }>>;
   /** What is found, or why nothing came. It is for this display alone. */
   find(card: string, words: string, stop: AbortSignal): Promise<{ found?: WireFound["found"]; why?: string }>;
   /** Plays one that was found, by its uri. */

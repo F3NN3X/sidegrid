@@ -15,6 +15,8 @@ interface Given {
   typed: (text: string) => void;
   /** Takes the last one away. */
   back: () => void;
+  /** They step aside, and come back as they were. */
+  isAway?: boolean;
   /** What ends the typing, in the last line. */
   children: ReactNode;
 }
@@ -57,7 +59,7 @@ const Erase = () => (
 
 type Shown = "own" | "latin" | "signs" | number;
 
-function Keys({ letters, scope, typed, back, children }: Omit<Given, "language"> & { letters: Letters }) {
+function Keys({ letters, scope, typed, back, isAway, children }: Omit<Given, "language"> & { letters: Letters }) {
   const [shown, setShown] = useState<Shown>("own");
   /** The letters to come back to from digits and accents. */
   const [home, setHome] = useState<"own" | "latin">("own");
@@ -74,7 +76,7 @@ function Keys({ letters, scope, typed, back, children }: Omit<Given, "language">
     setShown(to);
   };
   return (
-    <fieldset className="typing" aria-label="Keyboard" dir="ltr">
+    <fieldset className="typing" aria-label="Keyboard" dir="ltr" hidden={isAway}>
       {lines.map((line, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: a line is its place.
         <div className="line" key={i}>
@@ -124,13 +126,14 @@ export function Keyboard({ language, ...given }: Given) {
   const { fingers } = given.scope;
   if (letters) return <Keys key={String(isLatin)} letters={letters} {...given} />;
   return (
-    <div className="typing" data-none="">
+    <div className="typing" data-none="" hidden={given.isAway}>
       <p>
         These keys have no letters for {nameOf(language)} yet. A phone or tablet as a display has its own keyboard, or
         search in the program itself.
       </p>
       <div className="line">
         <Key says="Use Latin letters" fingers={fingers} run={() => setLatin(true)} />
+        {given.children}
       </div>
     </div>
   );

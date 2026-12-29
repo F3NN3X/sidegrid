@@ -3,7 +3,7 @@ import type { Action, Actions } from "../../formats/types";
 import type { To } from "../over/wide";
 import { own } from "../own";
 import type { Scope } from "../scope";
-import type { Went } from "../source";
+import type { Search, Went } from "../source";
 import { pieces } from "../values/names";
 import { isPersonal } from "../values/personal";
 import type { Deed } from "./key";
@@ -150,6 +150,20 @@ interface Way {
   to?: To;
 }
 
+/** Opens the search. It is loaded for the first touch, as most displays never have one. */
+async function search(searches: Search, scope: Scope): Promise<Went> {
+  const { opened } = scope;
+  const { closed } = opened;
+  try {
+    const View = await searches.panel();
+    if (opened.closed === closed) opened.show({ searches, scope, View });
+    return DONE;
+  } catch {
+    // Such as after an update, when the server has other files by now.
+    return not("Search didn't load. Reload this display.");
+  }
+}
+
 async function step(
   action: Action,
   scope: Scope,
@@ -180,8 +194,7 @@ async function step(
   }
   if ("do" in action && scope.command(action.do) === SEARCH) {
     if (!source.search) return not("Search works on a display.");
-    scope.opened.show({ searches: source.search, scope });
-    return DONE;
+    return search(source.search, scope);
   }
   if ("do" in action) return send(action.do, action.with, scope, { isSure });
   const to = fill("page" in action ? action.page : action.screen, scope);

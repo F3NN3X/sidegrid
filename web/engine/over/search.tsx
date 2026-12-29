@@ -91,6 +91,13 @@ const Found = memo(function Found({ row, scope, searches }: { row: Row; scope: S
 /** What came of the last search. Undefined: nobody searched yet. */
 type Came = { isOn: true } | { why: string } | { rows: Row[] };
 
+const saidOf = (came: Came) => {
+  if ("isOn" in came) return "Searching…";
+  if ("why" in came) return came.why;
+  const { length } = came.rows;
+  return length === 0 ? "Nothing found." : `${length} ${length === 1 ? "result" : "results"}`;
+};
+
 function Results({ came, scope, searches }: { came: Came; scope: Scope; searches: Searches }) {
   const open = useCallback(
     (): Deed => ({ isSent: true, run: () => send("this.open", { from: "all" }, scope) }),
@@ -102,14 +109,12 @@ function Results({ came, scope, searches }: { came: Came; scope: Scope; searches
     if (list.current) list.current.scrollTop = 0;
   }, [came]);
   const rows = "rows" in came ? came.rows : [];
-  const says =
-    "isOn" in came ? "Searching…" : "why" in came ? came.why : rows.length === 0 ? "Nothing found." : undefined;
   return (
     <div className="search-results">
       <div className="search-list" ref={list}>
-        {says && (
-          <p role="status" data-part="label">
-            {says}
+        {rows.length === 0 && (
+          <p data-part="label" aria-hidden="true">
+            {saidOf(came)}
           </p>
         )}
         {KINDS.map((kind) => {
@@ -222,15 +227,15 @@ export function SearchPanel({ scope, searches }: { scope: Scope; searches: Searc
   };
   const isBeside = room.width >= BESIDE;
   const hasBoth = isBeside || room.height >= OVER;
-  const areKeysThere = hasKeys && (isTyping || hasBoth || !came);
+  const areKeysThere = isTyping || hasBoth || !came;
   const isFoundThere = came !== undefined && (!hasKeys || !isTyping || hasBoth);
 
   const typed = hasKeys ? (
-    <Press scope={scope} does={type} says={`Search for: ${words}`}>
+    <Press scope={scope} does={type} says={words ? `Change search: ${words}` : "Type a search"}>
       <span
         className="search-words"
         data-part={words ? "text" : "label"}
-        data-caret={isTyping ? "" : undefined}
+        data-caret={isTyping ? (words ? "end" : "start") : undefined}
         ref={line}
       >
         {words || "Search in Spotify"}
@@ -283,10 +288,15 @@ export function SearchPanel({ scope, searches }: { scope: Scope; searches: Searc
     <Panel name="Search in Spotify" title={title} close={opened.hide} scope={scope} isLarge>
       <div className="search" data-beside={isBeside ? "" : undefined} ref={body}>
         {isFoundThere && <Results came={came} scope={scope} searches={searches} />}
-        {areKeysThere && (
+        {/* There from the start, so that a screen reader hears what comes into it. */}
+        <p className="search-said" role="status">
+          {came && saidOf(came)}
+        </p>
+        {hasKeys && (
           <Keyboard
             language={searches.hasKeyboard ? navigator.language : (units.language ?? "en")}
             scope={scope}
+            isAway={!areKeysThere}
             typed={(text) => put((words) => (words === "" && text === " " ? "" : words + text))}
             back={() => put((words) => [...words].slice(0, -1).join(""))}
           >

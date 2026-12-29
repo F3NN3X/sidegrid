@@ -5,10 +5,13 @@
   flex-direction: column;
   flex: 1 1 0;
   min-height: 168px;
-  max-height: 400px;
+  max-height: 480px;
   margin: 0;
   padding: 0;
   border: 0;
+}
+.typing[hidden] {
+  display: none;
 }
 .typing > .line {
   display: flex;

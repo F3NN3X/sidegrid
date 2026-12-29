@@ -235,7 +235,9 @@ export class Fingers {
     for (const heard of this.#heard) heard(path);
     // Another finger, and it is no hold any more.
     this.#leave();
-    if (!isTyped) this.#hold(id, from, event.timeStamp);
+    // What is over the page has the finger to itself.
+    const isOver = path.some((one) => one instanceof Element && one.matches(".panel"));
+    if (!isTyped && !isOver) this.#hold(id, from, event.timeStamp);
     const at = this.#at(path, isTyped ? undefined : from);
     // A second finger on the same key changes nothing.
     if (!at || [...this.#down.values()].some(({ node }) => node === at[0])) return;
@@ -318,6 +320,8 @@ export class Fingers {
     });
     // A finger that is held would open the browser's own menu, and be taken away.
     listen(host, "contextmenu", (event) => {
+      // Where somebody types, that menu is how they paste.
+      if (event.composedPath().some((one) => one instanceof HTMLInputElement)) return;
       if (this.isDown || this.#used.size > 0 || performance.now() - this.last < 1000) event.preventDefault();
     });
     listen(document, "visibilitychange", () => document.hidden && this.letGo());

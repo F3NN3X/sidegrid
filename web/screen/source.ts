@@ -220,8 +220,12 @@ const done = async (path: string, body: unknown, options?: RequestInit) =>
 /** Milliseconds an answer is waited for: a plugin's command is only answered when its server has done it. */
 const [ANSWERS, OF_PLUGIN] = [10_000, 40_000];
 
-/** What is done with an answer that has more in it than that it was done. */
-type Reads = (answer: Response) => Promise<void>;
+interface Asks {
+  /** What is done with an answer that has more in it than that it was done. */
+  read?: (answer: Response) => Promise<void>;
+  /** Nobody waits for it any more. */
+  stop?: AbortSignal;
+}
 
 /**
  * Sends what a finger did, and says how it went. It goes out now or never: without a link it isn't sent, and what is on its way when the
@@ -232,12 +236,20 @@ function sender(live: Live) {
   live.onStatus((status) => {
     if (status !== "open") for (const one of open) one.abort("lost");
   });
-  return async (path: string, body: unknown, patience = ANSWERS, isLast = false, read?: Reads): Promise<Went> => {
+  return async (
+    path: string,
+    body: unknown,
+    patience = ANSWERS,
+    isLast = false,
+    { read, stop }: Asks = {},
+  ): Promise<Went> => {
     if (live.status() !== "open") return { isDone: false, why: "Disconnected. Reconnect before sending." };
     const mine = new AbortController();
     // The up of a key is said also when the link ends.
     if (!isLast) open.add(mine);
     const timer = setTimeout(() => mine.abort("late"), patience);
+    const leave = () => mine.abort("left");
+    stop?.addEventListener("abort", leave);
     try {
       const answer = await send(path, body, { signal: mine.signal, keepalive: isLast });
       if (answer.ok) {
@@ -253,6 +265,7 @@ function sender(live: Live) {
       return { isDone: false, why: `${why}. Check whether the action took effect before retrying.` };
     } finally {
       clearTimeout(timer);
+      stop?.removeEventListener("abort", leave);
       open.delete(mine);
     }
   };
@@ -267,10 +280,14 @@ function searchOf(say: ReturnType<typeof sender>): Search {
     get hasKeyboard() {
       return appHere() === undefined;
     },
+    panel: async () => (await import("../engine/over/search.tsx")).SearchPanel,
     async find(card, words, stop) {
       let found: WireFound["found"] | undefined;
-      const went = await say(PATH, { card, find: words }, ANSWERS, false, async (answer) => {
-        found = ((await answer.json()) as WireFound).found;
+      const went = await say(PATH, { card, find: words }, ANSWERS, false, {
+        stop,
+        read: async (answer) => {
+          found = ((await answer.json()) as WireFound).found;
+        },
       });
       return stop.aborted ? {} : { found, why: went.why };
     },

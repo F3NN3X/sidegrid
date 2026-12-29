@@ -52,13 +52,23 @@
   overflow: hidden;
   white-space: pre;
 }
-.search-words[data-caret]::after {
+.search-words[data-caret="end"]::after,
+.search-words[data-caret="start"]::before {
   content: "";
   display: inline-block;
   height: 1.1em;
-  margin-inline-start: 2px;
+  margin-inline: 1px;
   border-inline-end: 2px solid currentColor;
   vertical-align: text-bottom;
+}
+/* Only for who hears it. */
+.search-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .search {
   display: flex;
