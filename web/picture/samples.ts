@@ -513,7 +513,6 @@ const peopleOf = (sample: Sample) =>
   }));
 /** What is off on these pictures. Every other switch is on, on all of them. */
 const OFF: Record<string, readonly Sample[]> = {
-  "news.list.again": ["usual", "trouble", "missing", "long", "largest"],
   "discord.hidden": ["usual", "long", "largest"],
   "discord.muted": ["usual", "largest"],
   "discord.room.sidegrid-2.here": ["usual", "long", "largest"],
@@ -651,6 +650,8 @@ function rowsOf(name: string, value: Value, sample: Sample, known: Known): unkno
     // The day that is on the pictures is a Wednesday.
     if (name === "calendar.weekdays") row.state = i === 2 ? "on" : "off";
     if ("left" in row && typeof row.used === "number") row.left = Math.max(100 - row.used, 0);
+    // Each is in one feed only: the others hide on a card that shows them all.
+    if (name === "news.list") row.again = false;
     // The first two are still there.
     if (name === "alerts.history" && i < 2) row.ended = null;
     // Only who plays has a game, and only of who is gone it is known since when.
