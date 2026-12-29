@@ -107,6 +107,9 @@
     },
     {
       "$ref": "elements/draw.schema.json"
+    },
+    {
+      "$ref": "elements/piece.schema.json"
     }
   ]
 }

@@ -1,3 +1,13 @@
+.groups {
+  display: grid;
+  gap: 10px;
+}
+
+.groups h3 {
+  color: var(--dim);
+  font-size: 12px;
+}
+
 .parts {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));

@@ -342,6 +342,8 @@ export function fieldsOf(kind: string | undefined, spec: object): readonly Field
 const ITS_PARTS = ["col", "row", "as", "middle", "columns"];
 /** What is in its file and has no field here, by its name there. */
 export function othersIn(kind: string | undefined, spec: object): [name: string, value: unknown][] {
+  // What differs in a shared part has fields of its own.
+  if (kind === "piece") return [];
   const known = new Set(fieldsOf(kind, spec).flatMap(({ fields }) => fields.map(({ key }) => key)));
   return Object.entries(spec).filter(([key]) => !known.has(key) && !(ITS_PARTS.includes(key) && kind !== undefined));
 }

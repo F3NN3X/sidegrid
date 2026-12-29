@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { Widget } from "../../formats/types.ts";
-import type { Change, How, Made, State } from "../files/document.ts";
+import type { Piece, Widget } from "../../formats/types.ts";
+import type { Change, Doc, How, Made, State } from "../files/document.ts";
 import { idOf } from "../files/own.ts";
 import { useFile } from "../files/use.ts";
 import { say } from "../frame/messages.tsx";
 import { useUnsaved } from "../frame/unsaved.tsx";
 import type { Spec } from "../pick/part/parts.ts";
+import { type AsWidget, asPiece, asWidget } from "../pick/part/shared.ts";
 import { onSeen, placeNow } from "../pick/part/still.ts";
 import { Draft } from "./draft.ts";
 
@@ -47,13 +48,35 @@ export function changePart(work: Work, at: string, to: (spec: Spec) => Spec | un
   return isThere;
 }
 
-/** One of the user's own: it is saved as it is changed. `state` says how its file stands, also when there is no widget to change. */
-export function useOwn(name: string): {
+interface Kept {
   work?: Work;
-  state: Omit<State<Widget>, "doc">;
+  state: Omit<State<object>, "doc">;
   old: { take(): void; drop(): void };
-} {
-  const { file, doc: widget, ...state } = useFile("widgets", idOf(name));
+}
+
+/** One of the user's own: it is saved as it is changed. `state` says how its file stands, also when there is no widget to change. */
+export const useOwn = (name: string): Kept => useKept(name, useFile("widgets", idOf(name)), itself, itself);
+const itself = <T>(one: T): T => one;
+
+const SHARED = "piece/";
+export const isSharedPart = (name: string) => name.startsWith(SHARED);
+export const idOfShared = (name: string) => name.slice(SHARED.length);
+/** A shared part of the user's own, as a widget with nothing but it. */
+export const useShared = (id: string): Kept => useKept(SHARED + id, useFile("pieces", id), asWidget, onPiece);
+const onPiece =
+  (to: Change<Widget>): Change<Piece> =>
+  (piece) => {
+    const next = to(asWidget(piece));
+    return next && asPiece(next as AsWidget, piece);
+  };
+
+function useKept<T extends object>(
+  name: string,
+  { file, doc, ...state }: State<T> & { file: Doc<T> },
+  read: (doc: T) => Widget,
+  onDoc: (to: Change<Widget>) => Change<T>,
+): Kept {
+  const widget = doc && read(doc);
   const { canUndo, canRedo, said } = state;
   const heard = useRef(said);
   useEffect(() => {
@@ -64,23 +87,24 @@ export function useOwn(name: string): {
   }, [said]);
   const change = useCallback<Work["change"]>(
     (to, how, more) => {
-      const made = file.change(to, how);
+      const made = file.change(onDoc(to), how);
       more?.then?.();
       return made;
     },
-    [file],
+    [file, onDoc],
   );
+  const readIf = useCallback((doc: T | undefined) => doc && read(doc), [read]);
   const work = useMemo(
     () =>
       widget && {
         ...{ name, widget, change, canUndo, canRedo },
-        now: () => file.state().doc,
+        now: () => readIf(file.state().doc),
         isMine: true,
-        wouldBe: (way: "undo" | "redo") => file.wouldBe(way),
+        wouldBe: (way: "undo" | "redo") => readIf(file.wouldBe(way)),
         undo: () => file.undo(),
         redo: () => file.redo(),
       },
-    [name, widget, change, canUndo, canRedo, file],
+    [name, widget, change, canUndo, canRedo, file, readIf],
   );
   return { work, state, old: { take: () => file.takeOld(), drop: () => file.dropOld() } };
 }

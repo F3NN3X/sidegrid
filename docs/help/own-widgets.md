@@ -22,6 +22,19 @@ A widget is made of parts, such as a text, a number, a gauge or a row of parts.
 
 On the right you say what the part shows, how it looks, and under **When it's shown** when it is there at all.
 
+## Shared parts
+
+A part that you use in several widgets, such as a gauge with its name above it, can be shared. Then you change it in one place.
+
+- **Make one**: select the part and choose **Make shared part…**. Enter a **Name**, and tick the values and texts that may differ from widget to widget. The widget looks the same afterwards.
+- **Use it**: in another widget of your own, select **Add** and choose it under **Shared parts**. On the right you choose what differs there.
+- **Change it**: select it in a widget and choose **Edit shared part**, or open [Shared parts](studio:widgets/shared-parts) and select **Edit**. Changes save automatically and show in every widget that uses it. To let another value or text differ, select a part in it and choose **May differ per widget** beside the field. If a widget can't show the change, Studio says which one and why.
+- **Go back to normal parts**: select it in a widget and choose **Turn into normal parts**. The other widgets keep the shared one.
+
+When you delete a shared part, the widgets that use it keep a copy of it. **Undo** brings it back in all of them, except where you changed the copy meanwhile. A shared part can't be deleted while the file of one of your widgets can't be read.
+
+A shared part can't contain another shared part, or anything that uses what a widget remembers. A widget that you export or send contains normal parts, so whoever opens it doesn't need your shared parts.
+
 ## Sizes
 
 You see it at **Minimum size**, **Usual** and **Large**. **On your page** replaces **Usual** when a page has it. When the parts need another arrangement on a small card, select **Add layout** and set when it applies.

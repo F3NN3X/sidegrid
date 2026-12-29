@@ -1,6 +1,7 @@
 import { type PointerEvent, type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import type { Card, Widget } from "../../formats/types.ts";
+import { filledIn, isShared, type Pieces } from "../../engine/piece.ts";
+import type { Card, IconName, PieceElement, Widget } from "../../formats/types.ts";
 import { Button, Buttons } from "../../ui/button.tsx";
 import { Choice } from "../../ui/choice.tsx";
 import { Group } from "../../ui/details.tsx";
@@ -8,13 +9,14 @@ import { type State as Color, Dot } from "../../ui/dot.tsx";
 import { Icon } from "../../ui/icon.tsx";
 import { Note } from "../../ui/note.tsx";
 import { Segments } from "../../ui/segments.tsx";
-import type { Around } from "../draw/around.ts";
+import { type Around, docsOf } from "../draw/around.ts";
 import { type AsDisplay, useDrawn } from "../draw/drawn.ts";
 import top from "../draw/line.module.css";
 import { oneCard } from "../draw/one.ts";
 import { lastOpen, ownOf } from "../draw/own.ts";
 import { placesOfWidget } from "../draw/used.ts";
 import { whoseIs } from "../draw/whose.ts";
+import { idOf } from "../files/own.ts";
 import { MINE } from "../files/whole.ts";
 import { FormProvider } from "../form/around.tsx";
 import type { Chosen } from "../form/settings.ts";
@@ -42,9 +44,20 @@ import {
   remove,
   type Step,
 } from "../pick/part/move.ts";
-import { FROM_SCRIPT, lineOf, listOf, nameOf, type Part, partAt, pressed, register } from "../pick/part/parts.ts";
+import {
+  FROM_SCRIPT,
+  kindOf,
+  lineOf,
+  listOf,
+  nameOf,
+  type Part,
+  partAt,
+  pressed,
+  register,
+} from "../pick/part/parts.ts";
 import { sourceFor, writtenAs } from "../pick/part/put.ts";
 import { tie } from "../pick/part/settings.ts";
+import { asNormal, drawnAlone, inPlaceOf, withTake } from "../pick/part/shared.ts";
 import { onSeen, placeNow } from "../pick/part/still.ts";
 import { type Seen, Tree } from "../pick/part/tree.tsx";
 import { useCalled, useFields } from "../pick/part/words.ts";
@@ -63,9 +76,10 @@ import { OwnSettings, Presets } from "./own-settings.tsx";
 import panel from "./panel.module.css";
 import { PartPanel, useWrong, WholePanel } from "./panel.tsx";
 import { seatOf } from "./seat.ts";
+import { MakeShared, MayDiffer, NoLongerFits } from "./shared.tsx";
 import { useTyped } from "./typed.ts";
 import { Values } from "./values.tsx";
-import { IS_GONE, type Work } from "./work.ts";
+import { IS_GONE, idOfShared, isSharedPart, type Work } from "./work.ts";
 
 /** The part that is chosen. */
 interface Kept {
@@ -104,6 +118,8 @@ export interface BenchProps {
   around: Around;
   /** The screen and the card that the user came from. */
   from: { screen?: string; card?: string };
+  /** The widget of the user's own that they came from, to a shared part in it. */
+  back?: string;
   /** How it stands, in the top line. */
   saved: { color: Color; words: string };
   trouble?: string;
@@ -115,18 +131,36 @@ export interface BenchProps {
   onSave: () => void;
 }
 
+function usedInWords(count: number): string {
+  if (count === 0) return "No widget uses it yet.";
+  if (count === 1) return "Used in 1 widget. Changes show there.";
+  return `Used in ${count} widgets. Changes show in all of them.`;
+}
+
 /** The widget in three sizes, its parts on the left, and what can be said of the chosen one on the right. */
 export function Bench(props: BenchProps) {
-  const { work: given, around, from, saved, trouble, tools, isFile, onFile, onSave } = props;
+  const { work: given, around, from, back, saved, trouble, tools, isFile, onFile, onSave } = props;
   const { work, question } = useGate(given, around);
   const { name, widget, isMine } = work;
-  // Before anything of it is drawn.
-  useMemo(() => register(widget), [widget]);
+  /** It isn't a widget at all, but a shared part that is changed as if it were one. */
+  const isPiece = isSharedPart(name);
+  /** What the widgets that use it say themselves. */
+  const givenHere = isPiece ? (around.givenIn[idOfShared(name)] ?? {}) : {};
+  /** One that was made here a moment ago, until it is told to everybody. */
+  const [made, setMade] = useState<Pieces>({});
+  const pieces = useMemo(() => ({ ...made, ...docsOf(around.pieces) }), [made, around.pieces]);
+  /** As it is drawn. */
+  const filled = useMemo(() => {
+    const drawn = isPiece ? drawnAlone(widget) : isMine ? filledIn(widget, pieces) : widget;
+    // Before anything of it is drawn.
+    register(widget, drawn);
+    return drawn;
+  }, [widget, isPiece, isMine, pieces]);
   const places = useMemo(() => placesOfWidget(around, name), [around, name]);
   const screens = useMemo(() => ownOf(around).filter(({ id }) => around.screens.get(MINE + id)?.doc), [around]);
   const [wearer, setWearer] = useState(() => from.screen ?? places[0]?.id ?? lastOpen(screens)?.[0]);
   const on = screens.some(({ id }) => id === wearer) ? wearer : screens[0]?.id;
-  const found = seatOf(work, around, on, on === from.screen ? from.card : undefined);
+  const found = seatOf({ name, widget: filled }, around, on, on === from.screen ? from.card : undefined);
   // The same one as long as nothing of it is another: so nothing is drawn again for a card beside it.
   const last = useRef(found);
   if (JSON.stringify(last.current) !== JSON.stringify(found)) last.current = found;
@@ -167,6 +201,7 @@ export function Bench(props: BenchProps) {
     setArranged(arranged);
   }, []);
   const [isAdding, setAdding] = useState(false);
+  const [isSharing, setSharing] = useState(false);
   const [isTold, setTold] = useState(false);
   const [isIdle, setIdle] = useState(false);
   /** Those of the script, as long as that is open. */
@@ -243,6 +278,11 @@ export function Bench(props: BenchProps) {
   const onTie = (field: Field) => {
     if (!part) return;
     const { at, spec } = part;
+    if (isPiece) {
+      const type = field.control.is === "text" ? "text" : "value";
+      work.change(withTake(widget, at, field.key, type, field.title, Object.keys(givenHere)), { isWhole: true });
+      return say(`Each widget can have its own “${field.title}” now.`);
+    }
     const called = field.control.is === "condition" ? `Show ${nameOf(spec).toLowerCase()}` : field.title;
     const title = tie(widget, spec, field, called)?.settings.at(-1)?.title ?? called;
     work.change(
@@ -257,6 +297,16 @@ export function Bench(props: BenchProps) {
     );
     say(`Each card can choose “${title}” now.`);
   };
+  /** The shared part that is chosen, as long as it is there. */
+  const sharedPart = part && isShared(part.spec) && Object.hasOwn(pieces, part.spec.piece) ? part.spec : undefined;
+  const toNormal = (at: string) =>
+    arrange((now, find) => {
+      const own = find(at);
+      const there = partAt(now, own)?.spec as unknown as PieceElement | undefined;
+      const normal = there && isShared(there) ? asNormal(there, pieces) : undefined;
+      const next = own !== undefined && normal && inPlaceOf(own, "piece", normal)(now);
+      return next ? { widget: next, at: own } : undefined;
+    });
   // A drag goes on while the widget changes: it asks here, each time, for how it is by then.
   const now = useRef({ widget, choose, put });
   now.current = { widget, choose, put };
@@ -282,7 +332,11 @@ export function Bench(props: BenchProps) {
     flushSync(() => setTab("parts"));
     document.querySelector<HTMLElement>('nav [role="treeitem"][tabindex="0"]')?.focus();
   };
-  const leave = () => (from.screen ? go("edit", from.screen) : go("widgets"));
+  const backTo = back !== undefined ? around.widgets.get(MINE + back)?.doc?.title : undefined;
+  const leave = () => {
+    if (back !== undefined && backTo !== undefined) return go("builder", "mine", back);
+    return from.screen ? go("edit", from.screen) : go("widgets");
+  };
   // One that isn't the user's is made theirs from its file too, also when nothing of it was changed.
   const save = () => (isMine || !(work.canUndo || isFile) ? undefined : onSave());
   const toFile = () => {
@@ -293,7 +347,9 @@ export function Bench(props: BenchProps) {
   useOffers([
     ...(steps.canUndo ? [{ title: "Undo", run: steps.undo }] : []),
     ...(steps.canRedo ? [{ title: "Redo", run: steps.redo }] : []),
-    { title: isFile ? "Show parts" : "View file as text", run: isFile ? () => onFile(false) : toFile },
+    ...(isPiece
+      ? []
+      : [{ title: isFile ? "Show parts" : "View file as text", run: isFile ? () => onFile(false) : toFile }]),
   ]);
   // Also while something is typed.
   useKeys((event) => {
@@ -304,7 +360,7 @@ export function Bench(props: BenchProps) {
   }, "dialog");
   // Also from the text itself.
   useKeys((event) => {
-    if (!isKey(event, "file")) return;
+    if (!isKey(event, "file") || isPiece) return;
     event.preventDefault();
     if (isFile) onFile(false);
     else toFile();
@@ -340,7 +396,7 @@ export function Bench(props: BenchProps) {
   const { width, height, worn } = seat;
   const screen = useMemo(() => oneCard(worn, card, width, height), [worn, card, width, height]);
   const drawn = useDrawn(screen, PLAIN);
-  const whose = whoseIs(name, around);
+  const whose = isPiece ? "Shared part" : whoseIs(name, around);
   const pages = places.map(({ title, pages, isEverywhere }) =>
     isEverywhere ? `${title}, on every page` : `${title} (${pages.map((page) => page.title).join(", ")})`,
   );
@@ -352,7 +408,7 @@ export function Bench(props: BenchProps) {
   const inTop = (
     <InTop>
       <Button kind="bare" className={top.screens} onClick={leave}>
-        {from.screen ? "Edit" : "Widgets"}
+        {backTo ?? (from.screen ? "Edit" : "Widgets")}
       </Button>
       <span className={top.next}>
         <Icon name="right" />
@@ -364,7 +420,7 @@ export function Bench(props: BenchProps) {
         </span>
       </h1>
       <FileMenu
-        exports={isMine ? [{ title: "Export this widget…", what: { kind: "widget", name } }] : []}
+        exports={isMine && !isPiece ? [{ title: "Export this widget…", what: { kind: "widget", name } }] : []}
         items={
           isMine
             ? [
@@ -372,10 +428,11 @@ export function Bench(props: BenchProps) {
                 // Where it is, and the way back, are said under Widgets.
                 {
                   id: "delete",
-                  title: "Delete this widget…",
+                  title: isPiece ? "Delete this shared part…" : "Delete this widget…",
                   icon: "trash",
                   bad: true,
-                  onChoose: () => go("widgets", "delete", name),
+                  onChoose: () =>
+                    isPiece ? go("widgets", "delete-shared", idOfShared(name)) : go("widgets", "delete", name),
                 },
               ]
             : undefined
@@ -397,21 +454,23 @@ export function Bench(props: BenchProps) {
           Save a copy
         </Button>
       )}
-      <Button
-        data-file
-        aria-pressed={isFile}
-        tip={`Edit file as text beside previews (${keysOf("file")})`}
-        onClick={() => (isFile ? onFile(false) : toFile())}
-      >
-        Text view
-      </Button>
+      {!isPiece && (
+        <Button
+          data-file
+          aria-pressed={isFile}
+          tip={`Edit file as text beside previews (${keysOf("file")})`}
+          onClick={() => (isFile ? onFile(false) : toFile())}
+        >
+          Text view
+        </Button>
+      )}
       <Button kind="bare" icon="undo" tip={`Undo (${keysOf("undo")})`} disabled={!steps.canUndo} onClick={steps.undo} />
       <Button kind="bare" icon="redo" tip={`Redo (${keysOf("redo")})`} disabled={!steps.canRedo} onClick={steps.redo} />
     </InTop>
   );
   if (!drawn) return inTop;
   return (
-    <FormProvider card={card} widget={widget} drawn={drawn} isCard>
+    <FormProvider card={card} widget={filled} drawn={drawn} isCard>
       {inTop}
       <Layout
         isCanvas
@@ -485,6 +544,15 @@ export function Bench(props: BenchProps) {
                           <Button onClick={() => showArrangement(own)}>Show layout</Button>
                         </Note>
                       )}
+                      {isShared(part.spec) && !sharedPart && <Note kind="alert">This shared part is missing.</Note>}
+                      {sharedPart && (
+                        <Buttons>
+                          <Button icon="edit" onClick={() => go("builder", "shared", sharedPart.piece, idOf(name))}>
+                            Edit shared part
+                          </Button>
+                          <Button onClick={() => toNormal(part.at)}>Turn into normal parts</Button>
+                        </Buttons>
+                      )}
                       <Buttons>
                         <Button
                           icon="copy"
@@ -513,20 +581,31 @@ export function Bench(props: BenchProps) {
                           onClick={() => step(part.at, "later")}
                         />
                       </Buttons>
+                      {isMine && !isPiece && !isShared(part.spec) && (
+                        <Buttons>
+                          <Button onClick={() => setSharing(true)}>Make shared part…</Button>
+                        </Buttons>
+                      )}
                     </Group>
                   </PartPanel>
                 ) : (
                   <WholePanel {...{ work, whose, wrong, trouble, ...settings }}>
-                    {!widget.script && (
+                    {!widget.script && !isPiece && (
                       <Arrangements
                         {...{ work, arranged, shown }}
                         isOnPage={seat.on !== undefined}
                         onShow={showArrangement}
                       />
                     )}
-                    <Nothing work={work} onShow={setIdle} />
-                    <OwnSettings work={work} onChoose={choose} />
-                    <Presets work={work} {...settings} />
+                    {isPiece ? (
+                      <MayDiffer work={work} given={givenHere} />
+                    ) : (
+                      <>
+                        <Nothing work={work} onShow={setIdle} />
+                        <OwnSettings work={work} onChoose={choose} />
+                        <Presets work={work} {...settings} />
+                      </>
+                    )}
                   </WholePanel>
                 )
               }
@@ -538,13 +617,22 @@ export function Bench(props: BenchProps) {
         <div className={file.both}>
           <div className={file.sizes}>
             <Canvas
-              {...{ name, widget, seat, card, target, onHold }}
+              {...{ name, seat, card, target, onHold }}
+              widget={filled}
+              raw={widget}
               isIdle={isIdle && !isFile && !part}
               on={MINE + (on ?? "none")}
               chosen={part?.at}
               onSeen={onDrawn}
               before={
                 <>
+                  {isPiece && (
+                    <div className={panel.note} role="note">
+                      <Icon name="info" />
+                      <p>{usedInWords(around.usedIn[idOfShared(name)]?.length ?? 0)}</p>
+                    </div>
+                  )}
+                  {isPiece && <NoLongerFits id={idOfShared(name)} around={around} />}
                   {isMine && !isTold && pages.length > 0 && (
                     <div className={panel.note} role="note">
                       <Icon name="info" />
@@ -595,6 +683,7 @@ export function Bench(props: BenchProps) {
       {isAdding && (
         <AddDialog
           {...{ widget, around, root }}
+          pieces={isMine && !isPiece ? around.pieces : undefined}
           worn={seat.worn}
           on={MINE + (on ?? "none")}
           // Beside one that nobody sees it would seem that nothing happens.
@@ -609,6 +698,27 @@ export function Bench(props: BenchProps) {
           }}
           onClose={() => setAdding(false)}
         />
+      )}
+      {isSharing && part && (
+        <Listed work={work} part={part}>
+          <MakeShared
+            part={part.spec}
+            called={part.at === VIEW ? widget.title : nameOf(part.spec)}
+            icon={widget.icon as IconName}
+            around={around}
+            onMade={(id, piece, element) => {
+              setSharing(false);
+              setMade((now) => ({ ...now, [id]: piece }));
+              arrange((now, find) => {
+                const at = find(part.at);
+                const next = at !== undefined && inPlaceOf(at, kindOf(part.spec), element)(now);
+                return next ? { widget: next, at } : undefined;
+              });
+              say(`Created ${piece.title}. Choose Add in another widget to use it there.`);
+            }}
+            onClose={() => setSharing(false)}
+          />
+        </Listed>
       )}
       <Carried />
       {question}

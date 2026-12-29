@@ -14,13 +14,14 @@
         "scenes",
         "screens",
         "widgets",
+        "pieces",
         "themes",
         "changes"
       ]
     },
     "id": {
       "type": "string",
-      "description": "Of the screen, the widget or the theme, or of the one alert."
+      "description": "Of the screen, the widget, the shared part or the theme, or of the one alert."
     },
     "title": {
       "type": "string",
