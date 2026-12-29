@@ -82,6 +82,11 @@ impl No {
         matches!(self, Self::Net(Fail::Error(why)) if why.starts_with("HTTP 4") && why != "HTTP 401")
     }
 
+    /// Whether the server doesn't take the key. With 403 it often means this one path.
+    pub fn is_refused(&self) -> bool {
+        matches!(self, Self::Net(Fail::Error(why)) if why == "HTTP 401")
+    }
+
     /// Whether the server can't have heard what was to be sent.
     pub(super) fn is_unsent(&self) -> bool {
         match self {
@@ -384,6 +389,11 @@ impl Door {
             keys,
             pictures: Semaphore::new(PICTURES),
         })
+    }
+
+    /// Whether it signs in for a session. That has waits of its own.
+    pub fn has_session(&self) -> bool {
+        self.session.is_some()
     }
 
     /// What finds the connection's keys in an answer.

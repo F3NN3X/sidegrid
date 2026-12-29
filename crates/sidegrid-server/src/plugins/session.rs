@@ -13,10 +13,10 @@ use url::Url;
 
 /// How long nobody signs in again with a name and a password that weren't taken, up to [`DAY`]. Some servers lock out whoever tries a few
 /// times, and some count those without an end.
-const REFUSED: Duration = Duration::from_secs(30 * 60);
-const DAY: Duration = Duration::from_secs(24 * 3600);
+pub(super) const REFUSED: Duration = Duration::from_secs(30 * 60);
+pub(super) const DAY: Duration = Duration::from_secs(24 * 3600);
 /// The same when the server said nothing of them, or wasn't ready, up to [`REFUSED`].
-const QUIET: Duration = Duration::from_secs(60);
+pub(super) const QUIET: Duration = Duration::from_secs(60);
 /// How long a refusal is taken as it is when a new session changed nothing. It is twice as long each time, up to [`REFUSED`]: some servers
 /// give everybody a session, also with a wrong password, and only say no to what is asked with it.
 const IN_VAIN: Duration = Duration::from_secs(60);
@@ -34,17 +34,18 @@ pub struct Signed {
     pub query: Vec<(String, Secret)>,
 }
 
-/// A time in which nobody signs in. Each is twice as long as the one before it, until something went well.
+/// A time in which nobody signs in, or sends a key. Each is twice as long as the one before it, until something went well.
 #[derive(Clone, Copy)]
-struct Pause {
-    until: Option<Instant>,
+pub(super) struct Pause {
+    /// Over when that is past.
+    pub until: Option<Instant>,
     next: Duration,
     first: Duration,
     longest: Duration,
 }
 
 impl Pause {
-    fn new(first: Duration, longest: Duration) -> Self {
+    pub fn new(first: Duration, longest: Duration) -> Self {
         Self {
             until: None,
             next: first,
@@ -53,11 +54,11 @@ impl Pause {
         }
     }
 
-    fn is_on(&self) -> bool {
+    pub fn is_on(&self) -> bool {
         self.until.is_some_and(|until| Instant::now() < until)
     }
 
-    fn begin(&mut self) {
+    pub fn begin(&mut self) {
         self.until = Some(Instant::now() + self.next);
         self.next = (self.next * 2).min(self.longest);
     }
@@ -311,6 +312,18 @@ impl Session {
             query: held("query"),
         }
     }
+}
+
+#[test]
+fn a_pause_is_twice_as_long_each_time_up_to_the_longest() {
+    let mut pause = Pause::new(REFUSED, DAY);
+    let mut hours = Vec::new();
+    for _ in 0..8 {
+        hours.push(pause.next.as_secs_f32() / 3600.0);
+        pause.begin();
+        assert!(pause.is_on());
+    }
+    assert_eq!(hours, [0.5, 1.0, 2.0, 4.0, 8.0, 16.0, 24.0, 24.0]);
 }
 
 #[test]

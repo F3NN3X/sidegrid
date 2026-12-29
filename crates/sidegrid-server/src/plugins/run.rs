@@ -28,6 +28,8 @@ pub struct Wrong {
     pub shows: Option<String>,
     /// For the log, when it is the plugin's own mistake.
     pub log: Option<String>,
+    /// The server doesn't take the key.
+    pub is_refused: bool,
 }
 
 impl Wrong {
@@ -45,6 +47,7 @@ impl Wrong {
             },
             shows: no.certificate().map(str::to_string),
             log,
+            is_refused: no.is_refused(),
         }
     }
 
@@ -58,6 +61,7 @@ impl Wrong {
             code,
             shows: None,
             log: Some(why.to_string()),
+            is_refused: false,
         }
     }
 

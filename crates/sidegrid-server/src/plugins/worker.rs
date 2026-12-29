@@ -7,6 +7,7 @@ use super::fit::{Fit, Room};
 use super::one::One;
 use super::pictures::Found;
 use super::run::{Runs, Wrong};
+use super::session::{DAY, Pause, QUIET, REFUSED};
 use crate::values::plugins::Watched;
 use open::Open;
 use serde_json::{Map, Value};
@@ -33,6 +34,7 @@ const MOST_LINES: usize = 200;
 /// What stands in for a connection that is closed because nobody looks is done at most this often, and its values last until the next time.
 const UNSEEN: Duration = Duration::from_secs(60);
 const LEFT_OUT: &str = "Some readings are unsupported. See the log for details.";
+const KEY_REFUSED: &str = "Access denied. Check the key, then save: Sidegrid tries again at once. With the same one it waits, longer each time, so that the server doesn't lock you out.";
 const TOO_MUCH: &str = "Connection data limit reached. Some readings omitted.";
 
 /// One ask, and when it is due.
@@ -125,6 +127,10 @@ pub struct Worker {
     /// The lines it wrote in the log.
     said: BTreeSet<String>,
     left_out: bool,
+    /// While it is on no ask sends the key: the server didn't take it. Each of them has the same one, so it is one for all.
+    refused: Pause,
+    /// The server took the key since this began.
+    is_taken: bool,
 }
 
 impl Worker {
@@ -140,6 +146,8 @@ impl Worker {
             room: Room::default(),
             said: BTreeSet::new(),
             left_out: false,
+            refused: Pause::new(REFUSED, DAY),
+            is_taken: false,
         }
     }
 
@@ -198,7 +206,7 @@ impl Worker {
     }
 
     /// The ask that is due first, and when. One that needs another waits until that has worked, and one that stands in for a connection
-    /// until that is lost.
+    /// until that is lost. After a key that wasn't taken all wait, and the one that was refused comes last then.
     fn next(&self) -> Option<(usize, Instant)> {
         let is_free = |due: &Due| {
             let after = due.after.as_ref();
@@ -210,9 +218,21 @@ impl Worker {
             None => due.next,
         };
         let all = self.due.iter().enumerate();
-        all.filter(|(_, due)| is_free(due))
+        let first = all
+            .filter(|(_, due)| is_free(due))
             .map(|(at, due)| (at, next(due)))
-            .min_by_key(|(_, next)| *next)
+            .min_by_key(|(_, next)| *next);
+        first.map(|(at, next)| (at, self.refused.until.map_or(next, |until| next.max(until))))
+    }
+
+    /// The server took the key. When it doesn't any more, that may be over soon.
+    fn is_taken(&mut self) {
+        self.is_taken = true;
+        self.refused = Pause::new(QUIET, REFUSED);
+    }
+
+    fn refused_until(&self) -> Option<Instant> {
+        self.refused.until.filter(|_| self.refused.is_on())
     }
 
     fn is_unseen(&self, due: &Due) -> bool {
@@ -233,7 +253,7 @@ impl Worker {
             return;
         }
         self.due[at].note = runs.repeats.take().then_some(REPEATS);
-        let went = done.map(|(outcome, got)| {
+        let mut went = done.map(|(outcome, got)| {
             self.keep(at, outcome);
             self.last.insert(name.clone(), got);
             if let Some(script) = &runs.script {
@@ -245,7 +265,17 @@ impl Worker {
             let line = line.map(|why| format!("{name}: {why}"));
             line.into_iter().for_each(|line| self.write(line));
         }
+        let has_session = self.one.door.has_session();
+        match &mut went {
+            Ok(()) => self.is_taken(),
+            Err(wrong) if wrong.is_refused && !has_session => {
+                wrong.say = KEY_REFUSED.into();
+                self.refused.begin();
+            }
+            Err(_) => {}
+        }
         let now = Instant::now();
+        let refused = self.refused_until();
         let due = &mut self.due[at];
         due.next = match &went {
             Ok(()) => {
@@ -260,7 +290,7 @@ impl Worker {
                 } else {
                     pause
                 };
-                now + pause.max(due.every.min(SOON))
+                refused.unwrap_or(now + pause.max(due.every.min(SOON)))
             }
         };
         due.went = Some(went);
@@ -360,11 +390,15 @@ impl Worker {
     /// Says how the connection is doing: well when any ask works, with what doesn't as a note.
     fn say(&self) {
         let went = || self.due.iter().filter_map(|due| due.went.as_ref());
-        let wrong = went().find_map(|went| went.as_ref().err());
+        let mut all_wrong = went().filter_map(|went| went.as_ref().err());
+        // While that keeps all of them waiting it is what there is to say, whatever worked before.
+        let refused = all_wrong.clone().find(|wrong| wrong.is_refused);
+        let refused = refused.filter(|_| self.refused.is_on());
+        let wrong = refused.or_else(|| all_wrong.next());
         let is_open = self.opens.iter().any(Open::works);
         // What stands in for a lost one is done in a moment.
         let is_soon = wrong.is_none() && self.is_stood_in_for();
-        let works = is_open || is_soon || went().any(Result::is_ok);
+        let works = is_open || is_soon || (refused.is_none() && went().any(Result::is_ok));
         let (lost, lost_shows) = self.down().unzip();
         let lost_shows = lost_shows.flatten();
         let note = || {

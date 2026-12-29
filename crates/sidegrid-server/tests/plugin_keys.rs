@@ -6,7 +6,7 @@ mod plugin_stand_ins;
 mod studio;
 mod support;
 
-use plugin_stand_ins::{Made, StandIn, file_of, install, plugin, yes};
+use plugin_stand_ins::{Made, StandIn, file_of, install, no, plugin, yes};
 use serde_json::{Value, json};
 use std::fs;
 use std::io::{Read, Write};
@@ -276,5 +276,60 @@ fn a_stream_ends_with_its_connection_and_with_what_a_display_may_see() {
     assert_eq!(off.0, 204);
     count(0);
     assert_eq!(own.join().expect("read").expect("an answer").status, 200);
+    studio.stops();
+}
+
+/// Some servers lock out whoever sends a wrong key a few times. It is one key, however many asks there are.
+#[test]
+fn a_key_that_is_not_taken_is_sent_once_and_then_waits() {
+    let made = Made::new("refused");
+    let is_good = Arc::new(AtomicUsize::new(0));
+    let good = Arc::clone(&is_good);
+    let wrong = StandIn::start(move |_| match good.load(Ordering::SeqCst) {
+        0 => no("401 Unauthorized"),
+        _ => yes(&json!({ "n": 1 })),
+    });
+    // Another path may be for this key.
+    let shut = StandIn::start(|asked| match asked.path.as_str() {
+        "/api/one" => no("403 Forbidden"),
+        _ => yes(&json!({ "n": 2 })),
+    });
+    let studio = Studio::start("plugin-refused", wrong.at, "clock");
+    let ask = |path: &str| json!({ "every": 1, "get": { "it": path } });
+    let brings = plugin(
+        json!({ "one": ask("api/one"), "two": ask("api/two"), "three": ask("api/three") }),
+        json!({ "count": {} }),
+    );
+    let script = "
+        export const one = ({ it }) => ({ count: it.n });
+        export const two = one;
+        export const three = one;";
+    let file = made.package("acme.box", "acme", "1.0.0", (&brings, script));
+    install(&studio, &made, &file);
+    let at = |server: &StandIn| json!({ "for": "acme.box/box", "title": "Home", "address": server.url(), "secrets": { "key": KEY } });
+    let id = studio.add(&at(&wrong));
+    let other = studio.add(&at(&shut));
+    studio.value(&format!("pkg.acme.box.{other}.count"), &|v| *v == 2);
+    studio.wait("it is asked again", || {
+        (shut.count("/api/one") >= 2 && shut.count("/api/two") >= 3).then_some(())
+    });
+    let says = studio.until(&id, "wrong");
+    assert_eq!(wrong.asked().len(), 1);
+    assert!(says.contains("then save"), "{says}");
+
+    // Saved again with the same in it, it is tried at once.
+    is_good.store(1, Ordering::SeqCst);
+    let path = format!("/api/connections/{id}");
+    assert_eq!(studio.ask("PUT", &path, &at(&wrong)).0, 204);
+    studio.until(&id, "ok");
+    studio.wait("all are asked", || (wrong.asked().len() >= 5).then_some(()));
+
+    // One that worked is sent once as well, and it isn't shown as working while nothing is read.
+    is_good.store(0, Ordering::SeqCst);
+    studio.until(&id, "wrong");
+    let many = wrong.asked().len();
+    a_while();
+    a_while();
+    assert_eq!(wrong.asked().len(), many);
     studio.stops();
 }

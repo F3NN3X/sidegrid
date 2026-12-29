@@ -258,6 +258,11 @@ impl Worker {
     }
 
     fn open(&mut self, at: usize, runs: &mut Runs<'_>) {
+        // It would send the key too.
+        if let Some(until) = self.refused_until() {
+            self.opens[at].stage = Stage::Closed(until);
+            return;
+        }
         if let Some(ask) = self.named(self.opens[at].after.as_ref()) {
             let due = &self.due[ask];
             // It is done again in its own time, and not sooner because of this one: it carries the key too.
@@ -307,6 +312,9 @@ impl Worker {
         let seen = line.look();
         if seen.is_ready {
             (self.opens[at].refused, self.opens[at].quiet) = (REFUSED, QUIET);
+            if !self.is_taken {
+                self.is_taken();
+            }
         }
         if seen.has_binary {
             let name = &self.opens[at].name;
@@ -366,6 +374,7 @@ impl Worker {
         let due = &self.due[ask];
         let failed = matches!(due.went, Some(Err(_))).then_some(due.next);
         let next = open.refreshed.map(|last| last + REFRESHED).max(failed);
+        let next = next.max(self.refused_until());
         if let Some(next) = next.filter(|next| *next > Instant::now()) {
             return Some(next);
         }
