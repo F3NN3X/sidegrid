@@ -19,6 +19,7 @@ Start with [the guide to widgets](guide-widgets.md) or [the guide to themes](gui
 | [The theme file](theme.md) | How everything looks |
 | [The screen file](screen.md) | Pages of widgets made for one shape of display |
 | [Alerts](alerts.md) | What calls for attention when it happens |
+| [Scenes](scenes.md) | Several actions with one name |
 
 ## The guides
 

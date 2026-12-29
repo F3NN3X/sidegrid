@@ -7,6 +7,7 @@ use super::fit::{Fit, Room};
 use super::one::One;
 use super::pictures::Found;
 use super::run::{Runs, Wrong};
+use super::waits::KEY_REFUSED;
 use crate::values::plugins::Watched;
 use open::Open;
 use serde_json::{Map, Value};
@@ -167,9 +168,12 @@ impl Worker {
             let now = Instant::now();
             match self.next() {
                 _ if one.is_over() => {}
-                Some((at, next)) if next <= now => self.ask(at, &mut runs),
+                Some((at, next)) if next <= now && !self.is_held(at) => self.ask(at, &mut runs),
                 next => {
-                    let next = next.map(|(_, next)| next).into_iter().chain(soon).min();
+                    // One that is held is due already.
+                    let next =
+                        next.map(|(_, next)| if next > now { next } else { now + open::HELD });
+                    let next = next.into_iter().chain(soon).min();
                     let next = next.unwrap_or(now + LOOK);
                     runs.net
                         .block_on(wait(&one, &mut pages, next.min(now + LOOK)));
@@ -198,7 +202,8 @@ impl Worker {
     }
 
     /// The ask that is due first, and when. One that needs another waits until that has worked, and one that stands in for a connection
-    /// until that is lost.
+    /// until that is lost. Nor is one done while it waits because the key
+    /// was refused.
     fn next(&self) -> Option<(usize, Instant)> {
         let is_free = |due: &Due| {
             let after = due.after.as_ref();
@@ -206,13 +211,23 @@ impl Worker {
                 && !self.instead(due).is_some_and(Open::works)
         };
         let next = |due: &Due| match due.began.filter(|_| self.is_unseen(due)) {
-            Some(began) => due.next.max(began + UNSEEN),
-            None => due.next,
+            Some(began) => self.due_at(due).max(began + UNSEEN),
+            None => self.due_at(due),
         };
         let all = self.due.iter().enumerate();
-        all.filter(|(_, due)| is_free(due))
-            .map(|(at, due)| (at, next(due)))
-            .min_by_key(|(_, next)| *next)
+        let all = all.filter(|(_, due)| is_free(due));
+        let all = all.map(|(at, due)| (at, next(due)));
+        let first = |(at, next): &(usize, Instant)| {
+            let due = &self.due[*at];
+            (*next, self.one.waits.rank(&due.name), due.next)
+        };
+        all.min_by_key(first)
+    }
+
+    /// When it is due, and doesn't wait any more because the key was refused.
+    fn due_at(&self, due: &Due) -> Instant {
+        let until = self.one.waits.until(&due.name);
+        until.map_or(due.next, |until| due.next.max(until))
     }
 
     fn is_unseen(&self, due: &Due) -> bool {
@@ -233,7 +248,7 @@ impl Worker {
             return;
         }
         self.due[at].note = runs.repeats.take().then_some(REPEATS);
-        let went = done.map(|(outcome, got)| {
+        let mut went = done.map(|(outcome, got)| {
             self.keep(at, outcome);
             self.last.insert(name.clone(), got);
             if let Some(script) = &runs.script {
@@ -245,6 +260,17 @@ impl Worker {
             let line = line.map(|why| format!("{name}: {why}"));
             line.into_iter().for_each(|line| self.write(line));
         }
+        let (waits, got_yes) = (&self.one.waits, runs.yes.take());
+        if let Err(wrong) = &mut went {
+            // Without a key it says no to whoever asks.
+            wrong.is_refused &= waits.sends(&name);
+        }
+        let is_refused = matches!(&went, Err(wrong) if wrong.is_refused);
+        if is_refused {
+            waits.refused(&name);
+        } else if got_yes {
+            waits.worked(&name);
+        }
         let now = Instant::now();
         let due = &mut self.due[at];
         due.next = match &went {
@@ -252,6 +278,8 @@ impl Worker {
                 due.failures.worked(now);
                 began + due.every
             }
+            // How long it waits is in the waits: a command can end those.
+            Err(_) if is_refused => now + due.every.min(SOON),
             Err(wrong) => {
                 due.failures.failed(now);
                 let pause = due.failures.wait(now);
@@ -371,10 +399,26 @@ impl Worker {
             let note = self.due.iter().find_map(|due| due.note);
             note.or(self.left_out.then_some(LEFT_OUT))
         };
+        let plain = |wrong: &Wrong| match wrong.is_refused {
+            true => self.one.waits.plain().to_string(),
+            false => wrong.say.clone(),
+        };
+        // Then nothing is read, whatever worked before, unless what stands in needs no key.
+        let goes_on = |due: &Due| {
+            due.when_down.is_some()
+                && !self.one.waits.sends(&due.name)
+                && !matches!(due.went, Some(Err(_)))
+        };
+        let all_wait =
+            self.one.door.sends_key() && self.one.waits.all_wait() && !self.due.iter().any(goes_on);
         let state = match wrong {
+            _ if all_wait && !is_open => State::Stopped {
+                code: "asked".into(),
+                say: KEY_REFUSED.into(),
+            },
             Some(wrong) if !works => State::Stopped {
                 code: wrong.code.into(),
-                say: wrong.say.clone(),
+                say: plain(wrong),
             },
             None if !works && lost.is_some() => State::Stopped {
                 code: "asked".into(),
@@ -382,7 +426,7 @@ impl Worker {
             },
             wrong => State::Ok {
                 note: wrong
-                    .map(|w| w.say.clone())
+                    .map(plain)
                     .or(lost)
                     .or_else(|| note().map(str::to_string)),
             },

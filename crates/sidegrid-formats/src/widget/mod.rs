@@ -16,6 +16,7 @@ use crate::finding::{Level, Rule, Sink};
 use crate::names::{PLUGIN, Scope, nearest};
 use crate::screen::Scene;
 use crate::used::Used;
+pub(crate) use actions::RUN;
 pub(crate) use card::{
     action, alert_condition, alert_template, card, condition, element, island_value,
     moment_condition, rule_condition, swipe, template, value_name,

@@ -1,0 +1,21 @@
+[
+  { "kind": "text", "value": "5", "comes": "5" },
+  { "kind": "text", "value": 5, "comes": "5" },
+  { "kind": "text", "value": 5.0, "comes": "5" },
+  { "kind": "text", "value": -2.5, "comes": "-2.5" },
+  { "kind": "text", "value": true, "comes": "true" },
+  { "kind": "number", "value": "42", "comes": 42 },
+  { "kind": "number", "value": " 2.5 ", "comes": 2.5 },
+  { "kind": "number", "value": "1e3", "comes": 1000 },
+  { "kind": "number", "value": "", "comes": "" },
+  { "kind": "number", "value": "  ", "comes": "  " },
+  { "kind": "number", "value": "12 GB", "comes": "12 GB" },
+  { "kind": "number", "value": "Infinity", "comes": "Infinity" },
+  { "kind": "number", "value": true, "comes": true },
+  { "kind": "bool", "value": "true", "comes": true },
+  { "kind": "bool", "value": "on", "comes": true },
+  { "kind": "bool", "value": "off", "comes": false },
+  { "kind": "bool", "value": "On", "comes": false },
+  { "kind": "bool", "value": "", "comes": false },
+  { "kind": "bool", "value": 1, "comes": 1 }
+]
