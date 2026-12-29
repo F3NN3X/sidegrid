@@ -72,3 +72,13 @@ commands.allow = ["touch_frame"]
 identifier = "sites"
 description = "Says where the sites are that keep the user signed in, in the window that asks, and hands on what the mouse does on them. Never an address: that is asked of the server."
 commands.allow = ["site_place", "site_mouse"]
+
+[[permission]]
+identifier = "site-sign-in"
+description = "Opens a window to sign in to a site that the user has allowed. The app looks in the settings whether it is one. Also says how much of a name is one site."
+commands.allow = ["site_sign_in", "site_whole"]
+
+[[permission]]
+identifier = "sites-clear"
+description = "Signs the user out of all those sites, and deletes what they have kept."
+commands.allow = ["sites_clear"]

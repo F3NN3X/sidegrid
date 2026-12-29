@@ -28,6 +28,7 @@ mod schedule;
 mod script;
 mod secrets;
 mod settings;
+pub mod sites;
 #[cfg(test)]
 mod tests;
 mod text;
@@ -261,6 +262,9 @@ impl Store {
         };
         let found = restore::finish(root, MARK_PATIENCE);
         *lock(&store.restored) = restore::last(root);
+        if let Err(e) = sites::finish(root) {
+            log::say(&format!("the sign-ins to sites aren't deleted yet: {e}"));
+        }
         if !matches!(found, restore::Found::Halfway) {
             first::look(root);
         }

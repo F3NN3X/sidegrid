@@ -309,14 +309,18 @@ function begin() {
   if (hasBegun) return;
   hasBegun = true;
   // Before anything is read: what changes after that is told.
-  theLive().on("files", ({ files }) => files.forEach(told));
+  const live = theLive();
+  live.on("files", ({ files }) => files.forEach(told));
+  // One that answers now can have brought others, or be read from another program.
+  live.onStates(() => soon("known", readKnown));
   onServer(() => void readAll());
   onAgain(() => void readAll());
 }
 
 /** What each value is, asked for anew: a sensor program that is only read while somebody asks for it can have gone from it. */
 export async function again() {
-  if (now.known?.some(({ source }) => isOwn(source) || isOtherPc(source))) await readKnown();
+  // Another PC isn't told how the sources are.
+  if (isEditor || now.known?.some(({ source }) => isOwn(source) || isOtherPc(source))) await readKnown();
 }
 
 const wondering = seldom(readKnown);
