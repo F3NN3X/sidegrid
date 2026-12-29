@@ -40,6 +40,7 @@ use windows::Win32::Graphics::DirectComposition::{
     DCompositionCreateDevice, IDCompositionDevice, IDCompositionTarget, IDCompositionVisual,
 };
 use windows::Win32::Graphics::Dxgi::IDXGIDevice;
+use windows::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer};
 use windows_core::{HSTRING, Interface, Result, w};
 
 /// Where the engine keeps the sign-ins, beside the one of our own windows.
@@ -204,6 +205,23 @@ struct House {
 
 thread_local! {
     static HOUSE: RefCell<House> = RefCell::default();
+    static LATER: RefCell<Vec<Box<dyn FnOnce()>>> = RefCell::default();
+}
+
+/// Does it in a moment, with nothing of the engine under way: a view that is closed while the engine is telling us something can hang the
+/// thread of all windows.
+pub fn later(does: impl FnOnce() + 'static) {
+    LATER.with(|all| all.borrow_mut().push(Box::new(does)));
+    // SAFETY: the function is there for as long as the program. Without a timer it is done with the next one.
+    unsafe { SetTimer(None, 0, 0, Some(now)) };
+}
+
+unsafe extern "system" fn now(_: HWND, _: u32, timer: usize, _: u32) {
+    // SAFETY: it is the one that just rang.
+    let _ = unsafe { KillTimer(None, timer) };
+    for does in LATER.with(RefCell::take) {
+        does();
+    }
 }
 
 /// Does it with what there is. Nothing while somebody else is at it: Windows can call us in the middle of a call.
@@ -510,13 +528,23 @@ impl View {
         rules: Rc<RefCell<Option<Rules>>>,
         is_over: Rc<Cell<bool>>,
     ) -> Result<()> {
-        let (made, state) = (Rc::clone(&self.made), self.state.clone());
+        // Whoever wants it can be gone by then.
+        let (made, state) = (Rc::downgrade(&self.made), self.state.clone());
         let (visual, address) = (self.visual.clone(), self.address.clone());
         let done = CreateCoreWebView2CompositionControllerCompletedHandler::create(Box::new(
             move |how, input| {
                 let input = how.and_then(|()| input.ok_or_else(|| E_FAIL.into()));
-                let parts = input.and_then(|input| Parts::begin(input, &visual));
-                let parts = parts.and_then(|parts| {
+                let parts = match input.and_then(Parts::new) {
+                    Ok(parts) => parts,
+                    Err(e) => {
+                        if let Some(made) = made.upgrade() {
+                            *made.borrow_mut() = Some(Err(e));
+                        }
+                        return Ok(());
+                    }
+                };
+                let begin = || {
+                    parts.draw(&visual)?;
                     parts.hear(&state, &is_over)?;
                     // It has its size first: some sites only look at that once.
                     // SAFETY: the engine is alive.
@@ -533,11 +561,18 @@ impl View {
                             own.set(Is::Failed);
                         }
                     };
-                    guard::set(&parts.core, &rules, &state.refused, None, goes)?;
-                    Ok(parts)
-                });
-                // Whoever wanted it can be gone. Then it closes with this.
-                *made.borrow_mut() = Some(parts);
+                    guard::set(&parts.core, &rules, &state.refused, None, goes)
+                };
+                let begun = begin();
+                match (begun, made.upgrade()) {
+                    (Ok(()), Some(made)) => *made.borrow_mut() = Some(Ok(parts)),
+                    (begun, made) => {
+                        if let (Err(e), Some(made)) = (begun, made) {
+                            *made.borrow_mut() = Some(Err(e));
+                        }
+                        later(move || drop(parts));
+                    }
+                }
                 Ok(())
             },
         ));
@@ -587,25 +622,25 @@ impl View {
 }
 
 impl Parts {
-    /// What the engine made, drawn into this visual. It isn't seen before it is known where.
-    fn begin(
-        input: ICoreWebView2CompositionController,
-        visual: &IDCompositionVisual,
-    ) -> Result<Self> {
+    /// What the engine made.
+    fn new(input: ICoreWebView2CompositionController) -> Result<Self> {
         let controller: ICoreWebView2Controller = input.cast()?;
-        // SAFETY: the engine is alive, and so is the visual.
+        // SAFETY: the engine is alive.
         let core = unsafe { controller.CoreWebView2()? };
-        let parts = Self {
+        Ok(Self {
             input,
             controller,
             core,
-        };
-        // SAFETY: as above.
+        })
+    }
+
+    /// Has it drawn into this visual. It isn't seen before it is known where.
+    fn draw(&self, visual: &IDCompositionVisual) -> Result<()> {
+        // SAFETY: the engine is alive, and so is the visual.
         unsafe {
-            parts.controller.SetIsVisible(false)?;
-            parts.input.SetRootVisualTarget(visual)?;
+            self.controller.SetIsVisible(false)?;
+            self.input.SetRootVisualTarget(visual)
         }
-        Ok(parts)
     }
 
     /// Hears how it goes on.

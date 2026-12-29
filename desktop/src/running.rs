@@ -113,9 +113,12 @@ pub fn window_key(run: &Run, id: &str) -> Result<String, String> {
     key.ok_or_else(|| format!("the server gives it no key ({})", reply.status))
 }
 
+/// What each card shows that may keep the user signed in.
+pub type Addresses = HashMap<Spot, String>;
+
 /// The cards of this display that may keep the user signed in, each with its address, and the origins on the user's own network that pages
-/// may be from. None when the server doesn't say.
-pub fn sites(run: &Run, id: &str) -> Option<(HashMap<Spot, String>, Vec<String>)> {
+/// may be from. None when the server doesn't say, of all of it or of the origins: those aren't asked of a display that shows no screen.
+pub fn sites(run: &Run, id: &str) -> Option<(Addresses, Option<Vec<String>>)> {
     #[derive(Deserialize)]
     struct Site {
         #[serde(flatten)]
@@ -139,7 +142,7 @@ pub fn sites(run: &Run, id: &str) -> Option<(HashMap<Spot, String>, Vec<String>)
         .ok()
         .filter(|_| reply.status == 200)?;
     let all = sites.into_iter().map(|one| (one.spot, one.address));
-    Some((all.collect(), pages))
+    Some((all.collect(), Some(pages)))
 }
 
 /// Says which displays have a window, and whether each is on its monitor. Which of them may have none now. None when the server doesn't say,

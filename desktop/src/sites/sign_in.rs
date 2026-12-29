@@ -159,8 +159,12 @@ fn fill(
     let core = unsafe { controller.CoreWebView2()? };
     let Some(open) = found(window) else {
         // It was closed before the engine was ready.
-        // SAFETY: as above.
-        return unsafe { controller.Close() };
+        let gone = controller.clone();
+        view::later(move || {
+            // SAFETY: it is ours, and nobody has it after this.
+            let _ = unsafe { gone.Close() };
+        });
+        return Ok(());
     };
     *open.view.borrow_mut() = Some((controller.clone(), core.clone()));
     let own = Rc::clone(&rules);

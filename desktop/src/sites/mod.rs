@@ -85,6 +85,13 @@ struct Now {
 pub struct Sites(Mutex<Now>);
 
 impl Now {
+    /// The origins that the server said. None: it knows no screen for the display that asked, and that changes nothing for the others.
+    fn hear(&mut self, pages: Option<Vec<String>>, port: u16) {
+        if let Some(pages) = pages {
+            self.rules = Some(Rules { pages, port });
+        }
+    }
+
     fn is_there(&self, label: &str, mark: &Arc<()>) -> bool {
         let own = self.windows.get(label);
         own.is_some_and(|own| Arc::ptr_eq(&own.mark, mark))
@@ -282,10 +289,7 @@ fn ask(window: &WebviewWindow) {
     };
     let state = app.state::<Sites>();
     let mut now = state.now();
-    now.rules = Some(Rules {
-        pages,
-        port: run.port,
-    });
+    now.hear(pages, run.port);
     if let Some(own) = now.windows.get_mut(window.label()) {
         own.asked = own.placed.iter().map(|one| one.spot.clone()).collect();
         own.may = may;
@@ -440,6 +444,18 @@ mod tests {
         ] {
             assert!(may(address).is_none(), "{address}");
         }
+    }
+
+    #[test]
+    fn a_display_without_a_screen_changes_no_rules_for_the_others() {
+        let mut now = Now::default();
+        let pages = |now: &Now| now.rules.as_ref().map(|rules| rules.pages.clone());
+        now.hear(None, 3922);
+        assert_eq!(pages(&now), None);
+        let own = vec!["http://nas.lan:8080".to_string()];
+        now.hear(Some(own.clone()), 3922);
+        now.hear(None, 3922);
+        assert_eq!(pages(&now), Some(own));
     }
 
     #[test]
