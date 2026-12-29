@@ -269,7 +269,8 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
   };
   const onDisplays = (one: string): MenuItem[] =>
     displays.map((display) => ({
-      id: display.id,
+      // Not its own id alone: a display can be called as another row of a menu is.
+      id: `on ${display.id}`,
       title: display.title,
       on: display.screen === `${MINE}${one}`,
       onChoose: () => void show(display.id, `${MINE}${one}`),

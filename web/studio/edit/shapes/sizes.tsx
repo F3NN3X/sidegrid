@@ -1,4 +1,4 @@
-import { type FormEvent, useId, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useId, useMemo, useState } from "react";
 import type { WireMonitors } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
@@ -37,26 +37,28 @@ async function monitors(): Promise<Shape[]> {
 
 /**
  * The sizes to choose from: the usual ones, those of the displays, which are what their screens are made for, and those of this PC's
- * monitors, which are asked for with `look`.
+ * monitors. They are asked for at once: a menu shows what is known when it opens.
  */
 export function useShapes({ id, screen, around }: Editing, shape: Shape | undefined, put: (shape?: Shape) => void) {
   const displays = useDisplays();
-  const [own, setOwn] = useState<Shape[]>();
+  const [own, setOwn] = useState<Shape[]>([]);
   const [isTyped, setTyped] = useState(false);
   const [isResized, setResized] = useState(false);
   const widgets = useMemo(() => widgetsOf(around), [around]);
-  const look = () => {
-    if (own) return;
-    setOwn([]);
-    void monitors().then(setOwn);
-  };
+  useEffect(() => {
+    let isOver = false;
+    void monitors().then((all) => !isOver && setOwn(all));
+    return () => {
+      isOver = true;
+    };
+  }, []);
   const there = Array.isArray(displays) ? displays : [];
   const shown = there.flatMap(({ title, screen }): Shape[] => {
     const size = screen && around.screens.get(screen)?.doc?.size;
     return size ? [{ title, width: size.width, height: size.height }] : [];
   });
   const all: Shape[] = [];
-  for (const one of [...USUAL, ...shown, ...(own ?? [])])
+  for (const one of [...USUAL, ...shown, ...own])
     if (![screen.size, ...all].some((other) => sizeOf(other) === sizeOf(one))) all.push(one);
   const isOf = (one: Shape) => shape !== undefined && sizeOf(shape) === sizeOf(one);
   const items: MenuItem[] = [
@@ -98,7 +100,7 @@ export function useShapes({ id, screen, around }: Editing, shape: Shape | undefi
       />
     )
   );
-  return { items, look, dialog };
+  return { items, dialog };
 }
 
 function Typed({ first, onClose, onDone }: { first: Shape; onClose: () => void; onDone: (shape: Shape) => void }) {

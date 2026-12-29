@@ -29,8 +29,23 @@ interface Props {
   onClose: () => void;
 }
 
+/**
+ * The rows as they were when it opened, each as it is now. What came later would move the others away from under a finger that is on its way:
+ * the press goes to another row then, or beside the menu, and closes it. One that is gone stays, and can't be chosen.
+ */
+function useRows(by: Element | Place, items: readonly MenuItem[]): readonly MenuItem[] {
+  const [opened, setOpened] = useState({ by, items });
+  if (opened.by !== by) setOpened({ by, items });
+  const { items: first } = opened.by === by ? opened : { items };
+  return first.map((was) => {
+    if (was === "line") return was;
+    return items.find((now) => now !== "line" && now.id === was.id) ?? { ...was, off: true };
+  });
+}
+
 /** What can be done with something, as a list that opens beside it. */
 export function Menu({ label, by, side, items, onClose }: Props) {
+  const rows = useRows(by, items);
   const list = useRef<HTMLDivElement>(null);
   const buttons = () => [...(list.current?.querySelectorAll<HTMLButtonElement>("button:enabled") ?? [])];
   const pop = () => list.current?.closest<HTMLElement>("[popover]");
@@ -49,7 +64,7 @@ export function Menu({ label, by, side, items, onClose }: Props) {
   return (
     <Pop by={by} side={side} onClose={onClose}>
       <div ref={list} role="menu" aria-label={label} className={styles.menu} onKeyDown={onKeyDown}>
-        {items.map((item, i) =>
+        {rows.map((item, i) =>
           item === "line" ? (
             // biome-ignore lint/suspicious/noArrayIndexKey: a line has no name, and the list stays as it is while it is open.
             <hr key={i} />
