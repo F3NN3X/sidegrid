@@ -9,11 +9,13 @@ import {
   follow,
   GONE,
   isDefault,
+  isEditedIn,
   moveItem,
   nowOf,
   put,
   putField,
   unknownIn,
+  usedBy,
   wear,
   wornOf,
 } from "./settings.ts";
@@ -107,6 +109,26 @@ it("follows each item of a list to where it is after a change, and takes no othe
   expect(follow([a, b], [{ ...a, name: "ay" }])).toEqual([undefined]);
   expect(follow([a, b], [b, { ...a, name: "ay" }])).toEqual([1, undefined]);
   expect(follow([a, a, b], [a, b])).toEqual([0, 2]);
+});
+
+it("keeps an item of a list the same one when its value is another, though its number went with that", () => {
+  const fields: ListSetting["fields"] = [
+    { type: "value", id: "value", title: "Value", default: "" },
+    { type: "number", id: "most", title: "Most", of: "value", default: 0 },
+  ];
+  const setting: ListSetting = { type: "list", id: "all", title: "All", key: "value", fields, default: [] };
+  const [a, b] = [
+    { value: "cpu.load", most: 80 },
+    { value: "cpu.temp", most: 70 },
+  ];
+  const isChanged = isEditedIn(setting);
+  expect(follow([a, b], [{ value: "mem.used" }, b], isChanged)).toEqual([0, 1]);
+  expect(follow([a, b], [{ value: "mem.used", most: 80 }, b], isChanged)).toEqual([0, 1]);
+  const [value, most] = fields as [Setting, Setting];
+  // What another item is found by can't be chosen again, and only that.
+  const all = [a, b, {}];
+  expect([...(usedBy(setting, all, 1, value) ?? [])]).toEqual(["cpu.load"]);
+  expect(usedBy(setting, all, 1, most)).toBeUndefined();
 });
 
 it.each(widgets)("%s has room for each of its defaults and presets", (_, { settings = [], presets = [] }) => {

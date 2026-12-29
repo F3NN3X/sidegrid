@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback } from "react";
+import { type ReactNode, useCallback, useMemo } from "react";
 import type { Look } from "../../engine/values/readers.ts";
 import type { Actions, ListSetting, Setting } from "../../formats/types.ts";
 import { Button } from "../../ui/button.tsx";
@@ -8,7 +8,18 @@ import { useFormAround, useRead } from "./around.tsx";
 import { rowsOf } from "./choice.tsx";
 import type { Change } from "./controls.tsx";
 import { Ordered } from "./ordered.tsx";
-import { changeItem, defaultOf, fits, type Item, isItem, newItem, putField, unmeasured } from "./settings.ts";
+import {
+  changeItem,
+  defaultOf,
+  fits,
+  type Item,
+  isEditedIn,
+  isItem,
+  newItem,
+  putField,
+  unmeasured,
+  usedBy,
+} from "./settings.ts";
 import { actionInWords } from "./words.ts";
 
 /** What a choice from one of the lists is called, by its field. */
@@ -61,13 +72,19 @@ interface Props {
   setting: ListSetting;
   value: readonly Item[];
   onChange: Change;
-  /** Draws one field of an item. */
-  field: (field: Setting, item: Item, onValue: (value: unknown, how?: How) => Made | undefined) => ReactNode;
+  /** Draws one field of an item. `used`: what the other items have there, when none of it can be there twice. */
+  field: (
+    field: Setting,
+    item: Item,
+    onValue: (value: unknown, how?: How) => Made | undefined,
+    used?: ReadonlySet<unknown>,
+  ) => ReactNode;
 }
 
 /** A list the user fills in: each item is a line, and a press on it opens its fields. */
 export function ListControl({ setting, value, onChange, field }: Props) {
   const say = useSay(setting);
+  const isChanged = useMemo(() => isEditedIn(setting), [setting]);
   const { names } = useFormAround();
   const unitOf = (value: unknown) => names.info(String(value ?? "")).unit;
   /** A number stays with another value of the same unit. */
@@ -80,16 +97,21 @@ export function ListControl({ setting, value, onChange, field }: Props) {
       label={setting.title}
       items={value}
       say={say}
+      isChanged={isChanged}
       onChange={onChange}
       inside={(one, at) => {
         if (!isItem(one))
           return <small>This is of another version, and can't be changed here. It is kept until you remove it.</small>;
         return setting.fields.map((own) =>
-          field(own, one, (next, how) =>
-            onChange(changeItem(one, at, changed(one, own, next)), {
-              ...how,
-              as: how?.as && `${at} ${own.id} ${how.as}`,
-            }),
+          field(
+            own,
+            one,
+            (next, how) =>
+              onChange(changeItem(one, at, changed(one, own, next)), {
+                ...how,
+                as: how?.as && `${at} ${own.id} ${how.as}`,
+              }),
+            usedBy(setting, value, at, own),
           ),
         );
       }}
