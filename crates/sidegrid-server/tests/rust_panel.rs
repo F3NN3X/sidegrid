@@ -292,6 +292,14 @@ fn another_pc_is_added_with_a_code_and_keeps_its_names_when_it_is_called_somethi
     studio.value(name, &|v| *v == 37);
     assert_eq!(held(&gate).names.len(), asked);
 
+    // A test takes the key that is kept, and only to its own address.
+    for address in [&far, &near] {
+        let mut again = typed("Living room", address, "");
+        again["id"] = id.as_str().into();
+        let (ok, say) = studio.attempt(&again);
+        assert!(ok, "{say}");
+    }
+
     // Another address needs no code here, and gets no key.
     assert_eq!(
         studio.ask("PUT", &path, &typed("Living room", &near, "")).0,
@@ -302,6 +310,12 @@ fn another_pc_is_added_with_a_code_and_keeps_its_names_when_it_is_called_somethi
     assert!(!heard.contains("authorization") && !heard.contains("post "));
     // Nor is the key still there for the address before.
     let (status, said) = studio.ask("PUT", &path, &typed("Living room", &far, ""));
+    assert_eq!((status, code(&said).as_str()), (422, "pair"), "{said}");
+
+    // One whose key was lost is asked again whether it wants one.
+    let mut lost = typed("Living room", &far, "");
+    lost["secrets"]["key"] = "".into();
+    let (status, said) = studio.ask("PUT", &path, &lost);
     assert_eq!((status, code(&said).as_str()), (422, "pair"), "{said}");
 
     // Four, and no more. The fifth costs no code.

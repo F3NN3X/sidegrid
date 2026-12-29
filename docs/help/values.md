@@ -43,7 +43,7 @@ While Rust Panel and InfoPanel 2 both run on this PC, you can choose values of e
 
 When that program isn't running, the value is empty. The other program's reading never takes its place. [Data sources](studio:sources) shows how many of its values are in use.
 
-The other program is read every two seconds, and only while something uses its values or a list of values is open. InfoPanel 2 has to be [connected](#from-infopanel-2) first. Rust Panel on another PC can't be read beside another program yet.
+The other program is read every two seconds, and only while something uses its values or a list of values is open. InfoPanel 2 has to be [connected](#from-infopanel-2) first. To add the readings of another PC, see [Other PCs beside this one](#other-pcs-beside-this-one).
 
 Once you save the form of Rust Panel, it is the one that is chosen. The choice is also in [Settings › Network](settings:network), as an address.
 
@@ -62,6 +62,22 @@ Rust Panel gives Sidegrid a key for the code. It is kept encrypted, goes only to
 - **Access revoked**: somebody revoked it in Rust Panel. Select **Enter a code** beside Rust Panel and enter a new one.
 - **The right code isn't taken either**: after three wrong ones Rust Panel wants a new code. Get one there and try again.
 - **When you choose InfoPanel 2 and come back**, the address is still there, with its key. When you save another address for Rust Panel, or **This PC**, Sidegrid forgets the key. To end it on the other side too, press **Take back** in Rust Panel.
+
+### Other PCs beside this one
+
+Show the readings of up to four other PCs beside those of this one, such as the temperature of a server or a second gaming PC. Rust Panel has to run there. The sensor source of this PC stays as it is.
+
+1. On the other PC, open Rust Panel's settings, **Data API**, and select **Let a PC in**.
+2. Here, under [Data sources](studio:sources), select **Sensors of another PC**. For the next PC, open the first one and select **Add another**.
+3. Enter a name for that PC, its address and the six letters, then select **Save**. An older Rust Panel needs no letters.
+4. Select a value in a widget's settings. The values of that PC appear near the end of the list after about two seconds, with its name behind them. Type the name to see only those, such as `gaming gpu`.
+
+You can change the name or the address later: your widgets keep their values. If a PC is off, its values become empty and its card says why. The other PCs go on. Another PC is read every two seconds, and only while something uses its values or a list of values is open.
+
+- **What isn't shown**: heart rates, and texts with an account name, an e-mail address or the place of a file. Sidegrid uses the first 2,000 readings of each PC.
+- **Widgets such as CPU** always show this PC. For another PC, choose its values in **Value**, **Values** or your own widgets.
+- **When you remove a PC**, Sidegrid deletes its key. To end the access on the other side too, press **Take back** in Rust Panel there.
+- The readings and the key travel unencrypted, as [above](#from-rust-panel-on-another-pc), so do this only in your own network.
 
 ### From InfoPanel 2
 

@@ -1419,7 +1419,7 @@ A widget reads these by name.
 - **Programs**: . Commands: `programs.start`.
 - **Sensors**: `sensors.*.*`.
 - **InfoPanel 2**: `sensors-infopanel.*.*`.
-- **Rust Panel on another PC**: `sensors-pc.*.*.*`.
+- **Sensors of another PC**: `sensors-pc.*.*.*`.
 - **Rust Panel**: `sensors-rust-panel.*.*`.
 - **Services**: `services`, `services.ok`.
 - **Steam**: `steam.name`, `steam.picture`, `steam.level`, `steam.state`, `steam.friends`, `steam.faces`, `steam.online`, `steam.total`, `steam.playing`, `steam.friend`, `steam.friend.game`, `steam.game`, `steam.status`, `steam.session`, `steam.played`, `steam.started`, `steam.average`, `steam.banner`, `steam.logo`, `steam.poster`, `steam.icon`, `steam.unlocked`, `steam.all`, `steam.achievements`, `steam.latest`, `steam.latest.picture`, `steam.today`, `steam.most`, `steam.news`, `steam.recent`, `steam.recent.time`, `steam.recent.sessions`, `steam.games`, `steam.lifetime`.

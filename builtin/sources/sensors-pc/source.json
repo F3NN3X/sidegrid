@@ -1,10 +1,10 @@
 {
   "format": 1,
-  "title": "Rust Panel on another PC",
+  "title": "Sensors of another PC",
   "about": "Readings of other PCs with Rust Panel, beside those of this one.",
   "keep": 12,
   "connection": {
-    "title": "Rust Panel on another PC",
+    "title": "Sensors of another PC",
     "about": "Show temperatures, loads and fans of another PC beside those of this one. Rust Panel has to run there. Up to four PCs.",
     "address": "yours",
     "example": "http://192.168.1.20:39210",

@@ -134,6 +134,12 @@ impl Typed {
         self.secrets.get(name).filter(|s| !s.expose().is_empty())
     }
 
+    /// Whether the form says that there is none any more: what was kept can't be opened.
+    pub fn has_emptied(&self, name: &str) -> bool {
+        let secret = self.secrets.get(name);
+        secret.is_some_and(|s| s.expose().trim().is_empty())
+    }
+
     /// Takes one out, so that it is neither kept nor sent as what it isn't.
     pub fn take_secret(&mut self, name: &str) -> Option<Secret> {
         let secret = self.secrets.remove(name);

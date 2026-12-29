@@ -137,6 +137,7 @@ async fn save(shared: Arc<Shared>, id: Option<String>, mut typed: Typed) -> Savi
 /// The same of Rust Panel on another PC. What is typed as its secret is the code that it shows there, which is good once: it is traded for
 /// a key, and only that is kept. As with the main source, nothing is spent on what can't be saved, and a key goes to its address alone.
 async fn save_pc(shared: Arc<Shared>, id: Option<String>, mut typed: Typed) -> Saving {
+    let is_lost = typed.has_emptied(rust_panel::KEY);
     let code = typed.take_secret(rust_panel::KEY);
     typed.by_http();
     let (own, to) = (typed.clone(), id.clone());
@@ -146,7 +147,7 @@ async fn save_pc(shared: Arc<Shared>, id: Option<String>, mut typed: Typed) -> S
     .await?;
     let address = typed.address().to_string();
     let saved = &shared.values.saved;
-    let kept = id.as_deref();
+    let kept = id.as_deref().filter(|_| !is_lost);
     let kept = kept.and_then(|id| saved.kept_at(id, rust_panel::KEY, &address));
     let mut is_new = false;
     // Another name for one that is there needs nobody on the other PC.
@@ -298,10 +299,17 @@ pub async fn attempt(State(shared): App, body: Bytes) -> Answer {
     pasted(&mut typed);
     let is_pc = typed.belongs == other_pcs::ID;
     let code = is_pc.then(|| typed.take_secret(rust_panel::KEY)).flatten();
+    let saved = typed.id.clone();
     if is_pc {
         typed.by_http();
+        // With the key that saving it would go on with. None: it is asked without one, and says whether it wants a code.
+        let (all, address) = (&shared.values.saved, typed.address());
+        let kept = saved.as_deref();
+        let kept = kept.and_then(|id| all.kept_at(id, rust_panel::KEY, address)?);
+        let kept = kept.or_else(|| all.panel_at(address)?.key);
+        let none = || Secret::new("");
+        typed.put_secret(rust_panel::KEY, kept.unwrap_or_else(none));
     }
-    let saved = typed.id.clone();
     let own = Arc::clone(&shared);
     let (source, connection) = files(own, move |saved| saved.typed(typed)).await?;
     if source.contains('/') {
