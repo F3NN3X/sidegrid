@@ -8,12 +8,12 @@ This is the first version of Sidegrid that is no beta. It replaces InfoPanel Stu
 
 What you get:
 
-- Sidegrid shows your screen in its own window on a monitor. You don't need InfoPanel or a browser for that. Rust Panel, a browser or a tablet can show it too.
+- Sidegrid shows your screen in its own window on a monitor. You don't need InfoPanel or a browser for that. Rust Panel, a browser or, once you allow other devices, a tablet can show it too.
 - Set up touch in Sidegrid, also for touchscreens that Windows doesn't handle well. Swipes and taps with several fingers can do what you choose.
-- Music from Spotify with your playlists and a search, Discord calls and voice channels, Twitch, YouTube, Streamer.bot, OBS, Meld Studio and Wave Link.
+- Music from Spotify with your playlists and a search, Discord calls and voice channels, Twitch, YouTube, Streamer.bot, OBS, Meld Studio and Wave Link. Spotify, Discord and YouTube need a small app of your own at each of them, and Spotify needs Premium. Sidegrid shows the steps.
 - Your games with their covers, Steam, weather, calendars, news headlines and Windows notifications work without plugins.
 - Scenes do several things with one touch. The lights of your PC can take part through OpenRGB.
-- Web pages can stay signed in, and sites that refuse to be shown in a card can open in Sidegrid's own browser.
+- Web pages can stay signed in, and sites that refuse to be shown in a card can open in Sidegrid's own browser. This works in Sidegrid's window on a monitor of this PC, for sites you allow.
 - Pages can be put in groups, and a page can open by itself when you use a certain app.
 - Alerts say what is wrong, for example "Memory 82 % · GPU 78 °C", and update while it lasts.
 - You can see and answer Claude Code and Codex from a display, once you allow it.
@@ -24,14 +24,14 @@ What is gone or different:
 
 - InfoPanel profiles, the gauge editor, code widgets and your own CSS are gone.
 - Widgets, themes and plugins made for InfoPanel Studio don't work. Look in Marketplace for their new versions.
-- Pages no longer change on a timer, and there is no double tap.
+- Pages no longer change on a timer, and a double tap can't have an action of its own any more.
 - You can read stream chat, but not write in it.
 - The Text File, Bluetooth and Departures widgets are gone.
 - You need to add your displays, remotes and Stream Deck keys again. The new Stream Deck plugin is called Themely: https://github.com/F3NN3X/themely-streamdeck/releases
 
-Temperatures, load and fans come from Rust Panel or InfoPanel 2. One of them has to run too. InfoPanel 1.x doesn't work. Battery levels need Rust Panel.
+Temperatures, load and fans come from Rust Panel or InfoPanel 2. One of them has to run too. InfoPanel 1.x doesn't work. Battery levels need Rust Panel with its Battery plugin.
 
-From now on a new version comes out whenever something is ready. If you used a beta, you get them as before.
+From now on a new version comes out whenever something is ready. If you used a beta, you get these versions from now on. If you also want betas again, choose "Include betas" in Settings, Updates.
 
 GitHub calls this version a pre-release. That is only because the updater of InfoPanel Studio would otherwise offer it as its own update.
 

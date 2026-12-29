@@ -35,7 +35,7 @@ Sidegrid doesn't change your InfoPanel Studio files. They stay in `%LOCALAPPDATA
 - **Widgets, themes and plugins made for InfoPanel Studio** don't work, also those from Themely. Look for their new versions in [the Marketplace](packages.md).
 - **Pages don't turn by themselves after a time.** A page changes by a [rule](sidegrid.md#rules), a touch or a key.
 - **A screen no longer switches with the program in front.** A page of it can, with a [rule](sidegrid.md#rules).
-- **Double tap is gone.** Tap, hold and swipe are left.
+- **A double tap can't have an action of its own** any more. Tap, hold and swipe can. Some actions ask for a second tap to be sure.
 - **Stream chat can only be read.** You can't send a message from a display.
 - **Wave Link** channels have one volume and one mute for all mixes. You can't set them for each mix.
 - **The Web page widget** keeps you signed in only to sites you allow, and only in a display window of the Sidegrid app. See [Sidegrid's own browser](own-widgets.md#sidegrids-own-browser).
