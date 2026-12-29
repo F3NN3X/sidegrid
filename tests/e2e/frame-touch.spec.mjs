@@ -9,6 +9,7 @@ import { listen } from "./server.mjs";
 const STRANGER = `<!doctype html><body style="margin:0;height:5000px"><script>
 for (const name of ["touchstart", "touchend", "touchcancel", "click", "scroll"])
   addEventListener(name, (event) => parent.postMessage(name === "scroll" ? "scroll" : name + (event.isTrusted ? "" : "?"), "*"));
+for (const name of ["scroll", "scrollend"]) addEventListener(name, () => { window.isMoving = name === "scroll"; });
 </script>`;
 const TYPES = { down: "touchStart", move: "touchMove", up: "touchEnd", cancel: "touchCancel" };
 
@@ -150,6 +151,10 @@ test("a web page is tapped and scrolled, and what Sidegrid needs stays its own",
     await page.waitForTimeout(60);
     own.still();
     await hears(own, "touchstart", "scroll", "touchend");
+    // It runs on after the finger. A touch in that time only stops it, as in every browser, and isn't clicked.
+    const [, site] = page.frames();
+    await expect.poll(() => site.evaluate(() => window.isMoving)).toBe(false);
+    await own.heard();
 
     // The card beside it, with a finger on the page.
     own.say("down", { 1: [300, 200] });
