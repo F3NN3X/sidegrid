@@ -1,4 +1,5 @@
 //! The numbers that are shown on the monitors for a moment, each in a window of its own.
+use crate::engine;
 use crate::still::{self, Rect};
 use crate::windows;
 use sidegrid_server::log;
@@ -67,6 +68,7 @@ fn create_number(
         .skip_taskbar(true)
         .build()?;
     still::make(&window);
+    engine::shows_no_menu(&window);
     still::put(&window, middle(monitor), false);
     Ok(window)
 }
