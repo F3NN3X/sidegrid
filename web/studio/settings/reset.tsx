@@ -1,5 +1,6 @@
 import type { WireError } from "../../formats/types.ts";
 import { files } from "../files/use.ts";
+import { clearSites } from "../frame/app.ts";
 import { say } from "../frame/messages.tsx";
 import { type NotDone, ResetEverything } from "../frame/reset-everything.tsx";
 import { send } from "../server.ts";
@@ -28,6 +29,8 @@ export const Reset = ({ row }: { row: Row }) => (
       onDone={() => {
         files.again();
         say("Reset complete. A backup was created first.");
+        // The sign-ins are the app's, which the server doesn't touch.
+        clearSites()?.catch((why) => say(String(why)));
       }}
     />
   </Part>

@@ -1215,7 +1215,12 @@ fn only_an_allowed_site_on_a_screen_of_the_users_own_keeps_them_signed_in() {
     }
     assert_eq!(
         sites(),
-        json!({ "sites": all, "pages": ["http://nas.lan:8080"] })
+        json!({
+            "sites": all,
+            "pages": ["http://nas.lan:8080"],
+            // The display's page stays on these, so none is there that can't be shown.
+            "allowed": ["https://Chat.example.com", "http://nas.lan:8080"],
+        })
     );
     let none = server.as_app("GET", "/api/displays/none/sites", &[], b"");
     assert_eq!(none.status, 404);

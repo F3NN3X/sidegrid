@@ -6,9 +6,11 @@
 - The new widget **Energy used** shows the energy your PC used today, yesterday and this month. Enter a price under Data sources › **Energy price** to see what it cost. Only time that was measured counts, and the widget says when just the processor and graphics card are measured.
 - The new widget **Connection health** says where your connection has trouble: at this PC, your router, your provider or the internet, with response time and lost data for each. There is nothing to set up.
 - **Test** in Data sources shows a green check mark when the connection works. It was a warning sign.
+- When another sensor app takes over, the list to choose a value from shows its values at once. Before, it kept those of the app before until the page was loaded again.
 - Graphics that are part of the processor are no longer counted twice in the total power and the power breakdown. On such a PC the total goes down, and the row for graphics is gone when the processor reports its own power.
 - The new widget **Voice channels** shows who is in the Discord channels you choose, with buttons to join them. Joining takes two taps, and it asks before it takes you out of another call. **Buttons** has a preset with mute, deafen and leave for Discord, and any button can now be lit while a value is on.
 - The new widget **News headlines** shows the latest headlines of the sites you choose. Add the address of their RSS or Atom feed under Data sources › **News feed**. Tap a headline for its summary.
+- The **Web page** widget can keep you signed in to a site, on a display that is a window of the Sidegrid app. Turn on **Keep me signed in** on the card, allow the site and sign in. **Settings › Safety › Signed-in web pages** lists the sites and signs you out of all of them.
 
 ## 2026.1229.2-beta.1, 29 December 2026
 

@@ -2,7 +2,8 @@
 //! while no server has the folder. Beginning anew is a route of the server too.
 use super::backup::{self, Instead, Why};
 use super::{
-    Doc, Kind, LAST_GOOD, MadeFrom, Refused, Saved, Store, aside, disk, replaced, restore, settings,
+    Doc, Kind, LAST_GOOD, MadeFrom, Refused, Saved, Store, aside, disk, replaced, restore,
+    settings, sites,
 };
 use crate::clock;
 use crate::packages::sent;
@@ -108,6 +109,8 @@ impl Store {
             undo(&stopped.why);
             stopped.why
         })?;
+        // The app can still have them open: then they go when it lets go of them.
+        let _ = sites::finish(&self.root);
         // What isn't saved in an open window is offered, and doesn't come back by itself.
         self.has_restored();
         Ok(Before {
@@ -240,7 +243,10 @@ mod tests {
         assert!(root.join(PICTURE).is_file() && root.join(FILE).is_file());
         assert!(store.backups().expect("listed").0.is_empty());
 
+        let signed_in = "cache/sites/EBWebView/Cookies";
+        put(&root, signed_in, "who=me");
         let done = store.begin_anew(true).expect("done");
+        assert!(!root.join(signed_in).exists(), "nobody stays signed in");
         assert!(!root.join("mine").exists() && !root.join(FILE).exists());
         assert!(!root.join(LAST_GOOD).exists() && lost_settings(&root).is_none());
         assert!(root.join(SECRETS).is_file());
@@ -264,8 +270,18 @@ mod tests {
         // The last good ones can't go, so nothing does.
         let mut open = File::options();
         let held = open.read(true).share_mode(1).open(root.join(LAST_GOOD));
+        put(&root, signed_in, "who=me");
         assert!(store.begin_anew(true).is_err());
         drop(held);
+        assert!(!sites::is_marked(&root));
+        sites::finish(&root).expect("nothing to do");
+        assert!(root.join(signed_in).is_file(), "nothing was reset");
+        // Nor when it is stopped by the very last step.
+        let last = root.join("state/restored");
+        let held = open.read(true).share_mode(1).open(last);
+        assert!(store.begin_anew(true).is_err());
+        drop(held);
+        assert!(!sites::is_marked(&root) && root.join(signed_in).is_file());
         assert!(root.join(PICTURE).is_file() && root.join(&broken).is_file());
         assert!(root.join(LAST_GOOD).is_file());
         assert_eq!(
@@ -283,7 +299,12 @@ mod tests {
         let before = aside::within(&root, &before);
         let mark = serde_json::json!({ "before": before, "new": [], "reset": true });
         put(&root, "restore/begun", &mark.to_string());
+        put(&root, signed_in, "who=me");
+        sites::mark(&root).expect("marked");
+        assert!(!sites::is_marked(&root), "the reset can still be undone");
+        assert!(sites::finish(&root).is_err() && root.join(signed_in).is_file());
         Store::open(&root, "1");
+        assert!(!root.join(signed_in).exists());
         assert!(!root.join("mine/files").exists() && !root.join(FILE).exists());
         assert!(!root.join(LAST_GOOD).exists() && root.join(before).join(LAST_GOOD).is_file());
         let _ = fs::remove_dir_all(&root);

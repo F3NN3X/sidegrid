@@ -69,10 +69,11 @@ export interface Playable {
 }
 
 /**
- * How a site is that keeps the user signed in. no: that isn't allowed for it. silent: it can't be reached, and is tried again. ended: what
+ * How a site is that keeps the user signed in. no: that isn't allowed for it. silent: it can't be reached, and is tried again. elsewhere: it began by going to a
+ * site that isn't allowed, such as one to sign in once more. ended: what
  * drew it is gone. failed: this PC can't show one.
  */
-export type SiteIs = "no" | "waits" | "there" | "silent" | "ended" | "failed";
+export type SiteIs = "no" | "waits" | "there" | "silent" | "elsewhere" | "ended" | "failed";
 /** What a site wanted and doesn't get on a display. */
 export type SiteRefused = "window" | "download" | "program" | "address";
 

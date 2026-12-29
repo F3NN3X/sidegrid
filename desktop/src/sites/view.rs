@@ -4,12 +4,12 @@
 //! called while it is being changed. A page asks often enough, and the watcher in `super` does too.
 #![allow(unsafe_code)]
 // The calls of WebView2 and of Windows' composition.
-use super::guard::{self, Refused, Rules};
-use super::{MOST, Place, Spot};
+use super::guard::{self, Refused, Rules, Turned};
+use super::{MOST, Place, Spot, sign_in};
 use crate::windows::own_web_folder;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use sidegrid_server::log;
+use sidegrid_server::{log, store};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -33,14 +33,15 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
 use webview2_com::{
     CreateCoreWebView2CompositionControllerCompletedHandler,
     CreateCoreWebView2EnvironmentCompletedHandler, DOMContentLoadedEventHandler,
-    NavigationCompletedEventHandler, ProcessFailedEventHandler,
+    NavigationCompletedEventHandler, ProcessFailedEventHandler, take_pwstr,
 };
 use windows::Win32::Foundation::{E_FAIL, HWND, POINT, RECT};
 use windows::Win32::Graphics::DirectComposition::{
     DCompositionCreateDevice, IDCompositionDevice, IDCompositionTarget, IDCompositionVisual,
 };
 use windows::Win32::Graphics::Dxgi::IDXGIDevice;
-use windows_core::{HSTRING, Interface, Result, w};
+use windows::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer};
+use windows_core::{HSTRING, Interface, PWSTR, Result, w};
 
 /// Where the engine keeps the sign-ins, beside the one of our own windows.
 const FOLDER: &str = "sites";
@@ -68,6 +69,8 @@ pub enum Is {
     There,
     /// The site can't be reached. It is tried again.
     Silent,
+    /// It began by going to another site, such as one to sign in once more, and that isn't opened here.
+    Elsewhere,
     /// What drew it is gone.
     Ended,
     /// The engine can't be set up on this PC.
@@ -85,7 +88,11 @@ impl Said {
     /// For the page, which says it to whoever is there.
     fn told(mut self, key: &(String, Spot), house: &House) -> Self {
         let view = house.views.get(key);
-        self.refused = view.and_then(|view| view.state.refused.take());
+        // While it loads nobody has pressed anything, and how that ended says more.
+        if self.is != Is::Waits {
+            let refused = view.and_then(|view| view.state.turned.told.take());
+            self.refused = refused.filter(|_| self.is != Is::Elsewhere);
+        }
         self
     }
 }
@@ -130,7 +137,9 @@ struct Engine {
 struct State {
     is: Rc<Cell<Is>>,
     since: Rc<Cell<Instant>>,
-    refused: Rc<Cell<Option<Refused>>>,
+    /// All of the guard is there, so it may be loaded.
+    is_guarded: Rc<Cell<bool>>,
+    turned: Rc<Turned>,
 }
 
 impl State {
@@ -138,7 +147,8 @@ impl State {
         Self {
             is: Rc::new(Cell::new(Is::Waits)),
             since: Rc::new(Cell::new(Instant::now())),
-            refused: Rc::default(),
+            is_guarded: Rc::default(),
+            turned: Rc::default(),
         }
     }
 
@@ -201,6 +211,23 @@ struct House {
 
 thread_local! {
     static HOUSE: RefCell<House> = RefCell::default();
+    static LATER: RefCell<Vec<Box<dyn FnOnce()>>> = RefCell::default();
+}
+
+/// Does it in a moment, with nothing of the engine under way: a view that is closed while the engine is telling us something can hang the
+/// thread of all windows.
+pub fn later(does: impl FnOnce() + 'static) {
+    LATER.with(|all| all.borrow_mut().push(Box::new(does)));
+    // SAFETY: the function is there for as long as the program. Without a timer it is done with the next one.
+    unsafe { SetTimer(None, 0, 0, Some(now)) };
+}
+
+unsafe extern "system" fn now(_: HWND, _: u32, timer: usize, _: u32) {
+    // SAFETY: it is the one that just rang.
+    let _ = unsafe { KillTimer(None, timer) };
+    for does in LATER.with(RefCell::take) {
+        does();
+    }
 }
 
 /// Does it with what there is. Nothing while somebody else is at it: Windows can call us in the middle of a call.
@@ -277,6 +304,9 @@ impl House {
             let Some(view) = self.views.get_mut(&key) else {
                 continue;
             };
+            if want.is_some() {
+                view.come_back(&self.rules);
+            }
             let is_over = match want {
                 Some(want) => want.address.as_ref() != Some(&view.address),
                 None => {
@@ -432,7 +462,10 @@ impl House {
         }
         // One that is only starting is still wanted, and one that failed stays for a while, so that it isn't tried at each look.
         let is_ready = |engine: &Engine| matches!(*engine.made.borrow(), Some(Ok(_)));
-        if self.views.is_empty() && self.engine.as_ref().is_some_and(is_ready) {
+        if self.views.is_empty()
+            && !sign_in::is_open()
+            && self.engine.as_ref().is_some_and(is_ready)
+        {
             self.engine = None;
         }
         is_there
@@ -461,6 +494,8 @@ fn start(root: &Path) -> Engine {
 }
 
 fn begin(root: &Path, made: &Made<ICoreWebView2Environment3>) -> Result<()> {
+    // What was to be deleted isn't used once more.
+    store::sites::finish(root)?;
     // Only there: whoever is signed in to something stays that nowhere else.
     let folder = own_web_folder(root, FOLDER)?;
     let own = Rc::clone(made);
@@ -495,6 +530,32 @@ fn root(parent: HWND) -> Result<Root> {
 }
 
 impl View {
+    /// Back to its own address, from where it may not be any more since a site was taken off the list.
+    fn come_back(&self, rules: &RefCell<Option<Rules>>) {
+        let made = self.made.borrow();
+        let Some(Ok(parts)) = made.as_ref() else {
+            return;
+        };
+        if self.state.is.get() != Is::There {
+            return;
+        }
+        let mut now = PWSTR::null();
+        // SAFETY: the engine is alive, and the text is ours to give back.
+        if unsafe { parts.core.Source(&mut now) }.is_err() {
+            return;
+        }
+        let now = take_pwstr(now);
+        let may = rules
+            .borrow()
+            .as_ref()
+            .is_none_or(|rules| rules.may_go(&now));
+        if !may && now != "about:blank" {
+            self.state.set(Is::Waits);
+            // SAFETY: as above, and it copies the text.
+            let _ = unsafe { parts.core.Navigate(&HSTRING::from(&self.address)) };
+        }
+    }
+
     fn ask(
         &self,
         engine: &ICoreWebView2Environment3,
@@ -502,19 +563,30 @@ impl View {
         rules: Rc<RefCell<Option<Rules>>>,
         is_over: Rc<Cell<bool>>,
     ) -> Result<()> {
-        let (made, state) = (Rc::clone(&self.made), self.state.clone());
+        // Whoever wants it can be gone by then.
+        let (made, state) = (Rc::downgrade(&self.made), self.state.clone());
         let (visual, address) = (self.visual.clone(), self.address.clone());
         let done = CreateCoreWebView2CompositionControllerCompletedHandler::create(Box::new(
             move |how, input| {
                 let input = how.and_then(|()| input.ok_or_else(|| E_FAIL.into()));
-                let parts = input.and_then(|input| Parts::begin(input, &visual));
-                let parts = parts.and_then(|parts| {
+                let parts = match input.and_then(Parts::new) {
+                    Ok(parts) => parts,
+                    Err(e) => {
+                        if let Some(made) = made.upgrade() {
+                            *made.borrow_mut() = Some(Err(e));
+                        }
+                        return Ok(());
+                    }
+                };
+                let begin = || {
+                    parts.draw(&visual)?;
                     parts.hear(&state, &is_over)?;
                     // It has its size first: some sites only look at that once.
                     // SAFETY: the engine is alive.
                     unsafe { parts.controller.SetBounds(rect)? };
                     let (core, own) = (parts.core.clone(), state.clone());
                     let goes = move |how: Result<()>| {
+                        own.is_guarded.set(how.is_ok());
                         // SAFETY: as above, and it copies the text.
                         let went =
                             how.and_then(|()| unsafe { core.Navigate(&HSTRING::from(&address)) });
@@ -524,11 +596,18 @@ impl View {
                             own.set(Is::Failed);
                         }
                     };
-                    guard::set(&parts.core, &rules, &state.refused, goes)?;
-                    Ok(parts)
-                });
-                // Whoever wanted it can be gone. Then it closes with this.
-                *made.borrow_mut() = Some(parts);
+                    guard::set(&parts.core, &rules, &state.turned, None, goes)
+                };
+                let begun = begin();
+                match (begun, made.upgrade()) {
+                    (Ok(()), Some(made)) => *made.borrow_mut() = Some(Ok(parts)),
+                    (begun, made) => {
+                        if let (Err(e), Some(made)) = (begun, made) {
+                            *made.borrow_mut() = Some(Err(e));
+                        }
+                        later(move || drop(parts));
+                    }
+                }
                 Ok(())
             },
         ));
@@ -578,25 +657,25 @@ impl View {
 }
 
 impl Parts {
-    /// What the engine made, drawn into this visual. It isn't seen before it is known where.
-    fn begin(
-        input: ICoreWebView2CompositionController,
-        visual: &IDCompositionVisual,
-    ) -> Result<Self> {
+    /// What the engine made.
+    fn new(input: ICoreWebView2CompositionController) -> Result<Self> {
         let controller: ICoreWebView2Controller = input.cast()?;
-        // SAFETY: the engine is alive, and so is the visual.
+        // SAFETY: the engine is alive.
         let core = unsafe { controller.CoreWebView2()? };
-        let parts = Self {
+        Ok(Self {
             input,
             controller,
             core,
-        };
-        // SAFETY: as above.
+        })
+    }
+
+    /// Has it drawn into this visual. It isn't seen before it is known where.
+    fn draw(&self, visual: &IDCompositionVisual) -> Result<()> {
+        // SAFETY: the engine is alive, and so is the visual.
         unsafe {
-            parts.controller.SetIsVisible(false)?;
-            parts.input.SetRootVisualTarget(visual)?;
+            self.controller.SetIsVisible(false)?;
+            self.input.SetRootVisualTarget(visual)
         }
-        Ok(parts)
     }
 
     /// Hears how it goes on.
@@ -620,8 +699,11 @@ impl Parts {
             // Unknown is also what it says of a page that came with an error of the site's own.
             let is_fault = why != COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN
                 && why != COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED;
+            let is_away = own.turned.away.take();
             if is_fault {
                 own.set(Is::Silent);
+            } else if is_away && own.is.get() == Is::Waits {
+                own.set(Is::Elsewhere);
             } else if own.is.get() == Is::Waits {
                 own.set(Is::There);
             }
@@ -796,8 +878,50 @@ pub fn leave(label: &str) {
     with(|house| house.forget(label));
 }
 
-/// The app ends.
+/// The engine, for a window to sign in. None while it starts.
+pub fn engine(root: &Path) -> Result<Option<ICoreWebView2Environment3>> {
+    let found = with(|house| {
+        let is_over =
+            |engine: &Engine| engine.is_over.get() || matches!(*engine.made.borrow(), Some(Err(_)));
+        // Whoever asks for this waits for it: one that failed is tried again at once.
+        if house.engine.as_ref().is_none_or(is_over) {
+            house.engine = Some(start(root));
+        }
+        house.engine.as_ref().map(|engine| Rc::clone(&engine.made))
+    });
+    let Some(made) = found.flatten() else {
+        return Ok(None);
+    };
+    match &*made.borrow() {
+        None => Ok(None),
+        Some(Err(e)) => Err(e.clone()),
+        Some(Ok(engine)) => Ok(Some(engine.clone())),
+    }
+}
+
+/// The last window to sign in is closed: each site is loaded anew. Without any the engine isn't needed any more.
+pub fn again() {
+    let all = with(|house| {
+        house.settle("");
+        let views = house.views.values();
+        let views = views.filter(|view| view.state.is_guarded.get());
+        let one = |view: &View| {
+            let made = view.made.borrow();
+            let parts = made.as_ref()?.as_ref().ok()?;
+            Some((parts.core.clone(), view.address.clone(), view.state.clone()))
+        };
+        views.filter_map(one).collect::<Vec<_>>()
+    });
+    for (core, address, state) in all.unwrap_or_default() {
+        state.set(Is::Waits);
+        // SAFETY: the engine is alive, and copies the text.
+        let _ = unsafe { core.Navigate(&HSTRING::from(address)) };
+    }
+}
+
+/// The app ends, or all that the engine has kept goes.
 pub fn end() {
+    sign_in::end();
     with(|house| *house = House::default());
 }
 
@@ -823,7 +947,14 @@ fn a_window_that_hears_nothing_of_the_server_takes_no_rules_from_the_others() {
     shows("a", None);
     assert_eq!(port(), None);
     let pages = Vec::new();
-    shows("a", Some(Rules { pages, port: 3922 }));
+    shows(
+        "a",
+        Some(Rules {
+            pages,
+            port: 3922,
+            sites: None,
+        }),
+    );
     shows("b", None);
     assert_eq!(port(), Some(3922));
 }

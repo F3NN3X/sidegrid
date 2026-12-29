@@ -4,6 +4,7 @@ use crate::engine::{self, Engine};
 use crate::fault::{Fault, Kind};
 use crate::places::{self, Places};
 use crate::server::{Keeper, Wanted};
+use crate::sites;
 use crate::windows;
 use serde::Serialize;
 use sidegrid_server::displays::forget_editors;
@@ -439,6 +440,8 @@ pub async fn rescue_reset(app: AppHandle, accept: bool) -> Result<(), No> {
             "everything begins anew. What was there is in the backup {} and in {}",
             done.backup, done.before
         ));
+        // It says so in the log when it can't.
+        let _ = sites::clear_all(&app);
         go_on(&app);
         Ok(())
     })
