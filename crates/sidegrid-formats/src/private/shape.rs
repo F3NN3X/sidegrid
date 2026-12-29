@@ -81,6 +81,19 @@ fn apart(schema: &'static Value) -> Vec<Way> {
     all
 }
 
+/// The definitions that hold a name of a part, a colour or a version.
+const STRICT: [&str; 7] = [
+    "Id",
+    "PartName",
+    "AnyIcon",
+    "IconName",
+    "Color",
+    "FreeColor",
+    "SavedBy",
+];
+/// What the patterns have that let through a word of anybody's, or a day.
+const LOOSE: [&str; 4] = ["\\S", "{1,48}", "{0,79}", "\\d{4}-"];
+
 impl Way {
     #[cfg(test)]
     pub fn parts(&self) -> &[&'static Value] {
@@ -134,6 +147,36 @@ impl Way {
 
     pub fn is(&self, name: &str) -> bool {
         self.names.contains(&name)
+    }
+
+    /// Whether a text can stand here.
+    fn takes_text(&self) -> bool {
+        let mut kinds = self.parts.iter().map(|part| &part["type"]);
+        kinds.any(|kind| match kind {
+            Value::Array(all) => all.iter().any(|one| one == "string"),
+            one => one == "string",
+        })
+    }
+
+    /// Whether that text is one of a few, or a number, a colour or the name of a part: nothing that anybody writes to be read.
+    fn is_strict(&self) -> bool {
+        let is_fixed = |part: &&Value| part.get("const").is_some() || part.get("enum").is_some();
+        let mut patterns = self
+            .parts
+            .iter()
+            .filter_map(|part| part["pattern"].as_str());
+        STRICT.iter().any(|name| self.is(name))
+            || self.parts.iter().any(is_fixed)
+            || patterns.any(|own| !LOOSE.iter().any(|sign| own.contains(sign)))
+    }
+
+    /// What the keys are that somebody made up. None: they can be anything.
+    pub fn keys(&self) -> Option<Shape> {
+        let mut keys = self
+            .parts
+            .iter()
+            .filter_map(|part| part.get("propertyNames"));
+        keys.next().map(|keys| Shape(ways(keys)))
     }
 
     pub fn at(&self, key: &str) -> (Shape, bool) {
@@ -194,6 +237,13 @@ impl Shape {
         let least = least.min().unwrap_or(0) as usize;
         let all = lists.iter().map(|part| ways(&part["items"]));
         (any(all.collect()), least)
+    }
+
+    /// Whether somebody can have written this text here to be read. When nobody can say, they did. `is_known`: it is the name of a value.
+    pub fn is_written(&self, is_known: bool) -> bool {
+        let mut ways = self.0.iter().filter(|way| way.takes_text()).peekable();
+        let is_strict = |way: &Way| way.is_strict() || (is_known && way.is("ValueName"));
+        ways.peek().is_none() || ways.any(|way| !is_strict(way))
     }
 
     /// Whether the format itself has this word, so nobody made it up.

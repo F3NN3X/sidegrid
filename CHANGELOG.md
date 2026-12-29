@@ -24,6 +24,7 @@
 - The **Games** widget no longer lists tools of Steam such as Proton, Steam Linux Runtime and Source SDK.
 - Calendar: an appointment in the hour that comes twice when the clocks go back is no longer an hour late, and a whole day that ends on its own date is shown.
 - **Secure connection (https)** in Settings › Network encrypts what goes to other devices. Sidegrid makes a certificate, and you install it once on each device. Displays then go to the secure address by themselves, and an iPhone or iPad there can stay awake. It is off until you turn it on. Read Help › Displays › A secure connection first: it says which devices can do it, and what to watch out for.
+- You can send a widget, a theme or a screen of your own to Themely, and a data source that you installed from its folder: **File › Send to Themely…**. Before anything is sent, Sidegrid shows what is in the file, what was left out, what in it looks like yours, and whether the version goes live by itself or a person at Themely looks at it first. Pictures, web pages, alerts and touches that do something on the PC stay out until you tick them, on a screen as well as in a widget or theme that you send alone. **Yours** in the Marketplace shows how it stands. The sign-in for it is forgotten when Sidegrid closes.
 
 ## 2026.1229.1-beta.1, 29 December 2026
 

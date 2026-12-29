@@ -180,7 +180,7 @@ stale-while-revalidate=60`. Those by number never change.
 }
 ```
 
-- `kinds` is what lies in the package: `plugin`, `widgets`, `themes`, `screens`. It is one product, shown under each of them.
+- `kinds` is what lies in the package: `plugin`, `widgets`, `themes`, `screens`. It is one product, shown under each of them. Nothing but screens is enough, once Themely has that rule (its #208).
 - `sequence` only rises, also when another key signs, and has nothing to do with the one of the catalog for InfoPanel Studio. The app keeps the highest
   one it believed for each key, and refuses a catalog with a lower number than the highest of the keys that aren't taken back. So a stolen
   key that signed a very high number does no harm once it is taken back, and Themely goes on counting from its own last one.
