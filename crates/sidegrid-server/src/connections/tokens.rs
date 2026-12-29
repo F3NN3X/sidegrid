@@ -126,12 +126,14 @@ fn open(sealed: &Sealed, belongs: &str, id: &str) -> Option<Tokens> {
         access: Secret::new(access["token"].as_str()?),
         refresh: one(REFRESH)?,
         until: access["until"].as_i64()?,
+        since: access["since"].as_i64(),
     })
 }
 
 /// Seals both, each for where it goes.
 pub fn seal(sealed: &mut Sealed, belongs: &str, id: &str, tokens: &Tokens) -> Result<(), Refused> {
-    let access = json!({ "token": tokens.access.expose(), "until": tokens.until });
+    let access =
+        json!({ "token": tokens.access.expose(), "until": tokens.until, "since": tokens.since });
     let access = Secret::new(access.to_string());
     for (name, secret) in [(ACCESS, &access), (REFRESH, &tokens.refresh)] {
         let no_place = || Refused::Failed("This has no sign-in.".into());
@@ -256,6 +258,11 @@ impl Saved {
         }
     }
 
+    /// When the user signed in to this connection.
+    pub fn signed_in(&self, id: &str) -> Option<i64> {
+        self.signed.of(id)?.since
+    }
+
     /// Whether a token is on its way.
     pub fn is_busy(&self) -> bool {
         *self.signed.busy.borrow() > 0
@@ -308,7 +315,11 @@ impl Saved {
             }
         };
         let new = match asked {
-            Ok(new) => Some(new),
+            // It is still the same sign-in.
+            Ok(new) => Some(Tokens {
+                since: old.since,
+                ..new
+            }),
             Err(NotRenewed::Refused) => None,
             // The old one is good for a while yet.
             Err(NotRenewed::Later(_)) if refused != Some(&old.access) && old.until > now() => {

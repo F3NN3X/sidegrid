@@ -24,6 +24,7 @@ pub(crate) fn uses(
     let mut sink = Sink::new("");
     let source = doc.get("source").and_then(Value::as_str).or(plugin);
     let scope = scope.with_source(source);
+    let of_card = scope.of_card();
     let mut check = Check::start(&scope, &mut sink, used, &doc, false, false);
     check.scene = Some(scene);
     let settings = doc.get("settings").and_then(Value::as_array);
@@ -58,10 +59,12 @@ pub(crate) fn uses(
         check.arrangement(view, "");
     }
     check.details(&doc);
+    check.scope = &of_card;
     for action in ["tap", "hold"].iter().filter_map(|key| card.get(*key)) {
         check.action(action, "");
     }
     check.swipe(card, "");
+    check.scope = &scope;
     let settings = doc.get("settings").and_then(Value::as_array);
     let mut pictures = Vec::new();
     for setting in settings.into_iter().flatten() {

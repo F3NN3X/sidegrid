@@ -1,5 +1,9 @@
-/** Whether a value says who the user speaks with, or what a streamer has planned. No package gets it, whatever is typed in the settings of its widget. */
-export const isPersonal = (name: string) => name.startsWith("discord.") || name.startsWith("streamerbot.");
+/** Whether a value says who the user speaks with, what they play, or what a streamer has planned. No package gets it, whatever is typed in the settings of its widget. */
+export const isPersonal = (name: string) =>
+  name.startsWith("discord.") || name.startsWith("streamerbot.") || isBound(name);
+
+/** Whether only a widget that is made for its source has it, as foreign.rs says it. Nothing offers one to choose. */
+export const isBound = (name: string) => name.startsWith("spotify.");
 
 /** Whether this is a widget or a screen of Sidegrid or of the user. One without a name is only tried by its user. */
 export const isOurs = (widget: string | undefined) => {
@@ -17,6 +21,6 @@ export function reaches(name: string | undefined, widget: object, isForeign: boo
   let file: string | undefined;
   return (raw) => {
     file ??= JSON.stringify(widget);
-    return isPersonal(raw) && file.includes(raw);
+    return (isPersonal(raw) || raw.startsWith("this.")) && file.includes(raw);
   };
 }

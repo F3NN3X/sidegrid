@@ -73,6 +73,7 @@ Until `needs` holds, the widget shows `idle` instead. `repeat` draws its `as` on
 - In a row of a setting of type list, a text that the user left blank is `""`, and a field that was never saved has its `default`. Only a number that follows a value (`of`) can be missing.
 - Sidegrid removes `games.start`, `scenes.run` and what begins with `twitch.` from a package: a scene can do anything its user can, and the Twitch buttons act before the audience of the user's channel. Not even `sidegrid/twitch-buttons` does anything on the screen of a package: the user makes a copy of the screen, and enters titles and channels there. To let people start games, put `sidegrid/games` or `sidegrid/one-game` on the screen. `programs.start` starts only what the user allowed and chose.
 - Values and commands that begin with `discord.` are of the user's calls, and those with `streamerbot.` say what a streamer has planned. `check` refuses them in a package. Put `sidegrid/call` or `sidegrid/streamer-bot` on the screen instead.
+- Values and commands that begin with `spotify.` can't be read by name anywhere, also not in the user's own widgets, buttons, rules and scenes: Spotify allows them only in a widget that is made for it. `check` refuses them in a package. Put `sidegrid/music-spotify` on the screen instead.
 
 ## What makes a good widget
 
@@ -804,6 +805,7 @@ It starts with the word `symbol`.
 - `symbol` (IconName or text, needed): The icon, or a value with the name of one: "{item.kind}". A name that no icon has draws nothing.
 - `fill` (ValueName): Fills it from below as far as this value has come, in the value's colour. The value needs a top.
 - `spin` (number (0 to 6000) or ValueName): Turns it: a speed in rpm, or a value that is on.
+- `logo` (`spotify`): The mark of a service in the place of the icon, as the service wants it: black or white, with room round it. No theme redraws it.
 
 It also takes everything in ElementCommon, ElementSize and ElementState.
 
@@ -1183,7 +1185,7 @@ It starts with the word `image`.
 - `whole` (`true` or `false`): With letters: all of the name instead of its first letters.
 - `tint` (ValueName): With letters: a colour from the data that they stand on, such as one made from the name.
 - `across` (`true` or `false`): As wide as its place, and as high as its ratio makes it, instead of as high as there is room. For covers in a list that scrolls.
-- `style` (`plain`, `cover`, `avatar`, `disc` or `record`): plain, in the theme's frame for covers or portraits, or round as a disc. record is a black record with the picture on its label, and an arm that lies on it while it turns.
+- `style` (`plain`, `cover`, `avatar`, `disc`, `record` or `artwork`): plain, in the theme's frame for covers or portraits, or round as a disc. record is a black record with the picture on its label, and an arm that lies on it while it turns. artwork shows all of a cover just as it is: without the theme's frame, with small corners, and without the theme's effects on its card.
 - `fit` (`contain` or `cover`): contain shows all of it, cover fills the space.
 - `ratio` (text): Width to height, such as 16/9.
 - `align` (`start`, `center` or `end`): Where it stands.
@@ -1449,6 +1451,7 @@ A widget reads these by name.
 - **Sensors of another PC**: `sensors-pc.*.*.*`.
 - **Rust Panel**: `sensors-rust-panel.*.*`.
 - **Services**: `services`, `services.ok`.
+- **Spotify**: `spotify.on`, `spotify.song`, `spotify.title`, `spotify.artist`, `spotify.album`, `spotify.cover`, `spotify.playing`, `spotify.length`, `spotify.position`, `spotify.explicit`, `spotify.episode`, `spotify.shuffle`, `spotify.repeat`, `spotify.liked`, `spotify.device`, `spotify.can-next`, `spotify.can-back`, `spotify.can-seek`, `spotify.can-shuffle`, `spotify.can-repeat`, `spotify.says`, `spotify.told`, `spotify.devices`, `spotify.no-devices`, `spotify.queue`, `spotify.no-queue`. Commands: `spotify.play`, `spotify.next`, `spotify.back`, `spotify.skip`, `spotify.shuffle`, `spotify.repeat`, `spotify.like`, `spotify.move`, `spotify.look`, `spotify.open`.
 - **Steam**: `steam.name`, `steam.picture`, `steam.level`, `steam.state`, `steam.friends`, `steam.faces`, `steam.online`, `steam.total`, `steam.playing`, `steam.friend`, `steam.friend.game`, `steam.game`, `steam.status`, `steam.session`, `steam.played`, `steam.started`, `steam.average`, `steam.banner`, `steam.logo`, `steam.poster`, `steam.icon`, `steam.unlocked`, `steam.all`, `steam.achievements`, `steam.latest`, `steam.latest.picture`, `steam.today`, `steam.most`, `steam.news`, `steam.recent`, `steam.recent.time`, `steam.recent.sessions`, `steam.games`, `steam.lifetime`.
 - **Streamer.bot**: `streamerbot.connected`, `streamerbot.actions`. Commands: `streamerbot.run`.
 - **Timer**: `timer.length`, `timer.left`, `timer.state`, `timer.ends`, `timer.round`, `timer.round.kind`. Commands: `timer.start`, `timer.focus`, `timer.pause`, `timer.stop`.

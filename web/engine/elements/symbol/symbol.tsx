@@ -1,6 +1,7 @@
 import type { Symbol as SymbolSpec } from "../../../formats/types";
 import { setRound } from "../../frames";
 import { Icon } from "../../icons/icon";
+import { LOGOS } from "../../icons/logos";
 import type { Scope } from "../../scope";
 import type { Look } from "../../values/readers";
 import { mark, states } from "../../write";
@@ -36,6 +37,15 @@ export function SymbolElement({ spec, scope }: { spec: SymbolSpec; scope: Scope 
       if (round) setRound(node, round);
     };
   };
+  const logo = spec.logo && LOGOS[spec.logo];
+  if (logo)
+    return (
+      <span className="symbol" {...common(spec)} data-size={size} data-logo="">
+        <svg viewBox={logo.box} role="img" aria-label={logo.title}>
+          <path d={logo.path} />
+        </svg>
+      </span>
+    );
   return (
     <span className="symbol" {...common(spec)} data-size={size} data-fills={fill && ""} ref={scope.write(start)}>
       <Icon name={spec.symbol} scope={scope} isWhole={fill !== undefined} />

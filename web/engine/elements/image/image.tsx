@@ -10,7 +10,14 @@ import { common, lettersOf } from "../common";
 import { roundOf } from "../symbol/symbol";
 
 /** The part of the theme each is. A record is round in all of them. */
-const PARTS = { plain: undefined, cover: "cover", avatar: "avatar", disc: undefined, record: undefined };
+const PARTS = {
+  plain: undefined,
+  cover: "cover",
+  avatar: "avatar",
+  disc: undefined,
+  record: undefined,
+  artwork: undefined,
+};
 
 /** What has the place of a picture, also before it is there: a layer behind a card isn't drawn until then. */
 const placeOf = (node: Element) => (node.closest(".backdrop") ?? node).parentElement as Element;
@@ -29,7 +36,15 @@ export const shows = (
 
 /** A picture from a value. Until it is there, and when there is none, the first letters of a name. One from the internet that doesn't come says so. */
 export function ImageElement({ spec, scope }: { spec: Image; scope: Scope }) {
-  const { style = "plain", fit = style === "plain" ? "contain" : "cover", ratio, letters, align, spin, size } = spec;
+  const {
+    style = "plain",
+    fit = style === "plain" || style === "artwork" ? "contain" : "cover",
+    ratio,
+    letters,
+    align,
+    spin,
+    size,
+  } = spec;
   const { whole, tint, across } = spec;
   const ref = useMemo(
     () => (node: HTMLSpanElement | null) => {

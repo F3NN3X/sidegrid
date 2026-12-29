@@ -125,7 +125,7 @@ pub enum Fail {
 }
 
 const NO_NAME: &str = "the name was not found";
-const NO_CONNECTION: &str = "it could not be reached";
+pub(crate) const NO_CONNECTION: &str = "it could not be reached";
 
 /// Whether a failure with this text is one of the whole host: nothing else that is asked of it goes better now.
 pub fn is_no_host(why: &str) -> bool {

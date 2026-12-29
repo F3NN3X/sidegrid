@@ -23,6 +23,22 @@
   width: 1em;
   height: 1em;
 }
+/* The mark of a service: never under 21 px, with half of its height free round it, and black or white by which of them the text is nearer. */
+.symbol[data-logo] {
+  flex: none;
+  font-size: max(21px, var(--size) * var(--text));
+  padding: 0.5em;
+  color: #fff;
+}
+@supports (color: oklch(from red l 0 0)) {
+  .symbol[data-logo] {
+    color: oklch(from var(--text-text, currentColor) calc((l - 0.6) * 1000) 0 0);
+  }
+}
+.symbol[data-logo] > svg {
+  height: 1em;
+  fill: currentColor;
+}
 /* One that fills up is there twice: faint, and over it in the value's colour as much as is full. */
 .symbol[data-fills] > [data-part="icon"] {
   grid-area: 1 / 1;
