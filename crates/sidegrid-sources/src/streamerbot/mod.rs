@@ -7,12 +7,11 @@ use crate::connection::{Connection, Secret};
 use crate::host::{Context, Run, Source};
 use crate::net::pace;
 use crate::obs::auth;
-use crate::onair::link::{
-    Fail, LIMIT, RETRY, SLOWLY, Socket, again, open_at, receive, send, url_of,
-};
+use crate::onair::link::{Fail, LIMIT, RETRY, SLOWLY, Socket, again, open_at, send, url_of};
 use crate::reading::{Asked, Command, NOT_RUNNING, Reading, State, Stop, Went};
 use crate::ticker::every;
 use crate::words::{MESSAGE, clean};
+use futures_util::StreamExt;
 use serde_json::{Value, json};
 use socket2::SockRef;
 use std::collections::BTreeMap;
@@ -20,6 +19,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 use tokio::time::{Instant, sleep, sleep_until, timeout, timeout_at};
+use tokio_tungstenite::tungstenite::Message;
 
 const ADDRESS: &str = "http://127.0.0.1:8080";
 const ON: &str = "safety.streamerbot";
@@ -33,6 +33,8 @@ const ANSWERS: Duration = Duration::from_secs(4);
 const LISTS: Duration = Duration::from_secs(if cfg!(test) { 2 } else { 10 });
 /// The list is asked for again after so long, while something shows it. Streamer.bot doesn't say that it changed.
 const LOOKS: Duration = Duration::from_secs(20);
+/// It closes the line with this for a wrong password, and for anything that is asked without one while Enforce is on. No answer comes.
+const NOT_IN: u16 = 4009;
 
 const AWAY: &str =
     "Streamer.bot isn't responding. Check that it's running and its WebSocket Server is on.";
@@ -158,11 +160,27 @@ async fn ask(socket: &mut Socket, id: &str, request: &str, more: Value) -> Resul
     send(socket, all).await
 }
 
+/// What it says next. It can close the line because it wants a password.
+async fn hear(socket: &mut Socket) -> Result<Value, Fail> {
+    loop {
+        match socket.next().await {
+            Some(Ok(Message::Text(text))) => {
+                return serde_json::from_str(&text).map_err(|_| Fail::Lost);
+            }
+            Some(Ok(Message::Ping(_) | Message::Pong(_))) => {}
+            Some(Ok(Message::Close(Some(why)))) if u16::from(why.code) == NOT_IN => {
+                return Err(Fail::Stays(WANTS_PASSWORD));
+            }
+            _ => return Err(Fail::Lost),
+        }
+    }
+}
+
 /// Opens it. What it wants to know of who we are comes back.
 async fn hello(saved: &Connection) -> Result<(Socket, Value), Fail> {
     let url = url_of(address_of(saved), WRONG, NO_TLS).map_err(Fail::Stays)?;
     let mut socket = open_at(&url, WRONG).await?;
-    let mut hello = receive(&mut socket).await.map_err(|()| Fail::Lost)?;
+    let mut hello = hear(&mut socket).await?;
     if hello["request"] != "Hello" {
         return Err(Fail::Lost);
     }
@@ -187,7 +205,10 @@ async fn connect(saved: &Connection) -> Result<Socket, Fail> {
     let asked = ask(&mut socket, "sign-in", "Authenticate", own).await;
     asked.map_err(|()| Fail::Lost)?;
     loop {
-        let said = receive(&mut socket).await.map_err(|()| Fail::Lost)?;
+        let said = hear(&mut socket).await.map_err(|why| match why {
+            Fail::Stays(_) => Fail::Stays(WRONG_PASSWORD),
+            why => why,
+        })?;
         if said["id"] == "sign-in" {
             let is_in = said["status"] == "ok";
             return is_in.then_some(socket).ok_or(Fail::Stays(WRONG_PASSWORD));
@@ -204,7 +225,7 @@ async fn is_open(saved: &Connection) -> bool {
             .await
             .ok()?;
         loop {
-            let said = receive(&mut socket).await.ok()?;
+            let said = hear(&mut socket).await.ok()?;
             if said["id"] == "open" {
                 return Some(said["status"] == "ok");
             }
@@ -284,7 +305,7 @@ async fn one(context: &Context, saved: Option<&Connection>) {
         let ready = timeout(LIMIT, connect(saved)).await;
         ready.unwrap_or(Err(Fail::Lost))
     };
-    let mut retry = RETRY;
+    let (mut retry, mut slowly) = (RETRY, SLOWLY);
     let failed = match refusing(context, ready).await {
         Ok(socket) => {
             let is_here = socket.get_ref().peer_addr();
@@ -309,13 +330,17 @@ async fn one(context: &Context, saved: Option<&Connection>) {
                 tell();
             };
             let began = Instant::now();
-            tokio::select! {
-                _ = session(context, Line::new(socket), says) => {}
-                () = looks => {}
-            }
+            let why = tokio::select! {
+                why = session(context, Line::new(socket), says) => why,
+                () = looks => Fail::Lost,
+            };
             retry = again(began.elapsed());
+            // It wants one since now: who has it can go on soon.
+            if saved.secrets.contains_key("password") {
+                slowly = retry;
+            }
             context.publish(readings(false, None));
-            Fail::Lost
+            why
         }
         Err(why) => why,
     };
@@ -330,7 +355,7 @@ async fn one(context: &Context, saved: Option<&Connection>) {
         // What trying again can't mend is left until the connection changes.
         Fail::Stays(WRONG | NO_TLS) => refusing(context, std::future::pending()).await,
         // This can be put right in Streamer.bot, or by a VPN that comes on.
-        Fail::Stays(_) => refusing(context, sleep(SLOWLY)).await,
+        Fail::Stays(_) => refusing(context, sleep(slowly)).await,
         _ => refusing(context, sleep(retry)).await,
     }
 }
@@ -401,13 +426,18 @@ impl Line {
     }
 }
 
-async fn session(context: &Context, mut line: Line, tell: impl Fn(&'static str)) -> Result<(), ()> {
+/// Until it ends. Why it did comes back.
+async fn session(context: &Context, mut line: Line, tell: impl Fn(&'static str)) -> Fail {
     let ended = serve(context, &mut line, tell).await;
     line.is_dead = true;
-    ended
+    ended.err().unwrap_or(Fail::Lost)
 }
 
-async fn serve(context: &Context, line: &mut Line, tell: impl Fn(&'static str)) -> Result<(), ()> {
+async fn serve(
+    context: &Context,
+    line: &mut Line,
+    tell: impl Fn(&'static str),
+) -> Result<(), Fail> {
     let mut actions: Option<Actions> = None;
     let mut beat = every(Duration::from_secs(1));
     let (mut looked, mut lists) = (Instant::now(), 0_u64);
@@ -418,7 +448,9 @@ async fn serve(context: &Context, line: &mut Line, tell: impl Fn(&'static str)) 
         if list.is_none() && (lists == 0 || is_time(context, looked)) {
             (looked, lists) = (Instant::now(), lists + 1);
             let own = format!("list-{lists}");
-            ask(&mut line.socket, &own, "GetActions", Value::Null).await?;
+            ask(&mut line.socket, &own, "GetActions", Value::Null)
+                .await
+                .map_err(|()| Fail::Lost)?;
             list = Some(own);
         }
         // The one that was asked first is late first. Without an answer in time the line is of no use.
@@ -433,13 +465,13 @@ async fn serve(context: &Context, line: &mut Line, tell: impl Fn(&'static str)) 
                 // Before the first list nobody can say whether an action is there, and later than this it would be a surprise.
                 let known = actions.as_ref().filter(|_| asked.at.elapsed() < ANSWERS);
                 match known.ok_or(NOT_CONNECTED).and_then(|all| wanted(context, &asked.command, all)) {
-                    Ok(id) => line.run(asked, id).await?,
+                    Ok(id) => line.run(asked, id).await.map_err(|()| Fail::Lost)?,
                     Err(why) => asked.answer(Err(why.into())),
                 }
             }
-            () = sleep_until(late.unwrap_or_else(Instant::now)), if late.is_some() => return Err(()),
+            () = sleep_until(late.unwrap_or_else(Instant::now)), if late.is_some() => return Err(Fail::Lost),
             _ = beat.tick() => context.fresh(),
-            said = receive(&mut line.socket) => {
+            said = hear(&mut line.socket) => {
                 let said = said?;
                 let id = said["id"].as_str().unwrap_or_default();
                 if list.as_deref() == Some(id) {

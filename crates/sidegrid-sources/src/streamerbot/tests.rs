@@ -1,9 +1,10 @@
 //! Against a stand-in on 127.0.0.1, never a real one.
 use super::*;
-use crate::onair::link::AT_HOME;
+use crate::onair::link::{AT_HOME, receive};
 use crate::{Recorder, start};
 use std::sync::Arc;
 use tokio::net::TcpListener;
+use tokio_tungstenite::tungstenite::protocol::CloseFrame;
 
 const ONE: &str = "47da7c2c-1b7e-4ee7-9bbf-306bf18ff1b8";
 const TWO: &str = "a0ff6f91-a51e-4b7d-948b-5e03ff4a82f0";
@@ -15,6 +16,13 @@ async fn hello(listener: &TcpListener, asks: Value) -> Socket {
     let hello = json!({ "request": "Hello", "info": { "name": "x" }, "authentication": asks });
     send(&mut socket, hello).await.expect("said");
     socket
+}
+
+/// As the program does it, for whatever is asked: no answer, and the line is closed.
+async fn refuses(socket: &mut Socket, why: &'static str) {
+    let (code, reason) = (NOT_IN.into(), why.into());
+    let closed = socket.close(Some(CloseFrame { code, reason })).await;
+    closed.expect("closed");
 }
 
 /// Lets one in that knows the password. `is_open`: Enforce is off, so it answers whoever asks.
@@ -32,6 +40,8 @@ async fn lets_in(listener: &TcpListener, is_open: bool) -> Socket {
     assert_eq!(said["request"], "GetActions");
     if is_open {
         says(&mut other, &said, json!({ "actions": [] })).await;
+    } else {
+        refuses(&mut other, "Authentication required").await;
     }
     socket
 }
@@ -145,6 +155,11 @@ async fn it_runs_only_an_action_that_is_there_and_only_for_who_knows_the_passwor
     drop(hello(&bench.listener, json!({ "salt": "a", "challenge": "b" })).await);
     let lost = |own: &Bench| own.state("other").contains("isn't responding");
     bench.until("lost", lost).await;
+    let mut wrong = hello(&bench.listener, json!({ "salt": "a", "challenge": "b" })).await;
+    receive(&mut wrong).await.expect("signs in");
+    refuses(&mut wrong, "Authentication failed").await;
+    let wrong = |own: &Bench| own.state("other").contains("Check the password");
+    bench.until("the password is wrong", wrong).await;
 
     let mut socket = lets_in(&bench.listener, false).await;
     lists(&mut socket).await;
@@ -181,6 +196,12 @@ async fn what_has_no_answer_is_unsure_and_is_never_run_later() {
     let began = Instant::now();
     while receive(&mut socket).await.is_ok() {}
     assert!(began.elapsed() < 2 * LISTS);
+    // It lets nobody in any more who is on the line.
+    let mut socket = lets_in(&bench.listener, false).await;
+    receive(&mut socket).await.expect("asked");
+    refuses(&mut socket, "Authentication required").await;
+    let wants = |own: &Bench| own.state("own").contains("asks for a password");
+    bench.until("it wants a password", wants).await;
     lets_in(&bench.listener, false).await;
     bench.running.stop().await;
 }
