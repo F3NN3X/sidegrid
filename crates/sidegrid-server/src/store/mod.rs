@@ -23,6 +23,7 @@ pub mod picture;
 mod replaced;
 mod rescue;
 mod restore;
+mod schedule;
 mod script;
 mod secrets;
 mod settings;
@@ -43,10 +44,12 @@ pub use copy::built_in_files;
 pub use inside::{Backup, Counts, Inside as InBackup, Package};
 pub use kind::{Doc, Kind};
 pub use library::{
-    Face, LARGEST_FONT, LARGEST_SIDE, Listed as InLibrary, Use, bare, made_again, pack,
+    Face, LARGEST_FONT, LARGEST_SIDE, Listed as InLibrary, Place, Use, WIDTHS, bare, made_again,
+    pack, width_for,
 };
 pub use replaced::Copy;
 pub use rescue::{Before, Lost, lost_settings};
+pub use schedule::Trouble;
 pub use settings::{settings, written};
 pub use value_uses::names;
 pub use watch::{EVERY as LOOKS_EVERY, Hears, Name};
@@ -206,6 +209,9 @@ pub struct Store {
     restored: Mutex<Option<String>>,
     /// What a later version saved and this one can't read.
     later: Mutex<Vec<Doc>>,
+    schedule: Mutex<schedule::Schedule>,
+    /// What is wrong with those backups. Apart, since the other is held as long as one is made.
+    trouble: Mutex<Option<Trouble>>,
 }
 
 /// A document with its bytes. None: another program holds it.
@@ -242,6 +248,8 @@ impl Store {
             library: Mutex::default(),
             restored: Mutex::default(),
             later: Mutex::default(),
+            schedule: Mutex::default(),
+            trouble: Mutex::default(),
         };
         let found = restore::finish(root, MARK_PATIENCE);
         *lock(&store.restored) = restore::last(root);

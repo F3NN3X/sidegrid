@@ -150,6 +150,8 @@ impl<C: Connector> Source for WaveLink<C> {
                     Reading::new("wavelink.channels", Vec::<Value>::new()),
                     Reading::new("wavelink.mixes", Vec::<Value>::new()),
                     Reading::new("wavelink.inputs", Vec::<Value>::new()),
+                    Reading::new("wavelink.sends", Vec::<Value>::new()),
+                    Reading::empty("wavelink.mix"),
                     Reading::empty("wavelink.muted"),
                     Reading::empty("wavelink.soloed"),
                     Reading::empty("wavelink.silenced"),
@@ -330,7 +332,7 @@ async fn session(context: &Context, mut connection: Connection, solos: &mut Memo
                         let kept = if read == Read::Channels { &mut known.channels } else { &mut known.mixes };
                         if let Some(rows) = &rows {
                             // What was read says it now, but for what Wave Link hasn't answered yet.
-                            known.asked.retain(|id, _| sent.values().any(|s| s.row == *id) || !rows.iter().any(|r| r.id == *id));
+                            known.asked.retain(|id, _| sent.values().any(|s| s.row == *id) || !rows.iter().any(|r| r.is_of(id)));
                         }
                         let before = kept.take();
                         let rows = rows.or_else(|| before.clone()).unwrap_or_default();
@@ -515,6 +517,24 @@ fn requests_of(
         };
         return Ok(vec![(id, key, frame)]);
     }
+    if let Some(what) = command.name.strip_prefix("wavelink.send.") {
+        let mix = command.with.get("mix").and_then(Value::as_str);
+        let mix = mix.ok_or("it needs the mix as text")?;
+        let channel = find(&known.channels, row).ok_or("that channel is gone")?;
+        let send = channel.sends.iter().find(|send| send.mix == mix);
+        let send = send.ok_or("that channel isn't in this mix")?;
+        let key = wire::key_of_send(row, mix);
+        let frame = match what {
+            "level" => wire::set_send_level(id, row, mix, value()?),
+            "mute" => {
+                let muted = !known.is_muted(&key, send.muted).ok_or(unsaid)?;
+                known.asked.insert(key.clone(), muted);
+                wire::mute_send(id, row, mix, muted)
+            }
+            _ => return Err("it is not a command of Wave Link".into()),
+        };
+        return Ok(vec![(id, key, frame)]);
+    }
     let (own, is_mix) = match (find(&known.channels, row), find(&known.mixes, row)) {
         (Some(channel), _) => (channel, false),
         (_, Some(mix)) => (mix, true),
@@ -568,6 +588,24 @@ fn publish(context: &Context, known: &Known, meters: bool) {
         });
         metered(&wire::key_of_input(&i.id), row)
     };
+    let mixes = known.mixes.as_deref().unwrap_or_default();
+    // In the order of the mixes, and in each as the channels are. One of a mix that is gone is no more.
+    let sends = mixes.iter().flat_map(|mix| {
+        known.channels.iter().flatten().filter_map(|channel| {
+            let send = channel.sends.iter().find(|send| send.mix == mix.id)?;
+            Some(json!({
+                "id": wire::key_of_send(&channel.id, &mix.id),
+                "channel": channel.id,
+                "mix": mix.id,
+                "name": channel.name,
+                "in": mix.name,
+                "level": send.level,
+                "db": send.db.map_or(Value::Null, finite),
+                "muted": send.muted,
+            }))
+        })
+    });
+    let sends: Vec<Value> = sends.collect();
     let inputs: Vec<Value> = known.inputs.iter().map(input).collect();
     let alone = known.alone.as_ref();
     context.publish(vec![
@@ -575,6 +613,8 @@ fn publish(context: &Context, known: &Known, meters: bool) {
         Reading::new("wavelink.channels", rows(&known.channels)),
         Reading::new("wavelink.mixes", rows(&known.mixes)),
         Reading::new("wavelink.inputs", inputs),
+        Reading::new("wavelink.sends", sends),
+        Reading::new("wavelink.mix", mixes.first().map(|mix| mix.id.as_str())),
         Reading::new("wavelink.soloed", alone.map(|(id, _)| id.as_str())),
         Reading::new("wavelink.silenced", alone.map(|(_, count)| *count)),
         Reading::new(

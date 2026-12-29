@@ -284,7 +284,18 @@ test("every element there is gets drawn", async ({ page }) => {
   const settings = `settings=${encodeURIComponent('{"big":false}')}`;
   await drawn(page, "everything", `widget=f3nn3x.everything/all&sizes=1600x4000&samples=missing&${settings}`);
   expect(await page.locator(".trouble").count()).toBe(0);
-  for (const element of ["blocks", "chart", "clock", "rings", "timeline", "toggle", "video", "web"])
+  for (const element of [
+    "blocks",
+    "chart",
+    "clock",
+    "compass",
+    "sunpath",
+    "rings",
+    "timeline",
+    "toggle",
+    "video",
+    "web",
+  ])
     expect(await page.locator(`.${element}`).count(), element).toBeGreaterThan(0);
   expect(failed).toEqual([]);
 });

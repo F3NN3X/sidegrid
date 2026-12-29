@@ -24,7 +24,7 @@ function News({ from, onClose }: { from: string; onClose: () => void }) {
 }
 
 /** The section can be scrolled on under it, so nothing of that is out of reach (frame/layout.module.css). */
-function Corner({ label, children }: { label: string; children: ReactNode }) {
+export function Corner({ label, children }: { label: string; children: ReactNode }) {
   useLayoutEffect(() => {
     document.documentElement.dataset.corner = "";
     return () => {
@@ -38,13 +38,14 @@ function Corner({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** In a corner, in nobody's way: there is a newer version, or how the update went. `isAfterOnly`: where the first is said already. */
-export function UpdateCard({ isAfterOnly }: { isAfterOnly?: boolean }) {
+/** In a corner, in nobody's way: there is a newer version, or how the update went. `isAfterOnly`: where the first is said already. `instead`: what
+ * is there when neither is. */
+export function UpdateCard({ isAfterOnly, instead }: { isAfterOnly?: boolean; instead?: ReactNode }) {
   const update = useUpdate();
   const [isAsking, setAsking] = useState(false);
   const [from, setFrom] = useState<string>();
   if (from) return <News from={from} onClose={() => setFrom(undefined)} />;
-  if (!update) return null;
+  if (!update) return instead;
   const { found, after, version } = update;
   if (isAsking && found) return <UpdateQuestion update={update} onClose={() => setAsking(false)} />;
   if (after)
@@ -80,7 +81,7 @@ export function UpdateCard({ isAfterOnly }: { isAfterOnly?: boolean }) {
         </Buttons>
       </Corner>
     );
-  if (!found || found.later || isAfterOnly) return null;
+  if (!found || found.later || isAfterOnly) return instead;
   return (
     <Corner label="Update available">
       <p>

@@ -60,8 +60,8 @@ test("another PC is let in by its code, edits, and is out at once", async ({ pag
     .or(page.getByRole("group", { name: "Allow editing from other PCs" }).getByRole("switch"))
     .check();
   await expect.poll(async () => (await read("/api/files/settings")).network.edit).toBe(true);
-  // The server reads its settings again a moment after they are in the file.
-  await expect.poll(async () => (await other.goto(studio)).status()).toBe(200);
+
+  await other.goto(studio);
   expect(await other.evaluate(() => isSecureContext)).toBe(false);
   const code = other.getByLabel("Code");
   await expect(code).toHaveText(/^[A-Z]{6}$/);

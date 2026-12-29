@@ -42,6 +42,7 @@ A widget reads a value by its name. Where the name starts says where the value c
 | `cpu.load`, `now` | A value of Sidegrid's own, from the list at the end of this page |
 | `this.cpu` | A value of the plugin in the widget's own package, from the connection the card was given. A widget with a `source` reads that source's values this way too |
 | `set.hot` | A setting of the widget, by its id |
+| `set.game.auto` | For a choice with an Auto that is a row of a list: whether it is on Auto now, also because the chosen row is gone |
 | `set.at.ago` | For a setting that is a date and a time: the seconds since then, below 0 as long as it is still to come |
 | `my.open` | The widget's own memory, from `my` in widget.json |
 | `item.name` | A field of the item being drawn, inside `repeat` and `table` |
@@ -337,6 +338,21 @@ Current frame rate, frame times and performance limits.
 | `game.spread.1m` | Frame times of the last minute, sorted | list of items with from, share, state |
 | `game.spread.5m` | Frame times of the last 5 minutes, sorted | list of items with from, share, state |
 
+### Games
+
+Games installed on this PC from Steam, Epic and Xbox, and those you add. Read from files on this PC. Nothing is sent.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `games` | Games on this PC | list of items with id, name, shop, cover, wide, color, played, time, size, running |
+| `games.last` | Last played game | id |
+| `games.pick` | Last played game, or the first by name if unknown | id |
+| `games.shops` | Stores with games on this PC | list of items with id, name, count |
+
+| Command | What it does | Needs |
+| --- | --- | --- |
+| `games.start` | Start a game | game (text) |
+
 ### Heart rate
 
 Heart rate from a Bluetooth strap or watch, through Rust Panel's Heart rate plugin. Sidegrid keeps no history of it.
@@ -495,7 +511,12 @@ What the sensors of this PC say: processor, graphics card, memory, drives, netwo
 | `gpu.vram.total` | Graphics memory | number, iB |
 | `gpu.vram.load` | Graphics memory load | number, % |
 | `gpu.vram.free` | Graphics memory free | number, iB |
-| `gpus` | Graphics cards | list of items with id, name, load, temp, hotspot, memtemp, power, power-limit, power-share, clock, memclock, fan, fan-duty, vram, vram-total, vram-load, vram-free |
+| `gpu.engine.3d` | Graphics card load, 3D | number, % |
+| `gpu.engine.copy` | Graphics card load, copy | number, % |
+| `gpu.engine.compute` | Graphics card load, compute | number, % |
+| `gpu.engine.decode` | Graphics card load, video decoding | number, % |
+| `gpu.engine.encode` | Graphics card load, video encoding | number, % |
+| `gpus` | Graphics cards | list of items with id, name, load, temp, hotspot, memtemp, power, power-limit, power-share, clock, memclock, fan, fan-duty, vram, vram-total, vram-load, vram-free, engine-3d, engine-copy, engine-compute, engine-decode, engine-encode |
 | `mem.load` | Memory load | number, % |
 | `mem.used` | Memory used | number, iB |
 | `mem.free` | Memory free | number, iB |
@@ -517,6 +538,7 @@ What the sensors of this PC say: processor, graphics card, memory, drives, netwo
 | `drives.read` | Combined drive read speed | number, B/s |
 | `drives.write` | Combined drive write speed | number, B/s |
 | `drives.hottest` | Hottest drive | number, °C |
+| `pc.sensors` | All temperatures, fans and power | list of items with id, name, kind, temp, fan, power |
 | `temps` | Temperatures | list of items with name, temp, limit, kind |
 | `power.total` | Processor and graphics power | number, W |
 | `power.parts` | Power by component | list of items with name, power, limit |
@@ -576,7 +598,8 @@ Your Steam profile, friends, current game, achievements and library.
 | `steam.picture` | Steam picture | picture |
 | `steam.level` | Steam level | number |
 | `steam.state` | Steam status | word: Online, In game, In-Game, Away, Snooze, Busy, Offline |
-| `steam.friends` | Steam friends | list of items with name, state, game, seen |
+| `steam.friends` | Steam friends | list of items with id, name, state, game, seen |
+| `steam.faces` | Pictures of Steam friends | list of items with id, picture |
 | `steam.online` | Friends online | number |
 | `steam.total` | Total friends | number |
 | `steam.playing` | Friends in a game | number |
@@ -646,6 +669,8 @@ The channels and mixes of Elgato Wave Link.
 | `wavelink.channels` | Wave Link channels | list of items with id, name, level, db, muted, meter, peak, apps |
 | `wavelink.mixes` | Wave Link mixes | list of items with id, name, level, db, muted, meter, peak, apps |
 | `wavelink.inputs` | Wave Link microphones | list of items with id, name, gain, db, muted, meter, peak |
+| `wavelink.sends` | Wave Link channels in each mix | list of items with id, channel, mix, name, in, level, db, muted |
+| `wavelink.mix` | First Wave Link mix ID | id |
 | `wavelink.soloed` | Solo Wave Link channel ID | id |
 | `wavelink.silenced` | Wave Link channels muted by solo | number |
 | `wavelink.muted` | Just muted in Wave Link | text |
@@ -656,6 +681,8 @@ The channels and mixes of Elgato Wave Link.
 | `wavelink.mute` | Mute or unmute in Wave Link | channel (text) |
 | `wavelink.input.mute` | Mute or unmute a Wave Link microphone | channel (text) |
 | `wavelink.input.gain` | Set the gain of a Wave Link microphone | channel (text), value (number) |
+| `wavelink.send.level` | Set a channel's volume in one Wave Link mix | channel (text), mix (text), value (number) |
+| `wavelink.send.mute` | Mute or unmute a channel in one Wave Link mix | channel (text), mix (text) |
 | `wavelink.solo` | Mute every other Wave Link channel | channel (text) |
 
 ### Weather

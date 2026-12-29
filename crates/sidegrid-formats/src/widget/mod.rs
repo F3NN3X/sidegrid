@@ -83,6 +83,7 @@ pub fn check(
         }
     }
     check.decides(doc);
+    check.counts(doc);
     check.size(doc);
     check.settings(doc);
     check.presets(doc);
@@ -359,6 +360,10 @@ impl Check<'_> {
             .flatten()
         {
             self.my.insert(id.clone(), Info::of_memory(start));
+        }
+        let counts = doc.get("counts").and_then(Value::as_object);
+        for id in counts.into_iter().flat_map(|counts| counts.keys()) {
+            self.my.insert(id.clone(), Info::new(info::Kind::Number));
         }
     }
 

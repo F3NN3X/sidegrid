@@ -145,6 +145,13 @@ export interface Row {
   now(): { item: unknown; n: number; past?: string };
 }
 
+/** `stays`: a chosen row that is gone isn't Auto. */
+interface Auto {
+  from: string;
+  auto: string;
+  stays?: boolean;
+}
+
 /** What is the same for a card and all the rows on it. */
 interface All {
   known: Known;
@@ -153,11 +160,13 @@ interface All {
   reals: Map<string, string>;
   set: Map<string, unknown>;
   /** Of the choices whose Auto is a row of a list: that list, and the value that names the row. */
-  autos: Map<string, { from: string; auto: string }>;
+  autos: Map<string, Auto>;
   /** Of the list settings whose rows are found by a field: that field. */
   keys: Map<string, string>;
   /** Of the choices with their options written out: those. */
   options: Map<string, readonly SettingOption[]>;
+  /** Of the list settings with a number in the unit of a value: the field of that value, by the number's. */
+  typed: Map<string, Record<string, string>>;
   /** The settings that are a moment. */
   times: Set<string>;
   my: Map<string, unknown>;
@@ -195,6 +204,7 @@ export class Names {
     const [set, autos, keys]: [All["set"], All["autos"], All["keys"]] = [new Map(), new Map(), new Map()];
     const given = card.settings as Record<string, unknown> | undefined;
     const [options, times]: [All["options"], All["times"]] = [new Map(), new Set()];
+    const typed: All["typed"] = new Map();
     for (const setting of widget.settings ?? []) {
       if (setting.type === "choice" && setting.options) options.set(setting.id, setting.options);
       const value = own(given, setting.id) ?? ("default" in setting ? setting.default : undefined);
@@ -202,13 +212,19 @@ export class Names {
       const isTime = setting.type === "time" && typeof value === "string";
       if (setting.type === "time") times.add(setting.id);
       set.set(setting.id, isTime ? Date.parse(value) || undefined : value);
-      if (setting.type === "list" && setting.key) keys.set(setting.id, setting.key);
+      if (setting.type === "list" && setting.key) {
+        keys.set(setting.id, setting.key);
+        const measured = setting.fields.flatMap((one) =>
+          one.type === "number" && one.of ? [[one.id, one.of] as const] : [],
+        );
+        if (measured.length > 0) typed.set(setting.id, Object.fromEntries(measured));
+      }
       if (setting.type === "choice" && setting.from && typeof setting.auto === "string")
-        autos.set(setting.id, { from: setting.from, auto: setting.auto });
+        autos.set(setting.id, { from: setting.from, auto: setting.auto, stays: setting.stays });
     }
     const from = widget.source ?? `pkg.${card.widget?.split("/")[0]}`;
     const source = card.connection ? `${from}.${card.connection}` : from;
-    const all = { known, set, autos, keys, options, times, my, stats, several, source, card: card.id };
+    const all = { known, set, autos, keys, typed, options, times, my, stats, several, source, card: card.id };
     return new Names({ ...all, found: new Map(), reals: new Map(), joined: new Map() });
   }
 
@@ -353,8 +369,22 @@ export class Names {
     if (own) return own;
     if (name.startsWith("set.") && this.#all.times.has(name.slice(4))) return MOMENT;
     if (/^set\.[^.]+\.ago$/.test(name) && this.#all.times.has(name.slice(4, -4))) return AGO;
+    if (this.#all.typed.size > 0 && name.startsWith("set.")) {
+      const info = this.#measured(name.split("."));
+      if (info) return { info };
+    }
     const { found } = this.#all;
     return found.get(name) ?? keep(found, name, this.#find(name));
+  }
+
+  /** How a number of a list setting is written that is in the unit of the value beside it: set.thresholds.cpu-temp.threshold. */
+  #measured([, id, row, field]: string[]): Info | undefined {
+    const { typed, set, keys } = this.#all;
+    const of = own(typed.get(id), field);
+    const value = of && within(set.get(id), [row, of], keys.get(id) ?? "id");
+    if (typeof value !== "string" || value === "") return undefined;
+    const { unit, suffix, format, network } = this.info(value);
+    return { unit, suffix, format, network };
   }
 
   /** What is known of a part of the item. It is as old as its list. */
@@ -403,21 +433,26 @@ export class Names {
       const now = this.get("now", look);
       return typeof value === "number" && typeof now === "number" ? Math.floor((now - value) / 1000) : undefined;
     }
+    if (auto && path[0] === "auto") return this.#isAuto(id, value, auto, look);
     if (path.length > 0) return key === undefined ? undefined : within(value, path, key);
     return auto ? this.#rowOf(id, value, auto, look) : value;
   }
 
-  /** The key of the row that was chosen. With Auto, and when that row is gone, it is the one a value names. */
-  #rowOf(id: string, chosen: unknown, { from, auto }: { from: string; auto: string }, look: Look): unknown {
-    const get = (name: string) => this.get(this.whole(name)(look), look);
-    if (chosen !== undefined && chosen !== "" && chosen !== "auto") {
-      const [list, key] = [get(from), this.keyOf(this.whole(from)(look))];
-      const isThere = (row: Record<string, unknown> | null) => safe(own(row, key)) === safe(chosen);
-      // As long as nobody has said which there are, it isn't gone.
-      if (!Array.isArray(list) || list.some(isThere)) return chosen;
-      tell(`The card ${this.#all.card}: ${chosen} isn't in ${from} now, so its setting ${id} is Auto.`);
-    }
-    return get(auto);
+  /** The key of the row that was chosen. With Auto, and when that row is gone and doesn't stay, it is the one a value names. */
+  #rowOf(id: string, chosen: unknown, of: Auto, look: Look): unknown {
+    return this.#isAuto(id, chosen, of, look) ? this.get(this.whole(of.auto)(look), look) : chosen;
+  }
+
+  #isAuto(id: string, chosen: unknown, { from, stays }: Auto, look: Look): boolean {
+    if (chosen === undefined || chosen === "" || chosen === "auto") return true;
+    if (stays) return false;
+    const name = this.whole(from)(look);
+    const [list, key] = [this.get(name, look), this.keyOf(name)];
+    const isThere = (row: Record<string, unknown> | null) => safe(own(row, key)) === safe(chosen);
+    // As long as nobody has said which there are, it isn't gone.
+    if (!Array.isArray(list) || list.some(isThere)) return false;
+    tell(`The card ${this.#all.card}: ${chosen} isn't in ${from} now, so its setting ${id} is Auto.`);
+    return true;
   }
 
   /** The value of a whole name. */
@@ -503,6 +538,18 @@ export class Names {
   isSaid(name: string, look: Look): boolean {
     const { live, within: place } = this.#of(name);
     return this.get(name, look) !== undefined || (!!place && live !== undefined && look.live(live) !== undefined);
+  }
+
+  /** Whether it was asked for and nobody has said anything of it so far. Of a source that stopped nothing comes. */
+  isComing(name: string, look: Look): boolean {
+    const { live, many } = this.#of(name);
+    const from = (one: string) => (this.#all.known.info(one) as { source?: string } | undefined)?.source;
+    const isNotSaid = (one: string | undefined) => {
+      if (one === undefined || look.live(one) !== undefined) return false;
+      const source = from(one);
+      return source === undefined || look.state(source) !== "stopped";
+    };
+    return many ? many.some(({ found }) => isNotSaid(found.live)) : isNotSaid(live);
   }
 
   /** Whether the server has a value by this name itself, and not one of its own or of a list. */

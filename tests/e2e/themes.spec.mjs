@@ -214,6 +214,21 @@ test("a display wears its pages' themes, changes them without building a card ag
     }));
     return { ...own, nodes: metric("Nodes"), listeners: metric("JSEventListeners") };
   };
+  /** Once it stands still: what goes is taken away some time later, and later still on a busy PC. */
+  const settledLeft = async () => {
+    let last;
+    await expect
+      .poll(
+        async () => {
+          const before = JSON.stringify(last);
+          last = await left();
+          return JSON.stringify(last) === before;
+        },
+        { intervals: [500] },
+      )
+      .toBe(true);
+    return last;
+  };
   await client.send("Performance.enable");
   const wear = ["mine/anime", { use: "mine/cyberspec", palette: "ice" }, "sidegrid/classic", "mine/cyberspec"];
   const change = async (i) => {
@@ -222,9 +237,11 @@ test("a display wears its pages' themes, changes them without building a card ag
     await expect.poll(() => looks(page)).not.toBe(before);
   };
   for (let i = 0; i < wear.length; i++) await change(i);
-  const before = await left();
+  const before = await settledLeft();
   for (let i = 0; i < 200; i++) await change(i);
-  expect(await left()).toEqual(before);
+  const after = await settledLeft();
+  // Only more of them is something that is kept: fewer is what was still waiting to go at the first count.
+  for (const [what, count] of Object.entries(after)) expect(count, what).toBeLessThanOrEqual(before[what]);
   expect(await fits(page)).toBeGreaterThan(ran);
 });
 

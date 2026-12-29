@@ -171,6 +171,14 @@ const OF: Readonly<Record<string, Kind>> = {
           "Show percentage change over this many minutes instead of the current value.",
         ),
       ),
+      byCard(
+        f(
+          "above",
+          "Time above",
+          { is: "number", min: -1e15, max: 1e15 },
+          "Show how long it was above this in the last 24 hours, instead of the value. In the value's own unit, such as B or °C.",
+        ),
+      ),
     ],
   },
   stat: {
@@ -256,6 +264,13 @@ const OF: Readonly<Record<string, Kind>> = {
     looks: [upright, colour],
   },
   clock: { shows: [need("clock", "Time", value("time")), byCard(f("showSeconds", "Second hand", SWITCH))] },
+  compass: { shows: [need("compass", "Direction (degrees)", value("number"))] },
+  sunpath: {
+    shows: [
+      need("sunpath", "Sunrise and sunset", { is: "values", least: 2, most: 2 }),
+      f("stays", "Up or down all day", value("word", "text")),
+    ],
+  },
   image: {
     shows: [need("image", "Picture", value("picture")), f("letters", "Initials if no picture", TEXT)],
     looks: [

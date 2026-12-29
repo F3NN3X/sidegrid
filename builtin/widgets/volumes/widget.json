@@ -12,10 +12,7 @@
       "id": "view",
       "title": "View",
       "default": "rows",
-      "options": [
-        { "value": "rows", "title": "Rows" },
-        { "value": "strips", "title": "Upright faders" }
-      ]
+      "options": [{ "value": "rows", "title": "Rows" }, { "value": "strips", "title": "Upright faders" }]
     },
     {
       "type": "choice",
@@ -38,13 +35,7 @@
       "key": "channel",
       "max": 24,
       "fields": [
-        {
-          "type": "choice",
-          "id": "channel",
-          "title": "Channel",
-          "from": "audio.channels",
-          "default": ""
-        },
+        { "type": "choice", "id": "channel", "title": "Channel", "from": "audio.channels", "default": "" },
         { "type": "text", "id": "name", "title": "Name", "default": "", "max": 40 },
         { "type": "icon", "id": "icon", "title": "Icon", "default": "" },
         {
@@ -86,24 +77,13 @@
       "if": {
         "all": [
           "set.value",
-          {
-            "any": [{ "all": ["set.channels", "!set.others"] }, { "value": "set.show", "not": "apps" }]
-          }
+          { "any": [{ "all": ["set.channels", "!set.others"] }, { "value": "set.show", "not": "apps" }] }
         ]
       },
       "default": "set",
-      "options": [
-        { "value": "set", "title": "Set volume" },
-        { "value": "now", "title": "Live level" }
-      ]
+      "options": [{ "value": "set", "title": "Set volume" }, { "value": "now", "title": "Live level" }]
     },
-    {
-      "type": "switch",
-      "id": "mute",
-      "title": "Tap to mute",
-      "hint": "Tap the icon.",
-      "default": true
-    },
+    { "type": "switch", "id": "mute", "title": "Tap to mute", "hint": "Tap the icon.", "default": true },
     {
       "type": "choice",
       "id": "meter",
@@ -115,9 +95,7 @@
         { "value": "under", "title": "Under the fader" },
         { "value": "off", "title": "Off" }
       ],
-      "if": {
-        "any": [{ "all": ["set.channels", "!set.others"] }, { "value": "set.show", "not": "apps" }]
-      }
+      "if": { "any": [{ "all": ["set.channels", "!set.others"] }, { "value": "set.show", "not": "apps" }] }
     },
     {
       "type": "choice",
@@ -154,23 +132,13 @@
       "if": {
         "all": [
           "set.icons",
-          {
-            "any": [
-              { "all": ["set.channels", "!set.others"] },
-              { "value": "set.show", "is": ["channels", "apps"] }
-            ]
-          }
+          { "any": [{ "all": ["set.channels", "!set.others"] }, { "value": "set.show", "is": ["channels", "apps"] }] }
         ]
       },
       "default": false
     },
     { "type": "switch", "id": "sub", "title": "Subtitle", "default": true },
-    {
-      "type": "switch",
-      "id": "badge",
-      "title": "Show live or muted status",
-      "default": false
-    },
+    { "type": "switch", "id": "badge", "title": "Show live or muted status", "default": false },
     {
       "type": "switch",
       "id": "loud",
@@ -179,9 +147,7 @@
       "default": false,
       "if": {
         "all": [
-          {
-            "any": [{ "all": ["set.channels", "!set.others"] }, { "value": "set.show", "not": "apps" }]
-          },
+          { "any": [{ "all": ["set.channels", "!set.others"] }, { "value": "set.show", "not": "apps" }] },
           { "any": [{ "value": "set.says", "is": "set" }, "!set.value"] }
         ]
       }
@@ -231,20 +197,12 @@
       "title": "Meter style",
       "if": {
         "all": [
-          {
-            "any": [
-              { "all": ["set.channels", "!set.others"] },
-              { "value": "set.show", "not": "apps" }
-            ]
-          },
+          { "any": [{ "all": ["set.channels", "!set.others"] }, { "value": "set.show", "not": "apps" }] },
           { "value": "set.meter", "not": "off" }
         ]
       },
       "default": "theme",
-      "options": [
-        { "value": "theme", "title": "Theme default" },
-        { "value": "segments", "title": "LED cells" }
-      ]
+      "options": [{ "value": "theme", "title": "Theme default" }, { "value": "segments", "title": "LED cells" }]
     },
     {
       "type": "choice",
@@ -252,12 +210,7 @@
       "title": "Meter colours",
       "if": {
         "all": [
-          {
-            "any": [
-              { "all": ["set.channels", "!set.others"] },
-              { "value": "set.show", "not": "apps" }
-            ]
-          },
+          { "any": [{ "all": ["set.channels", "!set.others"] }, { "value": "set.show", "not": "apps" }] },
           { "value": "set.meter", "not": "off" }
         ]
       },
@@ -281,18 +234,13 @@
       "title": "Amber threshold",
       "if": {
         "all": [
-          {
-            "any": [
-              { "all": ["set.channels", "!set.others"] },
-              { "value": "set.show", "not": "apps" }
-            ]
-          },
+          { "any": [{ "all": ["set.channels", "!set.others"] }, { "value": "set.show", "not": "apps" }] },
           { "value": "set.meter", "not": "off" },
           { "value": "set.coloring", "is": ["theme", "levels"] }
         ]
       },
       "unit": "dB",
-      "min": -60,
+      "min": -120,
       "max": 0,
       "default": -20
     },
@@ -302,18 +250,13 @@
       "title": "Red threshold",
       "if": {
         "all": [
-          {
-            "any": [
-              { "all": ["set.channels", "!set.others"] },
-              { "value": "set.show", "not": "apps" }
-            ]
-          },
+          { "any": [{ "all": ["set.channels", "!set.others"] }, { "value": "set.show", "not": "apps" }] },
           { "value": "set.meter", "not": "off" },
           { "value": "set.coloring", "is": ["theme", "levels"] }
         ]
       },
       "unit": "dB",
-      "min": -60,
+      "min": -120,
       "max": 0,
       "default": -9
     },
@@ -323,12 +266,7 @@
       "title": "Meter labels",
       "if": {
         "all": [
-          {
-            "any": [
-              { "all": ["set.channels", "!set.others"] },
-              { "value": "set.show", "not": "apps" }
-            ]
-          },
+          { "any": [{ "all": ["set.channels", "!set.others"] }, { "value": "set.show", "not": "apps" }] },
           { "value": "set.meter", "not": "off" }
         ]
       },
@@ -341,12 +279,7 @@
       "hint": "Stays red for ten seconds after a maximum-level peak.",
       "if": {
         "all": [
-          {
-            "any": [
-              { "all": ["set.channels", "!set.others"] },
-              { "value": "set.show", "not": "apps" }
-            ]
-          },
+          { "any": [{ "all": ["set.channels", "!set.others"] }, { "value": "set.show", "not": "apps" }] },
           { "value": "set.meter", "not": "off" }
         ]
       },
@@ -358,12 +291,7 @@
       "title": "Meter response",
       "if": {
         "all": [
-          {
-            "any": [
-              { "all": ["set.channels", "!set.others"] },
-              { "value": "set.show", "not": "apps" }
-            ]
-          },
+          { "any": [{ "all": ["set.channels", "!set.others"] }, { "value": "set.show", "not": "apps" }] },
           { "value": "set.meter", "not": "off" }
         ]
       },
@@ -381,12 +309,7 @@
       "hint": "Hold a line at the peak level. Set to 0 to hide it.",
       "if": {
         "all": [
-          {
-            "any": [
-              { "all": ["set.channels", "!set.others"] },
-              { "value": "set.show", "not": "apps" }
-            ]
-          },
+          { "any": [{ "all": ["set.channels", "!set.others"] }, { "value": "set.show", "not": "apps" }] },
           { "value": "set.meter", "not": "off" }
         ]
       },
@@ -402,19 +325,15 @@
       "title": "Meter minimum",
       "if": {
         "all": [
-          {
-            "any": [
-              { "all": ["set.channels", "!set.others"] },
-              { "value": "set.show", "not": "apps" }
-            ]
-          },
+          { "any": [{ "all": ["set.channels", "!set.others"] }, { "value": "set.show", "not": "apps" }] },
           { "value": "set.meter", "not": "off" }
         ]
       },
       "unit": "dB",
-      "min": -60,
+      "min": -120,
       "max": -12,
-      "default": -60
+      "default": -60,
+      "hint": "Below -60 dB shows very quiet sound."
     },
     {
       "type": "number",
@@ -422,12 +341,7 @@
       "title": "Meter maximum",
       "if": {
         "all": [
-          {
-            "any": [
-              { "all": ["set.channels", "!set.others"] },
-              { "value": "set.show", "not": "apps" }
-            ]
-          },
+          { "any": [{ "all": ["set.channels", "!set.others"] }, { "value": "set.show", "not": "apps" }] },
           { "value": "set.meter", "not": "off" }
         ]
       },
@@ -442,20 +356,25 @@
       "title": "Meter scale",
       "if": {
         "all": [
-          {
-            "any": [
-              { "all": ["set.channels", "!set.others"] },
-              { "value": "set.show", "not": "apps" }
-            ]
-          },
+          { "any": [{ "all": ["set.channels", "!set.others"] }, { "value": "set.show", "not": "apps" }] },
           { "value": "set.meter", "not": "off" }
         ]
       },
       "default": "even",
-      "options": [
-        { "value": "even", "title": "Even" },
-        { "value": "console", "title": "Expand louder levels" }
-      ]
+      "options": [{ "value": "even", "title": "Even" }, { "value": "console", "title": "Expand louder levels" }]
+    },
+    {
+      "type": "number",
+      "id": "step",
+      "title": "Volume step",
+      "hint": "For arrow keys and the mouse wheel. Lists that scroll keep the wheel.",
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "default": 2,
+      "unit": "%",
+      "more": true,
+      "if": "set.faders"
     }
   ],
   "presets": [
@@ -515,14 +434,7 @@
               "button": "",
               "icon": "{item.icon}",
               "tap": { "do": "audio.mute", "with": { "channel": "{item.channel}" } },
-              "if": {
-                "all": [
-                  "set.mute",
-                  "!audio.channels.{item.channel}.muted",
-                  "set.icons",
-                  "item.icon"
-                ]
-              }
+              "if": { "all": ["set.mute", "!audio.channels.{item.channel}.muted", "set.icons", "item.icon"] }
             },
             {
               "button": "",
@@ -596,14 +508,7 @@
             },
             {
               "symbol": "{item.icon}",
-              "if": {
-                "all": [
-                  "!set.mute",
-                  "!audio.channels.{item.channel}.muted",
-                  "set.icons",
-                  "item.icon"
-                ]
-              }
+              "if": { "all": ["!set.mute", "!audio.channels.{item.channel}.muted", "set.icons", "item.icon"] }
             },
             {
               "symbol": "speaker",
@@ -664,15 +569,10 @@
                       "symbol": "mute",
                       "size": "XS",
                       "state": "off",
-                      "if": {
-                        "all": ["!set.mute", "!set.icons", "audio.channels.{item.channel}.muted"]
-                      }
+                      "if": { "all": ["!set.mute", "!set.icons", "audio.channels.{item.channel}.muted"] }
                     },
                     { "text": "{item.name}", "if": { "all": ["set.names", "item.name"] } },
-                    {
-                      "text": "{audio.channels.{item.channel}.name}",
-                      "if": { "all": ["set.names", "!item.name"] }
-                    },
+                    { "text": "{audio.channels.{item.channel}.name}", "if": { "all": ["set.names", "!item.name"] } },
                     {
                       "text": "{item.note}",
                       "style": "label",
@@ -730,11 +630,7 @@
                       "grow": 1,
                       "align": "end",
                       "if": {
-                        "all": [
-                          "set.sub",
-                          "!item.note",
-                          { "value": "audio.channels.{item.channel}.kind", "is": "app" }
-                        ]
+                        "all": ["set.sub", "!item.note", { "value": "audio.channels.{item.channel}.kind", "is": "app" }]
                       },
                       "drop": 4
                     },
@@ -751,12 +647,7 @@
                       "style": "chip",
                       "size": "XS",
                       "state": "ok",
-                      "if": {
-                        "all": [
-                          "set.badge",
-                          { "value": "audio.channels.{item.channel}.muted", "is": false }
-                        ]
-                      },
+                      "if": { "all": ["set.badge", { "value": "audio.channels.{item.channel}.muted", "is": false }] },
                       "drop": 5
                     },
                     {
@@ -807,7 +698,8 @@
                       "do": "audio.level",
                       "with": { "channel": "{item.channel}" },
                       "state": { "off": "audio.channels.{item.channel}.muted" },
-                      "blocks": "set.blocks"
+                      "blocks": "set.blocks",
+                      "step": "set.step"
                     },
                     {
                       "meter": "audio.devices.{item.channel}.meter",
@@ -818,19 +710,10 @@
                       "curve": "set.curve",
                       "response": "set.response",
                       "linger": "set.linger",
-                      "if": {
-                        "all": [
-                          { "value": "set.meter", "is": "beside" },
-                          "audio.devices.{item.channel}.id"
-                        ]
-                      },
+                      "if": { "all": [{ "value": "set.meter", "is": "beside" }, "audio.devices.{item.channel}.id"] },
                       "drop": 6,
                       "axis": "set.axis",
-                      "look": {
-                        "style": "set.style",
-                        "coloring": "set.coloring",
-                        "clip": "set.clip"
-                      }
+                      "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                     }
                   ],
                   "gap": 10,
@@ -898,9 +781,7 @@
               "button": "",
               "icon": "{set.channels.{item.id}.icon}",
               "tap": { "do": "audio.mute", "with": { "channel": "{item.id}" } },
-              "if": {
-                "all": ["set.mute", "!item.muted", "set.icons", "set.channels.{item.id}.icon"]
-              }
+              "if": { "all": ["set.mute", "!item.muted", "set.icons", "set.channels.{item.id}.icon"] }
             },
             {
               "button": "",
@@ -967,16 +848,10 @@
               "tap": { "do": "audio.mute", "with": { "channel": "{item.id}" } },
               "if": { "all": ["set.mute", "!item.muted", "!set.icons"] }
             },
-            {
-              "symbol": "mute",
-              "state": "off",
-              "if": { "all": ["!set.mute", "set.icons", "item.muted"] }
-            },
+            { "symbol": "mute", "state": "off", "if": { "all": ["!set.mute", "set.icons", "item.muted"] } },
             {
               "symbol": "{set.channels.{item.id}.icon}",
-              "if": {
-                "all": ["!set.mute", "!item.muted", "set.icons", "set.channels.{item.id}.icon"]
-              }
+              "if": { "all": ["!set.mute", "!item.muted", "set.icons", "set.channels.{item.id}.icon"] }
             },
             {
               "symbol": "speaker",
@@ -1043,10 +918,7 @@
                       "text": "{set.channels.{item.id}.name}",
                       "if": { "all": ["set.names", "set.channels.{item.id}.name"] }
                     },
-                    {
-                      "text": "{item.name}",
-                      "if": { "all": ["set.names", "!set.channels.{item.id}.name"] }
-                    },
+                    { "text": "{item.name}", "if": { "all": ["set.names", "!set.channels.{item.id}.name"] } },
                     {
                       "text": "{set.channels.{item.id}.note}",
                       "style": "label",
@@ -1061,11 +933,7 @@
                       "grow": 1,
                       "align": "end",
                       "if": {
-                        "all": [
-                          "set.sub",
-                          "!set.channels.{item.id}.note",
-                          { "value": "item.id", "is": "{audio.id}" }
-                        ]
+                        "all": ["set.sub", "!set.channels.{item.id}.note", { "value": "item.id", "is": "{audio.id}" }]
                       },
                       "drop": 4
                     },
@@ -1090,11 +958,7 @@
                       "grow": 1,
                       "align": "end",
                       "if": {
-                        "all": [
-                          "set.sub",
-                          "!set.channels.{item.id}.note",
-                          { "value": "item.kind", "is": "input" }
-                        ]
+                        "all": ["set.sub", "!set.channels.{item.id}.note", { "value": "item.kind", "is": "input" }]
                       },
                       "drop": 4
                     },
@@ -1104,11 +968,7 @@
                       "grow": 1,
                       "align": "end",
                       "if": {
-                        "all": [
-                          "set.sub",
-                          "!set.channels.{item.id}.note",
-                          { "value": "item.kind", "is": "app" }
-                        ]
+                        "all": ["set.sub", "!set.channels.{item.id}.note", { "value": "item.kind", "is": "app" }]
                       },
                       "drop": 4
                     },
@@ -1174,7 +1034,8 @@
                       "do": "audio.level",
                       "with": { "channel": "{item.id}" },
                       "state": { "off": "item.muted" },
-                      "blocks": "set.blocks"
+                      "blocks": "set.blocks",
+                      "step": "set.step"
                     },
                     {
                       "meter": "audio.devices.{item.id}.meter",
@@ -1185,19 +1046,10 @@
                       "curve": "set.curve",
                       "response": "set.response",
                       "linger": "set.linger",
-                      "if": {
-                        "all": [
-                          { "value": "set.meter", "is": "beside" },
-                          "audio.devices.{item.id}.id"
-                        ]
-                      },
+                      "if": { "all": [{ "value": "set.meter", "is": "beside" }, "audio.devices.{item.id}.id"] },
                       "drop": 6,
                       "axis": "set.axis",
-                      "look": {
-                        "style": "set.style",
-                        "coloring": "set.coloring",
-                        "clip": "set.clip"
-                      }
+                      "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                     }
                   ],
                   "gap": 10,
@@ -1274,15 +1126,9 @@
                     "symbol": "mute",
                     "size": "XS",
                     "state": "off",
-                    "if": {
-                      "all": ["!set.mute", "!set.icons", "audio.channels.{item.channel}.muted"]
-                    }
+                    "if": { "all": ["!set.mute", "!set.icons", "audio.channels.{item.channel}.muted"] }
                   },
-                  {
-                    "text": "{item.name}",
-                    "align": "center",
-                    "if": { "all": ["set.names", "item.name"] }
-                  },
+                  { "text": "{item.name}", "align": "center", "if": { "all": ["set.names", "item.name"] } },
                   {
                     "text": "{audio.channels.{item.channel}.name}",
                     "align": "center",
@@ -1305,11 +1151,7 @@
                 "style": "label",
                 "align": "center",
                 "if": {
-                  "all": [
-                    "set.sub",
-                    "!item.note",
-                    { "value": "audio.channels.{item.channel}.id", "is": "{audio.id}" }
-                  ]
+                  "all": ["set.sub", "!item.note", { "value": "audio.channels.{item.channel}.id", "is": "{audio.id}" }]
                 },
                 "drop": 4
               },
@@ -1332,11 +1174,7 @@
                 "style": "label",
                 "align": "center",
                 "if": {
-                  "all": [
-                    "set.sub",
-                    "!item.note",
-                    { "value": "audio.channels.{item.channel}.kind", "is": "input" }
-                  ]
+                  "all": ["set.sub", "!item.note", { "value": "audio.channels.{item.channel}.kind", "is": "input" }]
                 },
                 "drop": 4
               },
@@ -1345,11 +1183,7 @@
                 "style": "label",
                 "align": "center",
                 "if": {
-                  "all": [
-                    "set.sub",
-                    "!item.note",
-                    { "value": "audio.channels.{item.channel}.kind", "is": "app" }
-                  ]
+                  "all": ["set.sub", "!item.note", { "value": "audio.channels.{item.channel}.kind", "is": "app" }]
                 },
                 "drop": 4
               },
@@ -1368,12 +1202,7 @@
                     "style": "chip",
                     "size": "XS",
                     "state": "ok",
-                    "if": {
-                      "all": [
-                        "set.badge",
-                        { "value": "audio.channels.{item.channel}.muted", "is": false }
-                      ]
-                    },
+                    "if": { "all": ["set.badge", { "value": "audio.channels.{item.channel}.muted", "is": false }] },
                     "drop": 5
                   }
                 ],
@@ -1390,7 +1219,8 @@
                     "state": { "off": "audio.channels.{item.channel}.muted" },
                     "grow": 2,
                     "axis": "set.numbers",
-                    "look": { "style": "set.knob", "hollow": "set.hollow" }
+                    "look": { "style": "set.knob", "hollow": "set.hollow" },
+                    "step": "set.step"
                   },
                   {
                     "meter": "audio.devices.{item.channel}.meter",
@@ -1403,12 +1233,7 @@
                     "curve": "set.curve",
                     "response": "set.response",
                     "linger": "set.linger",
-                    "if": {
-                      "all": [
-                        { "value": "set.meter", "is": "beside" },
-                        "audio.devices.{item.channel}.id"
-                      ]
-                    },
+                    "if": { "all": [{ "value": "set.meter", "is": "beside" }, "audio.devices.{item.channel}.id"] },
                     "drop": 6,
                     "axis": "set.axis",
                     "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
@@ -1544,20 +1369,11 @@
                   {
                     "symbol": "mute",
                     "state": "off",
-                    "if": {
-                      "all": ["!set.mute", "set.icons", "audio.channels.{item.channel}.muted"]
-                    }
+                    "if": { "all": ["!set.mute", "set.icons", "audio.channels.{item.channel}.muted"] }
                   },
                   {
                     "symbol": "{item.icon}",
-                    "if": {
-                      "all": [
-                        "!set.mute",
-                        "!audio.channels.{item.channel}.muted",
-                        "set.icons",
-                        "item.icon"
-                      ]
-                    }
+                    "if": { "all": ["!set.mute", "!audio.channels.{item.channel}.muted", "set.icons", "item.icon"] }
                   },
                   {
                     "symbol": "speaker",
@@ -1628,14 +1444,7 @@
                     "button": "",
                     "icon": "{item.icon}",
                     "tap": { "do": "audio.mute", "with": { "channel": "{item.channel}" } },
-                    "if": {
-                      "all": [
-                        "set.mute",
-                        "!audio.channels.{item.channel}.muted",
-                        "set.icons",
-                        "item.icon"
-                      ]
-                    }
+                    "if": { "all": ["set.mute", "!audio.channels.{item.channel}.muted", "set.icons", "item.icon"] }
                   },
                   {
                     "button": "",
@@ -1700,9 +1509,7 @@
                     "button": "",
                     "icon": "volume",
                     "tap": { "do": "audio.mute", "with": { "channel": "{item.channel}" } },
-                    "if": {
-                      "all": ["set.mute", "!audio.channels.{item.channel}.muted", "!set.icons"]
-                    }
+                    "if": { "all": ["set.mute", "!audio.channels.{item.channel}.muted", "!set.icons"] }
                   }
                 ],
                 "justify": "center",
@@ -1760,11 +1567,7 @@
                 "style": "label",
                 "align": "center",
                 "if": {
-                  "all": [
-                    "set.sub",
-                    "!set.channels.{item.id}.note",
-                    { "value": "item.id", "is": "{audio.id}" }
-                  ]
+                  "all": ["set.sub", "!set.channels.{item.id}.note", { "value": "item.id", "is": "{audio.id}" }]
                 },
                 "drop": 4
               },
@@ -1786,26 +1589,14 @@
                 "text": "Microphone",
                 "style": "label",
                 "align": "center",
-                "if": {
-                  "all": [
-                    "set.sub",
-                    "!set.channels.{item.id}.note",
-                    { "value": "item.kind", "is": "input" }
-                  ]
-                },
+                "if": { "all": ["set.sub", "!set.channels.{item.id}.note", { "value": "item.kind", "is": "input" }] },
                 "drop": 4
               },
               {
                 "text": "App",
                 "style": "label",
                 "align": "center",
-                "if": {
-                  "all": [
-                    "set.sub",
-                    "!set.channels.{item.id}.note",
-                    { "value": "item.kind", "is": "app" }
-                  ]
-                },
+                "if": { "all": ["set.sub", "!set.channels.{item.id}.note", { "value": "item.kind", "is": "app" }] },
                 "drop": 4
               },
               {
@@ -1840,7 +1631,8 @@
                     "state": { "off": "item.muted" },
                     "grow": 2,
                     "axis": "set.numbers",
-                    "look": { "style": "set.knob", "hollow": "set.hollow" }
+                    "look": { "style": "set.knob", "hollow": "set.hollow" },
+                    "step": "set.step"
                   },
                   {
                     "meter": "audio.devices.{item.id}.meter",
@@ -1853,12 +1645,7 @@
                     "curve": "set.curve",
                     "response": "set.response",
                     "linger": "set.linger",
-                    "if": {
-                      "all": [
-                        { "value": "set.meter", "is": "beside" },
-                        "audio.devices.{item.id}.id"
-                      ]
-                    },
+                    "if": { "all": [{ "value": "set.meter", "is": "beside" }, "audio.devices.{item.id}.id"] },
                     "drop": 6,
                     "axis": "set.axis",
                     "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
@@ -1928,9 +1715,7 @@
                 "curve": "set.curve",
                 "response": "set.response",
                 "linger": "set.linger",
-                "if": {
-                  "all": [{ "value": "set.meter", "is": "under" }, "audio.devices.{item.id}.id", "set.faders"]
-                },
+                "if": { "all": [{ "value": "set.meter", "is": "under" }, "audio.devices.{item.id}.id", "set.faders"] },
                 "drop": 6,
                 "axis": "set.axis",
                 "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
@@ -1987,21 +1772,10 @@
               },
               {
                 "row": [
-                  {
-                    "symbol": "mute",
-                    "state": "off",
-                    "if": { "all": ["!set.mute", "set.icons", "item.muted"] }
-                  },
+                  { "symbol": "mute", "state": "off", "if": { "all": ["!set.mute", "set.icons", "item.muted"] } },
                   {
                     "symbol": "{set.channels.{item.id}.icon}",
-                    "if": {
-                      "all": [
-                        "!set.mute",
-                        "!item.muted",
-                        "set.icons",
-                        "set.channels.{item.id}.icon"
-                      ]
-                    }
+                    "if": { "all": ["!set.mute", "!item.muted", "set.icons", "set.channels.{item.id}.icon"] }
                   },
                   {
                     "symbol": "speaker",
@@ -2072,9 +1846,7 @@
                     "button": "",
                     "icon": "{set.channels.{item.id}.icon}",
                     "tap": { "do": "audio.mute", "with": { "channel": "{item.id}" } },
-                    "if": {
-                      "all": ["set.mute", "!item.muted", "set.icons", "set.channels.{item.id}.icon"]
-                    }
+                    "if": { "all": ["set.mute", "!item.muted", "set.icons", "set.channels.{item.id}.icon"] }
                   },
                   {
                     "button": "",

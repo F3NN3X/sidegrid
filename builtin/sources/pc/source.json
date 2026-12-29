@@ -308,6 +308,51 @@
       "icon": "gpu",
       "unit": "iB"
     },
+    "gpu.engine.3d": {
+      "label": "Graphics card load, 3D",
+      "short": "GPU 3D",
+      "icon": "gpu",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "history": true
+    },
+    "gpu.engine.copy": {
+      "label": "Graphics card load, copy",
+      "short": "GPU copy",
+      "icon": "gpu",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "history": true
+    },
+    "gpu.engine.compute": {
+      "label": "Graphics card load, compute",
+      "short": "GPU compute",
+      "icon": "gpu",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "history": true
+    },
+    "gpu.engine.decode": {
+      "label": "Graphics card load, video decoding",
+      "short": "GPU decode",
+      "icon": "gpu",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "history": true
+    },
+    "gpu.engine.encode": {
+      "label": "Graphics card load, video encoding",
+      "short": "GPU encode",
+      "icon": "gpu",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "history": true
+    },
     "gpus": {
       "label": "Graphics cards",
       "icon": "gpu",
@@ -397,6 +442,36 @@
         },
         "vram-free": {
           "unit": "iB"
+        },
+        "engine-3d": {
+          "label": "3D load",
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        },
+        "engine-copy": {
+          "label": "Copy load",
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        },
+        "engine-compute": {
+          "label": "Compute load",
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        },
+        "engine-decode": {
+          "label": "Video decoding load",
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        },
+        "engine-encode": {
+          "label": "Video encoding load",
+          "unit": "%",
+          "min": 0,
+          "max": 100
         }
       }
     },
@@ -696,6 +771,44 @@
       "icon": "disk",
       "unit": "°C",
       "levels": "drive-temp"
+    },
+    "pc.sensors": {
+      "label": "All temperatures, fans and power",
+      "icon": "list",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "name": {
+          "type": "text"
+        },
+        "kind": {
+          "type": "word",
+          "map": {
+            "temp": "Temperature",
+            "fan": "Fan",
+            "power": "Power"
+          }
+        },
+        "temp": {
+          "unit": "°C",
+          "min": 20,
+          "max": 100,
+          "levels": "temp"
+        },
+        "fan": {
+          "unit": "rpm",
+          "min": 0,
+          "max": 3200
+        },
+        "power": {
+          "unit": "W",
+          "min": 0,
+          "max": "auto"
+        }
+      }
     },
     "temps": {
       "label": "Temperatures",

@@ -35,6 +35,8 @@ export const KINDS: Readonly<Record<string, string>> = {
   table: "Table",
   timeline: "Timeline",
   clock: "Clock face",
+  compass: "Compass",
+  sunpath: "Path of the sun",
   image: "Picture",
   video: "Video",
   art: "Weather picture",

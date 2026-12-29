@@ -51,6 +51,7 @@
   align-self: center;
 }
 .initials > .name-of {
+  position: relative;
   display: grid;
   place-items: center;
   width: 100%;
@@ -59,6 +60,21 @@
   font-weight: 600;
   line-height: 1;
   color: var(--text-text);
+}
+.initials img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  clip-path: var(--clip, none);
+}
+.initials img:not([data-there]) {
+  display: none;
+}
+.initials img[data-there] + span {
+  visibility: hidden;
 }
 .initials > .lamp {
   position: absolute;

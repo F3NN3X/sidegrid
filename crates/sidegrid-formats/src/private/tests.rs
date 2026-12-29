@@ -271,6 +271,17 @@ fn an_ordinary_widget_or_screen_stays_whole() {
         BTreeSet::from(["".to_string(), "CPU".to_string()])
     );
 
+    // A card that waits for something of somebody's stays, and is always there.
+    let mut waits = screen.clone();
+    waits["pages"][0]["cards"][0]["when"] = json!({ "value": "pc.name", "is": "TOWER-PC" });
+    waits["pages"][0]["cards"][0]["closes"] = true.into();
+    waits["pages"][0]["cards"][1]["when"] = "game.running".into();
+    let (doc, left, _) = clean("Screen", &waits);
+    let mut wanted = screen.clone();
+    wanted["pages"][0]["cards"][1]["when"] = "game.running".into();
+    assert_eq!(doc, wanted);
+    assert_eq!(left[&Left::Waits].len(), 1);
+
     // An id is found where one can stand.
     assert!(own.is_in_code("studio-pc", &parts) && !own.is_in_code("obs-studio", &parts));
     let is = |text: &str| own.find(text, false, &parts).is_some();

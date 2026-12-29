@@ -5,6 +5,7 @@ export const WHY: Record<WireBackupFile["why"], string> = {
   update: "Before an update",
   restore: "Before restore",
   reset: "Before reset",
+  schedule: "Scheduled",
   file: "Imported",
   unknown: "Unknown backup type",
 };

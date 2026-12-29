@@ -12,6 +12,8 @@ const CONNECTIONS: &str = "state/connections.json";
 const SETTINGS: &str = "state/settings.json";
 /// What of the settings says what is allowed on this PC. It comes from no backup.
 const SAFETY: &str = "safety";
+/// And what says which backups are made and deleted by themselves: an older number would delete the ones there are.
+const BACKUPS: &str = "backups";
 /// And what says who gets in, and what starts or is fetched by itself. It doesn't come from a file.
 const OURS: [&str; 4] = ["network", "notices", "start", "updates"];
 
@@ -126,6 +128,7 @@ fn settings(root: &Path, is_from_file: bool) -> Result<(), Refused> {
     // Another PC edits only while that was allowed here and now: a backup of before can turn it off, and not on.
     let edits = is_usable && now["network"]["edit"] == true;
     let is_same = was[SAFETY] == now[SAFETY]
+        && was[BACKUPS] == now[BACKUPS]
         && (was["notices"]["every"] == true) == every
         && (edits || was["network"]["edit"] != true);
     if !is_from_file && is_same {
@@ -133,7 +136,7 @@ fn settings(root: &Path, is_from_file: bool) -> Result<(), Refused> {
     }
     // Also when it has none that can be used: this PC keeps its own then too.
     let mut new = new.unwrap_or_else(|| json!({ "format": 1 }));
-    let stays = [SAFETY].into_iter();
+    let stays = [SAFETY, BACKUPS].into_iter();
     let stays: Vec<_> = stays
         .chain(OURS.into_iter().filter(|_| is_from_file))
         .collect();

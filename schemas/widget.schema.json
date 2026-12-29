@@ -206,6 +206,57 @@
       "maxProperties": 8,
       "description": "What the widget works out by itself and remembers, by its name in my."
     },
+    "counts": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "id.schema.json"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "title": "Count",
+        "description": "How many items of a list something is true of.",
+        "properties": {
+          "of": {
+            "$ref": "value-name.schema.json",
+            "description": "The list."
+          },
+          "where": {
+            "$ref": "condition.schema.json",
+            "description": "Only the items this holds for. item is the one being looked at."
+          },
+          "value": {
+            "$ref": "value-name.schema.json",
+            "description": "A value of each item, such as item.load. Items whose value nobody knows, or whose value is old, aren't counted, and while that is all of them there is no count."
+          },
+          "means": {
+            "anyOf": [
+              {
+                "$ref": "state-word.schema.json"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "state-word.schema.json"
+                },
+                "minItems": 1,
+                "maxItems": 9
+              }
+            ],
+            "description": "Only the items whose value means this, or one of these: by its own levels or states, as it is coloured. A number with levels that has reached neither warning nor danger is ok. What nothing judges, such as a number without levels, means none of these."
+          },
+          "well": {
+            "$ref": "template.schema.json",
+            "description": "For a word, or on and off: the word that is well. Then it means ok when it is that, and danger when it isn't, as with blocks. While it is empty this does nothing."
+          }
+        },
+        "required": [
+          "of"
+        ],
+        "additionalProperties": false
+      },
+      "maxProperties": 8,
+      "description": "Counts over lists, each a number by its name in my: with ok here, {my.ok} is how many. Don't declare them in my. A count is empty while its list isn't known."
+    },
     "rest": {
       "type": "number",
       "description": "Seconds without a touch before my goes back to the start.",

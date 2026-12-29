@@ -40,6 +40,7 @@ pub(crate) fn uses(
         check.template(text.unwrap_or_default(), "");
     }
     check.decides(&doc);
+    check.counts(&doc);
     check.settings(&doc);
     let reads = doc.get("reads").and_then(Value::as_array);
     for name in reads.into_iter().flatten().filter_map(Value::as_str) {

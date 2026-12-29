@@ -68,6 +68,8 @@ One building block of a widget. Its first word says which.
 | `table` | [Table](#table) | Rows that line up. |
 | `timeline` | [Timeline](#timeline) | Things that last, on a time scale with a line for now. |
 | `clock` | [Clock](#clock) | A clock face with hands. |
+| `compass` | [Compass](#compass) | A compass. |
+| `sunpath` | [Sunpath](#sunpath) | The path of the sun, and where it is now. |
 | `image` | [Image](#image) | A picture. |
 | `video` | [Video](#video) | A camera or a clip that a value of a plugin names: MP4, WebM, or a stream of pictures (MJPEG). |
 | `art` | [Art](#art) | The theme's picture of the weather. |
@@ -198,6 +200,7 @@ It starts with the word `number`.
 | `number` | [ValueName](README.md#valuename) | The value. | yes |
 | `bare` | `true` or `false` | Without the unit. | no |
 | `change` | [Minutes](README.md#minutes) | Instead of the value: by how many per cent it rose or fell in so many minutes, with an arrow. Nothing is there while that is less than 1 per cent or not known. The value has to keep its history. | no |
+| `above` | number or [ValueName](README.md#valuename) | Instead of the value: for how long it was above this in the last 24 hours, in the unit of the value. Times without a reading don't count. The value has to keep its history, and without any reading this is empty. | no |
 | `live` | `true` or `false` | For how loud something is now, in dB, such as the peak of a channel: it is written three times a second, as the loudest since the last time and in whole dB, and says Quiet when nothing was heard for a second. With the state off it says Muted. | no |
 | `align` | `start`, `center` or `end` | Where it stands. | no |
 
@@ -262,6 +265,7 @@ It starts with the word `lamp`.
 | --- | --- | --- | --- |
 | `lamp` | [ValueName](README.md#valuename) | The value with the state. | yes |
 | `letters` | [Template](README.md#template) | A name. Its first letters stand on a badge then, as for somebody without a picture, and the light at its edge. | no |
+| `picture` | [ValueName](README.md#valuename) | With letters: a picture instead, once it is there. | no |
 
 It also takes everything in [ElementCommon](#elementcommon), [ElementSize](#elementsize) and [ElementState](#elementstate).
 
@@ -303,6 +307,7 @@ It starts with the word `bar`.
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `bar` | [ValueName](README.md#valuename) | The value that fills it. | yes |
+| `step` | number (at least 0.001) or [ValueName](README.md#valuename) | With do. How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the finest step it is written in, and the wheel does nothing. | no |
 | `upright` | `true` or `false` | Stands instead of lies. | no |
 | `blocks` | whole number (2 to 20) or [ValueName](README.md#valuename) | Made of so many blocks, up to 20. The last one that is filled can be so in part. A value below 2 stands for none. | no |
 | `wave` | `true` or `false` | Drawn as a wave of sound, for the place in a track. | no |
@@ -342,7 +347,7 @@ It starts with the word `meter`.
 | --- | --- | --- | --- |
 | `meter` | [ValueName](README.md#valuename) | The value with the sound, of the type meter. | yes |
 | `upright` | `true` or `false` | Stands instead of lies. | no |
-| `min` | number (-60 to -10) or [ValueName](README.md#valuename) | Where it begins, in dB. -60 when left out, and no meter says less. | no |
+| `min` | number (-120 to -10) or [ValueName](README.md#valuename) | Where it begins, in dB. -60 when left out. Below that, down to -120, is for a meter whose source hears so little, as the sound devices of this PC do: the meters of Wave Link end at -60. | no |
 | `max` | number (-30 to 6) or [ValueName](README.md#valuename) | Where it ends, in dB. 0 when left out, which is as loud as sound gets. | no |
 | `levels` | [SoundLevels](widget.md#soundlevels) | From how many dB on it is amber, and red. | no |
 | `response` | `instant`, `quick` or `smooth` or [ValueName](README.md#valuename) | How it follows the sound. instant shows each reading as it comes, and is what it does when this is left out. quick is up at once and down slowly, as on a mixer. smooth is slow both ways, as an old meter with a needle. | no |
@@ -485,6 +490,7 @@ It starts with the word `repeat`.
 | `repeat` | [ValueName](README.md#valuename) | A list. connections stands for the servers this card shows. | yes |
 | `as` | [Element](#element) | What each item looks like. Inside it, item is the one being drawn. | yes |
 | `across` | whole number (1 to 24), `auto` or `all` or [ValueName](README.md#valuename) | How many side by side. auto fits as many as wide allows, all puts them on one line. Left out, they lie below each other. | no |
+| `even` | `true` or `false` | With across auto: each stays as wide as in a full row, also when there are too few to fill one. | no |
 | `fill` | `true` or `false` | Shares all the height there is. | no |
 | `aligned` | `true` or `false` | With fill: the first part of each item, such as a ring, is as high as that of those beside it, and what follows begins on the same line. as is a column of two parts then, or of such a column for each kind of item. A column with one part has the room of both. | no |
 | `gap` | number (0 to 40) or [ValueName](README.md#valuename) | The space between them. | no |
@@ -503,7 +509,7 @@ How a list is chosen from, and what happens when it's too long.
 | --- | --- | --- | --- |
 | `where` | [Condition](conditions-and-actions.md#condition) | Only the items this holds for. | no |
 | `sort` | text | The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order. An empty one keeps the order they come in. | no |
-| `limit` | whole number (1 to 100) or [ValueName](README.md#valuename) | At most this many. | no |
+| `limit` | whole number (1 to 500) or [ValueName](README.md#valuename) | At most this many. Left out, or from a setting: no more than 100 are drawn. | no |
 | `overflow` | `more`, `turn`, `scroll` or `cut` | What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. With cut and across all, whole items go before parts of one. A card can choose another. more when left out. | no |
 | `every` | number (3 to 120) | With turn: seconds until the next ones. | no |
 | `empty` | [Template](README.md#template) | What to say when the list is empty. | no |
@@ -551,6 +557,7 @@ It starts with the word `timeline`.
 | `upright` | `true` or `false` | The time goes down instead of to the right. | no |
 | `where` | [Condition](conditions-and-actions.md#condition) | Only the items this holds for. | no |
 | `as` | [Element](#element) | What stands in each block. | no |
+| `behind` | [TimelineBehind](widget.md#timelinebehind) | Another list with times, faint behind the blocks, such as a forecast. | no |
 | `empty` | [Template](README.md#template) | What to say when there's nothing in it. | no |
 
 It also takes everything in [ElementCommon](#elementcommon) and [ElementState](#elementstate).
@@ -569,6 +576,31 @@ It starts with the word `clock`.
 
 It also takes everything in [ElementCommon](#elementcommon).
 
+## Compass
+
+A compass. Its arrow points where the wind blows.
+
+It starts with the word `compass`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `compass` | [ValueName](README.md#valuename) | Where it comes from, in degrees. | yes |
+
+It also takes everything in [ElementCommon](#elementcommon).
+
+## Sunpath
+
+The path of the sun, and where it is now.
+
+It starts with the word `sunpath`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `sunpath` | list of [ValueName](README.md#valuename) | Sunrise and sunset. | yes |
+| `stays` | [ValueName](README.md#valuename) | up or down, on days when it stays so. | no |
+
+It also takes everything in [ElementCommon](#elementcommon).
+
 ## Image
 
 A picture.
@@ -579,6 +611,9 @@ It starts with the word `image`.
 | --- | --- | --- | --- |
 | `image` | [ValueName](README.md#valuename) | The value with the picture. | yes |
 | `letters` | [Template](README.md#template) | A name. Its first letters are shown when there's no picture. | no |
+| `whole` | `true` or `false` | With letters: all of the name instead of its first letters. | no |
+| `tint` | [ValueName](README.md#valuename) | With letters: a colour from the data that they stand on, such as one made from the name. | no |
+| `across` | `true` or `false` | As wide as its place, and as high as its ratio makes it, instead of as high as there is room. For covers in a list that scrolls. | no |
 | `style` | `plain`, `cover`, `avatar`, `disc` or `record` | plain, in the theme's frame for covers or portraits, or round as a disc. record is a black record with the picture on its label, and an arm that lies on it while it turns. | no |
 | `fit` | `contain` or `cover` | contain shows all of it, cover fills the space. | no |
 | `ratio` | text | Width to height, such as 16/9. | no |
@@ -651,6 +686,7 @@ It starts with the word `fader`.
 | `fader` | [ValueName](README.md#valuename) | The value it shows and changes. | yes |
 | `label` | [Template](README.md#template) | Left out, the value's own name. | no |
 | `look` | [FaderLook](widget.md#faderlook) | How it is drawn, where the widget says so instead of the theme. | no |
+| `step` | number (at least 0.001) or [ValueName](README.md#valuename) | How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the finest step it is written in, and the wheel does nothing. | no |
 | `axis` | [SwitchOrName](README.md#switchorname) | Shows the numbers of its scale beside it, from its lowest to its highest. | no |
 
 It also takes everything in [ElementCommon](#elementcommon), [ElementState](#elementstate), [ElementReading](#elementreading), [ElementFormat](#elementformat) and [ElementCommand](#elementcommand).

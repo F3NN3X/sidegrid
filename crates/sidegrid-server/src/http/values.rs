@@ -1,9 +1,10 @@
 //! `/api/values`: what every value is, and a picture of now. And `/api/picture`, for the values that are pictures.
-use super::Shared;
 use super::answer::{Answer, Wrong, json, raw_json};
 use super::live::{all_on_it, names_in};
+use super::{Shared, asked, pages};
 use crate::displays::Caller;
 use crate::displays::may::May;
+use crate::store::{Place, width_for};
 use crate::values::known::row_of;
 use crate::values::pattern::Pattern;
 use axum::extract::{Extension, Path, State};
@@ -56,6 +57,7 @@ pub async fn picture(
     State(shared): App,
     Extension(caller): Extension<Caller>,
     Path(version): Path<String>,
+    uri: Uri,
 ) -> Answer {
     let may = shared.may(&caller);
     // One in a list is of the list: who may see that, may see it.
@@ -65,11 +67,47 @@ pub async fn picture(
         };
         may.as_ref().is_none_or(fits)
     };
-    let found = shared.values.find_picture(&version, may);
-    let picture = found.ok_or_else(Wrong::missing)?;
+    let Some(picture) = shared.values.find_picture(&version, may) else {
+        let place = shared.values.place_of_picture(&version, may);
+        return in_size(shared, &version, place.ok_or_else(Wrong::missing)?, &uri).await;
+    };
     let headers = [
         (header::CONTENT_TYPE, picture.media_type.as_str()),
         (header::CACHE_CONTROL, FOR_EVER),
     ];
     Ok((headers, picture.bytes.clone()).into_response())
+}
+
+/// One that is a file, made as wide as it is drawn. A wall that is scrolled asks for many and goes on, so each waits for its turn before it
+/// is read. When whoever asked has gone, this ends while it waits.
+async fn in_size(shared: Arc<Shared>, version: &str, place: Place, uri: &Uri) -> Answer {
+    let wide = asked(uri, "wide").and_then(|wide| wide.parse().ok());
+    let wide = width_for(wide.unwrap_or(0));
+    let values = Arc::clone(&shared.values);
+    let (ending, bytes) = match values.sized.find(version, wide) {
+        Some(made) => made,
+        None => {
+            let turn = values.sized.turn().await.ok_or_else(Wrong::failed)?;
+            // Somebody before it can have wanted the same.
+            match values.sized.find(version, wide) {
+                Some(made) => made,
+                None => {
+                    let read = shared.files(move |store| {
+                        // It is held for as long as this works, also when nobody waits any more.
+                        let _turn = turn;
+                        store.picture_in_size(&place, wide)
+                    });
+                    let (ending, bytes) = read.await?;
+                    let made = (ending, bytes.into());
+                    values.sized.keep(version, wide, made.clone());
+                    made
+                }
+            }
+        }
+    };
+    let headers = [
+        (header::CONTENT_TYPE, pages::kind(&format!(".{ending}"))),
+        (header::CACHE_CONTROL, FOR_EVER),
+    ];
+    Ok((headers, bytes).into_response())
 }

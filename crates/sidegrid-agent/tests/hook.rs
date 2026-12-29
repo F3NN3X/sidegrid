@@ -135,8 +135,10 @@ fn an_agent_is_never_failed_or_held_up() {
                 assert_eq!(printed, "", "{args:?}");
                 took
             };
-            // On a busy PC the start of a program alone can take seconds. What holds it up itself does so each time.
-            let is_soon = (0..3).map(once).any(|took| took < soon);
+            // On a busy PC the start of a program alone can take seconds, so one that does nothing is timed beside it. What holds it up
+            // itself does so each time.
+            let idle = || run(&["", ""], Path::new("Z:/there-is-none"), "").1;
+            let is_soon = (0..3).any(|at| once(at) < soon + idle());
             assert!(is_soon, "{args:?} takes longer than {soon:?}");
         }
     }

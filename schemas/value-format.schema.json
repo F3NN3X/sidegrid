@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ValueFormat",
-  "description": "How a value is written. Left out, the unit decides.",
+  "description": "How a value is written. Left out, the unit decides. Of a moment, y, mo and md are the whole years, months and days between it and now, and calendar the two largest of them.",
   "type": "string",
   "enum": [
     "int",
@@ -24,6 +24,10 @@
     "letter",
     "date",
     "month",
+    "calendar",
+    "y",
+    "mo",
+    "md",
     "d",
     "h",
     "m",

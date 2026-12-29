@@ -26,6 +26,7 @@ import {
   secondRail,
   showItems,
   unpin,
+  unwaiting,
   type Where,
 } from "./changes.ts";
 import { acrossOf, EDGES, type Edge, edgeOf, firstRailOf, floats, inWayOf, isRail, railOf } from "./items.ts";
@@ -45,13 +46,18 @@ export const onThe = (edit: Editing, edge: Edge, widget: string | undefined): Wh
   size: acrossOf(edit.screen, edge, widget === undefined ? undefined : leastOf(edit, widget)),
 });
 
-/** Says which of these have a swipe that they lose when they are pinned. */
-function lostSwipe(edit: Editing, cards: Cards): string {
+/** Says which of these have a swipe or a condition that they lose when they are pinned. */
+function lost(edit: Editing, cards: Cards): string {
+  const whose = (what: string, those: Cards) =>
+    cards.length === 1 ? `its ${what}` : `the ${what} of ${those.map((card) => titleOf(card, edit)).join(", ")}`;
   const swiped = cards.filter(({ swipe }) => typeof swipe === "object");
-  if (swiped.length === 0) return "";
-  const whose =
-    cards.length === 1 ? "Its swipe" : `The swipe of ${swiped.map((card) => titleOf(card, edit)).join(", ")}`;
-  return `Pinning removes ${whose}. Pinned items don't support swipe actions.`;
+  const waiting = cards.filter(({ when }) => when !== undefined);
+  return [
+    swiped.length > 0 && `Pinning removes ${whose("swipe", swiped)}. Pinned items don't support swipe actions.`,
+    waiting.length > 0 && `Pinning removes ${whose("condition", waiting)}. Pinned items are always shown.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /** Pins cards of the page to an edge, or where they lie, and goes on with them there. */
@@ -65,8 +71,8 @@ function pin(edit: Editing, cards: Cards, to: Edge | undefined) {
   const isOver = next.pinned?.some((item) => ids.includes(item.id) && item.at && floats(item));
   const how = to ? ON[to] : "in place";
   const over = isOver ? " Overlaps widgets on other pages." : "";
-  const lost = lostSwipe(edit, cards);
-  if (run(edit, change, `${nameOfAll(cards, edit)} pinned ${how}, on every page.${over}${lost && ` ${lost}`} ${BACK}`))
+  const less = lost(edit, cards);
+  if (run(edit, change, `${nameOfAll(cards, edit)} pinned ${how}, on every page.${over}${less && ` ${less}`} ${BACK}`))
     edit.toLayer(true, ids);
 }
 
@@ -115,7 +121,7 @@ export function unpinHere(edit: Editing, cards: Cards) {
 
 /** An item from what was copied, or from a card that was. */
 function asItem(card: Card, { pages }: Screen): Pinned {
-  const item = card as unknown as Pinned;
+  const item = unwaiting(card) as unknown as Pinned;
   let own = item.edge ? put(item, "at", undefined) : item;
   if (item.rail) own = put(own, "widget", undefined);
   for (const key of ["off", "locked"] as const) own = put(own, key, undefined);
@@ -126,8 +132,9 @@ function asItem(card: Card, { pages }: Screen): Pinned {
 
 /** Pins copies, and goes on with those. */
 export function bringPinned(edit: Editing, cards: Cards) {
-  const lost = lostSwipe(edit, cards);
-  const words = [cards.length > 1 && `${cards.length} widgets are pinned.`, lost].filter(Boolean).join(" ");
+  const words = [cards.length > 1 && `${cards.length} widgets are pinned.`, lost(edit, cards)]
+    .filter(Boolean)
+    .join(" ");
   choose(edit, addItems(cards.map((card) => asItem(card, edit.screen))), words && `${words} ${BACK}`);
 }
 

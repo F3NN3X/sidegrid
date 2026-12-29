@@ -2,6 +2,7 @@
 #![allow(unsafe_code)]
 // The one place this crate calls Windows itself, but for the seal of the secrets, which is in `sidegrid-agent`. Every handle and block of memory is made and let go in the same file, and
 // every result is checked.
+pub mod background;
 pub mod file;
 pub mod local_time;
 pub mod locale;

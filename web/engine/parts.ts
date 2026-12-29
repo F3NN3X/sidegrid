@@ -18,14 +18,18 @@ const placed = (card: Placed): Placed => {
   return { ...own, backdrop, opens, tap, hold, swipe };
 };
 
-/** What there is to draw, each part of it the same object as before unless it says something else. */
-export function useParts({ own, known, units }: Drawn, items: Item[]) {
+/** What is known of the values, the same object as before unless it says something else. */
+export function useKnown({ own, known }: Pick<Drawn, "own" | "known">): Known {
   const infos = useSames<Info>(() => known.map((value) => [value.id, value]), known);
   const values = useSame(own.values);
+  return useMemo(() => new Known(infos, values), [infos, values]);
+}
+
+/** What there is to draw, each part of it the same object as before unless it says something else. */
+export function useParts({ own, units }: Drawn, items: Item[]) {
   return {
     units: useSame(units),
     sent: useSame({ commands: own.commands, connections: own.connections }),
-    known: useMemo(() => new Known(infos, values), [infos, values]),
     widgets: useSames(() => Object.entries(own.widgets as Record<string, Widget>), own),
     cards: useSames(() => items.map(({ card }) => [card.id, placed(card)]), items),
     boxes: useSames(() => items.map(({ card, box }) => [card.id, box]), items),

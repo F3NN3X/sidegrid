@@ -13,6 +13,7 @@ mod pictures;
 pub mod plugins;
 mod rows;
 pub mod run;
+mod sized;
 #[cfg(test)]
 mod tests;
 mod units;
@@ -24,7 +25,7 @@ use crate::displays::may::May;
 use crate::history::History;
 use crate::live::Connections;
 use crate::log;
-use crate::store::Store;
+use crate::store::{Place, Store, WIDTHS};
 use about::About;
 use held::{Held, Slot, Told};
 use message::Listener;
@@ -37,7 +38,7 @@ use sidegrid_formats::embedded_sources;
 use sidegrid_formats::names::is_microphone;
 use sidegrid_logic::Called;
 use sidegrid_sources::{
-    Connection, Described, Host, Notice, Reading, Secret, Source, State, Token, Unread,
+    Connection, Described, Host, Notice, PictureFile, Reading, Secret, Source, State, Token, Unread,
 };
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -69,6 +70,8 @@ pub struct Values {
     knows_plugins: AtomicBool,
     described: Mutex<HashMap<String, Arc<Vec<Described>>>>,
     pictures: Pictures,
+    /// Those that are files, made as wide as they are drawn.
+    pub sized: sized::Sized,
     settings: Mutex<Arc<Value>>,
     /// The file they were read from: when it was written, and how large it is.
     settings_file: Mutex<Option<(SystemTime, u64)>>,
@@ -119,6 +122,7 @@ impl Values {
             knows_plugins: AtomicBool::default(),
             described: Mutex::default(),
             pictures: Pictures::default(),
+            sized: sized::Sized::default(),
             settings: Mutex::default(),
             settings_file: Mutex::default(),
             saved: Arc::new(Saved::new(Arc::clone(&store))),
@@ -453,6 +457,11 @@ impl Values {
         self.pictures.find(version, may)
     }
 
+    /// Where a picture is that is a file, by the version in its address.
+    pub fn place_of_picture(&self, version: &str, may: impl Fn(&str) -> bool) -> Option<Place> {
+        self.pictures.place(version, may)
+    }
+
     /// How many sources have answered again, when this one just has. One that waits was not away.
     fn came_back(&self, source: &str, state: &State) -> Option<u32> {
         let mut away = lock(&self.away);
@@ -628,6 +637,20 @@ impl Host for Values {
     ) -> Option<String> {
         let version = self.pictures.keep(name, bytes, media_type);
         Some(format!("/api/picture/{version}"))
+    }
+
+    fn leave_pictures(&self, _source: &str, under: &str, kept: &HashSet<String>) {
+        self.pictures.leave(under, kept);
+    }
+
+    fn picture_file(&self, _source: &str, name: &str, file: PictureFile) -> Option<String> {
+        let (place, stamp) = match file {
+            PictureFile::Path(path, stamp) => (Place::File(path.to_path_buf()), stamp),
+            PictureFile::Library(name) => (Place::Library(name.strip_prefix("mine/")?.into()), 0),
+        };
+        let version = self.pictures.point(name, place, stamp);
+        // The page writes the width there that it draws it in.
+        Some(format!("/api/picture/{version}?wide={}", WIDTHS[2]))
     }
 
     fn notice(&self, _source: &str, notice: Notice) {

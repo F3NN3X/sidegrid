@@ -378,11 +378,88 @@ const monthOf = (sample: Sample) =>
         }
       : day,
   );
+const GAMES = [
+  "Harbour Lights",
+  "Tin Rockets",
+  "Meadow Keeper",
+  "Low Orbit",
+  "The Long Winter",
+  "Paper Moon",
+  "Old Lantern",
+];
+const SHOPS = ["steam", "steam", "epic", "xbox", "steam", "own"];
+/** A few games, and as many as somebody has. Not every shop keeps a cover or says how long one was played, and one of them runs. */
+const gamesOf = (sample: Sample) =>
+  Array.from({ length: sample === "largest" ? 200 : 14 }, (_, i) => {
+    const shop = SHOPS[i % SHOPS.length];
+    const isSteam = shop === "steam" && sample !== "missing";
+    const again = i < GAMES.length ? "" : ` ${Math.floor(i / GAMES.length) + 1}`;
+    return {
+      id: `sidegrid-${i + 1}`,
+      name: sample === "long" ? `${LONG} ${i + 1}` : `${GAMES[i % GAMES.length]}${again}`,
+      shop,
+      // Nobody sees more than these without scrolling.
+      cover: isSteam && i % 8 !== 4 && i < 40 ? `poster-${i}` : null,
+      wide: isSteam ? `banner-${i}` : null,
+      color: ["#31617a", "#78553f", "#4c6b36", "#6b3a63"][i % 4],
+      played: isSteam ? NOW - (i * 31 + 2) * HOUR : null,
+      time: isSteam ? (sample === "largest" ? 9999 : 412 - i * 23) * 3600 : null,
+      size: shop === "own" || sample === "missing" ? null : (4 + ((i * 37) % 90)) * 1e9,
+      running: i === 0,
+    };
+  });
+/** Each reading is of one kind, and has the number of that. */
+const READ: readonly [name: string, kind: "temp" | "fan" | "power", usual: number, largest: number][] = [
+  ["Processor", "temp", 62, 105],
+  ["Graphics card", "temp", 58, 104],
+  ["Graphics card hot spot", "temp", 69, 110],
+  ["Mainboard", "temp", 38, 100],
+  ["Drive C", "temp", 44, 100],
+  ["Processor fan", "fan", 1240, 12_800],
+  ["Case fan", "fan", 820, 12_800],
+  ["Pump", "fan", 2650, 12_800],
+  ["Processor package", "power", 88, 1250],
+  ["Graphics card board", "power", 214, 1250],
+];
+const sensorsOf = (sample: Sample) =>
+  Array.from({ length: sample === "largest" ? 40 : READ.length }, (_, i) => {
+    const [name, kind, usual, largest] = READ[i % READ.length];
+    const isAgain = i >= READ.length;
+    return {
+      id: `sidegrid-${i + 1}`,
+      name: sample === "long" ? `${LONG} ${i + 1}` : isAgain ? `${name} ${i + 1}` : name,
+      kind,
+      [kind]: sample === "missing" ? null : sample === "largest" ? largest : usual,
+    };
+  });
+/** Every channel in every mix, as the lists of those are made up. */
+const sendsOf = (sample: Sample) => {
+  const [channels, mixes] = sample === "largest" ? [8, 5] : [5, 2];
+  return Array.from({ length: channels * mixes }, (_, i) => {
+    const [mix, channel] = [Math.floor(i / channels) + 1, (i % channels) + 1];
+    const level = sample === "largest" ? 100 : [80, 35, 0, 100, 60][(i + mix) % 5];
+    const name = CHANNELS[(channel - 1) % CHANNELS.length];
+    return {
+      id: `sidegrid-${mix}/sidegrid-${channel}`,
+      channel: `sidegrid-${channel}`,
+      mix: `sidegrid-${mix}`,
+      name: sample === "long" ? `${LONG} ${channel}` : channel > CHANNELS.length ? `${name} ${channel}` : name,
+      in: `Mix ${mix}`,
+      level: sample === "missing" ? null : level,
+      db: sample === "missing" || level === 0 ? null : Math.round(-1710 * (1 - (level / 100) ** 0.22)) / 10,
+      muted: sample === "missing" ? null : channel === 3,
+    };
+  });
+};
+const CHANNELS = ["Game", "Music", "Browser", "Voice chat", "System"];
 /** Lists that only make sense as a whole. */
 const WHOLE: Record<string, (sample: Sample) => unknown[]> = {
+  games: gamesOf,
   "calendar.events": eventsOf,
   "calendar.days": daysOf,
   "calendar.month.now.days": monthOf,
+  "pc.sensors": sensorsOf,
+  "wavelink.sends": sendsOf,
 };
 
 /** The last word of each name that a symbol is named by: what stands there is an icon. */
@@ -486,6 +563,12 @@ function rowsOf(name: string, value: Value, sample: Sample, known: Known): unkno
     if (name === "steam.friends") {
       if (row.state !== "In game") row.game = null;
       if (row.state !== "Offline") row.seen = null;
+      row.id = `friend-${i}`;
+    }
+    if (name === "steam.faces") {
+      row.id = `friend-${i}`;
+      // Not everybody has a picture.
+      if (i % 3 === 2) row.picture = null;
     }
     return row;
   });
@@ -548,8 +631,16 @@ const SIZES: [string, number, number][] = [
   ["logo", 320, 110],
   ["poster", 300, 450],
 ];
+/** Each is drawn once: a wall of games on many cards would keep the page busy for longer than it is waited for. */
+const DRAWN = new Map<string, Promise<Blob | undefined>>();
 /** A picture for a value that is one: two colours and a round, in the size such a one has. */
-export async function pictureOf(name: string): Promise<Blob | undefined> {
+export function pictureOf(name: string): Promise<Blob | undefined> {
+  const picture = DRAWN.get(name) ?? drawnFor(name);
+  DRAWN.set(name, picture);
+  return picture;
+}
+
+async function drawnFor(name: string): Promise<Blob | undefined> {
   const [, width, height] = SIZES.find(([word]) => name.includes(word)) ?? ["", 240, 240];
   const canvas = new OffscreenCanvas(width, height);
   const context = canvas.getContext("2d");
@@ -623,7 +714,7 @@ export function nowOf(name: string, values: ReadonlyMap<string, unknown>, known:
 }
 
 /** Readings that go up and down on their way to what is read now. */
-export function historyOf(name: string, minutes: number, now: unknown): WireHistory | undefined {
+export function historyOf(name: string, minutes: number, now: unknown, above?: number): WireHistory | undefined {
   if (typeof now !== "number") return undefined;
   const [span, count] = [minutes * MINUTE, 120];
   const from = NOW - span;
@@ -634,5 +725,7 @@ export function historyOf(name: string, minutes: number, now: unknown): WireHist
   const all = points.map(([, value]) => value);
   const [min, max] = [Math.min(...all), Math.max(...all)];
   const mean = all.reduce((sum, value) => sum + value, 0) / count;
-  return { name, from, to: NOW, step: Math.round(span / count), points, min, mean, max };
+  const high = all.filter((one) => above !== undefined && one > above).length;
+  const time = above === undefined ? undefined : { above: Math.round((high / count) * minutes * 60) };
+  return { name, from, to: NOW, step: Math.round(span / count), points, min, mean, max, ...time };
 }

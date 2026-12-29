@@ -76,6 +76,12 @@
       "$ref": "elements/clock.schema.json"
     },
     {
+      "$ref": "elements/compass.schema.json"
+    },
+    {
+      "$ref": "elements/sunpath.schema.json"
+    },
+    {
       "$ref": "elements/image.schema.json"
     },
     {

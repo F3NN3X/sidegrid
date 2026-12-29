@@ -115,6 +115,7 @@ const PLACES: readonly [keyof Widget, string][] = [
   ["pick", "which arrangement is shown"],
   ["settings", "which settings are offered"],
   ["decides", "what it works out by itself"],
+  ["counts", "what it counts"],
   ["details", "what opens about one"],
 ];
 /** The parts that say something by it, and in words where else it is read. */
@@ -362,6 +363,7 @@ export function withoutSetting(widget: Widget, id: string): Gone | Not {
     "sky",
     "shape",
     "decides",
+    "counts",
     "view",
     "details",
     "pick",

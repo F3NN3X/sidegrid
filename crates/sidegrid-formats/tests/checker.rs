@@ -737,6 +737,12 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
         ),
         mistake(
             Everything,
+            vec![("/settings/3/stays", Some(json!(true)))],
+            "settings[3].stays",
+            "only for a choice whose Auto",
+        ),
+        mistake(
+            Everything,
             vec![("/settings/3/auto", Some(json!("lab.item")))],
             "settings[3].auto",
             "requires a single list row selection",
@@ -2127,6 +2133,14 @@ fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
             )],
             "pages[0].badge",
             "only on cards",
+        ),
+        (
+            vec![(
+                "/pages/0/cards/0/when".into(),
+                Some(json!({ "value": "gam.running", "is": true })),
+            )],
+            "pages[0].cards[0].when.value",
+            "game.running",
         ),
         (
             vec![(

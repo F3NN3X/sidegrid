@@ -477,7 +477,7 @@ fn highest(values: &Values, name: &str) -> Value {
     assert!(values.has_history(name), "{name}");
     let read = values
         .history
-        .read(name, Duration::from_secs(60), values.keep(name));
+        .read(name, Duration::from_secs(60), values.keep(name), None);
     serde_json::to_value(read).expect("JSON")["max"].clone()
 }
 

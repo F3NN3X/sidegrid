@@ -1,0 +1,210 @@
+//! What a package can't do, however its files say it. A game's id is no secret, as that of a program on the user's list is: it is the same
+//! on every PC. So only the widgets of Sidegrid and what the user made start one, and a package can have those widgets on its screens.
+//!
+//! [`may_send`] is the one place that says so. It is asked with the name a command is declared under, never with what is written in a file:
+//! when a package is read ([`of_widget`], [`of_screen`]), and once more when it is worked out what each card of a screen sends
+//! (`screen/uses.rs`). A display says at each press which card it comes from, and is held to that.
+use crate::known::Known;
+use crate::names::Scope;
+use crate::package::{embedded_catalog, embedded_known, embedded_sources};
+use serde_json::{Value, json};
+
+/// The command that starts a game.
+pub const START_GAME: &str = "games.start";
+
+fn is_ours(package: &str) -> bool {
+    matches!(package, "mine" | "sidegrid")
+}
+
+/// Whether something of this package may send this command. `mine` is what the user made, and `sidegrid` what comes with it.
+pub(crate) fn may_send(package: &str, command: &str) -> bool {
+    is_ours(package) || command != START_GAME
+}
+
+/// What `this.` stands for where an action is.
+#[derive(Clone, Copy)]
+enum This<'a> {
+    /// The source that the widget names, if it names one.
+    Of(Option<&'a str>),
+    /// The widget isn't here to look at, so it can be any.
+    Any,
+}
+
+/// Whose file it is, and the packages whose widgets can be looked at.
+struct Whose<'a> {
+    package: &'a str,
+    known: &'a [&'a Known],
+}
+
+/// Takes what this package may not send out of one of its widgets, with its settings and presets. A script sends only what its widget's
+/// file has.
+pub(crate) fn of_widget(package: &str, widget: &mut Value) {
+    if is_ours(package) {
+        return;
+    }
+    let source = widget["source"].as_str().map(str::to_string);
+    let whose = Whose {
+        package,
+        known: &[],
+    };
+    whose.take(widget, This::Of(source.as_deref()), false);
+}
+
+/// The same for one of its screens. `known`: whose widgets can be on it.
+pub(crate) fn of_screen(package: &str, screen: &mut Value, known: &[&Known]) {
+    if !is_ours(package) {
+        Whose { package, known }.take(screen, This::Of(None), true);
+    }
+}
+
+impl<'a> Whose<'a> {
+    /// Whether this name comes to a command that the package may not send.
+    fn is_kept_back(&self, name: &str, this: This<'_>) -> bool {
+        let is_so = |source: Option<&str>| {
+            let scope = Scope::new(embedded_catalog()).with_source(source);
+            let found = scope.command_entry(name);
+            found.is_some_and(|(_, command, _)| !may_send(self.package, command))
+        };
+        match this {
+            This::Of(source) => is_so(source),
+            This::Any => {
+                let mut all = embedded_sources().iter();
+                all.any(|(source, _)| is_so(Some(source.as_str())))
+            }
+        }
+    }
+
+    fn sends(&self, value: &Value, this: This<'_>) -> bool {
+        let name = value.get("do").and_then(Value::as_str);
+        name.is_some_and(|name| self.is_kept_back(name, this))
+    }
+
+    /// An action by itself. An element that sends a command has more to it, and stays without it.
+    fn is_action(&self, value: &Value, this: This<'_>) -> bool {
+        let keys = value.as_object().map(|own| own.keys());
+        let is_alone = keys.is_some_and(|mut keys| keys.all(|key| key == "do" || key == "with"));
+        is_alone && self.sends(value, this)
+    }
+
+    /// The source of the widget with this name.
+    fn this(&self, widget: &str) -> This<'a> {
+        let found = widget.split_once('/').and_then(|(of, id)| match of {
+            "sidegrid" => embedded_known().widgets.get(id),
+            _ => {
+                let own = self.known.iter().find(|own| own.id == of)?;
+                own.widgets.get(id)
+            }
+        });
+        found.map_or(This::Any, |widget| This::Of(widget["source"].as_str()))
+    }
+
+    /// `cards`: whether an object with a `widget` is a card here. In a widget's file and in a card's settings it is a name that whoever
+    /// made the package chose, and says nothing.
+    fn take(&self, value: &mut Value, this: This<'_>, cards: bool) {
+        // What lies in a card is of its widget.
+        let card = value.get("widget").and_then(Value::as_str);
+        let card = card.filter(|_| cards).map(|widget| self.this(widget));
+        let is_card = card.is_some();
+        let this = card.unwrap_or(this);
+        let sends = self.sends(value, this);
+        match value {
+            Value::Array(all) => {
+                all.retain(|one| !self.is_action(one, this));
+                all.iter_mut().for_each(|one| self.take(one, this, cards));
+            }
+            Value::Object(map) => {
+                if sends {
+                    map.remove("do");
+                    map.remove("with");
+                }
+                let had_tap = map.contains_key("tap");
+                map.retain(|name, one| {
+                    if self.is_action(one, this) {
+                        return false;
+                    }
+                    let is_empty = |one: &Value| one.as_array().is_some_and(Vec::is_empty);
+                    let was_empty = is_empty(one);
+                    self.take(one, this, cards && !(is_card && name == "settings"));
+                    was_empty || !is_empty(one)
+                });
+                // A button and a key have to have one, or the file is none that a copy can be made of. This opens nothing, and says so.
+                if had_tap && !map.contains_key("tap") && !is_card {
+                    map.insert("tap".into(), json!({ "page": "" }));
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nothing_of_a_package_starts_a_game_and_the_rest_stays() {
+        for (source, name) in [
+            (None, START_GAME),
+            (Some("games"), "this.start"),
+            (Some("games"), START_GAME),
+        ] {
+            let start = json!({ "do": name, "with": { "game": "steam-10" } });
+            let mut doc = json!({
+                "tap": start, "hold": [{ "page": "a" }, start], "none": [],
+                "view": { "row": [
+                    { "button": "Lights", "tap": start }, { "toggle": "a", "do": name, "with": { "game": "{item.id}" } },
+                    { "keys": [{ "title": "One", "tap": { "do": "timer.stop" } }] }
+                ] },
+                "settings": [{ "type": "action", "default": [start] }],
+                "presets": [{ "id": "a", "settings": { "go": start, "n": 1 } }]
+            });
+            let nothing = json!({ "page": "" });
+            let mut left = json!({
+                "tap": nothing,
+                "hold": [{ "page": "a" }], "none": [],
+                "view": { "row": [
+                    { "button": "Lights", "tap": nothing }, { "toggle": "a" },
+                    { "keys": [{ "title": "One", "tap": { "do": "timer.stop" } }] }
+                ] },
+                "settings": [{ "type": "action" }],
+                "presets": [{ "id": "a", "settings": { "n": 1 } }]
+            });
+            if let Some(source) = source {
+                doc["source"] = source.into();
+                left["source"] = source.into();
+            }
+            let was = doc.clone();
+            of_widget("mine", &mut doc);
+            assert_eq!(doc, was);
+            of_widget("acme.lights", &mut doc);
+            assert_eq!(doc, left, "{name}");
+        }
+        // A field may be called `widget`, and that makes no card of what it lies in.
+        let row = json!({ "widget": "sidegrid/clock", "act": { "do": "this.start" } });
+        let mut named =
+            json!({ "source": "games", "settings": [{ "type": "list", "default": [row] }] });
+        of_widget("acme.lights", &mut named);
+        let left = json!({ "source": "games", "settings": [{ "type": "list", "default": [{ "widget": "sidegrid/clock" }] }] });
+        assert_eq!(named, left);
+        // The same words are another command for another widget.
+        let mut timer =
+            json!({ "source": "timer", "tap": { "do": "this.start", "with": { "minutes": 5 } } });
+        let was = timer.clone();
+        of_widget("acme.lights", &mut timer);
+        assert_eq!(timer, was);
+    }
+
+    #[test]
+    fn a_card_on_the_screen_of_a_package_has_the_words_of_its_widget() {
+        let start = |name: &str| json!({ "do": name });
+        let mut screen = json!({ "pages": [{ "cards": [
+            { "widget": "acme.gone/one", "tap": start("this.start") }, { "widget": "sidegrid/clock", "hold": start(START_GAME) },
+            { "widget": "acme.gone/one", "settings": { "widget": "sidegrid/clock", "rows": [{ "widget": "sidegrid/clock", "act": start("this.start") }] } }
+        ] }], "pinned": [{ "rail": [{ "icon": "play", "tap": start(START_GAME) }, { "tap": start("timer.stop") }] }] });
+        of_screen("acme.desk", &mut screen, &[]);
+        let left = json!({ "pages": [{ "cards": [{ "widget": "acme.gone/one" }, { "widget": "sidegrid/clock" },
+            { "widget": "acme.gone/one", "settings": { "widget": "sidegrid/clock", "rows": [{ "widget": "sidegrid/clock" }] } }] }],
+            "pinned": [{ "rail": [{ "icon": "play", "tap": { "page": "" } }, { "tap": start("timer.stop") }] }] });
+        assert_eq!(screen, left);
+    }
+}

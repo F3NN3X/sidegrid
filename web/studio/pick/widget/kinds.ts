@@ -23,7 +23,7 @@ const [ANY, REST] = ["Any value", "Buttons, pictures and pages"];
 const KINDS: readonly [string, readonly string[]][] = [
   ["This PC", ["pc", "batteries", "heart", "sensors"]],
   ["Music and sound", ["media", "audio", "wavelink"]],
-  ["Games", ["game", "steam"]],
+  ["Games", ["game", "games", "steam"]],
   ["Time and weather", ["clock", "calendar", "timer", "weather"]],
   ["Streaming", ["onair", "obs", "meld", "twitch", "youtube", "chat", "deck"]],
   ["Agents, alerts and services", ["agents", "alerts", "ping", "services"]],

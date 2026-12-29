@@ -1,0 +1,344 @@
+{
+  "format": 1,
+  "title": "Games",
+  "about": "Games installed on this PC as a wall of covers. Tap one for details and Play.",
+  "icon": "game",
+  "size": {
+    "min": {
+      "width": 280,
+      "height": 220
+    },
+    "usual": {
+      "width": 640,
+      "height": 420
+    }
+  },
+  "needs": "games",
+  "idle": "No games found",
+  "hint": "Install one from Steam, Epic or Xbox, or add your own in Settings › Safety",
+  "alarms": false,
+  "settings": [
+    {
+      "type": "choice",
+      "id": "order",
+      "title": "Sort by",
+      "default": "-item.played",
+      "options": [
+        {
+          "value": "-item.played",
+          "title": "Last played"
+        },
+        {
+          "value": "item.name",
+          "title": "Name"
+        },
+        {
+          "value": "-item.time",
+          "title": "Most played"
+        }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "shops",
+      "title": "Show games from",
+      "many": true,
+      "default": [],
+      "options": [
+        {
+          "value": "steam",
+          "title": "Steam"
+        },
+        {
+          "value": "epic",
+          "title": "Epic"
+        },
+        {
+          "value": "xbox",
+          "title": "Xbox"
+        },
+        {
+          "value": "own",
+          "title": "Your own"
+        }
+      ]
+    },
+    {
+      "type": "number",
+      "id": "wide",
+      "title": "Cover width",
+      "min": 70,
+      "max": 400,
+      "step": 10,
+      "default": 110
+    },
+    {
+      "type": "switch",
+      "id": "names",
+      "title": "Names",
+      "default": false
+    },
+    {
+      "type": "choice",
+      "id": "touch",
+      "title": "On tap",
+      "default": "open",
+      "options": [
+        {
+          "value": "open",
+          "title": "Show details"
+        },
+        {
+          "value": "start",
+          "title": "Start the game"
+        }
+      ],
+      "hint": "To start games, turn on Start games from a display in Settings › Safety."
+    }
+  ],
+  "presets": [
+    {
+      "id": "names",
+      "title": "With names",
+      "settings": {
+        "names": true
+      }
+    },
+    {
+      "id": "start",
+      "title": "Start on tap",
+      "settings": {
+        "touch": "start"
+      }
+    }
+  ],
+  "my": {
+    "open": ""
+  },
+  "pick": [
+    {
+      "if": {
+        "value": "set.touch",
+        "is": "start"
+      },
+      "use": "start"
+    }
+  ],
+  "view": {
+    "col": [
+      {
+        "heading": "Games",
+        "icon": "game",
+        "note": "{games:count}",
+        "id": "heading",
+        "optional": "Heading",
+        "drop": 1
+      },
+      {
+        "repeat": "games",
+        "across": "auto",
+        "even": true,
+        "wide": "set.wide",
+        "gap": 8,
+        "grow": 1,
+        "overflow": "scroll",
+        "limit": 500,
+        "sort": "set.order",
+        "where": {
+          "any": [
+            "!set.shops",
+            {
+              "value": "set.shops",
+              "has": "{item.shop}"
+            }
+          ]
+        },
+        "empty": "No games from these stores",
+        "as": {
+          "col": [
+            {
+              "image": "item.cover",
+              "style": "cover",
+              "ratio": "2/3",
+              "across": true,
+              "letters": "{item.name}",
+              "whole": true,
+              "tint": "item.color"
+            },
+            {
+              "text": "{item.name}",
+              "size": "XS",
+              "lines": 1,
+              "align": "center",
+              "if": "set.names"
+            }
+          ],
+          "gap": 4,
+          "box": "tile",
+          "state": {
+            "on": "item.running"
+          },
+          "tap": {
+            "remember": {
+              "open": "{item.id}"
+            }
+          }
+        }
+      }
+    ],
+    "gap": 8
+  },
+  "layouts": {
+    "start": {
+      "col": [
+        {
+          "heading": "Games",
+          "icon": "game",
+          "note": "{games:count}",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 1
+        },
+        {
+          "repeat": "games",
+          "across": "auto",
+          "even": true,
+          "wide": "set.wide",
+          "gap": 8,
+          "grow": 1,
+          "overflow": "scroll",
+          "limit": 500,
+          "sort": "set.order",
+          "where": {
+            "any": [
+              "!set.shops",
+              {
+                "value": "set.shops",
+                "has": "{item.shop}"
+              }
+            ]
+          },
+          "empty": "No games from these stores",
+          "as": {
+            "col": [
+              {
+                "image": "item.cover",
+                "style": "cover",
+                "ratio": "2/3",
+                "across": true,
+                "letters": "{item.name}",
+                "whole": true,
+                "tint": "item.color"
+              },
+              {
+                "text": "{item.name}",
+                "size": "XS",
+                "lines": 1,
+                "align": "center",
+                "if": "set.names"
+              }
+            ],
+            "gap": 4,
+            "box": "tile",
+            "state": {
+              "on": "item.running"
+            },
+            "tap": {
+              "do": "games.start",
+              "with": {
+                "game": "{item.id}"
+              }
+            }
+          }
+        }
+      ],
+      "gap": 8
+    }
+  },
+  "details": {
+    "open": "my.open",
+    "from": "games",
+    "title": "{item.name}",
+    "view": {
+      "col": [
+        {
+          "image": "item.wide",
+          "fit": "cover",
+          "grow": 1,
+          "if": "item.wide"
+        },
+        {
+          "image": "item.cover",
+          "style": "cover",
+          "ratio": "2/3",
+          "letters": "{item.name}",
+          "whole": true,
+          "tint": "item.color",
+          "grow": 1,
+          "if": "!item.wide"
+        },
+        {
+          "row": [
+            {
+              "row": [
+                {
+                  "stat": "item.shop",
+                  "label": "Store",
+                  "over": true,
+                  "size": "M",
+                  "drop": 2
+                },
+                {
+                  "stat": "item.time",
+                  "label": "Played",
+                  "over": true,
+                  "size": "M",
+                  "if": "item.time",
+                  "drop": 3
+                },
+                {
+                  "stat": "item.played",
+                  "label": "Last played",
+                  "over": true,
+                  "size": "M",
+                  "if": "item.played",
+                  "drop": 4
+                },
+                {
+                  "stat": "item.size",
+                  "label": "Size",
+                  "over": true,
+                  "size": "M",
+                  "if": "item.size",
+                  "drop": 5
+                }
+              ],
+              "gap": 20,
+              "grow": 1
+            },
+            {
+              "text": "Running",
+              "style": "chip",
+              "if": "item.running",
+              "drop": 6
+            },
+            {
+              "button": "Play",
+              "icon": "play",
+              "size": "L",
+              "tap": {
+                "do": "games.start",
+                "with": {
+                  "game": "{item.id}"
+                }
+              }
+            }
+          ],
+          "gap": 14,
+          "align": "center"
+        }
+      ],
+      "gap": 10
+    }
+  }
+}

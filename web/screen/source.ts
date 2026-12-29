@@ -11,7 +11,7 @@ type Asked = "history" | "file" | "video" | "stream" | "theme" | "themeFile" | "
 
 /** Where a file is that a screen names, or the picture that a value has now: the server says that as the way to it. */
 function address(name: string, beside: string): string | undefined {
-  if (/^\/api\/(plugin-)?picture\/[\w-]+$/.test(name)) return name;
+  if (/^\/api\/(plugin-)?picture\/[\w-]+(\?wide=\d+)?$/.test(name)) return name;
   // One from the internet is fetched by the server, which knows from the screen that it is on it.
   if (name.startsWith("https://")) return `/api/outside-picture?${new URLSearchParams({ address: name })}`;
   const [from, own] = [name.slice(0, name.indexOf("/")), parts(name.slice(name.indexOf("/") + 1))];
@@ -176,8 +176,10 @@ function chosen({ version, palette, options }: ThemeAsked): string {
  */
 export function drawnWith(ask: Ask, beside: string): Pick<Source, Asked> {
   return {
-    async history(name, minutes) {
-      const answer = await ask(`/api/history?${new URLSearchParams({ name, span: String(minutes) })}`);
+    async history(name, minutes, above) {
+      const query = new URLSearchParams({ name, span: String(minutes) });
+      if (above !== undefined) query.set("above", String(above));
+      const answer = await ask(`/api/history?${query}`);
       // The server is busy or not well, and will be again.
       if (answer.status >= 500 || answer.status === 429) throw new Error(`server returned HTTP ${answer.status}`);
       return answer.ok ? ((await answer.json()) as WireHistory) : undefined;

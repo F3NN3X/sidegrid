@@ -190,6 +190,7 @@ widget.json: which values to show and how they belong together. No colours, no s
 | `presets` | list of [Preset](#preset) | Ready-made choices of settings. | no |
 | `my` | object of text, number or `true` or `false`, by name | The widget's own memory, with what it starts as. Read it as my. and its name. | no |
 | `decides` | object of [Decision](#decision), by name | What the widget works out by itself and remembers, by its name in my. | no |
+| `counts` | object of [Count](#count), by name | Counts over lists, each a number by its name in my: with ok here, {my.ok} is how many. Don't declare them in my. A count is empty while its list isn't known. | no |
 | `rest` | number (5 to 3600) | Seconds without a touch before my goes back to the start. | no |
 | `view` | [Element](elements.md#element) | What the widget shows. | no |
 | `layouts` | object of [Element](elements.md#element), by name | Other arrangements, by name. pick chooses them, or the card. | no |
@@ -293,6 +294,7 @@ A number.
 | `max` | number | The highest it can be. | no |
 | `step` | number | How far one press goes. | no |
 | `unit` | [Unit](README.md#unit) | Shown after the number. | no |
+| `of` | [Id](README.md#id) | Only for a field of a list: the field beside it that is a value. The number is then typed and written in the unit that value is read in, such as GB or °F, and is kept in the value's own unit, such as B or °C. A new item starts without it, whatever default says. | no |
 | `more` | `true` or `false` | Folded away under More settings. Left out: false. | no |
 
 It also has the fields every form of [Setting](#setting) has.
@@ -308,6 +310,7 @@ One of several, or several with many. Either written here, or taken from a list.
 | `options` | list of [SettingOption](#settingoption) | What there is to choose from. | no |
 | `from` | [ValueName](README.md#valuename) | A list to choose from, such as the graphics cards. | no |
 | `auto` | `true` or `false` or [ValueName](README.md#valuename) | Adds Auto, which lets Sidegrid choose. With true its value is "auto". With from it can name a value that holds the key of a row, such as gpu.id: Auto is then that row, and so is a chosen row that is gone. The setting then reads as that row's key, never as "auto". | no |
+| `stays` | `true` or `false` | A chosen row that is gone stays chosen, for a choice whose auto names a value: nothing is read for it then, and set.\<id>.auto is false. Without this it is Auto. | no |
 | `many` | `true` or `false` | Several may be chosen. | no |
 
 It also has the fields every form of [Setting](#setting) has.
@@ -457,6 +460,18 @@ A word, and when it is the one.
 | `if` | [Condition](conditions-and-actions.md#condition) | Left out: always. | no |
 | `say` | [Id](README.md#id) | The word. | yes |
 
+## Count
+
+How many items of a list something is true of.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `of` | [ValueName](README.md#valuename) | The list. | yes |
+| `where` | [Condition](conditions-and-actions.md#condition) | Only the items this holds for. item is the one being looked at. | no |
+| `value` | [ValueName](README.md#valuename) | A value of each item, such as item.load. Items whose value nobody knows, or whose value is old, aren't counted, and while that is all of them there is no count. | no |
+| `means` | [StateWord](README.md#stateword) or list of [StateWord](README.md#stateword) | Only the items whose value means this, or one of these: by its own levels or states, as it is coloured. A number with levels that has reached neither warning nor danger is ok. What nothing judges, such as a number without levels, means none of these. | no |
+| `well` | [Template](README.md#template) | For a word, or on and off: the word that is well. Then it means ok when it is that, and danger when it isn't, as with blocks. While it is empty this does nothing. | no |
+
 ## TileLook
 
 How a tile differs from the theme's. What is left out, or a value that holds another word, is as the theme has it.
@@ -500,8 +515,8 @@ From how many dB on it is amber, and red.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `warning` | number (-60 to 0) or [ValueName](README.md#valuename) | Amber from here on. | no |
-| `danger` | number (-60 to 0) or [ValueName](README.md#valuename) | Red from here on. | no |
+| `warning` | number (-120 to 0) or [ValueName](README.md#valuename) | Amber from here on. | no |
+| `danger` | number (-120 to 0) or [ValueName](README.md#valuename) | Red from here on. | no |
 
 ## MeterLook
 
@@ -556,6 +571,18 @@ A level line across items that lie side by side.
 | `label` | [Template](README.md#template) | What is written beside it. | no |
 | `role` | `dim`, `lit`, `ok`, `info`, `warning` or `danger` | Its colour. dim when left out. | no |
 | `if` | [Condition](conditions-and-actions.md#condition) | Drawn only while this holds. | no |
+
+## TimelineBehind
+
+Another list with times, faint behind the blocks, such as a forecast.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `list` | [ValueName](README.md#valuename) | A list. | yes |
+| `at` | [Id](README.md#id) | The field with the time. | yes |
+| `line` | [Id](README.md#id) | The field for the line, written at some times too. | yes |
+| `bars` | [Id](README.md#id) | The field for the bars, in per cent. | no |
+| `if` | [Condition](conditions-and-actions.md#condition) | Only while this holds. | no |
 
 ## FaderLook
 

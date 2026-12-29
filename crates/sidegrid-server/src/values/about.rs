@@ -66,6 +66,15 @@ fn is_private(def: &Value) -> bool {
     def["private"] == true || inside.any(|(_, field)| is_private(field))
 }
 
+/// Whether there is nothing in it but a picture, or a list of nothing but pictures. A remote gets none, so it would only have them fetched.
+fn is_picture(def: &Value) -> bool {
+    let is = |def: &Value, kinds: &[&str]| def["type"].as_str().is_some_and(|t| kinds.contains(&t));
+    let shown = ["picture", "video"];
+    let mut inside = def["fields"].as_object().into_iter().flatten();
+    let is_any = inside.clone().any(|(_, field)| is(field, &shown));
+    is(def, &shown) || is_any && inside.all(|(_, field)| is(field, &shown) || is(field, &["id"]))
+}
+
 fn traits(def: &Value, keep: Option<Duration>) -> Traits {
     let kind = |def: &Value| def["type"].as_str().unwrap_or("number").to_string();
     let unit = |def: &Value| def["unit"].as_str().map(str::to_string);
@@ -79,7 +88,7 @@ fn traits(def: &Value, keep: Option<Duration>) -> Traits {
     let bools = def["fields"].as_object().into_iter().flatten();
     let bools = bools.filter(|(_, field)| kind(field) == "bool");
     Traits {
-        for_remotes: !is_private(def) && !matches!(kind(def).as_str(), "picture" | "video"),
+        for_remotes: !is_private(def) && !is_picture(def),
         is_bool: kind(def) == "bool",
         bools: bools.map(|(name, _)| name.clone()).collect(),
         private: def["private"] == true,
@@ -458,6 +467,8 @@ mod tests {
         assert!(!about.traits("audio.channels").fast);
         let is_open = |name: &str| about.is_for_remotes(name) && !about.traits(name).private;
         assert!(is_open("audio.pitch.output-a") && !is_open("audio.microphone.input-a"));
+        // A list with names in it is told, one of pictures alone isn't.
+        assert!(is_open("steam.friends") && !is_open("steam.faces"));
         // One of several places is kept as the first is.
         assert!(about.has_history("ping.nas.ms") && !about.has_history("ping.nas.name"));
     }

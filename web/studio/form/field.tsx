@@ -8,7 +8,7 @@ import { ActionChooser } from "../pick/action/action.tsx";
 import { IconChoice } from "../pick/icon/icon.tsx";
 import { ValueButton } from "../pick/value/button.tsx";
 import { OneOf, SomeOf } from "./choice.tsx";
-import { NumberControl, PictureControl, TYPED, ValuesControl } from "./controls.tsx";
+import { MeasuredControl, NumberControl, PictureControl, TYPED, ValuesControl } from "./controls.tsx";
 import { Moment } from "./draft.tsx";
 import styles from "./field.module.css";
 import { Line } from "./line.tsx";
@@ -141,6 +141,14 @@ function Control({ setting, value, onValue, onList, isInList = false }: ControlP
 function ItemField(props: { field: Setting; item: Item; onField: (value: unknown, how?: How) => Made | undefined }) {
   const { field, item, onField } = props;
   const value = item[field.id];
+  if (field.type === "number" && field.of && fits(field, value)) {
+    const of = String(item[field.of] ?? "");
+    return (
+      <Line label={field.title} hint={field.hint}>
+        <MeasuredControl key={of} of={of} setting={field} value={value as number | undefined} onValue={onField} />
+      </Line>
+    );
+  }
   return (
     <Line label={field.title} hint={field.hint} isTall={isTall(field)} isWide={isWide(field)}>
       <Control

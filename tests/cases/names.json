@@ -3,6 +3,15 @@
   "settings": [
     { "type": "choice", "id": "drive", "title": "Drive", "from": "drives", "auto": "cpu.name", "default": "auto" },
     {
+      "type": "choice",
+      "id": "same",
+      "title": "Drive that stays",
+      "from": "drives",
+      "auto": "cpu.name",
+      "stays": true,
+      "default": "auto"
+    },
+    {
       "type": "list",
       "id": "own",
       "title": "Your own names",
@@ -30,6 +39,8 @@
       "chosen": { "drive": "Disk 9" },
       "is": 20
     },
+    { "about": "one that is gone stays", "name": "drives.{set.same}.load", "chosen": { "same": "Disk 9" } },
+    { "about": "Auto of one that stays", "name": "drives.{set.same}.load", "chosen": {}, "is": 20 },
     { "about": "the setting itself is the key", "name": "set.drive", "chosen": {}, "is": "Disk 2" },
     {
       "about": "a field of a row by its key",
