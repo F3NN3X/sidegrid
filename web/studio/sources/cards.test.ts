@@ -48,6 +48,17 @@ it("puts what needs the user first, and gives each connection one card with what
   ]);
 });
 
+it("gives each other PC with Rust Panel one card with its own values", () => {
+  const [near, far] = [one("gaming", "sensors-pc", "ok"), one("attic", "sensors-pc", "wrong", { say: "No response." })];
+  const counts = new Map([["sensors-pc.gaming", 40]]);
+  const known = { connections: [near, far], kinds: [kind("sensors-pc", "Another PC")] };
+  const sources = [source("sensors-pc.gaming", "sensors-pc"), source("sensors-pc.attic", "sensors-pc")];
+  expect(said(cardsOf({ ...asked([]), sources, counts, known }, true))).toEqual([
+    "attic | needs | Another PC | No response.",
+    "gaming | connected | Another PC · 40 values",
+  ]);
+});
+
 it("keeps apart what only isn't running, and says when a source stopped behind its connection", () => {
   const say = "OBS doesn't answer.";
   const connections = [one("Here", "obs", "wrong", { away: true, say }), one("Home", "calendar", "off")];

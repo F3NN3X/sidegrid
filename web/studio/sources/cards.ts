@@ -72,6 +72,7 @@ const ICONS: Readonly<Record<string, string>> = {
   notices: "bell",
   obs: "record",
   ping: "network",
+  "sensors-pc": "cpu",
   steam: "game",
   timer: "timer",
   twitch: "video",
