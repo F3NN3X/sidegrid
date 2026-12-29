@@ -5,7 +5,7 @@ use super::super::one::One;
 use super::super::run::{Runs, Wrong, extras};
 use super::{Watched, Worker, is_told, names, seconds};
 use serde_json::{Map, Value};
-use sidegrid_scripts::{Size, Trouble};
+use sidegrid_scripts::{MOST_OF_CALL, Size, Trouble};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -397,7 +397,9 @@ impl Worker {
             Size::of(&Value::Object(given.last.clone())),
             Size::of(&Value::Object(given.fields.clone())),
         ];
-        let beside = beside.into_iter().fold(Size::default(), Size::and);
+        // What can't be counted leaves room for nothing, and then the call says so.
+        let beside = beside.into_iter().map(|own| own.unwrap_or(MOST_OF_CALL));
+        let beside = beside.fold(Size::default(), Size::and);
         let done = runs.hear(&open.name, line.take(beside), &given);
         let took = began.elapsed();
         self.next_call = Instant::now() + (took * REST).max(APART.saturating_sub(took));

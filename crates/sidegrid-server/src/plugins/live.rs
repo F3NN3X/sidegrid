@@ -130,7 +130,7 @@ impl Line {
             held += own.held;
             taken.push(message);
         }
-        waiting.held -= held;
+        waiting.held = waiting.held.saturating_sub(held);
         drop(waiting);
         self.room.notify_one();
         taken
@@ -147,12 +147,13 @@ impl Line {
     }
 
     /// Puts one in. Whether it is the only one, so somebody has to be told.
-    fn put(&self, message: Value) -> bool {
-        let own = Size::of(&message);
+    fn put(&self, message: Value) -> Result<bool, End> {
+        // One that can't be counted would take room that nobody knows of.
+        let own = Size::of(&message).ok_or(End::Large)?;
         let mut waiting = lock(&self.waiting);
-        waiting.held += own.held;
+        waiting.held = waiting.held.saturating_add(own.held);
         waiting.messages.push_back((message, own));
-        waiting.messages.len() == 1
+        Ok(waiting.messages.len() == 1)
     }
 
     async fn has_room(&self) {
@@ -381,7 +382,7 @@ impl Holder<'_> {
                 false => Err(End::Form),
             };
         };
-        if self.is_wanted(&message) && self.line.put(message) {
+        if self.is_wanted(&message) && self.line.put(message)? {
             self.one.hurry.notify_one();
         }
         Ok(())
@@ -394,8 +395,8 @@ fn a_line_gives_what_came_in_order_and_no_more_than_a_call_may_get() {
     let none = Size::default();
     // Two are a call by their length, though they take little memory.
     let long = |n: usize| json!([n, "x".repeat(3_500_000)]);
-    assert!(line.put(long(0)));
-    assert!((1..5).all(|n| !line.put(long(n))));
+    assert_eq!(line.put(long(0)), Ok(true));
+    assert!((1..5).all(|n| line.put(long(n)) == Ok(false)));
     assert_eq!(line.take(none), [long(0), long(1)]);
     // What the script keeps takes some of the room.
     let kept = Size {
@@ -406,14 +407,32 @@ fn a_line_gives_what_came_in_order_and_no_more_than_a_call_may_get() {
     assert_eq!(line.take(none), [long(3), long(4)]);
     // Short, and of many parts.
     let many = json!(vec![0; 120_000]);
-    line.put(many.clone());
-    line.put(many.clone());
+    assert_eq!(line.put(many.clone()), Ok(true));
+    assert_eq!(line.put(many.clone()), Ok(false));
     assert_eq!(line.take(none), std::slice::from_ref(&many));
     assert!(line.clear() && !line.clear());
     // One that is too large by itself is for the call to say.
-    line.put(json!("x".repeat(9_000_000)));
+    assert_eq!(line.put(json!("x".repeat(9_000_000))), Ok(true));
     assert_eq!(line.take(none).len(), 1);
     assert_eq!(lock(&line.waiting).held, 0);
+}
+
+/// As deep as a message may be, and then once more in what an event is given as.
+#[test]
+fn one_that_cannot_be_counted_is_not_taken_in() {
+    let line = Line::default();
+    let deep = |levels: usize| {
+        let text = format!("{}1{}", "[".repeat(levels), "]".repeat(levels));
+        let data = Load::default().json(&text).expect("it may be so deep");
+        json!({ "event": "message", "id": "", "data": data })
+    };
+    assert_eq!(line.put(deep(63)), Ok(true));
+    let held = lock(&line.waiting).held;
+    for _ in 0..3 {
+        assert_eq!(line.put(deep(64)), Err(End::Large));
+    }
+    let waiting = lock(&line.waiting);
+    assert_eq!((waiting.messages.len(), waiting.held), (1, held));
 }
 
 #[tokio::test]
@@ -421,7 +440,7 @@ async fn a_full_line_waits_until_somebody_reads() {
     let line = Line::default();
     for n in 0..MOST {
         line.has_room().await;
-        line.put(json!(n));
+        assert!(line.put(json!(n)).is_ok());
     }
     let is_full = timeout(Duration::from_millis(50), line.has_room()).await;
     assert!(is_full.is_err());

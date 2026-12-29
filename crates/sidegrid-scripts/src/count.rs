@@ -127,23 +127,20 @@ impl std::io::Write for Letters {
 }
 
 impl Size {
-    pub fn of(value: &Json) -> Self {
+    /// None: it is too much or too deep for any call.
+    pub fn of(value: &Json) -> Option<Self> {
         let load = Load::default();
         let mut letters = Letters(0);
         let is_written = serde_json::to_writer(&mut letters, value).is_ok();
         if !count(value, 0, DEEPEST, &load) || !is_written {
-            return Self {
-                text: usize::MAX,
-                parts: usize::MAX,
-                held: usize::MAX,
-            };
+            return None;
         }
-        Self {
+        Some(Self {
             // With the comma after it.
             text: letters.0 + 1,
             parts: load.parts.get(),
             held: load.held.get(),
-        }
+        })
     }
 
     pub fn and(self, other: Self) -> Self {
