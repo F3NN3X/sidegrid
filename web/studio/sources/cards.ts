@@ -73,6 +73,7 @@ const ICONS: Readonly<Record<string, string>> = {
   obs: "record",
   openrgb: "light",
   ping: "network",
+  "sensors-pc": "cpu",
   steam: "game",
   timer: "timer",
   twitch: "video",
