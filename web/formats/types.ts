@@ -7122,6 +7122,7 @@ export interface Settings {
   };
   sources?: SourceSettings;
   updates?: UpdateSettings;
+  backups?: BackupSettings;
   safety?: SafetySettings;
   notices?: NoticeSettings;
   pc?: PcSettings;
@@ -7547,6 +7548,19 @@ export interface UpdateSettings {
    * Packages from Themely update by themselves when they want nothing more. Left out: true.
    */
   packages?: boolean;
+}
+/**
+ * Backups on a schedule. A backup that is put back leaves this as it is.
+ */
+export interface BackupSettings {
+  /**
+   * day: at 12:00. week: on Monday at 12:00. A time that passed while the PC was off or asleep is made up once. Left out: off.
+   */
+  every?: "off" | "day" | "week";
+  /**
+   * So many of those on a schedule stay. The oldest go when a new one is made. Left out: 7.
+   */
+  keep?: number;
 }
 /**
  * What a display and a package may do.
@@ -9421,9 +9435,9 @@ export interface WireBackupFile {
    */
   made: string;
   /**
-   * you: the user made it. update: before another version changed anything. restore: before another one was put back. reset: before everything began anew. file: it was brought here. unknown: it doesn't say. Only those before an update or a restore go by themselves: the last ten stay.
+   * you: the user made it. update: before another version changed anything. restore: before another one was put back. reset: before everything began anew. schedule: its time came. file: it was brought here. unknown: it doesn't say. Only some go by themselves: of those before an update or a restore the last ten stay, and of those on a schedule as many as the settings say.
    */
-  why: "you" | "update" | "restore" | "reset" | "file" | "unknown";
+  why: "you" | "update" | "restore" | "reset" | "schedule" | "file" | "unknown";
   /**
    * The version of Sidegrid that made it. Left out: it doesn't say.
    */
@@ -12529,6 +12543,7 @@ export interface WireData {
    * What the user should know, each in a sentence: a restore that isn't finished, a file that is in use.
    */
   notes: string[];
+  backup?: WireBackupTrouble;
   /**
    * Files that could not be used and were put aside, the newest first.
    */
@@ -12541,6 +12556,19 @@ export interface WireData {
    * Files that a later Sidegrid saved and this one can't read. They stay as they are.
    */
   later: WireLater[];
+}
+/**
+ * Why the last backup on a schedule wasn't made, or lacks something. Left out: nothing is wrong with them.
+ */
+export interface WireBackupTrouble {
+  /**
+   * Since when, in seconds since 1970. Another moment is another trouble: there was a good one in between.
+   */
+  since: number;
+  /**
+   * What it is and what happens now, in sentences.
+   */
+  say: string;
 }
 export interface WireAside {
   /**
