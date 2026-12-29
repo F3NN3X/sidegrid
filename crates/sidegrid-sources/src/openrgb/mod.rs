@@ -113,7 +113,7 @@ async fn keep(
     nothing();
     let Some(saved) = saved else {
         let say = "Add OpenRGB in Data sources first.";
-        return refuse(ctx, say, std::future::pending()).await;
+        return refuse(ctx, say, pictures, std::future::pending()).await;
     };
     let mut wait = AGAIN[0];
     let mut wakes = Wakes::default();
@@ -121,6 +121,7 @@ async fn keep(
         let opened = refuse(
             ctx,
             "Connecting to OpenRGB. Try again.",
+            pictures,
             Link::open(port_of(saved)),
         );
         let why = match opened.await {
@@ -145,7 +146,7 @@ async fn keep(
         if matches!(why, Fail::Strange | Fail::TooOld) {
             wait = AGAIN[1];
         }
-        let woke = refuse(ctx, why.say(), wakes.rest(wait)).await;
+        let woke = refuse(ctx, why.say(), pictures, wakes.rest(wait)).await;
         wait = if woke {
             AGAIN[0]
         } else {
@@ -155,16 +156,37 @@ async fn keep(
 }
 
 /// Waits, and says no to all that is asked meanwhile: done later, it would come out of nowhere.
-async fn refuse<T>(ctx: &Context, say: &str, until: impl Future<Output = T>) -> T {
+async fn refuse<T>(
+    ctx: &Context,
+    say: &str,
+    pictures: &Pictures,
+    until: impl Future<Output = T>,
+) -> T {
     let mut beat = every(Duration::from_secs(5));
     tokio::pin!(until);
     loop {
         tokio::select! {
             biased;
-            Some(asked) = ctx.asked() => asked.answer(Err(say.into())),
+            Some(asked) = ctx.asked() => {
+                tell(&asked, pictures, [], None);
+                asked.answer(Err(say.into()));
+            }
             done = &mut until => return done,
             _ = beat.tick() => ctx.fresh(),
         }
+    }
+}
+
+/// Says to a scene which scenes have lights that can go back, also when its step failed, and why some didn't.
+fn tell<'a>(
+    asked: &Asked,
+    pictures: &'a Pictures,
+    waits: impl IntoIterator<Item = &'a String>,
+    left: Option<String>,
+) {
+    if asked.command.with[SCENE].is_string() {
+        let scenes: BTreeSet<_> = pictures.scenes().chain(waits).collect();
+        asked.find(json!({ "scenes": scenes, "left": left }));
     }
 }
 
@@ -202,8 +224,8 @@ struct Session<'a> {
     profiles: Vec<String>,
     /// What waits until its device may be changed again.
     waits: BTreeMap<(String, usize), Vec<Want>>,
-    /// The scenes that some of that is of.
-    waits_for: BTreeMap<(String, usize), BTreeSet<String>>,
+    /// The scene that this is of: the last one, as with what was done at once.
+    waits_for: BTreeMap<(String, usize), String>,
     /// When each that saves by itself was changed last.
     saved: HashMap<(String, usize), Instant>,
     /// When all is read again.
@@ -348,18 +370,16 @@ impl<'a> Session<'a> {
         };
         match went {
             Ok(went) => {
-                if scene.is_some() {
-                    // What still waits is of a scene too.
-                    let waits = self.waits_for.values().flatten();
-                    let scenes: BTreeSet<_> = self.pictures.scenes().chain(waits).collect();
-                    asked.find(json!({ "scenes": scenes, "left": left }));
-                }
+                // What still waits is of a scene too.
+                tell(&asked, self.pictures, self.waits_for.values(), left);
                 asked.answer(went);
                 self.publish();
                 self.looks = self.looks.min(Instant::now() + AFTER);
                 Ok(())
             }
             Err(why) => {
+                // Some of it can have been sent. What waits is lost with the line.
+                tell(&asked, self.pictures, [], None);
                 asked.answer(Err(why.say().into()));
                 Err(why)
             }
@@ -396,8 +416,7 @@ impl<'a> Session<'a> {
             lights::wait(&mut wants, want);
             match scene {
                 Some(scene) => {
-                    let scenes = self.waits_for.entry(key.clone()).or_default();
-                    scenes.insert(scene.to_string());
+                    self.waits_for.insert(key.clone(), scene.to_string());
                 }
                 // What somebody wants themselves is of no scene, also when a step of one still waits.
                 None => _ = self.waits_for.remove(&key),
@@ -450,7 +469,7 @@ impl<'a> Session<'a> {
 
     /// Does all of these in one, and says how the last of them went. Whoever asked for the others has gone.
     async fn change(&mut self, key: &(String, usize), wants: &[Want]) -> Result<Went, Fail> {
-        let scenes = self.waits_for.remove(key).unwrap_or_default();
+        let scene = self.waits_for.remove(key);
         let Some(at) = self.find(key).await? else {
             return Ok(Err("OpenRGB doesn't have this light now.".into()));
         };
@@ -464,12 +483,12 @@ impl<'a> Session<'a> {
         // Before anything is sent: the line can be cut in the middle of it.
         // What was so already is a scene's too: another one that goes back leaves it.
         if last.is_ok() || !puts.is_empty() {
-            for scene in &scenes {
-                let was = Before::new(device, self.memory.get(key), twins);
-                self.pictures.note(scene, key, was, &next);
-            }
-            if scenes.is_empty() {
-                self.pictures.changed(key);
+            match &scene {
+                Some(scene) => {
+                    let was = Before::new(device, self.memory.get(key), twins);
+                    self.pictures.note(scene, key, was, &next);
+                }
+                None => self.pictures.changed(key),
             }
         }
         let is_back = kept.is_none();

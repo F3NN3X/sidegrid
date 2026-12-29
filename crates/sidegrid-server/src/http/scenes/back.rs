@@ -13,6 +13,7 @@ use crate::values::known::Known;
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+use sidegrid_sources::Found;
 use sidegrid_sources::openrgb::{RETURN, SCENE};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -307,7 +308,7 @@ pub fn give(all: &mut HashMap<String, Kept>, id: &str, one: &One, were: Before) 
 }
 
 /// The lights that each scene can give back are known by their source, which says so with each answer.
-pub fn lights(all: &mut HashMap<String, Kept>, scenes: &Value) {
+fn lights(all: &mut HashMap<String, Kept>, scenes: &Value) {
     let Some(scenes) = scenes.as_array() else {
         return;
     };
@@ -315,9 +316,39 @@ pub fn lights(all: &mut HashMap<String, Kept>, scenes: &Value) {
         kept.retain(|one| one.thing != Thing::Lights);
     }
     for scene in scenes.iter().filter_map(Value::as_str) {
-        let one = One::new(Thing::Lights, "Lights".into(), true.into(), true.into());
-        all.entry(scene.to_string()).or_default().push(one);
+        lit(all, scene);
     }
+}
+
+/// What a step for the lights came to. One that failed can have changed some of them: when their source says nothing more, it is asked once
+/// they are to go back.
+pub fn heard(
+    all: &mut HashMap<String, Kept>,
+    id: &str,
+    went: &Result<(), Wrong>,
+    found: Option<&Value>,
+) {
+    match (found, went) {
+        (Some(found), _) => lights(all, &found["scenes"]),
+        // It came to the source.
+        (None, Err(why)) if why.status == StatusCode::BAD_GATEWAY => lit(all, id),
+        _ => {}
+    }
+}
+
+fn lit(all: &mut HashMap<String, Kept>, id: &str) {
+    let kept = all.entry(id.to_string()).or_default();
+    if kept.iter().all(|one| one.thing != Thing::Lights) {
+        let is = Value::from(true);
+        kept.push(One::new(Thing::Lights, "Lights".into(), is.clone(), is));
+    }
+}
+
+/// This one of a scene as it is now. None: another scene has taken it over, or somebody has changed it.
+pub fn still(all: &HashMap<String, Kept>, id: &str, one: &One) -> Option<One> {
+    let mut own = all.get(id)?.iter();
+    own.find(|own| own.thing == one.thing && !own.since)
+        .cloned()
 }
 
 /// Notes what somebody has changed since. Whether there was any.
@@ -350,12 +381,14 @@ pub fn can(all: &Kept) -> bool {
 pub async fn go(shared: &Arc<Shared>, by: &By, scene: &str, all: &Kept) -> (usize, Vec<String>) {
     let mut left = Vec::new();
     for one in all.iter().rev() {
+        // What went back before this can have taken a while, and another scene can have run meanwhile.
+        let is_still = || shared.scenes.still(scene, one).is_some();
         let went = match &one.thing {
+            _ if !is_still() => Went::Never(SINCE.into()),
             _ if one.before.is_null() => Went::Never("nobody could say how it was".into()),
-            _ if one.since => Went::Never(SINCE.into()),
             _ if !one.can() => Went::Never("Sidegrid was restarted, so it stays muted".into()),
             Thing::Sent(command, of) => match display::is_allowed(shared, &by.caller, command) {
-                Ok(()) => sent(&shared.values, one, command, of).await,
+                Ok(()) => sent(&shared.values, one, (command, of), is_still).await,
                 Err(why) => Went::NotNow(why.into_say()),
             },
             Thing::Shown(display) => show(shared, one, display).await,
@@ -403,7 +436,12 @@ async fn give_back(shared: &Arc<Shared>, scene: &str) -> Went {
 
 const SINCE: &str = "changed since";
 
-async fn sent(values: &Values, one: &One, command: &str, of: &Map<String, Value>) -> Went {
+async fn sent(
+    values: &Values,
+    one: &One,
+    (command, of): (&str, &Map<String, Value>),
+    is_still: impl Fn() -> bool,
+) -> Went {
     let since = one.at.map_or(SETTLES, |at| at.elapsed());
     let now = settled(values, (command, of), &one.left, SETTLES.checked_sub(since)).await;
     if now.is_null() {
@@ -416,6 +454,9 @@ async fn sent(values: &Values, one: &One, command: &str, of: &Map<String, Value>
             true => Went::Back,
             false => Went::Never(SINCE.into()),
         };
+    }
+    if !is_still() {
+        return Went::Never(SINCE.into());
     }
     let mut with = of.clone();
     with.insert(made_by(command).into(), one.before.clone());
@@ -485,14 +526,27 @@ pub async fn ask_of(
     values: &Values,
     scene: &str,
     command: &str,
-    mut with: Map<String, Value>,
+    with: Map<String, Value>,
     confirmed: bool,
 ) -> Result<Value, Wrong> {
+    let found = Found::default();
+    tells(values, scene, (command, with), confirmed, &found).await?;
+    Ok(found.get().cloned().unwrap_or_default())
+}
+
+/// The same, and what it says is in `found` also when it failed.
+pub async fn tells(
+    values: &Values,
+    scene: &str,
+    (command, mut with): (&str, Map<String, Value>),
+    confirmed: bool,
+    found: &Found,
+) -> Result<(), Wrong> {
     let source = check(command, &with, confirmed)?;
     if command.starts_with(LIGHTS) {
         with.insert(SCENE.into(), scene.into());
     }
-    Ok(values.find(source, command, with).await?)
+    Ok(values.tells(source, command, with, found).await?)
 }
 
 /// Whether the source of this command remembers itself how things were.

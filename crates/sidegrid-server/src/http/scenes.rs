@@ -14,6 +14,7 @@ use axum::http::StatusCode;
 use serde_json::{Map, Value, json};
 use sidegrid_formats::foreign::{is_bound, is_for_audience};
 use sidegrid_formats::types::{Scene, SceneStep, SceneStepElse, Scenes as File};
+use sidegrid_sources::Found;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -149,6 +150,11 @@ impl Scenes {
         };
         let _ = tokio::task::spawn_blocking(write).await;
         done
+    }
+
+    /// This one of a scene as it is now, if it is still the scene's to put back.
+    fn still(&self, id: &str, one: &back::One) -> Option<back::One> {
+        back::still(&self.lock().kept, id, one)
     }
 
     /// Follows what somebody changes that a scene left, as long as Sidegrid runs: it is theirs from then on.
@@ -575,9 +581,10 @@ async fn lights(
     (command, with): (&str, Map<String, Value>),
     confirmed: bool,
 ) -> Result<(), Wrong> {
-    let found = back::ask_of(&shared.values, id, command, with, confirmed).await?;
-    Scenes::change(shared, |all| back::lights(all, &found["scenes"])).await;
-    Ok(())
+    let found = Found::default();
+    let went = back::tells(&shared.values, id, (command, with), confirmed, &found).await;
+    Scenes::change(shared, |all| back::heard(all, id, &went, found.get())).await;
+    went
 }
 
 async fn does(shared: &Arc<Shared>, by: &By, id: &str, action: &Value) -> Result<(), Wrong> {
