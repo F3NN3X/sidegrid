@@ -439,6 +439,12 @@ Claude Code and Codex sessions, limits and token usage.
 
 You choose: View, Agents, Limits, Sessions, Tokens by day, Models and projects, Limit style, Limit display, Estimated time to limit, Today's token breakdown, Daily view.
 
+### Connection health
+
+Whether your network, the router, the provider or the internet is in trouble. It pings your router and Cloudflare.
+
+You choose: View.
+
 ### Data sources
 
 Data sources and connection status.
