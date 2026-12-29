@@ -257,6 +257,8 @@ export function ConnectionForm(props: {
   const { kind, saved, onDone, onSaved, onKept, onChange, onGone, onSignIn, wasSaid } = props;
   const toDo = useToDo(saved, props.toDo);
   const [said, setSaid] = useState(wasSaid ?? "");
+  /** What is said is that the test went well. */
+  const [isGood, setGood] = useState(false);
   /** The certificate that the server showed when it was tried. It stays asked about: the answer goes along when this is saved. */
   const [tried, setTried] = useState<string>();
   const shown = tried ?? saved?.shows;
@@ -293,6 +295,7 @@ export function ConnectionForm(props: {
     setDoing(what);
     setSaid("");
     let say = "";
+    let works = false;
     let left = "";
     let isDone = false;
     try {
@@ -302,6 +305,7 @@ export function ConnectionForm(props: {
       else if (what === "trying") {
         const came = (await answer.json()) as WireTried;
         say = came.say;
+        works = came.ok;
         if (came.certificate && isOpen.current) setTried(came.certificate);
       } else if (answer.status === 200) left = ((await answer.json()) as WireRemovedConnection).say;
     } catch {
@@ -310,6 +314,7 @@ export function ConnectionForm(props: {
     if (!isOpen.current) return;
     setDoing(undefined);
     setSaid(say);
+    setGood(works);
     if (isDone) then?.(left);
   };
 
@@ -334,6 +339,7 @@ export function ConnectionForm(props: {
     if (typeof begun !== "string") return onSignIn(begun);
     setDoing(undefined);
     setSaid(begun);
+    setGood(false);
   };
   const attempt = (form: HTMLFormElement | null) => {
     if (!form) return;
@@ -346,6 +352,8 @@ export function ConnectionForm(props: {
       ref={form}
       onSubmit={save}
       onChange={({ target }) => {
+        // What went well was tried with what stood here before.
+        if (isGood) setSaid("");
         if (!(target instanceof HTMLSelectElement)) return;
         const { name, value } = target;
         setChosen((now) => choose(kind, now, name.replace("field:", ""), value));
@@ -406,7 +414,11 @@ export function ConnectionForm(props: {
           {isMuted && <Note kind="alert">{UNMUTES}</Note>}
           {props.note && <Note>{props.note}</Note>}
           {doing === "trying" && <Note kind="status">Testing…</Note>}
-          {said && <Note kind="alert">{said}</Note>}
+          {said && (
+            <Note kind="alert" works={isGood}>
+              {said}
+            </Note>
+          )}
           {!busy && saved && saved.version !== version && (
             <Note kind="alert">Changed elsewhere. Close and reopen to see the latest version.</Note>
           )}

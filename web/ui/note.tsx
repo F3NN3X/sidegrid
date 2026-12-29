@@ -2,11 +2,14 @@ import type { ReactNode } from "react";
 import { Icon, type IconName } from "./icon.tsx";
 import styles from "./note.module.css";
 
-/** Something to know, where it is about. `alert`: it came just now or has to be seen, and is read out at once. */
-export function Note({ kind = "info", children }: { kind?: "info" | "alert" | "status"; children: ReactNode }) {
+type NoteProps = { kind?: "info" | "alert" | "status"; works?: boolean; children: ReactNode };
+
+/** Something to know, where it is about. `alert`: it came just now or has to be seen, and is read out at once. `works`: it went well. */
+export function Note({ kind = "info", works, children }: NoteProps) {
+  const icon = kind === "alert" ? "alert" : "info";
   return (
-    <div className={`${styles.note} ${styles[kind]}`} role={kind === "info" ? undefined : kind}>
-      <Icon name={kind === "alert" ? "alert" : "info"} />
+    <div className={`${styles.note} ${styles[works ? "good" : kind]}`} role={kind === "info" ? undefined : kind}>
+      <Icon name={works ? "check" : icon} />
       <div>{children}</div>
     </div>
   );
