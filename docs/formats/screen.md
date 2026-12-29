@@ -211,6 +211,7 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/steam-profile` | Steam profile: Steam avatar, status, level and friend count. | 220 x 110 | none |
 | `sidegrid/stream` | Stream control: Control scenes, streaming, recording and microphone settings in OBS or Meld Studio. | 220 x 120 | `program`, `scenes`, `mic`, `level`, `replay` |
 | `sidegrid/stream-stats` | Stream stats: Twitch and YouTube viewers, stream bitrate, frame rate and dropped frames. | 300 x 130 | `program`, `viewers`, `sum`, `trend`, `minutes` |
+| `sidegrid/streamer-bot` | Streamer.bot: A button for each action of Streamer.bot that you choose. | 140 x 96 | `actions`, `columns` |
 | `sidegrid/strip` | Status bar: A horizontal or vertical bar with custom content at the start, centre and end. | 300 x 48 | `left`, `middle`, `right`, `display`, `above`, `dividers`, `shape`, `shown`, `show-seconds` |
 | `sidegrid/system` | System: Choose CPU, GPU, memory, drive and network readings for one card and set their order. | 220 x 130 | `view`, `sections`, `cpu`, `gpu`, `more`, `rings`, `cores`, `ramp`, `graph`, `minutes`, `stats`, `small`, `drives`, `drive`, `shows`, `adapter`, `direction`, `warm`, `hot`, `cpu-name`, `gpu-name`, `memory-name`, `vram-name`, `drives-name`, `network-name` |
 | `sidegrid/temps` | Temperatures: All available PC temperatures as bars or gauges, hottest first. | 200 x 110 | `view`, `order`, `limits`, `fans`, `warm`, `hot` |

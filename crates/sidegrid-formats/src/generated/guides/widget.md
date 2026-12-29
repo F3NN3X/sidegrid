@@ -72,7 +72,7 @@ Until `needs` holds, the widget shows `idle` instead. `repeat` draws its `as` on
 - `this.` is a value of the plugin in the same package, `set.` a setting, `my.` the widget's own memory, `item.` one item of a list. Sidegrid's own values are listed in the reference.
 - In a row of a setting of type list, a text that the user left blank is `""`, and a field that was never saved has its `default`. Only a number that follows a value (`of`) can be missing.
 - Sidegrid removes `games.start`, `scenes.run` and what begins with `twitch.` from a package: a scene can do anything its user can, and the Twitch buttons act before the audience of the user's channel. Not even `sidegrid/twitch-buttons` does anything on the screen of a package: the user makes a copy of the screen, and enters titles and channels there. To let people start games, put `sidegrid/games` or `sidegrid/one-game` on the screen. `programs.start` starts only what the user allowed and chose.
-- Values and commands that begin with `discord.` are of the user's calls, and `check` refuses them in a package. Put `sidegrid/call` on the screen instead.
+- Values and commands that begin with `discord.` are of the user's calls, and those with `streamerbot.` say what a streamer has planned. `check` refuses them in a package. Put `sidegrid/call` or `sidegrid/streamer-bot` on the screen instead.
 
 ## What makes a good widget
 
@@ -1450,6 +1450,7 @@ A widget reads these by name.
 - **Rust Panel**: `sensors-rust-panel.*.*`.
 - **Services**: `services`, `services.ok`.
 - **Steam**: `steam.name`, `steam.picture`, `steam.level`, `steam.state`, `steam.friends`, `steam.faces`, `steam.online`, `steam.total`, `steam.playing`, `steam.friend`, `steam.friend.game`, `steam.game`, `steam.status`, `steam.session`, `steam.played`, `steam.started`, `steam.average`, `steam.banner`, `steam.logo`, `steam.poster`, `steam.icon`, `steam.unlocked`, `steam.all`, `steam.achievements`, `steam.latest`, `steam.latest.picture`, `steam.today`, `steam.most`, `steam.news`, `steam.recent`, `steam.recent.time`, `steam.recent.sessions`, `steam.games`, `steam.lifetime`.
+- **Streamer.bot**: `streamerbot.connected`, `streamerbot.actions`. Commands: `streamerbot.run`.
 - **Timer**: `timer.length`, `timer.left`, `timer.state`, `timer.ends`, `timer.round`, `timer.round.kind`. Commands: `timer.start`, `timer.focus`, `timer.pause`, `timer.stop`.
 - **Twitch**: `twitch.channel`, `twitch.live`, `twitch.own`, `twitch.viewers`. Commands: `twitch.clip`, `twitch.marker`, `twitch.info`, `twitch.ad`, `twitch.shoutout`.
 - **Wave Link**: `wavelink.connected`, `wavelink.channels`, `wavelink.mixes`, `wavelink.inputs`, `wavelink.sends`, `wavelink.mix`, `wavelink.soloed`, `wavelink.silenced`, `wavelink.muted`. Commands: `wavelink.level`, `wavelink.mute`, `wavelink.input.mute`, `wavelink.input.gain`, `wavelink.send.level`, `wavelink.send.mute`, `wavelink.solo`.
