@@ -1,4 +1,4 @@
-import { button, LONG, programs } from "../made-up.mjs";
+import { button, games, LONG, programs } from "../made-up.mjs";
 
 const window = "settings";
 const has = (words) => (p) => p.getByText(words).first();
@@ -26,6 +26,12 @@ const written = { "/api/files/settings": settings };
 /** Whatever this PC is called. */
 const network = { port: 3932, others: false, pc: "LIVING-ROOM", usual: 3932 };
 const answers = { ...written, "/api/network": network };
+const allowed = programs["/api/files/settings"];
+const withGames = {
+  ...answers,
+  ...programs,
+  "/api/files/settings": { ...allowed, games, safety: { ...allowed.safety, commands: true, games: true } },
+};
 const lines = [
   "2026-12-22 18:00:01 the server is there, at port 3932",
   "2026-12-22 18:00:03 weather: the forecast can't be read: the connection was closed before the answer was whole",
@@ -223,6 +229,16 @@ export const states = [
       await p.getByRole("dialog").getByRole("alert").waitFor();
     },
     open: (p) => p.getByRole("dialog").getByRole("alert").scrollIntoViewIfNeeded(),
+  }),
+  group("safety", "Safety", {
+    name: "games",
+    answers: withGames,
+    open: (p) => isThere("Your own games")(p).evaluate((own) => own.scrollIntoView()),
+  }),
+  group("safety", "Safety", {
+    name: "games-change",
+    answers: withGames,
+    act: (p) => button(p, "Edit Paper Moon").click(),
   }),
   group("trouble", "Troubleshoot", {
     answers: { ...answers, "/api/logs/server": { lines }, "/api/status": status },

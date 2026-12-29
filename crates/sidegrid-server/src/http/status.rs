@@ -5,7 +5,9 @@ use super::table::is_app;
 use crate::listen::Way;
 use axum::extract::{ConnectInfo, Extension, State};
 use axum::http::{HeaderMap, StatusCode};
-use sidegrid_formats::types::{WireAside, WireCopy, WireData, WireLater, WireStatus};
+use sidegrid_formats::types::{
+    WireAside, WireBackupTrouble, WireCopy, WireData, WireLater, WireStatus,
+};
 use std::net::SocketAddr;
 use std::sync::Arc;
 
@@ -41,6 +43,10 @@ pub async fn status(
                 state: store.state(),
                 folder: store.root().display().to_string(),
                 notes: store.notes(),
+                backup: store.trouble().map(|own| WireBackupTrouble {
+                    since: own.since,
+                    say: own.say,
+                }),
                 aside: store.aside().into_iter().map(told).collect(),
                 later: store.later().into_iter().map(later).collect(),
             })

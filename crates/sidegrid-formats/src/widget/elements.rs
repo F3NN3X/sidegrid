@@ -254,6 +254,10 @@ impl Check<'_> {
                     at,
                 );
             }
+            "lamp" => {
+                let picture = [Kind::Picture];
+                self.of_kind(object, "picture", &picture, "shows a picture", kind, at);
+            }
             "gauge" | "bar" => {
                 wants(&NUMBERS, "shows a number", self);
                 if let Some((i, n)) = &info {

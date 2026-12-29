@@ -5,6 +5,7 @@ use crate::connections::{LAST_TOKEN, Saved};
 use crate::displays::Displays;
 use crate::folder::{self, Taken};
 use crate::history::{History, Writer};
+use crate::http::answer::Wrong;
 use crate::http::{self, Here, Panels, Shared, Tickets, limits::Bodies};
 use crate::listen::{Listeners, Way, listen, nowhere};
 use crate::logic::{Logic, Parts};
@@ -44,6 +45,8 @@ const DAY: Duration = Duration::from_secs(86_400);
 const SETTINGS_PATIENCE: Duration = Duration::from_secs(10);
 const SETTINGS_AGAIN: Duration = Duration::from_secs(2);
 const RESTORE_AGAIN: Duration = Duration::from_secs(5);
+/// How often it is looked whether it is time for a backup. After a night asleep it is that soon.
+const BACKUP_LOOK: Duration = Duration::from_secs(30);
 /// How often it is looked whether the connections are others than the server wrote.
 const CONNECTIONS_LOOK: Duration = Duration::from_secs(2);
 const SETTINGS_IN_USE: &str =
@@ -257,6 +260,7 @@ async fn until_stopped(listeners: Listeners, shared: Arc<Shared>) -> Result<(), 
     });
     tokio::spawn(clear_daily(Arc::clone(&shared)));
     tokio::spawn(look_at_ages(Arc::clone(&shared)));
+    tokio::spawn(look_at_backups(Arc::clone(&shared)));
     tokio::spawn(look_at_connections(Arc::clone(&shared)));
     tokio::spawn(look_at_files(Arc::clone(&shared)));
     tokio::spawn(tell_of_market(Arc::clone(&shared)));
@@ -298,6 +302,23 @@ async fn clear_daily(shared: Arc<Shared>) {
         days.tick().await;
         let shared = Arc::clone(&shared);
         let _ = tokio::task::spawn_blocking(move || shared.store.clear()).await;
+    }
+}
+
+/// Makes the backups on a schedule. The first look isn't at the start itself, when the displays come back.
+async fn look_at_backups(shared: Arc<Shared>) {
+    let first = tokio::time::Instant::now() + BACKUP_LOOK;
+    let mut looks = tokio::time::interval_at(first, BACKUP_LOOK);
+    looks.set_missed_tick_behavior(MissedTickBehavior::Delay);
+    loop {
+        looks.tick().await;
+        let shared = Arc::clone(&shared);
+        let look = move || {
+            shared
+                .store
+                .keep_schedule(clock::now(), |why| Wrong::from(why).into_say())
+        };
+        let _ = tokio::task::spawn_blocking(look).await;
     }
 }
 

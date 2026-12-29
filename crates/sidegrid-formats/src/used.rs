@@ -10,6 +10,8 @@ pub struct Used {
     pub private: BTreeMap<String, String>,
     /// Commands of Sidegrid's own sources: the command, the source's title and the command's title.
     pub commands: BTreeMap<String, (String, String)>,
+    /// Of those, what the widgets of Sidegrid do on the screens of the package. Some of that the package can't do itself.
+    pub lent: BTreeSet<String>,
     /// Web pages by id: a short name and a sentence.
     pub webs: BTreeMap<String, (String, String)>,
     /// Every value by the name it is read as. One part of a name that is only known while it runs is a `*`.
@@ -48,6 +50,8 @@ pub struct Sent {
     pub command: String,
     /// What it is given. What it takes and isn't given there is not in it.
     pub with: BTreeMap<String, Given>,
+    /// The card it is sent from, by its id. None: from a key of a rail or the island, or from something else that is no card.
+    pub card: Option<String>,
     /// It is sent from a row, which is of one connection when the card shows several.
     pub of_row: bool,
 }

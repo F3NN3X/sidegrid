@@ -59,6 +59,9 @@
       "type": "list",
       "key": "name",
       "fields": {
+        "id": {
+          "type": "id"
+        },
         "name": {
           "type": "text"
         },
@@ -79,6 +82,19 @@
         },
         "seen": {
           "type": "text"
+        }
+      }
+    },
+    "steam.faces": {
+      "label": "Pictures of Steam friends",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "picture": {
+          "type": "picture"
         }
       }
     },

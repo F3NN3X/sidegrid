@@ -12,6 +12,7 @@ const not = (why: string): Went => ({ isDone: false, why });
 
 type Word = string | number | boolean;
 type Kind = "text" | "number" | "bool";
+const START_GAME = "games.start";
 /** The longest text a widget remembers or sends, as template.schema.json has it: one made of itself would be longer with every touch. */
 const LONGEST = 400;
 
@@ -87,8 +88,16 @@ export function ready(
   }
   if (value !== undefined && (!known || (kinds && own(kinds, "value"))))
     all.value = valued(value, kinds && own(kinds, "value"));
+  // The server holds this one to the card it comes from.
+  const card = name === START_GAME ? scope.card.id : undefined;
   const hasAny = Object.keys(all).length > 0;
-  return () => scope.source.run({ do: name, ...(hasAny && { with: all }), ...(isSure && { confirmed: true }) });
+  return () =>
+    scope.source.run({
+      do: name,
+      ...(hasAny && { with: all }),
+      ...(card && { card }),
+      ...(isSure && { confirmed: true }),
+    });
 }
 
 export const send = (...given: Parameters<typeof ready>): Promise<Went> => ready(...given)();

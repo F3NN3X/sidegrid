@@ -205,7 +205,7 @@ fn a_row_that_a_setting_finds_uses_what_the_page_reads() {
     for case in shared["cases"].as_array().expect("cases") {
         let widget = json!({
             "format": 1, "title": "Names", "icon": "cpu", "settings": shared["settings"],
-            "view": { "col": [{ "number": case["name"] }, { "text": "{set.drive} {set.own.x.name}" }] }
+            "view": { "col": [{ "number": case["name"] }, { "text": "{set.drive} {set.same} {set.own.x.name}" }] }
         });
         std::fs::write(folder.join("widget.json"), widget.to_string()).expect("a file");
         let wrong = check_document(&root, Place::Widget("names"), &widget);

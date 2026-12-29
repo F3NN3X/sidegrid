@@ -737,6 +737,12 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
         ),
         mistake(
             Everything,
+            vec![("/settings/3/stays", Some(json!(true)))],
+            "settings[3].stays",
+            "only for a choice whose Auto",
+        ),
+        mistake(
+            Everything,
             vec![("/settings/3/auto", Some(json!("lab.item")))],
             "settings[3].auto",
             "requires a single list row selection",

@@ -31,6 +31,24 @@ use std::time::UNIX_EPOCH;
 use uses::Uses;
 
 const FOLDER: &str = "mine/files";
+/// How wide a picture that a source found is made, in px. The page asks for one of these (web/engine/theme/sized.ts).
+pub const WIDTHS: [u32; 7] = [160, 320, 480, 640, 960, 1280, 1920];
+
+/// The one of them for a picture that is drawn this wide.
+pub fn width_for(wide: u32) -> u32 {
+    let found = WIDTHS.into_iter().find(|own| *own >= wide);
+    found.unwrap_or(WIDTHS[WIDTHS.len() - 1])
+}
+/// The largest file of one, in bytes.
+const MOST_FOUND: u64 = 20 * 1024 * 1024;
+/// Where a picture is that a source found: it isn't read before a page draws it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Place {
+    File(PathBuf),
+    /// By its name in the library.
+    Library(String),
+}
+
 /// The word for it in the trash.
 const FILES: &str = "files";
 /// The small ones the studio shows, by the version of what they were made from.
@@ -544,6 +562,30 @@ impl Store {
             _ => bytes,
         };
         Ok((sort.ending(), bytes))
+    }
+
+    /// A picture that a source found, this wide: one of [`WIDTHS`]. Never larger than it is.
+    pub fn picture_in_size(
+        &self,
+        place: &Place,
+        wide: u32,
+    ) -> Result<(&'static str, Vec<u8>), Refused> {
+        let bytes = match place {
+            Place::Library(name) => self.library_file(name)?.1,
+            Place::File(path) => {
+                let file = File::open(path).map_err(|_| Refused::Missing)?;
+                let mut bytes = Vec::new();
+                let read = file.take(MOST_FOUND + 1).read_to_end(&mut bytes);
+                read.map_err(|_| Refused::Missing)?;
+                bytes
+            }
+        };
+        let is_fine = bytes.len() as u64 <= MOST_FOUND;
+        let sort = Sort::of(&bytes).filter(|_| is_fine);
+        let Some(Sort::Picture(ending)) = sort else {
+            return Err(Refused::Missing);
+        };
+        made(&bytes, ending, Size::Fills(wide, 1))
     }
 
     /// A picture small, for the studio's list. It is kept until the file is another one.

@@ -284,7 +284,7 @@ You choose: Time range, Reference lines.
 
 Steam friends, current games and last online times.
 
-You choose: View, Initials, In game only, Online only, Last online, Friend count, Sort by.
+You choose: View, Pictures, In game only, Online only, Last online, Friend count, Sort by.
 
 ### Game
 
@@ -308,11 +308,23 @@ Current game over its artwork, with six presets.
 
 You choose: Preset, Background image, Slow background movement, Game logo, Track progress, Visualiser style, Visualiser colours, Figures, News, Also show.
 
+### Games
+
+Games installed on this PC as a wall of covers. Tap one for details and Play.
+
+You choose: Sort by, Show games from, Cover width, Names, On tap.
+
 ### Last two weeks
 
 Playtime by game over the last two weeks.
 
 You choose: Average session, Total time per game.
+
+### One game
+
+One installed game with large artwork and a Play button.
+
+You choose: Game, Picture.
 
 ### Steam library
 

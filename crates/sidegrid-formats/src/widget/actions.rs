@@ -4,6 +4,7 @@ use super::Scene;
 use super::info::Kind;
 use crate::explain::join;
 use crate::finding::{Level, Rule};
+use crate::foreign::START_GAME;
 use crate::names::{Slot, list, nearest, slots};
 use crate::used::{Follow, Given, Next, Sent, Typed};
 use serde_json::{Map, Value};
@@ -236,6 +237,17 @@ impl<'a> Check<'a> {
         words.next().is_none().then(|| word.as_str().into())
     }
 
+    /// The game that a card was set to, where a widget names it by its setting: {games.{set.game}.id}. On Auto it can be any. When
+    /// the chosen one is gone, a page whose setting doesn't stay shows another, and that one isn't started: nobody chose it.
+    fn chosen_game(&self, text: &str) -> Option<Value> {
+        let id = text
+            .strip_prefix("{games.{set.")?
+            .strip_suffix("}.id}")
+            .filter(|id| !id.contains(['{', '}']))?;
+        let chosen = self.chosen.as_ref()?.get(id)?.as_str()?;
+        (!["", "auto"].contains(&chosen)).then(|| chosen.into())
+    }
+
     /// The command as it is sent from here. What is filled in while it runs can be anything.
     fn sent(&self, command: &str, with: Option<&Map<String, Value>>, adds_value: bool) -> Sent {
         let given = |value: &Value| match value.as_str().filter(|t| t.contains('{')) {
@@ -243,6 +255,7 @@ impl<'a> Check<'a> {
                 .whole_setting(text)
                 .cloned()
                 .or_else(|| self.only_word(text))
+                .or_else(|| self.chosen_game(text).filter(|_| command == START_GAME))
                 .map_or(Given::Any, Given::This),
             None => Given::This(value.clone()),
         };
@@ -256,6 +269,7 @@ impl<'a> Check<'a> {
         Sent {
             command: command.to_string(),
             with,
+            card: None,
             of_row: self.several && self.of_one > 0 && command.starts_with("this."),
         }
     }

@@ -110,6 +110,19 @@ fn read(stamp: &str) -> Option<u64> {
     ]))
 }
 
+/// The day of the last noon there was by the clock of this PC, or of the last one of a Monday, as a number that counts the days. On a trip
+/// the same date has the same number, wherever the clock is then.
+pub fn day_of_noon(now: u64, is_monday: bool) -> u64 {
+    noon(now, is_monday, ahead(now))
+}
+
+fn noon(now: u64, is_monday: bool, ahead: i64) -> u64 {
+    let days = now.saturating_add_signed(ahead).saturating_sub(43_200) / 86_400;
+    // The first day that is counted was a Thursday.
+    let back = if is_monday { (days + 3) % 7 } else { 0 };
+    days.saturating_sub(back)
+}
+
 /// For a line of a log, such as 2026-01-31T19:30:00+01:00: by the clock of this PC, and how far that is ahead.
 pub fn iso_here(at: u64) -> String {
     let ahead = ahead(at);
@@ -217,6 +230,25 @@ mod tests {
         let at = super::read("20261226-234302").expect("a time");
         assert_eq!(super::utc_of(&super::iso_here(at)).as_deref(), Some(utc));
     }
+
+    #[test]
+    fn a_noon_comes_once_for_each_date_also_on_a_trip() {
+        let noon = |at: &str, is_monday, hours: i64| {
+            let at = super::read(at).expect("a time");
+            super::noon(at, is_monday, hours * 3600)
+        };
+        // Saturday 24 October 2026, and the day after, when the clock goes an hour back.
+        let saturday = noon("20261024-100000", false, 2);
+        assert_eq!(noon("20261024-095959", false, 2), saturday - 1);
+        assert_eq!(noon("20261025-105959", false, 1), saturday);
+        assert_eq!(noon("20261025-110000", false, 1), saturday + 1);
+        // Six hours to the west noon comes again, on the same date.
+        assert_eq!(noon("20261024-160000", false, -4), saturday);
+        assert_eq!(noon("20261025-160000", false, -4), saturday + 1);
+        assert_eq!(noon("20261026-105959", true, 1), saturday - 5);
+        assert_eq!(noon("20261026-110000", true, 1), saturday + 2);
+    }
+
     #[test]
     fn a_date_in_a_setting_is_that_moment_here() {
         for at in ["2027-01-01T00:00", "2027-07-01T23:59"] {

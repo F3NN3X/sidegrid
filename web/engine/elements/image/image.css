@@ -53,6 +53,16 @@
 .picture[data-size="XXL"] {
   --size: 120px;
 }
+/* As wide as its place, and as high as its shape makes it: in a list that scrolls there is no height to go by. */
+:is(.col, .row, .item) > .picture[data-across] {
+  flex: 0 0 auto;
+  align-self: stretch;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: var(--ratio, 1);
+}
 .picture > .shown {
   display: grid;
   width: 100%;
@@ -100,6 +110,19 @@
   font-size: max(11px, 36cqmin);
   font-weight: 600;
   color: var(--text-label);
+}
+/* All of a name, in as many lines as it takes, on a colour made from it. */
+.picture[data-whole] .letters {
+  align-content: center;
+  overflow: hidden;
+  padding: 6cqmin;
+  font-size: clamp(9px, 13cqmin, 40px);
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.picture[data-tinted] .letters {
+  color: #fff;
 }
 .picture[data-there] .letters {
   display: none;
@@ -190,4 +213,7 @@
   .picture .arm {
     transition: transform 0.7s;
   }
+}
+.picture[data-tinted]:not([data-there]) .view {
+  background: linear-gradient(160deg, #fff2, #0000 45%, #0005) color-mix(in oklab, var(--own-tint), #000 8%);
 }
