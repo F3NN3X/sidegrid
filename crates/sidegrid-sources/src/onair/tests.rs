@@ -1,5 +1,6 @@
 use super::*;
 use crate::{Recorder, start};
+use futures_util::{SinkExt, StreamExt};
 use serde_json::json;
 
 fn says(which: Which, is: &[&str]) -> Vec<Reading> {
@@ -226,4 +227,77 @@ async fn one_that_answers_nothing_can_be_on_and_one_that_is_not_there_is_not() {
     let limit = std::time::Duration::from_secs(8);
     assert!(tokio::time::timeout(limit, is_off).await.is_ok());
     running.stop().await;
+}
+
+/// Lets us in when it is told "welcome", and then does nothing until the line is cut.
+struct Idle;
+impl link::Program for Idle {
+    const WHICH: Which = Which::Meld;
+    type Greeting = ();
+    async fn greet(socket: &mut link::Socket, _: &crate::Connection) -> Result<(), link::Fail> {
+        match socket.next().await {
+            Some(Ok(said)) if said.to_text().is_ok_and(|said| said == "welcome") => Ok(()),
+            Some(Ok(_)) => Err(link::Fail::Stays("The password is wrong.")),
+            _ => Err(link::Fail::Lost),
+        }
+    }
+    async fn session(
+        desk: &mut link::Desk<'_>,
+        socket: &mut link::Socket,
+        _: Option<&str>,
+        (): (),
+    ) -> Result<(), ()> {
+        desk.publish(says(Which::Meld, &["connected"]));
+        while let Some(Ok(_)) = socket.next().await {}
+        Err(())
+    }
+    fn nothing() -> Vec<Reading> {
+        let nothing = says(Which::Meld, &[]).into_iter();
+        nothing.map(|one| Reading::empty(one.name)).collect()
+    }
+}
+struct Idling(Arc<Air>);
+impl Source for Idling {
+    fn id(&self) -> &'static str {
+        "meld"
+    }
+    fn declares(&self) -> &'static [&'static str] {
+        &["meld"]
+    }
+    fn run<'a>(&'a self, ctx: &'a Context) -> Run<'a> {
+        Box::pin(link::keep::<Idle>(ctx, &self.0))
+    }
+}
+
+#[tokio::test]
+async fn one_that_did_nothing_can_be_on_again_once_it_does_not_answer() {
+    let limit = Duration::from_secs(8);
+    // What it says at the next try: that the password is wrong, or nothing.
+    for next in [Some("no"), None] {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let (air, recorder) = (Arc::new(Air::default()), Arc::new(Recorder::new()));
+        air.forget(Which::Obs);
+        let address = format!("http://{}", listener.local_addr().unwrap());
+        let connection = crate::Connection::new("one", "Meld Studio").with_address(&address);
+        recorder.set_connections("meld", vec![connection]);
+        let mut is_on = air.watch();
+        let running = start(Arc::new(Idling(Arc::clone(&air))), recorder.clone());
+        let line = async || {
+            let (tcp, _) = listener.accept().await.unwrap();
+            tokio_tungstenite::accept_async(tcp).await.unwrap()
+        };
+        let mut first = line().await;
+        first.send("welcome".into()).await.unwrap();
+        let is_off = tokio::time::timeout(limit, is_on.wait_for(|is_on| !is_on));
+        assert!(is_off.await.is_ok(), "it says that it does nothing");
+        drop(first);
+        let mut second = line().await;
+        if let Some(says) = next {
+            second.send(says.into()).await.unwrap();
+        }
+        drop(second);
+        tokio::time::sleep(link::RETRY / 2).await;
+        assert!(*is_on.borrow(), "it can record by now: {next:?}");
+        running.stop().await;
+    }
 }

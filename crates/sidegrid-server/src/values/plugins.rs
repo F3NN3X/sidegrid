@@ -262,8 +262,10 @@ impl Values {
                 }
             };
             let mut told = json!({ "title": def["title"] });
-            if let Some(confirm) = def.get("confirm") {
-                told["confirm"] = confirm.clone();
+            for key in ["confirm", "ask"] {
+                if let Some(said) = def.get(key) {
+                    told[key] = said.clone();
+                }
             }
             if let Some(with) = def["with"].as_object() {
                 let kind = |def: &Value| def.get("type").unwrap_or(def).clone();
