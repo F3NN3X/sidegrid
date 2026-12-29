@@ -36,6 +36,7 @@ mod recorder;
 mod run;
 mod scale;
 mod sensors;
+pub mod snmp;
 mod steam;
 mod ticker;
 mod timer;

@@ -40,6 +40,13 @@
       "description": "With yours: what an address looks like.",
       "maxLength": 100
     },
+    "speaks": {
+      "type": "string",
+      "enum": [
+        "snmp"
+      ],
+      "description": "With yours: how the device is asked, when not over the web. snmp: a NAS, a switch, a router or a UPS, which can only be read. The app asks for the version, the user and the passwords itself, so there is no auth."
+    },
     "auth": {
       "$ref": "auth.schema.json",
       "description": "How it signs in. Left out: not at all."

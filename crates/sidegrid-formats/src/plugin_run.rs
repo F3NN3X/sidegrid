@@ -592,6 +592,13 @@ impl Trial<'_> {
             .into_iter()
             .flatten()
         {
+            if crate::plugin::snmp::reads("", request).is_some() {
+                // A device has no paths, so its answers go by their own names.
+                let own = format!("{name}.{key}");
+                let value = answer_of(answers, &own, missing).unwrap_or(Value::Null);
+                got.insert(key.clone(), value);
+                continue;
+            }
             let template = request
                 .as_str()
                 .or_else(|| request.get("path").and_then(Value::as_str))

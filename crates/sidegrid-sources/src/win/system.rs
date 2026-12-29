@@ -14,7 +14,7 @@ use windows::Win32::Graphics::Gdi::{DEVMODEW, ENUM_CURRENT_SETTINGS, EnumDisplay
 use windows::Win32::NetworkManagement::IpHelper::{
     GAA_FLAG_INCLUDE_GATEWAYS, GAA_FLAG_SKIP_ANYCAST, GAA_FLAG_SKIP_DNS_SERVER,
     GAA_FLAG_SKIP_MULTICAST, GetAdaptersAddresses, GetIfEntry2, IP_ADAPTER_ADDRESSES_LH,
-    MIB_IF_ROW2,
+    IP_ADAPTER_UNICAST_ADDRESS_LH, MIB_IF_ROW2,
 };
 use windows::Win32::System::SystemInformation::GetTickCount64;
 use windows::Win32::System::Threading::GetActiveProcessorCount;
@@ -260,7 +260,8 @@ fn address(sockaddr: &[u8]) -> Option<std::net::IpAddr> {
     }
 }
 
-fn cards() -> Option<Vec<Card>> {
+/// What Windows says of every network card, as it wrote it.
+fn adapters() -> Option<Vec<u64>> {
     // Eight-byte units, so that what Windows writes in the buffer is aligned.
     let mut buffer = vec![0u64; 16 * 1024];
     let flags = GAA_FLAG_SKIP_ANYCAST
@@ -280,8 +281,46 @@ fn cards() -> Option<Vec<Card>> {
         if result != 0 {
             return None;
         }
-        break;
+        return Some(buffer);
     }
+}
+
+/// Every address this PC has, and how many of its bits are those of the network it is in.
+pub fn networks() -> Vec<(std::net::IpAddr, u8)> {
+    let Some(buffer) = adapters() else {
+        return Vec::new();
+    };
+    let mut all = Vec::new();
+    // SAFETY: as in `cards`.
+    unsafe {
+        let mut adapter = buffer.as_ptr().cast::<IP_ADAPTER_ADDRESSES_LH>();
+        while !adapter.is_null() {
+            let mut unicast = (*adapter).FirstUnicastAddress;
+            adapter = (*adapter).Next;
+            while !unicast.is_null() {
+                let own = &*unicast;
+                unicast = own.Next;
+                all.extend(ip(own).map(|ip| (ip, own.OnLinkPrefixLength)));
+            }
+        }
+    }
+    all
+}
+
+/// # Safety
+/// It is one that Windows wrote, in a buffer that is still there.
+unsafe fn ip(own: &IP_ADAPTER_UNICAST_ADDRESS_LH) -> Option<std::net::IpAddr> {
+    let sockaddr = own.Address.lpSockaddr;
+    if sockaddr.is_null() {
+        return None;
+    }
+    let length = own.Address.iSockaddrLength.max(0) as usize;
+    // SAFETY: Windows says how long it is, and whoever calls this that it is there.
+    address(unsafe { std::slice::from_raw_parts(sockaddr.cast::<u8>(), length) })
+}
+
+fn cards() -> Option<Vec<Card>> {
+    let buffer = adapters()?;
     let mut cards: Vec<Card> = Vec::new();
     // SAFETY: Windows wrote a list of adapters in the buffer, each pointing to the next inside it; nothing is kept past this call.
     unsafe {
@@ -310,15 +349,7 @@ fn cards() -> Option<Vec<Card>> {
             while !unicast.is_null() {
                 let u = &*unicast;
                 unicast = u.Next;
-                let sockaddr = u.Address.lpSockaddr;
-                if sockaddr.is_null() {
-                    continue;
-                }
-                let bytes = std::slice::from_raw_parts(
-                    sockaddr.cast::<u8>(),
-                    u.Address.iSockaddrLength.max(0) as usize,
-                );
-                match address(bytes) {
+                match ip(u) {
                     Some(std::net::IpAddr::V4(v4)) => ip4 = ip4.or(Some(v4.to_string())),
                     // A link-local address (fe80::) is not one a person would give.
                     Some(std::net::IpAddr::V6(v6)) if v6.segments()[0] & 0xffc0 != 0xfe80 => {
@@ -358,6 +389,13 @@ fn cards() -> Option<Vec<Card>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every PC has this one, and says how large its network is.
+    #[test]
+    fn this_pc_is_among_its_own_addresses() {
+        let own = (std::net::Ipv4Addr::LOCALHOST.into(), 8);
+        assert!(networks().contains(&own));
+    }
 
     /// Reads this test's own process and nothing else of this PC's: the layout of what Windows says has to be the one that is read.
     #[test]

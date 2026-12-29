@@ -161,6 +161,58 @@ export function changes({ messages }, { kept }) {
 
 A package with `live` or `whenDown` needs a Sidegrid that knows them: say so in `sidegrid.json` with `"needs": { "sidegrid": "…" }`. `check` names the version. To try the function, put messages in `dev/answer.json`: `"live": { "changes": [{ "id": "door", "state": "open" }] }`. Whoever installs the plugin reads what `signIn` and `start` send, word for word, so keep it under 2,000 characters.
 
+## A device that speaks SNMP
+
+A NAS, a switch, a router, a printer or a UPS often answers over SNMP. Write `"speaks": "snmp"` on the connection. The app then asks for the version, the user and the passwords itself, so there is no `auth`, and your script never sees them.
+
+```json
+"connections": [
+  {
+    "id": "snmp", "title": "NAS over SNMP", "address": "yours", "speaks": "snmp", "example": "192.168.1.20",
+    "setup": ["Open the control panel of your NAS and turn on SNMP.", "Add a user with SHA and AES."]
+  }
+],
+"asks": {
+  "about": { "every": 60, "get": { "system": { "oids": { "name": "1.3.6.1.2.1.1.5.0" } } } },
+  "storage": {
+    "every": 30,
+    "get": { "volumes": { "table": "1.3.6.1.2.1.25.2.3.1", "columns": { "name": 3, "unit": 4, "size": 5, "used": 6 } } }
+  },
+  "traffic": {
+    "every": 10,
+    "get": {
+      "ports": {
+        "table": "1.3.6.1.2.1.31.1.1.1",
+        "columns": { "name": 1, "in": { "column": 6, "as": "rate" }, "out": { "column": 10, "as": "rate" } }
+      }
+    }
+  }
+}
+```
+
+```js
+export const storage = ({ volumes }) => ({
+  volumes: volumes
+    .filter((one) => one.name?.startsWith("/") && one.unit && one.size)
+    .map((one) => ({
+      id: one.index,
+      name: one.name,
+      size: one.unit * one.size,
+      used: one.used === null ? null : one.unit * one.used,
+    })),
+});
+```
+
+- `oids` asks for single values, each by its whole OID, which mostly ends in `.0`. `table` is the entry of one table and `columns` the numbers of its columns. A larger part of what the device has, such as all of `1.3.6.1.2.1.25`, is refused. Each row also has `index`, a text.
+- **What the device doesn't have is `null`.** Pass it on as `null` and never as 0: devices leave out a lot.
+- **For a counter, write `"as": "rate"`.** The app works out how much it grows in a second. It is `null` the first time, after the device was started again, when the counter went back and after a long time without a reading, such as while the PC slept. Use the 64-bit columns where the device has them, such as 6 and 10 of `1.3.6.1.2.1.31.1.1.1`: a 32-bit counter is full after 34 seconds at 1 Gbit/s and begins again.
+- A number above 9007199254740991 comes as text. So does a text, and one that isn't readable, such as a network address, comes as `{ "hex": "001132…" }`. A time comes in seconds.
+- A device is only read. It has no `commands`, `live` or `pictures`, and no `then`: what is read all stands in `plugin.json`, and whoever installs the plugin reads it in words, such as "storage and memory" or "the command lines of running programs (can hold passwords)", or as an OID when nobody knows the words.
+- `every` is 5 seconds or more. Ask for what hardly changes once a minute.
+- The device has to be on the user's own network.
+
+In `dev/answer.json` an answer stands under the ask and the name under `get`: `"storage.volumes": [{ "index": "1", "name": "/", "unit": 4096, "size": 1000, "used": 400 }]`. A package with this needs a Sidegrid that knows it: `check` names the version for `needs`.
+
 ## What makes a good plugin
 
 - Each value has a `label`, because people choose values by name, and its base `unit`: `B/s`, never "MB/s". The widget shows it in whatever size fits.

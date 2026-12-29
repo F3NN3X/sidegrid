@@ -1,16 +1,18 @@
 //! The one way out of a connection: to the address the user typed or the plugin's own, with the sign-in added here. The script says
 //! which of the listed paths, and gets what came back. It never sees a key, and no answer can send one anywhere else: a redirect is an
 //! error, and a link in an answer is only text.
-use super::keys::Keys;
+use super::device::Device;
+use super::keys::{Keys, SHORTEST};
 use super::limit::Limit;
 use super::sending::{Sends, body, texts};
 use super::session::{Session, Signed, is_refusal};
 use super::waits::KEY_REFUSED;
 use crate::connections::origin;
+use crate::store::disk;
 use serde_json::{Map, Value};
-use sidegrid_formats::{braces, fill_path, percent_decode};
+use sidegrid_formats::{braces, fill_path, is_device, percent_decode};
 use sidegrid_sources::asking::{Ask, Events, Fail, Live, Reach, Said, Stream, Wanted, basic};
-use sidegrid_sources::{Connection, Net, Secret};
+use sidegrid_sources::{Connection, Net, Secret, snmp};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::time::Duration;
@@ -59,6 +61,8 @@ pub enum No {
     Unanswered,
     /// The server can't say yet whether they are.
     Unready,
+    /// A device that speaks SNMP has none. Whether it was asked with a word, of which it never says that it is wrong.
+    Device(snmp::Fail, bool),
     /// A command was answered as if the session was over, but it may have been done.
     Unsure,
 }
@@ -78,12 +82,18 @@ impl No {
             Self::Unanswered => UNANSWERED.into(),
             Self::Unready => UNREADY.into(),
             Self::Unsure => UNSURE.into(),
+            Self::Device(fail, has_word) => of_device(fail, *has_word).into(),
         }
     }
 
     /// Whether the server answered, and only said no to this one thing. One that doesn't know the key says no to everything.
     pub fn is_only_this(&self) -> bool {
-        matches!(self, Self::Net(Fail::Error(why)) if why.starts_with("HTTP 4") && why != "HTTP 401")
+        use snmp::Fail::{Broken, Large, NotAllowed};
+        match self {
+            Self::Net(Fail::Error(why)) => why.starts_with("HTTP 4") && why != "HTTP 401",
+            Self::Device(fail, _) => matches!(fail, NotAllowed | Broken | Large),
+            _ => false,
+        }
     }
 
     /// Whether the server doesn't take the key. With 403 it often means this one path.
@@ -108,6 +118,28 @@ impl No {
         match self {
             Self::Net(Fail::Certificate(shown)) => Some(shown),
             _ => None,
+        }
+    }
+}
+
+fn of_device(fail: &snmp::Fail, has_word: bool) -> &'static str {
+    use snmp::Fail;
+    match fail {
+        Fail::NoName => "Device not found. Check its name or address.",
+        Fail::Elsewhere => {
+            "That isn't a device on your own network. Sidegrid reads SNMP only there."
+        }
+        Fail::Silent if has_word => {
+            "No answer. Check that SNMP is on, and the address. A device doesn't answer to a wrong community either."
+        }
+        Fail::Silent => "No answer. Check that SNMP is on, and the address.",
+        Fail::User => {
+            "The user, a password, the sign-in method or the encryption isn't right. Correct it here. Until then Sidegrid waits longer after each try, so that the device doesn't lock you out."
+        }
+        Fail::NotAllowed => "The device doesn't allow this user to read that.",
+        Fail::Large => "The device's answer is too large.",
+        Fail::Broken | Fail::Lacks(_) => {
+            "The device gave an answer that can't be read. Check that it speaks the chosen version."
         }
     }
 }
@@ -145,6 +177,8 @@ pub struct Door {
     pub opens: BTreeMap<String, Opens>,
     limit: Option<Arc<Limit>>,
     keys: Keys,
+    /// In the place of all that is asked over the web.
+    pub device: Option<Device>,
     pictures: Semaphore,
 }
 
@@ -185,6 +219,7 @@ struct SignIn<'a> {
     fields: &'a Map<String, Value>,
     connection: &'a Connection,
     secrets: BTreeSet<&'a str>,
+    is_device: bool,
 }
 
 impl SignIn<'_> {
@@ -309,6 +344,11 @@ impl SignIn<'_> {
         };
         let secrets = self.connection.secrets.values();
         let mut pairs = Vec::new();
+        if self.is_device {
+            // What is no text comes as its bytes, and there it would be written like this.
+            let long = secrets.clone().map(|secret| secret.expose().as_bytes());
+            pairs.extend(long.filter(|own| own.len() >= SHORTEST).map(disk::hex));
+        }
         if let Some(form) = auth["session"]["form"].as_object() {
             for (name, text) in self.with_secrets(form) {
                 let sent = Serializer::new(String::new())
@@ -380,6 +420,7 @@ impl Door {
                 .filter(|f| is_secret(f))
                 .filter_map(|f| f["id"].as_str())
                 .collect(),
+            is_device: is_device(kind),
         };
         let auth = &kind["auth"];
         let (headers, query) = (sign_in.headers(auth), sign_in.all(&auth["query"]));
@@ -392,6 +433,7 @@ impl Door {
         let all = all.filter(|(_, live)| is_its(live));
         let opens = all.map(|(name, live)| (name.clone(), sign_in.opens(live)));
         let opens = opens.collect();
+        let device = is_device(kind).then(|| Device::new(connection, &base));
         Ok(Self {
             net: Net::shared()?,
             whose: connection.id.clone(),
@@ -410,6 +452,7 @@ impl Door {
             opens,
             limit,
             keys,
+            device: device.transpose()?,
             pictures: Semaphore::new(PICTURES),
         })
     }
