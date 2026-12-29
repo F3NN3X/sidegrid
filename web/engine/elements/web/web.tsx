@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { Web } from "../../../formats/types";
+import { touches } from "../../actions/use";
+import { Icon } from "../../icons/icon";
 import { useRead } from "../../read";
-import type { Scope } from "../../scope";
+import type { Read, Scope } from "../../scope";
 import { useSeen } from "../../seen";
 import { common } from "../common";
 import { Line } from "../text/text";
@@ -73,6 +75,26 @@ function Frame({ src, video, told }: { src: string; video: string | undefined; t
   );
 }
 
+/** Has the card fill the display. It lies over the page, which keeps every touch on it to itself. */
+function Grow({ minutes, scope }: { minutes: number; scope: Scope }) {
+  const ref = useMemo(() => {
+    const { fingers, wide, card } = scope;
+    return touches(fingers, { tap: () => ({ run: async () => wide.turn(card.id, minutes) }) });
+  }, [scope, minutes]);
+  return (
+    <button type="button" className="sizes grow" aria-label="Full screen" ref={ref}>
+      <Icon name="full-screen" scope={scope} />
+    </button>
+  );
+}
+
+/** A number of minutes, or the setting that says it. */
+const minutesOf = (minutes: Web["minutes"] = 0, scope: Scope): Read<number> => {
+  if (typeof minutes === "number") return () => minutes;
+  const read = scope.raw(minutes);
+  return (look) => Math.max(Number(read(look).value) || 0, 0);
+};
+
 /** A web page in a closed frame. It is there only while somebody can see it. */
 export function WebElement({ spec, scope }: { spec: Web; scope: Scope }) {
   const node = useRef<HTMLDivElement>(null);
@@ -81,13 +103,14 @@ export function WebElement({ spec, scope }: { spec: Web; scope: Scope }) {
     const read = scope.text(spec.web);
     return (look: Parameters<typeof read>[0]) => read(look).text.trim();
   }, [scope, spec.web]);
-  const readMinutes = useMemo(() => {
-    const { minutes = 0 } = spec;
-    if (typeof minutes === "number") return () => minutes;
-    const read = scope.raw(minutes);
-    return (look: Parameters<typeof read>[0]) => Number(read(look).value) || 0;
+  const [readMinutes, readStays, readFull] = useMemo(() => {
+    const { minutes, fullMinutes, full = false } = spec;
+    const read = typeof full === "string" ? scope.raw(full) : undefined;
+    const isFull: Read<boolean> = (look) => (read ? read(look).value === true : full === true);
+    return [minutesOf(minutes, scope), minutesOf(fullMinutes, scope), isFull];
   }, [scope, spec]);
   const [address, minutes] = [useRead(scope, readAddress), useRead(scope, readMinutes)];
+  const [stays, isFull] = [useRead(scope, readStays), useRead(scope, readFull)];
   const [times, askAgain] = useReducer((last: number) => last + 1, 0);
   useEffect(() => {
     const stop = scope.source.onFrames?.(askAgain);
@@ -130,6 +153,7 @@ export function WebElement({ spec, scope }: { spec: Web; scope: Scope }) {
         </div>
       )}
       {src && isSeen && is !== "left" && <Frame key={of} src={src} video={videoAt(address)} told={told} />}
+      {isFull && why === undefined && <Grow minutes={Math.min(stays, LONGEST)} scope={scope} />}
     </div>
   );
 }

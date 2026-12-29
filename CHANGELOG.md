@@ -31,6 +31,9 @@
 - Sidegrid can back up on a schedule: daily or weekly, under Settings › Backups. A time missed while the PC was off or asleep is made up once. Choose how many scheduled backups to keep. Other backups are never deleted by the schedule. If one fails, Studio says why.
 - A flick on a touchpad over a fader moves it a few steps at most. A notch of a mouse wheel is one step, as before.
 - In a list under a widget's settings, an entry stays open when you choose another value for it, and a value that is already in the list isn't offered again.
+- A card can fill the display. The Web page widget has a **Full screen button**, which is on for new cards. For any other card, choose **Full screen** under **Tap, hold and swipe**. Close it with the button or Escape, or have it close by itself after a while. A web page or video keeps going.
+- Choosing **Change what the widget remembers** for a tap no longer breaks the panel.
+- Widget authors can use the action `full`, and `full` and `fullMinutes` on a `web` element.
 
 ## 2026.1228.4-beta.1, 28 December 2026
 

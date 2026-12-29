@@ -1,7 +1,9 @@
 // What a drop does to the document. It is only done when nothing lies on another after it: somebody else can have changed the page since.
+import { own } from "../../../engine/own.ts";
 import type { Card, Page, Screen } from "../../../formats/types.ts";
 import { goesOut, meets, onPage, pinnedOn } from "../../draw/cards.ts";
 import { idsOf, newId } from "../../draw/ids.ts";
+import { WEB_PAGE } from "../../editor.ts";
 import type { Change } from "../../files/document.ts";
 import { addPage } from "../pages/changes.ts";
 import type { At, Lying } from "./rules.ts";
@@ -45,12 +47,15 @@ interface Added extends Pick<Card, "settings" | "connection"> {
   instead?: string;
 }
 
+/** What a new card has that one from before doesn't get by itself: that would put something on it nobody asked for. */
+const ON_NEW: Readonly<Record<string, Card["settings"]>> = { [WEB_PAGE]: { full: true } };
+
 /** Puts a new card on a page, the last one of its cards. */
 export const addCard = (
   page: string,
-  { widget, at, others = [], instead, settings, connection }: Added,
+  { widget, at, others = [], instead, settings = own(ON_NEW, widget), connection }: Added,
 ): Change<Screen> =>
-  onPage(page, (cards, doc, own) => {
+  onPage(page, (cards, doc, was) => {
     const placed = withPlaces(cards, others);
     if (!placed || (instead !== undefined && !placed.some(({ id, locked }) => id === instead && !locked)))
       return undefined;
@@ -60,7 +65,7 @@ export const addCard = (
     const card: Card = { id, widget, at, ...(settings && { settings }), ...(connection && { connection }) };
     const next = [...placed.filter(({ id }) => id !== instead), card];
     const ids = [card.id, ...others.map(({ id }) => id)];
-    return areFree(doc, own, next, ids) ? next : undefined;
+    return areFree(doc, was, next, ids) ? next : undefined;
   });
 
 /** The same on a new page behind the others. */

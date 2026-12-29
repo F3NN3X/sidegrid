@@ -43,6 +43,10 @@ export class Opened {
     this.#put(panel);
   }
 
+  get isOpen() {
+    return this.#close !== undefined;
+  }
+
   /** Closes a panel. */
   hide = () => {
     if (this.panel) this.close();

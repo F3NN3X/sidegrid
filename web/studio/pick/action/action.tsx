@@ -185,6 +185,23 @@ function KeyName({ value = "", onValue }: { value?: string; onValue: Say<string 
   );
 }
 
+/** After how many minutes a card that fills the display goes back by itself. */
+const STAYS = [0, 1, 5, 15, 30, 60, 180];
+const inMinutes = (minutes: number) => (minutes === 0 ? "Never automatically" : `After ${minutes} min`);
+
+function FullStep({ full, onValue }: { full: number; onValue: Say<Action> }) {
+  const all = STAYS.includes(full) ? STAYS : [...STAYS, full].sort((a, b) => a - b);
+  return (
+    <Line isWide label="Close full screen" hint="Counted from your last touch on the display.">
+      <Choice
+        options={all.map((minutes) => ({ value: String(minutes), title: inMinutes(minutes) }))}
+        value={String(full)}
+        onChange={({ target }) => onValue({ full: Number(target.value) })}
+      />
+    </Line>
+  );
+}
+
 const withKeys = (keys: readonly unknown[]) => ({ keys }) as unknown as Action;
 
 function KeysStep(props: { keys: readonly unknown[]; depth: number; onValue: Say<Action> }) {
@@ -262,7 +279,7 @@ function StepFields(props: { step: unknown; depth: number; onValue: Say<Action> 
   const screens = useScreens();
   const kind = kindOf(step, depth);
   // It is of the kind that was found.
-  const { page, screen, set, keys } = (step ?? {}) as Record<string, never>;
+  const { page, screen, remember, keys, full } = (step ?? {}) as Record<string, never>;
   switch (kind) {
     case "page":
       return (
@@ -278,7 +295,9 @@ function StepFields(props: { step: unknown; depth: number; onValue: Say<Action> 
     case "do":
       return <CommandStep step={step as { do: string }} onValue={onValue} />;
     case "remember":
-      return <RememberStep set={set} onValue={onValue} />;
+      return <RememberStep set={remember} onValue={onValue} />;
+    case "full":
+      return <FullStep full={full} onValue={onValue} />;
     case "keys":
       return <KeysStep keys={keys} depth={depth} onValue={onValue} />;
     default:
@@ -293,7 +312,7 @@ function StepFields(props: { step: unknown; depth: number; onValue: Say<Action> 
 
 /** Chooses what is done, and then to what. Nothing of it is done here. */
 function AddStep({ title, depth, onAdd }: { title: string; depth: number; onAdd: (step: Action) => void }) {
-  const { pages, memory } = useFormAround();
+  const { pages, memory, isCard } = useFormAround();
   const screens = useScreens();
   const button = useRef<HTMLButtonElement>(null);
   const [by, setBy] = useState<Element>();
@@ -319,6 +338,7 @@ function AddStep({ title, depth, onAdd }: { title: string; depth: number; onAdd:
       off: !screens[0],
       onChoose: () => onAdd({ screen: screens[0].value }),
     },
+    ...(isCard ? [{ id: "full", title: "Full screen", onChoose: () => onAdd({ full: 0 }) }] : []),
     ...(first === undefined
       ? []
       : [

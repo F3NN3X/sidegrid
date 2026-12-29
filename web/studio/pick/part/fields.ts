@@ -300,6 +300,8 @@ const OF: Readonly<Record<string, Kind>> = {
     shows: [
       need("web", "Address", TEXT),
       byCard(f("minutes", "Reload interval (minutes)", { is: "number", min: 0, max: 1440 })),
+      byCard(f("full", "Full screen button", SWITCH)),
+      byCard(f("fullMinutes", "Close full screen after (minutes)", { is: "number", min: 0, max: 1440 }, "0: never.")),
     ],
   },
   button: {

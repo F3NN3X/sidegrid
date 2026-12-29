@@ -36,6 +36,18 @@ Select **Customise per card** beside a field or **Add a setting**. To save a gro
 
 A web page needs an `https://` address without credentials. For a local page, add its address under [Settings](settings:network) › **Local web addresses**. Local addresses can use `http://` if you enter the address in a widget setting. Sidegrid cannot embed its own pages.
 
+### Full screen
+
+Turn on **Full screen button** in the **Web page** widget's settings to put a button on the card. New Web page cards have it on. Select it to fill the display with the card. The page isn't loaded again, so a video goes on. To go back, use the button at the top right or press Escape, or choose a time under **Close full screen**. If you last clicked in the page itself, the page gets the keys: use the button instead.
+
+Changing page or screen, or a display that dims, also ends full screen. Alerts and the island stay on top.
+
+Any card can do this: select it in Edit and choose **Full screen** under **Tap, hold and swipe**. Items on a rail can't.
+
+### Signing in
+
+A web page on a card can't keep you signed in. It opens in a closed frame without cookies or saved data, so that a site can't follow you or reach your displays. Many sites with a sign-in also refuse to be shown inside another page.
+
 Settings in an address such as `https://example.com/?city={set.city}` are sent to the site. You cannot include PC readings. In a package, specify the host explicitly. A setting in or before the host triggers a warning that any site can open. A setting for the whole address shows the default site or explains who chooses the page.
 
 ## Its file as text

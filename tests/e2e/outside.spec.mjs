@@ -1,5 +1,5 @@
 // What a stranger's page in a frame can't do, and what plays of what a value names. Everything here is on this PC.
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
@@ -220,6 +220,110 @@ test("a video of YouTube has its own origin, and reaches no more than any other 
     await expect(page.locator('[data-card="video"] iframe')).toHaveCount(0);
   } finally {
     await server.remove();
+  }
+});
+
+test("a card fills the display and goes back, and the page on it is loaded once", async ({ page }) => {
+  test.setTimeout(600_000);
+  const site = await stranger();
+  const web = JSON.parse(readFileSync("builtin/widgets/web-page/widget.json", "utf8"));
+  const plain = { format: 1, title: "Plain", settings: [], view: { col: [{ text: "Plain" }] } };
+  const url = `${site.origin}/page?ours=${encodeURIComponent("http://127.0.0.1:9/")}`;
+  const card = (id, widget, x, more) => ({ id, widget, at: [x, 0, 1, 1], ...more });
+  const cards = [
+    card("site", "sidegrid/web-page", 0, { settings: { url, full: true, stays: 1 } }),
+    // As one from before has it.
+    card("old", "sidegrid/web-page", 1, { settings: { url: `${site.origin}/old` } }),
+    card("other", "mine/plain", 2, { tap: { full: 0 } }),
+  ];
+  const display = await madeUpDisplay({
+    screen: {
+      format: 1,
+      title: "Desk",
+      size: { width: 1200, height: 480 },
+      grid: { columns: 3, rows: 1 },
+      theme: "sidegrid/classic",
+      island: { edge: "top" },
+      pages: [
+        { id: "one", title: "One", cards },
+        { id: "two", title: "Two", cards: [card("site", "mine/plain", 0)] },
+      ],
+    },
+    widgets: { "sidegrid/web-page": web, "mine/plain": plain },
+    known: {},
+    values: {},
+    more: { frames: [site.origin] },
+  });
+  try {
+    await page.setViewportSize({ width: 1200, height: 480 });
+    await page.goto(display.address);
+    const at = (id) => page.locator(`[data-card="${id}"]`);
+    const wide = page.locator(".card[data-wide]");
+    const back = page.getByRole("button", { name: "Exit full screen" });
+    const grow = page.getByRole("button", { name: "Full screen", exact: true });
+    await expect(page.frameLocator('[data-card="site"] iframe').getByText("Hello from outside")).toBeVisible();
+    await expect(page.frameLocator('[data-card="old"] iframe').getByText("ok")).toBeVisible();
+    await expect(grow).toHaveCount(1);
+    const small = await at("site").boundingBox();
+    const fills = async (id) => {
+      await expect(wide).toHaveAttribute("data-card", id);
+      expect(await wide.boundingBox()).toEqual({ x: 0, y: 0, width: 1200, height: 480 });
+      await expect(back).toBeVisible();
+    };
+
+    // The button on it, the way back, and Escape, also after a touch elsewhere on the card.
+    await grow.click();
+    await fills("site");
+    await expect(at("other")).toBeHidden();
+    await back.click();
+    await expect(wide).toHaveCount(0);
+    expect(await at("site").boundingBox()).toEqual(small);
+    await at("other").click();
+    await fills("other");
+    await page.evaluate(() => document.querySelector(".host").shadowRoot.activeElement?.blur());
+    await page.keyboard.press("Escape");
+    await expect(wide).toHaveCount(0);
+
+    // An alert lies over it, and a display that dims, another page and another screen end it.
+    await grow.click();
+    await fills("site");
+    const text = { template: "Too hot", values: [] };
+    const show = { id: "1", alert: "hot", title: "Hot", severity: "danger", text, since: 0, look: { style: "banner" } };
+    display.say("alert", { show });
+    await expect(page.getByText("Too hot").first()).toBeVisible();
+    await expect(wide).toHaveCount(1);
+    display.say("alert", {});
+    display.say("power", { brightness: 20, idle: true });
+    await expect(wide).toHaveCount(0);
+    display.say("power", { brightness: 100, idle: false });
+    await grow.click();
+    await fills("site");
+    expect([site.of("/page").length, site.of("/old").length]).toEqual([1, 1]);
+    display.show("two");
+    await expect(at("site")).toContainText("Plain");
+    await expect(wide).toHaveCount(0);
+    display.show("one");
+    await expect(grow).toBeVisible();
+    await expect(wide).toHaveCount(0);
+    await expect.poll(() => site.of("/page").length).toBe(2);
+    await at("other").click();
+    await fills("other");
+    display.put({ name: "mine/next" });
+    await expect(wide).toHaveCount(0);
+
+    // By itself, after the time that was set.
+    await page.clock.install();
+    await grow.click();
+    await fills("site");
+    await page.clock.runFor(55_000);
+    await expect(wide).toHaveCount(1);
+    await page.clock.runFor(6_000);
+    await expect(wide).toHaveCount(0);
+    expect(site.of("/page").length).toBe(2);
+    expect(site.of("/old").length).toBe(2);
+  } finally {
+    await display.remove();
+    await site.remove();
   }
 });
 

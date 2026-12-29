@@ -429,6 +429,7 @@ export const Card = memo(function Card({
   floats,
   isPinned,
   isOnRail,
+  isWide,
   dress,
   vary,
   surface,
@@ -451,6 +452,7 @@ export const Card = memo(function Card({
       data-floats={floats ? "" : undefined}
       data-pinned={isPinned ? "" : undefined}
       data-on-rail={isOnRail}
+      data-wide={isWide ? "" : undefined}
       data-dress={dress}
       data-vary={vary}
       data-surface={surface}
@@ -466,6 +468,8 @@ type CardProps = Given & {
   box: Box;
   floats: boolean;
   isPinned: boolean;
+  /** It fills the display. */
+  isWide: boolean;
   dress?: number;
   vary?: number;
   surface?: "plain" | "none";

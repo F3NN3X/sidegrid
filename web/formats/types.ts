@@ -6,7 +6,7 @@
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "Action".
  */
-export type Action = OpenPage | ShowScreen | Remember | Command | MoreKeys;
+export type Action = OpenPage | ShowScreen | Remember | Command | MoreKeys | FillDisplay;
 /**
  * Text with values in braces: "{this.name}", "{item.at:ago}", "{this.used of this.total}".
  *
@@ -64,6 +64,7 @@ export type IconName =
   | "file"
   | "fog"
   | "folder"
+  | "full-screen"
   | "game"
   | "gear"
   | "globe"
@@ -769,6 +770,15 @@ export interface Key {
   title?: Template;
   icon?: Icon;
   tap: Actions;
+}
+/**
+ * Has this card fill the display, or go back when it does. A button on it and Escape close it, and so does another page or a display that dims.
+ */
+export interface FillDisplay {
+  /**
+   * After so many minutes without a touch it goes back by itself. 0: it stays until somebody closes it.
+   */
+  full: number;
 }
 /**
  * What a touch does.
@@ -4037,6 +4047,14 @@ export interface Web {
    * Loads the page again after so many minutes: a number or a setting. 0 or left out: never.
    */
   minutes?: number | ValueName;
+  /**
+   * A button on it that has the card fill the display, or a setting that says so. The page isn't loaded again for it, and gets no more rights. Left out: false.
+   */
+  full?: boolean | ValueName;
+  /**
+   * After so many minutes the card goes back by itself: a number or a setting. A touch on the page itself can't be seen, so it doesn't count. 0 or left out: never.
+   */
+  fullMinutes?: number | ValueName;
 }
 /**
  * A slider that sends a command.
