@@ -214,6 +214,45 @@ fn no_name_is_in_it_that_others_have_names_under() {
 }
 
 #[test]
+fn a_name_that_no_certificate_gets_is_told_with_why() {
+    let folder = Folder::new("secure-never");
+    let secure = folder.secure();
+    let given = [
+        "studio",
+        "Studio.",
+        "co.uk",
+        "192.168.50.7",
+        "-x.lan",
+        "desk.lan",
+    ];
+    let given = given.map(String::from);
+    let kept = kept();
+    let from = kept.made;
+    assert!(secure.put(kept, &given).is_ok());
+    secure.look_at(&given, Some(vec![HOME]), from);
+    let told = secure.told();
+    // A new one would have this, and none of those.
+    assert_eq!(told["leftOut"], json!(["desk.lan"]));
+    let why = |name: &str, why: &str| json!({ "name": name, "why": why });
+    assert_eq!(
+        told["never"],
+        json!([
+            why("-x.lan", "form"),
+            why("192.168.50.7", "address"),
+            why("co.uk", "shared"),
+            why("studio", "word"),
+        ])
+    );
+    let many: Vec<_> = (0..MOST).map(|n| format!("{n:02}.lan")).collect();
+    let (names, never) = sorted("STUDIO", &many);
+    assert_eq!(
+        (names.len(), never),
+        (MOST, vec![("19.lan".into(), "many")])
+    );
+    assert!(secure.turn_off().is_ok() && secure.told()["never"].is_null());
+}
+
+#[test]
 fn it_goes_with_everything_else_also_when_that_is_cut_off() {
     use std::os::windows::fs::OpenOptionsExt;
     let folder = Folder::new("secure-gone");

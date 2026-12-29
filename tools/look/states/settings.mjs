@@ -159,6 +159,30 @@ export const states = [
     },
   }),
   group("network", "Network", {
+    name: "certificate",
+    answers: {
+      ...answers,
+      "/api/network": { ...network, others: true, secure: true },
+      "/api/secure": {
+        on: true,
+        works: true,
+        certificate: {
+          fingerprint: "a1b2c3d4e5f60718".repeat(4),
+          until: "2036-12-26T10:00:00Z",
+          ends: false,
+          names: ["living-room.local", "desk.lan"],
+          networks: ["192.168.1.0/24"],
+        },
+        leftOut: ["10.0.0.5", "panel.example.org"],
+        never: [
+          { name: "co.uk", why: "shared" },
+          { name: "desk", why: "word" },
+        ],
+      },
+    },
+    act: (p) => p.getByText("can't be in a certificate").scrollIntoViewIfNeeded(),
+  }),
+  group("network", "Network", {
     name: "taken",
     answers,
     act: async (p) => {

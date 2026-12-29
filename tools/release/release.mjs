@@ -2,13 +2,13 @@
 // which one of that day it is.
 // Looks at everything first and says what it will do. It does it only with --go. There are two steps, and it knows which one is next:
 //   1. The version isn't on main yet: it is written into the files, on a branch, for a pull request like any other.
-//   2. It is, and main's check passed (and, for one that is no beta, the last five nights, also those of the plugins and the themes): the commit gets the tag, and GitHub does the rest (.github/workflows/release.yml).
+//   2. It is, and main's check passed (and, for one that is no beta, the last night, also that of the plugins and the themes): the commit gets the tag, and GitHub does the rest (.github/workflows/release.yml).
 // A finished version that is older than the newest beta is refused, as with a wrong year. To put an old finished one right while a newer beta
 // is out, say so with --repair, both times.
 import { execFileSync } from "node:child_process";
 import { globSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { NIGHTS, PACKAGES, wrongInFiles, wrongWithCheck, wrongWithNights } from "./gate.mjs";
+import { PACKAGES, wrongInFiles, wrongWithCheck, wrongWithNights } from "./gate.mjs";
 import { compare, hiddenBy, isBeta, newerBeta, newsOf, numbersOf, REPO, tagOf, versionOf } from "./names.mjs";
 
 const { values, positionals } = parseArgs({
@@ -60,7 +60,7 @@ function give() {
   const night = repos.flatMap((repo) => wrongWithNights(repo));
   const wrong = [...wrongInFiles(version, on(main)), ...wrongWithCheck(main), ...night];
   if (wrong.length > 0) end(["It can't be released yet:", ...wrong.map((why) => `  ${why}`)]);
-  for (const repo of repos) console.log(`${repo}: the last ${NIGHTS} nights were green.`);
+  for (const repo of repos) console.log(`${repo}: the last night was green.`);
   console.log(`Everything fits, and main's check passed. ${tag} is put on ${main.slice(0, 8)} and pushed.`);
   console.log("GitHub then builds, signs and publishes it, and the app finds it. What is new:\n");
   console.log(newsOf(on(main)("CHANGELOG.md"), version).replace(/^/gm, "  "));
