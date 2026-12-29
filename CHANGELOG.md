@@ -1,8 +1,11 @@
 # What's new in Sidegrid
 
-## 2026.1230.1, 30 December 2026
+## Next
 
 - Scenes can go back: **Back**, in the widget **Scenes** and in Studio, puts volume, mute, output, page, screen and lights as they were before the scene. What you changed since stays as it is, and the scene says what didn't go back. Each step of a scene now says whether it can. Any button can do it with **Go back from a scene**.
+
+## 2026.1230.1, 30 December 2026
+
 - A web page in Sidegrid's own browser, such as YouTube, no longer starts from the beginning when the display shows another screen for a moment, for example for an alert. It goes on for up to 5 minutes. The app's log now says why such a page was closed or stopped, without its address.
 - **Settings › Network** lists the hostnames of this PC that can't be in the certificate for the secure connection, and says why.
 - Before you send a package to Themely, Sidegrid says if it has code in it that runs on the PC of everybody who installs it.
