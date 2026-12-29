@@ -945,6 +945,7 @@ fn a_widget_alone_is_asked_about_as_one_on_a_screen_is() {
     let widget = json!({
         "format": 1, "title": "Load", "icon": "cpu",
         "settings": [{ "type": "text", "id": "code", "title": "Code", "default": "#4711" }],
+        "presets": [{ "id": "cam-192-168-1-20", "title": "Cam 192.168.1.20", "settings": { "code": "a" } }],
         "layouts": { "emma-s-room": { "text": "Hush" } },
         "view": { "button": "Play", "tap": { "do": "media.play" } },
     });
@@ -961,7 +962,7 @@ fn a_widget_alone_is_asked_about_as_one_on_a_screen_is() {
         (vec![("touch media.play", false)], &json!(true))
     );
     let texts = says(&none, "texts", "say");
-    for text in ["#4711", "Hush", "emma-s-room"] {
+    for text in ["#4711", "Hush", "emma-s-room", "cam-192-168-1-20"] {
         assert!(texts.contains(&text), "{text} not in {texts:?}");
     }
     let (status, told) = maker.send(&none);

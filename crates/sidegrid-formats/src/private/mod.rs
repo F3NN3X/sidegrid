@@ -380,7 +380,15 @@ impl<'a> Cleaner<'a> {
         }
         let text = |key: &str| map.get(key).and_then(Value::as_str);
         let ours = widget.filter(|widget| !is_given(widget));
-        let beside = [text("title"), text("label"), ours].map(Option::unwrap_or_default);
+        // One that is taken out itself says nothing beside it any more.
+        let stays = |text: &&str| {
+            let is_kept = |name: &str| self.own.find(name, false, self.parts).is_none();
+            *text != self.itself.0
+                && !is_screen(text)
+                && self.own.plain(text).is_some_and(|name| is_kept(&name))
+        };
+        let beside =
+            [text("title"), text("label"), ours].map(|text| text.filter(stays).unwrap_or_default());
         for key in ["id", "name"] {
             if let Some(id) = text(key).filter(|_| way.at(key).0.is("Id")) {
                 self.names(id, &beside.join(" "));

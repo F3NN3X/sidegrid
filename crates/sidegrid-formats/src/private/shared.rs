@@ -101,14 +101,16 @@ fn decoded(text: &str) -> Option<String> {
 /// Whether the name of a part says more than what stands beside it. It is made from the title it had first, and keeps that.
 fn says_more(id: &str, beside: &str) -> bool {
     let words: Vec<&str> = id.split('-').filter(|word| !word.is_empty()).collect();
-    let is_count = |word: &str| word.len() < 3 && word.bytes().all(|b| b.is_ascii_digit());
-    let words = match words.split_last() {
-        Some((last, front)) if is_count(last) => front,
-        _ => &words[..],
+    // Sidegrid counts from 2. A longer number can be one that somebody typed.
+    let is_number = |word: &str| word.len() < 3 && word.bytes().all(|b| b.is_ascii_digit());
+    let (words, made) = match words.split_last() {
+        Some((last, front)) if matches!(last.as_bytes(), [b'2'..=b'9']) => (front, front),
+        Some((last, front)) if is_number(last) => (&words[..], front),
+        _ => (&words[..], &words[..]),
     };
     let beside = plain(beside);
     let is_told = |word: &&str| word.len() < 2 || beside.contains(&format!(" {word} "));
-    !matches!(words, [own] if MADE.contains(own)) && !words.iter().all(is_told)
+    !matches!(made, [own] if MADE.contains(own)) && !words.iter().all(is_told)
 }
 
 /// Whether this is a place in a network that not everybody is in. An address can be sent on to one.
@@ -303,6 +305,7 @@ fn a_name_is_told_when_it_says_more_than_the_title() {
         ("emma-s-room", "Small"),
         ("emma-s-room", ""),
         ("door-4711", "Door"),
+        ("door-47", "Door"),
         ("look-of-emma", "Look"),
     ] {
         assert!(says_more(id, beside), "{id}");
