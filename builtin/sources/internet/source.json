@@ -1,0 +1,107 @@
+{
+  "format": 1,
+  "title": "Connection health",
+  "about": "Whether the network, the router, the provider or the internet is in trouble. While it is shown, Sidegrid pings your router and Cloudflare (1.1.1.1 and 1.0.0.1).",
+  "keep": 12,
+  "values": {
+    "internet.state": {
+      "label": "Where the connection has trouble",
+      "short": "Connection",
+      "icon": "globe",
+      "type": "word",
+      "states": {
+        "waiting": "info",
+        "ok": "ok",
+        "link": "danger",
+        "unsure": "danger",
+        "router-gone": "danger",
+        "router-losing": "warning",
+        "router-slow": "warning",
+        "provider-gone": "danger",
+        "provider-losing": "warning",
+        "provider-slow": "warning",
+        "internet-gone": "danger",
+        "internet-losing": "warning",
+        "internet-slow": "warning",
+        "ipv6": "info",
+        "vpn-ok": "ok",
+        "vpn-gone": "danger",
+        "vpn-losing": "warning",
+        "vpn-slow": "warning"
+      },
+      "map": {
+        "waiting": "Checking the connection",
+        "ok": "The connection is good",
+        "link": "This PC has no network. Check the cable or Wi-Fi",
+        "unsure": "Nothing outside this PC answers. Check the router or modem first",
+        "router-gone": "The router doesn't answer. Check it, and the cable or Wi-Fi",
+        "router-losing": "Data gets lost on the way to the router. A cable helps",
+        "router-slow": "The router answers slowly. Your home network may be busy",
+        "provider-gone": "The router works, but the provider doesn't answer",
+        "provider-losing": "Data gets lost on the way to the provider",
+        "provider-slow": "The line to the provider is slow. It may be busy",
+        "internet-gone": "Your side works, but the internet doesn't answer",
+        "internet-losing": "Data gets lost on the way to the internet",
+        "internet-slow": "The internet answers slowly",
+        "ipv6": "This network has only IPv6, so it can't be checked here",
+        "vpn-ok": "The connection is good, through a VPN",
+        "vpn-gone": "Nothing answers through the VPN. Turn it off to check your own connection",
+        "vpn-losing": "Data gets lost on the way through the VPN",
+        "vpn-slow": "The internet answers slowly through the VPN"
+      }
+    },
+    "internet.ms": {
+      "label": "Response time of the internet",
+      "short": "Internet",
+      "icon": "globe",
+      "unit": "ms",
+      "min": 0,
+      "max": "auto",
+      "levels": { "warning": 150, "danger": 300 },
+      "history": true
+    },
+    "internet.lost": {
+      "label": "Data lost on the way to the internet",
+      "short": "Lost",
+      "icon": "globe",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "levels": { "warning": 5, "danger": 20 }
+    },
+    "internet.parts": {
+      "label": "Parts of the connection",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": { "type": "id" },
+        "name": { "type": "text" },
+        "state": {
+          "type": "word",
+          "states": {
+            "waiting": "info",
+            "ok": "ok",
+            "slow": "warning",
+            "losing": "warning",
+            "gone": "danger",
+            "off": "danger",
+            "silent": "off",
+            "vpn": "off"
+          },
+          "map": {
+            "waiting": "Checking",
+            "ok": "Good",
+            "slow": "Slow",
+            "losing": "Losing data",
+            "gone": "No answer",
+            "off": "Not connected",
+            "silent": "Not known",
+            "vpn": "Behind the VPN"
+          }
+        },
+        "ms": { "unit": "ms", "min": 0 },
+        "lost": { "unit": "%", "min": 0, "max": 100 }
+      }
+    }
+  }
+}

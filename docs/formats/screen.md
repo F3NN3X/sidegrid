@@ -180,6 +180,7 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/heart-rate` | Heart rate: Your heart rate from a Bluetooth strap or watch, as a number, a gauge and a graph. | 160 x 100 | `gauge`, `graph`, `minutes`, `stats` |
 | `sidegrid/held-back` | Game bottleneck: What limits game performance, including CPU, GPU, memory, temperature and power. | 180 x 80 | `temp`, `gpu`, `cpu`, `memory`, `lasts`, `strip` |
 | `sidegrid/history` | History: A graph of one value. | 420 x 160 | `minutes` |
+| `sidegrid/internet` | Connection health: Whether your network, the router, the provider or the internet is in trouble. | 200 x 90 | `view` |
 | `sidegrid/levels` | Wave Link levels: Live Wave Link channel meters. | 340 x 100 | `hide` |
 | `sidegrid/library` | Steam library: Your games, total playtime, recent activity and news. | 240 x 110 | `news`, `bars` |
 | `sidegrid/memory` | Memory: Memory usage, history and page file activity. | 170 x 110 | `view` |

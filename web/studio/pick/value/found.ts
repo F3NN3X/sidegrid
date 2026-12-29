@@ -25,7 +25,7 @@ export interface Found {
 
 /** Sidegrid's own sources in the order they are looked for. The connections of plugins come after them, and at last what has no meaning. */
 const ORDER =
-  "pc batteries heart media audio wavelink game steam clock calendar timer weather onair obs meld twitch youtube chat discord deck ping openrgb agents alerts services app".split(
+  "pc batteries heart media audio wavelink game steam clock calendar timer weather onair obs meld twitch youtube chat discord deck internet ping openrgb agents alerts services app".split(
     " ",
   );
 const LAST = "sensors";

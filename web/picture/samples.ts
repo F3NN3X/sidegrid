@@ -49,6 +49,7 @@ const OWN: Record<string, [usual: number, largest: number]> = {
   "net.use": [0.6, 100],
   "net.adapters.use": [0.6, 100],
   "net.cards.speed": [1e9, 1e10],
+  "internet.lost": [0.4, 100],
   "ping.lost": [1.2, 100],
   "drives.read-total": [2.6e13, 9.9e14],
   "drives.cycles": [812, 9999],
@@ -323,6 +324,7 @@ const TEXTS: Record<string, string[]> = {
 const FRIENDS = ["In game", "Online", "Away", "Offline", "Busy"];
 /** What a word is where the pictures have to show each of them. */
 const STANDS: Record<string, Partial<Record<Sample, string>>> = {
+  "internet.state": { usual: "ok", trouble: "provider-gone", largest: "router-gone" },
   "onair.auto.program": { usual: "obs", trouble: "obs", long: "obs", largest: "obs" },
   "onair.obs.program": { usual: "obs", trouble: "obs", long: "obs", largest: "obs" },
   "onair.meld.program": { usual: "meld", trouble: "meld", long: "meld", largest: "meld" },
@@ -484,6 +486,20 @@ const OFF: Record<string, readonly Sample[]> = {
 const CHANNELS = ["Game", "Music", "Browser", "Voice chat", "System"];
 /** Lists that only make sense as a whole. */
 const WHOLE: Record<string, (sample: Sample) => unknown[]> = {
+  "internet.parts": (sample) =>
+    ["This PC", "Router", "Provider", "Internet"].map((name, i) => {
+      const isGone = sample === "trouble" && i > 1;
+      const ms = sample === "largest" ? 999 : [0, 1.4, 6.8, 12.6][i];
+      const lost = sample === "largest" ? 100 : sample === "long" ? 6.7 : 0;
+      const isAsked = i > 0 && !isGone && sample !== "missing";
+      return {
+        id: `sidegrid-${i + 1}`,
+        name,
+        state: isGone ? "gone" : sample === "missing" && i > 0 ? "silent" : "ok",
+        ms: isAsked ? ms : null,
+        lost: isAsked ? lost : null,
+      };
+    }),
   games: gamesOf,
   "calendar.events": eventsOf,
   "calendar.days": daysOf,

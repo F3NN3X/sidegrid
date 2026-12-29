@@ -68,6 +68,7 @@ const ICONS: Readonly<Record<string, string>> = {
   deck: "keyboard",
   discord: "headset",
   infopanel: "cpu",
+  internet: "globe",
   media: "music",
   meld: "scene",
   notices: "bell",
