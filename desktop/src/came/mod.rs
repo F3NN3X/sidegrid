@@ -1,7 +1,7 @@
 //! The first start of the real Sidegrid: everything the preview has comes over, once (`sidegrid_server::came`), before anything of this
 //! app's own is there. After that Windows and the terminal start this one. The preview, its folder and all of InfoPanel Studio stay as they
 //! are.
-mod ask;
+pub mod ask;
 
 use crate::fault::{Fault, Kind};
 use crate::one::Only;

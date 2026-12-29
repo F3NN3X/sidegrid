@@ -27,6 +27,19 @@ Connect a calendar using a private iCal link from Google Calendar, Outlook or iC
 2. Copy its private address in iCal format. It ends in .ics most of the time.
 3. Whoever has this link can read the calendar, so treat it as a password.
 
+## Discord
+
+See who is in your call and who talks, and mute yourself. Discord wants each person to make a small "app" of their own for this. It's free, takes about five minutes, and you do it once. Only for Discord on this PC.
+
+1. Open discord.com/developers/applications and sign in. The page is made for programmers. You need only two places on it.
+2. Press New Application. Give it any name, such as My panel, and press Create. Make it for your own account, not for a team.
+3. Open OAuth2 on the left, and turn on Public Client.
+4. Under Redirects, add the address below, exactly as it is. Then save.
+5. Copy the Client ID from the same page to here. Never paste the Client Secret anywhere: Sidegrid doesn't need it.
+6. Start Discord on this PC, and press Sign in. Discord itself asks whether your app may do this. Press Authorize.
+
+The address: `http://127.0.0.1:3922/sign-in/back`
+
 ## Host to ping
 
 Measure response times for a router, server or website.

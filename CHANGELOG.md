@@ -1,5 +1,9 @@
 # What's new in Sidegrid
 
+## Next
+
+- The new widget **Call** shows who is in your Discord call and who talks, with buttons for mute, deafen and leave. Add Discord in Data sources: you make a small app of your own there first, which is free and takes about five minutes. Names are hidden while OBS or Meld Studio records or streams. If Sidegrid muted you, it asks before it quits, because Discord probably unmutes you then. See Help › Programs you can control.
+
 ## 2026.1229.2-beta.1, 29 December 2026
 
 - The lights of your PC can be controlled through [OpenRGB](https://openrgb.org): add it in Data sources. The new widget **PC lights** sets colors and brightness for one light or all of them, turns them off, loads your OpenRGB profiles, and gives the lights back as they were. Buttons can do it too.

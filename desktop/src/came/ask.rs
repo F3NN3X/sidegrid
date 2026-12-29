@@ -207,3 +207,17 @@ pub fn failed(why: &str, was_open: bool) -> Then {
         _ => Then::Close,
     }
 }
+
+/// Asks whether the app really is to close. Closed without an answer, it stays.
+pub fn quits(text: &str) -> bool {
+    let head = format!("Quit {}?", sidegrid_build::THIS.name);
+    let pressed = show(&Dialog {
+        head: &head,
+        text,
+        buttons: &["Cancel", "Quit anyway"],
+        icon: TD_WARNING_ICON,
+        flags: TDF_ALLOW_DIALOG_CANCELLATION,
+        hears: None,
+    });
+    pressed == Some(1)
+}

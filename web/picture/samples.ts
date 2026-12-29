@@ -76,6 +76,7 @@ const OWN: Record<string, [usual: number, largest: number]> = {
   "steam.online": [6, 999],
   "steam.playing": [3, 99],
   "steam.total": [48, 2000],
+  "discord.count": [4, 25],
   "steam.games": [212, 29_999],
   "steam.recent.sessions": [14, 180],
   // Hours, days and years of play.
@@ -286,6 +287,8 @@ const TEXTS: Record<string, string[]> = {
   ],
   "steam.news.game": ["Tin Rockets", "Harbour Lights", "Low Orbit"],
   "steam.news.date": ["Dec 18", "Dec 12", "Nov 30"],
+  "discord.channel": ["Harbour bar"],
+  "discord.server": ["Lantern club"],
   "calendar.next": ["Team lunch"],
   "calendar.month": ["September 2026"],
   "scenes.list.name": ["Start streaming", "Good night", "Film"],
@@ -460,6 +463,24 @@ const sendsOf = (sample: Sample) => {
     };
   });
 };
+const PEOPLE = ["Pebble", "Marlow", "tinyfox", "Juniper"];
+/** Who is in a call: one talks, one is the user, one is muted and one hears nothing. */
+const peopleOf = (sample: Sample) =>
+  Array.from({ length: sample === "largest" ? 25 : PEOPLE.length }, (_, i) => ({
+    id: `sidegrid-${i + 1}`,
+    name:
+      sample === "long" ? `${LONG} ${i + 1}` : `${PEOPLE[i % PEOPLE.length]}${i < PEOPLE.length ? "" : ` ${i + 1}`}`,
+    talks: i === 0,
+    me: i === 1,
+    muted: i % 4 > 1,
+    deafened: i % 4 === 3,
+  }));
+/** What is off on these pictures. Every other switch is on, on all of them. */
+const OFF: Record<string, readonly Sample[]> = {
+  "discord.hidden": ["usual", "long", "largest"],
+  "discord.muted": ["usual", "largest"],
+  "discord.deafened": ["usual", "long", "largest"],
+};
 const CHANNELS = ["Game", "Music", "Browser", "Voice chat", "System"];
 /** Lists that only make sense as a whole. */
 const WHOLE: Record<string, (sample: Sample) => unknown[]> = {
@@ -468,6 +489,7 @@ const WHOLE: Record<string, (sample: Sample) => unknown[]> = {
   "calendar.days": daysOf,
   "calendar.month.now.days": monthOf,
   "pc.sensors": sensorsOf,
+  "discord.people": peopleOf,
   "wavelink.sends": sendsOf,
 };
 
@@ -598,7 +620,7 @@ function sampled(name: string, value: Value, sample: Sample, known: Known, i = 0
       if (name === "day") return NOW - (34 - i) * 24 * 60 * MINUTE;
       return name === "resets" ? NOW + (i + 1) * 97 * MINUTE : NOW - (i + 1) * 47 * MINUTE;
     case "bool":
-      return true;
+      return !OFF[name]?.includes(sample);
     case "word":
       return STANDS[name]?.[sample] ?? wordOf(value, sample, i);
     case "id":

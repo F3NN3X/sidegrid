@@ -1,9 +1,11 @@
 //! A window closes when its page has saved what waits. The page says how far it is, and the clock is here: one that says nothing never
 //! keeps its window open.
+use crate::came::ask;
 use crate::displays::{self, Displays};
-use crate::rescue;
-use crate::windows;
+use crate::server::Keeper;
+use crate::{rescue, running, windows};
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, CloseRequestApi, Manager, WebviewWindow};
@@ -179,6 +181,25 @@ fn close_after(window: &WebviewWindow, limit: Duration, saves: bool) {
         let is_on = closing.now().clocks.get(window.label()).map(|c| c.number) == Some(number);
         if is_on {
             let _ = window.destroy();
+        }
+    });
+}
+
+/// The user wants the app to close. When something outside it changes with that, they are asked first: the installer and the end of Windows'
+/// session never come here.
+pub fn quit_asked(app: &AppHandle) {
+    static ASKS: AtomicBool = AtomicBool::new(false);
+    if ASKS.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let run = app.state::<Keeper>().run();
+        let say = run.and_then(|run| running::before_quit(&run));
+        let quits = say.is_none_or(|say| ask::quits(&say));
+        ASKS.store(false, Ordering::SeqCst);
+        if quits {
+            quit(&app);
         }
     });
 }

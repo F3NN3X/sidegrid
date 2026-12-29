@@ -45,15 +45,17 @@ export function useToDo(saved: WireConnection | undefined, begun: WireSignIn | u
   return saved?.signIn ? (begun ?? found) : undefined;
 }
 
-/** What the user has to do on the service's page. */
+/** What the user has to do on the service's page, or in its program. */
 export function ToDo({ toDo }: { toDo: WireSignIn }) {
   return (
     <Note kind="status">
       <p>{toDo.say}</p>
       {toDo.code && <strong data-copy>{toDo.code}</strong>}
-      <a href={toDo.page} target="_blank" rel="noreferrer">
-        Open the page
-      </a>
+      {toDo.page && (
+        <a href={toDo.page} target="_blank" rel="noreferrer">
+          Open the page
+        </a>
+      )}
     </Note>
   );
 }

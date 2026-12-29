@@ -3,6 +3,7 @@ import type { Card, Pinned, SettingOption, StateWord, Swipe, Widget } from "../.
 import { own } from "../own";
 import type { Known } from "./known";
 import { isMicrophone } from "./microphone";
+import { isPersonal, reaches } from "./personal";
 import type { Look } from "./readers";
 import type { Info } from "./reading";
 import { type Shown as Connected, FIELDS, joinedRows, together } from "./several";
@@ -175,6 +176,10 @@ interface All {
   /** What stands in front of a value of its own plugin or source. */
   source: string;
   card: string;
+  /** Whether what is written like this may be of the user's calls. */
+  isPersonalFor: (raw: string) => boolean;
+  /** It is on the screen of a package. */
+  isForeign: boolean;
   /** The connections it shows, when it can show several. */
   several?: Connected[];
   /** The rows of several lists in one, as long as each of them is the same. */
@@ -200,7 +205,7 @@ export class Names {
     widget: Widget,
     known: Known,
     my: Map<string, unknown>,
-    { stats, several }: { stats?: Stats; several?: Connected[] } = {},
+    { stats, several, sent }: { stats?: Stats; several?: Connected[]; sent?: { isForeign?: boolean } } = {},
   ): Names {
     const [set, autos, keys]: [All["set"], All["autos"], All["keys"]] = [new Map(), new Map(), new Map()];
     const given = card.settings as Record<string, unknown> | undefined;
@@ -226,8 +231,20 @@ export class Names {
     const from = widget.source ?? `pkg.${card.widget?.split("/")[0]}`;
     const source = card.connection ? `${from}.${card.connection}` : from;
     const all = { known, set, autos, keys, typed, options, times, my, stats, several, source, card: card.id };
-    return new Names({ ...all, found: new Map(), reals: new Map(), joined: new Map() });
+    const isPersonalFor = reaches(card.widget, widget, sent?.isForeign === true);
+    return new Names({
+      ...all,
+      isPersonalFor,
+      isForeign: sent?.isForeign === true,
+      found: new Map(),
+      reals: new Map(),
+      joined: new Map(),
+    });
   }
+
+  /** The same for what the screen says of the card, and not its widget. */
+  ofScreen = (): Names =>
+    this.#all.isForeign ? new Names({ ...this.#all, isPersonalFor: () => false }, this.#row, this.#up) : this;
 
   /** The same for one item of a list. */
   in = (row: Row): Names => new Names(this.#all, row, this);
@@ -290,7 +307,7 @@ export class Names {
     const parts = pieces(raw);
     if (parts.every((part) => typeof part === "string")) {
       const name = this.#real(raw);
-      return () => (isMicrophone(name) && !isMicrophone(raw) ? "" : name);
+      return () => this.#allowed(name, raw);
     }
     // {item} stands for a whole name, also when its lowest or highest is asked for: {item}@max.
     const [, after] = parts;
@@ -302,8 +319,14 @@ export class Names {
     };
     return (look) => {
       const name = this.#real(parts.map((part) => one(part, look)).join(""));
-      return isMicrophone(name) && !isMicrophone(raw) ? "" : name;
+      return this.#allowed(name, raw);
     };
+  }
+
+  /** The name, or nothing when it isn't for this card. */
+  #allowed(name: string, raw: string): string {
+    if (isMicrophone(name) && !isMicrophone(raw)) return "";
+    return isPersonal(name) && !this.#all.isPersonalFor(raw) ? "" : name;
   }
 
   #real(name: string): string {

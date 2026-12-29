@@ -207,6 +207,12 @@ You choose: Seconds.
 
 ## Music and sound
 
+### Call
+
+Who is in your Discord call and who talks, with mute, deafen and leave.
+
+You choose: People, Buttons.
+
 ### Channels in a mix
 
 How loud each Wave Link channel is in one mix. The other mixes stay as they are.

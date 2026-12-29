@@ -26,8 +26,10 @@ const TOLD: Told = {
 
 /** Reads values as a card does, for what is no card. */
 export function useOwnScope(id: string, { units, known, shared }: Reads): Scope {
+  const { isForeign } = shared.sent;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: it is read from what they share, which stays the same object.
   return useMemo(() => {
     const [card, my]: [Placed, Map<string, unknown>] = [{ id }, new Map()];
     return new Scope({ card, names: Names.of(card, NONE, known, my, shared), my, units }, shared, TOLD);
-  }, [id, units, known, shared]);
+  }, [id, units, known, shared, isForeign]);
 }

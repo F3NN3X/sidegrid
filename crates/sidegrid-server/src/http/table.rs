@@ -178,6 +178,7 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, "/api/status", Anyone, status::status),
         route(Method::POST, "/api/app", ThisPc, own::follow),
         route(Method::POST, "/api/stop", ThisPc, own::stop),
+        route(Method::GET, "/api/before-quit", ThisPc, own::before_quit),
         route(Method::GET, FILES, ThisPc, files::kind).and_editors(),
         route(Method::PUT, FILES, ThisPc, files::save_only).and_editors(),
         route(Method::GET, FILE, ThisPc, files::one).and_editors(),

@@ -31,7 +31,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
                 let app = app.clone();
                 std::thread::spawn(move || windows::open_settings(app, None));
             }
-            "quit" => closing::quit(app),
+            "quit" => closing::quit_asked(app),
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {

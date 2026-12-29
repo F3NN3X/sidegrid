@@ -5,6 +5,7 @@ import { own } from "../own";
 import type { Scope } from "../scope";
 import type { Went } from "../source";
 import { pieces } from "../values/names";
+import { isPersonal } from "../values/personal";
 import type { Deed } from "./key";
 import { rememberIn } from "./late";
 
@@ -93,7 +94,7 @@ export function ready(
   }
   if (value !== undefined && (!known || (kinds && own(kinds, "value"))))
     all.value = valued(value, kinds && own(kinds, "value"));
-  const card = OF_CARD.includes(name) ? scope.card.id : undefined;
+  const card = OF_CARD.includes(name) || isPersonal(name) ? scope.card.id : undefined;
   const hasAny = Object.keys(all).length > 0;
   return () =>
     scope.source.run({
