@@ -69,6 +69,21 @@ it("has the user's calls stand for nothing in the widget of a package", () => {
   }
 });
 
+it("has them stand for nothing in what the screen of a package says to a widget of Sidegrid", () => {
+  const known = new Known(new Map(), ["discord.channel"]);
+  const settings = [{ type: "value", id: "v", default: "discord.channel" }];
+  const widget = { settings, view: { text: "{discord.channel}" } } as unknown as Widget;
+  const look = { live: () => undefined, own: () => {}, state: () => undefined, isOld: () => false, now: () => 0 };
+  const card = { id: "a", widget: "sidegrid/a" };
+  for (const isForeign of [true, false]) {
+    const names = Names.of(card, widget, known, new Map(), { sent: { isForeign } });
+    const is = (names: Names) => ["discord.channel", "{set.v}"].map((raw) => names.whole(raw)(look));
+    const all = "discord.channel";
+    expect(is(names)).toEqual(isForeign ? [all, ""] : [all, all]);
+    expect(is(names.ofScreen())).toEqual(isForeign ? ["", ""] : [all, all]);
+  }
+});
+
 it("calls a value of one in a list by its row's name and the field", () => {
   const disks = { type: "list", key: "id", fields: { id: {}, name: {}, temp: {}, rms: { label: "Average" } } } as Info;
   const cores = { type: "list", key: "id", fields: { id: {}, load: {} } } as Info;

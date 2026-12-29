@@ -1,9 +1,7 @@
-import { useEffect, useState } from "react";
-import type { WireBeforeQuit } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
 import { Note } from "../../../ui/note.tsx";
-import { ask } from "../../server.ts";
+import { useBeforeQuit } from "./before-quit.ts";
 import { installUpdate, later, type Update } from "./state.ts";
 import styles from "./update.module.css";
 import { Written } from "./written.tsx";
@@ -14,27 +12,6 @@ function busyWith({ doing, percent }: Update): string {
   if (doing === "saving") return "Creating a backup…";
   if (doing === "leaving") return "Saving and closing Sidegrid…";
   return "One moment…";
-}
-
-/** What changes outside Sidegrid when it closes for this, such as a call that is unmuted then. It can become so while this is open. */
-function useBeforeQuit(): string | undefined {
-  const [say, setSay] = useState<string>();
-  useEffect(() => {
-    let isOpen = true;
-    const look = async () => {
-      const answer = await ask("/api/before-quit");
-      const said = answer.ok ? ((await answer.json()) as WireBeforeQuit).say : undefined;
-      if (isOpen) setSay(said);
-    };
-    const again = () => void look().catch(() => {});
-    again();
-    const every = setInterval(again, 3000);
-    return () => {
-      isOpen = false;
-      clearInterval(every);
-    };
-  }, []);
-  return say;
 }
 
 /** Asks before anything is installed: what is new, and what happens meanwhile. The app does the rest, and says how far it is. */

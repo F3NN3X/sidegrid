@@ -110,7 +110,7 @@ fn from_a_sign_in_over_the_pipe_to_a_new_token_and_nothing_of_it_is_written() {
     let cuts = Arc::new(AtomicUsize::new(0));
     open(&place, &accounts, &cuts);
     let more = [("SIDEGRID_DISCORD_PIPE", place.as_str())];
-    let studio = Studio::with("discord", accounts.at, "discord", &more);
+    let studio = Studio::with("discord", accounts.at, "discord,obs,meld", &more);
 
     let id = studio.add(&json!({ "for": "discord", "fields": { "client": CLIENT } }));
     studio.until(&id, "out");
@@ -150,6 +150,42 @@ fn from_a_sign_in_over_the_pipe_to_a_new_token_and_nothing_of_it_is_written() {
     assert_eq!(studio.ask("DELETE", &path, &Value::Null).0, 204);
     let asked = accounts.state().asked.join("\n");
     assert!(asked.contains("/api/oauth2/token/revoke") && asked.contains(CLIENT));
+}
+
+#[test]
+fn tokens_that_come_after_it_was_removed_are_taken_back_with_its_client() {
+    let accounts = accounts();
+    let place = format!("sidegrid-removed-{}", std::process::id());
+    open(&place, &accounts, &Arc::new(AtomicUsize::new(0)));
+    let more = [("SIDEGRID_DISCORD_PIPE", place.as_str())];
+    let studio = Studio::with("discord-gone", accounts.at, "discord,obs,meld", &more);
+    let wait = |what: &str, is_so: &dyn Fn(&[String]) -> bool| {
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while !is_so(&accounts.state().asked) {
+            assert!(
+                std::time::Instant::now() < until,
+                "{what}: {:?}",
+                accounts.state().asked
+            );
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+    };
+    accounts.state().slow = std::time::Duration::from_millis(1500);
+    let id = studio.add(&json!({ "for": "discord", "fields": { "client": CLIENT } }));
+    let path = format!("/api/connections/{id}");
+    let begun = studio.ask("POST", &format!("{path}/sign-in"), &Value::Null);
+    assert_eq!(begun.0, 200);
+    wait("it trades the code", &|asked| {
+        asked
+            .iter()
+            .any(|one| one.contains("grant_type=authorization_code"))
+    });
+    assert_eq!(studio.ask("DELETE", &path, &Value::Null).0, 204);
+    wait("it takes them back", &|asked| {
+        let revoked = |one: &&String| one.starts_with("/api/oauth2/token/revoke");
+        let mut all = asked.iter().filter(revoked);
+        all.any(|one| one.contains(CLIENT) && one.contains("dc-"))
+    });
 }
 
 /// A display with these on it, and the key it has.

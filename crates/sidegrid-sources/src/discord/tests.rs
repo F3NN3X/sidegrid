@@ -199,3 +199,61 @@ async fn a_sign_in_goes_first_and_a_wrong_client_stops_it() {
     };
     desk.until("it says why", is_told).await;
 }
+
+#[tokio::test]
+async fn names_are_hidden_at_once_also_while_discord_is_asked_something() {
+    let desk = Desk::open(world());
+    desk.says("count", 2.into()).await;
+    {
+        let mut world = desk.discord.world();
+        world.is_silent = Some("GET_CHANNEL");
+        world.go(Some("20"));
+    }
+    let is_asking = |desk: &Desk| {
+        let world = desk.discord.world();
+        let asked = world.asked.iter();
+        asked.filter(|one| one.trim() == "GET_CHANNEL").count() == 2
+    };
+    desk.until("it asks", is_asking).await;
+    assert!(!desk.names().is_empty(), "as it was");
+    desk.is_on.send_replace(true);
+    let hidden = desk.says("people", Value::Null);
+    assert!(timeout(Duration::from_secs(1), hidden).await.is_ok());
+    desk.says("channel", Value::Null).await;
+    desk.says("server", Value::Null).await;
+    desk.says("hidden", true.into()).await;
+}
+
+#[tokio::test]
+async fn a_mute_that_comes_late_is_asked_about_too() {
+    let desk = Desk::open(world());
+    desk.says("muted", false.into()).await;
+    desk.discord.world().is_silent = Some("SET_VOICE_SETTINGS");
+    let went = desk.ask("mute", json!({ "on": true })).await;
+    assert_eq!(went, Err(NOT_CONFIRMED.into()));
+    desk.says("muted", true.into()).await;
+    desk.until("it is ours", |desk| desk.holds.load(Ordering::SeqCst))
+        .await;
+}
+
+#[tokio::test]
+async fn too_much_that_waits_ends_the_line() {
+    let desk = Desk::open(world());
+    desk.says("count", 2.into()).await;
+    desk.discord.world().is_silent = Some("SET_VOICE_SETTINGS");
+    let floods = async {
+        let is_asking = |desk: &Desk| {
+            let world = desk.discord.world();
+            let mut asked = world.asked.iter();
+            asked.any(|one| one.trim() == "SET_VOICE_SETTINGS")
+        };
+        desk.until("it asks", is_asking).await;
+        let long = json!({ "x": "x".repeat(900 << 10) });
+        for _ in 0..6 {
+            let world = desk.discord.world();
+            world.say("VOICE_SETTINGS_UPDATE", None, long.clone());
+        }
+    };
+    let (went, ()) = tokio::join!(desk.ask("mute", json!({ "on": true })), floods);
+    assert_eq!(went, Err(Fail::Strange.say()));
+}

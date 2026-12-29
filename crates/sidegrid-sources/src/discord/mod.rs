@@ -6,10 +6,11 @@
 use crate::accounts::{NoToken, discord::CLIENT};
 use crate::connection::{Connection, Secret};
 use crate::host::{Context, Run, Source};
-use crate::reading::{Asked, NOT_RUNNING, State, Stop, Went};
+use crate::reading::{Asked, NOT_RUNNING, Reading, State, Stop, Went};
 use crate::ticker::every;
 use serde_json::{Value, json};
 use std::collections::HashMap;
+use std::convert::Infallible;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use tokio::sync::watch;
@@ -107,6 +108,15 @@ impl Source for Discord {
 struct Ours {
     muted: bool,
     deafened: bool,
+}
+
+impl Ours {
+    fn of(&mut self, field: &str) -> &mut bool {
+        match field {
+            "mute" => &mut self.muted,
+            _ => &mut self.deafened,
+        }
+    }
 }
 
 /// Who it is read as. Only another one needs another line: a new one would undo the mute.
@@ -263,6 +273,7 @@ impl Discord {
                     let ended = tokio::select! {
                         biased;
                         () = line.is_signing() => End::Signing,
+                        never = hide_at_once(ctx, self.is_on.clone()) => match never {},
                         end = session.run(first.take()) => end,
                     };
                     self.nothing(ctx);
@@ -319,6 +330,27 @@ fn stopped(ctx: &Context, id: &str, code: &str, say: &str) {
     ctx.connection(id, State::Stopped { code, say });
 }
 
+/// What anybody could be known by.
+const NAMES: [&str; 3] = ["discord.people", "discord.channel", "discord.server"];
+
+/// Whether the user has names hidden while something is recorded.
+fn hides(ctx: &Context) -> bool {
+    let saved = ctx.connections().into_iter().next();
+    saved.is_none_or(|c| c.fields.get("hide") != Some(&Value::Bool(false)))
+}
+
+/// Takes the names away in the moment a recording begins, also while Discord is asked something: an answer can take seconds.
+async fn hide_at_once(ctx: &Context, mut is_on: watch::Receiver<bool>) -> Infallible {
+    loop {
+        changed(&mut is_on).await;
+        if *is_on.borrow() && hides(ctx) {
+            let mut readings = vec![Reading::new("discord.hidden", true)];
+            readings.extend(NAMES.map(|name| Reading::new(name, Value::Null)));
+            ctx.publish(readings);
+        }
+    }
+}
+
 struct Session<'a> {
     ctx: &'a Context,
     link: Link,
@@ -334,6 +366,8 @@ struct Session<'a> {
     is_new: bool,
     /// Something was sent that Discord undoes when the line goes.
     is_held: bool,
+    /// What was asked for and not confirmed. Discord can still do it, and says so then.
+    pending: Vec<&'static str>,
     used: Instant,
     /// What the servers are called, by their ids.
     servers: HashMap<String, Option<String>>,
@@ -351,6 +385,7 @@ impl<'a> Session<'a> {
             },
             is_held: ours.muted || ours.deafened,
             ours,
+            pending: Vec::new(),
             is_on: of.is_on.clone(),
             holds: of.holds,
             hides: true,
@@ -403,8 +438,7 @@ impl<'a> Session<'a> {
 
     /// What the user has set, and whether anything uses this.
     fn look(&mut self) {
-        let saved = self.ctx.connections().into_iter().next();
-        let hides = saved.is_none_or(|c| c.fields.get("hide") != Some(&Value::Bool(false)));
+        let hides = hides(self.ctx);
         self.is_new |= hides != self.hides;
         self.hides = hides;
         if is_wanted(self.ctx) {
@@ -534,7 +568,14 @@ impl<'a> Session<'a> {
                 self.enter(data["channel_id"].as_str()).await?;
                 self.tell();
             }
-            "VOICE_SETTINGS_UPDATE" => self.call.sound(data),
+            "VOICE_SETTINGS_UPDATE" => {
+                for field in std::mem::take(&mut self.pending) {
+                    if data[field] == true {
+                        *self.ours.of(field) = true;
+                    }
+                }
+                self.call.sound(data);
+            }
             "VOICE_STATE_CREATE" | "VOICE_STATE_UPDATE" => self.call.put(data),
             "VOICE_STATE_DELETE" => self.call.take(data),
             "SPEAKING_START" => self.call.talks(data, true),
@@ -573,7 +614,7 @@ impl<'a> Session<'a> {
     /// Mutes or deafens, and only that. What is shown is what Discord says, and never what was pressed.
     async fn sound(
         &mut self,
-        field: &str,
+        field: &'static str,
         was: Option<bool>,
         on: Option<bool>,
     ) -> Result<Went, Fail> {
@@ -588,7 +629,10 @@ impl<'a> Session<'a> {
             .ask("SET_VOICE_SETTINGS", json!({ field: on }), None, CONFIRMS);
         let said = match set.await {
             Ok(said) => said,
-            Err(Fail::Slow) => return Ok(Err(NOT_CONFIRMED.into())),
+            Err(Fail::Slow) => {
+                self.wait_for(field, on && was != Some(true));
+                return Ok(Err(NOT_CONFIRMED.into()));
+            }
             Err(Fail::No(number)) => {
                 return Ok(Err(format!(
                     "Discord didn't allow this (error {number}). If another program, such as a Stream Deck plugin, controls Discord's sound, close it there first."
@@ -598,15 +642,22 @@ impl<'a> Session<'a> {
         };
         self.call.sound(&said);
         if said[field] != on {
+            self.wait_for(field, on && was != Some(true));
             return Ok(Err(NOT_CONFIRMED.into()));
         }
         // One who was muted already did that somewhere else.
         let is_ours = on && was != Some(true);
-        match field {
-            "mute" => self.ours.muted = is_ours || (on && self.ours.muted),
-            _ => self.ours.deafened = is_ours || (on && self.ours.deafened),
-        }
+        self.pending.retain(|one| *one != field);
+        let ours = self.ours.of(field);
+        *ours = is_ours || (on && *ours);
         Ok(Ok(()))
+    }
+
+    fn wait_for(&mut self, field: &'static str, is_ours: bool) {
+        self.pending.retain(|one| *one != field);
+        if is_ours {
+            self.pending.push(field);
+        }
     }
 
     async fn leave(&mut self) -> Result<Went, Fail> {

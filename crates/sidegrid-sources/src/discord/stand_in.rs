@@ -23,6 +23,8 @@ pub struct World {
     pub sound: (bool, bool),
     /// It takes a change of the sound, and doesn't do it.
     pub is_deaf_to_us: bool,
+    /// This command is never answered.
+    pub is_silent: Option<&'static str>,
     /// Somebody comes into the channel with this id right after the one who asks for it was told who is there.
     pub comes: Option<(String, String)>,
     /// Every command that came, with its event.
@@ -157,7 +159,11 @@ impl World {
             }
             FRAME => {
                 let (cmd, nonce) = (&said["cmd"], &said["nonce"]);
-                let answer = match self.answer(&said) {
+                let answer = self.answer(&said);
+                if self.is_silent.is_some_and(|silent| cmd == silent) {
+                    return;
+                }
+                let answer = match answer {
                     Ok(data) => json!({ "cmd": cmd, "nonce": nonce, "evt": null, "data": data }),
                     Err((code, why)) => {
                         let data = json!({ "code": code, "message": why });

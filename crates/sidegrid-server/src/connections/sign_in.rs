@@ -3,7 +3,7 @@
 use super::flow::{LASTS, LATE, REPLACED};
 use super::kinds::{self, SignIn};
 use super::one::listed;
-use super::tokens::{TOKENS, seal};
+use super::tokens::{TOKENS, client_of, seal};
 use super::{Not, Saved, lock};
 use crate::displays::keys;
 use serde_json::Value;
@@ -167,7 +167,8 @@ impl Saved {
             match discord::trade(&own, &ticket, &code).await {
                 Ok(tokens) => {
                     let gave = Gave::Tokens(tokens);
-                    let _ = self.finish(number, &id, &source, gave).await;
+                    let client = client_of(&own);
+                    let _ = self.finish(number, &id, &source, client, gave).await;
                 }
                 Err(why) => lock(&self.flow).fail(number, why),
             }
@@ -203,7 +204,7 @@ impl Saved {
                 twitch::Asked::Over(why) => return lock(&self.flow).fail(number, why),
                 twitch::Asked::Done(tokens) => {
                     let gave = Gave::Tokens(tokens);
-                    let _ = self.finish(number, id, source, gave).await;
+                    let _ = self.finish(number, id, source, "", gave).await;
                     return;
                 }
             }
@@ -227,11 +228,12 @@ impl Saved {
             None => Err(NOT_ASKED),
             Some((source, own)) => {
                 let gave = self.gave(&source, &own, &ticket, &answer);
-                gave.await.map(|gave| (source, gave))
+                let client = client_of(&own).to_string();
+                gave.await.map(|gave| (source, client, gave))
             }
         };
         match gave {
-            Ok((source, gave)) => self.finish(number, &id, &source, gave).await,
+            Ok((source, client, gave)) => self.finish(number, &id, &source, &client, gave).await,
             Err(why) => {
                 lock(&self.flow).fail(number, why);
                 Err(why.into())
@@ -258,12 +260,13 @@ impl Saved {
         google::trade(own, ticket, code).await.map(Gave::Tokens)
     }
 
-    /// Saves what a sign-in gave.
+    /// Saves what a sign-in gave. `client`: the user's own app it was for, if it was one.
     async fn finish(
         self: &Arc<Self>,
         number: u64,
         id: &str,
         source: &str,
+        client: &str,
         gave: Gave,
     ) -> Result<(), String> {
         let tokens = match &gave {
@@ -278,7 +281,7 @@ impl Saved {
         let why = match done {
             Ok(Ok(old)) => {
                 if let Some(old) = old {
-                    self.revoke(source, &self.client(id), old);
+                    self.revoke(source, client, old);
                 }
                 return Ok(());
             }
@@ -287,7 +290,7 @@ impl Saved {
         };
         // Nobody has them now.
         if let Some(tokens) = tokens {
-            self.revoke(source, &self.client(id), tokens);
+            self.revoke(source, client, tokens);
         }
         lock(&self.flow).fail(number, why);
         Err(why.into())

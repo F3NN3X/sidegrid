@@ -10898,7 +10898,7 @@ export interface WireDo {
     [k: string]: string | number | boolean;
   };
   /**
-   * The card it comes from, by its id on the screen. For games.start and scenes.run: that card has to be one that may send it.
+   * The card it comes from, by its id on the screen. games.start, scenes.run, scenes.stop and what begins with discord. are refused to a display without it, and the card has to be one that sends that itself. A key of a rail is a card too.
    */
   card?: string;
   /**

@@ -7,6 +7,7 @@ import { useSame, useSames } from "./same";
 import type { Drawn } from "./source";
 import { Known } from "./values/known";
 import type { Placed } from "./values/names";
+import { isOurs } from "./values/personal";
 import type { Info } from "./values/reading";
 
 /** What a card is made from. Not where it lies, and not its colours: one that is only moved or painted is not built again. How it
@@ -29,7 +30,7 @@ export function useKnown({ own, known }: Pick<Drawn, "own" | "known">): Known {
 export function useParts({ own, units }: Drawn, items: Item[]) {
   return {
     units: useSame(units),
-    sent: useSame({ commands: own.commands, connections: own.connections }),
+    sent: useSame({ commands: own.commands, connections: own.connections, isForeign: !isOurs(own.name) }),
     widgets: useSames(() => Object.entries(own.widgets as Record<string, Widget>), own),
     cards: useSames(() => items.map(({ card }) => [card.id, placed(card)]), items),
     boxes: useSames(() => items.map(({ card, box }) => [card.id, box]), items),

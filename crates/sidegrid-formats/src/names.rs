@@ -220,6 +220,7 @@ impl Catalog {
 
 /// Where a name is looked up. Names with a scope in front each have their own place: `this.` is the values of the
 /// widget's source, and `set.`, `my.`, `item.`, `up.` and `n` belong to the widget itself (see `widget`).
+#[derive(Clone, Copy)]
 pub struct Scope<'a> {
     catalog: &'a Catalog,
     source: Option<&'a str>,
@@ -250,7 +251,7 @@ impl<'a> Scope<'a> {
         }
     }
 
-    /// The same, for the widgets of a package.
+    /// The same, for the widgets and the screens of a package.
     pub fn of_package(self) -> Self {
         Self {
             is_foreign: true,

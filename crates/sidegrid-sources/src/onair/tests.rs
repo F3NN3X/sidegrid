@@ -161,6 +161,7 @@ async fn one_that_crashed_is_not_on_air_any_more() {
 fn a_recording_is_on_until_its_program_says_it_is_over() {
     let air = Air::default();
     let is_on = air.watch();
+    air.forget(Which::Meld);
     let says = |recording: Option<bool>| {
         let values = [
             Reading::new("obs.streaming", recording.map(|_| false)),
@@ -179,4 +180,47 @@ fn a_recording_is_on_until_its_program_says_it_is_over() {
     says(Some(true));
     air.forget(Which::Obs);
     assert!(!*is_on.borrow());
+}
+
+#[test]
+fn as_long_as_a_program_has_not_answered_it_can_be_recording() {
+    let air = Air::default();
+    let is_on = air.watch();
+    let is_on = || *is_on.borrow();
+    assert!(is_on(), "nobody has looked yet");
+    let nothing =
+        ["streaming", "recording"].map(|what| Reading::new(format!("obs.{what}"), Value::Null));
+    air.forget(Which::Meld);
+    assert!(is_on(), "OBS hasn't been looked for");
+    air.expect(Which::Obs);
+    air.tell(Which::Obs, &nothing);
+    assert!(is_on(), "it is saved, and says nothing");
+    air.not_running(Which::Obs);
+    assert!(!is_on());
+    // One that recorded when it was last heard isn't over because it can't be found.
+    air.tell(Which::Obs, &[Reading::new("obs.recording", true)]);
+    air.tell(Which::Obs, &nothing);
+    air.not_running(Which::Obs);
+    assert!(is_on());
+}
+
+#[tokio::test]
+async fn one_that_answers_nothing_can_be_on_and_one_that_is_not_there_is_not() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let (air, recorder) = (Arc::new(Air::default()), Arc::new(Recorder::new()));
+    air.forget(Which::Obs);
+    let address = format!("http://{}", listener.local_addr().unwrap());
+    let connection = crate::Connection::new("one", "Meld Studio").with_address(&address);
+    recorder.set_connections("meld", vec![connection]);
+    let mut is_on = air.watch();
+    let running = start(Arc::new(Crashing(Arc::clone(&air))), recorder.clone());
+    // It takes the line and says nothing, until it is gone.
+    drop(listener.accept().await.unwrap());
+    tokio::time::sleep(link::RETRY / 2).await;
+    assert!(*is_on.borrow());
+    drop(listener);
+    let is_off = is_on.wait_for(|is_on| !is_on);
+    let limit = std::time::Duration::from_secs(8);
+    assert!(tokio::time::timeout(limit, is_off).await.is_ok());
+    running.stop().await;
 }

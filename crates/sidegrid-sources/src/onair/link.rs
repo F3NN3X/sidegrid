@@ -9,6 +9,7 @@ use crate::ticker::every;
 use futures_util::{SinkExt, StreamExt, future::select_ok};
 use serde_json::Value;
 use std::future::Future;
+use std::io::ErrorKind;
 use std::marker::PhantomData;
 use std::net::SocketAddr;
 use std::time::Duration;
@@ -40,6 +41,8 @@ pub(crate) enum Fail {
     Stays(&'static str),
     /// It is on this PC, and nobody listens where it would.
     NotRunning,
+    /// The same on another PC.
+    Refused,
     /// It can't be reached, or the connection was lost on the way.
     Lost,
 }
@@ -108,8 +111,17 @@ impl<P: Program> Drop for Leaves<'_, P> {
 /// Reads the first connection there is, and begins again when it is another one.
 pub(crate) async fn keep<P: Program>(ctx: &Context, air: &Air) -> Result<(), Stop> {
     let _leaves = Leaves::<P>(air, PhantomData);
+    let mut last = None;
     loop {
         let saved = ctx.connections().into_iter().next();
+        // Not each time it is tried again: a program that isn't running would seem to be on for that moment.
+        if last.as_ref() != Some(&saved) {
+            match saved {
+                Some(_) => air.expect(P::WHICH),
+                None => air.forget(P::WHICH),
+            }
+            last = Some(saved.clone());
+        }
         let changed = async {
             loop {
                 ctx.changed().await;
@@ -136,7 +148,9 @@ pub(crate) async fn attempt<P: Program>(connection: &Connection) -> Result<(), S
             Ok(())
         }
         Ok(Err(Fail::Stays(why))) => Err(why.into()),
-        Ok(Err(Fail::NotRunning | Fail::Lost)) | Err(_) => Err(P::WHICH.away().into()),
+        Ok(Err(Fail::NotRunning | Fail::Refused | Fail::Lost)) | Err(_) => {
+            Err(P::WHICH.away().into())
+        }
     }
 }
 
@@ -159,9 +173,6 @@ async fn run<P: Program>(ctx: &Context, air: &Air, saved: Option<&Connection>) {
         ctx.state(State::Ok { note: None });
     };
     nothing();
-    if saved.is_none() {
-        air.forget(P::WHICH);
-    }
     let mut beat = every(Duration::from_secs(5));
     // Drain commands even during the handshake. A delayed toggle could go on air.
     let ready = async {
@@ -216,7 +227,14 @@ async fn run<P: Program>(ctx: &Context, air: &Air, saved: Option<&Connection>) {
             ctx.state(stopped(reason));
             tell(stopped(reason));
         }
-        Err(Fail::NotRunning) => tell(not_running()),
+        Err(Fail::NotRunning) => {
+            air.not_running(P::WHICH);
+            tell(not_running());
+        }
+        Err(Fail::Refused) => {
+            air.not_running(P::WHICH);
+            tell(stopped(P::WHICH.away()));
+        }
         Err(Fail::Lost) => tell(stopped(P::WHICH.away())),
     }
     let wait = async {
@@ -290,7 +308,10 @@ async fn open(which: Which, config: &Connection) -> Result<Socket, Fail> {
         tcp
     } else {
         let tcp = TcpStream::connect(&addresses[..]).await;
-        tcp.map_err(|_| Fail::Lost)?
+        tcp.map_err(|why| match why.kind() {
+            ErrorKind::ConnectionRefused => Fail::Refused,
+            _ => Fail::Lost,
+        })?
     };
     let limits = WebSocketConfig::default()
         .max_message_size(Some(LARGEST))

@@ -21,6 +21,8 @@ const PIPES: usize = 10;
 pub const ANSWER: Duration = Duration::from_secs(10);
 /// So many events can wait while something is asked. More come from nothing that is Discord.
 const WAITING: usize = 2000;
+/// And so many bytes of them.
+const WAITING_BYTES: usize = 4 << 20;
 /// Windows' word for a pipe whose every end is taken.
 const PIPE_BUSY: i32 = 231;
 /// SECURITY_IDENTIFICATION: whoever made the pipe can see who we are, and not act as us.
@@ -149,7 +151,8 @@ pub struct Link {
     /// What wasn't written yet. It is written on when whoever began it has gone.
     owed: Vec<u8>,
     number: u64,
-    events: VecDeque<Event>,
+    /// What waits, each with how many bytes it came in.
+    events: VecDeque<(usize, Event)>,
 }
 
 fn open(name: &str) -> Result<NamedPipeClient, Fail> {
@@ -230,7 +233,7 @@ impl Link {
     }
 
     /// The next thing it says. When whoever waits for it goes, nothing is lost.
-    async fn next(&mut self) -> Result<Value, Fail> {
+    async fn next(&mut self) -> Result<(usize, Value), Fail> {
         loop {
             self.write().await?;
             let Some((what, body)) = wire::take(&mut self.came).map_err(|_| Fail::Strange)? else {
@@ -241,7 +244,10 @@ impl Link {
                 }
             };
             match what {
-                FRAME => return serde_json::from_slice(&body).map_err(|_| Fail::Strange),
+                FRAME => {
+                    let said = serde_json::from_slice(&body).map_err(|_| Fail::Strange)?;
+                    return Ok((body.len(), said));
+                }
                 PING => self.owed.extend(wire::frame(PONG, &body)),
                 PONG => {}
                 CLOSE => {
@@ -261,10 +267,10 @@ impl Link {
     /// The next event. An answer that nobody waits for any more is none.
     pub async fn hear(&mut self) -> Result<Event, Fail> {
         loop {
-            if let Some(event) = self.events.pop_front() {
+            if let Some((_, event)) = self.events.pop_front() {
                 return Ok(event);
             }
-            let mut said = self.next().await?;
+            let (_, mut said) = self.next().await?;
             if said["cmd"] == "DISPATCH" {
                 return Ok(event(&mut said));
             }
@@ -273,7 +279,7 @@ impl Link {
 
     /// Forgets the events that wait and are like this.
     pub fn forget(&mut self, is_old: impl Fn(&str) -> bool) {
-        self.events.retain(|event| !is_old(&event.name));
+        self.events.retain(|(_, event)| !is_old(&event.name));
     }
 
     /// Asks one thing, and gives the answer to it. What else comes meanwhile waits.
@@ -293,12 +299,13 @@ impl Link {
         self.owed.extend(wire::said(FRAME, &asked));
         let answer = async {
             loop {
-                let mut said = self.next().await?;
+                let (size, mut said) = self.next().await?;
                 if said["cmd"] == "DISPATCH" {
-                    if self.events.len() == WAITING {
+                    let bytes: usize = self.events.iter().map(|(size, _)| size).sum();
+                    if self.events.len() == WAITING || bytes + size > WAITING_BYTES {
                         return Err(Fail::Strange);
                     }
-                    self.events.push_back(event(&mut said));
+                    self.events.push_back((size, event(&mut said)));
                 } else if said["nonce"] == nonce.as_str() {
                     return match said["evt"] == "ERROR" {
                         true => Err(refused(what, &said["data"])),

@@ -17,6 +17,7 @@ import { Field, Text } from "../../../ui/field.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { Switch, Tick } from "../../../ui/switch.tsx";
 import { isTyped, leave, useUnsaved } from "../../frame/unsaved.tsx";
+import { useBeforeQuit } from "../../frame/update/before-quit.ts";
 import { ask, send, whyNot } from "../../server.ts";
 import { Copied } from "./copied.tsx";
 import styles from "./form.module.css";
@@ -26,6 +27,9 @@ import { type Begun, signIn, ToDo, useToDo } from "./sign-in.tsx";
 /** What sealing does, and what it doesn't. */
 const KEPT = "Encrypted for your Windows account. Other apps running as you may still read it.";
 const GONE = "Server not responding. Check that Sidegrid is running.";
+/** What a new line to Discord does, as a new sign-in, another Client ID and no connection at all bring one. */
+const UNMUTES =
+  "You are in a Discord call, and Sidegrid muted you. If you sign in again, change the Client ID, or turn off or remove this, Discord will probably unmute you. Mute yourself in Discord first.";
 /** What is typed in it, among what isn't saved. */
 export const FORM = "connection";
 
@@ -280,6 +284,7 @@ export function ConnectionForm(props: {
   const isLink = kind.address === "link";
   /** Without signing in there is nothing to save or to try. */
   const hasTokens = kind.signIn !== undefined && kind.signIn !== "account";
+  const isMuted = useBeforeQuit(saved !== undefined && kind.signIn === "program") !== undefined;
   /** Somebody signed in before. */
   const wasIn = hasTokens && saved?.secrets.includes("access");
 
@@ -398,6 +403,7 @@ export function ConnectionForm(props: {
         </Group>
         <Group>
           {toDo && <ToDo toDo={toDo} />}
+          {isMuted && <Note kind="alert">{UNMUTES}</Note>}
           {props.note && <Note>{props.note}</Note>}
           {doing === "trying" && <Note kind="status">Testing…</Note>}
           {said && <Note kind="alert">{said}</Note>}

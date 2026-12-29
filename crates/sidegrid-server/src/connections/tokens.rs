@@ -82,6 +82,13 @@ impl Drop for Busy {
     }
 }
 
+/// The user's own app that a connection is signed in with, if it has one. Taken from who asked for the tokens: it can be removed by the time
+/// they come, or have another one.
+pub(super) fn client_of(own: &Connection) -> &str {
+    let client = own.fields.get(CLIENT).and_then(Value::as_str);
+    client.unwrap_or_default()
+}
+
 fn wait_after(times: u32) -> Duration {
     let [first, longest] = AGAIN;
     first.saturating_mul(1 << times.min(8)).min(longest)
@@ -312,7 +319,7 @@ impl Saved {
             Some(new) if kept => Ok(new.access),
             // Somebody signed in again or took it away in the meantime.
             Some(new) => {
-                self.revoke(source, &self.client(id), new);
+                self.revoke(source, client_of(&own), new);
                 Err(NoToken::SignedOut)
             }
             None => Err(NoToken::SignedOut),
@@ -356,17 +363,6 @@ impl Saved {
         if written {
             self.signed.written();
         }
-    }
-
-    /// The user's own app that a connection is signed in with, if it has one.
-    pub(super) fn client(&self, id: &str) -> String {
-        let known = Arc::clone(&lock(&self.known));
-        let own = known
-            .iter()
-            .find(|c| c.id == id)
-            .and_then(|c| c.own.as_ref());
-        let client = own.and_then(|own| own.fields.get(CLIENT)?.as_str());
-        client.unwrap_or_default().to_string()
     }
 
     /// Tells the service that a sign-in is over. It goes on when nobody waits for what comes back. None: there is nothing to tell.

@@ -362,12 +362,12 @@ impl Saved {
     }
 }
 
-/// Puts what was typed in a connection. A link that wasn't stays.
 /// The user's own app that a saved connection is signed in with.
 fn client_of(own: &Value) -> &str {
     own["fields"][CLIENT].as_str().unwrap_or_default()
 }
 
+/// Puts what was typed in a connection. A link that wasn't stays.
 fn fill(connection: &mut Value, good: &Good, secrets: &[String]) {
     if let Some(address) = &good.address {
         connection["address"] = address.as_str().into();
