@@ -43,7 +43,7 @@ Sidegrid leaves the wallpaper alone, and the scene says why, when the old one co
 
 - a slideshow, Windows Spotlight or a plain color is on
 - Wallpaper Engine or Lively Wallpaper is running. Sidegrid doesn't recognize other wallpaper apps
-- the file of your wallpaper is gone, or your organization has set it.
+- the file of the wallpaper on one of your monitors is gone, or your organization has set it.
 
 With several desktops in Task View, the picture changes on the one you see.
 
