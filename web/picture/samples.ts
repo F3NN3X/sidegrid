@@ -48,6 +48,15 @@ const OWN: Record<string, [usual: number, largest: number]> = {
   "net.use": [0.6, 100],
   "net.adapters.use": [0.6, 100],
   "net.cards.speed": [1e9, 1e10],
+  "energy.today": [1240, 48_000],
+  "energy.yesterday": [3180, 48_000],
+  "energy.month": [68_400, 1.4e6],
+  "energy.today.cost": [0.37, 9999],
+  "energy.yesterday.cost": [0.95, 9999],
+  "energy.month.cost": [20.52, 99_999],
+  "energy.today.time": [21_600, 86_400],
+  "energy.yesterday.time": [43_200, 86_400],
+  "energy.month.time": [1.05e6, 2.67e6],
   "ping.lost": [1.2, 100],
   "drives.read-total": [2.6e13, 9.9e14],
   "drives.cycles": [812, 9999],
@@ -202,6 +211,7 @@ const WHOLE_SPREAD = [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 25, 35,
 const LONG = "Example with a name that is longer than most of them ever are";
 /** The long ones that people really have. */
 const LONGEST: Record<string, string[]> = {
+  "energy.currency": ["złoty"],
   "cpu.name": ["AMD Ryzen 9 9950X3D 16-Core Processor"],
   "gpu.name": ["NVIDIA GeForce RTX 4070 Ti SUPER"],
   "cpus.name": ["Intel(R) Core(TM) Ultra 9 285K Processor"],
@@ -259,6 +269,7 @@ const LONGEST: Record<string, string[]> = {
 
 /** Texts that are nothing like others, by the whole name of their value. */
 const TEXTS: Record<string, string[]> = {
+  "energy.currency": ["€"],
   "weather.place": ["Lakeside"],
   "weather.text": ["Clear"],
   "weather.zone": [HERE],

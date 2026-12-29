@@ -56,6 +56,7 @@ const parts = doing(
       { id: "wire", name: "Ethernet" },
       { id: "air", name: "Wi-Fi 7" },
     ],
+    "pc.sensors": [{ id: "psu", name: "Power supply", kind: "power", power: 312 }],
   },
 );
 /** What was kept of the last minute. */
@@ -331,6 +332,19 @@ export const states = [
     act: async (p) => {
       await text("Automatic device selection")(p).click();
       await p.getByLabel("Graphics card").waitFor();
+    },
+  },
+  {
+    name: "energy",
+    answers: {
+      "/api/live": { events: parts },
+      "/api/sensor-programs": { programs: [main] },
+      "/api/files/settings": { format: 1, energy: { price: 0.32, currency: "€", sensor: "psu" } },
+    },
+    until: text("Energy price"),
+    act: async (p) => {
+      await text("Energy price")(p).click();
+      await p.getByLabel("Price per kWh").waitFor();
     },
   },
   {

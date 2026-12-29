@@ -9,7 +9,8 @@ use super::reader::{Body, Found, note, parse};
 use super::rust_panel::Api;
 use super::{ANSWER_WITHIN, EXTRA, FAILURES, infopanel, pictures, units, wire};
 use crate::host::{Context, Run, Source};
-use crate::reading::{Described, Kind, State, Stop};
+use crate::reading::{Described, Kind, Reading, State, Stop};
+use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -34,17 +35,55 @@ pub(super) struct Main {
     at: Instant,
 }
 
+fn lock<T>(of: &Mutex<T>) -> MutexGuard<'_, T> {
+    of.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// The power that was said last.
+#[derive(Clone)]
+pub struct Watts {
+    pub at: Instant,
+    /// Of the processors and graphics cards together.
+    pub parts: Option<f64>,
+    /// Every sensor of power, by its id in `pc.sensors`.
+    all: Vec<(String, f64)>,
+}
+
+impl Watts {
+    pub fn of(&self, id: &str) -> Option<f64> {
+        self.all.iter().find(|(one, _)| one == id).map(|(_, w)| *w)
+    }
+}
+
 /// What the three sources know of each other.
 #[derive(Default)]
 pub struct Share {
     main: Mutex<Option<Main>>,
     /// The connection to InfoPanel 2 is read beside the main one, which then says nothing of it.
     has_infopanel: AtomicBool,
+    watts: Mutex<Option<Watts>>,
 }
 
 impl Share {
+    /// None while no sensor program is read.
+    pub fn watts(&self) -> Option<Watts> {
+        lock(&self.watts).clone()
+    }
+
+    /// Takes the power out of what is published.
+    pub(crate) fn measured(&self, readings: &[Reading], at: Instant) {
+        let of = |name: &str| readings.iter().find(|r| r.name == name).map(|r| &r.value);
+        let rows = of("pc.sensors").and_then(Value::as_array);
+        let one = |row: &Value| Some((row["id"].as_str()?.to_string(), row["power"].as_f64()?));
+        *lock(&self.watts) = Some(Watts {
+            at,
+            parts: of("power.total").and_then(Value::as_f64),
+            all: rows.into_iter().flatten().filter_map(one).collect(),
+        });
+    }
+
     fn main(&self) -> MutexGuard<'_, Option<Main>> {
-        self.main.lock().unwrap_or_else(PoisonError::into_inner)
+        lock(&self.main)
     }
 
     /// The main one said this.
@@ -62,11 +101,15 @@ impl Share {
         if let Some(main) = self.main().as_mut() {
             main.at = Instant::now();
         }
+        if let Some(watts) = lock(&self.watts).as_mut() {
+            watts.at = Instant::now();
+        }
     }
 
     /// No program is the main one now.
     pub(super) fn none(&self) {
         *self.main() = None;
+        *lock(&self.watts) = None;
     }
 
     /// What the main one has heard of this place, when that is no older than this.

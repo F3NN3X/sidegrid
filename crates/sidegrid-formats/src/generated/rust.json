@@ -9465,6 +9465,32 @@
           },
           "additionalProperties": false
         },
+        "energy": {
+          "type": "object",
+          "title": "EnergySettings",
+          "description": "What the energy costs, and by which reading it is counted.",
+          "properties": {
+            "price": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100000,
+              "description": "The price of one kWh, in the currency below. Left out: no cost is shown."
+            },
+            "currency": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 6,
+              "description": "What stands before a cost, such as € or kr. Left out: nothing."
+            },
+            "sensor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "The sensor that measures the whole PC, by its id in pc.sensors. Left out: processor and graphics card are counted."
+            }
+          },
+          "additionalProperties": false
+        },
         "calendar": {
           "type": "object",
           "title": "CalendarSettings",

@@ -311,6 +311,25 @@ Virtual Stream Deck keys you can use on a Sidegrid screen.
 | `deck.press` | Press a key | deck (text), key (text) |
 | `deck.page` | Show another page of a deck | deck (text), to (text) |
 
+### Energy used
+
+Energy and cost today, yesterday and this month, counted from the power readings.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `energy.today` | Energy used today | number, Wh |
+| `energy.today.cost` | Energy cost today | number |
+| `energy.today.time` | Time measured today | number, s |
+| `energy.yesterday` | Energy used yesterday | number, Wh |
+| `energy.yesterday.cost` | Energy cost yesterday | number |
+| `energy.yesterday.time` | Time measured yesterday | number, s |
+| `energy.month` | Energy used this month | number, Wh |
+| `energy.month.cost` | Energy cost this month | number |
+| `energy.month.time` | Time measured this month | number, s |
+| `energy.of` | What the energy is measured by | word: parts, whole, both |
+| `energy.month.of` | What the energy this month is measured by | word: parts, whole, both |
+| `energy.currency` | Currency of the energy cost | text |
+
 ### Game
 
 Current frame rate, frame times and performance limits.

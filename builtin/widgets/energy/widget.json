@@ -1,0 +1,143 @@
+{
+  "format": 1,
+  "title": "Energy used",
+  "about": "Energy your PC used today, yesterday and this month, with its cost.",
+  "icon": "bolt",
+  "size": { "min": { "width": 180, "height": 100 }, "usual": { "width": 340, "height": 260 } },
+  "needs": "energy.month",
+  "idle": "Nothing measured yet",
+  "hint": "Needs a power reading from Rust Panel or InfoPanel 2",
+  "pick": [{ "below": { "width": 240 }, "use": "small" }, { "below": { "height": 200 }, "use": "small" }],
+  "view": {
+    "col": [
+      { "heading": "Energy used", "icon": "bolt", "id": "heading", "optional": "Heading", "drop": 3 },
+      {
+        "col": [
+          {
+            "row": [
+              {
+                "col": [
+                  { "text": "Today" },
+                  {
+                    "text": "Measured for {energy.today.time}",
+                    "style": "label",
+                    "id": "time-today",
+                    "optional": "Time measured, today",
+                    "drop": 2,
+                    "if": "energy.today.time"
+                  }
+                ],
+                "grow": 1
+              },
+              {
+                "col": [
+                  { "text": "{energy.today}" },
+                  { "text": "{energy.currency} {energy.today.cost}", "style": "label", "if": "energy.today.cost" }
+                ],
+                "align": "end"
+              }
+            ],
+            "gap": 10,
+            "align": "center"
+          },
+          {
+            "row": [
+              {
+                "col": [
+                  { "text": "Yesterday" },
+                  {
+                    "text": "Measured for {energy.yesterday.time}",
+                    "style": "label",
+                    "id": "time-yesterday",
+                    "optional": "Time measured, yesterday",
+                    "drop": 2,
+                    "if": "energy.yesterday.time"
+                  }
+                ],
+                "grow": 1
+              },
+              {
+                "col": [
+                  { "text": "{energy.yesterday}" },
+                  {
+                    "text": "{energy.currency} {energy.yesterday.cost}",
+                    "style": "label",
+                    "if": "energy.yesterday.cost"
+                  }
+                ],
+                "align": "end"
+              }
+            ],
+            "gap": 10,
+            "align": "center"
+          },
+          {
+            "row": [
+              {
+                "col": [
+                  { "text": "This month" },
+                  {
+                    "text": "Measured for {energy.month.time}",
+                    "style": "label",
+                    "id": "time-month",
+                    "optional": "Time measured, this month",
+                    "drop": 2,
+                    "if": "energy.month.time"
+                  }
+                ],
+                "grow": 1
+              },
+              {
+                "col": [
+                  { "text": "{energy.month}" },
+                  { "text": "{energy.currency} {energy.month.cost}", "style": "label", "if": "energy.month.cost" }
+                ],
+                "align": "end"
+              }
+            ],
+            "gap": 10,
+            "align": "center"
+          }
+        ],
+        "gap": 8,
+        "grow": 1
+      },
+      {
+        "text": "{energy.month.of}",
+        "style": "label",
+        "lines": 2,
+        "id": "of",
+        "optional": "What is measured",
+        "drop": 1,
+        "if": "energy.month.of"
+      }
+    ]
+  },
+  "layouts": {
+    "small": {
+      "col": [
+        {
+          "text": "Today, only processor and graphics",
+          "style": "label",
+          "lines": 2,
+          "if": { "value": "energy.of", "is": "parts" }
+        },
+        { "text": "Today, whole PC", "style": "label", "lines": 2, "if": { "value": "energy.of", "is": "whole" } },
+        {
+          "text": "Today, partly the whole PC",
+          "style": "label",
+          "lines": 2,
+          "if": { "value": "energy.of", "is": "both" }
+        },
+        { "number": "energy.today", "size": "L", "grow": 1 },
+        {
+          "text": "{energy.currency} {energy.today.cost}",
+          "if": "energy.today.cost",
+          "id": "cost",
+          "optional": "Cost",
+          "drop": 1
+        }
+      ]
+    }
+  }
+}
