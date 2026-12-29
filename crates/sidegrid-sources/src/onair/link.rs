@@ -334,11 +334,9 @@ pub(crate) async fn open_at(url: &url::Url, wrong: &'static str) -> Result<Socke
         .map_err(|_| Fail::Lost)?
         .collect();
     let is_here = |a: &SocketAddr| a.ip().is_loopback();
-    if addresses.is_empty()
-        || addresses
-            .iter()
-            .any(|a| !is_here(a) && !may_reach(a.ip(), Reach::Typed))
-    {
+    // The name of a PC has one of the cable alone beside its own, which nobody can use without saying which cable.
+    addresses.retain(|a| is_here(a) || may_reach(a.ip(), Reach::Typed));
+    if addresses.is_empty() {
         return Err(Fail::Stays(wrong));
     }
     // The name of a PC at home can have a public address beside its own.

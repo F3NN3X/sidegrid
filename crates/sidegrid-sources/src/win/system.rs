@@ -16,6 +16,7 @@ use windows::Win32::NetworkManagement::IpHelper::{
     GAA_FLAG_SKIP_MULTICAST, GetAdaptersAddresses, GetIfEntry2, IP_ADAPTER_ADDRESSES_LH,
     IP_ADAPTER_UNICAST_ADDRESS_LH, MIB_IF_ROW2,
 };
+use windows::Win32::NetworkManagement::Ndis::IfOperStatusUp;
 use windows::Win32::System::SystemInformation::GetTickCount64;
 use windows::Win32::System::Threading::GetActiveProcessorCount;
 use windows::core::PCWSTR;
@@ -285,7 +286,7 @@ fn adapters() -> Option<Vec<u64>> {
     }
 }
 
-/// Every address this PC has, how many of its bits are those of the network it is in, and whether it is that of a line to a provider: dialled
+/// Every address this PC has on a network card that is on, how many of its bits are those of the network it is in, and whether it is that of a line to a provider: dialled
 /// (PPP) or mobile. Others on such a line are strangers.
 pub fn networks() -> Vec<(std::net::IpAddr, u8, bool)> {
     let Some(buffer) = adapters() else {
@@ -298,8 +299,10 @@ pub fn networks() -> Vec<(std::net::IpAddr, u8, bool)> {
         while !adapter.is_null() {
             let mut unicast = (*adapter).FirstUnicastAddress;
             let is_line = matches!((*adapter).IfType, 23 | 243 | 244);
+            // The card of a VPN that is off keeps its address, and what is asked for there goes out to the internet.
+            let is_on = (*adapter).OperStatus == IfOperStatusUp;
             adapter = (*adapter).Next;
-            while !unicast.is_null() {
+            while is_on && !unicast.is_null() {
                 let own = &*unicast;
                 unicast = own.Next;
                 all.extend(ip(own).map(|ip| (ip, own.OnLinkPrefixLength, is_line)));
