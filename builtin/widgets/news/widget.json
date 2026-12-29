@@ -1,0 +1,101 @@
+{
+  "format": 1,
+  "title": "News headlines",
+  "about": "The latest headlines from the news sites you choose.",
+  "icon": "news",
+  "size": { "min": { "width": 200, "height": 100 }, "usual": { "width": 400, "height": 300 } },
+  "needs": "news.list",
+  "idle": "No news yet",
+  "hint": "Add or check your news feeds in Data sources",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "feeds",
+      "title": "Feeds",
+      "from": "news.feeds",
+      "many": true,
+      "default": [],
+      "hint": "Choose none to show all of them."
+    }
+  ],
+  "my": { "open": "" },
+  "pick": [{ "below": { "height": 170 }, "use": "small" }],
+  "view": {
+    "col": [
+      { "heading": "News", "icon": "news", "id": "heading", "optional": "Heading", "drop": 2 },
+      {
+        "repeat": "news.list",
+        "where": { "any": [{ "all": ["!set.feeds", "!item.again"] }, { "value": "item.feed", "is": "{set.feeds}" }] },
+        "grow": 1,
+        "gap": 6,
+        "empty": "No headlines",
+        "as": {
+          "col": [
+            { "text": "{item.title}", "lines": 2 },
+            {
+              "row": [
+                { "text": "{item.source}", "style": "label", "size": "XS", "grow": 1 },
+                { "text": "{item.at}", "style": "label", "size": "XS", "if": "item.at" }
+              ],
+              "gap": 10,
+              "id": "source",
+              "optional": "Source and time",
+              "drop": 1
+            }
+          ],
+          "gap": 2,
+          "tap": { "remember": { "open": "{item.id}" } },
+          "box": "tile"
+        },
+        "overflow": "scroll"
+      }
+    ]
+  },
+  "layouts": {
+    "small": {
+      "col": [
+        {
+          "repeat": "news.list",
+          "where": { "any": [{ "all": ["!set.feeds", "!item.again"] }, { "value": "item.feed", "is": "{set.feeds}" }] },
+          "grow": 1,
+          "gap": 6,
+          "empty": "No headlines",
+          "as": {
+            "col": [
+              { "text": "{item.title}", "lines": 3 },
+              {
+                "row": [
+                  { "text": "{item.source}", "style": "label", "size": "XS", "grow": 1 },
+                  { "text": "{item.at}", "style": "label", "size": "XS", "if": "item.at" }
+                ],
+                "gap": 10,
+                "id": "source",
+                "optional": "Source and time",
+                "drop": 1
+              }
+            ],
+            "gap": 2,
+            "tap": { "remember": { "open": "{item.id}" } },
+            "box": "tile"
+          },
+          "overflow": "turn",
+          "every": 10
+        }
+      ]
+    }
+  },
+  "details": {
+    "open": "my.open",
+    "from": "news.list",
+    "title": "{item.source}",
+    "view": {
+      "col": [
+        { "text": "{item.title}", "style": "title", "lines": 4 },
+        { "text": "{item.at}", "style": "label", "if": "item.at" },
+        { "text": "{item.text}", "lines": 12, "grow": 1, "if": "item.text" },
+        { "text": "This feed gives no summary.", "style": "label", "if": "!item.text" }
+      ],
+      "gap": 10
+    }
+  }
+}

@@ -12,6 +12,7 @@
 - The **Web page** widget can show sites that refuse to be shown in a card, and keep you signed in to them. Turn on **Show in Sidegrid's own browser** on the card and allow the site. It works on a display that is a window of the Sidegrid app. **Settings › Safety › Signed-in web pages** lists the sites and signs you out of all of them.
 - For such a page you choose what the site sees, such as an iPhone for a layout that fits a narrow card, and whether it goes on while another page of the screen is shown, so its music doesn't stop. If it stops, a button on the card loads it again.
 - The **Web page** widget has a **Zoom** setting, from 50 to 150 %.
+- The new widget **News headlines** shows the latest headlines of the sites you choose. Add the address of their RSS or Atom feed under Data sources › **News feed**. Tap a headline for its summary.
 - The new widget **Music from Spotify** shows what plays in your Spotify on any device, with buttons, Liked Songs, what comes next and a way to move the music to another device. Add Spotify in Data sources: you make a small app of your own there first, which takes about five minutes, and you need Spotify Premium. See Help › Programs you can control.
 
 ## 2026.1229.2-beta.1, 29 December 2026

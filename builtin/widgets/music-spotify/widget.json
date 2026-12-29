@@ -1311,7 +1311,8 @@
                   "if": "this.can-shuffle",
                   "state": {
                     "current": "this.shuffle"
-                  }
+                  },
+                  "drop": 5
                 },
                 {
                   "button": "Repeat",
@@ -1337,7 +1338,8 @@
                       "value": "this.repeat",
                       "is": "all"
                     }
-                  }
+                  },
+                  "drop": 5
                 },
                 {
                   "button": "Repeat 1",
@@ -1357,15 +1359,9 @@
                   },
                   "state": {
                     "current": "this.on"
-                  }
-                }
-              ],
-              "gap": 4,
-              "if": "this.on",
-              "drop": 5
-            },
-            {
-              "row": [
+                  },
+                  "drop": 5
+                },
                 {
                   "button": "Next up",
                   "size": "S",

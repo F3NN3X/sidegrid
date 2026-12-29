@@ -9,7 +9,7 @@ mod support;
 use serde_json::{Value, json};
 use services::accounts;
 use sidegrid_formats::types::WireSignIn;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use studio::{STAND_IN, Studio, which, with};
 use support::Page;
 
@@ -64,6 +64,16 @@ fn from_a_sign_in_without_a_secret_to_a_long_break() {
     let (status, said) = press(json!({ "do": "spotify.next", "card": "a" }));
     assert_eq!(status, 202, "{said}");
     assert_eq!(accounts.state().count("player/next"), 1);
+
+    // A press doesn't wait for a read that takes long.
+    accounts.state().slow_player = Duration::from_secs(7);
+    let reads = || accounts.state().count("/v1/me/player?");
+    let before = reads();
+    studio.wait("it is read", || (reads() > before).then_some(()));
+    let began = Instant::now();
+    assert_eq!(press(json!({ "do": "spotify.back", "card": "a" })).0, 202);
+    assert!(began.elapsed() < Duration::from_secs(3), "{began:?}");
+    accounts.state().slow_player = Duration::ZERO;
 
     // This token has run out, and another one takes longer than whoever pressed waits: they hear that it wasn't done, and it isn't, also
     // not later.

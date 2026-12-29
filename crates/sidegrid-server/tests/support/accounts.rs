@@ -35,6 +35,8 @@ pub struct State {
     pub is_quota_used: bool,
     /// What Spotify says of the player, and for how many seconds it wants to be left alone.
     pub player: Value,
+    /// It takes this long to say so.
+    pub slow_player: Duration,
     pub rests: Option<u32>,
     /// How many seconds an access token is good for. 0: an hour.
     pub lasts: u32,
@@ -328,8 +330,12 @@ impl Accounts {
         let form = fields(&body);
         let mut state = self.state();
         state.asked.push(format!("{target} {body}"));
-        let slow = state.slow;
-        if path.ends_with("/token") && !slow.is_zero() {
+        let slow = match path {
+            "/v1/me/player" => state.slow_player,
+            _ if path.ends_with("/token") => state.slow,
+            _ => Duration::ZERO,
+        };
+        if !slow.is_zero() {
             drop(state);
             std::thread::sleep(slow);
             state = self.state();

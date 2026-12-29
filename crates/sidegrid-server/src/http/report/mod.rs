@@ -20,7 +20,7 @@ use std::sync::Arc;
 /// So many lines of each log are in it, the last ones.
 const LAST: usize = 60;
 /// Why a source or a connection doesn't read, as the sources say it. Any other word isn't told.
-pub(super) const CODES: [&str; 38] = [
+pub(super) const CODES: [&str; 41] = [
     "calendar.client",
     "calendar.fetch",
     "client",
@@ -42,6 +42,9 @@ pub(super) const CODES: [&str; 38] = [
     "openrgb",
     "other-version",
     "pair",
+    "news.client",
+    "news.fetch",
+    "news.most",
     "ping.host",
     "ping.no-answer",
     "ping.no-network",
