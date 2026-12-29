@@ -25,6 +25,7 @@ import { look, lookAtRail, type Problem } from "./look";
 import "./picture.css";
 import {
   CHOSEN,
+  CHOSEN_ROWS,
   historyOf,
   knownOf,
   NOW,
@@ -244,11 +245,14 @@ const DESK = {
   ],
 } as unknown as Screen;
 
-/** What a widget shows only once its user has given something: a date, or a picture and a web page, neither of which anybody fetches here. */
-function examplesOf(widget: Widget | undefined): Record<string, string> {
-  const pages = [...JSON.stringify(widget ?? {}).matchAll(/"web":"\{set\.([\w-]+)\}"/g)].map(([, id]) => id);
-  const typed = (widget?.settings ?? []).flatMap((one) => {
+/** What a widget shows only once its user has given something: a date, some rows of a list, or a picture and a web page, neither of which anybody fetches here. */
+function examplesOf(widget: Widget | undefined): Record<string, unknown> {
+  const all = JSON.stringify(widget ?? {});
+  const pages = [...all.matchAll(/"web":"\{set\.([\w-]+)\}"/g)].map(([, id]) => id);
+  const chosen = new Set([...all.matchAll(/"repeat":"set\.([\w-]+)"/g)].map(([, id]) => id));
+  const typed = (widget?.settings ?? []).flatMap((one): [string, unknown][] => {
     if (one.type === "time" && one.default === "") return [[one.id, CHOSEN]];
+    if (one.type === "choice" && one.many && chosen.has(one.id)) return [[one.id, CHOSEN_ROWS]];
     if (one.type === "picture") return [[one.id, "https://example.com/picture.jpg"]];
     return one.type === "text" && !one.default && pages.includes(one.id) ? [[one.id, "https://example.com/"]] : [];
   });

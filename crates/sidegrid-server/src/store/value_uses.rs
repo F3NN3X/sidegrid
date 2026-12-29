@@ -185,6 +185,7 @@ impl Store {
             Kind::Changes,
             Kind::Alerts,
             Kind::Displays,
+            Kind::Scenes,
         ] {
             for (doc, bytes) in self.each(kind)? {
                 let own = Use {
@@ -202,14 +203,14 @@ impl Store {
                     ..own.clone()
                 };
                 match kind {
-                    Kind::Alerts | Kind::Displays => {
+                    Kind::Alerts | Kind::Displays | Kind::Scenes => {
                         let (all, _) = apart(&found, kind.word());
-                        uses.extend(all.iter().filter_map(|alert| {
+                        uses.extend(all.iter().filter_map(|one| {
                             let own = Use {
-                                id: alert["id"].as_str().map(str::to_string),
-                                ..titled(alert)
+                                id: one["id"].as_str().map(str::to_string),
+                                ..titled(one)
                             };
-                            is_one(kind, own, alert)
+                            is_one(kind, own, one)
                         }));
                     }
                     _ => uses.extend(is_one(kind, titled(&found), &found)),

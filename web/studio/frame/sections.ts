@@ -76,7 +76,7 @@ export const SECTIONS: readonly [Section, ...Section[]] = [
     id: "rules",
     title: "Rules",
     icon: "rules",
-    parts: ["pages", "alerts", "island", "history"],
+    parts: ["pages", "alerts", "scenes", "island", "history"],
     load: () => import("../rules/section.tsx"),
   },
   {

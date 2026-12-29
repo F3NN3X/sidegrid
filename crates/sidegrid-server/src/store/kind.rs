@@ -11,6 +11,7 @@ pub enum Kind {
     Displays,
     Connections,
     Alerts,
+    Scenes,
     /// The tags of the files in the library.
     Library,
     Screens,
@@ -23,11 +24,12 @@ pub enum Kind {
 }
 
 impl Kind {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::Settings,
         Self::Displays,
         Self::Connections,
         Self::Alerts,
+        Self::Scenes,
         Self::Library,
         Self::Screens,
         Self::Widgets,
@@ -43,6 +45,7 @@ impl Kind {
             Self::Displays => "displays",
             Self::Connections => "connections",
             Self::Alerts => "alerts",
+            Self::Scenes => "scenes",
             Self::Library => "library",
             Self::Screens => "screens",
             Self::Widgets => "widgets",
@@ -59,6 +62,7 @@ impl Kind {
             Self::Displays => "your displays",
             Self::Connections => "your connections",
             Self::Alerts => "your alerts",
+            Self::Scenes => "your scenes",
             Self::Library => "the tags of your library",
             Self::Screens => "this screen",
             Self::Widgets => "this widget",
@@ -94,7 +98,9 @@ impl Kind {
             | Self::Themes
             | Self::Changes
             | Self::Library => true,
-            Self::Settings | Self::Displays | Self::Connections | Self::Alerts => false,
+            Self::Settings | Self::Displays | Self::Connections | Self::Alerts | Self::Scenes => {
+                false
+            }
         }
     }
 
@@ -261,6 +267,7 @@ impl Doc {
             Kind::Displays => Some(json!({ "format": 1, "displays": [] })),
             Kind::Connections => Some(json!({ "format": 1, "connections": [] })),
             Kind::Alerts => Some(json!({ "format": 1, "alerts": [] })),
+            Kind::Scenes => Some(json!({ "format": 1, "scenes": [] })),
             Kind::Library => Some(json!({ "format": 1, "files": [] })),
             _ => None,
         }

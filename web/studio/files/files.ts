@@ -3,6 +3,7 @@ import type {
   Displays,
   Library,
   Piece,
+  Scenes,
   Screen,
   Settings,
   Theme,
@@ -17,6 +18,7 @@ export interface Kinds {
   settings: Settings;
   displays: Displays;
   alerts: Alerts;
+  scenes: Scenes;
   library: Library;
   screens: Screen;
   widgets: Widget;

@@ -67,11 +67,12 @@ const STATES: [(&str, &str); 6] = [
 ];
 const PACKAGE_STATES: [&str; 4] = ["ok", "missing", "changed", "unknown"];
 /// The files of `state/` that can be put aside. Of the others only the folder is told.
-const FILES: [&str; 6] = [
+const FILES: [&str; 7] = [
     "state/settings.json",
     "state/displays.json",
     "state/connections.json",
     "state/alerts.json",
+    "state/scenes.json",
     "state/library.json",
     "state/secrets.json",
 ];

@@ -46,6 +46,10 @@
       "type": "integer",
       "minimum": 0
     },
+    "scenes": {
+      "type": "integer",
+      "minimum": 0
+    },
     "settings": {
       "type": "boolean"
     },
@@ -63,6 +67,7 @@
     "displays",
     "connections",
     "alerts",
+    "scenes",
     "settings"
   ],
   "additionalProperties": false

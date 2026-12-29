@@ -35,6 +35,7 @@ In Studio, press `F1` for help with the current section.
 ## Do more with it
 
 - [Alerts](alerts.md)
+- [Scenes](scenes.md)
 - [The island](island.md)
 - [Programs you can control](programs.md)
 - [Coding agents](coding-agents.md)

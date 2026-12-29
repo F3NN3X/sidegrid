@@ -1,6 +1,7 @@
 // What the studio asks for before it can show anything, and another PC isn't told. It gets as much as it may know, and goes on.
 import type {
   Displays,
+  Scenes,
   Settings,
   WireConnectionKinds,
   WireConnections,
@@ -35,6 +36,7 @@ async function connections(ask: Ask): Promise<Response> {
 const STAND_INS: Record<string, (ask: Ask) => Promise<Response>> = {
   "/api/files/settings": async () => Response.json({ format: 1 } satisfies Settings),
   "/api/files/displays": displays,
+  "/api/files/scenes": async () => Response.json({ format: 1, scenes: [] } satisfies Scenes),
   "/api/connections": connections,
   "/api/packages": async () => Response.json({ packages: [] } as unknown as WirePackages),
   "/api/connection-kinds": async () => Response.json({ kinds: [] } as unknown as WireConnectionKinds),

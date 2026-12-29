@@ -772,7 +772,10 @@ impl Check<'_> {
             }
             _ => {}
         }
-        let frame = Frame::of(list);
+        let frame = Frame::of(
+            list,
+            object.get(kind).and_then(Value::as_str).unwrap_or_default(),
+        );
         if let Some(Value::String(limit)) = object.get("limit") {
             self.number_name(limit, &join(at, "limit"));
         }

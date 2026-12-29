@@ -57,30 +57,47 @@ export const without =
 /** The settings with the starting of programs switched on. */
 export const switchedOn = (doc: Settings): Settings => put(doc, "safety", { ...doc.safety, commands: true });
 
-/** How often something in this starts it. */
-function count(node: unknown, id: string): number {
-  if (Array.isArray(node)) return node.reduce((sum: number, one) => sum + count(one, id), 0);
-  if (!isItem(node)) return 0;
-  const { do: does, with: given } = node as { do?: unknown; with?: unknown };
-  const own = does === START && isItem(given) && (given as Record<string, unknown>)[PROGRAM] === id ? 1 : 0;
-  return Object.values(node).reduce((sum: number, one) => sum + count(one, id), own);
+/** A command, and which of its words says what it is for. */
+export interface Of {
+  command: string;
+  key: string;
+  /** The setting of a widget in which several of them are picked. */
+  list?: string;
 }
 
-/** Where it is started from: the pages with a key for it, the widgets of the user's own, and the games they added. */
+/** How often something in this starts it. */
+export function count(node: unknown, id: string, of: Of): number {
+  if (Array.isArray(node)) return node.reduce((sum: number, one) => sum + count(one, id, of), 0);
+  if (!isItem(node)) return 0;
+  const { do: does, with: given } = node as { do?: unknown; with?: unknown };
+  const own = does === of.command && isItem(given) && (given as Record<string, unknown>)[of.key] === id ? 1 : 0;
+  const listed = of.list && (node as Record<string, unknown>)[of.list];
+  const isPicked = Array.isArray(listed) && listed.includes(id);
+  return Object.values(node).reduce((sum: number, one) => sum + count(one, id, of), isPicked ? own + 1 : own);
+}
+
+/**
+ * Where it is started from: the pages with a key for it, the widgets and shared parts of the user's own, and the games they added. `of`: it is something else
+ * than a program.
+ */
 export function usesOf(
   id: string,
-  { screens, widgets }: Pick<Around, "screens" | "widgets">,
+  { screens, widgets, pieces }: Pick<Around, "screens" | "widgets"> & Partial<Pick<Around, "pieces">>,
   games: readonly OwnGame[] = [],
+  of: Of = { command: START, key: PROGRAM },
 ): string[] {
   const onScreens = [...screens.values()].flatMap(({ doc }) => {
     if (!doc) return [];
     const { pages, ...rest } = doc;
-    const own = pages.filter((page) => count(page, id) > 0).map((page) => `${doc.title}, page ${page.title}`);
-    return count(rest, id) > 0 ? [doc.title, ...own] : own;
+    const own = pages.filter((page) => count(page, id, of) > 0).map((page) => `${doc.title}, page ${page.title}`);
+    return count(rest, id, of) > 0 ? [doc.title, ...own] : own;
   });
   const inWidgets = [...widgets.values()].flatMap(({ doc }) =>
-    doc && count(doc, id) > 0 ? [`the widget ${doc.title}`] : [],
+    doc && count(doc, id, of) > 0 ? [`the widget ${doc.title}`] : [],
+  );
+  const inShared = [...(pieces?.values() ?? [])].flatMap(({ doc }) =>
+    doc && count(doc, id, of) > 0 ? [`the shared part ${doc.title}`] : [],
   );
   const inGames = games.filter((game) => game.program === id).map((game) => `your game ${game.title}`);
-  return [...onScreens, ...inWidgets, ...inGames];
+  return [...onScreens, ...inWidgets, ...inShared, ...inGames];
 }

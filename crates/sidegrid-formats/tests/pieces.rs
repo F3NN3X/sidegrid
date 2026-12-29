@@ -118,7 +118,9 @@ fn one_that_needs_something_of_each_widget_is_checked_too() {
     let each = json!({ "repeat": "take.all", "as": { "text": "{item.anything}" } });
     let only_theirs =
         json!({ "text": "x", "if": "take.name", "state": { "danger": "!take.name" } });
-    let good = part(json!({ "col": [read, each, only_theirs, { "gauge": "take.name" }] }));
+    let scene =
+        json!({ "button": "Go", "tap": { "do": "scenes.run", "with": { "scene": "night" } } });
+    let good = part(json!({ "col": [read, each, only_theirs, { "gauge": "take.name" }, scene] }));
     assert_eq!(folder.wrong(Place::Piece("p"), &good), []);
     let bad = part(
         json!({ "col": [read, each, { "gauge": "cpu.nothing" }, { "text": "{cpu.nothing}" }] }),

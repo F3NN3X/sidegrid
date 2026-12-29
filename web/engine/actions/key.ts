@@ -33,7 +33,7 @@ export interface Deed {
   of?: string;
   /** What it takes first, as its commands say. */
   needs?: "hold" | "twice";
-  /** It starts a program or a game: a second one while the first is on its way isn't meant. */
+  /** It starts a program or a game, or runs a scene: a second one while the first is on its way isn't meant. */
   isOnce?: boolean;
   /** It sends something, and how that went is worth a mark. */
   isSent?: boolean;
