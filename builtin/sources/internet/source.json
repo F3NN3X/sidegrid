@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Connection health",
-  "about": "Whether the network, the router, the provider or the internet is in trouble.",
+  "about": "Whether the network, the router, the provider or the internet is in trouble. While it is shown, Sidegrid pings your router and Cloudflare (1.1.1.1 and 1.0.0.1).",
   "keep": 12,
   "values": {
     "internet.state": {
@@ -22,7 +22,12 @@
         "provider-slow": "warning",
         "internet-gone": "danger",
         "internet-losing": "warning",
-        "internet-slow": "warning"
+        "internet-slow": "warning",
+        "ipv6": "info",
+        "vpn-ok": "ok",
+        "vpn-gone": "danger",
+        "vpn-losing": "warning",
+        "vpn-slow": "warning"
       },
       "map": {
         "waiting": "Checking the connection",
@@ -37,7 +42,12 @@
         "provider-slow": "The line to the provider is slow. It may be busy",
         "internet-gone": "The router works, but the internet doesn't answer",
         "internet-losing": "Data gets lost on the way to the internet",
-        "internet-slow": "The internet answers slowly"
+        "internet-slow": "The internet answers slowly",
+        "ipv6": "This network has only IPv6, so it can't be checked here",
+        "vpn-ok": "The connection is good, through a VPN",
+        "vpn-gone": "Nothing answers through the VPN. Turn it off to check your own connection",
+        "vpn-losing": "Data gets lost on the way through the VPN",
+        "vpn-slow": "The internet answers slowly through the VPN"
       }
     },
     "internet.ms": {
@@ -75,7 +85,8 @@
             "losing": "warning",
             "gone": "danger",
             "off": "danger",
-            "silent": "off"
+            "silent": "off",
+            "vpn": "off"
           },
           "map": {
             "waiting": "Checking",
@@ -84,7 +95,8 @@
             "losing": "Losing data",
             "gone": "No answer",
             "off": "Not connected",
-            "silent": "Not known"
+            "silent": "Not known",
+            "vpn": "Behind the VPN"
           }
         },
         "ms": { "unit": "ms", "min": 0 },

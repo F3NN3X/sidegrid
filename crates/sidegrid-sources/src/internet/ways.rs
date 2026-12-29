@@ -12,8 +12,10 @@ pub const WAIT: Duration = Duration::from_secs(1);
 pub struct Way {
     /// The adapter, as Windows numbers them.
     pub adapter: u64,
-    /// None: it leads out without one, as some VPNs do.
+    /// None: it leads out without one.
     pub router: Option<Ipv4Addr>,
+    /// It leads into a VPN: what comes next there is no router of this home, and the first who answers no provider.
+    pub is_vpn: bool,
 }
 
 /// Who answered an echo.
@@ -30,6 +32,8 @@ pub type Asked<T> = Pin<Box<dyn Future<Output = Option<T>> + Send>>;
 pub trait Ways: Send + Sync + 'static {
     /// None: there is no network that leads there. Nothing is sent for it.
     fn way(&self, to: Ipv4Addr) -> Option<Way>;
+    /// Whether there is one by IPv6, where there is none otherwise.
+    fn has_ipv6(&self) -> bool;
     /// `hops`: after so many it is sent back by whoever has it then.
     fn echo(&self, to: Ipv4Addr, hops: u8) -> Asked<Answer>;
     /// How many ms it takes to connect. Nothing is sent on it.
@@ -42,7 +46,22 @@ impl Ways for Windows {
     #[cfg(windows)]
     fn way(&self, to: Ipv4Addr) -> Option<Way> {
         let (adapter, router) = crate::win::echo::way(to)?;
-        Some(Way { adapter, router })
+        let is_vpn = crate::win::echo::is_vpn(adapter);
+        Some(Way {
+            adapter,
+            router,
+            is_vpn,
+        })
+    }
+
+    #[cfg(windows)]
+    fn has_ipv6(&self) -> bool {
+        crate::win::echo::has_ipv6()
+    }
+
+    #[cfg(not(windows))]
+    fn has_ipv6(&self) -> bool {
+        false
     }
 
     #[cfg(not(windows))]

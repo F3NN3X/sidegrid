@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Connection health",
-  "about": "Whether your network, the router, the provider or the internet is in trouble.",
+  "about": "Whether your network, the router, the provider or the internet is in trouble. It pings your router and Cloudflare.",
   "icon": "globe",
   "size": { "min": { "width": 200, "height": 90 }, "usual": { "width": 380, "height": 260 } },
   "needs": "internet.state",
@@ -34,11 +34,7 @@
             "id": "lost",
             "optional": "Lost data",
             "drop": 2,
-            "cell": {
-              "text": "{item.lost} lost",
-              "style": "label",
-              "if": { "value": "item.lost", "above": 0 }
-            },
+            "cell": { "text": "{item.lost} lost", "style": "label", "if": { "value": "item.lost", "above": 0 } },
             "align": "end"
           },
           {

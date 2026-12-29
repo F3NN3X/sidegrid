@@ -1,11 +1,12 @@
 //! The way out of this PC, and echoes (ping) through Windows' own function for them, which any user may use.
-use std::net::Ipv4Addr;
+use std::net::{Ipv4Addr, Ipv6Addr};
 use std::time::{Duration, Instant};
 use windows::Win32::NetworkManagement::IpHelper::{
-    GetBestRoute2, ICMP_ECHO_REPLY, IP_OPTION_INFORMATION, IP_SUCCESS, IP_TTL_EXPIRED_TRANSIT,
-    IcmpCloseHandle, IcmpCreateFile, IcmpSendEcho, MIB_IPFORWARD_ROW2,
+    GetBestRoute2, GetIfEntry2, ICMP_ECHO_REPLY, IP_OPTION_INFORMATION, IP_SUCCESS,
+    IP_TTL_EXPIRED_TRANSIT, IcmpCloseHandle, IcmpCreateFile, IcmpSendEcho, MIB_IF_ROW2,
+    MIB_IPFORWARD_ROW2,
 };
-use windows::Win32::Networking::WinSock::{AF_INET, SOCKADDR_INET};
+use windows::Win32::Networking::WinSock::{AF_INET, AF_INET6, SOCKADDR_INET};
 
 /// What is sent. Nothing of the user's.
 const SAYS: [u8; 8] = *b"sidegrid";
@@ -28,6 +29,38 @@ pub fn way(to: Ipv4Addr) -> Option<(u64, Option<Ipv4Addr>)> {
             Some(router).filter(|router| !router.is_unspecified()),
         ))
     }
+}
+
+/// Cloudflare's resolver by IPv6. It is only looked up in this PC's own routes, and nothing is sent to it.
+const BY_IPV6: Ipv6Addr = Ipv6Addr::new(0x2606, 0x4700, 0x4700, 0, 0, 0, 0, 0x1111);
+
+/// Whether a way leads out by IPv6.
+pub fn has_ipv6() -> bool {
+    let mut there = SOCKADDR_INET::default();
+    there.Ipv6.sin6_family = AF_INET6;
+    there.Ipv6.sin6_addr.u.Byte = BY_IPV6.octets();
+    let (mut route, mut from) = (MIB_IPFORWARD_ROW2::default(), SOCKADDR_INET::default());
+    // SAFETY: all of them are there until it comes back.
+    unsafe { GetBestRoute2(None, 0, None, &there, 0, &mut route, &mut from) }.is_ok()
+}
+
+/// Whether the adapter with this number is that of a VPN.
+pub fn is_vpn(adapter: u64) -> bool {
+    let mut own = MIB_IF_ROW2::default();
+    own.InterfaceLuid.Value = adapter;
+    // SAFETY: it is there until it comes back, and says which one is asked for.
+    if unsafe { GetIfEntry2(&mut own) }.is_err() {
+        return false;
+    }
+    let end = own.Description.iter().position(|c| *c == 0);
+    let called = &own.Description[..end.unwrap_or(own.Description.len())];
+    is_vpn_kind(own.Type, &String::from_utf16_lossy(called))
+}
+
+/// By the numbers of ifType: 23 is Windows' own VPNs (PPP), 53 a virtual one such as WireGuard's, 131 a tunnel. OpenVPN's older adapter says
+/// that it is a network card, so it is known by its name.
+fn is_vpn_kind(kind: u32, called: &str) -> bool {
+    matches!(kind, 23 | 53 | 131) || (kind == 6 && called.starts_with("TAP-"))
 }
 
 /// Sends one echo and waits for it. Who answered, whether that is who it was sent to, and after how many ms.
@@ -68,5 +101,19 @@ pub fn echo(to: Ipv4Addr, hops: u8, wait: Duration) -> Option<(Ipv4Addr, bool, f
             took
         };
         is_answer.then(|| (Ipv4Addr::from(reply.Address.to_ne_bytes()), is_there, ms))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_adapter_of_a_vpn_is_no_network_card() {
+        assert!(is_vpn_kind(53, "WireGuard Tunnel") && is_vpn_kind(23, "WAN Miniport (IKEv2)"));
+        assert!(is_vpn_kind(6, "TAP-Windows Adapter V9"));
+        for card in ["Acme 2.5G Ethernet", "Hyper-V Virtual Ethernet Adapter"] {
+            assert!(!is_vpn_kind(6, card) && !is_vpn_kind(71, card));
+        }
     }
 }

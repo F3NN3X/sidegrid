@@ -147,6 +147,17 @@ pub fn blame(all: [How; 3]) -> String {
     format!("{}-{}", PARTS[at], all[at].word())
 }
 
+/// The same for a PC on a VPN, where only the far end is known: whose fault it is can't be told.
+pub fn through_vpn(internet: How) -> &'static str {
+    match internet {
+        How::Ok => "vpn-ok",
+        How::Slow => "vpn-slow",
+        How::Losing => "vpn-losing",
+        How::Gone => "vpn-gone",
+        How::Waiting | How::Silent => "waiting",
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

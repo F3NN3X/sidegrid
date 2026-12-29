@@ -9,7 +9,7 @@ use crate::Stop;
 use crate::host::{Context, Run, Source};
 use crate::reading::{Reading, State, finite};
 use crate::ticker::every;
-use judge::{Echoes, How, PARTS, blame, judge};
+use judge::{Echoes, How, PARTS, blame, judge, through_vpn};
 use serde_json::{Value, json};
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
@@ -27,6 +27,8 @@ const EVERY: Duration = Duration::from_secs(2);
 const PAUSED: Duration = Duration::from_secs(10);
 /// After so many in a row without an answer the next way out is tried.
 const NEXT: usize = 3;
+/// While connecting is what says whether the internet is there, an echo is tried again each time after so many rounds.
+const ECHO: usize = 15;
 /// The provider's first hop is looked for within so many hops, and again after this long when nobody answered there.
 const HOPS: std::ops::RangeInclusive<u8> = 2..=6;
 const AGAIN: Duration = Duration::from_secs(60);
@@ -68,6 +70,11 @@ async fn provider<W: Ways>(ways: Arc<W>, to: Ipv4Addr) -> Option<u8> {
     None
 }
 
+/// The time of an answer that came from where the echo was sent to.
+fn there(answer: Option<Answer>) -> Option<f64> {
+    answer.filter(|answer| answer.is_there).map(|own| own.ms)
+}
+
 /// What is known of the network that this PC is in now.
 #[derive(Default)]
 struct Known {
@@ -81,6 +88,10 @@ struct Known {
     looked: Option<Instant>,
     /// Which way out is asked: two by echo, and then the same two by connecting.
     out: usize,
+    /// How many rounds it was asked by connecting.
+    connected: usize,
+    /// There is no way out but by IPv6.
+    is_ipv6: bool,
 }
 
 impl Known {
@@ -88,6 +99,8 @@ impl Known {
         for echoes in [&mut self.router, &mut self.provider, &mut self.internet] {
             echoes.clear();
         }
+        // An echo is tried first again: it says more.
+        (self.out, self.connected) = (0, 0);
     }
 
     fn is_by_echo(&self) -> bool {
@@ -107,7 +120,10 @@ impl Known {
                 ..Self::default()
             };
         }
-        let Some(way) = way else { return };
+        let Some(way) = way else {
+            self.is_ipv6 = ways.has_ipv6();
+            return;
+        };
         if self.looks.as_ref().is_some_and(JoinHandle::is_finished)
             && let Some(looks) = self.looks.take()
         {
@@ -115,12 +131,12 @@ impl Known {
         }
         let to = OUTSIDE[self.out % OUTSIDE.len()];
         let is_time = self.looked.is_none_or(|at| at.elapsed() >= AGAIN);
-        if self.hops.is_none() && self.looks.is_none() && is_time {
+        if !way.is_vpn && self.hops.is_none() && self.looks.is_none() && is_time {
             self.looked = Some(Instant::now());
             self.looks = Some(tokio::spawn(provider(Arc::clone(ways), to)));
         }
         let near = async {
-            match way.router {
+            match way.router.filter(|_| !way.is_vpn) {
                 Some(router) => ways.echo(router, FAR).await,
                 None => None,
             }
@@ -131,11 +147,22 @@ impl Known {
                 None => None,
             }
         };
+        if !self.is_by_echo() {
+            self.connected += 1;
+            // The line can have been away, and is back: only an echo says how much is lost.
+            if self.connected.is_multiple_of(ECHO)
+                && let Some(ms) = there(ways.echo(to, FAR).await)
+            {
+                self.out %= OUTSIDE.len();
+                self.internet.clear();
+                self.internet.take(Some(ms));
+                return;
+            }
+        }
         let is_by_echo = self.is_by_echo();
         let far = async {
             if is_by_echo {
-                let there = |answer: &Answer| answer.is_there;
-                return Some(ways.echo(to, FAR).await.filter(there)?.ms);
+                return there(ways.echo(to, FAR).await);
             }
             ways.connect(SocketAddr::new(to.into(), PORT)).await
         };
@@ -153,7 +180,8 @@ impl Known {
 
     fn readings(&self) -> Vec<Reading> {
         let round = |n: f64| finite((n * 10.0).round() / 10.0);
-        let router = self.way.and_then(|way| way.router);
+        let is_vpn = self.way.is_some_and(|way| way.is_vpn);
+        let router = self.way.and_then(|way| way.router).filter(|_| !is_vpn);
         let parts = [
             router.map(|_| &self.router),
             self.hops.map(|_| &self.provider),
@@ -169,15 +197,21 @@ impl Known {
         let of = |n: Option<f64>| n.map_or(Value::Null, round);
         let mut rows = vec![json!({
             "id": NAMES[0].0, "name": NAMES[0].1,
-            "state": if self.way.is_some() { "ok" } else { "off" }, "ms": null, "lost": null,
+            "state": if self.way.is_some() || self.is_ipv6 { "ok" } else { "off" }, "ms": null, "lost": null,
         })];
         for at in 0..PARTS.len() {
             let (id, name) = NAMES[at + 1];
-            let state = how[at].word();
+            let state = if is_vpn && at < 2 {
+                "vpn"
+            } else {
+                how[at].word()
+            };
             rows.push(json!({ "id": id, "name": name, "state": state, "ms": of(ms(at)), "lost": of(lost(at)) }));
         }
         let state = match self.way {
+            Some(_) if is_vpn => through_vpn(how[2]).into(),
             Some(_) => blame(how),
+            None if self.is_ipv6 => "ipv6".into(),
             None => "link".into(),
         };
         vec![

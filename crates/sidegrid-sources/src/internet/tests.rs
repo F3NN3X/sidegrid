@@ -10,12 +10,17 @@ struct MadeUp {
     way: Mutex<Option<Way>>,
     /// Who answers: the router, a second one at home, the provider, and all behind it by echo and by connecting.
     says: Mutex<[bool; 5]>,
+    has_ipv6: Mutex<bool>,
     asked: Mutex<usize>,
 }
 
 impl Ways for MadeUp {
     fn way(&self, _to: Ipv4Addr) -> Option<Way> {
         *self.way.lock().expect("held")
+    }
+
+    fn has_ipv6(&self) -> bool {
+        *self.has_ipv6.lock().expect("held")
     }
 
     fn echo(&self, to: Ipv4Addr, hops: u8) -> Asked<Answer> {
@@ -42,10 +47,12 @@ async fn it_says_where_the_trouble_is_and_asks_nobody_unless_somebody_looks() {
     let way = Way {
         adapter: 1,
         router: Some(ROUTER),
+        is_vpn: false,
     };
     let made_up = Arc::new(MadeUp {
         way: Mutex::new(Some(way)),
         says: Mutex::new([true; 5]),
+        has_ipv6: Mutex::default(),
         asked: Mutex::default(),
     });
     let host = Arc::new(Recorder::new());
@@ -83,6 +90,41 @@ async fn it_says_where_the_trouble_is_and_asks_nobody_unless_somebody_looks() {
         (json!("ok"), json!("silent"), json!("silent"))
     );
     assert_eq!(host.values()["internet.lost"], Value::Null);
+
+    // All of it was away for a minute, and is back: how much is lost is known again.
+    says([true; 5]);
+    *made_up.way.lock().expect("held") = Some(way);
+    wait(60).await;
+    says([false; 5]);
+    wait(2 * 9).await;
+    assert_eq!(state(), "router-gone");
+    says([true; 5]);
+    wait(100).await;
+    assert_eq!(
+        (state(), host.values()["internet.lost"].clone()),
+        (json!("ok"), json!(0))
+    );
+
+    // On a VPN neither its next stop nor its first answer is called a router or a provider.
+    *made_up.way.lock().expect("held") = Some(Way {
+        adapter: 3,
+        is_vpn: true,
+        ..way
+    });
+    wait(20).await;
+    assert_eq!(
+        (state(), of(1), of(2), of(3)),
+        (json!("vpn-ok"), json!("vpn"), json!("vpn"), json!("ok"))
+    );
+    says([false; 5]);
+    wait(20).await;
+    assert_eq!(state(), "vpn-gone");
+
+    *made_up.has_ipv6.lock().expect("held") = true;
+    *made_up.way.lock().expect("held") = None;
+    wait(4).await;
+    assert_eq!((state(), of(0)), (json!("ipv6"), json!("ok")));
+    *made_up.has_ipv6.lock().expect("held") = false;
 
     *made_up.way.lock().expect("held") = None;
     wait(4).await;
