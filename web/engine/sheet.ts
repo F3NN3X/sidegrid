@@ -43,7 +43,9 @@ import alert from "./over/alert/alert.css?inline";
 import island from "./over/island/island.css?inline";
 import over from "./over/over.css?inline";
 import panel from "./over/panel.css?inline";
+import search from "./over/search.css?inline";
 import { overRules } from "./theme/over";
+import typing from "./typing/keyboard.css?inline";
 
 const ALL = [
   engine,
@@ -88,6 +90,8 @@ const ALL = [
   island,
   alert,
   panel,
+  typing,
+  search,
   actions,
   effects,
 ];

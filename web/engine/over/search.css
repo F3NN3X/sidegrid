@@ -1,0 +1,154 @@
+/* Searching: over all of the page, since there is much of it. What it needs most, the keys, keeps its room; see typing/keyboard.css. */
+.panel[data-large] {
+  width: min(100%, 1500px);
+  height: min(100%, 860px);
+  max-width: 100%;
+  max-height: 100%;
+  --heading: 1.1;
+  --text: 1;
+}
+.panel[data-large] > .panel-head {
+  height: 48px;
+}
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.search-field > .symbol {
+  flex: none;
+}
+.search-field > :is(input, .button:has(> .search-words)) {
+  flex: 1 1 0;
+  justify-content: flex-start;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  font-size: 17px;
+  text-align: start;
+}
+.search-field > input {
+  border: 1px solid color-mix(in srgb, var(--own-text) 45%, transparent);
+  border-radius: 8px;
+  outline: none;
+  background: transparent;
+  color: var(--own-text);
+  font-family: inherit;
+  user-select: text;
+  appearance: none;
+}
+.search-field > input::placeholder {
+  color: var(--text-label);
+  opacity: 1;
+}
+.search-field > input::-webkit-search-cancel-button {
+  display: none;
+}
+.stage .search-field > input:focus {
+  outline: 2px solid var(--shape-accent);
+}
+.search-words {
+  overflow: hidden;
+  white-space: pre;
+}
+.search-words[data-caret]::after {
+  content: "";
+  display: inline-block;
+  height: 1.1em;
+  margin-inline-start: 2px;
+  border-inline-end: 2px solid currentColor;
+  vertical-align: text-bottom;
+}
+.search {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding-top: 4px;
+}
+.search[data-beside] {
+  flex-direction: row-reverse;
+  align-items: stretch;
+}
+.search[data-beside] > .typing {
+  flex: 3 1 0;
+}
+.search-results {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+.search[data-beside] > .search-results {
+  flex: 2 1 0;
+}
+.search-results > .button {
+  flex: none;
+}
+.search-list {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden auto;
+  touch-action: pan-y;
+}
+.search-list > p {
+  margin: 8px 4px;
+  font-size: 16px;
+}
+.search-list h2 {
+  margin: 8px 4px 4px;
+  font-size: 15px;
+}
+/* A whole title, however long it is. */
+.found {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 48px;
+  margin: 0 0 4px;
+  padding: 6px 12px;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.found[data-pressed] {
+  filter: brightness(1.25);
+}
+.stage .found:focus-visible {
+  outline: 2px solid var(--shape-accent);
+  outline-offset: -2px;
+}
+.found-by {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  font-size: 13px;
+}
+.found-explicit {
+  flex: none;
+  padding: 0 4px;
+  border-radius: 2px;
+  background: var(--own-text);
+  color: var(--own-card);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+}
+/* Names stay as Spotify writes them, whatever a theme does with its labels. */
+.stage.stage.stage.stage .found [data-part],
+.stage.stage.stage.stage .search-words {
+  text-transform: none;
+}

@@ -1,5 +1,9 @@
 # What's new in Sidegrid
 
+## Next
+
+- **Playlists from Spotify** has a search: touch the magnifying glass, type, and touch a song, album, artist or playlist to play it. A display of this PC shows its own keys to type with. A phone, tablet or browser uses its own keyboard. You don't have to sign in again.
+
 ## 2026.1229.3-beta.1, 29 December 2026
 
 - The new widget **Call** shows who is in your Discord call and who talks, with buttons for mute, deafen and leave. Add Discord in Data sources: you make a small app of your own there first, which is free and takes about five minutes. Names are hidden while OBS or Meld Studio records or streams. If Sidegrid muted you, it asks before it quits, because Discord probably unmutes you then. See Help › Programs you can control.

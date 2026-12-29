@@ -3,10 +3,14 @@ import type { MoreKeys, WireLiveAsk } from "../../formats/types";
 import type { Fingers } from "../actions/fingers";
 import type { Deed } from "../actions/key";
 import type { Scope } from "../scope";
+import type { Search } from "../source";
 
 /** More keys to choose from, with the title of the one that opened them, or a request of an agent. `asked`: how the one key goes on, when that
- * it needs a second touch was known only once it was sent. */
-export type Panel = { keys: MoreKeys["keys"]; scope: Scope; title?: string; asked?: Partial<Deed> } | { ask: string };
+ * it needs a second touch was known only once it was sent. `searches`: the search in Spotify. */
+export type Panel =
+  | { keys: MoreKeys["keys"]; scope: Scope; title?: string; asked?: Partial<Deed> }
+  | { ask: string }
+  | { searches: Search; scope: Scope };
 
 /** Milliseconds in which a rule doesn't open the same item again, and in which none opens anything after a touch. */
 const [ONCE, TOUCHED] = [300_000, 10_000];

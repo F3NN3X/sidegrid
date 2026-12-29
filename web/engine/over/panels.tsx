@@ -11,6 +11,7 @@ import type { Went } from "../source";
 import type { Opened } from "./opened";
 import { Panel } from "./panel";
 import { type Reads, useOwnScope } from "./scope";
+import { SearchPanel } from "./search";
 
 /** Milliseconds until the keys close after one was done: long enough to see that it was. */
 const SEEN = 700;
@@ -69,6 +70,7 @@ export function Panels(reads: Reads) {
       </Panel>
     );
   }
+  if ("searches" in panel) return <SearchPanel {...panel} />;
   const ask = asks.find(({ id }) => id === panel.ask);
   return ask ? <Ask key={ask.id} of={ask} scope={own} /> : null;
 }

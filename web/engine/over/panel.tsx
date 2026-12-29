@@ -35,10 +35,12 @@ interface Given {
   scope: Scope;
   /** As wide and high as this. Left out: as what is in it. */
   size?: { width: number; height: number };
+  /** It takes the whole page, for what is much. */
+  isLarge?: boolean;
   children: ReactNode;
 }
 
-export function Panel({ title, name, close, scope, size, children }: Given) {
+export function Panel({ title, name, close, scope, size, isLarge, children }: Given) {
   const node = useRef<HTMLDivElement>(null);
   const beside = useMemo(() => touches(scope.fingers, { tap: () => deed(close) }), [scope, close]);
   useEffect(() => {
@@ -61,6 +63,7 @@ export function Panel({ title, name, close, scope, size, children }: Given) {
         aria-label={name}
         data-part="card"
         data-of={scope.card.id}
+        data-large={isLarge ? "" : undefined}
         style={size}
         ref={node}
       >
