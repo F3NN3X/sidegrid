@@ -6,14 +6,16 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// The first version that knows connections that stay open (`live` and `whenDown` in plugin.json). An older one refuses such a package,
 /// and says why only when the package says what it needs.
-const LIVE_SINCE: &str = "2026.1229.1";
+pub const LIVE_SINCE: &str = "2026.1229.1";
+/// The same of devices that speak SNMP (`speaks`, `oids` and `table`).
+pub const SNMP_SINCE: &str = "2026.1230.1";
 
-/// The version a package with such a connection has to say it needs, when it says a lower one or none. What is built before that version
-/// is out can try one that needs just what it is.
-pub fn needs_for_live(manifest: &Value) -> Option<&'static str> {
-    let least = std::cmp::min_by_key(LIVE_SINCE, VERSION, |version| numbers(version));
+/// Whether a package that has something which came with version `since` has to say so, because it says a lower one or none. What is built
+/// before that version is out can try one that needs just what it is.
+pub fn has_to_need(manifest: &Value, since: &'static str) -> bool {
+    let least = std::cmp::min_by_key(since, VERSION, |version| numbers(version));
     let needs = manifest.pointer("/needs/sidegrid").and_then(Value::as_str);
-    (needs.and_then(numbers) < numbers(least)).then_some(LIVE_SINCE)
+    needs.and_then(numbers) < numbers(least)
 }
 
 fn numbers(version: &str) -> Option<[u64; 3]> {
