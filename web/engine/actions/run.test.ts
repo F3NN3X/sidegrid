@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
+import all from "../../../crates/sidegrid-server/tests/fixtures/as_kind.json";
 import type { Action, WireDo } from "../../formats/types";
 import type { Scope } from "../scope";
 import type { Went } from "../source";
-import all from "../../../crates/sidegrid-server/tests/fixtures/as_kind.json";
 import { deedOf } from "./run";
 
 const CHANGED = { isDone: false, why: "Target changed. Check it before retrying." };
@@ -60,6 +60,9 @@ test("a value comes to a command as the command takes it", async () => {
     const { sent, scope } = card({ "made.word": value });
     const about = () => ({ with: { to: kind } });
     await deedOf([go("made.a")], { ...scope, about } as unknown as Scope)?.run(false);
-    expect(sent.map((one) => one.with), JSON.stringify({ kind, value })).toEqual([{ to: comes }]);
+    expect(
+      sent.map((one) => one.with),
+      JSON.stringify({ kind, value }),
+    ).toEqual([{ to: comes }]);
   }
 });

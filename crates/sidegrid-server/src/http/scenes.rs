@@ -426,9 +426,7 @@ fn as_kind(value: &Value, kind: Option<&str>) -> Value {
                 true => Value::from(n as i64),
                 false => n.into(),
             };
-            number
-                .filter(|n| n.is_finite())
-                .map_or(value.clone(), sent)
+            number.filter(|n| n.is_finite()).map_or(value.clone(), sent)
         }
         (Some("bool"), Value::String(text)) => (text == "true" || text == "on").into(),
         _ => value.clone(),

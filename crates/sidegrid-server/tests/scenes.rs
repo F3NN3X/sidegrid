@@ -231,16 +231,18 @@ fn a_scene_that_runs_ends_when_it_is_deleted_or_stopped() {
         put(&server, "/api/files/scenes", &scenes);
         let again = scope.spawn(|| press(&from(0, "slow")));
         assert_eq!(first.join().expect("pressed"), ended, "the deleted one");
-        let stop = json!({ "do": "scenes.stop", "with": { "scene": "slow" }, "card": "k0" });
+        let stop = json!({ "do": "scenes.stop", "with": { "scene": "slow" }, "card": "all" });
         let began = Instant::now();
         while !again.is_finished() {
             assert!(began.elapsed() < PATIENCE, "it ends");
-            // The same words on the widget are of the other card.
-            press(&json!({ "do": "scenes.stop", "with": stop["with"], "card": "all" }));
+            press(&stop);
             std::thread::sleep(Duration::from_millis(20));
         }
         let again = again.join().expect("pressed");
-        assert!([ended.clone(), (409, "running".into())].contains(&again), "{again:?}");
+        assert!(
+            [ended.clone(), (409, "running".into())].contains(&again),
+            "{again:?}"
+        );
     });
     assert_eq!(shown(&server).1, "two");
 
@@ -372,8 +374,7 @@ fn a_long_scene_that_fails_says_so_on_the_display() {
     let server = Server::start("scenes-late");
     let nowhere = json!({ "do": { "page": "nowhere" }, "wait": 9 });
     let on = json!({ "do": { "page": "nowhere" }, "wait": 9, "else": "go-on" });
-    let scenes =
-        json!({ "format": 1, "scenes": [{ "id": "slow", "title": "Slow", "steps": [nowhere] },
+    let scenes = json!({ "format": 1, "scenes": [{ "id": "slow", "title": "Slow", "steps": [nowhere] },
             { "id": "partly", "title": "Rest", "steps": [on, { "do": { "page": "two" } }] }] });
     put(&server, "/api/files/scenes", &scenes);
     put(
