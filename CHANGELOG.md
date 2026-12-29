@@ -14,7 +14,7 @@
 - The **Web page** widget has a **Zoom** setting, from 50 to 150 %.
 - The new widget **News headlines** shows the latest headlines of the sites you choose. Add the address of their RSS or Atom feed under Data sources › **News feed**. Tap a headline for its summary.
 - The new widget **Twitch buttons** makes clips and markers, sets your title and category, runs ads and gives shout-outs. Turn on **Twitch buttons** in Settings › Safety first, then sign in to Twitch again: it asks for the rights these need. What your viewers notice takes two taps, and after the first the display says what goes out. Without them Sidegrid only reads, as before. The Buttons widget and scenes can do the same.
-- When one button does several things, the question after the first tap names each of them that has to be confirmed. For a scene too it says what will be done.
+- When one button does several things, the question after the first tap names each of them that has to be confirmed. For a scene too it says what will be done, also when a gesture with several fingers runs it. A button that has to be held names them as well.
 - A field that you leave blank in a list of a widget's settings, such as a row of buttons, now counts as blank and not as missing. A few widgets from packages may show such a row a little differently.
 
 ## 2026.1229.2-beta.1, 29 December 2026

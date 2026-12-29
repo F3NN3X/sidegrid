@@ -16,11 +16,12 @@ import { type Reads, useOwnScope } from "./scope";
 const SEEN = 700;
 
 /** A key of those that a key opens. The keys go when it is done, and stay when it isn't. */
-const More = memo(function More({ of, scope }: { of: KeySpec; scope: Scope }) {
+const More = memo(function More({ of, scope, asked }: { of: KeySpec; scope: Scope; asked?: Partial<Deed> }) {
   const ref = useMemo(() => {
     const { opened } = scope;
     const tap = (): Deed | undefined => {
-      const deed = deedOf(of.tap, scope, of.title);
+      const own = deedOf(of.tap, scope, of.title);
+      const deed = own && { ...own, ...asked };
       const before = opened.panel;
       const close = (went: Went) => {
         const hide = () => opened.panel === before && opened.hide();
@@ -30,7 +31,7 @@ const More = memo(function More({ of, scope }: { of: KeySpec; scope: Scope }) {
       return deed && { ...deed, run: async (isSure) => close(await deed.run(isSure)) };
     };
     return touches(scope.fingers, { tap });
-  }, [of, scope]);
+  }, [of, scope, asked]);
   return (
     <button type="button" className="button" data-part="button" data-size="L" ref={ref}>
       {of.icon && <Icon name={of.icon} scope={scope} />}
@@ -51,7 +52,7 @@ export function Panels(reads: Reads) {
   const own = useOwnScope("panels", reads);
   if (!panel) return null;
   if ("keys" in panel) {
-    const { keys, scope, title } = panel;
+    const { keys, scope, title, asked } = panel;
     return (
       <Panel
         name="Buttons"
@@ -62,7 +63,7 @@ export function Panels(reads: Reads) {
         <div className="more-keys">
           {keys.map((one, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: these keys keep their order.
-            <More key={i} of={one} scope={scope} />
+            <More key={i} of={one} scope={scope} asked={asked} />
           ))}
         </div>
       </Panel>

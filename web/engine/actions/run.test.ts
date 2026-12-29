@@ -104,6 +104,17 @@ test("the second touch names every command that waits for it", () => {
   expect(deed?.ask).toBe("Shout out friend Run nothing??\nRun a 180 s ad?\nLeave the call?");
 });
 
+test("what has to be held names what else it sends", () => {
+  const { scope } = card({});
+  const about = (name: string) =>
+    name === "made.live"
+      ? { confirm: "hold", title: "Start the stream" }
+      : { confirm: "twice", title: "Ad", ask: "Run a {seconds} s ad?" };
+  const all = [{ do: "made.live" }, { do: "made.ad", with: { seconds: 180 } }] as Action[];
+  const deed = deedOf(all, { ...scope, about } as unknown as Scope);
+  expect(deed).toMatchObject({ needs: "hold", ask: "Start the stream?\nRun a 180 s ad?" });
+});
+
 test("a scene is confirmed only once it was asked about", async () => {
   const { sent, scope } = card({}, ({ do: name, confirmed }) =>
     name === "scenes.run" && !confirmed ? { isDone: false, asks: "twice", why: "Run a 180 s ad?" } : undefined,
