@@ -15,7 +15,7 @@ Drag a file into Studio or choose **File** in Edit to open it. Review the conten
 
 An alert that shows notifications goes without the programs it is for. What you allowed on this PC never goes along.
 
-[Share something you made](own-packages.md#share-something-you-made) says what the file holds, what you have to check yourself before you give it away, and how to make a package of it for Themely.
+[Share something you made](own-packages.md#share-something-you-made) says what the file holds, what you have to check yourself before you give it away, and how to send it to Themely.
 
 **Save as template**, under **File** in Edit, keeps a screen as something new screens can start from.
 

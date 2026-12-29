@@ -55,6 +55,7 @@ pub use settings::{settings, written};
 pub use value_uses::names;
 pub use watch::{EVERY as LOOKS_EVERY, Hears, Name};
 
+use crate::packages::sent;
 use crate::{clock, log};
 use backup::Instead;
 use health::Health;
@@ -189,6 +190,8 @@ pub struct Restored {
     pub backup: String,
     /// The packages the backup says there were.
     pub packages: Vec<Value>,
+    /// What it says was sent to Themely.
+    pub sent: Value,
 }
 
 pub struct Store {
@@ -1129,7 +1132,11 @@ impl Store {
         let _one = self.my_turn();
         self.can_change()?;
         let file = backup::find(&self.root, name)?;
-        let About { left, packages } = self.change(|| restore::unpack(&self.root, &file))?;
+        let About {
+            left,
+            packages,
+            sent,
+        } = self.change(|| restore::unpack(&self.root, &file))?;
         if !accept && left.iter().any(|left| left != SECRETS) {
             restore::forget(&self.root);
             return Err(Refused::LeavesOut(left));
@@ -1151,6 +1158,7 @@ impl Store {
         let is_from_file = backup::why(name) == Why::File;
         keys::keep(&self.root, is_from_file).inspect_err(forget)?;
         brought::settle(&self.root, is_from_file).inspect_err(forget)?;
+        sent::all_replaced(&self.root).inspect_err(forget)?;
         let before = restore::swap(&self.root, false).map_err(|stopped| {
             self.halfway.store(stopped.halfway, Ordering::SeqCst);
             if stopped.halfway {
@@ -1166,6 +1174,7 @@ impl Store {
             before,
             backup: made.name,
             packages,
+            sent,
         })
     }
 }

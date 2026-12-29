@@ -48,8 +48,14 @@ impl From<Not> for Wrong {
                     .and_more(more)
             }
             Not::Export(findings, more) => {
-                let say = "Export failed. Fix the reported errors and try again.";
+                let say = "The package can't be made. Fix the reported errors and try again.";
                 no(StatusCode::UNPROCESSABLE_ENTITY, "export", say)
+                    .with(findings)
+                    .and_more(more)
+            }
+            Not::Refused(findings, more) => {
+                let say = "Themely didn't take it, because something in it is wrong. Nothing was published.";
+                no(StatusCode::UNPROCESSABLE_ENTITY, "refused", say)
                     .with(findings)
                     .and_more(more)
             }

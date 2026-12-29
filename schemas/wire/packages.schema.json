@@ -106,6 +106,10 @@
               "additionalProperties": false
             },
             "description": "The other packages it uses."
+          },
+          "sends": {
+            "type": "boolean",
+            "description": "true: it was installed from a folder or a file that nobody signed, so whoever made it can send it to Themely."
           }
         },
         "required": [

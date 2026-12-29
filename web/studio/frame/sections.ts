@@ -69,7 +69,7 @@ export const SECTIONS: readonly [Section, ...Section[]] = [
     id: "marketplace",
     title: "Marketplace",
     icon: "marketplace",
-    parts: ["installed"],
+    parts: ["installed", "yours"],
     load: () => import("../marketplace/section.tsx"),
   },
   {
