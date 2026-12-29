@@ -105,6 +105,49 @@ const hidden = (all) => ({
   sources: all.sources.map((one) => (["steam", "twitch"].includes(one.id) ? { ...one, hidden: true } : one)),
 });
 
+const did = (action, more) => ({ do: action, ...more });
+const scenes = [
+  {
+    ...{ id: "stream", title: "Start streaming", icon: "video" },
+    steps: [
+      did({ do: "obs.mic", with: { on: false } }),
+      did({ do: "obs.scene", with: { scene: "Live" } }, { wait: 2, else: "go-on" }),
+      did({ do: "obs.stream", with: { on: true } }),
+      did({ screen: "mine/rules" }),
+      did({ page: "gaming" }),
+    ],
+  },
+  { id: "night", title: "Good night", steps: [did({ do: "media.play", with: { on: false } })] },
+  { id: "long", title: LONG.slice(0, 60), steps: [did({ page: "party" })] },
+  { id: "new-scene", title: "New scene", steps: [] },
+];
+const stands = {
+  stream: { state: "running", text: "Step 2 of 5" },
+  long: { state: "failed", text: "Step 1 of 1: Page not found on this display's screen." },
+  night: { state: "partly", text: "Done, but 1 of 2 failed. Step 1 of 2: Media isn't playing." },
+};
+const rows = scenes.map(({ id, title, icon = null }) => ({
+  ...{ id, name: title, icon, state: "ready", text: null },
+  ...stands[id],
+}));
+const live = [
+  ["open", { connection: "made-up", version: 1, every: 10_000 }],
+  ["values", { at: 0, full: true, set: { "scenes.list": rows } }],
+];
+const ofScenes = {
+  ...answers(left),
+  "/api/files/scenes": { format: 1, scenes },
+  "/api/displays": {
+    displays: [left, right].map(({ id, title }) => ({
+      ...{ id, title, paired: true, connections: 1, page: "gaming", pages: [{ id: "gaming", title: "Gaming" }] },
+      ...{ locked: false, brightness: 80, island: true },
+    })),
+  },
+  "/api/live": {
+    events: live.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join(""),
+  },
+};
+
 const at = (name, more) => ({
   name,
   at: "rules/pages/rules",
@@ -190,6 +233,30 @@ export const states = [
   }),
   at("many", { at: "rules/pages/rules-many", answers: {}, ...seen }),
   at("gone", { answers: { "/api/rules": "gone" }, ...seen }),
+  at("scenes", { at: "rules/scenes", answers: ofScenes, until: (p) => p.getByText("Step 2 of 5") }),
+  at("scenes-none", {
+    at: "rules/scenes",
+    answers: { "/api/files/scenes": { format: 1, scenes: [] } },
+    until: (p) => button(p, "New scene"),
+  }),
+  at("scene", {
+    at: "rules/scenes/stream",
+    answers: ofScenes,
+    until: (p) => p.getByText("Step 2 of 5"),
+    act: (p) => p.getByText("Waits 2 s first").click(),
+  }),
+  at("scene-ask", {
+    at: "rules/scenes/night",
+    answers: ofScenes,
+    until: (p) => button(p, "Try it"),
+    act: (p) => button(p, "Try it").click(),
+  }),
+  at("scene-new", {
+    at: "rules/scenes/new-scene",
+    answers: ofScenes,
+    until: (p) => button(p, "Choose action"),
+    act: (p) => button(p, "Choose action").click(),
+  }),
   at("edit", {
     at: "edit/rules/gaming",
     async act(p) {

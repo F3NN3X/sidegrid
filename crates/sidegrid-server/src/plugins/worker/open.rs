@@ -3,6 +3,7 @@
 use super::super::live::{End, Line, hold};
 use super::super::one::One;
 use super::super::run::{Runs, Wrong, extras};
+use super::super::waits;
 use super::{Watched, Worker, is_told, names, seconds};
 use serde_json::{Map, Value};
 use sidegrid_scripts::{MOST_OF_CALL, Size, Trouble};
@@ -40,6 +41,9 @@ const REFRESHED: Duration = Duration::from_secs(1);
 /// How often it is said that its values are still so, and how long they last when that isn't said any more.
 const STILL: Duration = Duration::from_secs(10);
 pub(super) const ALIVE: Duration = Duration::from_secs(5 * 60);
+/// How soon it is looked again whether one may go that waits for another to say whether the key is right, and how long it waits for that.
+pub(super) const HELD: Duration = Duration::from_millis(100);
+const PROVING: Duration = Duration::from_secs(15);
 /// Until its values are too old, from when it was lost, when plugin.json doesn't say.
 const KEEP: Duration = Duration::from_secs(60);
 
@@ -66,6 +70,10 @@ struct Down {
 
 pub(super) struct Open {
     pub name: String,
+    /// What it is called among those that send the key.
+    who: String,
+    /// When it was opened, until it is known whether the key was taken.
+    proves: Option<Instant>,
     keep: Duration,
     after: Option<String>,
     refresh: Option<String>,
@@ -112,6 +120,8 @@ pub(super) fn all(plugin: &Value, kind: &str, now: Instant) -> Vec<Open> {
         let watches = names(&live["watches"]);
         Open {
             name: name.clone(),
+            who: waits::live(name),
+            proves: None,
             keep: seconds(live, "keep").unwrap_or(KEEP),
             after: text(live, "after"),
             refresh: text(live, "refresh"),
@@ -168,7 +178,7 @@ impl Open {
         self.tries += 1;
         let longest = Duration::from_secs(WAITS[last]);
         match why {
-            Why::End(End::Refused) => {
+            Why::End(End::Refused | End::Forbidden) => {
                 let wait = self.refused;
                 self.refused = (wait * 2).min(DAY);
                 wait
@@ -231,6 +241,13 @@ impl Worker {
             }
             Stage::Closed(next) if *next > now => Some(*next),
             Stage::Closed(_) => {
+                let until = self.one.waits.until(&open.who);
+                if let Some(until) = until.filter(|until| *until > now) {
+                    return Some(until);
+                }
+                if self.is_open_held(at) {
+                    return Some(now + HELD);
+                }
                 self.open(at, runs);
                 Some(Instant::now())
             }
@@ -239,6 +256,47 @@ impl Worker {
                 self.read(at, &line, runs)
             }
         }
+    }
+
+    /// Whether one that is open now is about to say whether the key is right, and nobody knows it else.
+    fn is_proven_soon(&self) -> bool {
+        let is_soon = |open: &Open| {
+            open.proves.is_some_and(|since| since.elapsed() < PROVING)
+                && self.one.waits.sends(&open.who)
+        };
+        self.one.waits.doubt().is_some() && self.opens.iter().any(is_soon)
+    }
+
+    /// Whether an ask that is due waits for that.
+    pub(super) fn is_held(&self, ask: usize) -> bool {
+        self.one.waits.sends(&self.due[ask].name) && self.is_proven_soon()
+    }
+
+    /// Whether this one isn't opened yet: while nobody knows whether the key is right the asks go first, and then one by one.
+    fn is_open_held(&self, at: usize) -> bool {
+        let waits = &self.one.waits;
+        let who = &self.opens[at].who;
+        let Some(since) = waits.doubt().filter(|_| waits.sends(who)) else {
+            return false;
+        };
+        let now = Instant::now();
+        let goes_first = self.next().is_some_and(|(ask, next)| {
+            let due = &self.due[ask];
+            let is_new = due.began.is_none_or(|began| began < since);
+            next <= now
+                && is_new
+                && waits.sends(&due.name)
+                && waits.rank(&due.name) <= waits.rank(who)
+        });
+        let is_before = |open: &Open| {
+            let is_due = matches!(open.stage, Stage::Closed(next) if next <= now);
+            let waits_still = waits.until(&open.who).is_some_and(|until| until > now);
+            is_due
+                && !waits_still
+                && waits.sends(&open.who)
+                && waits.rank(&open.who) < waits.rank(who)
+        };
+        goes_first || self.is_proven_soon() || self.opens.iter().any(is_before)
     }
 
     /// Has what stands in for it be done right away.
@@ -261,8 +319,9 @@ impl Worker {
         if let Some(ask) = self.named(self.opens[at].after.as_ref()) {
             let due = &self.due[ask];
             // It is done again in its own time, and not sooner because of this one: it carries the key too.
-            if matches!(due.went, Some(Err(_))) && due.next > Instant::now() {
-                self.opens[at].stage = Stage::Closed(due.next);
+            let next = self.due_at(due);
+            if matches!(due.went, Some(Err(_))) && next > Instant::now() {
+                self.opens[at].stage = Stage::Closed(next);
                 return;
             }
             let is_new = due.began.is_some_and(|began| began.elapsed() < REFRESHED);
@@ -300,6 +359,7 @@ impl Worker {
         let task = hold(Arc::clone(&self.one), open.name.clone(), Arc::clone(&line));
         let task = runs.net.spawn(task).abort_handle();
         open.stage = Stage::On(line, task);
+        open.proves = Some(Instant::now());
     }
 
     /// Reads what came over one that is open, and sees whether it still is. When there is something to do again.
@@ -307,6 +367,9 @@ impl Worker {
         let seen = line.look();
         if seen.is_ready {
             (self.opens[at].refused, self.opens[at].quiet) = (REFUSED, QUIET);
+            if self.opens[at].proves.take().is_some() {
+                self.one.waits.worked(&self.opens[at].who);
+            }
         }
         if seen.has_binary {
             let name = &self.opens[at].name;
@@ -366,6 +429,7 @@ impl Worker {
         let due = &self.due[ask];
         let failed = matches!(due.went, Some(Err(_))).then_some(due.next);
         let next = open.refreshed.map(|last| last + REFRESHED).max(failed);
+        let next = next.max(self.one.waits.until(&due.name));
         if let Some(next) = next.filter(|next| *next > Instant::now()) {
             return Some(next);
         }
@@ -475,6 +539,7 @@ impl Worker {
     fn close(&mut self, at: usize, now: Instant, stage: Stage) {
         let ask = self.refreshed_by(at);
         let open = &mut self.opens[at];
+        open.proves = None;
         if let Stage::On(_, task) = std::mem::replace(&mut open.stage, stage) {
             task.abort();
         }
@@ -493,7 +558,16 @@ impl Worker {
 
     fn fall(&mut self, at: usize, why: Why) {
         let now = Instant::now();
-        let wait = self.opens[at].wait(&why, now);
+        let open = &mut self.opens[at];
+        open.proves = None;
+        // One that waits with the others: a command can end that.
+        let is_key = matches!(why, Why::End(End::Refused)) && self.one.waits.sends(&open.who);
+        let wait = if is_key {
+            self.one.waits.refused(&open.who);
+            Duration::ZERO
+        } else {
+            open.wait(&why, now)
+        };
         self.opens[at].not_before = now + wait;
         self.close(at, now, Stage::Closed(now + wait));
         let (down, line) = match why {

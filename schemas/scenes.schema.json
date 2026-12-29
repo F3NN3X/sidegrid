@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Scenes",
+  "description": "state/scenes.json: every scene.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": 1,
+      "description": "The version of the format."
+    },
+    "savedBy": {
+      "$ref": "saved-by.schema.json",
+      "description": "The version of Sidegrid that saved it. Sidegrid writes it."
+    },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "$ref": "scene.schema.json"
+      },
+      "maxItems": 100,
+      "description": "Every scene, in the order they are listed."
+    }
+  },
+  "required": [
+    "format",
+    "scenes"
+  ],
+  "additionalProperties": false
+}

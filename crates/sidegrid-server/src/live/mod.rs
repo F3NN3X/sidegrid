@@ -55,6 +55,8 @@ struct Page {
     reloads: bool,
     /// The name it is to show, and wasn't told yet.
     named: Option<String>,
+    /// Why something failed after its touch was answered, and wasn't told yet.
+    failed: Option<String>,
     /// It is told what a remote is told, and only the values that a remote may read.
     for_remote: bool,
     /// Of a remote that may read no values any more: nothing is read for what it asked for.
@@ -280,6 +282,22 @@ impl Connections {
         self.all().get_mut(id).and_then(|page| page.named.take())
     }
 
+    /// Has the pages of a display say that something failed.
+    pub fn failed(&self, display: &str, say: &str) {
+        for page in self.all().values_mut() {
+            if matches!(&page.caller, Caller::Display { id, .. } if id == display) {
+                let before = page.failed.take().map(|before| before + " ");
+                page.failed = Some(before.unwrap_or_default() + say);
+                page.new.notify_one();
+            }
+        }
+    }
+
+    /// What this one is to say of that. It is said once.
+    fn has_failed(&self, id: &str) -> Option<String> {
+        self.all().get_mut(id).and_then(|page| page.failed.take())
+    }
+
     fn ended(&self, id: &str) -> Option<Ended> {
         self.all().get(id).and_then(|page| page.ended)
     }
@@ -323,6 +341,7 @@ impl Connections {
             shows_asks,
             reloads: false,
             named: None,
+            failed: None,
             for_remote,
             is_shut: false,
             number: self.opened.fetch_add(1, Ordering::Relaxed),

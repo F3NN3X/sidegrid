@@ -42,6 +42,7 @@ fn counts(counts: &Counts) -> WireBackupCounts {
         displays: counts.displays,
         connections: counts.connections,
         alerts: counts.alerts,
+        scenes: counts.scenes,
         settings: counts.settings,
         others: counts.others.then_some(true),
     }

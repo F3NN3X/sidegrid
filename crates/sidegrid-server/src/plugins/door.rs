@@ -6,6 +6,7 @@ use super::keys::{Keys, SHORTEST};
 use super::limit::Limit;
 use super::sending::{Sends, body, texts};
 use super::session::{Session, Signed, is_refusal};
+use super::waits::KEY_REFUSED;
 use crate::connections::origin;
 use crate::store::disk;
 use serde_json::{Map, Value};
@@ -50,6 +51,8 @@ pub enum No {
     Form,
     /// There is a key of the connection in the answer.
     Key,
+    /// The key wasn't taken, so it isn't sent now.
+    Waits,
     /// The connection is read no more.
     Over,
     /// The name and the password aren't taken, so there is no session.
@@ -73,6 +76,7 @@ impl No {
             Self::Path(_) => "Complete the required connection fields.".into(),
             Self::Form => "Unexpected response. Check the server address.".into(),
             Self::Key => REPEATS.into(),
+            Self::Waits => KEY_REFUSED.into(),
             Self::Over => "It isn't read now.".into(),
             Self::SignIn => NOT_TAKEN.into(),
             Self::Unanswered => UNANSWERED.into(),
@@ -90,6 +94,11 @@ impl No {
             Self::Device(fail, _) => matches!(fail, NotAllowed | Broken | Large),
             _ => false,
         }
+    }
+
+    /// Whether the server doesn't take the key. With 403 it often means this one path.
+    pub fn is_refused(&self) -> bool {
+        matches!(self, Self::Net(Fail::Error(why)) if why == "HTTP 401")
     }
 
     /// Whether the server can't have heard what was to be sent.
@@ -159,6 +168,8 @@ pub struct Door {
     query: Vec<(String, Secret)>,
     /// In the place of those two, for a server that gives something for a name and a password.
     session: Option<Session>,
+    /// A secret goes along with each request.
+    sends_key: bool,
     /// What was filled in, without the secrets, and with the usual in the place of what wasn't.
     pub fields: Map<String, Value>,
     /// By the names under `live` in plugin.json.
@@ -309,6 +320,21 @@ impl SignIn<'_> {
         self.all(&auth["headers"])
     }
 
+    /// Whether any of it is a secret that was filled in.
+    fn sends_key(&self, auth: &Value) -> bool {
+        let is_filled = |name: &&str| {
+            self.secrets.contains(name) && self.part(name).is_some_and(|part| !part.is_empty())
+        };
+        let named = [&auth["bearer"], &auth["basic"]]
+            .into_iter()
+            .flat_map(texts);
+        let mut within = [&auth["headers"], &auth["query"]]
+            .into_iter()
+            .flat_map(texts);
+        named.into_iter().any(|name| is_filled(&name))
+            || within.any(|text| !self.is_empty(text) && braces(text).iter().any(is_filled))
+    }
+
     fn keys(&self, auth: &Value, live: &Value) -> Keys {
         let part = |name: &Value| name.as_str().and_then(|name| self.part(name));
         let basic = match auth["basic"].as_array().map(Vec::as_slice) {
@@ -398,6 +424,7 @@ impl Door {
         let auth = &kind["auth"];
         let (headers, query) = (sign_in.headers(auth), sign_in.all(&auth["query"]));
         let session = sign_in.session(&auth["session"], &base)?;
+        let sends_key = sign_in.sends_key(auth);
         let keys = sign_in.keys(auth, live);
         let all = live.as_object().into_iter().flatten();
         let is_its =
@@ -419,6 +446,7 @@ impl Door {
             headers,
             query,
             session,
+            sends_key,
             fields,
             opens,
             limit,
@@ -426,6 +454,21 @@ impl Door {
             device: device.transpose()?,
             pictures: Semaphore::new(PICTURES),
         })
+    }
+
+    /// Whether a request takes the key along. One that is only sent for a session has waits of its own.
+    pub fn sends_key(&self) -> bool {
+        self.sends_key && self.session.is_none()
+    }
+
+    /// The same of a connection that stays open, which can send it in a message.
+    pub fn sends_key_live(&self, name: &str) -> bool {
+        let signs_in = || {
+            self.opens
+                .get(name)
+                .is_some_and(|own| own.sign_in.is_some())
+        };
+        self.session.is_none() && (self.sends_key || signs_in())
     }
 
     /// What finds the connection's keys in an answer.

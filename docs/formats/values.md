@@ -572,6 +572,19 @@ Launch an approved program on this PC.
 | --- | --- | --- |
 | `programs.start` | Start a program | program (text) |
 
+### Scenes
+
+Your scenes, and how each is going.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `scenes.list` | Scenes | list of items with id, name, icon, state, text |
+
+| Command | What it does | Needs |
+| --- | --- | --- |
+| `scenes.run` | Run a scene | scene (text) |
+| `scenes.stop` | Stop a scene | scene (text) |
+
 ### Sensors
 
 Every reading of the sensor API, by the source and name it has there. Each says what it is when it is read.

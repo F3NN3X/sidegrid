@@ -31,7 +31,7 @@ The icons on the left are the sections of the studio.
 | [Widgets](studio:widgets) | All widgets, drawn with your values |
 | [Library](studio:library) | Your own pictures, videos, icons and fonts |
 | [Marketplace](studio:marketplace) | What others made |
-| [Rules](studio:rules) | Which page is shown by itself and when, what [warns you](alerts.md), and what [the island](island.md) says |
+| [Rules](studio:rules) | Which page is shown by itself and when, what [warns you](alerts.md), your [scenes](scenes.md), and what [the island](island.md) says |
 | [Data sources](studio:sources) | Where the values come from |
 
 Press `Ctrl+K` to search Studio for pages, widgets, values, Help articles and commands.

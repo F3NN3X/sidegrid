@@ -29,6 +29,31 @@ pub enum Copied {
     Rows(Value),
 }
 
+impl Copied {
+    /// With only the rows that have one of these keys.
+    pub fn only(self, field: Option<&str>, keys: &BTreeSet<String>) -> Self {
+        let has = |key: &Value| key.as_str().is_some_and(|key| keys.contains(key));
+        match self {
+            Self::Whole(Value::Array(mut rows)) => {
+                rows.retain(|row| has(&row[field.unwrap_or("id")]));
+                Self::Whole(rows.into())
+            }
+            Self::Rows(mut told) => {
+                if let Some(set) = told.get_mut("set").and_then(Value::as_object_mut) {
+                    set.retain(|key, _| keys.contains(key));
+                }
+                for part in ["gone", "order"] {
+                    if let Some(all) = told.get_mut(part).and_then(Value::as_array_mut) {
+                        all.retain(has);
+                    }
+                }
+                Self::Rows(told)
+            }
+            other => other,
+        }
+    }
+}
+
 enum Now {
     One(Value),
     List(Rows),

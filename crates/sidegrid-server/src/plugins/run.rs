@@ -31,6 +31,8 @@ pub struct Wrong {
     pub shows: Option<String>,
     /// For the log, when it is the plugin's own mistake.
     pub log: Option<String>,
+    /// The server doesn't take the key.
+    pub is_refused: bool,
 }
 
 impl Wrong {
@@ -48,6 +50,7 @@ impl Wrong {
             },
             shows: no.certificate().map(str::to_string),
             log,
+            is_refused: no.is_refused(),
         }
     }
 
@@ -61,6 +64,7 @@ impl Wrong {
             code,
             shows: None,
             log: Some(why.to_string()),
+            is_refused: false,
         }
     }
 
@@ -80,6 +84,8 @@ pub struct Runs<'a> {
     pub repeats: Cell<bool>,
     /// What there is to say of the answers in the log.
     pub cuts: RefCell<Vec<String>>,
+    /// A request got a yes since this was looked at last.
+    pub yes: Cell<bool>,
 }
 
 fn too_much(why: Trouble) -> No {
@@ -98,6 +104,7 @@ impl<'a> Runs<'a> {
             script: None,
             repeats: Cell::default(),
             cuts: RefCell::default(),
+            yes: Cell::default(),
         }
     }
 
@@ -115,6 +122,7 @@ impl<'a> Runs<'a> {
             () = self.one.ends() => return Err(No::Over),
             bytes = door.send(url, sends) => bytes?,
         };
+        self.yes.set(true);
         let read = self.read(&bytes, as_text, load);
         if read == Err(No::Key) {
             self.repeats.set(true);

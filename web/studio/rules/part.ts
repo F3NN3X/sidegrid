@@ -1,4 +1,4 @@
-const PARTS = ["alerts", "island", "history", "pages"] as const;
+const PARTS = ["alerts", "scenes", "island", "history", "pages"] as const;
 
 /**
  * Which part of Rules an address is about. One from before there were parts begins with the screen: `#rules/desk/main`. A screen that is
