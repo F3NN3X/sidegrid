@@ -651,6 +651,8 @@ A widget reads these by name.
 - **Ping**: `ping.name`, `ping.ms`, `ping.mean`, `ping.jitter`, `ping.lost`, `ping.state`.
 - **Programs**: . Commands: `programs.start`.
 - **Sensors**: `sensors.*.*`.
+- **InfoPanel 2**: `sensors-infopanel.*.*`.
+- **Rust Panel**: `sensors-rust-panel.*.*`.
 - **Services**: `services`, `services.ok`.
 - **Steam**: `steam.name`, `steam.picture`, `steam.level`, `steam.state`, `steam.friends`, `steam.faces`, `steam.online`, `steam.total`, `steam.playing`, `steam.friend`, `steam.friend.game`, `steam.game`, `steam.status`, `steam.session`, `steam.played`, `steam.started`, `steam.average`, `steam.banner`, `steam.logo`, `steam.poster`, `steam.icon`, `steam.unlocked`, `steam.all`, `steam.achievements`, `steam.latest`, `steam.latest.picture`, `steam.today`, `steam.most`, `steam.news`, `steam.recent`, `steam.recent.time`, `steam.recent.sessions`, `steam.games`, `steam.lifetime`.
 - **Timer**: `timer.length`, `timer.left`, `timer.state`, `timer.ends`, `timer.round`, `timer.round.kind`. Commands: `timer.start`, `timer.focus`, `timer.pause`, `timer.stop`.

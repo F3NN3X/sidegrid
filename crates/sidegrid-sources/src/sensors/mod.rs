@@ -4,6 +4,7 @@
 //!
 //! It fills `pc`, `game` and `batteries`, and every reading, by the source and name it has there, as `sensors.<source>.<id>`.
 mod batteries;
+mod extra;
 mod frames;
 mod game;
 mod generic;
@@ -19,6 +20,7 @@ mod wire;
 
 use crate::host::{Context, Run, Source};
 use crate::reading::{Described, State, Stop};
+pub use extra::{Extra, Share};
 use pc::Picks;
 use programs::{Client, Miss, Not, chosen, client, empty, is_usual_there, place, reads};
 pub use programs::{Program, Refusal, attempt, programs};
@@ -38,6 +40,7 @@ pub struct SensorApi {
     within: Duration,
     kept: tokio::sync::Mutex<Kept>,
     infopanel: infopanel::StandIns,
+    share: Arc<Share>,
 }
 
 /// While InfoPanel 2 is read and nothing was chosen, the others are looked for each time after this many answers: they come first.
@@ -68,7 +71,14 @@ impl SensorApi {
             within,
             kept: tokio::sync::Mutex::default(),
             infopanel: None,
+            share: Arc::default(),
         }
+    }
+
+    /// What it reads is there for the sources with one program each too.
+    pub fn sharing(mut self, share: &Arc<Share>) -> Self {
+        self.share = Arc::clone(share);
+        self
     }
 
     /// For tests: InfoPanel 2 listens on one of these ports, as this process, and they can become others.
@@ -104,6 +114,7 @@ impl SensorApi {
         while !context.stopping() {
             let ended = self.read_one(context, &client).await;
             reads(None);
+            self.share.none();
             ended?;
         }
         Ok(())
@@ -169,6 +180,7 @@ impl SensorApi {
             if last.as_ref() == Some(&body) {
                 // The same answer twice (the API keeps one for a moment) says nothing new, only that it is still so.
                 context.fresh();
+                self.share.again();
                 if std::mem::take(&mut waiting)
                     && let Some(said) = &said
                 {
@@ -177,7 +189,8 @@ impl SensorApi {
             } else {
                 match parse(&body).await {
                     Ok(answer) => {
-                        let every = generic::all(&answer.sensors, &mut kinds);
+                        self.share.told(found.place(), api.as_ref(), &answer);
+                        let every = generic::all(generic::Front::Main, &answer.sensors, &mut kinds);
                         if described.as_ref() != Some(&every.described) {
                             context.describe(every.described.clone());
                             described = Some(every.described);
@@ -190,7 +203,14 @@ impl SensorApi {
                         };
                         let mut readings = every.readings;
                         if let Some(api) = &api {
-                            pictures.put(&answer.sensors, &mut readings, context, client, api);
+                            pictures.put(
+                                generic::Front::Main,
+                                &answer.sensors,
+                                &mut readings,
+                                context,
+                                client,
+                                api,
+                            );
                         }
                         readings.extend(pc::readings(
                             &answer.sensors,
@@ -254,7 +274,9 @@ impl SensorApi {
                     }
                     (tried, extra) = (connected, None);
                 } else {
-                    if let Some(connection) = connected.as_ref().filter(|_| connected != extra) {
+                    // Read beside this one, it says itself how it is doing.
+                    let is_new = connected != extra && !self.share.has_infopanel();
+                    if let Some(connection) = connected.as_ref().filter(|_| is_new) {
                         let note = Some(EXTRA.into());
                         infopanel::say(context, connection, State::Ok { note });
                     }

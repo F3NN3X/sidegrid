@@ -14,7 +14,8 @@ struct Kept {
     values: BTreeMap<String, Value>,
     /// How many readings each source has published, and in how many calls.
     readings: BTreeMap<String, (usize, usize)>,
-    described: BTreeMap<String, Described>,
+    /// What each source says of its names.
+    described: BTreeMap<String, Vec<Described>>,
     states: Vec<(String, State)>,
     log: Vec<String>,
     fresh: usize,
@@ -110,7 +111,9 @@ impl Recorder {
     }
 
     pub fn described(&self) -> BTreeMap<String, Described> {
-        self.kept().described.clone()
+        let kept = self.kept();
+        let all = kept.described.values().flatten();
+        all.map(|v| (v.name.clone(), v.clone())).collect()
     }
 
     /// Every state that was told, with the source that told it.
@@ -149,8 +152,8 @@ impl Host for Recorder {
         self.kept().fresh += 1;
     }
 
-    fn describe(&self, _source: &str, values: Vec<Described>) {
-        self.kept().described = values.into_iter().map(|v| (v.name.clone(), v)).collect();
+    fn describe(&self, source: &str, values: Vec<Described>) {
+        self.kept().described.insert(source.to_string(), values);
     }
 
     fn state(&self, source: &str, state: State) {
@@ -172,7 +175,7 @@ impl Host for Recorder {
     fn wanted(&self, _source: &str, pattern: &str) -> bool {
         let only = self.only.lock().unwrap_or_else(PoisonError::into_inner);
         !self.unwanted.load(Ordering::SeqCst)
-            && (only.is_empty() || only.iter().any(|name| name == pattern))
+            && (only.is_empty() || only.iter().any(|name| fits(name, pattern)))
     }
 
     /// Only what a test names: that all is wanted names nothing.
@@ -230,4 +233,13 @@ impl Host for Recorder {
     fn changed(&self) -> watch::Receiver<u64> {
         self.changes.subscribe()
     }
+}
+
+/// Whether a page that listens to `name` wants something of `pattern`. Either can end with a star.
+fn fits(name: &str, pattern: &str) -> bool {
+    let is_below = |all: &str, one: &str| {
+        let front = all.strip_suffix('*').filter(|front| !front.is_empty());
+        front.is_some_and(|front| one.starts_with(front))
+    };
+    name == pattern || is_below(name, pattern) || is_below(pattern, name)
 }

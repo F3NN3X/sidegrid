@@ -153,6 +153,11 @@ fn usual() -> Vec<String> {
         .collect()
 }
 
+/// Where Rust Panel is on this PC.
+pub(super) fn usual_first() -> Option<String> {
+    usual().into_iter().next()
+}
+
 fn trimmed(address: &str) -> String {
     address.trim_end_matches('/').to_string()
 }
@@ -169,9 +174,9 @@ pub(super) fn candidates(chosen: Option<&String>) -> Vec<String> {
 }
 
 /// Where an address leads to. Of Rust Panel on this PC that is the first of the usual ones, so that a debug build never asks the real one.
-fn real(address: &str) -> Option<String> {
+pub(super) fn real(address: &str) -> Option<String> {
     match address {
-        HERE => usual().into_iter().next(),
+        HERE => usual_first(),
         _ => Some(address.to_string()),
     }
 }

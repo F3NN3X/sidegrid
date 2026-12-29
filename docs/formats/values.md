@@ -579,6 +579,22 @@ Every reading of the sensor API, by the source and name it has there. Each says 
 | --- | --- | --- |
 | `sensors.*.*` | A reading of the sensor API | number |
 
+### InfoPanel 2
+
+Every reading of InfoPanel 2, also while the sensors come from another program.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `sensors-infopanel.*.*` | A reading of InfoPanel 2 | number |
+
+### Rust Panel
+
+Every reading of Rust Panel on this PC, also while the sensors come from another program.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `sensors-rust-panel.*.*` | A reading of Rust Panel | number |
+
 ### Services
 
 Data sources and their connection status.
