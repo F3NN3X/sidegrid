@@ -299,10 +299,29 @@ fn the_values_of_a_sensor_program_that_are_in_use_are_counted() {
     ]);
     let alerts = json!({ "format": 1, "alerts": alerts });
     put(&server, "/api/files/alerts", &alerts);
+    let says = json!({ "do": "obs.scene", "with": { "scene": format!("{{{}}}", name("d")) } });
+    let scenes = json!({ "format": 1, "scenes": [
+        { "id": "evening", "title": "Evening", "steps": [{ "do": says }] },
+        { "id": "other", "title": "Other", "steps": [{ "do": { "do": "media.next" } }] },
+    ] });
+    put(&server, "/api/files/scenes", &scenes);
+    let own = json!({ "id": "ip", "title": "InfoPanel 2", "for": "infopanel" });
+    let own = json!({ "format": 1, "connections": [own] });
+    std::fs::write(server.root.join("state/connections.json"), own.to_string()).expect("written");
+    let gone = "/api/connections/ip/uses";
+    let began = std::time::Instant::now();
+    while server.as_app("GET", gone, &[], b"").status != 200 {
+        assert!(began.elapsed().as_secs() < 20, "the connection is known");
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    let uses = told(&server.as_app("GET", gone, &[], b""));
+    let uses = uses["uses"].as_array().expect("a list").iter();
+    let uses: Vec<_> = uses.filter_map(|one| one["id"].as_str()).collect();
+    assert_eq!(uses, ["desk", "one", "two", "evening"]);
     let told = told(&server.as_app("GET", "/api/sensor-programs", &[], b""));
     let _: types::WireSensorPrograms =
         serde_json::from_value(told.clone()).expect("as the schema has it");
-    assert_eq!(told["used"], json!({ "rust-panel": 0, "infopanel": 3 }));
+    assert_eq!(told["used"], json!({ "rust-panel": 0, "infopanel": 4 }));
 }
 
 #[test]

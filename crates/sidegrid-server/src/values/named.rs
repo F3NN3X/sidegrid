@@ -3,7 +3,7 @@ use super::Values;
 use super::about::{fits, named, source_of};
 use crate::displays::may::May;
 use serde_json::{Map, Value};
-use sidegrid_sources::{Host, other_pcs};
+use sidegrid_sources::{Host, infopanel, other_pcs};
 
 /// What a value is read with that has no connection of its own: the chat, and what is on air. Any one of these is enough.
 pub fn read_with_others(name: &str) -> Option<&'static [&'static str]> {
@@ -115,6 +115,10 @@ impl Values {
             let (first, second) = (parts.next().unwrap_or_default(), parts.next());
             if first == belongs && second.is_some_and(|part| part == id) {
                 return true;
+            }
+            // InfoPanel 2 by its own name, whichever program is the main one.
+            if first == "sensors-infopanel" {
+                return belongs == infopanel::ID;
             }
             let source = source_of(used).unwrap_or(first);
             let is_of_other = first == belongs && others.iter().any(|o| Some(o.as_str()) == second);

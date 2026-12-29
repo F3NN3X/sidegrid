@@ -362,8 +362,16 @@ fn another_pc_is_added_with_a_code_and_keeps_its_names_when_it_is_called_somethi
         let path = format!("/api/connections/pc-{n}");
         assert_eq!(studio.ask("DELETE", &path, &Value::Null).0, 204);
     }
-    let uses = studio.get("/api/connections/pc-4/uses");
-    assert!(!uses.to_string().contains("Desk"), "{uses}");
+    let says = json!({ "do": "obs.scene", "with": { "scene": "{sensors-pc.pc-4.libre.x}" } });
+    let scenes = json!({ "format": 1, "scenes": [
+        { "id": "evening", "title": "Evening", "steps": [{ "do": says }] }] });
+    let made = "/api/files/scenes";
+    let made = studio
+        .server
+        .as_app("PUT", made, &new, scenes.to_string().as_bytes());
+    assert_eq!(made.status, 201, "{}", String::from_utf8_lossy(&made.body));
+    let uses = studio.get("/api/connections/pc-4/uses").to_string();
+    assert!(!uses.contains("Desk") && uses.contains("Evening"), "{uses}");
 
     // The main source is let in there, and one that is added goes in with the same key. So that key isn't gone with it.
     held(&gate).code = Some(CODE);
