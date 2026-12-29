@@ -200,12 +200,12 @@ pub(super) fn no_web(doc: &Value, connections: &[Value], kinds: &Kinds<'_>, sink
 }
 
 /// What is said of what begins like this. The longest one counts.
-const KNOWN: [(&str, &str); 25] = [
+const KNOWN: [(&str, &str); 27] = [
     ("1.3.6.1.2.1.1.", "its name and place"),
     ("1.3.6.1.2.1.2.", "network ports"),
     ("1.3.6.1.2.1.4.", "network addresses"),
     ("1.3.6.1.2.1.17.", "which devices are at which port"),
-    ("1.3.6.1.2.1.25.1.", "its clock and how much it does"),
+    ("1.3.6.1.2.1.25.1.", "its uptime"),
     ("1.3.6.1.2.1.25.2.", "storage and memory"),
     ("1.3.6.1.2.1.25.3.", "its hardware"),
     ("1.3.6.1.2.1.25.4.", "running programs"),
@@ -219,8 +219,10 @@ const KNOWN: [(&str, &str); 25] = [
     ("1.0.8802.1.1.2.", "which devices are at which port"),
     ("1.3.6.1.4.1.2021.4.", "memory"),
     ("1.3.6.1.4.1.2021.9.", "storage"),
-    ("1.3.6.1.4.1.2021.10.", "how much it does"),
-    ("1.3.6.1.4.1.2021.11.", "how much it does"),
+    ("1.3.6.1.4.1.2021.10.", "processor load"),
+    ("1.3.6.1.4.1.2021.11.", "processor load"),
+    ("1.3.6.1.2.1.25.3.3.", "processor load"),
+    ("1.3.6.1.2.1.25.3.8.", "storage and memory"),
     ("1.3.6.1.4.1.2021.13.15.", "drives"),
     ("1.3.6.1.4.1.2021.13.16.", "temperatures and fans"),
     ("1.3.6.1.2.1.10.", "network ports"),
@@ -246,7 +248,7 @@ pub fn reads(name: &str, request: &Value) -> Option<(String, String)> {
         .chain(all(request, "columns"))
         .any(is_rate)
     {
-        words.insert("how long it has been on");
+        words.insert("its uptime");
     }
     let words: Vec<_> = words.into_iter().collect();
     Some((table.unwrap_or(name).to_string(), words.join(", ")))

@@ -101,9 +101,9 @@ fn a_device_is_read_and_whoever_installs_it_is_told_what() {
     assert_eq!(
         details,
         [
-            "Connects to the NAS you add over SNMP, and signs in with what you give it. It can only read there.",
-            "Reads from the NAS: how long it has been on, storage and memory.",
-            "Reads from the NAS: its clock and how much it does, its name and place.",
+            "Connects to the NAS you add, and signs in with what you give it. It asks over SNMP and can only read there.",
+            "Reads from the NAS: its uptime, storage and memory.",
+            "Reads from the NAS: its name and place, its uptime.",
         ]
     );
     // One more column is asked about again, and so is another meaning of what was there.

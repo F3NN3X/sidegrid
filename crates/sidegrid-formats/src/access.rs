@@ -212,7 +212,7 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
                     format!("server:{id}#{hash}"),
                     title,
                     format!(
-                        "Connects to the {title} you add over SNMP, and signs in with what you give it. It can only read there."
+                        "Connects to the {title} you add, and signs in with what you give it. It asks over SNMP and can only read there."
                     ),
                 );
             }
