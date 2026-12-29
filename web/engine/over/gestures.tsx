@@ -1,7 +1,7 @@
 // What several fingers do on the whole display, as the user set it: whatever page is shown, and wherever on it they come down.
 import { useEffect } from "react";
 import type { Actions, Gestures as Given } from "../../formats/types";
-import type { Deed } from "../actions/key";
+import { askedDeed, type Deed } from "../actions/key";
 import { Marks } from "../actions/marks";
 import { deedOf } from "../actions/run";
 import type { Gesture } from "../actions/strokes";
@@ -14,10 +14,10 @@ const STAYS = 5000;
 const HOW = { hold: "Press and hold", twice: "Double-tap to confirm" };
 
 /** What has to be held or touched twice is asked with a key over the page: no gesture is sure enough. */
-function askFirst(actions: Actions, needs: NonNullable<Deed["needs"]>, scope: Scope) {
+function askFirst(actions: Actions, needs: NonNullable<Deed["needs"]>, scope: Scope, asked?: Partial<Deed>) {
   const all = typeof actions === "string" ? [] : [actions].flat();
   const titles = all.flatMap((one) => ("do" in one ? (scope.about(scope.command(one.do))?.title ?? []) : []));
-  scope.opened.show({ keys: [{ title: titles.join(", "), tap: actions }], scope, title: HOW[needs] });
+  scope.opened.show({ keys: [{ title: titles.join(", "), tap: actions }], scope, title: HOW[needs], asked });
 }
 
 export function Gestures({ given, ...reads }: Reads & { given: Given }) {
@@ -26,14 +26,21 @@ export function Gestures({ given, ...reads }: Reads & { given: Given }) {
     const { fingers, opened } = scope;
     let marks: Marks | undefined;
     let [isRunning, isOver] = [false, false];
-    const run = async (deed: Deed) => {
+    const run = async (deed: Deed, actions: Actions) => {
       isRunning = true;
       const went: Went = await deed.run(false).catch((error) => {
         console.error("A gesture came to nothing:", error);
         return { isDone: false, why: "Action unavailable. Check its settings in Studio." };
       });
       isRunning = false;
-      if (went.isDone || isOver || !fingers.layer) return;
+      if (went.isDone || isOver) return;
+      // A step of a scene has to be confirmed, and only the server knew that.
+      const { asks } = went;
+      if (asks) {
+        const { run, ask } = askedDeed(deed, { ...went, asks });
+        return askFirst(actions, asks, scope, { needs: asks, run, ask });
+      }
+      if (!fingers.layer) return;
       marks = new Marks(fingers.layer, fingers);
       marks.say(went.why ?? "Action failed. Check the connection.", true, STAYS);
     };
@@ -46,7 +53,7 @@ export function Gestures({ given, ...reads }: Reads & { given: Given }) {
       if (opened.panel || isRunning) return true;
       marks?.clear();
       if (deed.needs) askFirst(actions, deed.needs, scope);
-      else void run(deed);
+      else void run(deed, actions);
       return true;
     };
     fingers.does = does;

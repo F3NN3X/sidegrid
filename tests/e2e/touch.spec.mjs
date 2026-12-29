@@ -83,10 +83,15 @@ const commands = {
   "made.bad": { title: "Bad" },
   "made.held": { title: "Held", confirm: "hold" },
   "made.twice": { title: "Twice", confirm: "twice" },
+  "made.live": { title: "Start the stream", confirm: "hold" },
+  "scenes.run": { title: "Run scene", with: { scene: "text" } },
   "made.set": { title: "Set", with: { of: "text", value: "number" } },
   "made.turn": { title: "Turn" },
   "programs.start": { title: "Open", with: { program: "text" } },
 };
+
+/** More than there is room for on a low page. */
+const ASKED = ["Say this first?", ...Array.from({ length: 30 }, (_, i) => `${i} ${"long ".repeat(40)}`)].join("\n");
 
 /** Nothing here is anybody's: the server is made up too, and only writes down what it is sent. */
 async function opened(page, { scripts = {}, ...of } = {}) {
@@ -112,8 +117,9 @@ async function opened(page, { scripts = {}, ...of } = {}) {
       "made.many": Array.from({ length: 40 }, (_, i) => row(`Row ${i}`, i)),
     },
     more: { commands, display: { dots: true, ...of.display } },
-    said: async (_, { do: command }) => {
+    said: async (_, { do: command, confirmed }) => {
       await wait;
+      if (command === "scenes.run" && !confirmed) return [428, { error: { code: "twice", say: ASKED } }];
       return command === "made.bad" ? [502, { error: { code: "failed", say: "The box said no." } }] : [202];
     },
   });
@@ -424,6 +430,41 @@ test("a pointer that goes up outside the page leaves the swipes after it", async
       display.show(to);
       await expect(page.locator(`[data-page="${to}"]`)).toHaveCount(1);
     }
+  } finally {
+    await display.remove();
+  }
+});
+
+test("what a press asks names all it does, and its beginning is on the page", async ({ page }) => {
+  const all = [{ do: "made.live" }, { do: "made.twice" }];
+  const both = widget({ row: [key("Both", all), key("Scene", { do: "scenes.run", with: { scene: "x" } })] });
+  const { display, touch, at, tap, button, done, words } = await opened(page, {
+    screen: { ...screen, pages: [{ id: "one", title: "One", cards: [card("both", "both", [0, 0, 2, 2])] }] },
+    widgets: { "mine/both": both },
+    display: { gestures: { three: { tap: { do: "scenes.run", with: { scene: "x" } } } }, touch: { together: 500 } },
+  });
+  try {
+    await tap(button("Both"));
+    await expect(words).toHaveText("Press and hold\nStart the stream?\nTwice?");
+    await expect(words).toHaveCount(0);
+    await tap(button("Scene"));
+    await expect(words).toContainText("Say this first?");
+    expect((await words.boundingBox()).y).toBeGreaterThanOrEqual(0);
+    // It goes by itself, and the scene wasn't run.
+    await expect(words).toHaveCount(0);
+
+    // A gesture has no key to ask on, so it gets one.
+    const from = await at(page.locator('[data-card="both"]'), 0.9);
+    const points = [0, 1, 2].map((id) => ({ x: from.x + id * 60, y: from.y, id }));
+    for (let i = 1; i <= 3; i++) await touch("touchStart", ...points.slice(0, i));
+    await touch("touchEnd");
+    const asks = page.locator(".panel").getByRole("button", { name: "Run scene" });
+    await tap(asks);
+    await expect(words).toContainText("Say this first?");
+    await tap(asks);
+    const run = { do: "scenes.run", with: { scene: "x" } };
+    await expect.poll(done).toMatchObject([run, run, { ...run, confirmed: true }]);
+    await expect(page.locator(".panel")).toHaveCount(0);
   } finally {
     await display.remove();
   }

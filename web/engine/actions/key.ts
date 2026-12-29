@@ -34,7 +34,7 @@ export interface Deed {
   of?: string;
   /** What it takes first, as its commands say. */
   needs?: "hold" | "twice";
-  /** What is said after the first of two touches, when a command has words of its own for it. */
+  /** What is said before it is done, a line for each command: when one has words of its own for that, or when there are several. */
   ask?: string;
   /** What is said once it is done, when a command has words for it. */
   tells?: string;
@@ -59,6 +59,32 @@ export interface Does {
 }
 
 const HOW = { hold: "Press and hold", twice: "Tap again to confirm" };
+/** So many characters of each command, when several are asked about: all of them are to have room on a low display. */
+const EACH = 60;
+
+/** A question about several commands, with each of them short enough. The first line of a hold only says that it is one. */
+function short(question: string, how: "hold" | "twice"): string {
+  const lines = question.split("\n");
+  if (lines.length <= (how === "hold" ? 2 : 1)) return question;
+  const cut = (line: string) => {
+    const all = [...line];
+    return all.length > EACH ? `${all.slice(0, EACH - 1).join("")}…` : line;
+  };
+  return lines.map(cut).join("\n");
+}
+
+/** What it takes, and what is done then. */
+const asking = ({ ask }: Deed, how: "hold" | "twice") =>
+  short(how === "hold" ? [HOW.hold, ...(ask ? [ask] : [])].join("\n") : (ask ?? HOW.twice), how);
+
+/** How a deed goes on that the server has a question about: what was done before it isn't asked about again. */
+export function askedDeed(deed: Deed, { asks, again, why }: Went & { asks: "hold" | "twice" }): Deed {
+  const ask = why
+    ?.split("\n")
+    .slice(asks === "hold" ? 1 : 0)
+    .join("\n");
+  return { ...deed, needs: asks, run: again ?? deed.run, ask: ask || undefined };
+}
 
 export class Key implements Touched {
   does: Does = {};
@@ -149,7 +175,8 @@ export class Key implements Touched {
     const held = this.#fingers.isHoldTaken ? undefined : (hold ?? (needs === "hold" ? tap : undefined));
     const isAsked = held !== undefined && (hold ? hold.needs === "hold" : true);
     const lasts = this.#fingers.tuning.hold + (isAsked ? SURE : 0);
-    if (isAsked) this.#marks.show("hold", { lasts });
+    // Who holds it at once reads meanwhile what else it does.
+    if (isAsked) this.#marks.show("hold", { lasts, say: held?.ask && asking(held, "hold") });
     const leave =
       held &&
       this.#fingers.after(lasts, () => {
@@ -169,7 +196,8 @@ export class Key implements Touched {
         if (how !== "up" || !tap) return;
         if (needs === "twice" && !waits) return this.#wait(tap, "twice");
         // With a hold of its own, the next one is for what the tap does.
-        if (needs === "hold") return hold ? this.#wait(tap, "hold") : this.#marks.say(HOW.hold, false, HINT);
+        if (needs === "hold")
+          return hold ? this.#wait(tap, "hold") : this.#marks.say(asking(tap, "hold"), false, tap.ask ? AGAIN : HINT);
         void this.#run(tap, needs === "twice", came);
       },
     };
@@ -178,7 +206,7 @@ export class Key implements Touched {
   /** `says`: what the server asks. It knows what is in a scene. */
   #wait(deed: Deed, how: "hold" | "twice", says?: string) {
     this.#waits = { deed, how };
-    this.#marks.show("again", { say: says ?? ((how === "twice" && deed.ask) || HOW[how]), lasts: AGAIN });
+    this.#marks.show("again", { say: says === undefined ? asking(deed, how) : short(says, how), lasts: AGAIN });
     this.#timer = setTimeout(() => this.#forget(), AGAIN);
   }
 
@@ -225,7 +253,8 @@ export class Key implements Touched {
     // It goes on with the one that waits, and says so until that is over too.
     if (this.#isNext && went.isDone && !went.asks) return true;
     this.#marks.clear();
-    if (went.asks) this.#wait({ ...deed, run: went.again ?? deed.run }, went.asks, went.why);
+    const { asks } = went;
+    if (asks) this.#wait(askedDeed(deed, { ...went, asks }), asks, went.why);
     else if (!went.isDone) this.#marks.show("failed", { say: went.why ?? "Action failed. Check the connection." });
     else if (deed.isSent) this.#marks.show("done", deed.tells ? { say: deed.tells, lasts: HINT } : undefined);
     return went.isDone && !went.asks;

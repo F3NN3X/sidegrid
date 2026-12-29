@@ -52,7 +52,8 @@ export class Marks {
     layer.append(words);
     this.#words = words;
     const [page, key, own] = [layer, this.#node, words].map((one) => one.getBoundingClientRect());
-    const within = (at: number, long: number, room: number) => Math.min(Math.max(at, GAP), room - long - GAP);
+    // What is too long for the page loses its end, and not its beginning.
+    const within = (at: number, long: number, room: number) => Math.max(GAP, Math.min(at, room - long - GAP));
     const above = key.top - page.top - own.height - GAP;
     const top = above >= GAP ? above : key.bottom - page.top + GAP;
     // Where the page is shown smaller than it is, a px of it is less than one here.
