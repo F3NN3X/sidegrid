@@ -4,6 +4,7 @@
 //! for it are asked for one by one, and that names the package: when it is got, when it is updated, and when it has to be signed again. So do
 //! its pictures. The user's token goes along only where [`How::token`] has it, and never to another host than Themely's own.
 use super::Not;
+use crate::displays::keys;
 use sidegrid_formats::signed::{What, Wrong};
 use sidegrid_sources::asking::{Ask, Fail, KNOWN, Pace, Said, Sent, is_stand_in};
 use sidegrid_sources::{Net, Secret, accounts};
@@ -15,6 +16,8 @@ const HOST: &str = "themely.dev";
 const PICTURES: &str = "storage.themely.dev";
 const LARGEST_SIGNATURE: usize = 4 * 1024;
 const LARGEST_FORM: usize = 64 * 1024;
+/// What is wrong in a package that was sent can be a lot.
+const LARGEST_ANSWER: usize = 1024 * 1024;
 /// A package on a slow connection.
 const LONGEST: Duration = Duration::from_secs(180);
 
@@ -98,6 +101,48 @@ pub async fn form(path: &str, form: &[(&str, &str)], pace: Pace) -> Result<Said,
         largest: LARGEST_FORM,
         aside: true,
         longest: Some(accounts::LONGEST),
+        ..Ask::of(at(path)?)
+    };
+    let net = Net::shared().map_err(Not::Away)?;
+    let said = net.service(&ask).await;
+    said.map_err(not)
+}
+
+/// Sends a file with some texts beside it, as a form of several parts does. Whatever Themely answers to it. The token goes along, so this
+/// only ever goes to Themely's own host.
+pub async fn file(
+    path: &str,
+    token: &Secret,
+    (name, file): (&str, &[u8]),
+    texts: &[(&str, &str)],
+) -> Result<Said, Not> {
+    // Nobody can have written it into what is sent.
+    let mark = keys::new().ok_or(Not::Failed)?;
+    let mut body = Vec::with_capacity(file.len() + 1024);
+    let head = |name: &str, more: &str| {
+        format!("--{mark}\r\nContent-Disposition: form-data; name=\"{name}\"{more}\r\n\r\n")
+    };
+    for (name, text) in texts {
+        body.extend_from_slice(head(name, "").as_bytes());
+        body.extend_from_slice(text.as_bytes());
+        body.extend_from_slice(b"\r\n");
+    }
+    let more = "; filename=\"package.sidegrid\"\r\nContent-Type: application/zip";
+    body.extend_from_slice(head(name, more).as_bytes());
+    body.extend_from_slice(file);
+    body.extend_from_slice(format!("\r\n--{mark}--\r\n").as_bytes());
+    let token = format!("Bearer {}", token.expose());
+    let kind = format!("multipart/form-data; boundary={mark}");
+    let ask = Ask {
+        headers: &[
+            ("Accept", "application/json"),
+            ("Authorization", token.as_str()),
+        ],
+        sent: Some(Sent::Bytes(&kind, &body)),
+        pace: Pace::Person,
+        largest: LARGEST_ANSWER,
+        aside: true,
+        longest: Some(LONGEST),
         ..Ask::of(at(path)?)
     };
     let net = Net::shared().map_err(Not::Away)?;

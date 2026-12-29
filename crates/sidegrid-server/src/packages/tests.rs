@@ -5,6 +5,7 @@ mod held;
 mod kept;
 mod needed;
 mod others;
+mod sent_names;
 mod whole;
 
 use super::offer::setup;
@@ -349,7 +350,7 @@ fn a_list_that_is_wrong_or_of_another_pc_gives_nothing_a_yes() {
     packages.remove(ID, false).expect("removed");
     assert_eq!(state(&packages, ID), None);
     let restored = packages.store.restore(&backup, true).expect("put back");
-    packages.expect(&restored.packages);
+    packages.expect(&restored.packages, &restored.sent);
     assert_eq!(state(&packages, ID).as_deref(), Some("missing"));
     // Whatever lies there since: nobody said yes to it.
     let made = scratch.0.join("made").join(ID);
@@ -458,7 +459,7 @@ fn what_themely_signed_is_what_goes_in() {
 
     packages.remove(ID, false).expect("removed");
     let restored = packages.store.restore(&backup, true).expect("put back");
-    packages.expect(&restored.packages);
+    packages.expect(&restored.packages, &restored.sent);
     let kept = parsed(&root.join(SIGNED).join(format!("{ID}.json")));
     assert_eq!(kept["statement"]["version"], "1.0.0");
     assert!(word().is_none(), "nothing is installed");

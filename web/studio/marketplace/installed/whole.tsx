@@ -6,6 +6,7 @@ import type { State } from "../../../ui/dot.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { Tick } from "../../../ui/switch.tsx";
 import { Uses } from "../../draw/uses.tsx";
+import { SendDialog } from "../../frame/export/file-menu.tsx";
 import { Inside } from "../../frame/open/inside.tsx";
 import { MayList } from "../../frame/open/package-question.tsx";
 import { ask as askServer } from "../../server.ts";
@@ -105,9 +106,10 @@ export function useWhole({
   const [asked, setAsked] = useState(false);
   const [isOpen, setOpen] = useState(false);
   const [data, setData] = useState(false);
+  const [isSending, setSending] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const uses = useUses(own.id, asked || isOpen);
-  const isUsed = asked || isOpen;
+  const isUsed = asked || isOpen || isSending;
   // biome-ignore lint/correctness/useExhaustiveDependencies: when that begins and when it ends.
   useEffect(() => {
     if (!isUsed) return;
@@ -143,6 +145,11 @@ export function useWhole({
           Update from a file
         </Button>
       )}
+      {own.sends && own.state === "ok" && (
+        <Button aria-label={`Send ${own.title} to Themely`} onClick={() => setSending(true)}>
+          Send to Themely…
+        </Button>
+      )}
       <Button ref={button} data-remove={own.id} aria-label={`Remove ${own.title}`} onClick={ask}>
         Remove
       </Button>
@@ -164,6 +171,7 @@ export function useWhole({
   );
   const more = (
     <>
+      {isSending && <SendDialog thing={{ kind: "package", name: own.id }} onClose={() => setSending(false)} />}
       {own.say && <p>{own.say}</p>}
       {paid && update?.state !== "account" && <p>{paid}</p>}
       {update?.say && update.state !== "unbought" && !(own.state === "changed" && update.state === "changed") && (

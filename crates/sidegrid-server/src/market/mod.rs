@@ -9,9 +9,13 @@ mod get;
 mod kept;
 mod off;
 mod pictures;
+mod publish;
 mod shelf;
 mod trying;
 mod updates;
+
+pub use ask::page;
+pub use publish::{Thing, ToLook};
 
 use crate::connections::Saved;
 use crate::packages::{self, Named, Packages, sentences};
@@ -20,6 +24,7 @@ use crate::{clock, log};
 use account::Account;
 use ask::How;
 use kept::{Kept, Seen};
+use publish::Sender;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use sidegrid_formats::signed::{
@@ -79,6 +84,12 @@ pub enum Not {
     Unsigned {
         is_known: bool,
     },
+    /// Nobody is signed in to send packages, or not any more.
+    NoSender,
+    /// What was looked at can't be sent any more: why. It has to be looked at again.
+    NoLook(&'static str),
+    /// There is one by this name on Themely, and only the author knows whether this is its next version.
+    IsNext(String),
     Say(String),
     /// What was got can't be installed.
     Package(packages::Not),
@@ -146,7 +157,9 @@ impl fmt::Display for Not {
                 f,
                 "Can't verify the plugin signature with Themely. Try again later. {FOLDER}"
             ),
-            Self::Say(say) => f.write_str(say),
+            Self::NoSender => f.write_str("Sign in to Themely to send packages first."),
+            Self::NoLook(say) => f.write_str(say),
+            Self::Say(say) | Self::IsNext(say) => f.write_str(say),
             Self::Package(_) | Self::Failed => f.write_str("Something went wrong."),
         }
     }
@@ -161,6 +174,7 @@ pub struct Shop {
     /// Whether Themely may be asked at all. A test that doesn't have one of its own never asks the real one.
     is_on: bool,
     account: Arc<Account>,
+    sender: Arc<Sender>,
     seen: Arc<Mutex<Option<Arc<Seen>>>>,
     /// Held while somebody asks. In it is what is kept as it came, once that was read.
     asking: tokio::sync::Mutex<Option<(Kept, Market)>>,
@@ -229,6 +243,7 @@ impl Shop {
     pub fn open(store: Arc<Store>, saved: Arc<Saved>, is_on: bool) -> Self {
         Self {
             account: Account::open(Arc::clone(&store), saved),
+            sender: Arc::new(Sender::new(Arc::clone(&store))),
             updates: Arc::new(Updates::new(Arc::clone(&store))),
             trying: Trying::default(),
             changed: Notify::new(),

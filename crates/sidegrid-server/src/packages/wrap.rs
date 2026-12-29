@@ -3,6 +3,7 @@
 use super::Not;
 use super::list::read;
 use super::offer::setup;
+use super::sent::Names;
 use super::swap::PACKAGES;
 use crate::store::{Refused, Store, disk};
 use serde_json::{Map, Value, json};
@@ -30,6 +31,47 @@ pub struct Wrapped {
     pub from: BTreeSet<String>,
     /// The fonts in it, each with whose it is and its licence.
     pub credits: BTreeSet<String>,
+}
+
+/// What a package says of itself.
+#[derive(Clone)]
+pub struct Cover {
+    /// Its id. None: it gets one of its own, by what is in it.
+    pub id: Option<String>,
+    pub title: String,
+    pub author: String,
+    pub version: String,
+    pub license: String,
+    pub about: String,
+    /// Besides those of the fonts in it.
+    pub credits: Vec<String>,
+    /// What everything in it was called the last time.
+    pub names: Names,
+}
+
+impl Cover {
+    /// Of something that is simply given to somebody.
+    pub fn shared(title: &str, author: &str) -> Self {
+        Self {
+            id: None,
+            title: title.into(),
+            author: author.into(),
+            version: "1.0.0".into(),
+            license: "All rights reserved".into(),
+            about: String::new(),
+            credits: Vec::new(),
+            names: Names::default(),
+        }
+    }
+}
+
+/// It is checked, and nothing in it is wrong.
+pub struct Packed {
+    pub id: String,
+    pub bytes: Vec<u8>,
+    pub manifest: Value,
+    /// What else there is to say of it, and what it may do.
+    pub report: Report,
 }
 
 /// A name for a folder or a package, from a title.
@@ -127,12 +169,8 @@ impl Wrapped {
 
     /// Checked and packed. Gives its name and its bytes, or what is wrong in it: nothing that has an error in it goes out or comes in. The
     /// same things have the same name each time, and others another one: so it never takes the place of another package.
-    pub fn pack(
-        &self,
-        store: &Store,
-        title: &str,
-        author: &str,
-    ) -> Result<Result<(String, Vec<u8>), Report>, Not> {
+    pub fn pack(&self, store: &Store, cover: &Cover) -> Result<Result<Packed, Report>, Not> {
+        let (title, author) = (&cover.title, &cover.author);
         let needs = self.needs(store)?;
         let mut hash = Sha256::new();
         for (name, doc) in &self.docs {
@@ -144,16 +182,20 @@ impl Wrapped {
         }
         hash.update(json!(self.from).to_string());
         let mark = disk::hex(&hash.finalize());
-        let id = format!("{SHARED}.{}-{}", short(title, "shared"), &mark[..8]);
+        let own = || format!("{SHARED}.{}-{}", short(title, "shared"), &mark[..8]);
+        let id = cover.id.clone().unwrap_or_else(own);
         let mut manifest = json!({
-            "format": 1, "title": title, "version": "1.0.0", "author": author, "license": "All rights reserved",
+            "format": 1, "title": title, "version": cover.version, "author": author, "license": cover.license,
             "needs": { "sidegrid": numbers(env!("CARGO_PKG_VERSION")), "packages": needs },
         });
-        if !self.from.is_empty() {
+        if !cover.about.is_empty() {
+            manifest["about"] = cover.about.as_str().into();
+        } else if !self.from.is_empty() {
             manifest["about"] = came_from(&self.from).into();
         }
-        if !self.credits.is_empty() {
-            manifest["credits"] = json!(self.credits);
+        let credits: BTreeSet<_> = self.credits.iter().chain(&cover.credits).collect();
+        if !credits.is_empty() {
+            manifest["credits"] = json!(credits);
         }
         let root = store.root();
         let made = disk::new_name(&root.join(MADE).join("package"));
@@ -174,7 +216,12 @@ impl Wrapped {
                     return Ok(Err(report));
                 }
                 match packed(&folder, &setup()) {
-                    Ok(bytes) => Ok(Ok((id, bytes))),
+                    Ok(bytes) => Ok(Ok(Packed {
+                        id,
+                        bytes,
+                        manifest,
+                        report,
+                    })),
                     Err(sidegrid_formats::Refused::Mistakes(report)) => Ok(Err(report)),
                     Err(sidegrid_formats::Refused::Cannot(why)) => Err(Not::Say(why)),
                 }

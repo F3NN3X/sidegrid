@@ -28,15 +28,17 @@ import { usePackages } from "./packages.ts";
 import styles from "./section.module.css";
 import { TryIt } from "./try/try.tsx";
 import { KINDS } from "./words.ts";
+import { Yours } from "./yours/yours.tsx";
 
 const INSTALLED = "installed";
 const TRY = "try";
+const YOURS = "yours";
 /** What Themely said of the account is new enough for so long. */
 const JUST = 60_000;
 
 /**
  * What others made: what there is on Themely, and what is installed here. The address says what is shown: `#marketplace`, one of its kinds
- * as `#marketplace/themes`, or `#marketplace/installed`. With a package behind it, `#marketplace/acme.box` leads to where that can be got,
+ * as `#marketplace/themes`, `#marketplace/installed`, or `#marketplace/yours` for what the user sent there. With a package behind it, `#marketplace/acme.box` leads to where that can be got,
  * and `#marketplace/installed/acme.box` to the one that is here. At `#marketplace/try/acme.box` it is tried.
  */
 export default function Marketplace({ rest: [asked, one] }: SectionProps) {
@@ -62,8 +64,9 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
   const mine = useMemo(() => new Map(packages?.map((own) => [own.id, own])), [packages]);
 
   const isInstalled = asked === INSTALLED;
+  const isYours = asked === YOURS;
   // Back from there nothing is chosen: the details would take the focus from who comes with the keys.
-  if (isInstalled && chosen !== undefined) choose(undefined);
+  if ((isInstalled || isYours) && chosen !== undefined) choose(undefined);
   const kind = KINDS.find(({ id }) => id === asked)?.id;
   /** One that somebody was sent here for. */
   const brought = asked?.includes(".") ? asked : undefined;
@@ -88,7 +91,7 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
     if (isOver) replace("marketplace", triedId);
   }, [isOver, triedId]);
 
-  const listed = isInstalled ? undefined : market?.packages.find(({ id }) => id === chosen);
+  const listed = isInstalled || isYours ? undefined : market?.packages.find(({ id }) => id === chosen);
   const isThere = listed !== undefined;
   // It can be far down.
   useEffect(() => {
@@ -140,7 +143,7 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
     <Entry
       key={title}
       {...{ title, icon, count }}
-      on={to === INSTALLED ? isInstalled : !isInstalled && kind === to}
+      on={to === INSTALLED ? isInstalled : to === YOURS ? isYours : !isInstalled && !isYours && kind === to}
       onChoose={() => (to === undefined ? go("marketplace") : go("marketplace", to))}
     />
   );
@@ -151,6 +154,7 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
       {KINDS.map(({ id, title, icon }) => entry(title, icon, countOf(id), id))}
       <h2 className={styles.head}>On this PC</h2>
       {entry("Installed", "check", packages?.length, INSTALLED)}
+      {entry("Yours", "upload", undefined, YOURS)}
     </>
   );
 
@@ -166,6 +170,7 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
   };
 
   const body = () => {
+    if (isYours) return <Yours />;
     if (isInstalled)
       return packages ? (
         <Installed here={{ ...here, packages }} handling={handling} shown={shownAs} asked={one} />
@@ -228,7 +233,7 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
 
   const shop = () => (
     <>
-      <Top title="Marketplace" about={isInstalled ? "Installed" : "Browse"}>
+      <Top title="Marketplace" about={isInstalled ? "Installed" : isYours ? "Yours" : "Browse"}>
         <AccountButton account={account} onOpen={() => setSigning({})} />
       </Top>
       <Layout list={list} details={details()} detailsOf={opened ? `${INSTALLED} ${opened.id}` : listed?.id}>

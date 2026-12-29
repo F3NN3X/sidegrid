@@ -30,6 +30,8 @@ pub(super) const UPGRADE: &str = "Upgrade";
 #[derive(Clone, Copy)]
 pub enum Sent<'a> {
     Form(&'a [(&'a str, &'a str)]),
+    /// These bytes, with what kind they are.
+    Bytes(&'a str, &'a [u8]),
     /// `POST`, `PUT`, `PATCH` or `DELETE`, with this as JSON.
     Json(&'a str, Option<&'a Value>),
 }
@@ -304,6 +306,10 @@ fn with_sent(
             let kind = "application/x-www-form-urlencoded";
             client.post(to).header("Content-Type", kind).body(form)
         }
+        Some(Sent::Bytes(kind, body)) => client
+            .post(to)
+            .header("Content-Type", kind)
+            .body(body.to_vec()),
         Some(Sent::Json(method, body)) => {
             let method = reqwest::Method::from_bytes(method.as_bytes()).ok()?;
             let request = client.request(method, to);

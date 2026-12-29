@@ -49,6 +49,7 @@ function one(themely, own) {
       isBought ? button("refund", "Pay it back", id) : button("buy", "Buy it", id),
       button("like", themely.liked.has(id) ? "It is no favourite" : "Make it a favourite", id),
       button("mine", own.isMine ? "It isn't mine" : "It is mine", id),
+      own.isDraft ? button("publish", "Show it to everybody", id) : "",
       button("limit", own.isUsedUp ? "Let it be downloaded again" : "Use up its downloads", id),
     )}</section>`;
 }
@@ -76,6 +77,16 @@ export function home(themely) {
       button("forget", "Take the sign-in back"),
       button("narrow", "Let it only download"),
     )}</section>
+    <section><h2>Its packages</h2>
+    <p>${themely.isAuthor ? `An author, ${safe(themely.publisher ?? "without a publisher name")}` : "No author"}${themely.isBusy ? ". It is asked too often" : ""}.</p>
+    ${[...themely.submissions.values()].map((own) => `<p><code>${safe(own.id)}</code> ${safe(own.version)}: ${safe(own.status)}${own.because ? `, ${safe(own.because)}` : ""}</p>`).join("")}
+    ${buttons(
+      button("accept", "Say yes to what waits"),
+      button("refuse", "Refuse what waits"),
+      button("author", themely.isAuthor ? "Be no author" : "Be an author"),
+      button("publisher", themely.publisher ? "Have no publisher name" : "Have a publisher name"),
+      button("busy", themely.isBusy ? "Answer again" : "Be asked too often"),
+    )}</section>
     ${[...themely.packages.values()].map((own) => one(themely, own)).join("")}`,
   );
 }
@@ -97,7 +108,7 @@ export function device(themely, user) {
     return whole("Sign in", `<p>${code.said === "yes" ? "Signed in." : "Not signed in."} Go back to Sidegrid.</p>`);
   return whole(
     "Sign in",
-    `<p>Sidegrid wants to download as you${code.scope.includes("library") ? ", and to see your favourites and downloads" : ""}, with the code <code>${safe(user)}</code>.</p>
+    `<p>Sidegrid wants to ${code.scope === "publish" ? "send packages as you. A version that asks for nothing new goes live by itself" : `download as you${code.scope.includes("library") ? ", and to see your favourites and downloads" : ""}`}. The code is <code>${safe(user)}</code>.</p>
     ${buttons(button("approve", "Yes", user), button("deny", "No", user))}`,
   );
 }
