@@ -1,11 +1,11 @@
 //! What this PC and its user can be known by, from what is saved here.
 use super::super::Not;
-use crate::connections::kinds;
+use crate::connections::{device, kinds};
 use crate::displays::new_id;
 use crate::store::{Store, disk};
 use serde_json::{Map, Value};
-use sidegrid_formats::Known;
 use sidegrid_formats::private::Own;
+use sidegrid_formats::{Known, is_device};
 
 /// The shortest word that is looked for in what the user wrote: a shorter one is in too much else.
 const SHORTEST: usize = 3;
@@ -52,9 +52,13 @@ fn kind(known: &[&Known], of: &str) -> Option<Kind> {
     };
     let mut all = known.iter().filter(|known| known.id == package);
     let kind = all.next()?.connections().find(|kind| kind["id"] == id)?;
+    let mut fields = kind["fields"].as_array().cloned().unwrap_or_default();
+    if is_device(kind) {
+        fields.extend(device::fields());
+    }
     Some(Kind {
         title: kind["title"].as_str()?.to_string(),
-        fields: kind["fields"].as_array().cloned().unwrap_or_default(),
+        fields,
     })
 }
 
@@ -119,4 +123,29 @@ pub fn words(store: &Store, pc: &str, known: &[&Known], with_names: bool) -> Res
         all.retain(|word| word.trim().chars().count() >= SHORTEST);
     }
     Ok(own)
+}
+
+#[test]
+fn what_is_chosen_for_a_device_is_nobodys_own_word() {
+    let root = std::env::temp_dir().join(format!("sidegrid-own-words-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let write = |file: &str, value: Value| {
+        let file = root.join(file);
+        std::fs::create_dir_all(file.parent().expect("a folder")).expect("made");
+        std::fs::write(file, value.to_string()).expect("written");
+    };
+    let plugin = serde_json::json!({ "format": 1, "connections": [
+        { "id": "nas", "title": "NAS", "address": "yours", "speaks": "snmp" }] });
+    write("acme.nas/plugin/plugin.json", plugin);
+    let saved = serde_json::json!({ "connections": [{ "id": "nas", "title": "NAS", "for": "acme.nas/nas",
+        "address": "snmp://nas.home.example:161",
+        "fields": { "version": "3", "user": "attic-reader", "sign": "SHA-256", "seal": "none" } }] });
+    let store = Store::open(&root.join("store"), "test");
+    write("store/state/connections.json", saved);
+    let known = Known::read(&root.join("acme.nas"), "acme.nas");
+    let own = words(&store, "a-pc", &[&known], true).expect("words");
+    let all = ["a-pc", "snmp://nas.home.example:161", "nas.home.example"];
+    assert_eq!(own.words, [&all[..], &["attic-reader"]].concat());
+    drop(store);
+    let _ = std::fs::remove_dir_all(&root);
 }

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SnmpColumn",
+  "description": "One column of a table, by its number.",
+  "anyOf": [
+    {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
+    },
+    {
+      "type": "object",
+      "properties": {
+        "column": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295,
+          "description": "Which one."
+        },
+        "as": {
+          "type": "string",
+          "enum": [
+            "rate"
+          ],
+          "description": "rate: how much a counter grows in a second. The app works it out of two readings and the device's own clock. null the first time, after the device was started again, and when the counter went back."
+        }
+      },
+      "required": [
+        "column"
+      ],
+      "additionalProperties": false,
+      "title": "SnmpColumnOptions"
+    }
+  ]
+}

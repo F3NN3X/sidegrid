@@ -1,6 +1,7 @@
 //! What a package may do, worked out from what the checker resolved in its files. Nothing is declared, so nothing can be hidden or
 //! forgotten, and an id carries what it means: when what a thing does changes, its id changes, and it is asked about again.
 use crate::foreign::may_send;
+use crate::plugin::snmp;
 use crate::used::{PAGES, Typed, Used};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -204,6 +205,17 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
         // path, would show in logs. So each field's id and type is in the hash.
         let fields = fields_of(connection);
         match connection.get("address").and_then(Value::as_str) {
+            // The app asks for what signs in, so nothing of that is in the file.
+            Some("yours") if snmp::speaks(connection) => {
+                let hash = short_hash(&json!([id, title, "snmp", fields]));
+                add(
+                    format!("server:{id}#{hash}"),
+                    title,
+                    format!(
+                        "Connects to the {title} you add, and signs in with what you give it. It asks over SNMP and can only read there."
+                    ),
+                );
+            }
             Some("yours") => {
                 let hash = short_hash(&json!([id, title, auth, fields]));
                 let signs = if auth.is_some() {
@@ -368,6 +380,22 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
             }
         }
         let gets = ask.get("get").and_then(Value::as_object);
+        for (key, request) in gets.into_iter().flatten() {
+            let Some((what, words)) = snmp::reads(&format!("{name}.{key}"), request) else {
+                continue;
+            };
+            let connection = to_which(ask, &connections);
+            let hash = short_hash(&json!([
+                connection.map(|c| c.get("id")),
+                snmp::means(request)
+            ]));
+            let from = connection.and_then(whose).unwrap_or_default();
+            add(
+                format!("snmp:{what}#{hash}"),
+                "What it reads",
+                format!("Reads from the {from}: {words}."),
+            );
+        }
         let sent = gets.into_iter().flatten();
         for (key, request) in sent.filter(|(_, r)| r.get("method").is_some()) {
             let path = request.get("path").and_then(Value::as_str);
@@ -513,7 +541,7 @@ fn other_rules_have_another_number() {
     assert_eq!(kinds, every.split(' ').collect(), "one of each is in it");
     let said = short_hash(&json!(all));
     // By the number of the checks. When this fails, raise CHECKS and add a line. A line that is there never changes.
-    let known = [(3, "8d869a4776f790273824379f7b45f47a")];
+    let known = [(5, "8d869a4776f790273824379f7b45f47a")];
     assert_eq!(
         known.last(),
         Some(&(crate::CHECKS, said.as_str())),

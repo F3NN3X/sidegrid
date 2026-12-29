@@ -63,7 +63,7 @@ impl Pause {
         self.next = (self.next * 2).min(self.longest);
     }
 
-    fn end(&mut self) {
+    pub fn end(&mut self) {
         *self = Self::new(self.first, self.longest);
     }
 }

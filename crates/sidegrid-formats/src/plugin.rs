@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use url::{Host, Url};
 
 pub mod live;
+pub mod snmp;
 
 /// Headers that say who is being talked to, or how: a sign-in can't change them.
 const FORBIDDEN_HEADERS: [&str; 5] = [
@@ -163,6 +164,7 @@ pub fn check(doc: &Value, known: &dyn Fn(&str) -> bool, sink: &mut Sink) {
         if let Some(auth) = connection.get("auth") {
             auth_fits(auth, &kinds.fields_of(connection), &join(&at, "auth"), sink);
         }
+        snmp::connection(connection, &at, sink);
     }
     let asks = doc.get("asks").and_then(Value::as_object);
     let open = doc.get("live").and_then(Value::as_object);
@@ -184,6 +186,7 @@ pub fn check(doc: &Value, known: &dyn Fn(&str) -> bool, sink: &mut Sink) {
     {
         self::command(name, command, asks, &kinds, sink);
     }
+    snmp::no_web(doc, connections, &kinds, sink);
 }
 
 /// An alert names a row of a list by the row, so a field has no use for a short name.
@@ -647,6 +650,9 @@ fn ask(
     let at = join("asks", name);
     let connection = kinds.pick(ask.get("connection").and_then(Value::as_str), &at, sink);
     let fields = connection.map(|c| kinds.fields_of(c));
+    if let Some(connection) = connection {
+        snmp::ask(ask, connection, &at, sink);
+    }
     if let (Some(fields), Some(gets)) = (&fields, ask.get("get").and_then(Value::as_object)) {
         for (key, request) in gets {
             let path = request

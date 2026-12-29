@@ -159,7 +159,9 @@ impl Made {
         let mut doc: Value = serde_json::from_slice(&text).expect("JSON");
         doc["author"] = author.into();
         doc["version"] = version.into();
-        if brings.0.get("live").is_some() {
+        let is_new = |all: &Vec<Value>| all.iter().any(|one| one.get("speaks").is_some());
+        let speaks = brings.0["connections"].as_array().is_some_and(is_new);
+        if speaks || brings.0.get("live").is_some() {
             let least = sidegrid_formats::VERSION.split('-').next();
             doc["needs"] = json!({ "sidegrid": least });
         }

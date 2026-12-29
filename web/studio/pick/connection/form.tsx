@@ -63,6 +63,28 @@ function Filled({ field, saved }: { field: ConnectionField; saved?: WireConnecti
   );
 }
 
+/** What a choice is before it was changed. */
+const before = (kind: WireConnectionKind, saved: WireConnection | undefined, id: string) => {
+  const field = kind.fields.find((one) => one.id === id);
+  return saved?.fields[id] ?? (field && "default" in field ? field.default : undefined);
+};
+
+/** The fields that are asked for. Some are only while a choice is what they need. */
+const askedOf = (kind: WireConnectionKind, chosen: (id: string) => unknown) =>
+  kind.fields.filter((field) =>
+    (kind.onlyWith ?? []).every((only) => only.field !== field.id || only.is.includes(String(chosen(only.with)))),
+  );
+
+/** What is chosen now. What depends on it is shown as it was before anybody changed it, so that is what it is. */
+const choose = (kind: WireConnectionKind, chosen: Record<string, string>, id: string, value: string) => {
+  const gone = (kind.onlyWith ?? []).filter((only) => only.with === id).map((only) => only.field);
+  const kept = Object.entries(chosen).filter(([own]) => !gone.includes(own));
+  return { ...Object.fromEntries(kept), [id]: value };
+};
+
+/** A device's address without what every one has. */
+const shortened = (address: string | undefined) => address?.replace(/^snmp:\/\/(.*?)(:161)?$/, "$1");
+
 /** A server at home signs its own certificate. The user can take that one, once the server says the same fingerprint. */
 function Certificate({ shown, before }: { shown: string; before?: string }) {
   return (
@@ -111,7 +133,7 @@ function read(form: HTMLFormElement, kind: WireConnectionKind, place: Place | un
   body.secrets = {};
   if (saved) body.id = saved.id;
   if (place) body.title = place.place;
-  for (const field of kind.fields) {
+  for (const field of askedOf(kind, (id) => typed.get(`field:${id}`))) {
     if (kind.place && field.id === "place") continue;
     if (field.type !== "secret") {
       body.fields[field.id] = heldBy(field, typed);
@@ -245,10 +267,12 @@ export function ConnectionForm(props: {
       isOpen.current = false;
     };
   }, []);
-  const [before] = useState(kind.place && saved ? (saved.fields as unknown as Place) : undefined);
-  const [place, setPlace] = useState(before);
+  const [was] = useState(kind.place && saved ? (saved.fields as unknown as Place) : undefined);
+  const [place, setPlace] = useState(was);
+  /** The choices that were changed, as other fields can depend on them. */
+  const [chosen, setChosen] = useState<Record<string, string>>({});
   const form = useRef<HTMLFormElement>(null);
-  useUnsaved(FORM, () => place !== before || isTyped(form.current));
+  useUnsaved(FORM, () => place !== was || isTyped(form.current));
   const [removing, setRemoving] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const own = `/api/connections/${saved?.id}`;
@@ -312,7 +336,16 @@ export function ConnectionForm(props: {
 
   const about = kind.title === (saved?.title ?? kind.title) ? undefined : kind.title;
   return (
-    <form ref={form} onSubmit={save} aria-label={saved?.title ?? kind.title}>
+    <form
+      ref={form}
+      onSubmit={save}
+      onChange={({ target }) => {
+        if (!(target instanceof HTMLSelectElement)) return;
+        const { name, value } = target;
+        setChosen((now) => choose(kind, now, name.replace("field:", ""), value));
+      }}
+      aria-label={saved?.title ?? kind.title}
+    >
       <Details title={saved?.title ?? kind.title} about={about} onClose={() => leave(onDone, { whose: FORM })}>
         {(kind.about || kind.setup || kind.help) && (
           <Group>
@@ -348,14 +381,14 @@ export function ConnectionForm(props: {
               <Text
                 name="address"
                 type={isLink ? "password" : "text"}
-                defaultValue={isLink ? undefined : (saved?.address ?? kind.default)}
+                defaultValue={isLink ? undefined : (shortened(saved?.address) ?? kind.default)}
                 placeholder={isLink && saved && !isLost(saved, "address") ? "Kept" : kind.example}
                 maxLength={2000}
                 autoComplete={isLink ? "new-password" : "off"}
               />
             </Field>
           )}
-          {kind.fields.map((field) =>
+          {askedOf(kind, (id) => chosen[id] ?? before(kind, saved, id)).map((field) =>
             kind.place && field.id === "place" ? null : <Filled key={field.id} field={field} saved={saved} />,
           )}
           {shown && <Certificate key={shown} shown={shown} before={saved?.certificate} />}
