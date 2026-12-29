@@ -96,6 +96,23 @@ export function ownServer(sources, more = {}) {
   };
 }
 
+/**
+ * A file that Sidegrid saves. It moves the old one away before the new one comes, so for a moment there is none by that name, and that is
+ * waited for. One that doesn't come within a second isn't there.
+ */
+export function savedText(...path) {
+  const file = join(...path);
+  for (const until = Date.now() + 1000; ; ) {
+    try {
+      return readFileSync(file, "utf8");
+    } catch (error) {
+      if (error.code !== "ENOENT" || Date.now() > until) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+    }
+  }
+}
+export const savedDoc = (...path) => JSON.parse(savedText(...path));
+
 /** What every document has once the server saved it. */
 export const SAVED = { savedBy: JSON.parse(readFileSync("package.json", "utf8")).version };
 
