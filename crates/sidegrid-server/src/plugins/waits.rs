@@ -68,8 +68,11 @@ impl Now {
         pause.begin();
         self.all = Some(pause);
         self.doubt = Some(Instant::now());
+        // What worked before says nothing of the key any more.
+        self.has_commanded &= !had_worked;
         for sender in self.senders.values_mut() {
             sender.own.until = None;
+            sender.has_worked &= !had_worked;
         }
     }
 }
@@ -118,6 +121,12 @@ impl Waits {
     /// A command got a yes: somebody saw to it that the key is right.
     pub fn commanded(&self) {
         let mut now = lock(&self.0);
+        // One that was refused while the key was known to be good keeps its wait.
+        if now.doubt.is_some() {
+            for sender in now.senders.values_mut() {
+                sender.own.until = None;
+            }
+        }
         (now.has_commanded, now.all, now.doubt) = (true, None, None);
     }
 
@@ -242,6 +251,31 @@ mod tests {
             waits.refused("a");
             assert!(waits.all_wait(), "{asks}");
         }
+    }
+
+    #[test]
+    fn a_command_says_nothing_of_the_key_once_that_is_refused() {
+        let waits = of(&json!({ "a": {} }), &json!({}));
+        waits.commanded();
+        waits.worked("a");
+        for minutes in [1, 2] {
+            waits.refused("a");
+            assert!(waits.all_wait() && waits.plain() == KEY_REFUSED);
+            assert_eq!(left(&waits, "a"), minutes);
+        }
+    }
+
+    #[test]
+    fn a_command_frees_one_that_was_refused_while_nobody_knew_the_key() {
+        let waits = of(&json!({ "a": {}, "b": {} }), &json!({}));
+        waits.refused("a");
+        assert_eq!(left(&waits, "a"), 30);
+        waits.commanded();
+        assert_eq!(left(&waits, "a"), 0);
+        // Now the key is known to be good, so it is the path.
+        waits.refused("a");
+        waits.commanded();
+        assert_eq!(left(&waits, "a"), 60);
     }
 
     #[test]
