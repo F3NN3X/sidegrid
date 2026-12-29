@@ -4,6 +4,7 @@ use super::device::Device;
 use super::door::No;
 use super::one::One;
 use super::sending::Sends;
+use super::worker::SOON;
 use crate::values::plugins::Watched;
 use serde_json::{Map, Value, json};
 use sidegrid_scripts::{Extras, Helper, Limits, Load, Outcome, Script, Trouble};
@@ -151,12 +152,12 @@ impl<'a> Runs<'a> {
         &self,
         device: &Device,
         name: &str,
-        request: &Value,
+        (request, every): (&Value, f64),
         load: &Load,
     ) -> Result<Value, No> {
         let got = tokio::select! {
             () = self.one.ends() => return Err(No::Over),
-            got = device.ask(name, request) => got?,
+            got = device.ask(name, request, every) => got?,
         };
         if let Some(cut) = got.cut {
             self.cuts.borrow_mut().push(format!("{name}: {cut}"));
@@ -171,10 +172,11 @@ impl<'a> Runs<'a> {
     /// The answers of an ask, by the names plugin.json gives them. One that may be missing is null then.
     async fn get(&self, whose: &str, ask: &Value, load: &Load) -> Result<Map<String, Value>, No> {
         let mut got = Map::new();
+        let every = ask["every"].as_f64().unwrap_or(SOON.as_secs_f64());
         for (name, request) in ask["get"].as_object().into_iter().flatten() {
             if let Some(device) = &self.one.door.device {
                 let own = format!("{whose}.{name}");
-                let answer = match self.device(device, &own, request, load).await {
+                let answer = match self.device(device, &own, (request, every), load).await {
                     Err(no) if request["mayFail"] == true && no.is_only_this() => Value::Null,
                     answer => answer?,
                 };

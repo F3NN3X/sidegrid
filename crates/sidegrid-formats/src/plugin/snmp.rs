@@ -122,6 +122,18 @@ pub(super) fn ask(own: &Value, connection: &Value, at: &str, sink: &mut Sink) {
         for (here, oid) in values.chain(table) {
             oid_fits(oid.unwrap_or_default(), &here, sink);
         }
+        if let Some(table) = request.get("table").and_then(Value::as_str) {
+            let columns = all(request, "columns");
+            let hides = |(_, column): &(&String, &Value)| is_much(&under(table, column));
+            for (name, _) in columns.filter(hides) {
+                sink.error(
+                    Rule::Meaning,
+                    &join(&join(&here, "columns"), name),
+                    "this isn't one column but a whole part of what the device has, so nobody could read what is asked for",
+                    "give the entry of one table as \"table\", such as 1.3.6.1.2.1.2.2.1",
+                );
+            }
+        }
         if request.pointer("/columns/index").is_some() {
             sink.error(
                 Rule::Names,
@@ -199,16 +211,27 @@ pub(super) fn no_web(doc: &Value, connections: &[Value], kinds: &Kinds<'_>, sink
     }
 }
 
+/// What a program was started with, which is a column of its own.
+const COMMANDS: &str = "1.3.6.1.2.1.25.4.2.1.5.";
+const NEIGHBOURS: &str = "which devices are on your network";
+
 /// What is said of what begins like this. The longest one counts.
-const KNOWN: [(&str, &str); 27] = [
+const KNOWN: [(&str, &str); 31] = [
     ("1.3.6.1.2.1.1.", "its name and place"),
     ("1.3.6.1.2.1.2.", "network ports"),
     ("1.3.6.1.2.1.4.", "network addresses"),
+    ("1.3.6.1.2.1.3.", NEIGHBOURS),
+    ("1.3.6.1.2.1.4.22.", NEIGHBOURS),
+    ("1.3.6.1.2.1.4.35.", NEIGHBOURS),
     ("1.3.6.1.2.1.17.", "which devices are at which port"),
     ("1.3.6.1.2.1.25.1.", "its uptime"),
     ("1.3.6.1.2.1.25.2.", "storage and memory"),
     ("1.3.6.1.2.1.25.3.", "its hardware"),
     ("1.3.6.1.2.1.25.4.", "running programs"),
+    (
+        COMMANDS,
+        "the command lines of running programs (can hold passwords)",
+    ),
     ("1.3.6.1.2.1.25.5.", "running programs"),
     ("1.3.6.1.2.1.25.6.", "installed programs"),
     ("1.3.6.1.2.1.31.", "network ports"),
@@ -230,18 +253,35 @@ const KNOWN: [(&str, &str); 27] = [
     ("1.3.6.1.2.1.105.", "power over the network cable"),
 ];
 
+/// The whole of a column, with a dot behind it.
+fn under(table: &str, column: &Value) -> String {
+    let column = column.get("column").unwrap_or(column);
+    format!("{table}.{column}.")
+}
+
+/// Whether there is more than one column in it, as far as anybody here knows.
+fn is_much(column: &str) -> bool {
+    let known = KNOWN.iter().map(|(front, _)| *front);
+    let mut known = known.chain([OWN_USERS]);
+    column != COMMANDS && known.any(|front| front.starts_with(column))
+}
+
+fn known(oid: &str) -> Option<&'static str> {
+    let known = KNOWN.iter().filter(|(front, _)| oid.starts_with(front));
+    let known = known.max_by_key(|(front, _)| front.len());
+    known.map(|(_, word)| *word)
+}
+
 /// What one question reads: the end of its id, and in words. What nobody here knows goes by its number.
 pub fn reads(name: &str, request: &Value) -> Option<(String, String)> {
     is_of_device(request).then_some(())?;
     let table = request.get("table").and_then(Value::as_str);
     let values = all(request, "oids").filter_map(|(_, value)| oid_of(value));
-    let mut words = BTreeSet::new();
-    for oid in values.chain(table) {
-        let known = KNOWN
-            .iter()
-            .filter(|(front, _)| format!("{oid}.").starts_with(front));
-        let known = known.max_by_key(|(front, _)| front.len());
-        words.insert(known.map_or(oid, |(_, word)| *word));
+    let values = values.map(|oid| known(&format!("{oid}.")).unwrap_or(oid));
+    let mut words: BTreeSet<_> = values.collect();
+    if let Some(table) = table {
+        let columns = all(request, "columns").map(|(_, column)| under(table, column));
+        words.extend(columns.map(|column| known(&column).unwrap_or(table)));
     }
     let is_rate = |(_, one): (&String, &Value)| one.get("as").is_some();
     if all(request, "oids")

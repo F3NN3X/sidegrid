@@ -111,7 +111,7 @@ async fn a_device_is_read_and_its_passwords_stay_here() {
             (
                 &(|typed: &mut Value| typed["secrets"]["password"] = json!("another password"))
                     as &dyn Fn(&mut Value),
-                "password isn't right",
+                "the sign-in method or the encryption isn't right",
             ),
             (
                 &|typed| typed["fields"] = json!({ "version": "2c" }),

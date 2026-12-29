@@ -10,10 +10,10 @@ Some packages keep a live connection open, so a change shows at once. When you i
 
 **Devices over SNMP.** Some packages read a NAS, switch, router or UPS over SNMP. Turn SNMP on in the device's own settings and add a user there. Then enter the device's address and choose the version the device uses:
 
-- **SNMP v3** signs in with a user and a password, and encrypts what is read when you choose an encryption. Choose the same sign-in method and encryption as on the device. Those marked "old" are for devices that have nothing better.
+- **SNMP v3** signs in with a user and a password, and encrypts what is read when you choose an encryption. With **None**, anyone on your network can read it. Choose the same sign-in method and encryption as on the device. Those marked "old" are for devices that have nothing better.
 - **SNMP v2c** isn't encrypted. Its community works like a password that anyone on your network can read, so use one that you use nowhere else.
 
-Sidegrid can only read a device this way and never changes anything on it. It works only for devices on your own network. If there is no answer, check the address and that SNMP is on. With v2c, a wrong community gives no answer either.
+Sidegrid can only read a device this way and never changes anything on it. It works only for devices on your own network. If there is no answer, check the address and that SNMP is on. With v2c, a wrong community gives no answer either. If the device doesn't take the user, Sidegrid tries once more after a minute if it worked before. After that it waits half an hour, and longer each time.
 
 Rust Panel and InfoPanel 2 stand at the top, under **Sensors of this PC**. Rust Panel needs nothing on this PC, and on another one only a code: see [Sensor source](values.md#sensor-source). Both can be used at once: see [Values of both programs at once](values.md#values-of-both-programs-at-once). Readings of more PCs come beside them: see [Other PCs beside this one](values.md#other-pcs-beside-this-one).
 

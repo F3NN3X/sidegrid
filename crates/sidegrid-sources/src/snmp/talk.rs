@@ -1,11 +1,13 @@
 //! One question at a time over UDP, and its answer. An answer counts only when it is from the device's own address, which the socket is
 //! connected to, and has the question's own number; and with v3 only when it is signed with the user's key and, when the question was
-//! encrypted, encrypted too. Anything else that comes is as if nothing did.
+//! encrypted, encrypted too. Anything else that comes is as if nothing did. Only that a device can't take a question it mostly says without a
+//! signature, which anybody can write: that counts once nothing better came in the time of a try.
 use super::ber::{
     self, Bind, Data, Header, IS_SEALED, IS_SIGNED, Kind, MAY_REPORT, Oid, Pdu, Signed, V3, Value,
 };
 use super::usm::{Seal, Sign};
 use super::{Fail, User, Who};
+use socket2::{Domain, Socket, Type};
 use std::cell::RefCell;
 use std::net::SocketAddr;
 use std::sync::OnceLock;
@@ -124,6 +126,13 @@ fn clock(signed: &Signed) -> Option<(u32, u32)> {
     Some((read(signed.boots)?, read(signed.time)?))
 }
 
+/// Something that came and is of use.
+enum Came<T> {
+    Sure(T),
+    /// Anybody can have written it.
+    Unsure(T),
+}
+
 /// What a device says to a question of v3.
 enum Said {
     Answer(Pdu, Signed),
@@ -143,16 +152,8 @@ impl<'a> Talk<'a> {
         who: &'a Who,
         engine: &'a mut Option<Engine>,
     ) -> Result<Self, Fail> {
-        let from = match (to.ip().is_loopback(), to.is_ipv6()) {
-            // A stand-in on this PC. Windows asks nobody about it then.
-            (true, _) => SocketAddr::new(to.ip(), 0),
-            (_, true) => (std::net::Ipv6Addr::UNSPECIFIED, 0).into(),
-            _ => (std::net::Ipv4Addr::UNSPECIFIED, 0).into(),
-        };
-        let socket = UdpSocket::bind(from).await.map_err(|_| Fail::Silent)?;
-        socket.connect(to).await.map_err(|_| Fail::Silent)?;
         Ok(Self {
-            socket,
+            socket: socket(to).map_err(|_| Fail::Silent)?,
             who,
             engine,
         })
@@ -166,14 +167,14 @@ impl<'a> Talk<'a> {
                 let bytes = ber::v2c(community, &pdu);
                 let take = |bytes: &[u8]| {
                     let (own, answer) = ber::read_v2c(bytes)?;
-                    (own == community && is_answer(&answer, &pdu)).then_some(answer)
+                    (own == community && is_answer(&answer, &pdu)).then_some(Came::Sure(answer))
                 };
                 send(&self.socket, || bytes.clone(), take).await?
             }
             Who::User(user) => {
                 let answer = self.ask_as(user, &pdu).await;
-                if matches!(answer, Err(Fail::Silent)) {
-                    // It may be another one by now, so the next question begins with who it is.
+                if matches!(answer, Err(Fail::Silent | Fail::User)) {
+                    // It may be another one by now, or never was this one, so the next question begins with who it is.
                     *self.engine = None;
                 }
                 answer?
@@ -184,8 +185,9 @@ impl<'a> Talk<'a> {
             1 => Err(Fail::Large),
             // It names the one that it doesn't have. Newer ones say so in its place.
             2 => {
-                let which = usize::try_from(answer.at - 1).map_err(|_| Fail::Broken)?;
-                Err(Fail::Lacks(which))
+                let which = answer.at.checked_sub(1);
+                let which = which.and_then(|which| usize::try_from(which).ok());
+                Err(which.map_or(Fail::Broken, Fail::Lacks))
             }
             6 | 16 => Err(Fail::NotAllowed),
             _ => Err(Fail::Broken),
@@ -259,18 +261,28 @@ impl<'a> Talk<'a> {
             let is_its = numbers.borrow().contains(&message.header.id)
                 && ber::read_scoped(data)?.kind == Kind::Report
                 && (1..=32).contains(&message.signed.engine.len());
-            is_its.then_some(message.signed)
+            is_its.then_some(Came::Sure(message.signed))
         };
         let signed = send(&self.socket, make, take).await?;
         Engine::new(&signed, user).ok_or(Fail::Broken)
     }
 }
 
-/// Sends what `make` makes until `take` takes something that came.
+/// A way to this address and to no other. It is bound by connecting it, never to every address of this PC: Windows gives it the one that
+/// this PC has in the device's network, and a free port. So nothing listens for others, and Windows has nothing to ask the user about.
+fn socket(to: SocketAddr) -> std::io::Result<UdpSocket> {
+    let socket = Socket::new(Domain::for_address(to), Type::DGRAM, None)?;
+    socket.set_nonblocking(true)?;
+    socket.connect(&to.into())?;
+    UdpSocket::from_std(socket.into())
+}
+
+/// Sends what `make` makes until `take` takes something that came. What is unsure is kept until the time of the try is over, as a sure one
+/// can still come.
 async fn send<T>(
     socket: &UdpSocket,
     make: impl Fn() -> Vec<u8>,
-    take: impl Fn(&[u8]) -> Option<T>,
+    take: impl Fn(&[u8]) -> Option<Came<T>>,
 ) -> Result<T, Fail> {
     let mut buffer = vec![0; LARGEST + 1];
     for _ in 0..TRIES {
@@ -278,13 +290,20 @@ async fn send<T>(
         if socket.send(&make()).await.is_err() {
             continue;
         }
+        let mut unsure = None;
         // An error is what is left of a port that nothing listens at. The next try can still be heard.
         while let Ok(Ok(length)) = timeout_at(until, socket.recv(&mut buffer)).await {
-            if length <= LARGEST
-                && let Some(taken) = take(&buffer[..length])
-            {
-                return Ok(taken);
+            if length > LARGEST {
+                continue;
             }
+            match take(&buffer[..length]) {
+                Some(Came::Sure(taken)) => return Ok(taken),
+                Some(Came::Unsure(taken)) => unsure = unsure.or(Some(taken)),
+                None => {}
+            }
+        }
+        if let Some(taken) = unsure {
+            return Ok(taken);
         }
     }
     Err(Fail::Silent)
@@ -336,7 +355,7 @@ fn is_signed(sign: Sign, engine: &Engine, user: &User, bytes: &[u8], message: &V
         && bool::from(signature.ct_eq(&own.signature))
 }
 
-fn read(user: &User, engine: &Engine, pdu: &Pdu, bytes: &[u8], message: V3) -> Option<Said> {
+fn read(user: &User, engine: &Engine, pdu: &Pdu, bytes: &[u8], message: V3) -> Option<Came<Said>> {
     let says_signed = message.header.flags & IS_SIGNED != 0;
     if says_signed && !is_signed(user.sign.0, engine, user, bytes, &message) {
         return None;
@@ -355,11 +374,26 @@ fn read(user: &User, engine: &Engine, pdu: &Pdu, bytes: &[u8], message: V3) -> O
     match own.kind {
         Kind::Report => {
             let (reason, _) = own.binds.into_iter().next()?;
-            Some(Said::Report(reason, message.signed, says_signed))
+            let said = Said::Report(reason, message.signed, says_signed);
+            Some(match says_signed {
+                true => Came::Sure(said),
+                false => Came::Unsure(said),
+            })
         }
         _ if says_signed && was_sealed == user.seal.is_some() && is_answer(&own, pdu) => {
-            Some(Said::Answer(own, message.signed))
+            Some(Came::Sure(Said::Answer(own, message.signed)))
         }
         _ => None,
+    }
+}
+
+#[tokio::test]
+async fn the_way_to_a_device_is_open_to_no_other_address() {
+    for to in ["127.0.0.1:9", "[::1]:9"] {
+        let to: SocketAddr = to.parse().expect("an address");
+        let socket = socket(to).expect("a way");
+        let own = socket.local_addr().expect("its address");
+        assert_eq!((own.ip(), socket.peer_addr().ok()), (to.ip(), Some(to)));
+        assert_ne!(own.port(), 0);
     }
 }

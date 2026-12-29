@@ -9,12 +9,38 @@ use sidegrid_sources::snmp::{self, Cut, Fail, Found, Rates, Table, Who, parsed};
 use sidegrid_sources::{Connection, Net};
 use std::collections::BTreeMap;
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
 use url::Url;
 
 /// So many rows a table has when plugin.json says nothing.
 const ROWS: usize = 256;
+/// How long after a user that worked before wasn't taken. Anybody on the network can say that, in the name of the device.
+const ONCE_MORE: Duration = Duration::from_secs(60);
 /// How a device is called, which every one has: `sysName`.
 const NAME: [u32; 9] = [1, 3, 6, 1, 2, 1, 1, 5, 0];
+
+/// After a user or a password that weren't taken.
+struct Refused {
+    pause: Pause,
+    /// They were taken, and not refused since.
+    worked: bool,
+}
+
+impl Refused {
+    fn hear<T>(&mut self, answer: &Result<T, Fail>) {
+        match answer {
+            Ok(_) => {
+                self.pause.end();
+                self.worked = true;
+            }
+            Err(Fail::User) if std::mem::take(&mut self.worked) => {
+                self.pause.until = Some(Instant::now() + ONCE_MORE);
+            }
+            Err(Fail::User) => self.pause.begin(),
+            Err(_) => {}
+        }
+    }
+}
 
 /// No `Debug`: there are keys in it.
 pub struct Device {
@@ -23,8 +49,7 @@ pub struct Device {
     has_word: bool,
     /// The counters of each question, by its name.
     rates: Mutex<BTreeMap<String, Rates>>,
-    /// After a user or a password that weren't taken.
-    refused: Mutex<Pause>,
+    refused: Mutex<Refused>,
 }
 
 /// What came of a question, and what there is to say of it in the log.
@@ -33,10 +58,11 @@ pub struct Got {
     pub cut: Option<&'static str>,
 }
 
-fn told(rates: &mut Rates, name: String, found: &Found, is_rate: bool) -> Value {
-    match is_rate {
-        true => json!(rates.of(name, found)),
-        false => found.told(),
+/// `rate`: every how many seconds it is read, when how fast it grows is asked for.
+fn told(rates: &mut Rates, name: String, found: &Found, rate: Option<f64>) -> Value {
+    match rate {
+        Some(every) => json!(rates.of(name, found, every)),
+        None => found.told(),
     }
 }
 
@@ -57,22 +83,21 @@ impl Device {
             has_word: matches!(who, Who::Community(_)),
             way: snmp::Device::new(Net::shared()?, &host, port, who),
             rates: Mutex::default(),
-            refused: Mutex::new(Pause::new(REFUSED, DAY)),
+            refused: Mutex::new(Refused {
+                pause: Pause::new(REFUSED, DAY),
+                worked: false,
+            }),
         })
     }
 
     /// Asks, unless the user and the passwords weren't taken a while ago: some devices lock out whoever tries a few times.
     async fn go<T>(&self, asks: impl Future<Output = Result<T, Fail>>) -> Result<T, No> {
         let no = |fail| No::Device(fail, self.has_word);
-        if lock(&self.refused).is_on() {
+        if lock(&self.refused).pause.is_on() {
             return Err(no(Fail::User));
         }
         let answer = asks.await;
-        match &answer {
-            Ok(_) => lock(&self.refused).end(),
-            Err(Fail::User) => lock(&self.refused).begin(),
-            Err(_) => {}
-        }
+        lock(&self.refused).hear(&answer);
         answer.map_err(no)
     }
 
@@ -85,8 +110,8 @@ impl Device {
         Ok(name.map(|name| name.chars().take(60).collect()))
     }
 
-    /// Asks what plugin.json has under this name.
-    pub async fn ask(&self, name: &str, request: &Value) -> Result<Got, No> {
+    /// Asks what plugin.json has under this name, as it does every so many seconds.
+    pub async fn ask(&self, name: &str, request: &Value, every: f64) -> Result<Got, No> {
         let wrong = || No::Path(format!("{name} has something that is no OID"));
         let read = |own: &Value| own.as_str().and_then(parsed).ok_or_else(wrong);
         let got = if request["oids"].is_object() {
@@ -99,8 +124,11 @@ impl Device {
             let mut rates = lock(&self.rates);
             let rates = rates.entry(name.to_string()).or_default();
             let all = all.into_iter().zip(&found);
-            let one = |((name, _, is_rate), found): ((&String, _, _), &Found)| {
-                (name.clone(), told(rates, name.clone(), found, is_rate))
+            let one = |((name, _, is_rate), found): ((&String, _, bool), &Found)| {
+                (
+                    name.clone(),
+                    told(rates, name.clone(), found, is_rate.then_some(every)),
+                )
             };
             let value = Value::Object(all.map(one).collect());
             rates.turn();
@@ -124,7 +152,8 @@ impl Device {
                 let index = Table::index(index);
                 let mut row = Map::new();
                 for ((name, _, is_rate), found) in all.iter().zip(found) {
-                    let own = told(rates, format!("{name} {index}"), found, *is_rate);
+                    let rate = is_rate.then_some(every);
+                    let own = told(rates, format!("{name} {index}"), found, rate);
                     row.insert((*name).clone(), own);
                 }
                 row.insert("index".into(), index.into());
@@ -142,4 +171,27 @@ impl Device {
         };
         Ok(got)
     }
+}
+
+#[test]
+fn a_user_that_worked_is_tried_once_more_soon_and_then_seldom() {
+    let mut refused = Refused {
+        pause: Pause::new(REFUSED, DAY),
+        worked: false,
+    };
+    let mut left = |answer: Result<(), Fail>| {
+        refused.hear(&answer);
+        let left = refused.pause.until.map(|until| until - Instant::now());
+        left.map_or(0, |left| left.as_secs_f64().round() as u64)
+    };
+    let half = REFUSED.as_secs();
+    // Never taken before: at once for long, and longer each time.
+    assert_eq!(left(Err(Fail::User)), half);
+    assert_eq!(left(Err(Fail::User)), half * 2);
+    assert_eq!(left(Ok(())), 0);
+    assert_eq!(left(Err(Fail::User)), 60);
+    // Without an answer nothing is known of them.
+    assert_eq!(left(Err(Fail::Silent)), 60);
+    assert_eq!(left(Err(Fail::User)), half);
+    assert_eq!(left(Err(Fail::User)), half * 2);
 }

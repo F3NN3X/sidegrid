@@ -75,6 +75,13 @@ const askedOf = (kind: WireConnectionKind, chosen: (id: string) => unknown) =>
     (kind.onlyWith ?? []).every((only) => only.field !== field.id || only.is.includes(String(chosen(only.with)))),
   );
 
+/** What is chosen now. What depends on it is shown as it was before anybody changed it, so that is what it is. */
+const choose = (kind: WireConnectionKind, chosen: Record<string, string>, id: string, value: string) => {
+  const gone = (kind.onlyWith ?? []).filter((only) => only.with === id).map((only) => only.field);
+  const kept = Object.entries(chosen).filter(([own]) => !gone.includes(own));
+  return { ...Object.fromEntries(kept), [id]: value };
+};
+
 /** A device's address without what every one has. */
 const shortened = (address: string | undefined) => address?.replace(/^snmp:\/\/(.*?)(:161)?$/, "$1");
 
@@ -335,7 +342,7 @@ export function ConnectionForm(props: {
       onChange={({ target }) => {
         if (!(target instanceof HTMLSelectElement)) return;
         const { name, value } = target;
-        setChosen((now) => ({ ...now, [name.replace("field:", "")]: value }));
+        setChosen((now) => choose(kind, now, name.replace("field:", ""), value));
       }}
       aria-label={saved?.title ?? kind.title}
     >

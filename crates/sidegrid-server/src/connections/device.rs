@@ -47,11 +47,12 @@ pub fn fields() -> Vec<Value> {
     seals.push(json!({ "value": OPEN, "title": "None" }));
     let all = json!([
         { "type": "choice", "id": VERSION, "title": "Version", "default": V3, "options": [
-            { "value": V3, "title": "SNMP v3 (encrypted)" }, { "value": V2C, "title": "SNMP v2c (not encrypted)" }] },
+            { "value": V3, "title": "SNMP v3" }, { "value": V2C, "title": "SNMP v2c (not encrypted)" }] },
         { "type": "text", "id": USER, "title": "User" },
         { "type": "choice", "id": SIGN, "title": "Sign-in method", "default": "SHA-256", "options": signs },
         { "type": "secret", "id": PASSWORD, "title": "Password" },
-        { "type": "choice", "id": SEAL, "title": "Encryption", "default": "AES-128", "options": seals },
+        { "type": "choice", "id": SEAL, "title": "Encryption", "default": "AES-128", "options": seals,
+            "hint": "With None, anyone on your network can read what the device answers." },
         { "type": "secret", "id": SEAL_PASSWORD, "title": "Encryption password" },
         { "type": "secret", "id": COMMUNITY, "title": "Community",
             "hint": "Sent unencrypted, so anyone on your network can read it." },

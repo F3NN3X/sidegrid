@@ -182,6 +182,65 @@ async fn a_wrong_password_a_changed_answer_and_an_open_one_are_refused() {
 }
 
 #[tokio::test]
+async fn an_answer_that_nobody_signed_is_none() {
+    for seal in [None, Some(Seal::Aes128)] {
+        let own = || user(Sign::Sha256, seal);
+        let agent = Agent::start(own(), &values()).await;
+        let nas = device(&agent, own());
+        assert_eq!(name(&nas).await, Ok(json!("nas")));
+        agent.has().is_unsigned = true;
+        assert_eq!(name(&nas).await, Err(Fail::Silent), "{seal:?}");
+    }
+}
+
+#[tokio::test]
+async fn an_answer_that_was_signed_before_is_none_now() {
+    for seal in [None, Some(Seal::Aes128)] {
+        let own = || user(Sign::Sha256, seal);
+        let agent = Agent::start(own(), &values()).await;
+        let nas = device(&agent, own());
+        assert_eq!(name(&nas).await, Ok(json!("nas")));
+        let old = agent.has().said.clone();
+        agent.has().again = Some(old);
+        assert_eq!(name(&nas).await, Err(Fail::Silent), "{seal:?}");
+    }
+}
+
+#[tokio::test]
+async fn what_anybody_can_say_first_stops_nothing() {
+    let own = || user(Sign::Sha256, Some(Seal::Aes128));
+    let agent = Agent::start(own(), &values()).await;
+    let nas = device(&agent, own());
+    assert_eq!(name(&nas).await, Ok(json!("nas")));
+    for before in [
+        (|own, asked| own.refuses(asked, 3)) as agent::Before,
+        |own, asked| own.refuses(asked, 5),
+        |own, asked| own.refuses(asked, 4),
+        |own, asked| own.refuses(asked, 2),
+    ] {
+        agent.has().before = Some(before);
+        assert_eq!(name(&nas).await, Ok(json!("nas")));
+    }
+}
+
+#[tokio::test]
+async fn a_table_that_is_too_large_is_given_up() {
+    let names: Vec<_> = (1..=200).map(|row| format!("{STORAGE}.3.{row}")).collect();
+    let long = Value::Octets(vec![b'a'; 30_000]);
+    let all: Vec<_> = names
+        .iter()
+        .map(|name| (name.as_str(), long.clone()))
+        .collect();
+    let agent = Agent::start(community("a long word"), &all).await;
+    agent.has().largest = 60_000;
+    let nas = device(&agent, community("a long word"));
+    let some = nas.table(&oid(STORAGE), &[3], 100, false).await;
+    assert_eq!(some.map(|table| table.rows.len()), Ok(100));
+    let table = nas.table(&oid(STORAGE), &[3], 256, false).await;
+    assert_eq!(table.map(|table| table.rows.len()), Err(Fail::Large));
+}
+
+#[tokio::test]
 async fn an_answer_from_elsewhere_or_to_another_question_is_none() {
     let socket = tokio::net::UdpSocket::bind("127.0.0.1:0")
         .await

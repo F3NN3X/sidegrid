@@ -26,7 +26,7 @@ const LOOK: Duration = Duration::from_secs(30);
 /// script's own mistake.
 const AWAY: Duration = Duration::from_secs(60);
 /// One that is done seldom isn't waited for that long when it failed.
-const SOON: Duration = Duration::from_secs(30);
+pub(super) const SOON: Duration = Duration::from_secs(30);
 /// What watches the pages isn't done again sooner than this, however fast they turn.
 const APART: Duration = Duration::from_secs(3);
 /// So many different lines one connection writes in the log.

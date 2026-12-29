@@ -203,11 +203,11 @@ export const storage = ({ volumes }) => ({
 });
 ```
 
-- `oids` asks for single values, each by its whole OID, which mostly ends in `.0`. `table` is the entry of a table and `columns` the numbers of its columns. Each row also has `index`, a text.
+- `oids` asks for single values, each by its whole OID, which mostly ends in `.0`. `table` is the entry of one table and `columns` the numbers of its columns. A larger part of what the device has, such as all of `1.3.6.1.2.1.25`, is refused. Each row also has `index`, a text.
 - **What the device doesn't have is `null`.** Pass it on as `null` and never as 0: devices leave out a lot.
-- **For a counter, write `"as": "rate"`.** The app works out how much it grows in a second. It is `null` the first time, after the device was started again and when the counter went back.
+- **For a counter, write `"as": "rate"`.** The app works out how much it grows in a second. It is `null` the first time, after the device was started again, when the counter went back and after a long time without a reading, such as while the PC slept. Use the 64-bit columns where the device has them, such as 6 and 10 of `1.3.6.1.2.1.31.1.1.1`: a 32-bit counter is full after 34 seconds at 1 Gbit/s and begins again.
 - A number above 9007199254740991 comes as text. So does a text, and one that isn't readable, such as a network address, comes as `{ "hex": "001132…" }`. A time comes in seconds.
-- A device is only read. It has no `commands`, `live` or `pictures`, and no `then`: what is read all stands in `plugin.json`, and whoever installs the plugin reads it in words, such as "storage and memory", or as an OID when nobody knows the words.
+- A device is only read. It has no `commands`, `live` or `pictures`, and no `then`: what is read all stands in `plugin.json`, and whoever installs the plugin reads it in words, such as "storage and memory" or "the command lines of running programs (can hold passwords)", or as an OID when nobody knows the words.
 - `every` is 5 seconds or more. Ask for what hardly changes once a minute.
 - The device has to be on the user's own network.
 

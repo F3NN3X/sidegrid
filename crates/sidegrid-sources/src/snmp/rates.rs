@@ -13,6 +13,11 @@ struct Before {
     rate: Option<f64>,
 }
 
+/// Two readings further from each other than so many turns, and a little for a turn that took long, say nothing: while the PC slept the
+/// device can have been started again, and have counted further than before.
+const TURNS: f64 = 3.0;
+const LATE: f64 = 30.0;
+
 /// The counters of one question, by what each is called there.
 #[derive(Default)]
 pub struct Rates {
@@ -33,8 +38,9 @@ fn grew(before: &Value, now: &Value) -> Option<u64> {
 }
 
 impl Rates {
-    /// How much it is in a second. None the first time, after the device was started again, and whenever nobody can tell.
-    pub fn of(&mut self, name: String, found: &Found) -> Option<f64> {
+    /// How much it is in a second, of what is read every so many seconds. None the first time, after the device was started again, after
+    /// long without a reading, and whenever nobody can tell.
+    pub fn of(&mut self, name: String, found: &Found, every: f64) -> Option<f64> {
         let (Value::Counter(_) | Value::LargeCounter(_)) = found.value else {
             return None;
         };
@@ -50,7 +56,7 @@ impl Rates {
             let seconds = f64::from(since) / 100.0;
             if seconds < SHORTEST {
                 own = before;
-            } else {
+            } else if seconds <= every * TURNS + LATE {
                 own.rate = grew(&before.value, &own.value).map(|grew| grew as f64 / seconds);
             }
         }
@@ -74,9 +80,9 @@ fn a_rate_needs_two_readings_of_the_same_counter_without_a_start_between() {
             value,
             at: Some(at),
         };
-        assert_eq!(rates.of("in".into(), &found(before, times.0)), None);
+        assert_eq!(rates.of("in".into(), &found(before, times.0), 10.0), None);
         rates.turn();
-        rates.of("in".into(), &found(now, times.1))
+        rates.of("in".into(), &found(now, times.1), 10.0)
     };
     let later = (1000, 2000);
     assert_eq!(
@@ -98,6 +104,8 @@ fn a_rate_needs_two_readings_of_the_same_counter_without_a_start_between() {
         (Gauge(1), Gauge(2), later),
         (LargeCounter(5000), LargeCounter(6000), (2000, 1000)),
         (LargeCounter(5000), LargeCounter(6000), (1000, 1050)),
+        // The PC slept for an hour.
+        (LargeCounter(5000), LargeCounter(6000), (1000, 361_000)),
     ] {
         assert_eq!(
             rate(before.clone(), now.clone(), times),

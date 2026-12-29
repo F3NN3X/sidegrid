@@ -106,6 +106,22 @@ fn a_device_is_read_and_whoever_installs_it_is_told_what() {
             "Reads from the NAS: its name and place, its uptime.",
         ]
     );
+    // What a column is of is said, also where the rest of the table is something else.
+    let mut programs = good();
+    programs["asks"]["storage"]["get"]["volumes"] =
+        json!({ "table": "1.3.6.1.2.1.25.4.2.1", "columns": { "name": 2, "with": 5 } });
+    programs["asks"]["system"]["get"]["about"] =
+        json!({ "table": "1.3.6.1.2.1.4.22.1", "columns": { "name": 3 } });
+    let (_scratch, folder) = package("programs", &programs, this());
+    let said = says(&checked(&folder));
+    let said: Vec<_> = said[1..].iter().map(|(_, detail)| &detail[..]).collect();
+    assert_eq!(
+        said,
+        [
+            "Reads from the NAS: running programs, the command lines of running programs (can hold passwords).",
+            "Reads from the NAS: which devices are on your network.",
+        ]
+    );
     // One more column is asked about again, and so is another meaning of what was there.
     let mut more = good();
     more["asks"]["storage"]["get"]["volumes"]["columns"]["type"] = json!(2);
@@ -122,7 +138,7 @@ fn a_device_is_read_and_whoever_installs_it_is_told_what() {
 #[test]
 fn what_a_device_cannot_do_is_refused() {
     type Change = fn(&mut Value);
-    let all: [(&str, Change, &str); 15] = [
+    let all: [(&str, Change, &str); 18] = [
         (
             "auth",
             |p| p["connections"][0]["auth"] = json!({ "bearer": "key" }),
@@ -173,6 +189,27 @@ fn what_a_device_cannot_do_is_refused() {
             "users-table",
             |p| p["asks"]["storage"]["get"]["volumes"]["table"] = json!("1.3.6.1.6.3"),
             "has its users",
+        ),
+        (
+            "much",
+            |p| {
+                p["asks"]["storage"]["get"]["volumes"] =
+                    json!({ "table": "1.3.6.1.2.1.25", "columns": { "name": 4 } })
+            },
+            "a whole part of what the device has",
+        ),
+        (
+            "much-more",
+            |p| p["asks"]["storage"]["get"]["volumes"] = json!({ "table": "1.3.6.1.2.1", "columns": { "name": { "column": 25, "as": "rate" } } }),
+            "a whole part of what the device has",
+        ),
+        (
+            "much-programs",
+            |p| {
+                p["asks"]["storage"]["get"]["volumes"] =
+                    json!({ "table": "1.3.6.1.2.1.25.4.2", "columns": { "name": 1 } })
+            },
+            "a whole part of what the device has",
         ),
         (
             "large",

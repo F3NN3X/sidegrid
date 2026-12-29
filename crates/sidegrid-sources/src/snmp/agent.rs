@@ -9,6 +9,9 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 use tokio::net::UdpSocket;
 
+/// What somebody says to a question in the name of a device.
+pub type Before = fn(&Has, &[u8]) -> Vec<u8>;
+
 /// What it is, which a test can change while it runs.
 pub struct Has {
     pub values: BTreeMap<Oid, Value>,
@@ -24,6 +27,14 @@ pub struct Has {
     pub is_round: bool,
     /// Changes what goes out.
     pub spoils: Option<fn(Vec<u8>) -> Vec<u8>>,
+    /// What comes before the answer to a question, from whoever says to be the device.
+    pub before: Option<Before>,
+    /// Said instead of an answer.
+    pub again: Option<Vec<u8>>,
+    /// The last that it said.
+    pub said: Vec<u8>,
+    /// It signs nothing.
+    pub is_unsigned: bool,
     /// It answers without encrypting.
     pub is_open: bool,
     /// What was asked, in order.
@@ -52,6 +63,10 @@ impl Agent {
             is_off: false,
             is_round: false,
             spoils: None,
+            before: None,
+            again: None,
+            said: Vec::new(),
+            is_unsigned: false,
             is_open: false,
             asked: Vec::new(),
             began: Instant::now(),
@@ -64,9 +79,16 @@ impl Agent {
                 let Ok((length, from)) = socket.recv_from(&mut buffer).await else {
                     continue;
                 };
-                let answer = lock(&own).answer(&buffer[..length]);
-                if let Some(answer) = answer {
-                    let _ = socket.send_to(&answer, from).await;
+                let all = {
+                    let mut own = lock(&own);
+                    let before = own.before.map(|before| before(&own, &buffer[..length]));
+                    let answer = own.answer(&buffer[..length]);
+                    own.said = answer.clone().unwrap_or_default();
+                    let answer = answer.map(|answer| own.again.clone().unwrap_or(answer));
+                    [before, answer]
+                };
+                for one in all.into_iter().flatten() {
+                    let _ = socket.send_to(&one, from).await;
                 }
             }
         });
@@ -212,7 +234,24 @@ impl Has {
             return Some(self.written(id, &report, false, false));
         };
         let answer = self.say(asked);
-        Some(self.written(id, &answer, true, !self.is_open))
+        Some(self.written(id, &answer, !self.is_unsigned, !self.is_open))
+    }
+
+    /// That it can't take a question, for this reason of RFC 3414. Nobody signed it.
+    pub fn refuses(&self, asked: &[u8], reason: u32) -> Vec<u8> {
+        let id = ber::read_v3(asked).map_or(0, |message| message.header.id);
+        let name = parsed(&format!("1.3.6.1.6.3.15.1.1.{reason}.0"));
+        let report = Pdu {
+            kind: Kind::Report,
+            id: 0,
+            status: 0,
+            at: 0,
+            binds: name
+                .map(|name| (name, Value::Counter(1)))
+                .into_iter()
+                .collect(),
+        };
+        self.written(id, &report, false, false)
     }
 
     fn written(&self, id: i32, own: &Pdu, signs: bool, seals: bool) -> Vec<u8> {

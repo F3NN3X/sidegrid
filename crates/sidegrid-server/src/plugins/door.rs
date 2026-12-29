@@ -134,10 +134,11 @@ fn of_device(fail: &snmp::Fail, has_word: bool) -> &'static str {
         }
         Fail::Silent => "No answer. Check that SNMP is on, and the address.",
         Fail::User => {
-            "The user or a password isn't right. Correct them here. With the same ones Sidegrid tries again in half an hour, and later each time, so that the device doesn't lock you out."
+            "The user, a password, the sign-in method or the encryption isn't right. Correct it here. Until then Sidegrid waits longer after each try, so that the device doesn't lock you out."
         }
         Fail::NotAllowed => "The device doesn't allow this user to read that.",
-        Fail::Broken | Fail::Large | Fail::Lacks(_) => {
+        Fail::Large => "The device's answer is too large.",
+        Fail::Broken | Fail::Lacks(_) => {
             "The device gave an answer that can't be read. Check that it speaks the chosen version."
         }
     }

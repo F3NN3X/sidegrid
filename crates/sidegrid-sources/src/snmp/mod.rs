@@ -33,6 +33,8 @@ static TURNS: Semaphore = Semaphore::const_new(AT_ONCE);
 const VALUES: usize = 32;
 const ROWS: usize = 25;
 const VALUES_OF_ROWS: usize = 128;
+/// All that is kept of a table, in bytes. As much as is read of an answer of the web.
+const LARGEST: usize = 4 * 1024 * 1024;
 /// The longest that a table may take.
 const TABLE: Duration = Duration::from_secs(10);
 /// How long the device has been on, which every rate needs: `sysUpTime`, without its last part.
@@ -85,6 +87,16 @@ const NOTHING: Found = Found {
 };
 
 impl Found {
+    /// About how many bytes it takes.
+    fn size(&self) -> usize {
+        let more = match &self.value {
+            Value::Octets(bytes) | Value::Opaque(bytes) => bytes.len(),
+            Value::Oid(parts) => size_of_val(&parts[..]),
+            _ => 0,
+        };
+        size_of::<Self>() + more
+    }
+
     /// As a script gets it. What the device doesn't have is null, and never a zero.
     pub fn told(&self) -> Json {
         match &self.value {
@@ -289,6 +301,7 @@ async fn table(
     let mut times = (VALUES_OF_ROWS / columns.len().max(1)).clamp(1, ROWS);
     // A question has no more names than that, so with many columns some wait until others are done.
     let mut widest = VALUES - usize::from(timed);
+    let mut size = 0;
     loop {
         let open = (0..all.len()).filter(|own| all[*own].at.is_some());
         let open: Vec<usize> = open.take(widest).collect();
@@ -344,8 +357,13 @@ async fn table(
             }
             own.rows += 1;
             own.at = Some(name);
+            let found = Found { value, at };
+            size += found.size() + size_of_val(&index[..]);
+            if size > LARGEST {
+                return Err(Fail::Large);
+            }
             let row = table.rows.entry(index);
-            row.or_insert_with(|| vec![NOTHING; columns.len()])[place] = Found { value, at };
+            row.or_insert_with(|| vec![NOTHING; columns.len()])[place] = found;
         }
         if is_none {
             break;

@@ -96,7 +96,7 @@ const nas = {
     {
       ...{ type: "choice", id: "version", title: "Version", default: "3" },
       options: [
-        { value: "3", title: "SNMP v3 (encrypted)" },
+        { value: "3", title: "SNMP v3" },
         { value: "2c", title: "SNMP v2c (not encrypted)" },
       ],
     },
@@ -105,7 +105,10 @@ const nas = {
       { type: "choice", id: "sign", title: "Sign-in method", default: "SHA-256", options: either("SHA-256", "SHA-1") },
     ],
     { type: "secret", id: "password", title: "Password" },
-    ...[{ type: "choice", id: "seal", title: "Encryption", default: "AES-128", options: either("AES-128", "none") }],
+    {
+      ...{ type: "choice", id: "seal", title: "Encryption", default: "AES-128", options: either("AES-128", "none") },
+      hint: "With None, anyone on your network can read what the device answers.",
+    },
     { type: "secret", id: "seal-password", title: "Encryption password" },
     {
       type: "secret",
@@ -130,6 +133,11 @@ const withDevice = {
 };
 const openDevice = async (p) => {
   await button(card(p, "Attic NAS"), "Attic NAS").click();
+  await p.getByLabel("Encryption password").waitFor();
+  // Back at v3 it asks for all that the encryption it shows needs.
+  await p.getByLabel("Encryption", { exact: true }).selectOption("none");
+  await p.getByLabel("Version").selectOption("2c");
+  await p.getByLabel("Version").selectOption("3");
   await p.getByLabel("Encryption password").waitFor();
 };
 const unsure = [{ kind: "screens", id: "mine/hall", title: "Hall" }];
