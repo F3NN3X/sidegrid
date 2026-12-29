@@ -268,8 +268,8 @@ impl<'a> Talk<'a> {
     }
 }
 
-/// A way to this address and to no other. It is bound by connecting it, never to every address of this PC: Windows gives it the one that
-/// this PC has in the device's network, and a free port. So nothing listens for others, and Windows has nothing to ask the user about.
+/// A way to this address and to no other. We bind it to nothing ourselves: connecting it, Windows gives it the address that this PC has in
+/// the device's network, and a free port. From then on it takes nothing from others.
 fn socket(to: SocketAddr) -> std::io::Result<UdpSocket> {
     let socket = Socket::new(Domain::for_address(to), Type::DGRAM, None)?;
     socket.set_nonblocking(true)?;
@@ -291,8 +291,15 @@ async fn send<T>(
             continue;
         }
         let mut unsure = None;
-        // An error is what is left of a port that nothing listens at. The next try can still be heard.
-        while let Ok(Ok(length)) = timeout_at(until, socket.recv(&mut buffer)).await {
+        while let Ok(came) = timeout_at(until, socket.recv(&mut buffer)).await {
+            let Ok(length) = came else {
+                // What is left of a port that nothing listens at: the next try can still be heard. But somebody else can send that too, to
+                // have an unsure answer taken early.
+                if unsure.is_none() {
+                    break;
+                }
+                continue;
+            };
             if length > LARGEST {
                 continue;
             }
