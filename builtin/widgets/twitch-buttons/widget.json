@@ -1,0 +1,152 @@
+{
+  "format": 1,
+  "title": "Twitch buttons",
+  "icon": "video",
+  "about": "Clip, marker, title and category, ad and shout-out for your own Twitch channel.",
+  "size": { "min": { "width": 190, "height": 100 }, "usual": { "width": 440, "height": 220 } },
+  "settings": [
+    { "type": "switch", "id": "clip", "title": "Clip", "default": true },
+    { "type": "switch", "id": "marker", "title": "Marker", "default": true },
+    {
+      "type": "switch",
+      "id": "ads",
+      "title": "Ad",
+      "hint": "For Twitch affiliates and partners. Tap twice.",
+      "default": false
+    },
+    {
+      "type": "number",
+      "id": "length",
+      "title": "Ad length",
+      "min": 30,
+      "max": 180,
+      "step": 30,
+      "default": 60,
+      "unit": "s",
+      "if": "set.ads"
+    },
+    {
+      "type": "list",
+      "id": "plans",
+      "title": "Titles and categories",
+      "hint": "One button for each. Tap twice.",
+      "max": 12,
+      "fields": [
+        { "type": "text", "id": "name", "title": "Name on the button", "default": "", "max": 40 },
+        {
+          "type": "text",
+          "id": "title",
+          "title": "Stream title",
+          "hint": "Leave blank to keep the title.",
+          "default": "",
+          "max": 140
+        },
+        {
+          "type": "text",
+          "id": "category",
+          "title": "Category",
+          "hint": "As Twitch writes it, such as Just Chatting. Leave blank to keep the category.",
+          "default": "",
+          "max": 100
+        }
+      ],
+      "default": []
+    },
+    {
+      "type": "list",
+      "id": "friends",
+      "title": "Shout-outs",
+      "hint": "One button for each channel. Tap twice.",
+      "max": 12,
+      "fields": [{ "type": "text", "id": "channel", "title": "Channel", "default": "", "max": 25 }],
+      "default": []
+    }
+  ],
+  "view": {
+    "col": [
+      {
+        "row": [
+          { "lamp": "twitch.own" },
+          { "text": "Live", "if": "twitch.own" },
+          { "text": "Not live", "style": "label", "if": "!twitch.own" }
+        ],
+        "gap": 8,
+        "align": "center",
+        "if": { "value": "twitch.own", "is": [true, false] },
+        "id": "live",
+        "optional": "Live",
+        "drop": 1
+      },
+      {
+        "row": [
+          {
+            "col": [{ "symbol": "video" }, { "text": "Clip", "lines": 2, "align": "center" }],
+            "align": "center",
+            "justify": "center",
+            "gap": 4,
+            "box": "tile",
+            "grow": 1,
+            "tap": { "do": "twitch.clip" },
+            "if": "set.clip"
+          },
+          {
+            "col": [{ "symbol": "star" }, { "text": "Marker", "lines": 2, "align": "center" }],
+            "align": "center",
+            "justify": "center",
+            "gap": 4,
+            "box": "tile",
+            "grow": 1,
+            "tap": { "do": "twitch.marker" },
+            "if": "set.marker"
+          },
+          {
+            "col": [{ "symbol": "coin" }, { "text": "Ad {set.length} s", "lines": 2, "align": "center" }],
+            "align": "center",
+            "justify": "center",
+            "gap": 4,
+            "box": "tile",
+            "grow": 1,
+            "tap": { "do": "twitch.ad", "with": { "seconds": "{set.length}" } },
+            "if": "set.ads"
+          }
+        ],
+        "gap": 8,
+        "grow": 1,
+        "if": { "any": ["set.clip", "set.marker", "set.ads"] }
+      },
+      {
+        "repeat": "set.plans",
+        "across": "auto",
+        "wide": 110,
+        "gap": 8,
+        "grow": 1,
+        "overflow": "scroll",
+        "if": "set.plans",
+        "as": {
+          "col": [{ "text": "{item.name}", "lines": 2, "align": "center" }],
+          "align": "center",
+          "justify": "center",
+          "box": "tile",
+          "tap": { "do": "twitch.info", "with": { "title": "{item.title}", "category": "{item.category}" } }
+        }
+      },
+      {
+        "repeat": "set.friends",
+        "across": "auto",
+        "wide": 110,
+        "gap": 8,
+        "grow": 1,
+        "overflow": "scroll",
+        "if": "set.friends",
+        "as": {
+          "col": [{ "text": "@{item.channel}", "align": "center" }],
+          "align": "center",
+          "justify": "center",
+          "box": "tile",
+          "tap": { "do": "twitch.shoutout", "with": { "channel": "{item.channel}" } }
+        }
+      }
+    ],
+    "gap": 10
+  }
+}

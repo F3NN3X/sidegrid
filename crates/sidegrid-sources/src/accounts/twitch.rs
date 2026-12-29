@@ -11,11 +11,21 @@ pub const API: &str = "https://api.twitch.tv";
 pub(crate) const CLIENT: &str = "grn0umkmldaj8vv0km93vvo6cqxeo6";
 /// Reading the chat. Whether a channel is live needs no right at all.
 const SCOPE: &str = "chat:read";
+/// What the buttons for streamers need besides: a clip, a marker with title and category, an ad, and a shout-out. Asked for only while the user
+/// has them on.
+pub(crate) const RIGHTS: [&str; 4] = [
+    "clips:edit",
+    "channel:manage:broadcast",
+    "channel:edit:commercial",
+    "moderator:manage:shoutouts",
+];
 const CODE_GRANT: &str = "urn:ietf:params:oauth:grant-type:device_code";
 
 /// A code that Twitch gave out. No `Debug`: whoever has `device` gets the tokens.
 pub struct Code {
     device: Secret,
+    /// The rights that it was asked for with.
+    scopes: String,
     /// What the user types in.
     pub code: String,
     /// The page where.
@@ -43,8 +53,12 @@ fn is_own(page: &str) -> bool {
     })
 }
 
-pub async fn code() -> Result<Code, String> {
-    let form = [("client_id", CLIENT), ("scopes", SCOPE)];
+/// `with_buttons`: with the rights that the buttons for streamers need.
+pub async fn code(with_buttons: bool) -> Result<Code, String> {
+    let rights = RIGHTS.iter().filter(|_| with_buttons);
+    let all: Vec<&str> = [SCOPE].iter().chain(rights).copied().collect();
+    let scopes = all.join(" ");
+    let form = [("client_id", CLIENT), ("scopes", scopes.as_str())];
     let said = send(
         "Twitch",
         &format!("{ID}/oauth2/device"),
@@ -56,6 +70,7 @@ pub async fn code() -> Result<Code, String> {
     let own = |name| text(&answer, name).to_string();
     let code = Code {
         device: Secret::new(own("device_code")),
+        scopes: scopes.clone(),
         code: own("user_code"),
         page: own("verification_uri"),
         lasts: answer["expires_in"].as_u64().unwrap_or(0),
@@ -78,7 +93,7 @@ pub async fn asked(code: &Code) -> Asked {
     let form = [
         ("client_id", CLIENT),
         ("device_code", code.device.expose()),
-        ("scopes", SCOPE),
+        ("scopes", code.scopes.as_str()),
         ("grant_type", CODE_GRANT),
     ];
     let said = send("Twitch", &format!("{ID}/oauth2/token"), &form, Pace::Own).await;

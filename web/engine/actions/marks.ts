@@ -2,6 +2,7 @@
 // on the key, and the words beside it, over everything else. All of it goes by itself.
 import { mark } from "../write";
 import type { Fingers } from "./fingers";
+import { plain } from "./plain";
 
 export type Doing = "running" | "done" | "failed" | "hold" | "again";
 
@@ -47,7 +48,7 @@ export class Marks {
     const words = document.createElement("p");
     words.setAttribute("role", isBad ? "alert" : "status");
     mark(words, "data-bad", isBad ? "" : undefined);
-    words.textContent = say;
+    words.textContent = say.split("\n").map(plain).join("\n");
     layer.append(words);
     this.#words = words;
     const [page, key, own] = [layer, this.#node, words].map((one) => one.getBoundingClientRect());

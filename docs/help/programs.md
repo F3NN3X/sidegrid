@@ -6,6 +6,7 @@ A display button can control OBS or Meld Studio, press a Stream Deck key, contro
 
 - **OBS Studio**, **Meld Studio** and **Stream Deck** are added under [Data sources](connections.md).
 - **Discord** is added there too: see [Your Discord call](#your-discord-call).
+- **Twitch** can do more than show your stream: see [Your Twitch channel](#your-twitch-channel).
 - Music and volumes come from Windows, and **Wave Link** is found while it runs.
 
 ## OBS and Meld Studio
@@ -45,6 +46,20 @@ The widget **Voice channels** shows who is in the channels you choose, and has b
 
 Sidegrid isn't made or approved by Discord. The app you made there is yours, under Discord's terms, and its name must not look like one of Discord's or Sidegrid's own. To stop using it, remove Discord under [Data sources](studio:sources). In Discord, under **User Settings › Authorized Apps**, you can also take back what you allowed, and on the page for developers you can delete the app.
 
+## Your Twitch channel
+
+The widget **Twitch buttons** makes a clip, sets a marker, changes your title and category, runs an ad or gives a shout-out to another channel. What your viewers notice needs two taps: the title, the ad and the shout-out. After the first tap the display says what goes out.
+
+1. Turn on **Twitch buttons** in [Settings › Safety](settings:safety).
+2. Press **Sign in** at Twitch under [Data sources](studio:sources), also if you are signed in already. Twitch then lists what Sidegrid may do. Until you do this, Sidegrid only reads.
+3. Add the widget, and enter your titles and the channels for shout-outs in its settings.
+
+The buttons always work on the channel you signed in with, even if you entered another one to show. Clips, markers and shout-outs need a live stream, markers also past broadcasts, and ads a Twitch affiliate or partner. On a screen from a package the buttons do nothing. Make a copy of the screen, then enter your own titles and channels there.
+
+When Twitch doesn't answer in time, the button says whether nothing was sent, or that you have to look on Twitch before you try again.
+
+To take the rights back, turn the setting off and sign in again, or remove Sidegrid under Connections on Twitch.
+
 ## Make a button
 
 1. In [Edit](studio:edit), add the **Buttons** widget and choose it.
@@ -70,6 +85,7 @@ For a button on every page, put it on [the page rail](pinned.md#the-page-rail).
 
 - To press Stream Deck keys, switch on **Press Stream Deck keys** for the display under [Screens](studio:screens).
 - To start and stop a stream, turn on **Start and stop the stream in OBS or Meld Studio** in [Settings › Safety](settings:safety). The button has to be held.
+- For clips, titles, ads and shout-outs on Twitch, turn on **Twitch buttons** there too, and sign in to Twitch again.
 
 ## Starting a program
 

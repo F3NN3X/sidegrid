@@ -122,7 +122,11 @@
           },
           "ask": {
             "type": "string",
-            "description": "What is said after the first of two touches, instead of Tap again to confirm."
+            "description": "What is said after the first of two touches, instead of Tap again to confirm. A name from with in braces is what the touch gives."
+          },
+          "tells": {
+            "type": "string",
+            "description": "What is said once it is done."
           },
           "with": {
             "type": "object",

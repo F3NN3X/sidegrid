@@ -1,6 +1,6 @@
 //! What a package may do, worked out from what the checker resolved in its files. Nothing is declared, so nothing can be hidden or
 //! forgotten, and an id carries what it means: when what a thing does changes, its id changes, and it is asked about again.
-use crate::foreign::may_send;
+use crate::foreign::{is_for_audience, may_send};
 use crate::plugin::snmp;
 use crate::used::{PAGES, Typed, Used};
 use serde::{Deserialize, Serialize};
@@ -105,7 +105,8 @@ pub(crate) fn list(
         );
     }
     // What it can't do, it isn't said to do.
-    let does = |command: &String| may_send(package, command) || used.lent.contains(command);
+    let lent = |command: &String| used.lent.contains(command) && !is_for_audience(command);
+    let does = |command: &String| may_send(package, command) || lent(command);
     for (command, (source, title)) in used.commands.iter().filter(|(own, _)| does(own)) {
         add(
             format!("use:{command}"),

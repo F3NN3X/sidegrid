@@ -75,9 +75,64 @@ test("a value comes to a command as the command takes it", async () => {
   }
 });
 
+test("the second touch says what goes out, without what is empty", () => {
+  const { scope } = card({ "item.title": "Boats", "item.category": "" });
+  const about = () => ({ confirm: "twice", ask: "Set on Twitch? · {title} · {category}" });
+  const given = { title: "{item.title}", category: "{item.category}" };
+  const deed = deedOf([{ do: "twitch.info", with: given } as Action], { ...scope, about } as unknown as Scope);
+  expect(deed?.ask).toBe("Set on Twitch? · Boats");
+});
+
+test("the second touch names every command that waits for it", () => {
+  const { scope } = card({ "made.friend": "fri\u202eend\nRun nothing?" });
+  const all: Record<string, object> = {
+    "made.shout": { confirm: "twice", title: "Shout", ask: "Shout out {channel}?" },
+    "made.ad": { confirm: "twice", title: "Ad", ask: "Run a {seconds} s ad?" },
+    "made.other": { confirm: "twice", title: "Leave the call" },
+    "made.quiet": { title: "Quiet" },
+  };
+  const about = (name: string) => all[name];
+  const deed = deedOf(
+    [
+      { do: "made.shout", with: { channel: "{made.friend}" } },
+      { do: "made.quiet" },
+      { do: "made.ad", with: { seconds: 180 } },
+      { do: "made.other" },
+    ] as Action[],
+    { ...scope, about } as unknown as Scope,
+  );
+  expect(deed?.ask).toBe("Shout out friend Run nothing??\nRun a 180 s ad?\nLeave the call?");
+});
+
+test("a scene is confirmed only once it was asked about", async () => {
+  const { sent, scope } = card({}, ({ do: name, confirmed }) =>
+    name === "scenes.run" && !confirmed ? { isDone: false, asks: "twice", why: "Run a 180 s ad?" } : undefined,
+  );
+  const about = (name: string) => (name === "made.a" ? { confirm: "twice", title: "A" } : undefined);
+  const own = { ...scope, card: { id: "a" }, about } as unknown as Scope;
+  const went = await deedOf([{ do: "made.a" }, { do: "scenes.run", with: { scene: "x" } }] as Action[], own)?.run(true);
+  expect(went).toMatchObject({ asks: "twice", why: "Run a 180 s ad?" });
+  expect(await went?.again?.(true)).toEqual({ isDone: true });
+  expect(sent.map((one) => [one.do, one.confirmed])).toEqual([
+    ["made.a", true],
+    ["scenes.run", undefined],
+    ["scenes.run", true],
+  ]);
+});
+
+test("nothing is done before an audience from the screen of a package", async () => {
+  const { sent, scope } = card({});
+  const own = { ...scope, card: { id: "a" }, isForeign: true } as unknown as Scope;
+  const [clip, next] = ["twitch.clip", "media.next"].map((name) => deedOf([{ do: name } as Action], own));
+  expect((await clip?.run(true))?.why).toContain("Make a copy");
+  await next?.run(true);
+  expect(sent.map((one) => one.do)).toEqual(["media.next"]);
+});
+
 test("what only some cards may send says which card it comes from", async () => {
   const { sent, scope } = card({ "made.word": "one" });
   const own = { ...scope, card: { id: "call" } } as unknown as Scope;
-  for (const command of ["discord.mute", "scenes.run", "media.next"]) await deedOf([go(command)], own)?.run(false);
-  expect(sent.map((one) => one.card)).toEqual(["call", "call", undefined]);
+  for (const command of ["discord.mute", "scenes.run", "twitch.clip", "media.next"])
+    await deedOf([go(command)], own)?.run(false);
+  expect(sent.map((one) => one.card)).toEqual(["call", "call", "call", undefined]);
 });

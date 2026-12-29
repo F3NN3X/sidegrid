@@ -14,8 +14,8 @@ const MOST_COMBINATIONS: usize = 64;
 /// The list being walked, as `item` stands for one of its items.
 #[derive(Clone)]
 pub(super) enum Frame {
-    /// Items with fields.
-    Rows(Info),
+    /// Items with fields, with the setting that has them when it is one.
+    Rows(Info, Option<String>),
     /// Items that are only a picked value or word, with the setting they are picked in when it is one.
     Plain(Option<String>),
     /// A list that could be anything.
@@ -24,9 +24,10 @@ pub(super) enum Frame {
 
 impl Frame {
     pub(super) fn of(list: &Info, name: &str) -> Self {
+        let setting = name.strip_prefix("set.").map(str::to_string);
         match (&list.kind, &list.fields) {
-            (Kind::List, Some(_)) => Self::Rows(list.clone()),
-            (Kind::List, None) => Self::Plain(name.strip_prefix("set.").map(str::to_string)),
+            (Kind::List, Some(_)) => Self::Rows(list.clone(), setting),
+            (Kind::List, None) => Self::Plain(setting),
             _ => Self::Open,
         }
     }
@@ -476,7 +477,7 @@ impl Check<'_> {
         }
         if rest.is_empty() {
             return match frame {
-                Frame::Rows(_) => Err(Miss::Say(format!(
+                Frame::Rows(..) => Err(Miss::Say(format!(
                     "{first} is a whole row: use {first}.<field>"
                 ))),
                 _ => Ok(Info::any()),
@@ -487,7 +488,7 @@ impl Check<'_> {
             ("from", _) if self.several => Ok(Info::new(Kind::Id)),
             ("from", _) => Err(Miss::Say("item.from needs \"several\": true".into())),
             (_, Frame::Open) => Ok(Info::any()),
-            (field, Frame::Rows(list)) => match list.field(field) {
+            (field, Frame::Rows(list, _)) => match list.field(field) {
                 Some(info) => Ok(info.clone()),
                 None => Err(Miss::Near(
                     list.field_names().map(|f| format!("{first}.{f}")).collect(),
@@ -775,7 +776,7 @@ impl Check<'_> {
     /// Whether a name is of a setting, or of a row in a list that is one.
     pub(super) fn is_setting(&self, name: &str) -> bool {
         let of_list = name.starts_with("item.")
-            && matches!(self.frames.last(), Some(Frame::Rows(list)) if list.by_key);
+            && matches!(self.frames.last(), Some(Frame::Rows(list, _)) if list.by_key);
         of_list || name.starts_with("set.")
     }
 
