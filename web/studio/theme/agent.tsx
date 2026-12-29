@@ -30,7 +30,7 @@ export function Agent({ own, around, onMade, onClose }: Props) {
   const [isBusy, setBusy] = useState(false);
   const [why, setWhy] = useState<string>();
   const [{ folder, aside }, setReady] = useState<Partial<WireGuide>>({});
-  const [copied, setCopied] = useState<string>();
+  const [copied, setCopied] = useState<{ say: string; works: boolean }>();
   /** A second try goes on with the theme the first one made. */
   const made = useRef(own?.name);
   const text = useRef<HTMLTextAreaElement>(null);
@@ -58,11 +58,11 @@ export function Agent({ own, around, onMade, onClose }: Props) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text.current?.value ?? "");
-      setCopied("Prompt copied. Paste it into your coding agent and describe your changes.");
+      setCopied({ say: "Prompt copied. Paste it into your coding agent and describe your changes.", works: true });
     } catch {
       // The browser doesn't let the page do it. Then the user can.
       text.current?.select();
-      setCopied("Couldn't copy. Press Ctrl+C to copy the selected text.");
+      setCopied({ say: "Couldn't copy. Press Ctrl+C to copy the selected text.", works: false });
     }
   };
   return (
@@ -102,8 +102,8 @@ export function Agent({ own, around, onMade, onClose }: Props) {
             <Area ref={text} defaultValue={textFor(name, folder)} />
           </Field>
           {copied && (
-            <Note kind="status">
-              <p>{copied}</p>
+            <Note kind="status" works={copied.works}>
+              <p>{copied.say}</p>
             </Note>
           )}
         </>
