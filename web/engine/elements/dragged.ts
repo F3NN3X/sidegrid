@@ -2,6 +2,7 @@
 // keyboard and for a screen reader.
 import { Drag, stepOf } from "../actions/drag";
 import { ready } from "../actions/run";
+import type { Ring } from "../actions/turn";
 import type { Scope, Shown } from "../scope";
 import type { Look } from "../values/readers";
 import { mark } from "../write";
@@ -32,12 +33,16 @@ let last = 0;
 /** What a reader of what is dragged to waits for. */
 export const draggedTo = (place: string) => `dragged to ${place}`;
 
-/** `ends`: the px its lowest and its highest stand at. The whole of the node, when nobody says. */
+/**
+ * `ends`: the px its lowest and its highest stand at. The whole of the node, when nobody says. `ring`: where it is turned now, for one that
+ * a finger doesn't slide.
+ */
 export function dragged(
   node: HTMLElement,
   { name, command, with: given, isUpright, step }: Moved,
   scope: Scope,
   ends?: () => [number, number],
+  ring?: () => Ring | undefined,
 ) {
   const key = `dragged ${++last}`;
   const input = node.querySelector<HTMLInputElement>(":scope > input") as HTMLInputElement;
@@ -61,12 +66,20 @@ export function dragged(
     const { left, right, top, bottom } = node.getBoundingClientRect();
     return isUpright ? [bottom, top] : [left, right];
   };
-  const drag = new Drag({
+  /** What is shown, in the unit it is shown in. */
+  const current = () => {
+    if (typeof shown?.value !== "number") return undefined;
+    const { mine } = drag;
+    return mine === undefined ? shown.value : mine * (shown.how.times || 1);
+  };
+  const drag: Drag = new Drag({
     node,
     fingers: scope.fingers,
     isUpright,
     scale,
     ends: ends ?? whole,
+    ring,
+    current,
     ready: (value) => ready(command, given, scope, { value }),
     changed: () => scope.changed([key, ...tell(drag.mine)]),
   });
@@ -81,10 +94,9 @@ export function dragged(
   const readStep = step === undefined ? undefined : numberOf(scope, step, 0, Number.MAX_VALUE);
   /** One step up or down from what is shown. Whether it could be moved. */
   const by = (steps: number): boolean => {
-    const [own, range] = [readStep && scope.now(readStep), scale()];
-    if (!own || !range || typeof shown?.value !== "number") return false;
-    const { mine } = drag;
-    drag.type((mine === undefined ? shown.value : mine * (shown.how.times || 1)) + steps * Math.max(own, range.step));
+    const [own, range, at] = [readStep && scope.now(readStep), scale(), current()];
+    if (!own || !range || at === undefined) return false;
+    drag.type(at + steps * Math.max(own, range.step));
     return true;
   };
   const keyed = (event: KeyboardEvent) => {

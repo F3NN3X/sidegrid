@@ -2,6 +2,7 @@
 import type { Went } from "../source";
 import { type End, type Fingers, type Point, type Press, pressed, type Touched } from "./fingers";
 import { Marks } from "./marks";
+import { type Ring, SWEEP, Turn } from "./turn";
 
 /** Milliseconds between two that are sent. */
 const EVERY = 100;
@@ -98,6 +99,10 @@ interface Dragged {
   scale: () => Scale | undefined;
   /** The px of the page its lowest and its highest stand at, along the way it is dragged. */
   ends: () => [number, number];
+  /** The ring it is turned along, for one that is turned and not slid. */
+  ring?: () => Ring | undefined;
+  /** What is shown now, in the unit of the scale. */
+  current?: () => number | undefined;
   /** What sends one, in the source's own unit, to whom it is for now. */
   ready: (value: number) => () => Promise<Went>;
   /** What is shown is another one now. */
@@ -185,15 +190,33 @@ export class Drag implements Touched {
   start(from: Point, isTyped: boolean): Press | undefined {
     if (isTyped || !this.#given.scale()) return undefined;
     const { node, isUpright, ends, fingers } = this.#given;
+    const ring = this.#given.ring?.();
+    const turn = ring && new Turn(ring, from);
+    // The middle of a dial, and what is beside it, are for what the dial stands on.
+    if (turn && !turn.isOn) return undefined;
+    /** How far a dial is turned, also between two steps. */
+    let turned: number | undefined;
     let [at, isMeant] = [from, false];
     let along: [number, number] | undefined;
     pressed(node, true);
     const put = () => {
-      along ??= ends();
       const scale = this.#given.scale();
       if (!scale) return;
+      const long = scale.high - scale.low;
+      const to = (share: number) => scale.low + Math.min(Math.max(share, 0), 1) * long;
+      if (turn) {
+        const by = turn.by(at);
+        if (by === 0) return;
+        // Asked at the first turn: under a finger that only rests, something else may still change it.
+        turned ??= this.#given.current?.();
+        if (turned === undefined) return;
+        // Where it ends it stays, and goes back with the finger at once.
+        turned = to((turned - scale.low) / long + by / SWEEP);
+        return this.#set(stepped(turned, scale), scale);
+      }
+      along ??= ends();
       const share = ((isUpright ? at.y : at.x) - along[0]) / (along[1] - along[0] || 1);
-      this.#set(stepped(scale.low + Math.min(Math.max(share, 0), 1) * (scale.high - scale.low), scale), scale);
+      this.#set(stepped(to(share), scale), scale);
     };
     const begin = () => {
       leave?.();
@@ -212,7 +235,7 @@ export class Drag implements Touched {
         if (isMeant) put();
         else {
           const [x, y] = [Math.abs(to.x - from.x), Math.abs(to.y - from.y)];
-          const [own, across] = isUpright ? [y, x] : [x, y];
+          const [own, across] = turn ? turn.ways(to) : isUpright ? [y, x] : [x, y];
           if (own >= MEANT && own >= across) begin();
           else if (across > fingers.tuning.slop) return false;
         }
@@ -220,7 +243,8 @@ export class Drag implements Touched {
       },
       end: (how: End, say?: string) => {
         leave?.();
-        if (how === "up" && !isMeant) begin();
+        // A tap says where a slider is to stand. A dial would jump.
+        if (how === "up" && !isMeant && !turn) begin();
         pressed(node, false);
         follow(node, false);
         this.#isHeld = false;

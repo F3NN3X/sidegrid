@@ -1,6 +1,6 @@
 # What's new in Sidegrid
 
-## Next
+## 2026.1230.1, 30 December 2026
 
 - Scenes can go back: **Back**, in the widget **Scenes** and in Studio, puts volume, mute, output, page, screen and lights as they were before the scene. What you changed since stays as it is, and the scene says what didn't go back. Each step of a scene now says whether it can. Any button can do it with **Go back from a scene**.
 - A web page in Sidegrid's own browser, such as YouTube, no longer starts from the beginning when the display shows another screen for a moment, for example for an alert. It goes on for up to 5 minutes. The app's log now says why such a page was closed or stopped, without its address.
@@ -8,6 +8,8 @@
 - Before you send a package to Themely, Sidegrid says if it has code in it that runs on the PC of everybody who installs it.
 - When the PC wakes up, a live connection of a data source that broke off just before is opened again at once.
 - `sidegrid picture` no longer gives up on a picture when the PC is very busy.
+- A fader can be a **Filled field**, which is wide and fills up with its number on it, or a **Dial**, which you turn with one finger along its ring. A tap on a dial does nothing, so the volume doesn't jump. Choose it as **Fader** in Single volume control, or as **Fader style** in Wave Link mixer and Volumes with upright faders.
+- For whoever makes widgets: a fader's `look` has the styles `fill` and `dial`, `number` to write the value on them, and `track: "warmth"` for the colours of a lamp from warm to cold.
 
 ## 2026.1229.5, 29 December 2026
 

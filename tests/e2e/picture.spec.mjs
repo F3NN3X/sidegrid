@@ -138,6 +138,25 @@ test("the width of a channel is that of its meter, and never more than there is"
   }
 });
 
+test("a filled field and a dial have room for what is on them, in a volume control and in a mixer", async ({
+  page,
+}) => {
+  const failed = [];
+  for (const knob of ["fill", "dial"])
+    for (const [widget, sizes, more] of [
+      ["one-sound", "170x120,170x190,180x260,420x240", { view: "both" }],
+      ["one-sound", "170x200,300x400", {}],
+      ["mix", "480x300,900x420", { view: "strips", numbers: true }],
+      ["volumes", "480x300,900x420", { view: "strips" }],
+    ]) {
+      const settings = encodeURIComponent(JSON.stringify({ knob, ...more }));
+      const query = `widget=sidegrid/${widget}&samples=usual,trouble&sizes=${sizes}&settings=${settings}`;
+      failed.push(...(await wrong(page, `${widget}-${knob}-${sizes.length}`, query)));
+      expect(await page.locator(`.slide[data-style="${knob}"]`).count(), widget).toBeGreaterThan(0);
+    }
+  expect(failed).toEqual([]);
+});
+
 test("what a card is there for stays where there is little room", async ({ page }) => {
   const bars = (parts) =>
     page.locator(parts).evaluateAll((all) => all.map((bar) => Math.round(bar.getBoundingClientRect().width)));
