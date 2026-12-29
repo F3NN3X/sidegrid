@@ -27,7 +27,7 @@ import { Tabs } from "../tabs.tsx";
 import { UndoButtons, useUndo } from "../undo.tsx";
 import { addScene, idOf, MOST, NONE, needsDisplay, pagesOf, removeScene } from "./changes.ts";
 import { aboutOf, SceneEditor } from "./editor.tsx";
-import { run, type Stand, stop, useStands } from "./now.ts";
+import { back, run, type Stand, stop, useStands } from "./now.ts";
 
 const USUAL: AsDisplay = {};
 /** What runs one. */
@@ -159,7 +159,7 @@ function One({ scene, file, stand }: { scene: Scene; file: Doc<Scenes>; stand: S
           </p>
         </div>
         <div className={styles.switches}>
-          <Try {...{ scene, file }} isRunning={stand.isRunning} />
+          <Try {...{ scene, file, stand }} />
           <Button
             kind="bare"
             icon="trash"
@@ -187,7 +187,7 @@ function One({ scene, file, stand }: { scene: Scene; file: Doc<Scenes>; stand: S
 }
 
 /** Does it now, on the display that is chosen when it is about one. First it says what that is: all of it happens for real. */
-function Try({ scene, file, isRunning }: { scene: Scene; file: Doc<Scenes>; isRunning: boolean }) {
+function Try({ scene, file, stand }: { scene: Scene; file: Doc<Scenes>; stand: Stand }) {
   const displays = useDisplays();
   const [why, setWhy] = useState<string>();
   const [asked, setAsked] = useState<{ on?: { id: string; title: string } }>();
@@ -209,7 +209,12 @@ function Try({ scene, file, isRunning }: { scene: Scene; file: Doc<Scenes>; isRu
   return (
     <>
       {why && <Note kind="alert">{why}</Note>}
-      {isRunning ? (
+      {stand.canBack && (
+        <span data-tip="Puts back what the scene changed. What was changed since stays as it is.">
+          <Button onClick={async () => setWhy(await back(scene.id))}>Back</Button>
+        </span>
+      )}
+      {stand.isRunning ? (
         <span data-tip="Leaves out the steps that are left">
           <Button onClick={async () => setWhy(await stop(scene.id))}>Stop</Button>
         </span>

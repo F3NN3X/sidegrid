@@ -1,0 +1,25 @@
+{
+  "about": "The commands of a scene whose changes can go back. The server does it (http/scenes/back.rs), and the studio says so of each step (goes-back.ts).",
+  "commands": [
+    "audio.level",
+    "audio.mute",
+    "audio.use",
+    "discord.deafen",
+    "discord.mute",
+    "meld.mic",
+    "obs.mic",
+    "openrgb.back",
+    "openrgb.brightness",
+    "openrgb.color",
+    "openrgb.off",
+    "openrgb.profile",
+    "screen.back",
+    "screen.next",
+    "wavelink.input.gain",
+    "wavelink.input.mute",
+    "wavelink.level",
+    "wavelink.mute",
+    "wavelink.send.level",
+    "wavelink.send.mute"
+  ]
+}

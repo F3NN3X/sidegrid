@@ -104,6 +104,16 @@ impl Kept {
             && self.before.active.is_some_and(is_same)
     }
 
+    /// This device made what is remembered, when it can be.
+    pub fn over(&self, device: &Device) -> Option<Device> {
+        let at = self.before.active.filter(|_| self.fits(device))?;
+        let mut next = device.clone();
+        next.active = Some(at);
+        next.modes[at].clone_from(&self.before.modes[at]);
+        next.colors.clone_from(&self.before.colors);
+        Some(next)
+    }
+
     /// Something else changed all of it, such as a profile. What it was before the first change stays.
     pub fn forget(&mut self, device: &Device) {
         (self.full, self.level) = (None, None);
@@ -164,6 +174,14 @@ impl Device {
             Some(mode) if mode.color_mode == OWN => &mode.colors,
             _ => &[],
         }
+    }
+
+    /// Whether it does the same as this one: the same mode, as bright, in the same colors.
+    pub fn is_lit_as(&self, other: &Self) -> bool {
+        let brightness = |device: &Self| device.now().filter(|m| m.can_dim()).map(|m| m.brightness);
+        self.active == other.active
+            && self.shown() == other.shown()
+            && brightness(self) == brightness(other)
     }
 
     fn show(&mut self, colors: Vec<u32>) {
@@ -232,13 +250,8 @@ impl Device {
         }
         match want {
             Want::Back => {
-                let at = kept.before.active.ok_or(UNKNOWN)?;
-                if !kept.fits(self) {
-                    return Err(CHANGED);
-                }
-                next.active = Some(at);
-                next.modes[at].clone_from(&kept.before.modes[at]);
-                next.colors.clone_from(&kept.before.colors);
+                kept.before.active.ok_or(UNKNOWN)?;
+                next = kept.over(self).ok_or(CHANGED)?;
             }
             Want::Color(color) => {
                 let lights = next.plain_lights()?;

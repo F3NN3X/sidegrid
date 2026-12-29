@@ -56,14 +56,29 @@ test("a scene made in the studio is on the widget of a display, and its button r
   const [{ id }] = scenes.scenes;
   const shows = structuredClone(screen);
   shows.pages[0].cards[0].settings.scenes = [id];
+  shows.pages[1].cards = [{ ...shows.pages[0].cards[0], id: "again" }];
   await change("/api/files/screens/desk", shows);
-  await expect(page.getByText("Used on: Desk, page Main.")).toBeVisible();
+  await expect(page.getByText("Used on: Desk, page Main; Desk, page Film.")).toBeVisible();
   await page.getByRole("button", { name: "Try it" }).click();
   // It is for real, so it says first what it does.
   await expect(page.getByRole("dialog").getByRole("listitem")).toHaveText(["Opens Film (Desk)"]);
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await expect(display.locator('.stage[data-page="film"]')).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: /Done|Ready/ })).toBeVisible();
+
+  // What it changed goes back, from the display and from here. Then there is nothing more to go back to.
+  const back = page.getByRole("button", { name: "Back", exact: true });
+  await expect(back).toBeVisible();
+  const onDisplay = display.getByRole("button", { name: "back" });
+  await onDisplay.click();
+  await expect(display.locator('.stage[data-page="main"]')).toBeVisible();
+  await expect(onDisplay).toHaveCount(0);
+  await expect(back).toHaveCount(0);
+  await page.getByRole("button", { name: "Try it" }).click();
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(display.locator('.stage[data-page="film"]')).toBeVisible();
+  await back.click();
+  await expect(display.locator('.stage[data-page="main"]')).toBeVisible();
 
   // While it runs, a press on it is for stopping it.
   const press = async () => {
@@ -72,7 +87,6 @@ test("a scene made in the studio is on the widget of a display, and its button r
     await display.getByText("New scene").click();
   };
   const { displays } = await api("GET", "/api/displays");
-  await api("POST", `/api/do?display=${displays[0].id}`, { do: "screen.next" });
   await press();
   await expect(display.locator('.stage[data-page="film"]')).toBeVisible();
 

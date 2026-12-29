@@ -2494,6 +2494,15 @@ fn the_state_files_are_clean_and_what_they_get_wrong_is_found() {
             "scenes",
             vec![(
                 "/scenes/0/steps/4/do",
+                Some(json!({ "do": "scenes.back", "with": { "scene": "empty" } })),
+            )],
+            "scenes[0].steps[4].do",
+            "cannot put back",
+        ),
+        (
+            "scenes",
+            vec![(
+                "/scenes/0/steps/4/do",
                 Some(json!({ "do": "programs.start", "with": { "program": "{obs.scene}" } })),
             )],
             "scenes[0].steps[4].do",

@@ -92,6 +92,7 @@ const LISTS: Readonly<Record<string, readonly string[]>> = {
   "streamerbot.run action": ["streamerbot.actions"],
   "scenes.run scene": ["scenes.list"],
   "scenes.stop scene": ["scenes.list"],
+  "scenes.back scene": ["scenes.list"],
   "deck.press deck": ["deck.decks"],
   "deck.press key": ["deck.{deck}.keys"],
   "deck.page deck": ["deck.decks"],

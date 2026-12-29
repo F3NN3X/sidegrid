@@ -3,7 +3,7 @@
 use super::answer::{Answer, Wrong, json, raw_json};
 use super::control::within;
 use super::live::not_on_it;
-use super::scenes::{self, RUN, STOP};
+use super::scenes::{self, BACK, RUN, STOP};
 use super::secure::IsSecure;
 use super::{Shared, asked, display, no_display, pages, said};
 use crate::displays::Caller;
@@ -405,6 +405,8 @@ pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body:
         scenes::run(&shared, by, &with, confirmed).await
     } else if command == STOP {
         scenes::stop(&shared, &with)
+    } else if command == BACK {
+        scenes::back(&shared, by, &with).await
     } else if let Some(finger) = finger {
         press(&shared, &command, with.clone(), (finger, confirmed)).await
     } else {
@@ -417,7 +419,7 @@ pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body:
             shared.before.give_back(key, was);
         }
         // It can have shown another screen.
-        (Ok(()), _, was) if command == RUN => {
+        (Ok(()), _, was) if command == RUN || command == BACK => {
             follow(&shared, &caller, told.as_deref(), (was, saves), is_it);
         }
         _ => {}

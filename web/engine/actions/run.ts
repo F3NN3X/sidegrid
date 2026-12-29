@@ -19,7 +19,7 @@ const [START_GAME, RUN_SCENE] = ["games.start", "scenes.run"];
 /** It is sent to nobody: the page opens its search. Only a widget that is made for Spotify can name it (`is_bound` in foreign.rs). */
 const SEARCH = "spotify.search";
 /** The server holds these to the card they come from (`is_ours_only` in sidegrid-formats), and all of Twitch, Discord and Streamer.bot. */
-const OF_CARD = [START_GAME, RUN_SCENE, "scenes.stop"];
+const OF_CARD = [START_GAME, RUN_SCENE, "scenes.stop", "scenes.back"];
 /** What acts before the audience of the user's channel (`is_for_audience` there): not even our own widgets do on the screen of a package. */
 const isForAudience = (name: string) => name.startsWith("twitch.") || name.startsWith("streamerbot.");
 const isOfCard = (name: string) => OF_CARD.includes(name) || isForAudience(name) || isPersonal(name);

@@ -840,6 +840,11 @@ impl<'a> Session<'a> {
         }
         self.used = Instant::now();
         let on = asked.command.on();
+        let was = match asked.command.name.as_str() {
+            "discord.mute" => self.call.muted,
+            "discord.deafen" => self.call.deafened,
+            _ => None,
+        };
         let went = match asked.command.name.as_str() {
             "discord.mute" => self.sound("mute", self.call.muted, on).await,
             "discord.deafen" => self.sound("deaf", self.call.deafened, on).await,
@@ -854,6 +859,10 @@ impl<'a> Session<'a> {
         self.tell();
         match went {
             Ok(went) => {
+                // Before this nobody else may have known it: Discord is only asked while something uses it.
+                if let Some(was) = was {
+                    asked.find(json!({ "was": was }));
+                }
                 asked.answer(went);
                 Ok(())
             }

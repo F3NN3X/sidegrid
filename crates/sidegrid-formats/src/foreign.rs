@@ -1,6 +1,6 @@
 //! What a package can't do, however its files say it. A game's id is no secret, as that of a program on the user's list is: it is the same
-//! on every PC, and a scene can do anything its user can. So only the widgets of Sidegrid and what the user made start a game, or run or stop
-//! a scene, or do something on the user's Twitch channel.
+//! on every PC, and a scene can do anything its user can. So only the widgets of Sidegrid and what the user made start a game, or run, stop or
+//! undo a scene, or do something on the user's Twitch channel.
 //! A package can have those widgets on its screens, but not choose scenes for them: the user does that in a copy. Buttons for an audience do
 //! nothing at all there, and a copy of the screen has none of their settings: what they say would be somebody else's words.
 //!
@@ -21,6 +21,8 @@ pub const START_GAME: &str = "games.start";
 pub const RUN_SCENE: &str = "scenes.run";
 /// The command that ends one that runs.
 pub const STOP_SCENE: &str = "scenes.stop";
+/// The command that puts back what one changed.
+pub const BACK_SCENE: &str = "scenes.back";
 
 /// What the commands for streamers begin with: they act before the audience of the user's channel, and an action of Streamer.bot can do
 /// anything that its user made it do.
@@ -63,7 +65,7 @@ pub fn is_for_audience(command: &str) -> bool {
 
 /// Whether only the widgets of Sidegrid and what the user made send this command.
 pub fn is_ours_only(command: &str) -> bool {
-    [START_GAME, RUN_SCENE, STOP_SCENE].contains(&command)
+    [START_GAME, RUN_SCENE, STOP_SCENE, BACK_SCENE].contains(&command)
         || is_for_audience(command)
         || is_personal(command)
 }
@@ -286,6 +288,7 @@ mod tests {
             (Some("games"), "this.start"),
             (Some("games"), START_GAME),
             (None, RUN_SCENE),
+            (None, BACK_SCENE),
             (Some("scenes"), "this.run"),
             (None, "discord.mute"),
             (None, "streamerbot.run"),

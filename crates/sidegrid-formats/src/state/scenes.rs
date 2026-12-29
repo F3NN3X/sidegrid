@@ -3,7 +3,7 @@
 use super::{Ctx, items, text, unique};
 use crate::explain::join;
 use crate::finding::{Rule, Sink};
-use crate::foreign::{START_GAME, STOP_SCENE};
+use crate::foreign::{BACK_SCENE, START_GAME, STOP_SCENE};
 use crate::names::{Slot, slots};
 use crate::screen::Scene;
 use crate::used::Used;
@@ -75,6 +75,12 @@ fn not_here(action: &Value) -> Option<(&'static str, &'static str)> {
     }
     if action["do"] == STOP_SCENE {
         return Some(("a scene cannot stop another scene", "take this step away"));
+    }
+    if action["do"] == BACK_SCENE {
+        return Some((
+            "a scene cannot put back what another scene changed",
+            "take this step away",
+        ));
     }
     let starts = [START, START_GAME].iter().any(|name| action["do"] == *name);
     let named_there = action["with"].as_object().into_iter().flatten();

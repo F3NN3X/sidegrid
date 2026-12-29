@@ -108,6 +108,10 @@ fn a_scene_does_its_steps_in_order_and_stops_or_goes_on_where_one_fails() {
     let dim = json!({ "do": "screen.brightness", "with": { "value": 41 } });
     own["pages"][0]["cards"][0]["tap"] = json!([run("evening"), dim]);
     put(&server, "/api/files/screens/desk", &own);
+    let mut third = screen("Third", &[]);
+    let three = json!({ "id": "three", "title": "Three", "cards": [] });
+    third["pages"].as_array_mut().expect("pages").push(three);
+    put(&server, "/api/files/screens/third", &third);
     let press = desk(&server);
 
     let failed = (502, "failed".to_string());
@@ -156,6 +160,119 @@ fn a_scene_does_its_steps_in_order_and_stops_or_goes_on_where_one_fails() {
     // What follows the scene on that key, though another screen is there.
     assert_eq!(press(&dim).0, 202);
     assert_eq!(press(&dim), not_on_it);
+}
+
+#[test]
+fn a_scene_goes_back_to_the_page_and_the_screen_there_were_unless_somebody_went_on() {
+    let server = Server::start("scenes-back");
+    let fails = json!({ "do": "programs.start", "with": { "program": "stranger" } });
+    let scenes = json!({ "format": 1, "scenes": [
+        { "id": "film", "title": "Film", "steps": [
+            { "do": { "page": "two" } }, { "do": { "screen": "mine/other" } }, { "do": { "page": "two" } }, { "do": fails }
+        ] },
+        { "id": "hidden", "title": "On no screen", "steps": [{ "do": { "page": "two" } }] }
+    ] });
+    put(&server, "/api/files/scenes", &scenes);
+    let mut own = screen("Desk", &["film"]);
+    let back = |scene: &str| json!({ "do": "scenes.back", "with": { "scene": scene } });
+    let dim = json!({ "do": "screen.brightness", "with": { "value": 41 } });
+    own["pages"][0]["cards"][0]["hold"] = json!([back("film"), dim]);
+    put(&server, "/api/files/screens/other", &own);
+    own["pages"][0]["cards"][0]["hold"] = back("film");
+    put(&server, "/api/files/screens/desk", &own);
+    let mut third = screen("Third", &[]);
+    let three = json!({ "id": "three", "title": "Three", "cards": [] });
+    third["pages"].as_array_mut().expect("pages").push(three);
+    put(&server, "/api/files/screens/third", &third);
+    let press = desk(&server);
+    let from = |scene: &str| {
+        let mut sent = back(scene);
+        sent["card"] = "k0".into();
+        sent
+    };
+    let can = || {
+        let now = told(&server.as_app("GET", "/api/values/now?names=scenes.list", &[], b""));
+        now["set"]["scenes.list"][0]["back"].clone()
+    };
+
+    assert_eq!(
+        press(&from("film")),
+        (409, "nothing".into()),
+        "it never ran"
+    );
+    assert_eq!(press(&from("hidden")), (403, "not-on-it".into()));
+    assert_eq!(can(), false);
+    let run = json!({ "do": "scenes.run", "with": { "scene": "film" }, "card": "k0" });
+    assert_eq!(press(&run).0, 502, "its last step fails");
+    assert_eq!(shown(&server), ("mine/other".into(), "two".into()));
+    assert_eq!(
+        can(),
+        true,
+        "what it did before that goes back all the same"
+    );
+    assert_eq!(press(&from("film")).0, 202);
+    assert_eq!(shown(&server), ("mine/desk".into(), "one".into()));
+    assert_eq!(stands(&server, "film").1, "Back.");
+    // What follows it on that key, though another screen is there.
+    assert_eq!(press(&dim).0, 202);
+    assert_eq!(press(&dim), (403, "not-on-it".into()));
+    assert_eq!(can(), false);
+
+    assert_eq!(press(&run).0, 502);
+    let studio = |action: Value| {
+        let body = action.to_string();
+        let done = server.as_app("POST", "/api/do?display=desk", &[], body.as_bytes());
+        done.status
+    };
+    assert_eq!(studio(json!({ "do": "screen.next" })), 202);
+    // A swipe on the scene's screen doesn't leave it.
+    assert_eq!(press(&from("film")).0, 202);
+    assert_eq!(shown(&server), ("mine/desk".into(), "one".into()));
+
+    assert_eq!(press(&run).0, 502);
+    for screen in ["mine/desk", "mine/third"] {
+        let body = json!({ "screen": screen }).to_string();
+        let turned = server.as_app("POST", "/api/touch?display=desk", &[], body.as_bytes());
+        assert_eq!(turned.status, 204);
+    }
+    let before = shown(&server);
+    assert_eq!(studio(back("film")), 502);
+    assert_eq!(shown(&server), before, "somebody chose that screen");
+    let (_, text) = stands(&server, "film");
+    assert_eq!(text, "Not put back: Screen (changed since).");
+
+    let page = json!({ "do": "scenes.run", "with": { "scene": "hidden" } });
+    assert_eq!(studio(page.clone()), 202);
+    assert_eq!(studio(json!({ "do": "screen.next" })), 202);
+    assert_eq!(studio(back("hidden")), 502);
+    let (_, text) = stands(&server, "hidden");
+    assert_eq!(text, "Not put back: Page (changed since).");
+}
+
+#[test]
+fn a_display_puts_back_its_own_page_and_studio_that_of_all() {
+    let server = Server::start("scenes-back-two");
+    let scenes = json!({ "format": 1, "scenes": [
+        { "id": "film", "title": "Film", "steps": [{ "do": { "page": "two" } }] }
+    ] });
+    put(&server, "/api/files/scenes", &scenes);
+    let mut own = screen("Desk", &["film"]);
+    let back = json!({ "do": "scenes.back", "with": { "scene": "film" } });
+    own["pages"][0]["cards"][0]["hold"] = back.clone();
+    put(&server, "/api/files/screens/desk", &own);
+    let first = desk(&server);
+    let second = presses(&server, paired(&server, "Shelf"));
+    let run = json!({ "do": "scenes.run", "with": { "scene": "film" }, "card": "k0" });
+    let mut pressed = back.clone();
+    pressed["card"] = "k0".into();
+
+    assert_eq!(first(&run).0, 202);
+    assert_eq!(shown(&server).1, "two");
+    assert_eq!(second(&pressed), (409, "nothing".into()));
+    assert_eq!(shown(&server).1, "two", "it is the other one's page");
+    let studio = server.as_app("POST", "/api/do", &[], back.to_string().as_bytes());
+    assert_eq!(studio.status, 202);
+    assert_eq!(shown(&server).1, "one");
 }
 
 #[test]
@@ -217,6 +334,10 @@ fn a_scene_that_runs_ends_when_it_is_deleted_or_stopped() {
         "id": "all", "widget": "sidegrid/scenes", "at": [0, 1, 4, 1], "settings": { "scenes": ["slow"] }
     }));
     put(&server, "/api/files/screens/desk", &own);
+    let mut third = screen("Third", &[]);
+    let three = json!({ "id": "three", "title": "Three", "cards": [] });
+    third["pages"].as_array_mut().expect("pages").push(three);
+    put(&server, "/api/files/screens/third", &third);
     let press = desk(&server);
     let ended = (502, "failed".to_string());
     std::thread::scope(|scope| {

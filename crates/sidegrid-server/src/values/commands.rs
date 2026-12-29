@@ -5,7 +5,7 @@ use sidegrid_formats::embedded_sources;
 use sidegrid_sources::deck::GONE;
 use sidegrid_sources::{Asks, Command, Found, Running};
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 /// How long a source has to say how a command went. A page waits for ten seconds.
@@ -141,21 +141,32 @@ impl Values {
         command: &str,
         with: Map<String, Value>,
     ) -> Result<Value, NotDone> {
-        let Some((asks, command)) = self.reached(source, command, with)? else {
-            return Ok(Value::Null);
-        };
         let found = Found::default();
+        self.tells(source, command, with, &found).await?;
+        Ok(found.get().cloned().unwrap_or_default())
+    }
+
+    /// The same, for what can bring something back also when it failed.
+    pub async fn tells(
+        &self,
+        source: &str,
+        command: &str,
+        with: Map<String, Value>,
+        found: &Found,
+    ) -> Result<(), NotDone> {
+        let Some((asks, command)) = self.reached(source, command, with)? else {
+            return Ok(());
+        };
         let Some(hears) = asks
-            .ask_for(command, found.clone())
+            .ask_for(command, Arc::clone(found))
             .ok_or(NotDone::Stopped)?
         else {
-            return Ok(Value::Null);
+            return Ok(());
         };
         let went = tokio::time::timeout(PATIENCE, hears).await;
         let nothing = || Err("This wasn't done.".to_string());
         let went = went.map_or_else(|_| nothing(), |heard| heard.unwrap_or_else(|_| nothing()));
-        went.map_err(NotDone::Failed)?;
-        Ok(found.get().cloned().unwrap_or_default())
+        went.map_err(NotDone::Failed)
     }
 
     /// The way to the source that does it. None: it is done already.

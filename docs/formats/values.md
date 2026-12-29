@@ -675,12 +675,13 @@ Your scenes, and how each is going.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
-| `scenes.list` | Scenes | list of items with id, name, icon, state, text |
+| `scenes.list` | Scenes | list of items with id, name, icon, state, text, back |
 
 | Command | What it does | Needs |
 | --- | --- | --- |
 | `scenes.run` | Run a scene | scene (text) |
 | `scenes.stop` | Stop a scene | scene (text) |
+| `scenes.back` | Go back from a scene | scene (text) |
 
 ### Sensors
 
