@@ -8,7 +8,11 @@ import { giveToken, ownServer } from "./server.mjs";
 
 const NAME = "kiosk.test";
 // Only an address that isn't this PC's own is as one of another device.
-test.use({ launchOptions: { args: [`--host-resolver-rules=MAP ${NAME} 127.0.0.1`] } });
+test.use({
+  launchOptions: {
+    args: [`--host-resolver-rules=MAP ${NAME} 127.0.0.1, MAP desk 127.0.0.1, MAP desk.local 127.0.0.1`],
+  },
+});
 
 let server;
 let token;
@@ -18,7 +22,7 @@ test.beforeAll(async () => {
   server = ownServer("clock", { SIDEGRID_HTTPS_HERE: "1" });
   writeFileSync(
     join(server.folder, "state/settings.json"),
-    JSON.stringify({ format: 1, network: { names: [NAME], pages: ["http://nas.test:8080"] } }),
+    JSON.stringify({ format: 1, network: { names: [NAME, "desk", "desk.local"], pages: ["http://nas.test:8080"] } }),
   );
   token = await server.start();
 });
@@ -68,6 +72,12 @@ test("a display goes to https by itself, with its key, once its browser trusts t
   await page.waitForURL(address.replace("http:", "https:"));
   await expect(page.getByText("This page has no https")).toBeVisible();
   await expect.poll(async () => (await ask("GET", "displays")).displays[0].secure).toBe(true);
+  // The certificate isn't good for a word alone, and a page that was opened by one finds the way.
+  const bare = address.replace(NAME, "desk");
+  expect(certificate.names).not.toContain("desk");
+  await page.goto(bare);
+  await page.waitForURL(bare.replace("http:", "https:").replace("desk", "desk.local"));
+  await expect(page.locator(".stage")).toBeVisible();
   await page.goto(`${there()}certificate`);
   await expect(page.getByText("This device trusts the certificate")).toBeVisible();
 });

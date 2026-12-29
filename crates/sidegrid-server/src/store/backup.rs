@@ -36,7 +36,7 @@ pub const STATE: [&str; 6] = [
 ];
 const CONNECTIONS: &str = STATE[2];
 /// What the app writes in `state/` for itself: nobody misses it in a backup. So is what a source keeps, which goes with its connection.
-const OWN: [&str; 23] = [
+const OWN: [&str; 24] = [
     "run.json",
     // What was sent to Themely. A backup says it of itself.
     "sent.json",
@@ -64,6 +64,7 @@ const OWN: [&str; 23] = [
     "backup-times.json",
     // The certificate for https belongs to this PC, and its key is in there.
     "https.json",
+    "https-gone",
     "days.json",
     "trash",
     "set-aside",

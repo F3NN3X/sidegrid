@@ -5,6 +5,7 @@ use super::patient::{Patient, Writing, lend};
 use super::places::{House, Place};
 use super::secure::IsSecure;
 use crate::listen::Listeners;
+use crate::secure::Answers;
 use crate::stop::Stop;
 use axum::Router;
 use axum::body::{Body, Bytes, HttpBody};
@@ -164,7 +165,7 @@ impl Drop for Lasting {
 pub type HasToken = Arc<dyn Fn(IpAddr, &HeaderMap) -> bool + Send + Sync>;
 
 /// What https is answered with. None: it isn't, and then every connection is taken for http.
-pub type Tls = Arc<dyn Fn() -> Option<Arc<ServerConfig>> + Send + Sync>;
+pub type Tls = Arc<dyn Fn() -> Option<Answers> + Send + Sync>;
 
 /// What every request on one connection goes through first.
 #[derive(Clone)]
@@ -297,7 +298,7 @@ pub async fn serve(
 }
 
 async fn answer(
-    (stream, tls): (TcpStream, Option<Arc<ServerConfig>>),
+    (stream, tls): (TcpStream, Option<Answers>),
     door: Door,
     writing: Arc<Writing>,
     router: Router,
@@ -310,6 +311,7 @@ async fn answer(
             None => std::future::pending().await,
         }
     };
+    let (tls, off) = tls.map_or_else(Default::default, |tls| (Some(tls.config), tls.over));
     // Somebody who hasn't said anything yet makes room as well.
     let begun = tokio::select! {
         begun = begun(stream, tls, Arc::clone(&writing)) => begun,
@@ -318,7 +320,12 @@ async fn answer(
     };
     match begun {
         Some(Begun::Plain(stream)) => over(stream, false, door, writing, router, stop).await,
-        Some(Begun::Secure(stream)) => over(stream, true, door, writing, router, stop).await,
+        // Whoever is there by https goes when that is turned off, or the certificate is another one.
+        Some(Begun::Secure(stream)) => tokio::select! {
+            biased;
+            () = off.wait() => {}
+            () = over(stream, true, door, writing, router, stop) => {}
+        },
         None => {}
     }
 }

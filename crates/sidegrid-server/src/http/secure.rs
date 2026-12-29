@@ -1,7 +1,7 @@
 //! `/api/secure`: https for other devices, and the certificate they need for it. `/certificate.crt` is that certificate, for whoever asks:
 //! it is no secret, and it proves nothing when it comes over http. Studio says how it is compared.
 use super::answer::{Answer, Wrong, json};
-use super::{Shared, said};
+use super::{Shared, guard, said};
 use crate::listen::{self, Spot};
 use crate::secure::{Not, Secure, is_tried_here};
 use axum::body::Bytes;
@@ -47,6 +47,14 @@ impl Shared {
     /// Whether other devices can come by https now.
     pub(super) fn is_secure_offered(&self) -> bool {
         may_come(self.here.door().way.spot) && self.secure.is_on()
+    }
+
+    /// Where a page goes that was opened by a name without a point: the certificate isn't good for one of those.
+    pub(super) fn secure_place(&self, host: &str) -> Option<String> {
+        let name = guard::name_of(host).filter(|name| !name.contains(['.', '[']))?;
+        let (place, door) = (format!("{name}.local"), self.here.door());
+        let is_there = door.guard.is_ours(&place) && self.is_secure_offered();
+        is_there.then(|| format!("https://{place}:{}", door.way.spot.port))
     }
 }
 

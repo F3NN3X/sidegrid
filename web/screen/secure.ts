@@ -3,13 +3,16 @@
 const PATIENCE = 10_000;
 const AGAIN = 300_000;
 
-/** The same address at https. */
-export const secured = ({ host, pathname, search, hash }: Location) => `https://${host}${pathname}${search}${hash}`;
+/** Where this PC is at https. The certificate isn't good for a name without a point, and by .local devices find the same PC. */
+export function securePlace({ hostname, port }: Pick<Location, "hostname" | "port"> = location): string {
+  const isBare = !/[.[]/.test(hostname);
+  return `https://${hostname}${isBare ? ".local" : ""}${port && `:${port}`}`;
+}
 
 /** Whether this browser gets an answer over https here. */
 export async function isTrusted(): Promise<boolean> {
   const signal = AbortSignal.timeout(PATIENCE);
-  const asked = fetch(`https://${location.host}/api/secure/hello`, { cache: "no-store", credentials: "omit", signal });
+  const asked = fetch(`${securePlace()}/api/secure/hello`, { cache: "no-store", credentials: "omit", signal });
   return asked.then(
     ({ ok }) => ok,
     () => false,
@@ -25,7 +28,7 @@ export function goSecure(isOffered: boolean) {
   clearInterval(looks);
   if (!isOffered || isSecureContext || location.protocol !== "http:") return;
   const look = async () => {
-    if (await isTrusted()) location.replace(secured(location));
+    if (await isTrusted()) location.replace(`${securePlace()}${location.pathname}${location.search}${location.hash}`);
   };
   void look();
   looks = window.setInterval(look, AGAIN);

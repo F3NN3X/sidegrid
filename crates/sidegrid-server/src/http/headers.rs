@@ -51,6 +51,18 @@ pub fn put_frames(answer: &mut Response, frames: &[String]) {
     }
 }
 
+/// Lets a page of ours reach this place too, which is an origin.
+pub fn put_reach(answer: &mut Response, place: &str) {
+    let headers = answer.headers_mut();
+    let policy = headers.get(header::CONTENT_SECURITY_POLICY);
+    let policy = policy.and_then(|policy| policy.to_str().ok());
+    let own = "connect-src 'self'";
+    let policy = policy.map(|policy| policy.replace(own, &format!("{own} {place}")));
+    if let Some(Ok(policy)) = policy.map(HeaderValue::try_from) {
+        headers.insert(header::CONTENT_SECURITY_POLICY, policy);
+    }
+}
+
 pub fn put(answer: &mut Response, kind: Kind) {
     let policy = match kind {
         Kind::Framed => POLICY,

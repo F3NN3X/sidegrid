@@ -27,6 +27,8 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png",
 hyper = { version = "1", features = ["http1", "server"] }
 hyper-util = { version = "0.1", features = ["service", "tokio"] }
 # The certificate for https at home (MIT or Apache-2.0; below it yasna, the same). rustls and ring are in the app already.
+# Which names nobody has for themselves, such as co.uk (MIT or Apache-2.0).
+psl = "2.1"
 rcgen = { version = "0.14", default-features = false, features = ["ring"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 # The history. SQLite itself is compiled with it, so nothing has to be installed.

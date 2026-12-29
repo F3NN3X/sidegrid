@@ -74,7 +74,9 @@ impl Guard {
         let mut all: HashSet<String> = own.map(|n| n.to_string()).collect();
         all.extend(names.iter().filter_map(|n| name_of(n)));
         if others {
-            all.extend(name_of(pc));
+            // And what devices find it by without a router's help.
+            let pc = name_of(pc).into_iter();
+            all.extend(pc.flat_map(|pc| [format!("{pc}.local"), pc]));
         }
         Self { names: all, others }
     }
@@ -82,6 +84,11 @@ impl Guard {
     /// Whether this host is one that requests are answered for.
     pub fn is_ours(&self, host: &str) -> bool {
         name_of(host).is_some_and(|name| self.names.contains(&name))
+    }
+
+    /// Whether a page of this origin is ours, by whichever name of this PC.
+    pub fn is_from_us(&self, origin: &str) -> bool {
+        host_of(origin).is_some_and(|host| self.is_ours(&host))
     }
 
     /// Whether the request may go on.
@@ -183,6 +190,8 @@ mod tests {
             ("[::ffff:1.2.3.4]", [421, 421, 200]),
             ("[1::2::3]", [421, 421, 421]),
             ("gaming-pc:3922", [421, 421, 200]),
+            ("gaming-pc.local:3922", [421, 421, 200]),
+            ("other.local", [421, 421, 421]),
             ("panel.lan:3922", [421, 200, 421]),
             ("kiosk.local", [421, 200, 421]),
             ("lan.example", [421, 200, 421]),

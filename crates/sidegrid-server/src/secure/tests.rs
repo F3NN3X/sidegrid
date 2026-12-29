@@ -96,15 +96,12 @@ fn a_certificate_for_a_bank_or_another_network_is_refused() {
             );
             is_taken(&kept.root, &own.expect("one"), name)
         };
-        for own in [
-            "gaming-pc",
-            "gaming-pc.local",
-            "panel.example.org",
-            "192.168.50.7",
-        ] {
+        for own in ["gaming-pc.local", "panel.example.org", "192.168.50.7"] {
             assert!(taken(own), "{own}");
         }
         for other in [
+            "gaming-pc",
+            "bank.gaming-pc",
             "bank.example",
             "example.org",
             "other.local",
@@ -138,16 +135,28 @@ fn it_goes_along_with_the_addresses_and_stops_when_told() {
     };
     look(&secure, &[HOME], from);
     assert!(is_taken(&secure, "192.168.50.7") && !is_taken(&secure, "192.168.50.90"));
-    let same = |a: Option<Arc<ServerConfig>>, b: Option<Arc<ServerConfig>>| {
-        Arc::ptr_eq(&a.expect("one"), &b.expect("one"))
+    let same = |a: Option<Answers>, b: Option<Answers>| {
+        Arc::ptr_eq(&a.expect("one").config, &b.expect("one").config)
     };
-    let first = secure.config();
+    let first = secure.answers();
+    // No connection waits for whoever changes it.
+    let turn = secure.turn();
+    assert!(secure.answers().is_some());
+    drop(turn);
     look(&secure, &[HOME], from + DAY);
     // Windows didn't say where this PC is.
     secure.look_at(&given, None, from + DAY);
-    assert!(same(first.clone(), secure.config()));
+    assert!(same(first.clone(), secure.answers()));
     look(&secure, &[HOME], from + OWN_AGAIN);
-    assert!(!same(first, secure.config()));
+    assert!(!same(first, secure.answers()));
+
+    // The clock was a year ahead when it was made, and is right again.
+    look(&secure, &[HOME], from + 365 * DAY);
+    let ahead = secure.answers();
+    look(&secure, &[HOME], from);
+    assert!(!same(ahead, secure.answers()) && is_taken(&secure, "gaming-pc.local"));
+    look(&secure, &[HOME], from - 365 * DAY);
+    assert!(secure.answers().is_none() && secure.told()["why"] == TOO_EARLY);
 
     // Another address, and one in a network that the certificate isn't good for.
     let (moved, away) = (
@@ -167,14 +176,14 @@ fn it_goes_along_with_the_addresses_and_stops_when_told() {
     // It is the same one after a start, and when it was off in between.
     let secure = folder.secure();
     look(&secure, &[HOME], from);
-    assert!(is_taken(&secure, "gaming-pc") && secure.root().is_some());
+    assert!(is_taken(&secure, "gaming-pc.local") && secure.root().is_some());
     assert!(secure.turn_off().is_ok());
     look(&secure, &[HOME], from);
-    let is_off = |secure: &Secure| secure.config().is_none() && secure.root().is_none();
+    let is_off = |secure: &Secure| secure.answers().is_none() && secure.root().is_none();
     assert!(is_off(&secure) && is_off(&folder.secure()));
     assert!(secure.turn_on(&given).is_ok());
     look(&secure, &[HOME], from);
-    assert!(is_taken(&secure, "gaming-pc"));
+    assert!(is_taken(&secure, "gaming-pc.local"));
     look(&secure, &[HOME], from + LASTS);
     assert!(is_off(&secure) && secure.told()["why"].is_string());
 
@@ -188,4 +197,61 @@ fn it_goes_along_with_the_addresses_and_stops_when_told() {
     assert!(secure.remove().is_ok() && secure.remove().is_ok());
     assert_eq!(secure.told(), json!({ "on": false, "works": false }));
     assert!(!folder.0.join("state").join(FILE).exists());
+}
+
+#[test]
+fn no_name_is_in_it_that_others_have_names_under() {
+    let given = [
+        "live",
+        "co.uk",
+        "duckdns.org",
+        "studio",
+        "desk.lan",
+        "me.duckdns.org",
+    ];
+    let names = names_of("STUDIO", &given.map(String::from));
+    assert_eq!(names, ["studio.local", "desk.lan", "me.duckdns.org"]);
+}
+
+#[test]
+fn it_goes_with_everything_else_also_when_that_is_cut_off() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let folder = Folder::new("secure-gone");
+    let file = folder.0.join("state").join(FILE);
+    let secure = folder.secure();
+    assert!(secure.put(kept(), &[]).is_ok());
+    // Nothing was done, so it stays.
+    assert!(secure.go_with(|| Err::<(), _>(Refused::Busy)).is_err());
+    assert!(folder.secure().now().kept.is_some());
+    // Somebody holds the file.
+    let mut held = std::fs::OpenOptions::new();
+    let held = held.read(true).share_mode(1).open(&file).expect("held");
+    assert!(secure.go_with(|| Ok(())).is_ok());
+    assert!(file.exists() && secure.now().kept.is_none());
+    // Nor is it used at a start where it still can't be deleted.
+    assert!(folder.secure().now().kept.is_none() && file.exists());
+    drop(held);
+    assert!(folder.secure().now().kept.is_none() && !file.exists());
+    // A new one stays.
+    let secure = folder.secure();
+    let halfway = secure.go_with(|| Err::<(), _>(Refused::Halfway));
+    assert!(halfway.is_err() && secure.put(kept(), &[]).is_ok());
+    assert!(folder.secure().now().kept.is_some());
+}
+
+#[test]
+fn changes_at_the_same_moment_leave_the_file_and_what_is_used_the_same() {
+    let folder = Folder::new("secure-turns");
+    let secure = folder.secure();
+    for _ in 0..20 {
+        assert!(secure.put(kept(), &[]).is_ok());
+        std::thread::scope(|all| {
+            all.spawn(|| secure.turn_off());
+            all.spawn(|| secure.turn_on(&[]));
+            all.spawn(|| secure.remove());
+            all.spawn(|| secure.look(&[]));
+        });
+        let is_there = folder.0.join("state").join(FILE).exists();
+        assert_eq!(secure.now().kept.is_some(), is_there);
+    }
 }

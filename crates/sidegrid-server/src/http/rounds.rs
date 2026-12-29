@@ -78,7 +78,7 @@ pub async fn serve(
             Arc::new(move |from, headers: &HeaderMap| table::is_app(from, headers, &token));
         let is_offered = may_come(way.spot);
         let secure = Arc::clone(&shared.secure);
-        let tls = Arc::new(move || secure.config().filter(|_| is_offered));
+        let tls = Arc::new(move || secure.answers().filter(|_| is_offered));
         let all = all.clone().layer(Extension(way));
         let serving = limits::serve(listeners, all, has_token, tls, stop.clone(), last);
         Round {

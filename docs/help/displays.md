@@ -116,6 +116,8 @@ With an address that starts with `https://`, nobody in your network can read wha
 4. Install it there, as described below for your device.
 5. Open the display on the device as before. After a moment it goes to the `https://` address by itself. Make a new bookmark there.
 
+The secure address has the name of this PC with `.local` behind it, such as `https://desk.local:3922`, or its number. The name alone doesn't work there: a certificate for one word could also be good for addresses on the internet that end in it. If your device doesn't find the `.local` name, use the number. For the same reason, a name of one word under **Other hostnames for this PC** isn't in the certificate, nor is one that many people share, such as `co.uk`.
+
 The key of the display went over the network in the open until then. To have a new one, select the display under [Screens](studio:screens), then **Unpair**, and pair it again at the `https://` address.
 
 Addresses with `http://` go on working for every device without the certificate. In a window on this PC nothing goes over the network, so it stays as it is.
@@ -146,7 +148,14 @@ Nobody has settled yet whether it works in Samsung Internet, on Amazon Fire tabl
 
 ### Get it without the file
 
-A device can also open `/certificate` at the address of this PC, such as `http://desk:3922/certificate`. Somebody in your network could swap both the page and the file on their way. So before you trust the certificate, compare its SHA-256 fingerprint on the device with the one in Settings. The first 16 characters have to be the same. Android shows the fingerprint only after you installed it, in the details of the certificate. Windows shows another number, called thumbprint, in its own window, so use the file from Studio there. If they differ, remove the certificate from the device at once.
+A device can also open `/certificate` at the address of this PC, such as `http://desk:3922/certificate`. Somebody in your network could swap both the page and the file on their way. So before you trust the certificate, compare its SHA-256 fingerprint on the device with the one in Settings. The first 16 characters have to be the same. If they differ, remove the certificate from the device at once.
+
+> [!WARNING]
+> If the device doesn't show this fingerprint, don't trust the certificate. Remove it and use the file from Studio.
+
+- **iPhone or iPad:** compare before you turn the certificate on under **Certificate Trust Settings**. Look in Settings, **General**, **VPN & Device Management**, the profile, **More Details**.
+- **Android:** it shows the fingerprint only after you installed the certificate, in its details. Compare at once.
+- **Windows:** its window shows another number, called thumbprint. Use the file from Studio.
 
 ### When something changes
 
@@ -159,7 +168,7 @@ A device can also open `/certificate` at the address of this PC, such as `http:/
 
 ### Remove it again
 
-Turn off **Secure connection (https)** and the `https://` address stops working at once, but the certificate stays for the next time. **Remove certificate…** deletes it with its key. Take it off each device too:
+Turn off **Secure connection (https)** and the `https://` address stops working at once: displays that use it lose their connection. But the certificate stays for the next time. **Remove certificate…** deletes it with its key. Take it off each device too:
 
 - **iPhone or iPad:** Settings, **General**, **VPN & Device Management**, then the profile and **Remove Profile**.
 - **Android:** search the device's settings for **User credentials** or **Trusted credentials**.

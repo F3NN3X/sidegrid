@@ -5,6 +5,7 @@
 //! names and the networks written in the signer's certificate: every browser holds one below a root to them. A root that somebody installed
 //! is not held to its own by all: Chrome on Android isn't.
 use crate::pc::networks::{Home, homes};
+use crate::stop::Stop;
 use crate::store::{Refused, Store, disk};
 use crate::{clock, log};
 use rcgen::{
@@ -24,6 +25,8 @@ use std::time::{Duration, UNIX_EPOCH};
 
 /// Not in a backup, and no older version reads it.
 const FILE: &str = "https.json";
+/// There while the certificate is to go: when the file can't be deleted now, that is done at the next start, before anything uses it.
+const GONE: &str = "https-gone";
 const FORMAT: u32 = 1;
 const DAY: u64 = 86_400;
 /// The root and the signer. Afterwards every device needs a new one.
@@ -39,9 +42,17 @@ const MOST: usize = 20;
 const NO_NETWORK: &str =
     "This PC isn't in a home network now. Connect it, then turn this on again.";
 const NOT_OPEN: &str = "This certificate was made by another Windows user or on another PC, so it can't be used. Make a new one.";
+const TOO_EARLY: &str = "This certificate was made while the clock of this PC was ahead, so it isn't valid yet. Check the date, then make a new one.";
 const FAILED: &str = "Couldn't make the certificate. Check Sidegrid's log.";
 
 type Made<T> = Result<T, rcgen::Error>;
+
+/// What a connection is answered with, and what tells it that this is over.
+#[derive(Clone)]
+pub struct Answers {
+    pub config: Arc<ServerConfig>,
+    pub over: Stop,
+}
 
 /// What is in the file.
 #[derive(Clone, Serialize, Deserialize)]
@@ -72,6 +83,8 @@ struct Own {
 struct Now {
     kept: Option<Kept>,
     own: Option<Own>,
+    /// Told when the certificate isn't to be used any more. Another own one under the same root is no reason.
+    over: Stop,
     /// Why it isn't there though it is on.
     why: Option<&'static str>,
     /// Addresses and names of this PC that the certificate isn't good for.
@@ -81,6 +94,9 @@ struct Now {
 pub struct Secure {
     store: Arc<Store>,
     pc: String,
+    /// Held by whoever changes it, from the file to what is in use, so one change is never lost in another.
+    turn: Mutex<()>,
+    /// Only for a moment: every connection asks for it.
     now: Mutex<Now>,
 }
 
@@ -123,14 +139,19 @@ fn name_of(name: &str) -> Option<String> {
     (is_name && name.len() <= 253).then_some(name)
 }
 
-/// The names of this PC: what Windows calls it, the same as devices find it without a router's help, and those that the user gave it.
+/// The names of this PC: what devices find it by without a router's help, and those that the user gave it.
+///
+/// A name is good for all that ends in it, so none is taken that others can have names under: a word alone, such as studio or live, is
+/// the end of addresses on the internet or can be one some day, and so what Windows calls this PC isn't in it. Nobody can have an address
+/// there that ends in .local.
 fn names_of(pc: &str, given: &[String]) -> Vec<String> {
-    let mut names = Vec::new();
-    if let Some(pc) = name_of(pc) {
-        names.extend([pc.clone(), format!("{pc}.local")]);
-    }
+    let mut names: Vec<_> = name_of(pc)
+        .map(|pc| format!("{pc}.local"))
+        .into_iter()
+        .collect();
     for name in given.iter().filter_map(|name| name_of(name)) {
-        if !names.contains(&name) {
+        let is_end = psl::suffix_str(&name).is_none_or(|end| end == name);
+        if !is_end && !names.contains(&name) {
             names.push(name);
         }
     }
@@ -304,18 +325,35 @@ impl Kept {
 
 impl Secure {
     pub fn open(store: Arc<Store>, pc: String) -> Self {
-        let found = store.own_file(FILE).ok().flatten();
+        let secure = Self {
+            store,
+            pc,
+            turn: Mutex::default(),
+            now: Mutex::default(),
+        };
+        match secure.store.own_file(GONE) {
+            Ok(None) => {}
+            Ok(Some(_)) => {
+                if secure.remove().is_err() {
+                    log::say("the certificate for https couldn't be deleted yet");
+                }
+                return secure;
+            }
+            // Nobody can say whether it is to go, so it isn't used until the next start.
+            Err(_) => return secure,
+        }
+        let found = secure.store.own_file(FILE).ok().flatten();
         let kept = found.and_then(|found| serde_json::from_slice::<Kept>(&found).ok());
-        let kept = kept.filter(|kept| kept.format == FORMAT);
-        let now = Mutex::new(Now {
-            kept,
-            ..Now::default()
-        });
-        Self { store, pc, now }
+        secure.now().kept = kept.filter(|kept| kept.format == FORMAT);
+        secure
     }
 
     fn now(&self) -> MutexGuard<'_, Now> {
         self.now.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn turn(&self) -> MutexGuard<'_, ()> {
+        self.turn.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     fn write(&self, kept: &Kept) -> Result<(), Refused> {
@@ -323,9 +361,19 @@ impl Secure {
         self.store.write_own_file(FILE, &json)
     }
 
+    fn delete(&self, file: &str) -> Result<(), Refused> {
+        match self.store.own_file(file)? {
+            Some(_) => self.store.remove_own_file(file),
+            None => Ok(()),
+        }
+    }
+
     /// What a connection is answered with. None: https isn't.
-    pub fn config(&self) -> Option<Arc<ServerConfig>> {
-        self.now().own.as_ref().map(|own| Arc::clone(&own.config))
+    pub fn answers(&self) -> Option<Answers> {
+        let now = self.now();
+        let config = Arc::clone(&now.own.as_ref()?.config);
+        let over = now.over.clone();
+        Some(Answers { config, over })
     }
 
     pub fn is_on(&self) -> bool {
@@ -349,18 +397,26 @@ impl Secure {
     /// Has the server's own be there, and be another one when the PC has another address or it is old. To be called now and then.
     /// `given`: the names the user gave this PC.
     pub fn look(&self, given: &[String]) {
+        let _turn = self.turn();
         self.look_at(given, at_home(), clock::now());
     }
 
+    /// For whoever has the turn. What takes a while is done while nobody waits for it.
     fn look_at(&self, given: &[String], homes: Option<Vec<Home>>, at: u64) {
-        let mut now = self.now();
-        let Some(kept) = now.kept.clone().filter(|kept| kept.on) else {
-            (now.own, now.why, now.left_out) = (None, None, Vec::new());
-            return;
+        let (kept, before) = {
+            let now = self.now();
+            let own = now.own.as_ref();
+            let before = own.map(|own| (own.addresses.clone(), own.made));
+            (now.kept.clone().filter(|kept| kept.on), before)
+        };
+        let Some(kept) = kept else {
+            return self.stop(None);
         };
         if at >= kept.until {
-            (now.own, now.why) = (None, Some("This certificate has run out. Make a new one."));
-            return;
+            return self.stop(Some("This certificate has run out. Make a new one."));
+        }
+        if at + BEFORE < kept.made {
+            return self.stop(Some(TOO_EARLY));
         }
         // Without an answer it goes on with what there is.
         let Some(homes) = homes else { return };
@@ -368,71 +424,105 @@ impl Secure {
             homes.iter().map(|h| h.address).partition(|a| kept.has(*a));
         let is_new = |name: &String| !kept.names.contains(name);
         let new_names = names_of(&self.pc, given).into_iter().filter(is_new);
-        now.left_out = others
+        self.now().left_out = others
             .iter()
             .map(Ipv4Addr::to_string)
             .chain(new_names)
             .collect();
-        let is_good = |own: &Own| own.addresses == addresses && at < own.made + OWN_AGAIN;
-        if now.own.as_ref().is_some_and(is_good) {
+        // One that was made while the clock was ahead isn't valid yet.
+        let is_good = before
+            .is_some_and(|(its, made)| its == addresses && (made..made + OWN_AGAIN).contains(&at));
+        if is_good {
             return;
         }
         let Some(key) = kept.key() else {
-            (now.own, now.why) = (None, Some(NOT_OPEN));
-            return;
+            return self.stop(Some(NOT_OPEN));
         };
-        now.own = kept.own(key, &kept.names, &addresses, at);
-        now.why = now.own.is_none().then_some(FAILED);
+        match kept.own(key, &kept.names, &addresses, at) {
+            Some(own) => {
+                let mut now = self.now();
+                (now.own, now.why) = (Some(own), None);
+            }
+            None => self.stop(Some(FAILED)),
+        }
+    }
+
+    /// Answers no https from now on, and ends what is open.
+    fn stop(&self, why: Option<&'static str>) {
+        let mut now = self.now();
+        (now.own, now.why, now.left_out) = (None, why, Vec::new());
+        std::mem::take(&mut now.over).begin();
     }
 
     /// Turns it on, with the certificate there is, or the first one.
     pub fn turn_on(&self, given: &[String]) -> Result<(), Not> {
+        let _turn = self.turn();
         let kept = self.now().kept.clone();
-        let Some(mut kept) = kept else {
-            return self.make(given);
+        let kept = match kept {
+            Some(kept) => Kept { on: true, ..kept },
+            None => self.new_one(given)?,
         };
-        kept.on = true;
         self.put(kept, given)
     }
 
     /// Makes a new certificate. The one before is good for nothing then, on every device.
     pub fn make(&self, given: &[String]) -> Result<(), Not> {
-        let homes = at_home().unwrap_or_default();
-        let kept = Kept::new(&self.pc, given, &homes, clock::now()).map_err(Not::Said)?;
-        self.put(kept, given)
+        let _turn = self.turn();
+        self.put(self.new_one(given)?, given)
     }
 
+    fn new_one(&self, given: &[String]) -> Result<Kept, Not> {
+        let homes = at_home().unwrap_or_default();
+        Kept::new(&self.pc, given, &homes, clock::now()).map_err(Not::Said)
+    }
+
+    /// For whoever has the turn.
     fn put(&self, kept: Kept, given: &[String]) -> Result<(), Not> {
         self.write(&kept)?;
-        *self.now() = Now {
-            kept: Some(kept),
-            ..Now::default()
-        };
-        self.look(given);
+        self.delete(GONE)?;
+        self.stop(None);
+        self.now().kept = Some(kept);
+        self.look_at(given, at_home(), clock::now());
         Ok(())
     }
 
     /// Answers no https from now on. The certificate stays, so the devices need no other one when it is on again.
     pub fn turn_off(&self) -> Result<(), Refused> {
-        let mut now = self.now();
+        let _turn = self.turn();
         // At once, also when it can't be written.
-        (now.own, now.why, now.left_out) = (None, None, Vec::new());
-        let Some(kept) = &mut now.kept else {
-            return Ok(());
-        };
-        kept.on = false;
-        let kept = kept.clone();
-        drop(now);
-        self.write(&kept)
+        self.stop(None);
+        let kept = self.now().kept.as_mut().map(|kept| {
+            kept.on = false;
+            kept.clone()
+        });
+        kept.map_or(Ok(()), |kept| self.write(&kept))
     }
 
-    /// Takes the certificate away, with its key.
+    /// Takes the certificate away, with its key. When it can't be deleted now, it is at the next start.
     pub fn remove(&self) -> Result<(), Refused> {
-        *self.now() = Now::default();
-        match self.store.own_file(FILE)? {
-            Some(_) => self.store.remove_own_file(FILE),
-            None => Ok(()),
+        let _turn = self.turn();
+        self.stop(None);
+        self.now().kept = None;
+        let is_noted = self.note();
+        self.delete(FILE)
+            .map_err(|why| is_noted.err().unwrap_or(why))?;
+        self.delete(GONE)
+    }
+
+    fn note(&self) -> Result<(), Refused> {
+        self.store.write_own_file(GONE, b"")
+    }
+
+    /// Does what makes everything begin anew. The certificate goes with it, also when that is cut off and only done at the next start.
+    pub fn go_with<T>(&self, work: impl FnOnce() -> Result<T, Refused>) -> Result<T, Refused> {
+        self.note()?;
+        let done = work();
+        if !matches!(done, Ok(_) | Err(Refused::Halfway)) {
+            self.delete(GONE)?;
+        } else if self.remove().is_err() {
+            log::say("the certificate for https is deleted at the next start");
         }
+        done
     }
 
     /// As `WireSecure`.

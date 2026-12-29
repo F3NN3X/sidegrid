@@ -185,7 +185,9 @@ function Certificate({ certificate, page, works }: CertificateProps) {
           <p>
             A device can also get it at <code>{page}/certificate</code>. Somebody in your network could swap it on the
             way and then read all that this device does on the internet, also with your bank. So compare the {COMPARED}{" "}
-            large characters above with those the device shows, and remove the certificate at once if they differ.
+            large characters above with those the device shows, and remove the certificate at once if they differ. If
+            the device doesn't show this fingerprint, don't trust the certificate. Remove it and use the file from
+            Studio. Windows doesn't show it.
           </p>
         </Note>
       )}

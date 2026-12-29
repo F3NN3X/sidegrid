@@ -238,8 +238,10 @@ fn let_in(shared: &Shared, request: &Request) -> Result<(), Wrong> {
         value.map(|v| v.to_str().unwrap_or("?"))
     };
     let (host, site, origin) = (text(header::HOST), text(SITE), text(header::ORIGIN));
-    // The page at http asks that one, and there is nothing in it.
-    let is_secure = is_secure(request) && request.uri().path() != secure::HELLO;
+    // Our page at http asks that one, also by another name of this PC, and there is nothing in it.
+    let is_hello = request.uri().path() == secure::HELLO;
+    let origin = origin.filter(|origin| !(is_hello && door.guard.is_from_us(origin)));
+    let is_secure = is_secure(request) && !is_hello;
     door.guard
         .check(request.method(), host, site, origin, is_secure)
 }
@@ -283,6 +285,7 @@ async fn gate(State(shared): State<Arc<Shared>>, request: Request, next: Next) -
     let host = request.headers().get(header::HOST);
     let at_studio =
         host.is_some_and(|h| h.to_str().is_ok_and(guard::is_studio)) || pages::is_studio(&path);
+    let secure_place = host.and_then(|host| own.secure_place(host.to_str().ok()?));
     let mut answer = match told {
         Some(answer) => answer,
         // On its own, so a panic ends this answer and not the connection, and a write goes on when whoever asked is gone. The log
@@ -313,6 +316,9 @@ async fn gate(State(shared): State<Arc<Shared>>, request: Request, next: Next) -
     headers::put(&mut answer, kind);
     if let Some(frames) = frames {
         headers::put_frames(&mut answer, &frames);
+        if let Some(place) = secure_place {
+            headers::put_reach(&mut answer, &place);
+        }
     }
     answer
 }

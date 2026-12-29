@@ -1,7 +1,7 @@
 // /certificate: where a device gets the certificate when nobody can bring it the file. Whoever is in between can change all of this page, so it
 // shows no fingerprint: the device and Studio each show their own.
 import { useEffect, useState } from "react";
-import { isTrusted } from "../secure.ts";
+import { isTrusted, securePlace } from "../secure.ts";
 import "./certificate.css";
 
 const FILE = "/certificate.crt";
@@ -13,7 +13,8 @@ const DEVICES = [
     steps: [
       "Open the certificate in Safari and allow the profile.",
       "Within 8 minutes, install it in Settings, under Profile Downloaded.",
-      "Turn it on in Settings › General › About › Certificate Trust Settings.",
+      "Compare the fingerprint now, before the next step: in Settings › General › VPN & Device Management, open the profile, then More Details.",
+      "Only if it is the same, turn the certificate on in Settings › General › About › Certificate Trust Settings.",
     ],
   },
   {
@@ -21,14 +22,12 @@ const DEVICES = [
     steps: [
       "Save the certificate.",
       "In the device's settings, search for “CA certificate” and choose the file. Android may ask you to set a screen lock.",
+      "Compare the fingerprint at once, in the details of the certificate under User credentials.",
     ],
   },
   {
-    title: "Windows, with Edge or Chrome",
-    steps: [
-      "Open the saved certificate and select Install Certificate.",
-      "Choose Current User, then place it in Trusted Root Certification Authorities.",
-    ],
+    title: "Windows",
+    steps: ["Windows doesn't show this fingerprint. Use the file from Studio, and don't install the one from here."],
   },
 ];
 
@@ -73,7 +72,7 @@ export default function Certificate() {
       <main className="certificate">
         <h1>This device trusts the certificate</h1>
         <p>Its displays go to the secure address by themselves.</p>
-        <a href={`https://${location.host}/`}>Open Sidegrid</a>
+        <a href={`${securePlace()}/`}>Open Sidegrid</a>
       </main>
     );
   return (
@@ -83,7 +82,8 @@ export default function Certificate() {
         Somebody in your network could have swapped this page and the file. A false certificate lets them read all that
         this device does on the internet, also with your bank. It is safer to save the file in Studio and bring it here
         yourself. If you go on, compare the SHA-256 fingerprint that this device shows for the certificate with the one
-        in Studio, under Settings › Network. If they differ, remove it from this device at once.
+        in Studio, under Settings › Network. If they differ, remove it from this device at once. If the device doesn't
+        show this fingerprint, don't trust the certificate. Remove it and use the file from Studio.
       </p>
       <a href={FILE}>Get the certificate</a>
       {DEVICES.map(({ title, steps }) => (

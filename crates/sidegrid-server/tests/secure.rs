@@ -10,8 +10,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use support::{PATIENCE, Server, command, told};
 
-/// Asks over https as a browser does that trusts this certificate, and gives the head and the body.
-fn ask(server: &Server, root: &[u8], method: &str, path: &str, more: &str) -> Option<String> {
+/// Comes by https as a browser does that trusts this certificate.
+fn connect(server: &Server, root: &[u8]) -> Option<StreamOwned<ClientConnection, TcpStream>> {
     let mut roots = RootCertStore::empty();
     roots.add(CertificateDer::from(root.to_vec())).ok()?;
     // Deprecated for having no post-quantum key exchange, and what the server uses too.
@@ -26,7 +26,12 @@ fn ask(server: &Server, root: &[u8], method: &str, path: &str, more: &str) -> Op
     let tls = ClientConnection::new(Arc::new(config), name).ok()?;
     let stream = TcpStream::connect(("127.0.0.1", server.port)).ok()?;
     stream.set_read_timeout(Some(PATIENCE)).ok()?;
-    let mut stream = StreamOwned::new(tls, stream);
+    Some(StreamOwned::new(tls, stream))
+}
+
+/// Asks that way, and gives the head and the body.
+fn ask(server: &Server, root: &[u8], method: &str, path: &str, more: &str) -> Option<String> {
+    let mut stream = connect(server, root)?;
     let port = server.port;
     let asked = format!(
         "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n{more}\r\n"
@@ -114,8 +119,16 @@ fn https_and_http_are_answered_at_one_port() {
         assert!(!is_let_go.is_err_and(|kind| late.contains(&kind)));
     }
 
-    // Off is off, and on again it is the same certificate: the devices have it.
+    // Off is off, also for whoever is there, and on again it is the same certificate: the devices have it.
+    let mut open = connect(&server, &root).expect("connected");
+    let host = format!("127.0.0.1:{}", server.port);
+    let head = format!("GET /api/status HTTP/1.1\r\nHost: {host}\r\n\r\n");
+    open.write_all(head.as_bytes()).expect("asked");
+    open.read_exact(&mut [0; 12]).expect("answered");
+    let began = Instant::now();
     put(&server, false);
+    let _ = open.read_to_end(&mut Vec::new());
+    assert!(began.elapsed() < Duration::from_secs(5), "it stayed open");
     assert!(get("/api/secure/hello", "").is_none_or(|said| !said.contains("204")));
     assert_eq!(certificate().status, 404);
     put(&server, true);
