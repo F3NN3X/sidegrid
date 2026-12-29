@@ -40,7 +40,7 @@ pub(super) struct Pause {
     /// Over when that is past.
     pub until: Option<Instant>,
     next: Duration,
-    first: Duration,
+    pub first: Duration,
     longest: Duration,
 }
 

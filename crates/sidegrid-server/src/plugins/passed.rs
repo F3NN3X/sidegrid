@@ -49,7 +49,7 @@ impl Plugins {
         };
         let fetched = tokio::select! {
             () = one.ends() => Err(No::Over),
-            fetched = one.links.fetch(key, &one.door) => fetched,
+            fetched = one.links.fetch(key, &one.door, &one.waits) => fetched,
         };
         let key = key.to_string();
         Some(match fetched {

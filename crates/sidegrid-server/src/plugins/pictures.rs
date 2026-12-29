@@ -2,6 +2,7 @@
 //! plugin.json lists. A path of the connection's own gets the sign-in, and an address of somebody else never does.
 use super::door::{Door, LONGEST, No};
 use super::one::lock;
+use super::waits::Waits;
 use crate::store::disk;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -146,8 +147,12 @@ impl Links {
     }
 
     /// Fetches it. What it is is told from its first bytes, and only what plays or moves by what the server says of it.
-    pub async fn fetch(&self, key: &str, door: &Door) -> Result<Media, No> {
+    pub async fn fetch(&self, key: &str, door: &Door, waits: &Waits) -> Result<Media, No> {
         let link = self.find(key, |_| true).ok_or(No::Over)?;
+        // It would take the key along.
+        if link.own && waits.all_wait() {
+            return Err(No::Waits);
+        }
         // Held until all of a picture is here, and until a stream has begun.
         let _turn = door.turn().await?;
         let stream = if link.own {

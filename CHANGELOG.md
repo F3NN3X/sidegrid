@@ -36,7 +36,7 @@
 - A card can fill the display. The Web page widget has a **Full screen button**, which is on for new cards. For any other card, choose **Full screen** under **Tap, hold and swipe**. Close it with the button or Escape, or have it close by itself after a while. A web page or video keeps going.
 - Choosing **Change what the widget remembers** for a tap no longer breaks the panel.
 - Widget authors can use the action `full`, and `full` and `fullMinutes` on a `web` element.
-- When a server refuses the key of a connection from a package, Sidegrid no longer sends it again every few minutes, which could get you locked out. It waits 30 minutes, and longer each time. **Save** tries at once.
+- When a server refuses the key of a connection from a package, Sidegrid no longer sends it again every few minutes, which could get you locked out. It waits 30 minutes, and longer each time. If the server refuses only some readings, the others go on. **Save** tries at once.
 
 ## 2026.1228.4-beta.1, 28 December 2026
 

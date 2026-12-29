@@ -72,6 +72,10 @@ pub async fn send(
     if let Some(done) = def.get("done") {
         was_done(done, &said, one)?;
     }
+    if one.door.sends_key() {
+        one.waits.commanded();
+        one.hurry.notify_one();
+    }
     if let Some(ask) = def["refresh"].as_str() {
         one.do_again(ask);
     }

@@ -7,7 +7,7 @@ use super::fit::{Fit, Room};
 use super::one::One;
 use super::pictures::Found;
 use super::run::{Runs, Wrong};
-use super::session::{DAY, Pause, QUIET, REFUSED};
+use super::waits::KEY_REFUSED;
 use crate::values::plugins::Watched;
 use open::Open;
 use serde_json::{Map, Value};
@@ -34,7 +34,6 @@ const MOST_LINES: usize = 200;
 /// What stands in for a connection that is closed because nobody looks is done at most this often, and its values last until the next time.
 const UNSEEN: Duration = Duration::from_secs(60);
 const LEFT_OUT: &str = "Some readings are unsupported. See the log for details.";
-const KEY_REFUSED: &str = "Access denied. Check the key, then save: Sidegrid tries again at once. With the same one it waits, longer each time, so that the server doesn't lock you out.";
 const TOO_MUCH: &str = "Connection data limit reached. Some readings omitted.";
 
 /// One ask, and when it is due.
@@ -127,10 +126,6 @@ pub struct Worker {
     /// The lines it wrote in the log.
     said: BTreeSet<String>,
     left_out: bool,
-    /// While it is on no ask sends the key: the server didn't take it. Each of them has the same one, so it is one for all.
-    refused: Pause,
-    /// The server took the key since this began.
-    is_taken: bool,
 }
 
 impl Worker {
@@ -146,8 +141,6 @@ impl Worker {
             room: Room::default(),
             said: BTreeSet::new(),
             left_out: false,
-            refused: Pause::new(REFUSED, DAY),
-            is_taken: false,
         }
     }
 
@@ -175,9 +168,12 @@ impl Worker {
             let now = Instant::now();
             match self.next() {
                 _ if one.is_over() => {}
-                Some((at, next)) if next <= now => self.ask(at, &mut runs),
+                Some((at, next)) if next <= now && !self.is_held(at) => self.ask(at, &mut runs),
                 next => {
-                    let next = next.map(|(_, next)| next).into_iter().chain(soon).min();
+                    // One that is held is due already.
+                    let next =
+                        next.map(|(_, next)| if next > now { next } else { now + open::HELD });
+                    let next = next.into_iter().chain(soon).min();
                     let next = next.unwrap_or(now + LOOK);
                     runs.net
                         .block_on(wait(&one, &mut pages, next.min(now + LOOK)));
@@ -206,7 +202,8 @@ impl Worker {
     }
 
     /// The ask that is due first, and when. One that needs another waits until that has worked, and one that stands in for a connection
-    /// until that is lost. After a key that wasn't taken all wait, and the one that was refused comes last then.
+    /// until that is lost. Nor is one done while it waits because the key
+    /// was refused.
     fn next(&self) -> Option<(usize, Instant)> {
         let is_free = |due: &Due| {
             let after = due.after.as_ref();
@@ -214,25 +211,23 @@ impl Worker {
                 && !self.instead(due).is_some_and(Open::works)
         };
         let next = |due: &Due| match due.began.filter(|_| self.is_unseen(due)) {
-            Some(began) => due.next.max(began + UNSEEN),
-            None => due.next,
+            Some(began) => self.due_at(due).max(began + UNSEEN),
+            None => self.due_at(due),
         };
         let all = self.due.iter().enumerate();
-        let first = all
-            .filter(|(_, due)| is_free(due))
-            .map(|(at, due)| (at, next(due)))
-            .min_by_key(|(_, next)| *next);
-        first.map(|(at, next)| (at, self.refused.until.map_or(next, |until| next.max(until))))
+        let all = all.filter(|(_, due)| is_free(due));
+        let all = all.map(|(at, due)| (at, next(due)));
+        let first = |(at, next): &(usize, Instant)| {
+            let due = &self.due[*at];
+            (*next, self.one.waits.rank(&due.name), due.next)
+        };
+        all.min_by_key(first)
     }
 
-    /// The server took the key. When it doesn't any more, that may be over soon.
-    fn is_taken(&mut self) {
-        self.is_taken = true;
-        self.refused = Pause::new(QUIET, REFUSED);
-    }
-
-    fn refused_until(&self) -> Option<Instant> {
-        self.refused.until.filter(|_| self.refused.is_on())
+    /// When it is due, and doesn't wait any more because the key was refused.
+    fn due_at(&self, due: &Due) -> Instant {
+        let until = self.one.waits.until(&due.name);
+        until.map_or(due.next, |until| due.next.max(until))
     }
 
     fn is_unseen(&self, due: &Due) -> bool {
@@ -265,23 +260,26 @@ impl Worker {
             let line = line.map(|why| format!("{name}: {why}"));
             line.into_iter().for_each(|line| self.write(line));
         }
-        let has_session = self.one.door.has_session();
-        match &mut went {
-            Ok(()) => self.is_taken(),
-            Err(wrong) if wrong.is_refused && !has_session => {
-                wrong.say = KEY_REFUSED.into();
-                self.refused.begin();
-            }
-            Err(_) => {}
+        let (waits, got_yes) = (&self.one.waits, runs.yes.take());
+        if let Err(wrong) = &mut went {
+            // Without a key it says no to whoever asks.
+            wrong.is_refused &= waits.sends(&name);
+        }
+        let is_refused = matches!(&went, Err(wrong) if wrong.is_refused);
+        if is_refused {
+            waits.refused(&name);
+        } else if got_yes {
+            waits.worked(&name);
         }
         let now = Instant::now();
-        let refused = self.refused_until();
         let due = &mut self.due[at];
         due.next = match &went {
             Ok(()) => {
                 due.failures.worked(now);
                 began + due.every
             }
+            // How long it waits is in the waits: a command can end those.
+            Err(_) if is_refused => now + due.every.min(SOON),
             Err(wrong) => {
                 due.failures.failed(now);
                 let pause = due.failures.wait(now);
@@ -290,7 +288,7 @@ impl Worker {
                 } else {
                     pause
                 };
-                refused.unwrap_or(now + pause.max(due.every.min(SOON)))
+                now + pause.max(due.every.min(SOON))
             }
         };
         due.went = Some(went);
@@ -390,25 +388,37 @@ impl Worker {
     /// Says how the connection is doing: well when any ask works, with what doesn't as a note.
     fn say(&self) {
         let went = || self.due.iter().filter_map(|due| due.went.as_ref());
-        let mut all_wrong = went().filter_map(|went| went.as_ref().err());
-        // While that keeps all of them waiting it is what there is to say, whatever worked before.
-        let refused = all_wrong.clone().find(|wrong| wrong.is_refused);
-        let refused = refused.filter(|_| self.refused.is_on());
-        let wrong = refused.or_else(|| all_wrong.next());
+        let wrong = went().find_map(|went| went.as_ref().err());
         let is_open = self.opens.iter().any(Open::works);
         // What stands in for a lost one is done in a moment.
         let is_soon = wrong.is_none() && self.is_stood_in_for();
-        let works = is_open || is_soon || (refused.is_none() && went().any(Result::is_ok));
+        let works = is_open || is_soon || went().any(Result::is_ok);
         let (lost, lost_shows) = self.down().unzip();
         let lost_shows = lost_shows.flatten();
         let note = || {
             let note = self.due.iter().find_map(|due| due.note);
             note.or(self.left_out.then_some(LEFT_OUT))
         };
+        let plain = |wrong: &Wrong| match wrong.is_refused {
+            true => self.one.waits.plain().to_string(),
+            false => wrong.say.clone(),
+        };
+        // Then nothing is read, whatever worked before, unless what stands in needs no key.
+        let goes_on = |due: &Due| {
+            due.when_down.is_some()
+                && !self.one.waits.sends(&due.name)
+                && !matches!(due.went, Some(Err(_)))
+        };
+        let all_wait =
+            self.one.door.sends_key() && self.one.waits.all_wait() && !self.due.iter().any(goes_on);
         let state = match wrong {
+            _ if all_wait && !is_open => State::Stopped {
+                code: "asked".into(),
+                say: KEY_REFUSED.into(),
+            },
             Some(wrong) if !works => State::Stopped {
                 code: wrong.code.into(),
-                say: wrong.say.clone(),
+                say: plain(wrong),
             },
             None if !works && lost.is_some() => State::Stopped {
                 code: "asked".into(),
@@ -416,7 +426,7 @@ impl Worker {
             },
             wrong => State::Ok {
                 note: wrong
-                    .map(|w| w.say.clone())
+                    .map(plain)
                     .or(lost)
                     .or_else(|| note().map(str::to_string)),
             },
