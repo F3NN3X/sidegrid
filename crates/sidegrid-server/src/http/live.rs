@@ -2,6 +2,7 @@
 use super::answer::{Answer, Wrong, json};
 use super::limits::Lasts;
 use super::patient::Writing;
+use super::secure::IsSecure;
 use super::table::is_this_pc;
 use super::{Shared, asked};
 use crate::displays::Caller;
@@ -79,6 +80,7 @@ pub async fn live(
     Extension(writing): Extension<Arc<Writing>>,
     Extension(caller): Extension<Caller>,
     Extension(way): Extension<Way>,
+    Extension(is_secure): Extension<IsSecure>,
     uri: Uri,
 ) -> Answer {
     let named = asked(&uri, "display");
@@ -115,6 +117,9 @@ pub async fn live(
     let feed = feed.ok_or_else(|| too_many(live::MOST))?;
     if !is_this_pc(from.ip()) {
         feed.set_far();
+    }
+    if is_secure == IsSecure(true) {
+        feed.set_secure();
     }
     if !shared.displays.still(&caller) {
         // Sent away between the look at its key and here.

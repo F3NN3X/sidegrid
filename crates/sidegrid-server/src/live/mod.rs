@@ -49,6 +49,8 @@ struct Page {
     number: u64,
     /// It is on another device than this PC.
     is_far: bool,
+    /// It came by https.
+    is_secure: bool,
     /// It is a display's, and shows what the coding agents ask.
     shows_asks: bool,
     /// It is to load anew, and wasn't told yet.
@@ -218,12 +220,22 @@ impl Connections {
         all.values().filter(of_it).count()
     }
 
-    /// Whether a display is open, and only on other devices than this PC.
-    pub fn is_far(&self, display: &str) -> bool {
+    /// Whether a display is open, and this is so of all its pages.
+    fn all_of(&self, display: &str, is: impl Fn(&Page) -> bool) -> bool {
         let all = self.all();
         let of_it = |p: &&Page| matches!(&p.caller, Caller::Display { id, .. } if id == display);
         let mut its = all.values().filter(of_it).peekable();
-        its.peek().is_some() && its.all(|page| page.is_far)
+        its.peek().is_some() && its.all(is)
+    }
+
+    /// Whether a display is open, and only on other devices than this PC.
+    pub fn is_far(&self, display: &str) -> bool {
+        self.all_of(display, |page| page.is_far)
+    }
+
+    /// Whether a display is open, and only by https.
+    pub fn is_secure(&self, display: &str) -> bool {
+        self.all_of(display, |page| page.is_secure)
     }
 
     /// Whether a page of this display is open that shows what the coding agents ask.
@@ -338,6 +350,7 @@ impl Connections {
             new: Arc::clone(&new),
             caller,
             is_far: false,
+            is_secure: false,
             shows_asks,
             reloads: false,
             named: None,
@@ -367,6 +380,13 @@ impl Connections {
     fn set_far(&self, id: &str) {
         if let Some(page) = self.all().get_mut(id) {
             page.is_far = true;
+        }
+    }
+
+    /// This one came by https.
+    fn set_secure(&self, id: &str) {
+        if let Some(page) = self.all().get_mut(id) {
+            page.is_secure = true;
         }
     }
 

@@ -90,7 +90,11 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
   return (
     <Details
       title={own.title}
-      about={wordsOf(display, isWindow, own.taken !== undefined && isClosed(id, more.seen))[1]}
+      about={
+        display.secure
+          ? "Connected by https"
+          : wordsOf(display, isWindow, own.taken !== undefined && isClosed(id, more.seen))[1]
+      }
       help="displays/what-it-shows"
       onClose={more.onClose}
     >
