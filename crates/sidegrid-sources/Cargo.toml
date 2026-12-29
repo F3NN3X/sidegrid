@@ -29,9 +29,15 @@ memchr = "2"
 # OBS's sign-in: a challenge answered with two SHA-256 hashes.
 base64 = "0.23"
 sha2 = "0.11"
+# SNMP v3: its keys, signatures and ciphers. MD5 and DES are for old devices that have nothing else (all MIT or Apache-2.0, subtle BSD-3-Clause).
+aes = "0.9"
+des = "0.9"
+md-5 = "0.11"
+sha1 = "0.11"
+subtle = "2"
 # The local time of this PC, for the clock.
 time = { version = "0.3", default-features = false, features = ["std", "local-offset"] }
-tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
+tokio = { version = "1", features = ["macros", "net", "rt", "sync", "time"] }
 # Wave Link's local connection: a plain websocket on this PC, so no TLS.
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect"] }
