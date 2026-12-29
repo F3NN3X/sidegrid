@@ -23,7 +23,7 @@ export function useMenus(): Menus {
 /** In the bar under the canvas: what the screen is drawn with, and in which size. */
 export function TryButtons({ edit, looked, menus }: { edit: Editing; looked: Looked; menus: Menus }) {
   const { trying, onTrying, shape, onShape } = looked;
-  const { items, look, dialog } = useShapes(edit, shape, onShape);
+  const { items, dialog } = useShapes(edit, shape, onShape);
   const values = TRYING.map(
     ({ value, title }): MenuItem => ({ id: value, title, on: value === trying, onChoose: () => onTrying(value) }),
   );
@@ -47,8 +47,6 @@ export function TryButtons({ edit, looked, menus }: { edit: Editing; looked: Loo
         tip="Preview another size"
         label="Preview size"
         aria-pressed={shape !== undefined}
-        onPointerEnter={look}
-        onFocus={look}
         items={items}
       />
       {dialog}

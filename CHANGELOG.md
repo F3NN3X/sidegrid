@@ -19,6 +19,8 @@
 - OBS and Meld Studio are reached at home or over a VPN, such as Hamachi, and no longer over the open internet: nothing between the two is encrypted. With another address, their connection says so.
 - The new widget **Music from Spotify** shows what plays in your Spotify on any device, with buttons, Liked Songs, what comes next and a way to move the music to another device. Add Spotify in Data sources: you make a small app of your own there first, which takes about five minutes, and you need Spotify Premium. See Help › Programs you can control.
 - When one button does several things, the question after the first tap names each of them that has to be confirmed. For a scene too it says what will be done, also when a gesture with several fingers runs it. A button that has to be held names them as well.
+- A menu in Studio keeps its rows in place while it is open. In **Preview another size**, sizes that came late moved them, and a click could land beside the menu and close it.
+- A right-click in Sidegrid's own windows no longer opens the browser menu with Back, Refresh, Save as and Print. In text fields and on selected text it still offers cut, copy and paste.
 
 ## 2026.1229.2-beta.1, 29 December 2026
 
