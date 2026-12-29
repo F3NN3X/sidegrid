@@ -99,6 +99,8 @@ test("the settings give the certificate, and take it away", async ({ page }) => 
   expect(createHash("sha256").update(file).digest("hex")).toBe(certificate.fingerprint);
   const shown = certificate.fingerprint.slice(0, 16).toUpperCase().match(/../g).join(":");
   await expect(row.getByText(shown, { exact: true })).toBeVisible();
+  // Of the names this PC was given one can't be in it, and it is said why.
+  await expect(row.getByRole("listitem")).toHaveText([/^desk: a certificate for one word /]);
   await row.getByRole("button", { name: "Remove certificate…" }).click();
   await row.getByRole("button", { name: "Remove certificate", exact: true }).click();
   await expect(row.getByRole("switch")).not.toBeChecked();

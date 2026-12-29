@@ -1,5 +1,12 @@
 # What's new in Sidegrid
 
+## Next
+
+- **Settings › Network** lists the hostnames of this PC that can't be in the certificate for the secure connection, and says why.
+- Before you send a package to Themely, Sidegrid says if it has code in it that runs on the PC of everybody who installs it.
+- When the PC wakes up, a live connection of a data source that broke off just before is opened again at once.
+- `sidegrid picture` no longer gives up on a picture when the PC is very busy.
+
 ## 2026.1229.4-beta.1, 29 December 2026
 
 - **Playlists from Spotify** has a search: touch the magnifying glass, type, and touch a song, album, artist or playlist to play it. A display of this PC shows its own keys to type with. A phone, tablet or browser uses its own keyboard. You don't have to sign in again.
