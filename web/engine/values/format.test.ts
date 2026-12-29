@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { cases, levels, now, scales, units } from "../../../tests/cases/formats.json";
 import type { ValueChange, ValueFormat, WireUnits } from "../../formats/types";
-import { chosen, format, joined, type Units, unchosen, type Way } from "./format";
+import { chosen, format, joined, measureOf, typedOf, type Units, unchosen, untypedOf, type Way } from "./format";
 import { about, endsOf, type Info, manner, reading, undescribed } from "./reading";
 
 interface Case {
@@ -62,3 +62,26 @@ it("gives a number typed in the chosen unit back in the value's own", () => {
   expect(unchosen(185, "°C", other)).toBeCloseTo(85);
   for (const unit of ["°C", "m/s", "%"]) expect(unchosen(chosen(80, unit, other)[0], unit, other)).toBeCloseTo(80);
 });
+
+it.each([
+  [{ unit: "iB" }, 8 * 1024 ** 3, 2.5 * 1024 ** 3, 2.5, "GB"],
+  [{ unit: "B" }, undefined, 12e9, 12, "GB"],
+  [{ unit: "B/s" }, 3000, 50e6, 50, "MB/s"],
+  [{ unit: "B/s", network: true }, 3e6, 50e6, 400, "Mbps"],
+  [{ unit: "°C" }, 40, 80, 176, "°F"],
+  [{ unit: "%" }, 40, 80, 80, "%"],
+  [{ unit: "Hz" }, 4.2e9, 5e9, 5, "GHz"],
+  [{ unit: "m" }, 3, 12, 12, "m"],
+  [{ unit: "s" }, 7200, 5400, 1.5, "h"],
+  [{ unit: "dB" }, -20, -12, -12, "dB"],
+  [{}, 5, 8, 8, ""],
+] as [Way, number | undefined, number, number, string][])(
+  "a number of %o that is read as %s is typed in its unit: %s is %s %s",
+  (way, now, value, typed, unit) => {
+    const own = { ...units, temperature: "F", network: "bit/s" } as WireUnits;
+    const measure = measureOf(now, way, own);
+    expect(measure.unit).toBe(unit);
+    expect(typedOf(value, way, own, measure)).toBe(typed);
+    expect(untypedOf(typed, way, own, measure)).toBeCloseTo(value, 3);
+  },
+);

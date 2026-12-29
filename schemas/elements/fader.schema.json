@@ -33,6 +33,18 @@
       "$ref": "../fader-look.schema.json",
       "description": "How it is drawn, where the widget says so instead of the theme."
     },
+    "step": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0.001
+        },
+        {
+          "$ref": "../value-name.schema.json"
+        }
+      ],
+      "description": "How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the finest step it is written in, and the wheel does nothing."
+    },
     "axis": {
       "$ref": "../switch-or-name.schema.json",
       "description": "Shows the numbers of its scale beside it, from its lowest to its highest."

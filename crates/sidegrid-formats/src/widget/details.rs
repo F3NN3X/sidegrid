@@ -168,6 +168,53 @@ impl Check<'_> {
         }
     }
 
+    /// Counts over lists: each is a number in `my`, and nothing else is remembered by its name.
+    pub(super) fn counts(&mut self, doc: &Value) {
+        let all = doc.get("counts").and_then(Value::as_object);
+        for (id, one) in all.into_iter().flatten() {
+            let at = join("counts", id);
+            if doc["my"].get(id).is_some() {
+                self.sink.error(
+                    Rule::Names,
+                    &at,
+                    format!("\"{id}\" is in \"my\" too"),
+                    "take it out of \"my\": a count has no start",
+                );
+            }
+            for key in ["means", "well"] {
+                if one.get(key).is_some() && one.get("value").is_none() {
+                    self.sink.error(
+                        Rule::Meaning,
+                        &join(&at, key),
+                        format!("\"{key}\" is about the value of each item, and there is none"),
+                        "add \"value\", such as \"item.load\"",
+                    );
+                }
+            }
+            let Some(of) = one.get("of").and_then(Value::as_str) else {
+                continue;
+            };
+            let place = join(&at, "of");
+            let Some(list) = self.name(of, &place) else {
+                continue;
+            };
+            if !self.require(&list, &[Kind::List], "counts items", "a count", of, &place) {
+                continue;
+            }
+            self.frames.push(Frame::of(&list));
+            if let Some(condition) = one.get("where") {
+                self.condition(condition, &join(&at, "where"));
+            }
+            if let Some(value) = one.get("value").and_then(Value::as_str) {
+                self.name(value, &join(&at, "value"));
+            }
+            if let Some(well) = one.get("well").and_then(Value::as_str) {
+                self.template(well, &join(&at, "well"));
+            }
+            self.frames.pop();
+        }
+    }
+
     /// More about one item of a list.
     pub(super) fn details(&mut self, doc: &Value) {
         let Some(details) = doc.get("details") else {

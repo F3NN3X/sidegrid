@@ -284,3 +284,44 @@ export function format(value: number, way: Way, units: Units, now: number): Writ
 
 /** A text with its unit behind it. */
 export const joined = ([text, unit]: Written) => (unit ? `${text}${unit.startsWith("°") ? "" : " "}${unit}` : text);
+
+/** The unit a number is typed in, and how many of the value's own go into one of it. */
+export interface Measure {
+  unit: string;
+  times: number;
+}
+
+/** What is written before a unit for each thousand of it. */
+const LARGE = ["K", "M", "G", "T", "P"];
+const OWN: Readonly<Record<string, number>> = { cm: 0.01, km: 1000, kg: 1000, min: 60, h: 3600, days: 86_400 };
+/** The least there is any use for typing it in, and what it is typed in when nobody has read it yet. */
+const FROM: Readonly<Record<string, number>> = { B: 1e6, iB: 1024 ** 2, "B/s": 1e6, "bit/s": 1e6 };
+const UNREAD: Readonly<Record<string, number>> = { B: 1e9, iB: 1024 ** 3 };
+
+/** The unit this number of a value is read in, for typing another one: GB for 12,000,000,000 B, °F for those who chose that. */
+export function measureOf(
+  value: number | undefined,
+  { unit = "", format: wanted, network }: Way,
+  units: Units,
+): Measure {
+  const [size, base] = chosen(value ?? UNREAD[unit] ?? 0, unit, units, network);
+  if (base === "usd") return { unit: "$", times: 1 };
+  if (wanted === "compact") return { unit: "", times: 1 };
+  if (base === "s") {
+    const own = wanted === "days" ? "days" : wanted === "hours" || size >= 3600 ? "h" : size >= 60 ? "min" : "s";
+    return { unit: own, times: OWN[own] ?? 1 };
+  }
+  const read = format(Math.max(Math.abs(size), FROM[base] ?? 0), { unit: base }, units, 0)[1];
+  if (read === base || !(base in STEPPED)) return { unit: read, times: 1 };
+  if (OWN[read]) return { unit: read, times: OWN[read] };
+  return { unit: read, times: (base === "iB" ? 1024 : 1000) ** (LARGE.indexOf(read[0].toUpperCase()) + 1) };
+}
+
+/** Those whose number is written with a K, M or G before its unit, or in another length or weight. */
+const STEPPED = { B: 1, iB: 1, "B/s": 1, "bit/s": 1, Wh: 1, Hz: 1, m: 1, g: 1 };
+
+/** What is typed for a number of the value's own, and back. */
+export const typedOf = (value: number, { unit = "", network }: Way, units: Units, { times }: Measure): number =>
+  Number((chosen(value, unit, units, network)[0] / times).toFixed(3));
+export const untypedOf = (typed: number, { unit = "", network }: Way, units: Units, { times }: Measure): number =>
+  Number(unchosen(typed * times, unit, units, network).toFixed(6));

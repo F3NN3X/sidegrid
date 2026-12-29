@@ -194,6 +194,13 @@ const ALL = [
     path: "network.port",
   },
   {
+    id: "addresses",
+    group: "network",
+    title: "Addresses for other programs",
+    hint: "For a script or an app that controls your displays or reads values. Each program needs its own key.",
+    words: "api url remote script home assistant stream deck http",
+  },
+  {
     id: "names",
     group: "network",
     title: "Other hostnames for this PC",

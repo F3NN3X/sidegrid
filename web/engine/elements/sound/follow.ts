@@ -13,9 +13,9 @@ export interface Moves {
 /** How much of the whole a mark falls in a second once it does, and how near is there. */
 const [FALL, NEAR] = [0.5, 0.002];
 
-/** How loud a share of a meter is as an amplitude, and back. A meter goes over 60 dB, so its lowest is a thousandth: silence. */
-const amplitude = (share: number) => (share <= 0 ? 0 : 10 ** (3 * (share - 1)));
-const shareOf = (loud: number) => (loud <= 0.001 ? 0 : 1 + Math.log10(loud) / 3);
+/** How loud a share of a meter is as an amplitude, and back. One that goes over 60 dB has 3 tens: its lowest is a thousandth, silence. */
+const amplitude = (share: number, tens: number) => (share <= 0 ? 0 : 10 ** (tens * (share - 1)));
+const shareOf = (loud: number, tens: number) => (loud <= 10 ** -tens ? 0 : 1 + Math.log10(loud) / tens);
 
 /** One level that follows the sound, and the mark of where it was highest. Both are shares, from 0 to 1. */
 export class Follower {
@@ -27,10 +27,19 @@ export class Follower {
   /** When it was last as high as the mark. */
   #there = 0;
   readonly #isLoudness: boolean;
+  /** How many powers of ten of an amplitude its shares go over. */
+  #tens = 3;
 
   /** `isLoudness`: it moves as the sound itself does, so that it falls evenly in dB. */
   constructor(isLoudness = false) {
     this.#isLoudness = isLoudness;
+  }
+
+  /** Its shares are of other dB from now on: it goes on from what is read next. */
+  begin(floor: number) {
+    this.#tens = -floor / 20;
+    this.#at = undefined;
+    this.mark = 0;
   }
 
   /** What was read. The same again changes nothing. */
@@ -55,7 +64,7 @@ export class Follower {
       const by = 1 - Math.exp(-seconds / took);
       const on = (from: number, to: number) => from + (to - from) * by;
       this.level = this.#isLoudness
-        ? shareOf(on(amplitude(this.level), amplitude(this.#wanted)))
+        ? shareOf(on(amplitude(this.level, this.#tens), amplitude(this.#wanted, this.#tens)), this.#tens)
         : on(this.level, this.#wanted);
       if (Math.abs(this.level - this.#wanted) < NEAR) this.level = this.#wanted;
     }

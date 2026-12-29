@@ -71,18 +71,20 @@ export class Rows {
   readonly #spec: ElementList;
   readonly #name: string;
   readonly #id: string;
+  readonly #most: number;
   #items = new Map<string, Item>();
   #scopes = new Map<string, Scope>();
   #frame: Frame = {};
   /** The rows that made the list longer when they came. One that only takes the place of another isn't one. */
   #more = new Set<string>();
 
-  /** `id` is another one for each list there is. */
-  constructor(name: string, spec: ElementList, scope: Scope, id: string) {
+  /** `id` is another one for each list there is. At most so many rows are there: `most`. */
+  constructor(name: string, spec: ElementList, scope: Scope, id: string, most = MOST) {
     this.#name = name;
     this.#spec = spec;
     this.#scope = scope;
     this.#id = id;
+    this.#most = most;
   }
 
   /** Reads the list. Whoever reads a part of a row that is another now is told. */
@@ -94,7 +96,7 @@ export class Rows {
     this.#scope.wonder(name, list);
     const all = Array.isArray(list) ? this.#choose(named(list, names.keyOf(name)), look) : [];
     const before = this.#items;
-    this.#items = new Map(all.slice(0, MOST).map((one) => [one.key, one]));
+    this.#items = new Map(all.slice(0, this.#most).map((one) => [one.key, one]));
     const others = [...this.#items.values()].filter(({ key, item, n }) => {
       const had = before.get(key);
       return had && (had.n !== n || !isSame(had.item, item));

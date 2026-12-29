@@ -126,6 +126,10 @@
   justify-items: start;
 }
 
+.part > table {
+  width: 100%;
+}
+
 .part > h3 {
   font-weight: 500;
 }

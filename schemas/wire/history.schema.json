@@ -54,6 +54,11 @@
         "number",
         "null"
       ]
+    },
+    "above": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "With &above=80, and a span of at most a day: for how many seconds it was above that. Times without a reading count for nothing. Left out when there are no readings."
     }
   },
   "required": [

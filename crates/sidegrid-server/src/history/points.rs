@@ -19,6 +19,9 @@ pub struct Read {
     pub min: f32,
     pub mean: f32,
     pub max: f32,
+    /// For how many seconds it was above what was asked.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub above: Option<u64>,
 }
 
 /// Several steps as one, each as much of it as it weighs.
@@ -88,6 +91,7 @@ pub fn read(
         min: whole.low,
         mean: whole.mean(),
         max: whole.high,
+        above: None,
     }
 }
 

@@ -100,7 +100,7 @@ impl Check<'_> {
             let words = words_of("/$defs/Heat/properties/ramp/anyOf/0/enum");
             self.word_or_name(object, "ramp", &words, "is a word for its colours", at);
         }
-        for key in ["minutes", "change"] {
+        for key in ["minutes", "change", "above", "step"] {
             if let Some(Value::String(name)) = object.get(key) {
                 self.number_name(name, &join(at, key));
             }
@@ -298,9 +298,13 @@ impl Check<'_> {
                     at,
                 );
             }
-            "number" if object.contains_key("change") => {
+            "number" if object.contains_key("change") || object.contains_key("above") => {
                 if let Some((info, name)) = &info {
-                    self.keeps(info, "a number with \"change\"", name, &here);
+                    let key =
+                        ["above", "change"].map(|key| object.contains_key(key).then_some(key));
+                    let key = key.into_iter().flatten().next().unwrap_or_default();
+                    let what = format!("a number with \"{key}\"");
+                    self.keeps(info, &what, name, &here);
                 }
             }
             "trend" | "blocks" => {

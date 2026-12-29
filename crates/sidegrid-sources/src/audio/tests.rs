@@ -93,6 +93,7 @@ async fn a_made_up_machine_is_read_commanded_and_measured_only_while_wanted() {
             left: 1.0,
             right: 0.5,
             average: 0.75,
+            ..Level::default()
         }],
         bands: vec![5.0, 9.0],
         ..Levels::default()

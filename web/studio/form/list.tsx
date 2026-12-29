@@ -8,7 +8,7 @@ import { useFormAround, useRead } from "./around.tsx";
 import { rowsOf } from "./choice.tsx";
 import type { Change } from "./controls.tsx";
 import { Ordered } from "./ordered.tsx";
-import { changeItem, defaultOf, fits, type Item, isItem, newItem, putField } from "./settings.ts";
+import { changeItem, defaultOf, fits, type Item, isItem, newItem, putField, unmeasured } from "./settings.ts";
 import { actionInWords } from "./words.ts";
 
 /** What a choice from one of the lists is called, by its field. */
@@ -68,6 +68,13 @@ interface Props {
 /** A list the user fills in: each item is a line, and a press on it opens its fields. */
 export function ListControl({ setting, value, onChange, field }: Props) {
   const say = useSay(setting);
+  const { names } = useFormAround();
+  const unitOf = (value: unknown) => names.info(String(value ?? "")).unit;
+  /** A number stays with another value of the same unit. */
+  const changed = (one: Item, own: Setting, next: unknown) => {
+    const now = putField(one, own, next);
+    return own.type === "value" && unitOf(one[own.id]) !== unitOf(next) ? unmeasured(setting, now, own) : now;
+  };
   return (
     <Ordered
       label={setting.title}
@@ -79,7 +86,7 @@ export function ListControl({ setting, value, onChange, field }: Props) {
           return <small>This is of another version, and can't be changed here. It is kept until you remove it.</small>;
         return setting.fields.map((own) =>
           field(own, one, (next, how) =>
-            onChange(changeItem(one, at, putField(one, own, next)), {
+            onChange(changeItem(one, at, changed(one, own, next)), {
               ...how,
               as: how?.as && `${at} ${own.id} ${how.as}`,
             }),

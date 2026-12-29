@@ -149,7 +149,18 @@ export function putField(item: Item, field: Setting, value: unknown): Item {
 }
 
 export const newItem = ({ fields }: ListSetting): Item =>
-  fields.reduce<Item>((item, field) => putField(item, field, defaultOf(field)), {});
+  fields.reduce<Item>(
+    // Nobody can say how much is right for a value that isn't chosen yet.
+    (item, field) => (field.type === "number" && field.of ? item : putField(item, field, defaultOf(field))),
+    {},
+  );
+
+/** The same item without the numbers that were in the unit of this field: it is another value now. */
+export const unmeasured = ({ fields }: ListSetting, item: Item, of: Setting): Item =>
+  fields.reduce<Item>(
+    (now, field) => (field.type === "number" && field.of === of.id ? putField(now, field, undefined) : now),
+    item,
+  );
 
 // Presets: ready-made choices of some of the settings.
 

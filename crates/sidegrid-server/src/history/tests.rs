@@ -409,3 +409,25 @@ fn a_month_of_forty_five_values() {
     history.close();
     let _ = fs::remove_dir_all(&root);
 }
+
+#[test]
+fn the_time_above_a_limit_leaves_out_what_nobody_read() {
+    let root = folder("above");
+    let history = open(&root);
+    assert_eq!(history.above_at("cpu.load", (DAY, START), KEEP, 50.0), None);
+    let write = |from: u64, minutes: u64, number: f64| {
+        for at in (from..from + minutes * MINUTE).step_by(SECOND as usize) {
+            load(at, &history, Some(number));
+        }
+        history.write(from + minutes * MINUTE, false);
+    };
+    // Ten minutes high, an hour in which the PC was off, and ten minutes low.
+    write(START, 10, 90.0);
+    write(START + 70 * MINUTE, 10, 20.0);
+    let now = START + 80 * MINUTE;
+    let above = |span, limit| history.above_at("cpu.load", (span, now), KEEP, limit);
+    // The last reading is believed for two seconds more than its step.
+    assert_eq!(above(DAY, 50.0), Some(602));
+    assert_eq!(above(5 * MINUTE, 50.0), Some(0));
+    assert_eq!(above(DAY + 1, 50.0), None);
+}

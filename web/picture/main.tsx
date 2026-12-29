@@ -137,7 +137,7 @@ function sourceOf(sample: Sample): Source {
   return {
     values: { listen: () => () => {}, get: (name) => values.get(name), age: () => 0 },
     clock: { now: () => NOW, every: () => () => {} },
-    history: async (name, minutes) => historyOf(name, minutes, nowOf(name, values, known)),
+    history: async (name, minutes, above) => historyOf(name, minutes, nowOf(name, values, known), above),
     wonder: () => {},
     file: async (name) => (/^(files|mine)\//.test(name) ? fileOf(name) : pictureOf(name)),
     stream: playedOf,
